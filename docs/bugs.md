@@ -124,6 +124,14 @@ was not found and fixed in the same session. Newest first.
   keeps about it. It now returns what ended, and the turn settles it
   (`State::settle_ended`). Guard: the invariant check itself, which the
   scenarios of `Glyph of Reincarnation` reach.
+- A permanent whose power is set to the total power of the cards exiled with it
+  read a total below zero as 0, so `Mastercraft Raptor` crafted with a creature
+  card of power -1 had power 0. CR 107.1b keeps a negative number where an
+  effect sets a power or toughness. The layers read the signed number only for
+  "the last creature card exiled". `amounts::signed_of_exiled` now reads every
+  such total, for each part of an ability that sets a power or toughness. Review
+  found it. Guard: the scenario "Wretched Bonemass crafted with negative power
+  dies under Glorious Anthem" in `vellum_cards::library::craft_materials`.
 
 - "When The Pandorica becomes untapped or leaves the battlefield" triggered
   twice as it left. The definition marked only the first of the two events as

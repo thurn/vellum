@@ -655,24 +655,36 @@ fn exiled_total<L: Layout>(
     signed_exiled_total(s, t, source, cards).map(|total| usize::try_from(total).unwrap_or(0))
 }
 
-/// The power or toughness of "the last creature card exiled with it" if `amount` is that. One card's
-/// number is what it is, below zero too (see CR 107.1b).
-pub(super) fn of_last_exiled<L: Layout>(
+/// The power or toughness of cards exiled with the source if `amount` is that and may be below zero
+/// (see [CR 107.1b]): "If a calculation that would determine the result of an effect yields a
+/// negative number, zero is used instead, unless that effect doubles, triples, or sets to a specific
+/// value a player's life total or the power and/or toughness of a creature or creature card." So the
+/// total of several cards is below zero only where it `sets` a power or toughness, as Wretched
+/// Bonemass's does. The number of "the last creature card exiled with it" is that one card's own.
+///
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+pub(super) fn signed_of_exiled<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
     amount: &Amount,
     by: Reader,
     member: Option<L::Slot>,
+    sets: bool,
 ) -> Result<Option<i64>, Full> {
-    let stat = if let Amount::Power(Objects::LastExiledCreatureWithThis) = amount {
-        PtStat::Power
-    } else if let Amount::Toughness(Objects::LastExiledCreatureWithThis) = amount {
-        PtStat::Toughness
+    let (objects, stat) = if let Amount::Power(objects) = amount {
+        (objects, PtStat::Power)
+    } else if let Amount::Toughness(objects) = amount {
+        (objects, PtStat::Toughness)
     } else {
         return Ok(None);
     };
-    let cards = (ExiledCards::LastCreature, stat);
-    signed_exiled_total(s, t, exiling(s, by, member), cards).map(Some)
+    let Some(cards) = ExiledCards::of(objects) else {
+        return Ok(None);
+    };
+    if !sets && cards != ExiledCards::LastCreature {
+        return Ok(None);
+    }
+    signed_exiled_total(s, t, exiling(s, by, member), (cards, stat)).map(Some)
 }
 
 /// [`exiled_total`] where the number can be below zero.

@@ -572,6 +572,8 @@ impl Ctx {
         } else {
             "permanent"
         });
+        // "A nontoken creature" is "the sacrificed creature" once it is named again.
+        let what = what.strip_prefix("nontoken ").unwrap_or(what);
         format!("the sacrificed {what}")
     }
 
@@ -667,9 +669,11 @@ impl Ctx {
         }
         let said = self.said_after_its_cost(amount, said);
         // One sentence says what one X is; after the first mention, "target player's" reads as
-        // "that player's".
+        // "that player's". Each mention of an object has a mark of its own, which says nothing of X.
+        let plain = super::named::unmarked(&said);
         if self.x_is.as_ref().is_some_and(|known| {
-            *known != said && *known != said.replace("that player's", "target player's")
+            let known = super::named::unmarked(known);
+            known != plain && known != plain.replace("that player's", "target player's")
         }) {
             return false;
         }

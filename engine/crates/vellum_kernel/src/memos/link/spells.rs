@@ -139,6 +139,15 @@ impl<L: Layout> crate::state::State<L> {
         })
     }
 
+    /// The materials that were exiled to craft the card in `card`, itself still in exile
+    /// ([`State::crafted_from`]).
+    pub(crate) fn materials_to_craft(&self, card: L::Slot) -> Bitboard<L::Slot> {
+        self.crafted_from(card).map_or(Bitboard::EMPTY, |from| {
+            (self.memos).remembering(Kinds::EXILED_WITH, Memo::ExiledWith(from))
+                & (self.memos).remembering(Kinds::EXILED_WITH, Memo::CraftMaterial)
+        })
+    }
+
     /// Moves every [`Memo::ExiledWith`] link to `from` to the object `to`: the materials of a
     /// crafted card are exiled with the permanent it returns as (see CR 702.167c), and the
     /// cards exiled to pay for a spell with the permanent the spell became

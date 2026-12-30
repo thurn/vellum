@@ -210,6 +210,14 @@ impl Ctx {
             "has"
         };
         let who = self.modified_objects(layer.affected);
+        // "This creature has flying as long as an exiled card used to craft it has flying."
+        if self.crafted {
+            let source = self.borrowed_source(from, "it");
+            return Some(format!(
+                "{who} {has} {first} as long as {source} has {first}. The same is true for {}",
+                super::words::list(rest, "and")
+            ));
+        }
         Some(format!(
             "as long as {source} has {first}, {who} {has} {first}. The same is true for {}",
             super::words::list(rest, "and")
@@ -311,6 +319,9 @@ impl Ctx {
         match *from {
             crate::LentFrom::ExiledWithThis(filter) => {
                 let card = self.noun(filter, kind).singular(kind);
+                if self.crafted {
+                    return format!("an exiled {card} used to craft {this}");
+                }
                 format!("{} exiled with {this}", super::words::with_article(&card))
             }
             crate::LentFrom::Graveyards(filter) => {

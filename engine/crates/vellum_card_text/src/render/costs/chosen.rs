@@ -158,6 +158,7 @@ impl Ctx {
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
             | Measure::SharedCreatureType(_)
+            | Measure::SharedCardType(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::All
@@ -275,6 +276,13 @@ impl Ctx {
     /// and/or creature cards from your graveyard".
     pub(super) fn materials(&mut self, chosen: Chosen) -> Option<String> {
         // The keyword line has just named each of them.
+        if let Measure::SharedCardType(n) = chosen.measure {
+            return Some(format!(
+                "exile the {} from among other permanents you control and/or cards from your \
+                 graveyard",
+                number(n)
+            ));
+        }
         if let Measure::EachOf(kinds) = chosen.measure {
             let four = number(u8::try_from(kinds.len()).ok()?);
             return Some(format!(

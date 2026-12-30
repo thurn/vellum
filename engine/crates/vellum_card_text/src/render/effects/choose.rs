@@ -349,6 +349,10 @@ impl Ctx {
             {
                 return "one of them at random".to_owned();
             }
+            // "Choose an exiled card used to craft this artifact at random".
+            if among == Objects::ExiledWithThis && c.crafted {
+                return format!("an exiled card used to craft {} at random", c.this);
+            }
             // "A card at random exiled with this enchantment": "at random" follows the noun.
             if among == Objects::ExiledWithThis {
                 return format!("a card at random exiled with {}", c.this);

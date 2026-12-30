@@ -426,6 +426,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             let able = candidates_through(s, t, player, itself, action, chosen, words);
             super::shared_color::payable(s, t, able, n)
         }
+        Measure::SharedCardType(n) => {
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            super::shared_card_type::payable(s, t, able, n)
+        }
         Measure::SharedCreatureType(_) => {
             let able = candidates_through(s, t, player, itself, action, chosen, words);
             super::shared_type::payable(s, t, able)

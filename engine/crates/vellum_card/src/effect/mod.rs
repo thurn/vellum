@@ -124,7 +124,7 @@ pub use keyword::{
     each_player::PlayersEffect, empower_jace,
 };
 pub use mana_gain::ManaGain;
-pub use next_spell::{NextSpellFlash, free_spells, storm_spells};
+pub use next_spell::{NextSpellFlash, free_spells, names_chosen_card_type, storm_spells};
 pub use next_time::NextTime;
 pub use one_color::{ColorChooser, KeptManaInColors, ManaInColorsOf, OneColorTerms, TwoColorMana};
 pub use operands::Operands;

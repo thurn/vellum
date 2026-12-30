@@ -243,6 +243,7 @@ impl Ability {
                     Some(crate::Recipients::RandomOpponent) | None => {}
                 }
             }
+            Some(Replaced::ThisAttaches(to)) => to.walk(visit),
             Some(
                 Replaced::None
                 | Replaced::ThisEnters
@@ -320,6 +321,7 @@ impl Ability {
                 Rewrite::MayCreateCopiesOf(of)
                 | Rewrite::BecomeCopyOf { of, .. }
                 | Rewrite::WithEachCounterKindOn(of)
+                | Rewrite::ChooseCard(of)
                 | Rewrite::EnterAsCopyOf(of) => of.walk(visit),
                 Rewrite::RevealOrControlCounter { filter, kind, .. } => {
                     visit(Node::PlacedCounter(*kind));
@@ -393,6 +395,7 @@ impl Ability {
                 | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
+                | Rewrite::ChooseSharedCardType(_)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::OneThenChangeRule

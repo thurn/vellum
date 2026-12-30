@@ -65,8 +65,8 @@ pub(super) enum Limit {
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
     /// Each card's names: every card picked shares one with those picked before it.
     OneName(Vec<(ObjectId, [Option<&'static str>; 2])>),
-    /// Each card's colors, a bit for each: one color is common to all the cards picked.
-    OneColor(Vec<(ObjectId, u8)>),
+    /// Each card's colors or card types, a bit for each: one is common to all the cards picked.
+    OneQuality(Vec<(ObjectId, u16)>),
     /// The cards that go with each card: every card picked goes with those picked before it.
     Mates(Vec<(ObjectId, Vec<ObjectId>)>),
     /// Each card's power or mana value: every card picked has another.
@@ -126,6 +126,18 @@ impl Limit {
                 Self::kinds(s, kinds, cards, |kind, slot| {
                     kind.matches(s, table.t, slot, d.player, &words)
                 })
+            }
+            // Craft's materials "two that share a card type".
+            Purpose::ExileCost
+                if vellum_engine::chosen_cost_being_paid(s, table.t).is_some_and(
+                    |(_, chosen, _)| matches!(chosen.measure, Measure::SharedCardType(_)),
+                ) =>
+            {
+                Self::OneQuality(
+                    cards
+                        .map(|(id, slot)| (id, s.types(table.t, slot).0))
+                        .collect(),
+                )
             }
             Purpose::ExileCost => {
                 let Some(total) = vellum_engine::exact_total_being_paid(s, table.t) else {
@@ -210,9 +222,9 @@ impl Limit {
                     |(_, chosen, _)| matches!(chosen.measure, Measure::SharedColor(_)),
                 ) =>
             {
-                Self::OneColor(
+                Self::OneQuality(
                     cards
-                        .map(|(id, slot)| (id, s.colors(table.t, slot).0))
+                        .map(|(id, slot)| (id, s.colors(table.t, slot).0.into()))
                         .collect(),
                 )
             }
@@ -291,7 +303,7 @@ impl Limit {
             | Self::Power(..)
             | Self::Names(_)
             | Self::OneName(_)
-            | Self::OneColor(_)
+            | Self::OneQuality(_)
             | Self::Mates(_)
             | Self::Values(_)
             | Self::Seats(..) => eligible.len(),
@@ -470,14 +482,14 @@ impl Limit {
         } else {
             &[]
         };
-        let colors = if let Self::OneColor(list) = self {
+        let colors = if let Self::OneQuality(list) = self {
             list.as_slice()
         } else {
             &[]
         };
         let common = (colors.iter())
             .filter(|(id, _)| picked.contains(&card(*id)))
-            .fold(u8::MAX, |common, (_, own)| common & own);
+            .fold(u16::MAX, |common, (_, own)| common & own);
         let values = if let Self::Values(list) = self {
             list.as_slice()
         } else {

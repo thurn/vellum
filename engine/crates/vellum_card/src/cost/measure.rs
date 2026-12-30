@@ -137,6 +137,14 @@ pub enum Measure {
     /// permanents in an activated ability's cost has it
     /// ([`CostPart::tap_sharing_creature_type`]).
     SharedCreatureType(u8),
+    /// Exactly this many, all with one card type in common, as the craft materials "two that share a
+    /// card type" ([CR 205.2b]): "Some objects have more than one card type (for example, an
+    /// artifact creature). Such objects satisfy the criteria for any effect that applies to any of
+    /// their card types." So an artifact creature shares a type with an artifact and with a
+    /// creature. Only [`Chosen::sharing_card_type`] has it, for two or more. Eye of Ojer Taq.
+    ///
+    /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
+    SharedCardType(u8),
     /// Every one there is, none included, as Soulblast's "As an additional cost to cast this
     /// spell, sacrifice all creatures you control." There is nothing to choose, and with none
     /// the cost is paid ([CR 601.2h]). Only a spell's sacrifice has it
@@ -169,6 +177,15 @@ impl Chosen {
     /// ([`Measure::EachOf`]): "a Dinosaur, a Merfolk, a Pirate, and a Vampire".
     pub const fn materials_of_each(filters: &'static [Filter]) -> Chosen {
         Chosen::materials(Filter::AnyOf(filters), Measure::EachOf(filters))
+    }
+
+    /// Craft's materials ([`Chosen::materials`]) that are any `count` objects with one card type in
+    /// common ([`Measure::SharedCardType`]): "Choose exactly this many materials sharing a card
+    /// type". Each is read where it is as it is chosen, so a permanent that an effect has made a
+    /// creature shares that type with a creature card in the graveyard.
+    pub const fn sharing_card_type(count: u8) -> Chosen {
+        assert!(count >= 2, "one object shares its card type with nothing");
+        Chosen::materials(Filter::Any, Measure::SharedCardType(count))
     }
 }
 

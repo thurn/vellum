@@ -88,6 +88,7 @@ pub(crate) mod process;
 use player_counters::pay_with_player;
 mod removal;
 mod same_name;
+mod shared_card_type;
 mod shared_color;
 pub(super) mod shared_type;
 mod source;
@@ -692,6 +693,7 @@ pub(super) fn pay<L: Layout>(
                 | Measure::DifferentNames(n)
                 | Measure::SameName(n)
                 | Measure::SharedColor(n)
+                | Measure::SharedCardType(n)
                 | Measure::SharedCreatureType(n) => {
                     ask_for_objects(s, c, index, n);
                     return Ok(());

@@ -2,7 +2,7 @@
 //! its address.
 
 use super::{Governed, RuleChange, SpellCost, When};
-use crate::characteristics::Keywords;
+use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
@@ -108,6 +108,33 @@ pub static NEXT_SPELL_LIFE_COST: RuleChange = RuleChange {
     },
     when: When::AsUsual,
 };
+
+/// "The next spell you cast this turn of the chosen type can be cast without paying its mana cost",
+/// for each card type: what [`crate::KeywordEffect::NextSpellFree`] starts on a player where its
+/// rule change names [`crate::ChosenKind::CardType`]. The type is the one that the ability's source
+/// chose, read as the ability resolves, so the player keeps the offer whatever becomes of the source.
+pub static NEXT_SPELL_OF_TYPE_FREE: [RuleChange; 9] = [
+    next_spell_of_type_free(Types::ARTIFACT),
+    next_spell_of_type_free(Types::BATTLE),
+    next_spell_of_type_free(Types::CREATURE),
+    next_spell_of_type_free(Types::ENCHANTMENT),
+    next_spell_of_type_free(Types::INSTANT),
+    next_spell_of_type_free(Types::KINDRED),
+    next_spell_of_type_free(Types::LAND),
+    next_spell_of_type_free(Types::PLANESWALKER),
+    next_spell_of_type_free(Types::SORCERY),
+];
+
+const fn next_spell_of_type_free(types: Types) -> RuleChange {
+    RuleChange::cast_without_paying(Players::You, Filter::Types(types), None)
+}
+
+/// The rule of [`NEXT_SPELL_OF_TYPE_FREE`] for the card type `types`, if it is one card type.
+pub fn next_spell_of_type_free_rule(types: Types) -> Option<&'static RuleChange> {
+    NEXT_SPELL_OF_TYPE_FREE.iter().find(|rule| {
+        matches!(rule.what, Governed::AlternativeCost { spells: Filter::Types(of), .. } if of == types)
+    })
+}
 
 /// The rule of [`NEXT_SPELL_COSTS_LESS`] that takes off `less`, if there is one.
 pub(crate) const fn next_spell_costs_less_rule(less: u8) -> Option<&'static RuleChange> {

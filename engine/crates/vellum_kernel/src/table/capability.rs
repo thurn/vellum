@@ -423,4 +423,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::CouldHaveAttackedThisTurn`]), so each declare attackers step begins by
     /// recording [`crate::effects::damage_sources::TurnFact::CouldAttack`].
     ReadsPossibleAttackers = 378,
+    /// A permanent does something as it becomes attached
+    /// ([`vellum_card::Replaced::ThisAttaches`]), so an instruction that attaches one reads its
+    /// abilities and may ask a player something.
+    ActsAsAttached = 380,
 }

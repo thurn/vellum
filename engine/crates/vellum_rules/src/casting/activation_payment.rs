@@ -56,6 +56,7 @@ impl ChosenRemoval {
                     | Measure::All
                     | Measure::DifferentNames(_)
                     | Measure::EachOf(_)
+                    | Measure::SharedCardType(_)
                     | Measure::TotalManaValueX
             ) && !chosen.filter.reads_tapped_or_size()
         };

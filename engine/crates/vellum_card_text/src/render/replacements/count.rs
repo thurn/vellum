@@ -94,6 +94,8 @@ impl Count {
             | Rewrite::ChooseByOpponent(_)
             | Rewrite::ChooseNamesWithOpponent { .. }
             | Rewrite::ChooseRandomNumber { .. }
+            | Rewrite::ChooseCard(_)
+            | Rewrite::ChooseSharedCardType(_)
             | Rewrite::Madness
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }
@@ -192,6 +194,7 @@ impl Ctx {
             | Replaced::CounteredByYou
             | Replaced::ThisEnters
             | Replaced::ThisTransforms
+            | Replaced::ThisAttaches(_)
             | Replaced::ThisTurnedFaceUp
             | Replaced::Draw(..)
             | Replaced::DrawOfAny(_)

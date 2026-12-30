@@ -147,8 +147,11 @@ fn kinds(
             {
                 return Err(Unreplaced::Rewrite);
             }
-            // As above: a land being played asks for one value alone.
-            (Replaced::ThisEnters, Rewrite::ChooseNamesWithOpponent { .. })
+            // As above: a land being played asks for one value alone, among those printed.
+            (
+                Replaced::ThisEnters,
+                Rewrite::ChooseNamesWithOpponent { .. } | Rewrite::ChooseSharedCardType(_),
+            )
                 if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
             {
                 return Err(Unreplaced::Rewrite);
@@ -201,6 +204,14 @@ fn kinds(
             (Replaced::Destroyed(Objects::This), Rewrite::Regenerate)
             | (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(1..))
             | (Replaced::Learn, Rewrite::ReturnToBattlefield)
+            // The card chosen as this becomes attached, one exiled with it, is asked for as it is
+            // attached, in a game with [`crate::table::Capability::ActsAsAttached`].
+            | (
+                Replaced::ThisAttaches(_),
+                Rewrite::ChooseCard(
+                    Objects::ExiledWithThis | Objects::Matching(Objects::ExiledWithThis, _),
+                ),
+            )
             | (
                 Replaced::ThisTransforms,
                 Rewrite::AttachToChosenPlayer
@@ -229,6 +240,7 @@ fn kinds(
                 | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
+                | Rewrite::ChooseSharedCardType(1..)
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }

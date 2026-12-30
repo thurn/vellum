@@ -643,6 +643,14 @@ pub enum Rewrite {
     /// Choose a number in `min..=max` at random as this enters (see CR 614.1c), stored as
     /// [`ChosenKind::Number`] with no player decision.
     ChooseRandomNumber { min: u32, max: u32 },
+    /// "Choose [one of these cards]": its controller chooses one, which takes the place of the one
+    /// chosen before ([`Replaced::ThisAttaches`]). An ability of the same permanent copies "the last
+    /// chosen card" ([`crate::Modification::CopyEntryChoice`]). With none there, nothing is chosen,
+    /// and the one chosen before stays the last. Dinosaur Headdress.
+    ChooseCard(Objects),
+    /// "As this enters, choose a card type shared among [this many] exiled cards used to craft it"
+    /// ([`Replacement::choose_shared_card_type_as_enters`]).
+    ChooseSharedCardType(u8),
     /// Creates that many of this token beside the tokens an effect would create
     /// ([`Replacement::plus_token_each`]).
     PlusTokenEach(AddedToken),

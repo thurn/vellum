@@ -408,6 +408,20 @@ impl Ability {
         found.get()
     }
 
+    /// Whether the ability's effect attaches a permanent to another, as equip does.
+    pub fn attaches(&self) -> bool {
+        self.data_effects().any(|effect| {
+            effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::Attach { .. }
+                        | Effect::EquipPlaneswalker(_)
+                        | Effect::ReattachAura { .. }
+                )
+            })
+        })
+    }
+
     /// Whether this ability offers its controller a transform in place, as "you may transform this
     /// creature" does, or for a cost, as "you may pay {4}{U}. If you do, transform this creature".
     pub fn may_transform(&self) -> bool {

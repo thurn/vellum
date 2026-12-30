@@ -464,6 +464,9 @@ fn paid_what<L: Layout>(
                 Measure::DifferentNames(u8::try_from(prompt.most).unwrap_or(u8::MAX))
             }
             Measure::SameName(_) => Measure::SameName(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
+            Measure::SharedCardType(_) => {
+                Measure::SharedCardType(u8::try_from(prompt.most).unwrap_or(u8::MAX))
+            }
             Measure::SharedColor(_) => {
                 Measure::SharedColor(u8::try_from(prompt.most).unwrap_or(u8::MAX))
             }

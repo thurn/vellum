@@ -261,6 +261,12 @@ impl Ctx {
                     self.player_gets_counters(crate::Players::You, kind, crate::Amount::Fixed(n))
                 ),
             ],
+            (Replaced::ThisAttaches(_), rewrite) | (_, rewrite @ Rewrite::ChooseCard(_)) => {
+                vec![self.chooses_as_attached(&this, replaces, rewrite)]
+            }
+            (_, Rewrite::ChooseSharedCardType(n)) => {
+                vec![super::chosen::shared_type_as_enters(&this, n)]
+            }
             (Replaced::ThisTransforms, rewrite) => self.as_transforms(&this, rewrite, ability),
             (_, Rewrite::Choose(kind @ (ChosenKind::Anchor | ChosenKind::WordOfEach), _)) => {
                 let words = self.face.map_or(&[][..], |face| face.anchors);

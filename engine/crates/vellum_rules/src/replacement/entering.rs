@@ -389,6 +389,9 @@ pub(super) fn entering<L: Layout>(
             Rewrite::Choose(kind, among) => {
                 choose(s, t, sink, slot, controller, (kind, among))?;
             }
+            Rewrite::ChooseSharedCardType(cards) => {
+                choose::shared_card_type(s, t, sink, slot, controller, cards)?;
+            }
             Rewrite::ChooseByOpponent(kind) => {
                 choose::by_opponent(s, t, sink, slot, controller, kind)?;
             }
@@ -457,6 +460,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
+            | Rewrite::ChooseCard(_)
             | Rewrite::ScryFirst(_)
             | Rewrite::DrawFirst(_)
             | Rewrite::None

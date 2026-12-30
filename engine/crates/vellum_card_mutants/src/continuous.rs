@@ -405,7 +405,8 @@ pub(super) fn replacements(
         Rewrite::OneThenChangeRule => numbers(1, &Rewrite::Plus),
         Rewrite::Choose(..)
         | Rewrite::ChooseNamesWithOpponent { .. }
-        | Rewrite::ChooseRandomNumber { .. } => {
+        | Rewrite::ChooseRandomNumber { .. }
+        | Rewrite::ChooseSharedCardType(_) => {
             if let Some((name, other)) = small::chosen_rewrite(replacement.rewrite) {
                 out.push((
                     "replacement rewrite",

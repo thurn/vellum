@@ -46,6 +46,8 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         // Its openings come late ([`super::extra_turns`]).
         | Replaced::BeginExtraTurn(_)
         | Replaced::ThisTransforms
+        // An instruction attaches the source, which the recipes of its ability reach too.
+        | Replaced::ThisAttaches(_)
         | Replaced::ThisTurnedFaceUp
         | Replaced::NextEnter(_)
         | Replaced::Learn

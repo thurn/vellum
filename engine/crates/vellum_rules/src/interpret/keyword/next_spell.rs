@@ -24,11 +24,12 @@
 //! Implements: none. Whether a spell can be countered is asked in `continuous::rule_change`.
 
 use vellum_card::{
-    Amount, CANT_BE_COUNTERED, Castings, CounterKind, Filter, Governed, KeywordEffect, Keywords,
-    NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST, NEXT_SPELL_REDUCTION,
+    Amount, CANT_BE_COUNTERED, Castings, ChosenKind, CounterKind, Filter, Governed, KeywordEffect,
+    Keywords, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST, NEXT_SPELL_REDUCTION,
     NextSpellFlash, Objects, Players, RuleChange,
 };
 use vellum_kernel::UnsignedNumber as _;
+use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::reference::Spell;
 use vellum_kernel::rule_changes::RuleKind;
 
@@ -258,6 +259,24 @@ pub(crate) fn chosen_type_of_mark(number: u32) -> Option<u8> {
     Riders::of_number(number).chosen_type
 }
 
+/// The value of `kind` that the source of the resolving ability chose, or that it had chosen as it
+/// last existed on the battlefield if it has left (see [CR 608.2h]): "if it's no longer in that zone
+/// ... the effect uses the object's last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+fn chosen_by_source<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    kind: ChosenKind,
+) -> Option<ChosenValue<L>> {
+    let source = run.resolution().entry.source()?;
+    let s = run.state();
+    if s.is_current(source) {
+        s.chosen_of(source.slot, kind)
+    } else {
+        s.last_known(source)?.chosen_of(kind)
+    }
+}
+
 /// [`KeywordEffect::NextSpellMayFlash`](vellum_card::KeywordEffect::NextSpellMayFlash): marks each
 /// player `next` names until end of turn. While the mark lasts, its rule change lets them cast
 /// such a spell any time they could cast an instant, as Vedalken Orrery's does.
@@ -268,16 +287,8 @@ pub(super) fn may_flash<L: Layout>(
     let chosen_type = if let Governed::CastSpells(spells) = next.flash.what
         && names_chosen_creature_type(spells)
     {
-        let chosen = run.resolution().entry.source().and_then(|source| {
-            let s = run.state();
-            if s.is_current(source) {
-                s.chosen_of(source.slot, vellum_card::ChosenKind::CreatureType)
-            } else {
-                s.last_known(source)
-                    .and_then(|row| row.chosen_of(vellum_card::ChosenKind::CreatureType))
-            }
-        });
-        let Some(vellum_kernel::chosen::ChosenValue::CreatureType(Some(num))) = chosen else {
+        let chosen = chosen_by_source(run, ChosenKind::CreatureType);
+        let Some(ChosenValue::CreatureType(Some(num))) = chosen else {
             return Ok(Outcome::NOTHING);
         };
         Some(num)
@@ -355,12 +366,23 @@ const FREE: u32 = 1;
 
 /// [`KeywordEffect::NextSpellFree`](vellum_card::KeywordEffect::NextSpellFree): marks each player
 /// `players` names until end of turn. While the mark lasts, its rule change offers them the
-/// alternative cost of no mana for such a spell, as Omniscience's does.
+/// alternative cost of no mana for such a spell, as Omniscience's does. For "the next spell ... of the
+/// chosen type" the mark is that of the card type the ability's source chose
+/// ([`vellum_card::NEXT_SPELL_OF_TYPE_FREE`]), and with none chosen nobody is marked.
 pub(super) fn free<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     free: &'static RuleChange,
 ) -> Result<Outcome<L>, Stop> {
+    let free = if vellum_card::effect::names_chosen_card_type(free) {
+        let Some(ChosenValue::CardType(n)) = chosen_by_source(run, ChosenKind::CardType) else {
+            return Ok(Outcome::NOTHING);
+        };
+        vellum_card::next_spell_of_type_free_rule(CARD_TYPES[usize::from(n)].0)
+            .expect("a rule change for each card type")
+    } else {
+        free
+    };
     let rule = (run.game().table)
         .rule_id(free)
         .expect("the card table numbers the rule change of every free next spell");

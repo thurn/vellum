@@ -145,6 +145,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     counters_and_shields::BY_CARD,
     counters_of::BY_CARD,
     craft::BY_CARD,
+    craft_materials::BY_CARD,
     crew_and_day::BY_CARD,
     crimes::BY_CARD,
     damage::BY_CARD,

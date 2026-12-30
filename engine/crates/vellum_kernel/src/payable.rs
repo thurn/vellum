@@ -302,9 +302,12 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         )
         | CostPart::Loyalty(_)
         // Craft's materials (see CR 702.167a), as many as it says, "one or more", or one of
-        // each kind it names.
+        // each kind it names, or two or more that share a card type.
         | CostPart::Materials(Chosen {
-            measure: Measure::Count(_) | Measure::AtLeast(1..) | Measure::EachOf(_),
+            measure: Measure::Count(_)
+                | Measure::AtLeast(1..)
+                | Measure::EachOf(_)
+                | Measure::SharedCardType(2..),
             ..
         })
         | CostPart::Chosen(

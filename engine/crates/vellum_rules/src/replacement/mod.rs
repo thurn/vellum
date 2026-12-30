@@ -702,10 +702,11 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// ([`Capability::GrantsEntryChoice`]), any permanent or token may ask as it enters, so every
 /// resolution may. A battle whose controller has several opponents asks which of them protects
 /// it as it enters ([`Capability::Battles`]). An instruction to transform may ask what a permanent
-/// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]). A spell to be
+/// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]), and one to attach a
+/// permanent what it chooses as it becomes attached ([`Capability::ActsAsAttached`]). A spell to be
 /// plotted as it resolves may ask whether that or its buyback, its rebound or its Adventure
 /// says where it goes ([`State::plots_as_resolves`]). A game with none of them pays the ANDs
-/// [`may_ask`] does and nine more.
+/// [`may_ask`] does and ten more.
 #[inline]
 pub(crate) fn resolution_may_ask<L: Layout>(
     s: &State<L>,
@@ -738,6 +739,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || t.can(Capability::ReplacesDestruction)
         || t.can(Capability::GrantsEntryChoice)
         || turn_start_may_ask(t)
+        || (t.can(Capability::ActsAsAttached) && ability.is_some_and(Ability::attaches))
         || (t.can(Capability::ActsAsTransforms)
             && ability
                 .is_some_and(|a| (a.data_effects()).any(|e| e.any(&|e| e.turns_over().is_some()))))

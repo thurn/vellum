@@ -88,10 +88,14 @@ pub(crate) fn materials_payable<L: Layout>(
         let kinds = Kinds::of(s, t, player, itself, chosen, kinds, words);
         return kinds.completable(s, Bitboard::EMPTY);
     }
+    let able = candidates(s, t, player, itself, chosen, words);
+    if let Measure::SharedCardType(n) = chosen.measure {
+        return super::shared_card_type::payable(s, t, able, n);
+    }
     let (Measure::Count(n) | Measure::AtLeast(n)) = chosen.measure else {
         unreachable!("the card table refuses materials of another measure");
     };
-    s.count_objects(candidates(s, t, player, itself, chosen, words)) >= u64::from(n)
+    s.count_objects(able) >= u64::from(n)
 }
 
 /// The objects that may stand for each kind of materials that are one of each of several kinds

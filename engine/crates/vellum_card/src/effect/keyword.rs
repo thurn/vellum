@@ -545,7 +545,9 @@ pub enum KeywordEffect {
     /// ([CR 118.9]), of a [`crate::RuleChange::cast_without_paying`] for "you" from any zone, which
     /// says the kind of spell ([`super::free_spells`]). Until end of turn, or until that spell
     /// becomes cast, the player is under the rule change. The spell ends it even if its mana cost
-    /// was paid ([CR 611.2f]), and one of another kind leaves it. World War Hulk.
+    /// was paid ([CR 611.2f]), and one of another kind leaves it. World War Hulk. The rule change may
+    /// name spells "of the chosen type", a card type its source chose as it entered
+    /// ([`super::names_chosen_card_type`]): Apex Observatory.
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     /// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f

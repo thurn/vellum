@@ -2,6 +2,7 @@
 //! text Oracle prints after it.
 
 use super::{Ability, Ctx, Kind, Measure, capitalized, mana_text};
+use crate::Types;
 use crate::cost::Chosen;
 use crate::filter::Filter;
 use crate::render::words::{counted, list, number};
@@ -18,8 +19,21 @@ impl Ctx {
             Measure::AtLeast(n) if matches!(materials.filter, Filter::Any) => {
                 format!("{} or more", number(n))
             }
+            // "Four or more red instant and/or sorcery cards": no permanent is one, so the line says
+            // that they are cards.
+            Measure::AtLeast(n) if never_permanents(materials.filter) => {
+                let card = Kind::Card(None);
+                let cards = self.noun(materials.filter, card).plural(card);
+                format!(
+                    "{} or more {}",
+                    number(n),
+                    cards.replace(" or ", " and/or ")
+                )
+            }
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
             Measure::EachOf(kinds) => self.material_of_each(kinds, kind),
+            // It names no kind of object either, since any card type will do.
+            Measure::SharedCardType(n) => format!("{} that share a card type", number(n)),
             Measure::TotalPower(_)
             | Measure::ForGeneric(_)
             | Measure::ForGenericX
@@ -79,6 +93,18 @@ impl Ctx {
             .map(|&filter| self.noun(filter, kind).indefinite(kind))
             .collect();
         list(&each, "and")
+    }
+}
+
+/// Whether `filter` accepts only instants and sorceries, none of which is ever a permanent.
+fn never_permanents(filter: Filter) -> bool {
+    match filter {
+        Filter::Types(types) => types.minus(Types::INSTANT.union(Types::SORCERY)) == Types::NONE,
+        Filter::All(parts) => parts.iter().any(|&part| never_permanents(part)),
+        Filter::AnyOf(parts) => {
+            !parts.is_empty() && parts.iter().all(|&part| never_permanents(part))
+        }
+        _ => false,
     }
 }
 
