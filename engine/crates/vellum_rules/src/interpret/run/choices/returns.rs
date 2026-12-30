@@ -11,6 +11,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use vellum_kernel::layout::Queue as _;
 use crate::state::{Zone, ZoneKey};
 use crate::decision::{OPTIONS, Opt};
 
