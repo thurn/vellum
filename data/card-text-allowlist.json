@@ -1918,6 +1918,7 @@
       "least"
     ],
     "extra": [
+      "base",
       "card",
       "other",
       "type"
@@ -16953,9 +16954,11 @@
   },
   "Jace, Multiverse Architect": {
     "reason": "wording",
-    "note": "\"They\" and \"that player\" both refer to the opponent whose turn it is.",
+    "note": "\"They\" is the opponent whose turn it is, whom the renderer calls that player. It also words the pick of one hand card as a choice among them; the card is put on the bottom of its owner's library, which is yours.",
     "missing": [],
     "extra": [
+      "among",
+      "owner",
       "player"
     ]
   },

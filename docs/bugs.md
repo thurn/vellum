@@ -11,19 +11,19 @@ was not found and fixed in the same session. Newest first.
   the engine kept the land's color for its activated ability. The engine now
   checks whether the target filters the ability's source. The original state
   hash in `corpus_never_changes` guards that position.
-  [`3db73948af`](https://github.com/thurn/vellum/commit/3db73948af25e7e703a503f0d8f3cd91b7aa319a)
+  [`25157ccca0`](https://github.com/thurn/vellum/commit/25157ccca0ebd94cffbe0a36ebd54207a5f89d69)
 
 - Diseased Vermin dealt no upkeep damage if it left the battlefield in response.
   The target check forgot which players the creature had damaged. The source's
   last known information now includes those players. The generated scenarios
   compare resolution with and without the source.
-  [`95d16dc5ad`](https://github.com/thurn/vellum/commit/95d16dc5adff6283191e82f2543f9bb9abfb2e04)
+  [`92ab1ab746`](https://github.com/thurn/vellum/commit/92ab1ab746bc43884955910ee5c00d3dc77952b6)
 
 - Absorb Identity skipped the choice to copy the creature it had just returned
   to hand. The check for a missing copy target now looks for copiable values
   saved when the target moved. The card's scenarios check both accepting and
   declining that choice.
-  [`95d16dc5ad`](https://github.com/thurn/vellum/commit/95d16dc5adff6283191e82f2543f9bb9abfb2e04)
+  [`92ab1ab746`](https://github.com/thurn/vellum/commit/92ab1ab746bc43884955910ee5c00d3dc77952b6)
 
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either
