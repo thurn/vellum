@@ -261,7 +261,10 @@ pub(super) fn removes_too_many<L: Layout>(
 }
 
 /// The most mana of the kind at `k` that triggers add to what `act` itself makes.
-fn added<M: vellum_kernel::UnsignedNumber>(act: &super::RichActivation<M>, k: usize) -> u64 {
+pub(in crate::mana) fn added<M: vellum_kernel::UnsignedNumber>(
+    act: &super::RichActivation<M>,
+    k: usize,
+) -> u64 {
     (act.extra_terms().iter())
         .filter(|term| term.kinds & (1 << k) != 0)
         .fold(act.type_produced.to_u64(), |sum, term| {

@@ -38,7 +38,7 @@ use super::sources::{allowed, can_tap};
 use super::toll::{Toll, energy_of};
 
 pub(in crate::mana) mod from_lands;
-pub(crate) use from_lands::{X_TRIED, plays_from_lands};
+pub(crate) use from_lands::{Added, X_TRIED, added_by_others, plays_from_lands};
 mod keyworded;
 pub use keyworded::Keyworded;
 mod limited;

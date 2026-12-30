@@ -24,14 +24,12 @@ use crate::bitboard::Bitboard;
 use crate::card::{ChosenKind, ManaColor, ManaCost, ObjectAbility, Part, Prompt, Purpose};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue, index};
-use crate::mana::{self, Made, Outlet, Paying, Plans};
+use crate::mana::{self, Made, Outlet, Paying};
 use crate::profile::Payment;
 use crate::replacement::event::Sink;
-use crate::resolution::Resolution;
 use crate::state::{CastStep, Casting, FirstColors, OutletPaid, OutletPayment, Pending, State};
 use crate::table::{Capability, GameTable, is_outlet_mana};
 use vellum_kernel::Number as _;
@@ -46,6 +44,12 @@ use super::steps::{after_mana, ask_plan, pay_mana as pay_again, top};
 use super::{owed, spent};
 
 mod evidence;
+mod from_lands;
+mod options;
+pub(super) use from_lands::Before;
+pub(crate) use from_lands::payable_by_steps;
+pub(super) use options::payable_through;
+use options::{Found, step_options};
 mod paid_life;
 mod payees;
 mod picks;
@@ -54,7 +58,7 @@ pub(super) use paid_life::beside_plans;
 pub(crate) use payees::{asks_to_give, gives_mana};
 pub(super) use picks::{begin_outlet, takes_any};
 use picks::{perform_pick, takes};
-use resolving::activate_resolving;
+pub(super) use resolving::pay_resolving;
 
 /// Whether the rest of a cost, `ManaCost`, is still payable in a state a step of the payment
 /// leaves.
@@ -88,12 +92,28 @@ pub(super) fn is_outlet<L: Layout>(
 /// Whether the rest of the cost of the spell or ability being cast is payable in `after`: with
 /// its other costs too, for a spell that sacrifices a permanent as it is cast, and the
 /// alternative of its choice of costs that the casting `c` chose.
-fn casting_keeps<L: Layout>(
-    t: &GameTable,
+#[allow(clippy::type_complexity, reason = "a closure's type can't be named")]
+fn casting_keeps<'t, L: Layout>(
+    s: &State<L>,
+    t: &'t GameTable,
     c: &Casting<L>,
-) -> impl Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full> {
+) -> Result<impl Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full> + use<'t, L>, Full> {
     let c = *c;
-    move |after, cost| {
+    let before = Before::of(s, t, c.player, owed::paying(s, t, &c))?;
+    Ok(move |after: &State<L>, mut cost| {
+        let spent_at_once;
+        let mut after = after;
+        if let Some(before) = &before {
+            let mut rest = None;
+            spent_at_once = simulate(after, t, |after, sink| {
+                rest = before.spend_made(after, t, sink, cost)?;
+                Ok(())
+            })?;
+            let Some((rest, _)) = rest else {
+                return Ok(false);
+            };
+            (after, cost) = (&spent_at_once, rest);
+        }
         let entry = top(after);
         let paying = owed::paying(after, t, &c);
         if c.assisting().is_some() {
@@ -109,7 +129,7 @@ fn casting_keeps<L: Layout>(
             return payment.payable(after, t, cost);
         }
         mana::payable(after, t, entry.controller(), cost, spent, paying)
-    }
+    })
 }
 
 /// The most outlet activations a payment of `cost` needs before its plan: each adds at least
@@ -137,87 +157,6 @@ fn paid_with_itself<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot>
     } else {
         spent
     }
-}
-
-/// Whether a payment of `cost` by `player`, whose plans pay none of it, can still be made by
-/// first adding mana a permanent an outlet could sacrifice makes, or by activating an outlet,
-/// as `keeps` judges what follows.
-pub(super) fn payable_through<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cost: PaymentCost<L>,
-    exclude: Bitboard<L::Slot>,
-    paying: Paying<L>,
-    keeps: Keeps<'_, L>,
-) -> Result<bool, Full> {
-    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let found = Found::First(&mut out);
-    step_options(s, t, player, cost, exclude, paying, keeps, found)?;
-    Ok(!out.is_empty())
-}
-
-/// Where [`step_options`] puts the options it finds: every one of them, or only the first,
-/// for a caller that asks whether there is any.
-enum Found<'a, L: Layout> {
-    All(&'a mut L::Queue<Opt<L>, OPTIONS>),
-    First(&'a mut L::Queue<Opt<L>, OPTIONS>),
-}
-
-impl<L: Layout> Found<'_, L> {
-    /// Adds `option`; returns whether the caller has all it asked for.
-    fn push(&mut self, option: Opt<L>) -> Result<bool, Full> {
-        match self {
-            Found::All(out) => out.push(option).map(|()| false),
-            Found::First(out) => out.push(option).map(|()| true),
-        }
-    }
-}
-
-/// Adds to `out` the options of a payment by plan of `cost` beside its plans: each mana
-/// ability that may have to go first ([`mana::floats_first`]), then each outlet, each only if
-/// `keeps` says the cost is still payable after it. None of them taps or sacrifices `exclude`.
-/// Each `keeps` may search further outlet activations, so a caller that asks only whether
-/// there is an option ([`Found::First`]) stops at the first.
-#[allow(clippy::too_many_arguments)]
-fn step_options<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cost: PaymentCost<L>,
-    exclude: Bitboard<L::Slot>,
-    paying: Paying<L>,
-    keeps: Keeps<'_, L>,
-    mut out: Found<'_, L>,
-) -> Result<(), Full> {
-    let outlets = mana::outlets_for(s, t, player, exclude, paying);
-    let fodder = sacrificed(&outlets);
-    if !fodder.is_empty() {
-        for &option in mana::manual_candidates(s, t, player, ManaCost::NONE, paying, fodder)?.iter()
-        {
-            let Some(slot) = option.slot() else {
-                continue;
-            };
-            if !mana::floats_first(s, t, slot, fodder) {
-                continue;
-            }
-            for option in mana::each_kind(s, t, option, &paying)? {
-                let after = simulate(s, t, |after, sink| {
-                    mana::manual_pay(after, t, sink, player, ManaCost::NONE, option, paying)?;
-                    Ok(())
-                })?;
-                if keeps(&after, cost)? && out.push(option.into())? {
-                    return Ok(());
-                }
-            }
-        }
-    }
-    for ways in by_ability(&outlets) {
-        if takes_any(s, t, ways, cost, keeps)? && out.push(activation(ways))? {
-            return Ok(());
-        }
-    }
-    Ok(())
 }
 
 /// `outlets` with the ways to pay each ability's cost together.
@@ -412,10 +351,10 @@ fn plan_options<L: Layout>(
         cost,
         exclude,
         paying,
-        &casting_keeps(t, c),
+        &casting_keeps(s, t, c)?,
         Found::All(&mut out),
     )?;
-    paid_life::options(s, t, c.player, cost, &casting_keeps(t, c), &mut out)?;
+    paid_life::options(s, t, c.player, cost, &casting_keeps(s, t, c)?, &mut out)?;
     Ok(out)
 }
 
@@ -468,7 +407,9 @@ pub(super) fn take<L: Layout>(
     }
     // A mana ability of a permanent an outlet could sacrifice: its mana floats.
     let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
+    let before = Before::of(s, t, c.player, paying)?;
     mana::manual_pay(s, t, sink, c.player, ManaCost::NONE, option, paying)?;
+    let cost = spend_step(s, t, sink, &c, before, cost)?;
     if ActivationPayment::of_entry(s, t, top(s), cost, &c).is_some() {
         crate::continuous::layers::refresh(s, t, sink)?;
     }
@@ -497,12 +438,21 @@ fn choose_color<L: Layout>(
     let o = paid_whole(&ways, paid, true).expect("every object chosen");
     if o.printed.is_for_chosen_player() {
         let cost = payment.remaining();
-        let made = payees::choose(s, t, sink, c.player, o, paid, cost, &casting_keeps(t, &c))?;
+        let made = payees::choose(
+            s,
+            t,
+            sink,
+            c.player,
+            o,
+            paid,
+            cost,
+            &casting_keeps(s, t, &c)?,
+        )?;
         return activate(s, t, sink, c, o, paid, made, payment);
     }
     loop {
         let cost = payment.remaining();
-        let colors = colors(s, t, o, paid, first, cost, &casting_keeps(t, &c))?;
+        let colors = colors(s, t, o, paid, first, cost, &casting_keeps(s, t, &c)?)?;
         debug_assert!(colors != 0, "an object offered keeps the cost payable");
         if !greedy && !colors.is_power_of_two() {
             c.step = CastStep::Outlet {
@@ -524,6 +474,25 @@ fn choose_color<L: Layout>(
     }
 }
 
+/// What is left of `cost` after a step of the payment for `c`, which began as `before` was.
+pub(super) fn spend_step<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    before: Option<Before<L>>,
+    cost: PaymentCost<L>,
+) -> Result<PaymentCost<L>, Full> {
+    let Some(before) = before else {
+        return Ok(cost);
+    };
+    let (left, spent) = before
+        .spend_made(s, t, sink, cost)?
+        .expect("an offered step spends what it makes");
+    spent::record(s, t, sink, c, spent)?;
+    Ok(left)
+}
+
 /// Activates the outlet and goes back to the payment: to its plans, or to the manual profile's
 /// next tap.
 #[allow(clippy::too_many_arguments)]
@@ -537,17 +506,21 @@ fn activate<L: Layout>(
     made: Made,
     payment: OutletPayment<L>,
 ) -> Result<(), Full> {
+    let before = Before::of(s, t, c.player, owed::paying(s, t, &c))?;
     let OutletPayment::Plan(cost) = payment else {
         mana::activate_outlet(s, t, sink, o.slot, o.ability, paid, made, None)?;
-        c.step = CastStep::Manual {
-            remaining: payment.remaining(),
-        };
+        let remaining = spend_step(s, t, sink, &c, before, payment.remaining())?;
+        if remaining.is_zero() && remaining != payment.remaining() {
+            return after_mana(s, t, sink, c);
+        }
+        c.step = CastStep::Manual { remaining };
         s.ask(Pending::Casting(c));
         return Ok(());
     };
-    let product = outcome_keeping(s, t, o, paid, made, cost, &casting_keeps(t, &c))?
+    let product = outcome_keeping(s, t, o, paid, made, cost, &casting_keeps(s, t, &c)?)?
         .expect("an offered outlet has an outcome that pays the cost");
     mana::activate_outlet(s, t, sink, o.slot, o.ability, paid, made, product.0)?;
+    let cost = spend_step(s, t, sink, &c, before, cost)?;
     c.step = CastStep::PlanAfterMana { cost };
     if activation_payment::needs_planner(t) {
         crate::continuous::layers::refresh(s, t, sink)?;
@@ -571,7 +544,7 @@ pub(super) fn outlet_decision<L: Layout>(
     let paying = Paying::entry(s, t, top(s), false).repeating(!c.replicates.is_zero());
     let exclude = paid_with_itself(s, t);
     let ways = ways(s, t, c.player, slot, ability, paid, exclude, paying);
-    let keeps = casting_keeps(t, c);
+    let keeps = casting_keeps(s, t, c)?;
     let Some(o) = paid_whole(&ways, paid, ended) else {
         if let Some((o, n)) = evidence::collecting(&ways) {
             let options = evidence::options(s, t, c.player, o, n, paid, cost, &keeps)?;
@@ -678,7 +651,7 @@ pub(super) fn manual_options<L: Layout>(
     paying: Paying<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let exclude = paid_with_itself(s, t);
-    let keeps = casting_keeps(t, c);
+    let keeps = casting_keeps(s, t, c)?;
     manual_options_keeping(s, t, c.player, remaining, exclude, paying, &keeps)
 }
 
@@ -715,110 +688,4 @@ fn manual_options_keeping<L: Layout>(
         }
     }
     Ok(out)
-}
-
-/// `player` pays `cost` while a spell or ability resolves ([`super::payment::pay`]), where
-/// they control an outlet: by hand under [`Payment::Manual`], else by plan, with the outlets
-/// and the mana abilities of the permanents they could sacrifice among the options. Each
-/// option keeps the rest payable, so the loop ends with the cost paid.
-#[allow(clippy::too_many_lines)]
-pub(super) fn pay_resolving<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    cost: PaymentCost<L>,
-    paying: Paying<L>,
-) -> Result<[L::Mana; mana::KINDS], crate::card::Stop> {
-    let (t, none) = (game.table, Bitboard::EMPTY);
-    let payment = game.state.profile().payment;
-    let greedy = payment == Payment::Greedy;
-    let mut remaining = cost;
-    let mut spent = [L::Mana::ZERO; mana::KINDS];
-    loop {
-        let mut plans = Plans::default();
-        let matched = crate::continuous::rule_change::as_paid(game.state, t, player, remaining)?;
-        let keeps = |after: &State<L>, left: PaymentCost<L>| {
-            let printed = crate::continuous::rule_change::unpaid(remaining, matched, left);
-            let cost = crate::continuous::rule_change::as_paid(after, t, player, printed)?;
-            mana::payable(after, t, player, cost, Bitboard::EMPTY, paying)
-        };
-        let mut as_paid = matched;
-        let option = if payment == Payment::Manual {
-            if remaining.is_zero() {
-                return Ok(spent);
-            }
-            let options =
-                manual_options_keeping(game.state, t, player, matched, none, paying, &keeps)?;
-            let step = Prompt::new(Purpose::Mana).cost(remaining.prompt_cost());
-            crate::interpret::choices::pay(game, resolution, player, options.as_slice(), step)?
-        } else {
-            plans =
-                mana::plans_matching(game.state, t, player, &mut as_paid, none, paying, |cost| {
-                    mana::plans(game.state, t, game.sink, player, cost, none, greedy, paying)
-                })?;
-            let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
-            for i in 0..plans.len() {
-                options.push(Opt::Plan(index::<L>(i)))?;
-            }
-            if !greedy || options.is_empty() {
-                step_options(
-                    game.state,
-                    t,
-                    player,
-                    matched,
-                    none,
-                    paying,
-                    &keeps,
-                    Found::All(&mut options),
-                )?;
-                paid_life::options(game.state, t, player, matched, &keeps, &mut options)?;
-            }
-            if let Some(option) = mana_payment::taken_alone(game.state, t, &options, greedy) {
-                option
-            } else {
-                let step = Prompt::new(Purpose::Mana)
-                    .cost(cost.prompt_cost())
-                    .part(Part::Plan);
-                crate::interpret::choices::pay(game, resolution, player, options.as_slice(), step)?
-            }
-        };
-        let (s, sink) = (&mut *game.state, &mut *game.sink);
-        if let Opt::Plan(i) = option {
-            let plan = plans.get(i.into()).expect("an offered plan");
-            sink.enter_action(player);
-            let paid = mana::pay(s, t, sink, player, as_paid, Bitboard::EMPTY, plan, paying);
-            sink.leave();
-            let paid = paid?;
-            for (total, &n) in spent.iter_mut().zip(&paid) {
-                *total = total.checked_add(n).ok_or(crate::fixed::Full::here())?;
-            }
-            return Ok(spent);
-        }
-        if let Opt::Activate { slot, ability } = option
-            && is_outlet(s, t, slot, ability)
-        {
-            let game = &mut *game;
-            let outlet = (slot, ability);
-            activate_resolving(game, resolution, player, outlet, matched, paying, &keeps)?;
-        } else {
-            let owed = if payment == Payment::Manual {
-                matched
-            } else {
-                ManaCost::default()
-            };
-            let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
-            sink.enter_action(player);
-            let left = mana::manual_pay(s, t, sink, player, owed, option, paying);
-            sink.leave();
-            let (unpaid, color) = left?;
-            if let Some(color) = color {
-                spent[color.index()] = spent[color.index()]
-                    .checked_add(L::Mana::ONE)
-                    .ok_or(crate::fixed::Full::here())?;
-            }
-            if payment == Payment::Manual {
-                remaining = crate::continuous::rule_change::unpaid(remaining, matched, unpaid);
-            }
-        }
-    }
 }

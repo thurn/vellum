@@ -147,17 +147,12 @@ pub(crate) fn outlets<L: Layout>(
 ) -> Vec<Outlet<L>> {
     let mut out = Vec::new();
     let locked = super::super::sources::locked(s, t, player);
-    let exclude = if locked.is_empty() {
-        exclude
-    } else {
-        exclude
-            | controlled(s, player)
-                .filter(|&(slot, d)| locked.stops(slot, d))
-                .map(|(slot, _)| slot)
-                .collect()
-    };
     for (slot, d) in controlled(s, player) {
-        if exclude.contains(slot) || !has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap) {
+        // A permanent whose mana abilities are banned may still be what another's cost takes.
+        if exclude.contains(slot)
+            || locked.stops(slot, d)
+            || !has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap)
+        {
             continue;
         }
         for (ability, a) in abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap) {
@@ -211,8 +206,9 @@ pub(crate) fn outlets_for<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Vec<Outlet<L>> {
-    // Its mana is not made by a permanent of the subtype whose mana alone pays.
-    if !t.can(Capability::ManaOutlet) || paying.is_limited() {
+    // Its mana is not made by a permanent of the subtype whose mana alone pays. One paid with the
+    // mana of lands alone offers them: the rule change that bans the others locks them.
+    if !t.can(Capability::ManaOutlet) || paying.limits_sources() {
         return Vec::new();
     }
     let mut out = outlets(s, t, player, exclude | paying.spared_cards(s, player));
@@ -256,6 +252,10 @@ fn pays_unstacked<L: Layout>(
     } else {
         paying.with_artifact_begun(true)
     };
+    // This search doesn't ask that each mana made is spent ([`Paying::spends_all_made`]).
+    if paying.spends_all_made() {
+        return Ok(false);
+    }
     let mut outlets = outlets_for(s, t, player, exclude, paying);
     outlets.retain(|o| products::may_pay(s, t, o, paying));
     if outlets.is_empty() {

@@ -23987,5 +23987,32 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Word of Command",
+    "scenario": [
+      "Mana that Wild Growth adds may stay unspent under Word of Command"
+    ],
+    "reason": [
+      "XMage undoes a payment under Word of Command whenever mana is left in ",
+      "the pool after it is assigned, the mana Wild Growth added too, which ",
+      "the land did not produce. WordOfCommandEffect then tries to play the ",
+      "card again, until Java runs out of heap."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/mana/ManaCostsImpl.java",
+      "#handleForcedToPayOnlyForCurrentPayment"
+    ],
+    "cr": [
+      "CR 106.3 (https://yawgatog.com/resources/magic-rules/#R1063): \"Mana ",
+      "is produced by the effects of mana abilities (see rule 605). It may ",
+      "also be produced by the effects of spells, as well as by the effects ",
+      "of abilities that aren't mana abilities. A spell or ability that ",
+      "produces mana instructs a player to add that mana. If mana is produced ",
+      "by a spell, the source of that mana is that spell. If mana is produced ",
+      "by an ability, the source of that mana is the source of that ability ",
+      "(see rule 113.7).\""
+    ]
   }
 ]

@@ -736,12 +736,14 @@ pub(super) fn perform_manual<L: Layout>(
             (asked, beside) = (unit, Some(rest));
         }
     }
+    let before = super::outlets::Before::of(s, t, c.player, paying)?;
     let (left, color) = mana::manual_pay(s, t, sink, c.player, asked, option, paying)?;
     debug_assert!(beside.is_none() || left.is_zero(), "one mana pays its part");
     let remaining = beside.unwrap_or(left);
     if let Some(color) = color {
         super::spent::record_one(s, t, sink, &c, color)?;
     }
+    let remaining = super::outlets::spend_step(s, t, sink, &c, before, remaining)?;
     if remaining.is_zero() {
         return after_mana(s, t, sink, c);
     }
@@ -783,7 +785,8 @@ fn options_as<L: Layout>(
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let player = c.player;
     let paying = owed::paying(s, t, c);
-    if super::outlets::offered(s, t, player) {
+    // One paid with the mana of lands alone judges each step there too.
+    if super::outlets::offered(s, t, player) || paying.spends_all_made() {
         return super::outlets::manual_options(s, t, c, remaining, paying);
     }
     let exclude = spent_by_entry(s, t, entry);

@@ -118,6 +118,17 @@ was not found and fixed in the same session. Newest first.
   rolled" for single instructions, and it walks a roll as one with a table of
   rows. Guard: `a_die_result_is_read_after_the_roll`, which checks a roll with
   rows and one without.
+- Under Word of Command a land whose mana ability sacrifices a permanent, such
+  as Phyrexian Tower, was never offered, and a Forest with Wild Growth was
+  refused for {G}. A payment that spends all it makes was paid by plans alone,
+  and counted the mana another effect added as made by the land. No type tells
+  what a source produces from what is added to it. Guard: the two scenarios in
+  `forced_plays.rs`. Broken by d159fbd.
+
+- A permanent whose mana abilities a rule change banned could not be sacrificed
+  for another permanent's mana, so Phyrexian Tower found no creature to take.
+  One set of excluded permanents meant both "may not be activated" and "may not
+  be taken". Guard: the Phyrexian Tower scenario in `forced_plays.rs`.
 
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every

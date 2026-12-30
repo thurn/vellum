@@ -72,6 +72,7 @@ pub(super) use outlets::{pays_through_outlets, pays_with_outlets};
 use payability::each_pool_payment;
 use pays_dfs::pays_dfs;
 pub(super) use plans::{each_plan, plan_taps, plans};
+pub(super) use prune::added;
 pub(super) use reach::out_of_reach;
 use recount::pays_as_counted;
 pub(super) use recount::pays_with_sources;
