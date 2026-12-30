@@ -90,20 +90,11 @@ impl Ctx {
                     self.objects(attacker)
                 )]
             }
-            // "Target player returns each commander they control from the battlefield to the
-            // command zone."
             Bring::IntoCommandZone(Objects::InZoneOf {
                 zone: Zone::Battlefield,
                 players,
                 filter: Filter::Commander,
-            }) => vec![self.clause(*players, ("return", "returns"), |_| {
-                let whose = if *players == Players::You {
-                    "you"
-                } else {
-                    "they"
-                };
-                format!("each commander {whose} control from the battlefield to the command zone")
-            })],
+            }) => vec![self.commanders_return(*players)],
             Bring::IntoCommandZone(objects) => {
                 vec![self.acts(("return", "returns"), objects, " to the command zone")]
             }
@@ -115,6 +106,19 @@ impl Ctx {
                 )]
             }
         }
+    }
+
+    /// "Target player returns each commander they control from the battlefield to the command
+    /// zone."
+    fn commanders_return(&mut self, players: Players) -> String {
+        self.clause(players, ("return", "returns"), |_| {
+            let whose = if players == Players::You {
+                "you"
+            } else {
+                "they"
+            };
+            format!("each commander {whose} control from the battlefield to the command zone")
+        })
     }
 
     /// "You may put a creature card from your hand onto the battlefield blocking that creature": a
