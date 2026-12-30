@@ -26,6 +26,11 @@ was not found and fixed in the same session. Newest first.
   player. No card says it. The card table now refuses it. Guard:
   `a_bonus_counting_what_the_defending_player_owns_is_refused` in
   `vellum_kernel`.
+- Decoy Gambit, while being written, let a creature's controller choose that its
+  caster draws a card when the draw could not happen (Narset's limit), so the
+  creature stayed and nothing was drawn (CR 121.3a). No type ties a choice that
+  offers a draw to the draw being possible. Guard: the Decoy Gambit scenario
+  "only one opponent can give a card while you may draw one each turn".
 
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the

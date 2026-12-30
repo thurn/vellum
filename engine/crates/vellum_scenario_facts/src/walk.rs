@@ -87,6 +87,14 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             out.push(instruction("WithOpponent", shape));
             walk(then, shape, out);
         }
+        Effect::Choice(ChoiceEffect::UnlessSacrifices { otherwise, .. }) => {
+            out.push(instruction("UnlessSacrifices", shape));
+            walk(otherwise, shape, out);
+        }
+        Effect::Choice(ChoiceEffect::ControllersMayHaveYouDraw { otherwise, .. }) => {
+            out.push(instruction("ControllersMayHaveYouDraw", shape));
+            walk(otherwise, shape, out);
+        }
         // "Each player votes for past or present", then what the votes do.
         Effect::Choice(
             ChoiceEffect::Vote { then, .. }

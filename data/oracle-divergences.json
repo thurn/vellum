@@ -22983,5 +22983,26 @@
       "chooses to do something will go on the stack normally; the 'unless' ",
       "part of the ability is dealt with when the ability resolves.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Decoy Gambit",
+    "scenario": [
+      "only one opponent can give a card while you may draw one each turn"
+    ],
+    "reason": [
+      "Forge's script has each controller pick between two modes without ",
+      "asking whether the draw can happen, so under Narset both opponents ",
+      "choose it and both creatures stay though only one card is drawn."
+    ],
+    "code": "forge-gui/res/cardsfolder/d/decoy_gambit.txt#DBChoice",
+    "cr": [
+      "CR 121.3 (https://yawgatog.com/resources/magic-rules/#R1213): \"If ",
+      "there are no cards in a player's library and an effect offers that ",
+      "player the choice to draw a card, that player can choose to do so. ",
+      "However, if an effect says that a player can't draw cards and another ",
+      "effect offers that player the choice to draw a card, that player can't ",
+      "choose to do so.\""
+    ]
   }
 ]

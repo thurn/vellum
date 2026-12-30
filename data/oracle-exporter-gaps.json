@@ -962,6 +962,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Ravenous Gigantotherium",
+    "scenario": "generated 10: cast from hand with a creature to sacrifice",
+    "gap": "XMage's divided target asks for targets until the whole amount is assigned, and the exporter's skip of further targets leaves it short. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ravenous Gigantotherium",
+    "scenario": "generated 24: cast from hand with a shield counter",
+    "gap": "XMage asks the divided damage's targets together with their amounts, and the exporter names the second target without the amount XMage expects there. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Reality Twist",
     "scenario": "Islands still make blue mana, and Plains make red",
     "gap": "XMage's test player pays with the mana that a land's ability prints (ComputerPlayer.playManaHandling reads getNetMana), before a replacement changes its type, so it finds nothing to pay {R} with for Lightning Bolt. The exporter leaves these taps to it. XMage lists the spell as playable with the changed mana."

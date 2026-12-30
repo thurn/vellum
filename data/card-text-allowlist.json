@@ -24044,5 +24044,28 @@
       "toughness",
       "type"
     ]
+  },
+  "Archfiend of Spite": {
+    "reason": "wording",
+    "note": "The trigger is limited by asking whether the damaging source is one an opponent controls, which the renderer says as being in an opponent's zones.",
+    "missing": [
+      "control"
+    ],
+    "extra": [
+      "card",
+      "while",
+      "zone"
+    ]
+  },
+  "Yannik, Scavenging Sentinel": {
+    "reason": "wording",
+    "note": "Choosing a creature and then exiling it is the printed exile without a target, and the amount carried to the reflexive ability is the exiled creature's power as it last existed.",
+    "missing": [
+      "exiled",
+      "power"
+    ],
+    "extra": [
+      "amount"
+    ]
   }
 }

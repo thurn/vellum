@@ -520,6 +520,11 @@ impl Scope<'_> {
                 ) => {
                     self.amount(amount)
                 }
+                // "Equal to the greatest number of cards an opponent has drawn this turn".
+                Rewrite::EntersWithCounters(
+                    _,
+                    amount @ Amount::Most(_, Amount::Tally(_, crate::Tally::CardsDrawn, _)),
+                ) if matches!(replacement.replaces, Replaced::ThisEnters) => self.amount(amount),
                 // "For each opponent who lost life this turn": its players and condition.
                 Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {
                     self.amount(amount)

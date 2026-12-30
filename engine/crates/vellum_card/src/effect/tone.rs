@@ -440,7 +440,9 @@ impl Effect {
             | Effect::WithSavedCount(_, effect)
             | Effect::Choice(
                 crate::ChoiceEffect::ExilePiles { then: effect, .. }
-                | crate::ChoiceEffect::WithOpponent { then: effect, .. },
+                | crate::ChoiceEffect::WithOpponent { then: effect, .. }
+                | crate::ChoiceEffect::UnlessSacrifices { otherwise: effect, .. }
+                | crate::ChoiceEffect::ControllersMayHaveYouDraw { otherwise: effect, .. },
             )
             | Effect::ReplaceNextDraw {
                 instead: effect, ..

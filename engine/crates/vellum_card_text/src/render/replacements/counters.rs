@@ -102,6 +102,17 @@ impl Ctx {
                 "{this} enters with a number of {singular}s on it equal to {from} minus X"
             );
         }
+        // Thought Sponge's "the greatest number of cards an opponent has drawn this turn".
+        if let Amount::Most(
+            Players::EachOpponent,
+            &Amount::Tally(Players::You, crate::Tally::CardsDrawn, crate::Span::ThisTurn),
+        ) = n
+        {
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to the greatest number \
+                 of cards an opponent has drawn this turn"
+            );
+        }
         // Investigator's Journal's "the greatest number of creatures a player controls": each
         // player counts their own, so the count's "you" is that player.
         if let Amount::Most(

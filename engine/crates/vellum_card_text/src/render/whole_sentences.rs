@@ -93,6 +93,7 @@ impl Ctx {
             .or_else(|| self.attacking_player_loses(effects))
             .or_else(|| self.pays_for_each_looked_at(effects))
             .or_else(|| self.divided_then_struck_back(effects))
+            .or_else(|| self.owner_answers_with_yours(effects))
             .or_else(|| self.dug_card_gains_first(effects))
             .or_else(|| self.one_deals_none_another_is_dealt_none(effects))
             .or_else(|| self.highest_number_damaged(effects))
@@ -163,7 +164,10 @@ impl Ctx {
         }
         let mut clauses = self.effect(divided);
         let (each, _) = self.for_each_named(*from);
-        let to = self.recipients(**to);
+        let to = match **to {
+            Recipients::Permanents(Objects::This) => "this creature".to_owned(),
+            other => self.recipients(other),
+        };
         clauses.push(format!(
             "each {each} deals damage equal to its power to {to}"
         ));

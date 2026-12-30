@@ -791,7 +791,12 @@ def queue_answer(
     elif kind in YES_NO_KINDS and what in ("Yes", "No", "Card"):
         if action.get("purpose", p.purpose) == "repeat":
             exporter.lines.extend(first_repeat(exporter, who, resolving))
-        if xmage_classes.attaches_any_number_unasked(resolving) and purpose == "may":
+        if purpose == "may" and xmage_classes.uses(
+            resolving, '"Sacrifice " + amount + " permanents"'
+        ):
+            # XMage's yes is losing the life, and ours is sacrificing.
+            exporter.emit(f"setChoice({who}, {'false' if what == 'Yes' else 'true'});")
+        elif xmage_classes.attaches_any_number_unasked(resolving) and purpose == "may":
             # Declining is choosing none.
             if what == "No":
                 exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")

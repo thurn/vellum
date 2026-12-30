@@ -186,6 +186,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
             among: crate::Objects::Carried,
         }
         | ChoiceEffect::ExilePiles { .. }
+        | ChoiceEffect::UnlessSacrifices { .. }
+        | ChoiceEffect::ControllersMayHaveYouDraw { .. }
         | ChoiceEffect::MayCopyCardThatLeft { .. }
         | ChoiceEffect::ExileThroughValue { .. }
         | ChoiceEffect::CastWithinOrHand { .. }

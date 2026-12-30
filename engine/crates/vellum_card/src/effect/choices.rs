@@ -678,6 +678,24 @@ pub enum ChoiceEffect {
         from: ZoneSet,
         filter: Filter,
     },
+    /// "[Player] [does `otherwise`] unless they sacrifice [count] [permanents] of their choice":
+    /// the player says whether they sacrifice, and may say so only while they control that many
+    /// that can be sacrificed ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183):
+    /// "A player can’t pay a cost without having the necessary resources to pay it fully.").
+    /// Otherwise `otherwise` is carried out. Archfiend of Spite.
+    UnlessSacrifices {
+        player: Players,
+        count: super::Amount,
+        filter: Filter,
+        otherwise: &'static super::Effect,
+    },
+    /// "[`otherwise`] each of [objects] unless its controller has you draw a card": the controllers answer in turn order starting with the active player,
+    /// then all the cards are drawn at once, then `otherwise` acts on every object whose
+    /// controller declined, at once, as [`Objects::Those`](super::Objects::Those). Decoy Gambit.
+    ControllersMayHaveYouDraw {
+        objects: Objects,
+        otherwise: &'static super::Effect,
+    },
 }
 
 mod types;

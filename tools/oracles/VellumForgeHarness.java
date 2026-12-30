@@ -6036,6 +6036,14 @@ public final class VellumForgeHarness {
                 return List.of(spells.stream().filter(spell -> chosen.equalsIgnoreCase(spell.getDescription())).findFirst()
                         .orElseThrow(() -> new StepFailed("anchor word " + chosen + " among " + spells)));
             }
+            // "... unless its controller has you draw a card": Forge has the controller choose between
+            // the return and the draw, where Vellum asks them whether you draw.
+            if (spells.size() == 2 && sa.getHostCard().getOracleText().contains("unless its controller has you draw")) {
+                JsonObject may = run.takeFor(player, "may");
+                if (may != null) {
+                    return List.of(spells.get(may.get("pick").getAsString().equals("Yes") ? 1 : 0));
+                }
+            }
             // "Target opponent may have you [do the first]. If they don't, [do the second]":
             // Forge has the opponent choose between the two, where Vellum asks them yes or no.
             if (spells.size() == 2 && sa.getHostCard().getOracleText().contains("may have you ")) {
