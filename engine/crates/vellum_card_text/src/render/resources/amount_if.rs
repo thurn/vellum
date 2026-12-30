@@ -102,6 +102,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
+            | Amount::NotedTypes(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::AllCounters(_)

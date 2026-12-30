@@ -166,6 +166,7 @@ impl Ctx {
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
+            | Amount::NotedTypes(_)
             | Amount::AtMost(..)
             | Amount::Life(_)
             | Amount::Most(..)

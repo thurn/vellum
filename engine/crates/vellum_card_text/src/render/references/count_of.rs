@@ -293,6 +293,12 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.objects(objects)
             ),
+            // "Draw a card for each creature type noted for target permanent".
+            Amount::NotedTypes(objects) => format!(
+                "{} for each creature type noted for {}",
+                super::super::words::with_article(singular),
+                self.objects(objects)
+            ),
             Amount::ActivationColorsSpent => format!(
                 "{} for each color of mana spent to activate this ability",
                 super::super::words::with_article(singular)

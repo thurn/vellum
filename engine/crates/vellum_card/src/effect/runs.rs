@@ -420,6 +420,18 @@ impl Ability {
         })
     }
 
+    /// Whether its effect notes a creature type of another object for its source
+    /// ([`super::ChoiceEffect::NoteUnnotedTypeOf`]). It notes nothing once that source has left, so
+    /// it carries no earlier notes, unlike [`Self::notes_creature_type`].
+    pub fn notes_type_of_another(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::Choice(super::ChoiceEffect::NoteUnnotedTypeOf(_))
+            )
+        })
+    }
+
     /// Whether its effect goads the creatures with a name chosen for its source
     /// ([`crate::KeywordEffect::GoadNamedHere`]), so that the names must be known even once the source
     /// has left.

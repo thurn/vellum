@@ -147,6 +147,11 @@ pub enum ChoiceEffect {
     ///
     /// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
     NoteUnnotedCreatureType,
+    /// "Note one of its creature types that hasn't been noted for this artifact":
+    /// [`ChoiceEffect::NoteUnnotedCreatureType`] among the creature types of the object, the spell
+    /// that a cast trigger is about. Nothing is noted when each of its types was noted already, when
+    /// it has none, or when the ability's source has left. Volo's Journal.
+    NoteUnnotedTypeOf(Objects),
     /// A choice about counters ([`super::CounterChoice`]).
     Counters(super::CounterChoice),
     /// "Separate all [permanents `among` accepts] [`whose`] controls into two piles", and the

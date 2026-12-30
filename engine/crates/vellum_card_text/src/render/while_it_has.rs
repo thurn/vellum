@@ -82,7 +82,14 @@ impl Ctx {
         if let Objects::Target(spec) = objects
             && let Some(target) = self.targets.get(spec.index())
         {
-            let noun = self.noun(target.filter, Kind::Permanent);
+            // "That creature", of "target creature an opponent controls".
+            let kind = match target.filter {
+                Filter::All(parts) => (parts.iter().copied())
+                    .find(|part| matches!(part, Filter::Types(_)))
+                    .unwrap_or(target.filter),
+                filter => filter,
+            };
+            let noun = self.noun(kind, Kind::Permanent);
             format!("that {}", noun.singular(Kind::Permanent))
         } else {
             self.objects(objects)

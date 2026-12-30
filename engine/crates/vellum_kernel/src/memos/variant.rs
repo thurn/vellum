@@ -333,8 +333,10 @@ impl<L: Layout> Memo<L> {
             // An object may have had several modes chosen, one memo for each.
             (Memo::ModeChosen { .. }, Memo::ModeChosen { .. })
             | (Memo::ModeChosenThisTurn { .. }, Memo::ModeChosenThisTurn { .. })
-            // Each creature type noted is a memo of its own.
-            | (Memo::NotedType(_), Memo::NotedType(_)) => self == other,
+                => self == other,
+            // Each creature type noted is a memo of its own, and so is each one that no card of the
+            // game names, which all have one number.
+            (Memo::NotedType(a), Memo::NotedType(b)) => a == b && a != crate::chosen::ANOTHER,
             // A card remembers one thing its cost's creature attacked, a player or a
             // planeswalker.
             (

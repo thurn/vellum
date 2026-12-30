@@ -415,6 +415,10 @@ impl Ctx {
             Amount::CreatureTypesOf(objects) => {
                 format!("the number of creature types of {}", self.objects(objects))
             }
+            Amount::NotedTypes(objects) => format!(
+                "the number of creature types noted for {}",
+                self.objects(objects)
+            ),
             Amount::AtMost(most, of) => {
                 format!("{}, to a maximum of {most}", self.amount(*of))
             }

@@ -85,6 +85,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         }
         ChoiceEffect::KeepInGraveyardExileRest { .. }
         | ChoiceEffect::NoteUnnotedCreatureType
+        | ChoiceEffect::NoteUnnotedTypeOf(_)
         | ChoiceEffect::Counters(
             CounterChoice::TimeTravel(_)
             | CounterChoice::RepeatPlacedCounters(_)

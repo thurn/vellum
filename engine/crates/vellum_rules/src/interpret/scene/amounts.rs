@@ -516,6 +516,12 @@ impl<L: Layout> Scene<'_, L> {
                     |known| known.copiable.map_or(0, |c| count(c.subtypes(self.t))),
                 )
             }
+            // The check takes only a target, and a target that has left is an illegal one.
+            Amount::NotedTypes(objects) => self.total(
+                objects,
+                |scene, slot| i64::try_from(scene.s.noted_type_count(slot)).unwrap_or(i64::MAX),
+                |_| 0,
+            ),
             Amount::ManaValue(Objects::TriggeredOn) if self.triggered_on().is_none() => {
                 self.departed_triggered_on_mana_value()
             }

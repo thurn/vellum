@@ -290,6 +290,7 @@ mod investigations;
 mod joint_choices;
 mod kept_and_restricted;
 mod kept_counters_and_exiled_copies;
+mod kept_counters_and_notes;
 mod kept_creatures;
 mod kept_objects;
 pub mod keywords;

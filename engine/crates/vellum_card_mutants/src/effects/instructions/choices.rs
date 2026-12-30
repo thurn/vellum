@@ -96,6 +96,11 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             "for each vote for another option".to_owned(),
             Effect::for_each_vote(u8::from(option == 0), then),
         ),
+        ChoiceEffect::NoteUnnotedTypeOf(_) => add(
+            Kind::EffectObjects,
+            "any creature type, not one of the object's".to_owned(),
+            Effect::Choice(ChoiceEffect::NoteUnnotedCreatureType),
+        ),
         // It has no field to change.
         ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses

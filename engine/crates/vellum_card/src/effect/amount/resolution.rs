@@ -147,6 +147,7 @@ impl Amount {
             | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
             | Amount::GreatestExiledThisTurn(objects)
+            | Amount::NotedTypes(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
         }
     }

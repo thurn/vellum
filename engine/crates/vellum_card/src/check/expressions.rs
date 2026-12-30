@@ -100,6 +100,7 @@ impl Scope<'_> {
             | Amount::Devoured(Objects::This)
             | Amount::DevouredMatching(Objects::This, _)
             | Amount::CreatureTypesOf(Objects::Those)
+            | Amount::NotedTypes(Objects::Target(_))
             | Amount::GreatestDamageThisTurn
             | Amount::PlayersLost => Ok(()),
             Amount::ActivationColorsSpent | Amount::ActivationManaFrom(_)
@@ -164,6 +165,10 @@ impl Scope<'_> {
             }
             Amount::TimesKickedOf(_) => Err(Malformed::NotYet(
                 "Amount::TimesKickedOf of anything but the spell a cast trigger is about",
+            )),
+            // The notes of a permanent that has left are kept only for its own abilities.
+            Amount::NotedTypes(_) => Err(Malformed::NotYet(
+                "Amount::NotedTypes of anything but a target",
             )),
             // Of an object that may have left its zone, nothing keeps the creature types yet.
             Amount::CreatureTypesOf(_) => Err(Malformed::NotYet(

@@ -54,6 +54,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         ChoiceEffect::ChooseSource(filter) => {
             Operands::of_players(&crate::Players::You).filter(Some(filter))
         }
+        ChoiceEffect::NoteUnnotedTypeOf(objects) => Operands::of_objects(objects),
         c @ (ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::SacrificeByFilters { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }

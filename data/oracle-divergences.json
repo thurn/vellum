@@ -22098,5 +22098,48 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skullbriar, the Walking Grave",
+    "scenario": "Skullbriar keeps its counters in the graveyard",
+    "reason": [
+      "XMage gives a card outside the battlefield its printed power and ",
+      "toughness, and does not add the +1/+1 counters that stayed on it."
+    ],
+    "code": "Mage/src/main/java/mage/MageObjectImpl.java#getPower",
+    "cr": [
+      "CR 122.1a (https://yawgatog.com/resources/magic-rules/#R1221a): \"A ",
+      "+X/+Y counter on a creature or on a creature card in a zone other than ",
+      "the battlefield, where X and Y are numbers, adds X to that object's ",
+      "power and Y to that object's toughness. Similarly, -X/-Y counters ",
+      "subtract from power and toughness. See rule 613.4c.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fraying Line",
+    "scenario": [
+      "An opponent who pays for Fraying Line puts a rope counter on their ",
+      "creature"
+    ],
+    "reason": [
+      "After a player pays, XMage looks for a creature controlled by the ",
+      "artifact's controller instead of the player who paid, and puts no ",
+      "counter on anything when there is none."
+    ],
+    "code": "Mage.Sets/src/mage/cards/f/FrayingLine.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]
