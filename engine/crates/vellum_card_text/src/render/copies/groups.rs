@@ -5,7 +5,8 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::color_words;
-use crate::effect::{Amount, ChoiceEffect, CopyChange, Effect, Objects, Players};
+use crate::Types;
+use crate::effect::{Amount, Arrival, ChoiceEffect, CopyChange, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::render::words::with_article;
 
@@ -69,6 +70,41 @@ impl Ctx {
         let one = format!("one of those {those}");
         let copy = self.copies_created(*player, *of, Some(&one), *count, *except, **arrival);
         Some(vec![chosen, copy])
+    }
+
+    /// What the copies enter attached to, named in full because "it" would be the permanent
+    /// copied: "that creature".
+    pub(super) fn copy_host(&mut self, host: Objects) -> String {
+        match self.objects(host).as_str() {
+            "it" => "that creature".to_owned(),
+            named => named.to_owned(),
+        }
+    }
+
+    /// "For each other attacking creature you control, create a token that's a copy of that Aura
+    /// attached to that creature": the permanents that each get a copy
+    /// ([`Arrival::one_for_each_host`]), and what the text calls the one it is attached to. `None`
+    /// for copies attached to one permanent.
+    pub(super) fn each_host(&mut self, arrival: Arrival) -> Option<(String, &'static str)> {
+        let hosts = *arrival
+            .attached_to
+            .filter(|_| arrival.one_for_each_host())?;
+        let (Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })) = hosts
+        else {
+            return None;
+        };
+        let other = if matches!(hosts, Objects::Other(_)) {
+            "other "
+        } else {
+            ""
+        };
+        let each = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+        let one = if filter.requires(Filter::Types(Types::CREATURE)) {
+            "that creature"
+        } else {
+            "that permanent"
+        };
+        Some((format!("{other}{each}"), one))
     }
 
     /// "As this enters, you may exile two creature cards from graveyards. If you do, it enters as a

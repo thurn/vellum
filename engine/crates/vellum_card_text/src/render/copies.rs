@@ -111,6 +111,7 @@ impl Ctx {
         arrival: Arrival,
     ) -> String {
         let each = self.each_copied(of, count, arrival);
+        let hosts = self.each_host(arrival);
         let of_named = of;
         let created = self.clause(player, ("create", "creates"), |c| {
             let of = match (named, &each) {
@@ -187,7 +188,10 @@ impl Ctx {
             }
             if let Some(host) = arrival.attached_to {
                 text.push_str(" attached to ");
-                text.push_str(&c.copy_host(*host));
+                match hosts {
+                    Some((_, one)) => text.push_str(one),
+                    None => text.push_str(&c.copy_host(*host)),
+                }
             }
             // A condition on the token is a sentence of its own.
             for &change in changes {
@@ -198,9 +202,11 @@ impl Ctx {
             }
             text
         });
-        match each {
-            Some((each, _)) => format!("for each {each}, {created}"),
-            None => created,
+        match (each, hosts) {
+            (Some((each, _)), _) | (None, Some((each, _))) => {
+                format!("for each {each}, {created}")
+            }
+            (None, None) => created,
         }
     }
 
@@ -250,15 +256,6 @@ impl Ctx {
         };
         let each = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
         Some((each, "that permanent"))
-    }
-
-    /// What the copies enter attached to, named in full because "it" would be the permanent
-    /// copied: "that creature".
-    fn copy_host(&mut self, host: Objects) -> String {
-        match self.objects(host).as_str() {
-            "it" => "that creature".to_owned(),
-            named => named.to_owned(),
-        }
     }
 
     /// The exceptions said as one description of the token, where they make one: "it's a 5/5

@@ -10,6 +10,7 @@
 //! The mutation check (`crate::mutation`) finds a field no witness covers: a mutant of the
 //! card with that field changed survives every scenario.
 
+use vellum_card::Subtype;
 use vellum_card::words::Words;
 use vellum_card::{
     Amount, Colors, Condition, CostAction, CostPart, CounterKind, Filter, Governed, KeywordEffect,
@@ -610,7 +611,11 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         Effect::Keyword(KeywordEffect::EmpowerJace(_)) => {
             out.extend([&ONE_JACE_TOKEN, &TWO_JACE_TOKENS]);
         }
-        Effect::Keyword(KeywordEffect::CreateAttached { .. }) => out.push(&ROLE_ON_CREATURE),
+        Effect::Keyword(KeywordEffect::CreateAttached { token, .. })
+            if (token.faces[0].subtypes.read(&Words::NONE)).contains(Subtype::Role) =>
+        {
+            out.push(&ROLE_ON_CREATURE);
+        }
         Effect::Keyword(KeywordEffect::Incubate { .. }) => out.push(&MANA_TO_TRANSFORM),
         Effect::Proliferate
         | Effect::RemoveAllCounters(_)

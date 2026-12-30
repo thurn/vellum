@@ -11,7 +11,7 @@ use crate::card::Stop;
 use crate::casting::payment::pay_owing;
 use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, Opt};
-use crate::filter::Evaluate as _;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
@@ -80,12 +80,29 @@ pub(super) fn may_pay_and_sacrifice<L: Layout>(
         item: resolution.entry.clone(),
     });
     let picked = Bitboard::single(slot);
-    let sacrifice = (CostAction::Sacrifice, chosen);
-    super::pay_while_resolving(game, resolution, sacrifice, player, picked)?;
+    sacrifice(run, player, chosen, picked)?;
     Ok(Outcome {
         did: true,
         ..Outcome::of(picked, 1)?
     })
+}
+
+/// Has `player` sacrifice `picked`, which they chose to pay `chosen` with, and keeps what the rest
+/// of the effect may ask of it ([`vellum_card::Objects::Sacrificed`]).
+fn sacrifice<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    chosen: &Chosen,
+    picked: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let sacrificed = run.sacrificing(picked)?;
+    let (game, resolution) = run.resolving();
+    let sacrifice = (CostAction::Sacrifice, chosen);
+    super::pay_while_resolving(game, resolution, sacrifice, player, picked)?;
+    if let Some(sacrificed) = sacrificed {
+        run.keep_sacrificed(sacrificed);
+    }
+    Ok(())
 }
 
 /// The permanents `player` controls that `chosen` accepts: without the ability's source where it
@@ -98,16 +115,14 @@ fn controlled_by<L: Layout>(
     let source = (run.resolution().entry.object())
         .filter(|&object| run.state().is_current(object))
         .map(|object| object.slot);
-    let (game, resolution) = run.resolving();
-    let words = resolution.words(game);
-    (game.state.battlefield().iter().copied())
+    let theirs: Bitboard<L::Slot> = (run.state().battlefield().iter().copied())
         .filter(|&slot| {
-            let s = &*game.state;
-            s.controller(slot) == player
-                && !(chosen.other && source == Some(slot))
-                && chosen.filter.matches(s, game.table, slot, player, &words)
+            run.state().controller(slot) == player && !(chosen.other && source == Some(slot))
         })
-        .collect()
+        .collect();
+    // Asked as the resolving ability reads it, so that "an Aura attached to this creature" is
+    // about its source.
+    run.scene().passing(theirs, chosen.filter)
 }
 
 /// The permanents `player` may sacrifice for `chosen`: [`controlled_by`], without what "can't be
@@ -182,7 +197,11 @@ pub(super) fn may_give_up<L: Layout>(
             game.state, game.sink, slot,
         )?);
     }
-    super::pay_while_resolving(game, resolution, (action, chosen), player, picked)?;
+    if action == CostAction::Sacrifice {
+        sacrifice(run, player, chosen, picked)?;
+    } else {
+        super::pay_while_resolving(game, resolution, (action, chosen), player, picked)?;
+    }
     Ok(Outcome {
         did: true,
         ..Outcome::of(picked, picked.count())?

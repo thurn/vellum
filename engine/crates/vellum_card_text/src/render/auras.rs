@@ -8,7 +8,7 @@ use crate::ability::{Ability, AbilityKind};
 use crate::continuous::Modification;
 use crate::effect::{Amount, Departure, Effect, Objects, PickLimit, Players, PutOnto};
 use crate::filter::Filter;
-use crate::{Types, Zone};
+use crate::{CardDef, FaceIx, Subtype, Types, Zone};
 
 impl Ctx {
     /// "Return it to the battlefield. It's an Aura enchantment with enchant creature you control
@@ -54,6 +54,20 @@ impl Ctx {
         let granted = self.granted(*other);
         self.attached = attached;
         let returned = "return it to the battlefield. It's an Aura enchantment with";
+        // An ability that itself quotes one is quoted with single marks inside. The loss is then a
+        // sentence of its own: "'{T}: Add three mana of any one color. You get two rad counters.'"
+        // Harold and Bob loses all other abilities."
+        let inside = granted.trim_matches('"').to_owned();
+        if inside.contains('"') {
+            let inside = inside.replace('"', "'");
+            let closed = if granted.ends_with("\"\"") { "'" } else { "" };
+            let said = format!("{returned} {enchant} and \"{inside}{closed}\"");
+            return Some(if loses {
+                format!("{said} {} loses all other abilities", self.this)
+            } else {
+                said
+            });
+        }
         Some(if loses {
             // A comma stands in place of the quoted sentence's period, inside the quotation.
             let granted = granted.replace(".\"", ",\"");
@@ -61,6 +75,39 @@ impl Ctx {
         } else {
             format!("{returned} {enchant} and {granted}")
         })
+    }
+
+    /// "Create a green Aura enchantment token named Settlement attached to up to one target land you
+    /// control. It has enchant land and "Enchanted land has ...": what an instruction calls an Aura
+    /// token that it names, and the sentence after it that says what the token has. `None` for a
+    /// token that is no Aura or has no enchant ability.
+    pub(super) fn named_aura_token(token: &'static CardDef) -> Option<(String, String)> {
+        let [face] = token.faces else {
+            return None;
+        };
+        let subtypes = face.subtypes.read(&crate::Words::NONE);
+        if !subtypes.contains(Subtype::Aura) || face.enchant_spec().is_none() {
+            return None;
+        }
+        let colors = super::words::colors_in_pair_order(face.defined_colors());
+        let color = if colors.is_empty() {
+            "colorless".to_owned()
+        } else {
+            super::words::list(&colors, "and")
+        };
+        let one = format!("{color} Aura enchantment token named {}", token.name);
+        let abilities: Vec<String> = (face.abilities.iter())
+            .map(|ability| {
+                let said = super::card::render_ability_of(token, FaceIx::FRONT, ability);
+                if ability.kind() == AbilityKind::Spell {
+                    super::words::uncapitalized(said.trim_end_matches('.'))
+                } else {
+                    format!("\"{}\"", said.replace('"', "'"))
+                }
+            })
+            .collect();
+        let has = super::words::list(&abilities, "and");
+        Some((super::words::with_article(&one), format!("It has {has}")))
     }
 
     /// "Becomes an Aura with enchant creature": the subtype and the enchant ability that one effect

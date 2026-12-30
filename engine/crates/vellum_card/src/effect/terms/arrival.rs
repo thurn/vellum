@@ -21,8 +21,10 @@ pub struct Arrival {
     /// "With [n] [kind] counters on it": counters it is given as it enters (see CR 122.6), as
     /// [`PutOnto::counters`](crate::PutOnto::counters) says.
     pub counters: &'static [(CounterKind, Amount)],
-    /// "Attached to that creature": the one permanent a token copy of an Aura or Equipment
-    /// enters attached to ([`crate::Effect::CreateCopies`]). An Aura that can't enchant it isn't
+    /// "Attached to that creature": the permanent a token copy of an Aura or Equipment enters
+    /// attached to ([`crate::Effect::CreateCopies`]). Where it names several, one copy is created
+    /// for each, all in one event: "for each other attacking creature you control, create a token
+    /// that's a copy of that Aura attached to that creature" (Three Dog, Galaxy News DJ). An Aura that can't enchant it isn't
     /// created ([CR 303.4i]): "If the Aura is a token, it isn't created." An Equipment that can't
     /// equip it enters unattached, as any other permanent does ([CR 301.5e]): "If an effect
     /// attempts to put an Equipment ... onto the battlefield attached to either an object it can't
@@ -75,6 +77,19 @@ impl Arrival {
             attached_to: Some(host),
             ..Arrival::NONE
         }
+    }
+
+    /// Whether one copy is created for each of a group of permanents, attached to it, so that none
+    /// is created for an empty group: "for each other attacking creature you control, create a
+    /// token that's a copy of that Aura attached to that creature".
+    pub const fn one_for_each_host(&self) -> bool {
+        matches!(
+            self.attached_to,
+            Some(
+                crate::effect::Objects::All { .. }
+                    | crate::effect::Objects::Other(crate::effect::Objects::All { .. })
+            )
+        )
     }
 
     /// Whether it arrives as a permanent does by default: untapped, not attacking, with no

@@ -29,7 +29,15 @@ impl Ctx {
         } else {
             token.name.to_owned()
         };
-        let article = with_article(&named);
+        let aura = if role {
+            None
+        } else {
+            Self::named_aura_token(token)
+        };
+        let (article, has) = match aura {
+            Some((article, has)) => (article, Some(has)),
+            None => (with_article(&named), None),
+        };
         let (each, host) = if self.is_plural(to) {
             let (each, one) = self.for_each_named(to);
             (format!("for each {each}, "), one.to_owned())
@@ -40,6 +48,9 @@ impl Ctx {
             format!("{article} attached to {host}")
         });
         let clause = format!("{each}{clause}");
+        if let Some(has) = has {
+            return format!("{clause}. {has}");
+        }
         if !role {
             return clause;
         }

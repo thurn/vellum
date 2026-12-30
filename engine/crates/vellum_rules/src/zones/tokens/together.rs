@@ -71,17 +71,36 @@ pub(crate) fn create_group<L: Layout>(
     Ok(Outcome::acted_on(run.state(), tokens))
 }
 
-/// The permanent that copies arriving as `arrival` says enter attached to
-/// ([`Arrival::attached_to`]), if it is on the battlefield.
-fn host<L: Layout>(run: &Run<'_, '_, L>, arrival: Arrival) -> Option<L::Slot> {
-    let host = *arrival.attached_to?;
-    run.permanents(host).slots().min(|slot| slot)
+/// The permanents on the battlefield that copies arriving as `arrival` says enter attached to
+/// ([`Arrival::attached_to`]).
+fn named_hosts<L: Layout>(run: &Run<'_, '_, L>, arrival: Arrival) -> Bitboard<L::Slot> {
+    (arrival.attached_to).map_or(Bitboard::EMPTY, |&hosts| run.permanents(hosts).slots())
 }
 
 /// Whether copies arriving as `arrival` says would enter attached to a permanent that has left.
 #[inline]
 pub(super) fn host_left<L: Layout>(run: &Run<'_, '_, L>, arrival: Arrival) -> bool {
-    arrival.attached_to.is_some() && host(run, arrival).is_none()
+    arrival.attached_to.is_some() && named_hosts(run, arrival).is_empty()
+}
+
+/// The permanents that `to` names, in the order the engine holds them, each token of a stack split
+/// off into a slot of its own, since each gets a token attached to it. "It" names one object, even
+/// one in a stack of those that entered with it.
+pub(crate) fn split_hosts<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+) -> Result<Vec<L::Slot>, Full> {
+    let named = run.permanents(to).slots().sorted(|slot| slot);
+    let one = to == Objects::TriggeredOn;
+    let game = run.game();
+    let mut hosts = Vec::new();
+    for slot in named {
+        while !one && game.state.multiplicity(slot) > 1 {
+            hosts.push(stack::split_one(game.state, game.sink, slot)?);
+        }
+        hosts.push(stack::split_one(game.state, game.sink, slot)?);
+    }
+    Ok(hosts)
 }
 
 /// What the tokens that [`create_together`] creates enter attached to.
@@ -89,8 +108,9 @@ pub(super) fn host_left<L: Layout>(run: &Run<'_, '_, L>, arrival: Arrival) -> bo
 enum Hosts<'a, L: Layout> {
     /// Nothing.
     None,
-    /// This permanent, each that may be ([`attached`]).
-    IfMayBe(L::Slot),
+    /// Those of each kind, the permanent in the same place of this list, each that may be
+    /// ([`attached`]). The list starts again as that of [`Hosts::Each`] does.
+    IfMayBe(&'a [L::Slot]),
     /// Those of each kind, an Aura, the permanent in the same place of this list, which starts
     /// again for a player who creates the kinds more than once.
     Each(&'a [L::Slot]),
@@ -213,8 +233,22 @@ pub(super) fn create_for<L: Layout>(
         return Ok(created);
     }
     let counters = arrival::counters(run, arrival)?;
-    let host = host(run, arrival);
-    if arrival.attacking.is_none() && (players.sole().is_none() || host.is_some()) {
+    let hosts = match arrival.attached_to {
+        Some(&hosts) => split_hosts(run, hosts)?,
+        None => Vec::new(),
+    };
+    // "For each other attacking creature you control, create a token that's a copy of that Aura
+    // attached to that creature": each kind once for each permanent, all in one event.
+    let on_each: Vec<_>;
+    let kinds = if hosts.len() > 1 {
+        on_each = (kinds.iter())
+            .flat_map(|&kind| std::iter::repeat_n(kind, hosts.len()))
+            .collect();
+        on_each.as_slice()
+    } else {
+        kinds
+    };
+    if arrival.attacking.is_none() && (players.sole().is_none() || !hosts.is_empty()) {
         let by = run.state().players_in_turn_order(players);
         let entry = arrival::entry(arrival, counters);
         let may_stack = entry.counters.is_none();
@@ -226,7 +260,11 @@ pub(super) fn create_for<L: Layout>(
             kinds,
             entry,
             may_stack,
-            host.map_or(Hosts::None, Hosts::IfMayBe),
+            if hosts.is_empty() {
+                Hosts::None
+            } else {
+                Hosts::IfMayBe(&hosts)
+            },
         )?);
     }
     let defending = attacked_players(run, arrival);
@@ -367,8 +405,7 @@ fn enter_together<L: Layout>(
     // Making a token never takes or merges the slot of a permanent that one is to be attached to.
     let kept: Bitboard<L::Slot> = match hosts {
         Hosts::None => Bitboard::EMPTY,
-        Hosts::IfMayBe(host) => Bitboard::single(host),
-        Hosts::Each(hosts) => hosts.iter().copied().collect(),
+        Hosts::IfMayBe(hosts) | Hosts::Each(hosts) => hosts.iter().copied().collect(),
     };
     for player in each {
         let before = tokens;
@@ -384,9 +421,9 @@ fn enter_together<L: Layout>(
             let by = player.controller;
             let (made, face) = make_kind(s, t, game.sink, by, what, count.to_u64(), stacks, used)?;
             let attach = match (hosts, made.min(|slot| slot)) {
-                (Hosts::IfMayBe(host), Some(token)) => {
+                (Hosts::IfMayBe(hosts), Some(token)) => {
                     let entry = Entry { face, ..entry }.inheriting(memory);
-                    attached(s, t, token, entry, host)?
+                    attached(s, t, token, entry, hosts[place % hosts.len()])?
                 }
                 (Hosts::Each(hosts), _) => Some(Attachment::Object(hosts[place % hosts.len()])),
                 _ => None,

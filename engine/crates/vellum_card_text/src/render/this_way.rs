@@ -171,7 +171,22 @@ impl Ctx {
         // the discarded cards before the ability is put on the stack.
         let discarded = self.discarded.is_some()
             && carrying == Some(&Amount::Greatest(Stat::ManaValue, &Objects::Those));
-        let mut clauses = self.reflexive(condition, ability);
+        // "When you sacrifice an Aura this way, ... a copy of that Aura".
+        let sacrificed = match (condition, object) {
+            (Some(Condition::Is(Objects::Sacrificed, filter)), Some(Objects::Sacrificed)) => {
+                let kind = super::filters::Kind::Permanent;
+                Some(self.noun(filter, kind).singular(kind))
+            }
+            _ => None,
+        };
+        self.carried_sacrificed.clone_from(&sacrificed);
+        let mut clauses = if let Some(what) = sacrificed {
+            let what = super::words::with_article(&what);
+            self.reflexive_led(&format!("you sacrifice {what} this way"), ability, false)
+        } else {
+            self.reflexive(condition, ability)
+        };
+        self.carried_sacrificed = None;
         if discarded {
             name_discarded_x(&mut clauses);
         }
