@@ -41,27 +41,28 @@ pub mod scenarios {
     const GENERAL: &str = Card::SontaranGeneral;
     const AT_P1: Action = ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P1 });
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Sontaran General goads one creature of each of two opponents")
-            .seats(3)
-            .interaction(&[Card::HillGiant, Card::CrawWurm])
-            .battlefield(P0, &[GENERAL, Card::GrizzlyBears, Card::GrizzlyBears])
-            .battlefield(P1, &[Card::HillGiant])
-            .battlefield(P2, &[Card::CrawWurm])
-            .actions(&[
-                ME.attacks_with(GENERAL),
-                AT_P1,
-                ME.attacks_with(Card::GrizzlyBears),
-                AT_P1,
-                ME.attacks_with(Card::GrizzlyBears),
-                AT_P1,
-                ME.target_count(2),
-                ME.targets(Card::HillGiant),
-                Resolve,
-                stack(0),
-                // Neither goaded creature can block, so every attacker connects.
-                advance_to(1, TurnStep::PostcombatMain),
-                THEM.life(11),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sontaran General goads one creature of each of two opponents")
+                .seats(3)
+                .interaction(&[Card::HillGiant, Card::CrawWurm])
+                .battlefield(P0, &[GENERAL, Card::GrizzlyBears, Card::GrizzlyBears])
+                .battlefield(P1, &[Card::HillGiant])
+                .battlefield(P2, &[Card::CrawWurm])
+                .actions(&[
+                    ME.attacks_with(GENERAL),
+                    AT_P1,
+                    ME.attacks_with(Card::GrizzlyBears),
+                    AT_P1,
+                    ME.attacks_with(Card::GrizzlyBears),
+                    AT_P1,
+                    ME.target_count(2),
+                    ME.targets(Card::HillGiant),
+                    Resolve,
+                    stack(0),
+                    // Neither goaded creature can block, so every attacker connects.
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(11),
+                ]),
+        ];
 }

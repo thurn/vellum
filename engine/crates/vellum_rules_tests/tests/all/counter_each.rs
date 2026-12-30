@@ -3,15 +3,13 @@
 //!
 //! Implements: none. Exercises CR 122.1.
 
+use vellum_card::ChoiceEffect;
 use vellum_card::effect::build::{add_counters, permanents, sequence};
 use vellum_card::prelude::*;
-use vellum_card::ChoiceEffect;
 
 use super::stacks::{large_game_of, put_token_stack_on_battlefield, refresh_and_decide};
 use crate::facade::state::CounterKind;
-use crate::facade::{
-    CardTable, Choice, DecisionKind, Decklist, Opt, Replay, Scratch, apply,
-};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Replay, Scratch, apply};
 
 static GOBLIN: CardDef = card(
     "Test Goblin",
@@ -33,7 +31,9 @@ static TALLY: CardDef = card(
                 CounterKind::PlusOne,
                 1,
             ),
-            Effect::Choice(ChoiceEffect::AddOneCounterEach(Filter::Types(Types::CREATURE))),
+            Effect::Choice(ChoiceEffect::AddOneCounterEach(Filter::Types(
+                Types::CREATURE,
+            ))),
         ]))])],
 );
 
@@ -72,7 +72,11 @@ fn some_tokens_of_a_stack_get_another_counter_each_and_the_rest_do_not() {
     let counters: u64 = (s.battlefield().iter())
         .map(|&slot| s.counters_of(slot, CounterKind::PlusOne) * s.multiplicity(slot))
         .sum();
-    let tokens: u64 = s.battlefield().iter().map(|&slot| s.multiplicity(slot)).sum();
+    let tokens: u64 = s
+        .battlefield()
+        .iter()
+        .map(|&slot| s.multiplicity(slot))
+        .sum();
     assert_eq!(tokens, 3);
     assert_eq!(counters, 5);
 }

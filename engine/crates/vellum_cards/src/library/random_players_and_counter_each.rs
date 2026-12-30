@@ -3,8 +3,8 @@
 //! each permanent with one more of that kind put on it or not
 //! ([`vellum_card::ChoiceEffect::AddOneCounterEach`], The Caves of Androzani).
 
-use vellum_engine::state::CounterKind::{Charge, Lore, PlusOne};
 use vellum_engine::TurnStep;
+use vellum_engine::state::CounterKind::{Charge, Lore, PlusOne};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
@@ -67,10 +67,7 @@ const COUNTER_EACH: &[Scenario] = &[
                 Permanent::new(CREATURE).counters(PlusOne, 1),
             ],
         )
-        .permanents(
-            P1,
-            &[Permanent::new(FOREST).counters(Charge, 1)],
-        )
+        .permanents(P1, &[Permanent::new(FOREST).counters(Charge, 1)])
         .library(P0, &[PLAINS, PLAINS])
         .library(P1, &[PLAINS, PLAINS])
         .actions(&[

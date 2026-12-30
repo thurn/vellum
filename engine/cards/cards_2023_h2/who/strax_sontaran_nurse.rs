@@ -40,7 +40,10 @@ pub static CARD: CardDef = Printed::StraxSontaranNurse
         ))
         .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
     ])
-    .wordings(&[Wording::of(1).refers(&[(0, Reference::Name)]), Wording::of(2).refers(&[(1, Reference::Name)])])
+    .wordings(&[
+        Wording::of(1).refers(&[(0, Reference::Name)]),
+        Wording::of(2).refers(&[(1, Reference::Name)]),
+    ])
     .flavor_words(&[
         FlavorWord::new(0, "Grenades!"),
         FlavorWord::new(2, "Glory of Battle"),
