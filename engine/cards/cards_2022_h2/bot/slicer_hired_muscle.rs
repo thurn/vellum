@@ -91,9 +91,8 @@ pub mod scenarios {
                 ME.yes(),
                 THEM.controls(SLICER, 1),
                 THEM.can_activate(BOMBARDMENT, false),
-                THEM.passes(),
-                THEM.attacks_with(SLICER),
                 advance_to(3, TurnStep::Upkeep),
+                ME.life(14),
                 ME.controls(SLICER, 1),
             ]),
         Scenario::new("A declined Slicer converts, and converts back after combat damage")
