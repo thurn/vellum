@@ -59,10 +59,10 @@ def test_a_card_that_only_its_file_or_proof_fails_skips_the_costly_steps(
     assert f"just set check --fast {both}\n" in printed
     assert f"Then, once that passes: just set check --mark {both}" in printed
 
-    # With no card left to pass, neither step runs, nor is the command line client built.
+    # With no card left to pass, neither step runs, and nothing is built again for them.
     tree.ran.clear()
     assert check(sources, KEPT, WEAK) == 1
-    assert build.COMMAND not in tree.ran
+    assert [a for a in tree.ran if a[:2] == ["cargo", "build"]] == [build.COMMAND]
     assert not any("oracle" in args for args in tree.ran)
 
 
@@ -183,8 +183,9 @@ def test_an_xmage_failure_skips_ui_until_the_corrected_retry(
     assert provisional.read(path) == ("ui",)
     assert provisional.read(tree.path(OLD)) == ("oracle-gap", "rulings", "ui")
     assert sum("oracle" in args for args in tree.ran) == 3
+    # One build for each of the three runs, and the UI only for the cards that passed.
     assert (tree.ran.count(build.COMMAND), ui_batches) == (
-        2,
+        3,
         [[nearest.slug(OLD)], [nearest.slug(FAILING)]],
     )
 
