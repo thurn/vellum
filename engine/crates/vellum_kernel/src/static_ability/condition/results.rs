@@ -195,6 +195,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             )
             | Amount::Life(_)
             | Amount::NotedLifeTotal(_)
+            | Amount::LifePaidToActivate(_)
             | Amount::EntryLifePaid(_)
             | Amount::PlayerCounters(..)
             | Amount::StartingLife(_)

@@ -73,6 +73,25 @@ impl Ctx {
         phrase
     }
 
+    /// "Target activated or triggered ability you control from another legendary source that's not a
+    /// commander": what the filter of an ability target asks of the ability's source, after what
+    /// it asks of the ability.
+    fn of_another_legend(&mut self, spec: TargetSpec, kind: Kind) -> Option<String> {
+        const NOT_A_COMMANDER: Filter = Filter::Not(&Filter::Commander);
+        let (true, Kind::Ability(_), Filter::All(&[whose, legendary, NOT_A_COMMANDER])) =
+            (spec.other, kind, spec.filter)
+        else {
+            return None;
+        };
+        if legendary != Filter::Supertypes(crate::Supertypes::LEGENDARY) {
+            return None;
+        }
+        let ability = self.noun(whose, kind).singular(kind);
+        Some(format!(
+            "target {ability} from another legendary source that's not a commander"
+        ))
+    }
+
     /// [`Self::target_phrase`] of a target that its controller chooses.
     #[allow(clippy::too_many_lines, reason = "one arm per target kind")]
     fn chosen_phrase(&mut self, spec: TargetSpec) -> String {
@@ -109,6 +128,9 @@ impl Ctx {
             } else {
                 self.x_is = Some(self.amount(amount));
             }
+        }
+        if let Some(ability) = self.of_another_legend(spec, kind) {
+            return ability;
         }
         if let Some(whole) = self.whole_phrase(spec) {
             return whole;

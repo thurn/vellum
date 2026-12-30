@@ -476,6 +476,7 @@ impl Ctx {
             Amount::NotedLifeTotal(objects) => {
                 format!("the last noted life total for {}", self.objects(objects))
             }
+            Amount::LifePaidToActivate(_) => "that much life".to_owned(),
             Amount::EntryLifePaid(objects) => {
                 format!("the life paid as {} entered", self.objects(objects))
             }

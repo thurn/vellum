@@ -176,7 +176,9 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     }
     collect_non_battlefield_and_moved(run, of, count, &mut copy)?;
     let created = create_for(run, who, kinds.as_slice(), arrival)?;
-    Ok(super::created(run, created)?)
+    let outcome = super::created(run, created)?;
+    run.keep_created(outcome.objects);
+    Ok(outcome)
 }
 
 /// A copied object's last known power and toughness, when available.

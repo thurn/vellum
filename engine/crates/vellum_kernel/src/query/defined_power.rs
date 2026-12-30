@@ -562,6 +562,7 @@ impl<L: Layout> State<L> {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
+            | Amount::LifePaidToActivate(_)
             | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)

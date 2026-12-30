@@ -82,6 +82,7 @@ impl Scope<'_> {
             | Amount::PowerExiledMatching(filter) => self.left_kind(filter),
             // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)
+            | Amount::LifePaidToActivate(Objects::TriggeredOn)
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::TimesRegeneratedThisTurn(Objects::This)
             | Amount::CrewersThisTurn
@@ -561,6 +562,9 @@ impl Scope<'_> {
             {
                 self.objects(&Objects::This)
             }
+            Amount::LifePaidToActivate(_) => Err(Malformed::NotYet(
+                "Amount::LifePaidToActivate of anything but Objects::TriggeredOn",
+            )),
             Amount::EntryLifePaid(_) => Err(Malformed::NotYet(
                 "Amount::EntryLifePaid of anything but Objects::This, or beside an X or a payment",
             )),

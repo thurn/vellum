@@ -130,6 +130,18 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.tapped.push(tapped);
     }
 
+    /// Adds `created`, the tokens an instruction has just created, to what the effect has
+    /// created ([`vellum_card::Objects::CreatedThisWay`]), in a game with a card that reads it.
+    pub(crate) fn keep_created(&mut self, created: Bitboard<L::Slot>) {
+        if !self.game.table.can(Capability::ReadsKeptObjects) {
+            return;
+        }
+        let s = &*self.game.state;
+        for slot in created.sorted(|slot| slot) {
+            self.registers.created.push(s.object_ref(slot));
+        }
+    }
+
     /// Keeps `milled`, where they are now, as what the last instruction to mill milled
     /// ([`vellum_card::Objects::Milled`]).
     pub(crate) fn keep_milled(&mut self, milled: Bitboard<L::Slot>) {

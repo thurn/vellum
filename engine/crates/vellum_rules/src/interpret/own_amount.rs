@@ -168,6 +168,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
         | Amount::NotedLifeTotal(_)
+        | Amount::LifePaidToActivate(_)
         | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)

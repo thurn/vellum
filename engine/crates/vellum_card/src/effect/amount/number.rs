@@ -250,6 +250,15 @@ pub enum Amount {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     EntryLifePaid(Objects),
+    /// "That much life", of "if life was paid to activate it": life actually paid in this
+    /// activation's cost, the activated ability that the ability triggered on, read from its entry
+    /// on the stack or as it left ([CR 608.2h]). A cost that says a number of life counts that
+    /// number, and a cost of X life the X. Life paid for a Phyrexian mana symbol counts too. 0 for an ability
+    /// whose cost paid no life, and of any objects but [`Objects::TriggeredOn`]. Verrak, Warped
+    /// Sengir.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    LifePaidToActivate(Objects),
     /// The most any of the players has of an amount, as "an opponent controls more lands
     /// than you" holds the most lands any opponent controls against yours. The amount is
     /// read for each of them in your place: its "you" is that player. Zero with no such

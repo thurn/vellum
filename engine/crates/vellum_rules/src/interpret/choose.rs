@@ -220,6 +220,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::MovedForPlayer(_)
         | Objects::ExiledThisWay
         | Objects::ExiledForThisCost
+        | Objects::CreatedThisWay
         | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)

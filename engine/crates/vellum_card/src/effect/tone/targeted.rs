@@ -30,6 +30,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::CounteredSources
         | Objects::SourcesToCounter
         | Objects::Tapped
+        | Objects::CreatedThisWay
         | Objects::Milled
         | Objects::Discarded
         | Objects::DiscardedBy(_)

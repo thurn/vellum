@@ -121,6 +121,7 @@ impl Amount {
             | Amount::Toughness(objects)
             | Amount::NotedLifeTotal(objects)
             | Amount::EntryLifePaid(objects)
+            | Amount::LifePaidToActivate(objects)
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)

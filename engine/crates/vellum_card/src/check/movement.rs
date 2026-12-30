@@ -362,6 +362,7 @@ impl Moved {
             | Objects::CounteredSources
             | Objects::SourcesToCounter
             | Objects::Tapped
+            | Objects::CreatedThisWay
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)
@@ -421,6 +422,7 @@ impl Moved {
             | Objects::CounteredSources
             | Objects::SourcesToCounter
             | Objects::Tapped
+            | Objects::CreatedThisWay
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)
@@ -535,6 +537,7 @@ impl super::Scope<'_> {
             | Objects::CounteredSources
             | Objects::SourcesToCounter
             | Objects::Tapped
+            | Objects::CreatedThisWay
             | Objects::Milled
             | Objects::Discarded
             | Objects::DiscardedBy(_)

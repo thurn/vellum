@@ -141,6 +141,9 @@ pub(crate) struct Registers<L: Layout> {
     /// What the instructions to tap of this resolution tapped ([`vellum_card::Objects::Tapped`]), kept in a
     /// game with a card that reads it.
     pub(crate) tapped: Vec<ObjectRef<L>>,
+    /// The tokens the instructions to create tokens of this resolution created
+    /// ([`vellum_card::Objects::CreatedThisWay`]), kept in a game with a card that reads it.
+    pub(crate) created: Vec<ObjectRef<L>>,
     /// What the last instruction to mill milled, as each card arrived ([`vellum_card::Objects::Milled`]),
     /// kept in a game with a card that reads it.
     pub(crate) milled: Vec<ObjectRef<L>>,
@@ -250,6 +253,7 @@ impl<L: Layout> Default for Registers<L> {
             countered_sources: Bitboard::EMPTY,
             sources_to_counter: Bitboard::EMPTY,
             tapped: Vec::new(),
+            created: Vec::new(),
             milled: Vec::new(),
             discarded: Vec::new(),
             moved_for: Vec::new(),

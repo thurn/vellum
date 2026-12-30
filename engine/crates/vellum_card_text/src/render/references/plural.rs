@@ -47,6 +47,7 @@ impl Ctx {
             | Objects::MovedForPlayer(_)
             | Objects::ExiledThisWay
             | Objects::ExiledForThisCost
+            | Objects::CreatedThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::LookedAt
             | Objects::RevealedBy(_)

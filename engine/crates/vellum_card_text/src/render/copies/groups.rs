@@ -75,6 +75,10 @@ impl Ctx {
     /// What the copies enter attached to, named in full because "it" would be the permanent
     /// copied: "that creature".
     pub(super) fn copy_host(&mut self, host: Objects) -> String {
+        // "Attached to Stangg Twin", the token just created.
+        if let Objects::Matching(Objects::Those, Filter::Named(name)) = host {
+            return name.to_owned();
+        }
         match self.objects(host).as_str() {
             "it" => "that creature".to_owned(),
             named => named.to_owned(),

@@ -178,6 +178,10 @@ impl Ctx {
             [CostPart::PayCountersFor(kind, amount)] => {
                 (("pay", "pays"), self.counters_for(*kind, **amount))
             }
+            // "You may pay that much life again", what an activation just took.
+            [CostPart::LifeFor(Amount::LifePaidToActivate(_))] => {
+                (("pay", "pays"), "that much life again".to_owned())
+            }
             // "You may pay X life, where X is its power".
             [CostPart::LifeFor(amount)] => (("pay", "pays"), self.quantity(**amount, "life")),
             [CostPart::GenericFor(amount)] => (("pay", "pays"), self.generic_for(**amount)),

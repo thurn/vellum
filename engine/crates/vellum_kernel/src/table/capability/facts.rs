@@ -571,7 +571,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Objects::Discarded
             | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
-            | Objects::PutIntoGraveyardThisWay,
+            | Objects::PutIntoGraveyardThisWay
+            | Objects::CreatedThisWay,
         )
         | Node::Players(Players::DidntDiscard(_) | Players::DidntDiscardCount { .. })
         | Node::Amount(Amount::DiscardedThisWayBy(_)) => Capability::ReadsKeptObjects.bit(),
@@ -651,6 +652,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Players::Chosen | Players::YouAndChosen | Players::OneOfChosen | Players::OtherChosen,
         )
         | Node::Amount(Amount::ChosenNumber) => Capability::ReadsChosen.bit(),
+        Node::Amount(Amount::LifePaidToActivate(_)) => Capability::ReadsActivationLife.bit(),
         Node::Amount(Amount::EntryLifePaid(_)) => Capability::NotesForSource.bit(),
         // "Its owner" of a token that has ceased to exist is kept with its last-known row.
         Node::Players(

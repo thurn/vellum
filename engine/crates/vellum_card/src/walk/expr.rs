@@ -254,6 +254,7 @@ impl Objects {
             | Objects::CounteredSources
             | Objects::SourcesToCounter
             | Objects::Tapped
+            | Objects::CreatedThisWay
             | Objects::Milled
             | Objects::Discarded
             | Objects::ExiledThisWay
@@ -555,6 +556,7 @@ impl Amount {
             | Amount::CastsOfCommander(objects)
             | Amount::NotedLifeTotal(objects)
             | Amount::EntryLifePaid(objects)
+            | Amount::LifePaidToActivate(objects)
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)

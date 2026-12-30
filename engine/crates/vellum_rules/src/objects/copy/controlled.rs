@@ -129,7 +129,9 @@ impl<L: Layout> Copies<L> {
         {
             copy.forget_activation_spent();
         }
-        if game.table.can(Capability::SpentOnX)
+        if game
+            .table
+            .can_either(Capability::SpentOnX, Capability::ReadsActivationLife)
             && (copy.ability_in(game.table))
                 .is_some_and(vellum_card::Ability::notes_activation_amounts)
         {

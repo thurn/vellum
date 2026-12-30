@@ -11,6 +11,7 @@
 //! ([`Capability::LifeOrUnlimitedMana`]).
 
 use crate::card::{Castings, Cost, CostPart, Face};
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, UnsignedNumber as _};
 use crate::mana::Paying;
@@ -210,6 +211,41 @@ pub(super) fn beside<L: Layout>(
     };
     let repeated = 2 * u64::from(given_replicate::symbols_for_life(s, t, entry));
     u64::from(parts) + u64::from(choice) + asked + symbols + repeated + u64::from(c.target_life)
+}
+
+/// Records the life just paid to activate the ability on top of the stack, which `c` activated, for
+/// a card that reads it ([`vellum_card::Amount::LifePaidToActivate`]). [`printed_life`] reads most
+/// abilities' from their cost, so only one that took another amount is recorded: life paid for its
+/// Phyrexian mana symbols (see CR 107.4f) or for a color of mana, an alternative of a choice of
+/// costs, life its targets added, or none, for an ability activated without paying its cost.
+#[cold]
+#[inline(never)]
+pub(super) fn record_life_paid<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> Result<(), Full> {
+    let entry = top(s);
+    if !matches!(entry.item, StackItem::Activated { .. }) {
+        return Ok(());
+    }
+    let for_color = c.life_for().map_or(0, |(_, symbols)| symbols);
+    let paid = beside(s, t, entry, c) + 2 * u64::from(for_color);
+    if paid == printed_life(t, entry) {
+        return Ok(());
+    }
+    s.record_life_paid(u32::try_from(paid).unwrap_or(u32::MAX))
+}
+
+/// The life the parts of the cost of the activated ability `entry` take, by its announced X.
+fn printed_life<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> u64 {
+    (entry.ability_in(t)).map_or(0, |a| life_of(a.cost(), entry.x.to_u64()).into())
+}
+
+/// The life paid to activate the ability `entry`, which is on the stack or was as it left it
+/// ([`record_life_paid`]).
+pub(crate) fn life_paid<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> u64 {
+    (entry.life_paid()).map_or_else(|| printed_life(t, entry), u64::from)
 }
 
 /// The life that casting `face` of the card in `slot` with the options `costs` takes beside any

@@ -57,7 +57,7 @@ fn compares_kept_targets(spec: &TargetSpec) -> bool {
         || spec.follows().is_some()
 }
 
-/// Whether `spec` targets an ability by the card types or colors of its source.
+/// Whether `spec` targets an ability by the card types, supertypes or colors of its source.
 fn reads_source_types(spec: &TargetSpec) -> bool {
     let parts = if let Filter::All(parts) = spec.filter {
         parts
@@ -65,7 +65,10 @@ fn reads_source_types(spec: &TargetSpec) -> bool {
         core::slice::from_ref(&spec.filter)
     };
     spec.kind.abilities().is_some()
-        && parts
-            .iter()
-            .any(|part| matches!(part, Filter::Types(_) | Filter::Colorless))
+        && parts.iter().any(|part| {
+            matches!(
+                part,
+                Filter::Types(_) | Filter::Supertypes(_) | Filter::Colorless
+            )
+        })
 }

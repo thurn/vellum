@@ -379,6 +379,7 @@ mod life_costs;
 mod life_gain_triggers;
 mod life_lost;
 mod life_price_mana;
+mod life_to_activate;
 mod limited_price_mana;
 mod link_exiled;
 mod linked_casts;

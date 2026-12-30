@@ -15,7 +15,7 @@ use super::Scene;
 use crate::filter::mana_cost_has_x;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityTarget, Count, State};
+use crate::state::{AbilityTarget, Count, StackItem, State};
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether this permanent's current power exceeds every other creature's power (see
@@ -212,6 +212,26 @@ impl<L: Layout> Scene<'_, L> {
                 (self.s.departed_ability(info)).and_then(|row| row.entry.ability_in(self.t))
             }
         }
+    }
+
+    /// [`vellum_card::Amount::LifePaidToActivate`]: the life paid to activate the ability this one
+    /// triggered on, read from its entry on the stack or as it left (see CR 608.2h). 0 of any
+    /// objects but the triggering ability.
+    #[cold]
+    #[inline(never)]
+    pub(in super::super) fn life_paid_to_activate(&self, objects: Objects) -> i64 {
+        let info = self.subject.info;
+        let entry = match info.stack_entry() {
+            Some(AbilityTarget::At(place)) => self.s.stack().get(place),
+            Some(AbilityTarget::Gone) => self.s.departed_ability(info).map(|row| &row.entry),
+            None => None,
+        };
+        entry
+            .filter(|_| objects == Objects::TriggeredOn)
+            .filter(|entry| matches!(entry.item, StackItem::Activated { .. }))
+            .map_or(0, |entry| {
+                i64::try_from(crate::casting::owed::life_paid(self.t, entry)).unwrap_or(i64::MAX)
+            })
     }
 
     /// Whether some of the mana spent to activate this ability was made by a permanent of the

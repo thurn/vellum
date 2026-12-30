@@ -139,6 +139,7 @@ impl Ctx {
                 let card = self.noun(filter, kind).indefinite(kind);
                 format!("{card} exiled this way")
             }
+            Objects::CreatedThisWay => "all tokens created this way".to_owned(),
             Objects::PutIntoGraveyardThisWay => "cards put into your graveyard this way".to_owned(),
             Objects::Matching(&Objects::PutIntoGraveyardThisWay, filter) => {
                 let kind = Kind::Card(None);
@@ -389,6 +390,7 @@ impl Ctx {
             | Objects::MovedForPlayer(_)
             | Objects::ExiledThisWay
             | Objects::ExiledForThisCost
+            | Objects::CreatedThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

@@ -214,6 +214,11 @@ pub enum Objects {
     /// "Cards put into your graveyard this way": those the library-to-graveyard instructions of
     /// this resolution have put into a graveyard that are still there.
     PutIntoGraveyardThisWay,
+    /// "All tokens created this way": the tokens that the instructions of this resolution to
+    /// create tokens or token copies have created, those still on the battlefield. A token that
+    /// has left is a new object, or none (see CR 111.7). Stangg, Echo Warrior sacrifices its twin
+    /// and the copies of its Auras and Equipment together.
+    CreatedThisWay,
     /// The top `count` cards of each named player's library: "the top three cards", "the top
     /// X cards of your library, where X is one plus the mana value of the sacrificed
     /// artifact" (Memorial Vault). The amount is read once, as the instruction applies (see
