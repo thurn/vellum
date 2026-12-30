@@ -370,6 +370,15 @@ impl Ctx {
             .any(|m| matches!(m, Modification::Grant(_)));
         let saved_this =
             grants_artifact.then(|| std::mem::replace(&mut self.this, "this artifact".to_owned()));
+        // What an effect makes an Equipment is attached to an "equipped creature" (see CR 301.5a),
+        // in the abilities it grants too.
+        let saved_attached = self.attached;
+        if layer.modifications.iter().any(|m| {
+            matches!(m, Modification::AddSubtypeWord(word)
+                if word.read(&self.words) == crate::Subtype::Equipment)
+        }) {
+            self.attached = crate::render::Attached::Equipment;
+        }
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;
@@ -484,6 +493,7 @@ impl Ctx {
             }
         }
         self.this_is_it = saved_it;
+        self.attached = saved_attached;
         if let Some(this) = saved_this {
             self.this = this;
         }

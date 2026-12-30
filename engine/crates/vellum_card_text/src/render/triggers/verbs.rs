@@ -178,6 +178,7 @@ impl Ctx {
             TriggerEvent::ExploitsMatching(filter) => self.exploits_what(filter),
             TriggerEvent::Trains => "trains".to_owned(),
             TriggerEvent::Evolves => "evolves".to_owned(),
+            TriggerEvent::Mentors => "mentors a creature".to_owned(),
             TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::RevealFirstDrawEachTurn

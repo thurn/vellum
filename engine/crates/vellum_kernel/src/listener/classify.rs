@@ -288,6 +288,9 @@ pub enum ClassifiedTrigger {
     Trains,
     /// A creature evolves ([`TriggerEvent::Evolves`]), indexed as [`ClassifiedTrigger::Trains`] is.
     Evolves,
+    /// A creature mentors another ([`TriggerEvent::Mentors`]), indexed as
+    /// [`ClassifiedTrigger::Trains`] is.
+    Mentors,
     /// A creature exploits a creature ([`TriggerEvent::Exploits`]). It is indexed under
     /// sacrifices, so that only a game with a listener for them finds its listeners, but no
     /// game event matches it: an exploit ability that sacrificed a creature makes it trigger.
@@ -653,6 +656,7 @@ impl ClassifiedTrigger {
             TriggerEvent::PlaysThisWay => Self::PlaysThisWay,
             TriggerEvent::Trains => Self::Trains,
             TriggerEvent::Evolves => Self::Evolves,
+            TriggerEvent::Mentors => Self::Mentors,
             TriggerEvent::BecomesTapped => Self::Tapped,
             TriggerEvent::BecomesTappedNotAttacking => Self::TappedNotAttacking,
             TriggerEvent::Taps => Self::Taps,
@@ -797,7 +801,8 @@ impl ClassifiedTrigger {
             | Self::CounterThreshold { .. }
             | Self::CountersPutAnywhere
             | Self::Trains
-            | Self::Evolves => EventKind::CountersPut,
+            | Self::Evolves
+            | Self::Mentors => EventKind::CountersPut,
             Self::Transformed => EventKind::Transformed,
             Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,

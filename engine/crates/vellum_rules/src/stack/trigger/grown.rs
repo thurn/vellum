@@ -1,8 +1,9 @@
 //! The abilities that trigger when a creature trains
-//! ([`TriggerEvent::Trains`](vellum_card::TriggerEvent::Trains)) or evolves
-//! ([`TriggerEvent::Evolves`](vellum_card::TriggerEvent::Evolves)).
+//! ([`TriggerEvent::Trains`](vellum_card::TriggerEvent::Trains)), evolves
+//! ([`TriggerEvent::Evolves`](vellum_card::TriggerEvent::Evolves)) or mentors another
+//! ([`TriggerEvent::Mentors`](vellum_card::TriggerEvent::Mentors)).
 //!
-//! Implements: none. Queues the abilities that training and evolve abilities make trigger.
+//! Implements: none. Queues the abilities that training, evolve and mentor abilities make trigger.
 
 use super::subject::MatchSubject;
 use super::{enqueue, times, visit_kind};
@@ -24,6 +25,14 @@ use vellum_kernel::stacks::TriggerBatch as _;
 /// creature as its object and the creature's controller as its player. Each token of a stack is a
 /// creature that trained or evolved for itself.
 ///
+/// `event` is [`TriggerEvent::Mentors`] as a mentor ability of `creature` resolves (see [CR 702.134c]):
+/// "An ability that triggers whenever a creature mentors another creature triggers whenever a
+/// mentor ability whose source is the first creature and whose target is the second creature
+/// resolves." It asks for no counter, and `grown` is then the target, which the abilities record
+/// as their object. Otherwise `grown` is `creature` itself.
+///
+/// [CR 702.134c]: https://yawgatog.com/resources/magic-rules/#R702134c
+///
 /// The abilities are indexed as listeners for counters put, so only a game with one that
 /// listens for those comes here, and the layer results must be fresh.
 #[cold]
@@ -32,12 +41,13 @@ pub(crate) fn grown<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     creature: ObjectRef<L>,
+    grown: ObjectRef<L>,
     event: TriggerEvent,
 ) -> Result<(), Full> {
     if !s.is_current(creature) || !s.object(creature.slot).on_battlefield() {
         return Ok(());
     }
-    let info = TriggerInfo::new(Some(creature), s.controller(creature.slot), L::Count::ZERO);
+    let info = TriggerInfo::new(Some(grown), s.controller(creature.slot), L::Count::ZERO);
     visit_kind(
         s,
         t,

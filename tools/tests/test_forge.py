@@ -4525,3 +4525,37 @@ def test_life_paid_for_mana_is_an_effects_mana_ability() -> None:
         "mana": True,
         "from_effect": True,
     }
+
+
+def test_a_given_equip_ability_is_told_apart_from_the_others() -> None:
+    # Gemcutter Buccaneer gives each Treasure two equip abilities (CR 702.6c).
+    equip: Json = {
+        "kind": "Activated",
+        "instructions": [{"kind": "Attach", "objects": "This"}],
+    }
+    pirate, scimitar = "Gemcutter Buccaneer", "Leonin Scimitar"
+    grants: list[Json] = [
+        {"kind": "Static"},
+        equip | {"cost": {"mana": "{1}"}},
+        equip | {"cost": {"mana": "{3}"}},
+    ]
+    own: list[Json] = [equip | {"index": "Own 1", "cost": {"mana": "{1}"}}]
+    cards: Cards = Cards(
+        {
+            pirate: {"faces": [{"name": pirate, "grants": grants}]},
+            scimitar: {"faces": [{"name": scimitar, "abilities": own}]},
+        },
+        {
+            pirate: "Treasures you control are Equipment in addition to their other types "
+            'and have "Equipped creature gets +2/+0," equip Pirate {1}, and equip {3}.',
+            scimitar: "Equipped creature gets +1/+1.\nEquip {1}",
+        },
+    )
+
+    def selector(card: str, ability: Json) -> object:
+        step: Json = {"action": "Activate", "player": 0, "card": card}
+        return activate_step(cards, step | {"ability": ability})["ability"]
+
+    assert selector("Treasure Token", {"Granted": 1}) == "Equip Pirate {1}"
+    assert selector("Treasure Token", {"Granted": 2}) == "Equip {3}"
+    assert selector(scimitar, {"Own": 1}) == "Equip {1}"

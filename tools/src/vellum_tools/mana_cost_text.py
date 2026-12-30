@@ -322,6 +322,10 @@ def rule_start(ability: Json, cost: Json, parts: list[Json]) -> tuple[str, str] 
     return oracle.replace("\u2014", "&mdash;", 1), oracle
 
 
+# An equip ability that a card's sentence gives to other permanents, "equip Pirate {1}".
+GIVEN_EQUIP: re.Pattern[str] = re.compile(r"\bequip (?:[A-Za-z]+ )*(?:\{[^}]+\})+")
+
+
 def equip_line(
     paragraphs: list[str], keyword: str, *, lone_quality: bool = False
 ) -> str | None:
@@ -330,9 +334,15 @@ def equip_line(
     descriptions repeat, on a card with several equip lines; None on a card with one, or
     where no one line has the cost. `keyword` is "Equip" and the cost. With `lone_quality`,
     also a card's only equip line when it has a quality, which XMage's rule text repeats.
+    A card with no equip line of its own may give others equip abilities within a sentence:
+    "Treasures you control ... have ... equip Pirate {1}, and equip {3}."
     """
     lines = [
         p.split(" (")[0] for p in paragraphs if p.startswith(("Equip ", "Equip\u2014"))
+    ] or [
+        line[0].upper() + line[1:]
+        for p in paragraphs
+        for line in cast("list[str]", GIVEN_EQUIP.findall(p))
     ]
     qualified = any(not line.startswith(("Equip {", "Equip\u2014")) for line in lines)
     if len(lines) < 2 and not (lone_quality and qualified):

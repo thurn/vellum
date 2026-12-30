@@ -70,6 +70,17 @@ def plot_selector(cost: str) -> str:
     return f"pay {cost} and exile"
 
 
+def grants_equip(cards: Cards) -> bool:
+    """Whether a card of the scenario gives permanents an equip ability."""
+    for _, abilities in cards.grants:
+        for ability in abilities:
+            cost = cast(JsonObject, ability.get("cost", {}))
+            parts = cast(list[JsonObject], cost.get("parts", []))
+            if (keyword_cost(ability, cost, parts) or "").startswith("Equip "):
+                return True
+    return False
+
+
 def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
     """Text that picks the ability a scenario activates out of Forge's descriptions of the
     card's abilities, which the harness matches by containment: a loyalty ability's loyalty
@@ -120,6 +131,10 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         line = equip_line(cards.paragraphs(cards.written_on(card, how)), keyword)
         if line is not None:
             return line
+        if grants_equip(cards):
+            # An Equipment that is also given an equip ability has two, which Forge describes
+            # by their costs: "Equip {1}" beside Armed with Proof's "Equip {2}".
+            return keyword
     if keyword is not None and keyword.startswith("Plot "):
         return plot_selector(keyword.removeprefix("Plot "))
     if ability.get("mana_keyword"):

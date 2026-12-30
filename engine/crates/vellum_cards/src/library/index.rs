@@ -269,6 +269,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     mana_colors::BY_CARD,
     mana_value_parity::BY_CARD,
     gains_and_surcharges::BY_CARD,
+    granted_keywords::BY_CARD,
     granted_prevention::BY_CARD,
     granted_cascade::BY_CARD,
     opposing_lands::BY_CARD,
