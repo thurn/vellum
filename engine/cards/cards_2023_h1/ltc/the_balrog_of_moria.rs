@@ -8,6 +8,7 @@
 //! Cycling {3}{R} ({3}{R}, Discard this card: Draw a card.)
 //! When you cycle this card, create two Treasure tokens.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;
