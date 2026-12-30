@@ -68,12 +68,12 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         } => Operands::of_players(player)
             .amount(count)
             .filter(Some(filter)),
-        ChoiceEffect::ControllersMayHaveYouDraw { objects, .. } => Operands::of_objects(objects),
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => Operands::NONE.amount(amount),
         ChoiceEffect::ChooseSource(filter) => {
             Operands::of_players(&crate::Players::You).filter(Some(filter))
         }
-        ChoiceEffect::NoteUnnotedTypeOf(objects) => Operands::of_objects(objects),
+        ChoiceEffect::NoteUnnotedTypeOf(objects)
+        | ChoiceEffect::ControllersMayHaveYouDraw { objects, .. } => Operands::of_objects(objects),
         c @ (ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::Linked(_)
         | ChoiceEffect::SacrificeByFilters { .. }

@@ -26,7 +26,7 @@ pub(super) fn sacrifices<L: Layout>(
     filter: Filter,
     otherwise: &'static Effect,
 ) -> Result<Outcome<L>, Stop> {
-    let needed = u64::try_from(run.scene().count_amount(count)?).unwrap_or(0);
+    let needed = u64::from(run.scene().count_amount(count)?);
     if needed > 0
         && let Some(player) = run.one(players)
         && run.state().players().contains(player)
@@ -36,14 +36,14 @@ pub(super) fn sacrifices<L: Layout>(
             let (game, resolution) = run.resolving();
             let prompt = Prompt::new(Purpose::May);
             if yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {
-                return Ok(sacrifice::chosen_instruction(
+                return sacrifice::chosen_instruction(
                     run,
                     players,
                     filter,
                     count,
                     Types::NONE,
                     false,
-                )?);
+                );
             }
         }
     }
