@@ -90,27 +90,30 @@ fn grows_apart(t: &GameTable, ability: &Ability) -> bool {
 /// controllers or got counters. A "one or more" ability triggers once for them all, except that
 /// one about counters put on a permanent says "one or more counters", and triggers for each.
 pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
-    ability
-        .trigger()
-        .is_some_and(|trigger| match trigger.event {
+    ability.trigger().is_some_and(|trigger| {
+        matches!(
+            trigger.event,
             TriggerEvent::CountersPut(_)
-            | TriggerEvent::CountersPutAnywhere
-            | TriggerEvent::CounterThreshold { .. } => true,
-            TriggerEvent::Enters
-            | TriggerEvent::Attacks
-            | TriggerEvent::AttacksBattle
-            | TriggerEvent::BecomesTapped
-            | TriggerEvent::BecomesTappedNotAttacking
-            | TriggerEvent::Taps
-            | TriggerEvent::BecomesUntapped
-            | TriggerEvent::DealsDamage { .. }
-            | TriggerEvent::Transforms
-            | TriggerEvent::BecomesRenowned
-            | TriggerEvent::PhasesIn
-            | TriggerEvent::Fights
-            | TriggerEvent::ControlChanges { .. } => !trigger.batched,
-            _ => false,
-        })
+                | TriggerEvent::CountersPutAnywhere
+                | TriggerEvent::CounterThreshold { .. }
+        ) || !trigger.batched
+            && matches!(
+                trigger.event,
+                TriggerEvent::Enters
+                    | TriggerEvent::Attacks
+                    | TriggerEvent::AttacksBattle
+                    | TriggerEvent::BecomesTapped
+                    | TriggerEvent::BecomesTappedNotAttacking
+                    | TriggerEvent::Taps
+                    | TriggerEvent::BecomesUntapped
+                    | TriggerEvent::DealsDamage { .. }
+                    | TriggerEvent::Transforms
+                    | TriggerEvent::BecomesRenowned
+                    | TriggerEvent::PhasesIn
+                    | TriggerEvent::Fights
+                    | TriggerEvent::ControlChanges { .. }
+            )
+    })
 }
 
 /// Whether `ability` only puts counters on the permanent it triggered on, as in "whenever a
