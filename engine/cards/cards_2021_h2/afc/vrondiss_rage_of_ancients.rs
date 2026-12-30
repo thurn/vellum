@@ -31,3 +31,41 @@ pub static CARD: CardDef = Printed::VrondissRageOfAncients
     ])
     .card()
     .creating(&[&DRAGON_SPIRIT]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const VRONDISS: &str = Card::VrondissRageOfAncients;
+    const TOKEN: &str = "Dragon Spirit Token";
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the Dragon Spirit is sacrificed after dealing only 1 damage")
+                .interaction(&[Card::LightningBolt, Card::Diminish])
+                .hand(P0, &[Card::LightningBolt, Card::Diminish])
+                .battlefield(P0, &[VRONDISS, Card::Mountain, Card::Island])
+                .library(P0, &[Card::Island, Card::Island])
+                .library(P1, &[Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets(VRONDISS),
+                    Resolve,
+                    Resolve,
+                    ME.yes(),
+                    ME.passes(),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(TOKEN),
+                    ME.done_attacking(),
+                    ME.casts(Card::Diminish),
+                    ME.targets(TOKEN),
+                    Resolve,
+                    advance_to(3, TurnStep::PostcombatMain),
+                    THEM.life(19),
+                    ME.controls(TOKEN, 0),
+                ]),
+        ];
+}

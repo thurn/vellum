@@ -30,9 +30,9 @@ fn damage_event(event: TriggerEvent) -> TriggerEvent {
             exactly_toughness,
         };
     }
-    // Any damage at all to no named recipient has no number to vary.
+    // "Deals combat damage" to no named recipient becomes "deals damage".
     if let Some(n) = at_least
-        && (n, to) != (1, DealtTo::Anything)
+        && (n, dealing, to) != (1, Dealing::Combat, DealtTo::Anything)
     {
         return TriggerEvent::DealsDamage {
             dealing,

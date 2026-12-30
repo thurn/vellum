@@ -5,7 +5,7 @@
 //! Flying, first strike
 //! Whenever this creature deals damage, you gain that much life.
 // End of the generated card header.
-// Provisional (unread 33d00c7f7724, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,3 +18,21 @@ pub static CARD: CardDef = Printed::KjeldoranGargoyle
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[Scenario::new("damage from another creature gains no life")
+            .battlefield(P0, &[Card::KjeldoranGargoyle, Card::HillGiant])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::HillGiant),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(17),
+                ME.life(20),
+            ])];
+}
