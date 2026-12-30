@@ -211,7 +211,7 @@ fn a_work_token_takes_the_staging_lease_for_its_own_landing() {
     let ask = |holder: &str| {
         json!({
             "op": "acquire", "holder": holder, "ttl_s": 9000, "lost": 1,
-            "payload": {"ticket": "T9", "class": "tip", "turn": true},
+            "payload": {"ticket": "T9", "class": "tip", "turn": true, "recheck_s": 12.5},
         })
         .to_string()
     };
@@ -243,6 +243,8 @@ fn a_work_token_takes_the_staging_lease_for_its_own_landing() {
     let payload = &held.json()["payload"];
     assert_eq!(payload["ticket"], ticket.as_str());
     assert_eq!(payload["class"], serde_json::Value::Null);
+    // The hub orders its queue by the landing's estimate.
+    assert_eq!(payload["recheck_s"], 12.5);
     let lease = &leases::list(&db, now()).unwrap()[0];
     assert!(lease.expires_at.seconds_since(now()) <= 180.0);
     // A cloud landing on an older Ignite goes on without its release queue on this answer.

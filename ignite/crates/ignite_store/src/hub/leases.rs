@@ -10,6 +10,10 @@
 //!   that want a turn, each ordered by that number, most first, then by arrival. A tip round's
 //!   or a release train's writer goes ahead of every landing, and the landing of an open staging
 //!   adaptation, which release trains wait for, ahead of every other landing ([`rank`]).
+//! - A landing that wants a turn also says how long it expects its recheck to take, when it
+//!   knows. One that expects at most [`SHORT_TURN_S`] seconds goes ahead of the other landings
+//!   that want a turn, whatever they have lost, and behind those that only push. A landing that
+//!   short turns have passed [`MAX_PASSED`] times goes ahead of the short ones.
 //! - When a lease is free, the head of the queue takes it, or a caller that ranks above the head.
 //! - A landing's turn, in which it holds a lease through its checks, ends
 //!   [`TURN_LIMIT_S`] + [`TURN_GRACE_S`] seconds after it took the lease, however often it renews
@@ -36,6 +40,12 @@ use crate::{Result, StoreError};
 
 /// How long a waiter keeps its place in the queue after its last attempt.
 pub const WAITER_SECONDS: f64 = 60.0;
+
+/// The longest recheck, in seconds, that a landing may expect for its turn to count as short.
+const SHORT_TURN_S: f64 = 30.0;
+
+/// How many short turns may go ahead of a waiting landing before it goes ahead of them.
+const MAX_PASSED: u32 = 3;
 
 /// Applies one operation to the lease `name` for a holder on `machine`.
 pub fn apply(
@@ -81,9 +91,9 @@ fn update(
     let waiters = current
         .as_ref()
         .map_or_default(|c| live_waiters(&c.waiters, now));
-    let caller = |waiter: &LeaseWaiter| {
-        waiter.holder == *holder && waiter.machine.as_deref().unwrap_or(machine) == machine
-    };
+    let asking = Caller { holder, machine };
+    let caller = |waiter: &LeaseWaiter| asking.is(waiter);
+    let recheck_s = payload.and_then(|p| p["recheck_s"].as_f64());
 
     if !matches!(op, LeaseOp::Acquire { .. }) {
         let revision_differs = if_revision.is_some_and(|expected| {
@@ -93,13 +103,13 @@ fn update(
         });
         if !held || revision_differs {
             if releasing && let Some(current) = &current {
-                leave(conn, current, waiters, &Caller { holder, machine })?;
+                leave(conn, current, waiters, &asking)?;
             }
             return Ok(LeaseReply::Busy(not_held(current.filter(|_| active))));
         }
     }
 
-    if held && refuses_turn(op, current.as_ref(), &waiters, lost, &caller) {
+    if held && refuses_turn(op, current.as_ref(), &waiters, (lost, recheck_s), &caller) {
         let release = LeaseOp::Release {
             holder: holder.clone(),
             if_revision: None,
@@ -110,20 +120,28 @@ fn update(
 
     if let (LeaseOp::Acquire { .. }, Some(current)) = (op, &current)
         && !held
-        && (active
-            || waiters
-                .first()
-                .is_some_and(|head| !caller(head) && place(head) >= order(lost, pushes)))
     {
-        let caller = Caller { holder, machine };
-        return wait(
-            conn,
-            current,
-            waiters,
-            &caller,
-            (!no_queue).then_some((lost, pushes)),
-            now,
-        );
+        let index = waiters.iter().position(caller);
+        let asker = LeaseWaiter {
+            holder: holder.clone(),
+            machine: Some(machine.to_owned()),
+            since: now,
+            lost,
+            pushes,
+            recheck_s,
+            passed: index.map_or(0, |index| waiters[index].passed),
+        };
+        // The queue as it would be with the caller in it, which only its head may leave.
+        let mut queue = waiters.clone();
+        match index {
+            Some(index) => queue[index] = asker,
+            None => queue.push(asker),
+        }
+        sort(&mut queue);
+        if active || !caller(&queue[0]) {
+            let joins = index.is_none() || waiters.len() != current.waiters.len();
+            return wait(conn, current, queue, &asking, (!no_queue).then_some(joins), now);
+        }
     }
 
     // The hold that ends here: released, or expired and now taken over.
@@ -152,6 +170,11 @@ fn update(
             "only the release train may publish a tip".into(),
         ));
     }
+    let mut waiters: Vec<LeaseWaiter> = waiters.into_iter().filter(|w| !caller(w)).collect();
+    let was_turn = held && current.as_ref().is_some_and(|c| c.payload["turn"] == true);
+    if wants_turn(op) && !was_turn && order(lost, false, recheck_s, 0).2 == SHORT {
+        pass_over(&mut waiters, lost);
+    }
     let next = Lease {
         name: name.to_owned(),
         holder: holder.clone(),
@@ -162,7 +185,7 @@ fn update(
             expiry(&payload, ttl_s, now)
         },
         payload,
-        waiters: waiters.into_iter().filter(|w| !caller(w)).collect(),
+        waiters,
     };
     save(conn, &next)?;
     advance(conn, name)?;
@@ -238,17 +261,26 @@ fn wants_turn(op: &LeaseOp) -> bool {
 
 /// Whether the holder of a lease taken for a push may not keep it as its turn, as it asks in `op`
 /// when it finds the tip moved. It may have gone ahead of landings that wait for theirs, so the
-/// lease is freed when one of those has lost more passes than its `lost`.
+/// lease is freed when one of those has lost more passes than its `lost`, or when one that wants
+/// a turn goes ahead of the turn it would be, by [`order`].
 fn refuses_turn(
     op: &LeaseOp,
     current: Option<&Lease>,
     waiters: &[LeaseWaiter],
-    lost: u32,
+    (lost, recheck_s): (u32, Option<f64>),
     caller: &impl Fn(&LeaseWaiter) -> bool,
 ) -> bool {
+    let turn = order(lost, false, recheck_s, 0);
+    let ahead = |w: &LeaseWaiter| {
+        if w.pushes {
+            w.lost > lost
+        } else {
+            place(w) > turn
+        }
+    };
     wants_turn(op)
         && current.is_some_and(|lease| lease.payload["turn"] != true)
-        && waiters.iter().any(|w| !caller(w) && w.lost > lost)
+        && waiters.iter().any(|w| !caller(w) && ahead(w))
 }
 
 /// Whether `op` is a landing's that has passed its checks and wants the lease only to push.
@@ -263,13 +295,48 @@ fn only_pushes(op: &LeaseOp) -> bool {
 /// has begun no checks yet, so a push ahead of it costs it nothing else. On December 23, 2026 a
 /// change of three lines had passed its checks at 8:58 PM Pacific and then waited 31 minutes for
 /// the lease, of which 12 turns held it for 1,788 seconds.
-fn order(lost: u32, pushes: bool) -> (bool, bool, u32) {
-    (lost >= ADAPTATION, pushes, lost)
+///
+/// A short turn costs the others little, so it goes ahead of longer ones. On December 30, 2026
+/// one landing waited 37 minutes for a turn of 18 seconds, behind turns that compiled for
+/// minutes. The third part is [`OVERDUE`] for a landing that short turns have passed too often,
+/// [`SHORT`] for a short turn and 0 otherwise. Pushes, trains and adaptations keep their places.
+fn order(lost: u32, pushes: bool, recheck_s: Option<f64>, passed: u32) -> (bool, bool, u8, u32) {
+    let first = lost >= ADAPTATION;
+    let turn = if first || pushes {
+        0
+    } else if passed >= MAX_PASSED {
+        OVERDUE
+    } else if recheck_s.is_some_and(|seconds| seconds <= SHORT_TURN_S) {
+        SHORT
+    } else {
+        0
+    };
+    (first, pushes, turn, lost)
 }
 
+const SHORT: u8 = 1;
+const OVERDUE: u8 = 2;
+
 /// [`order`] for a waiter.
-fn place(waiter: &LeaseWaiter) -> (bool, bool, u32) {
-    order(waiter.lost, waiter.pushes)
+fn place(waiter: &LeaseWaiter) -> (bool, bool, u8, u32) {
+    order(waiter.lost, waiter.pushes, waiter.recheck_s, waiter.passed)
+}
+
+/// Puts the head of the queue first. Stable, so waiters of the same order stay as they were,
+/// which is in arrival order.
+fn sort(waiters: &mut [LeaseWaiter]) {
+    waiters.sort_by_key(|w| std::cmp::Reverse(place(w)));
+}
+
+/// Notes that a short turn of a landing that lost `lost` passes goes ahead of the waiters that
+/// would otherwise have come before it: those that want a longer turn and lost as many.
+fn pass_over(waiters: &mut [LeaseWaiter], lost: u32) {
+    for waiter in waiters.iter_mut() {
+        if !waiter.pushes && place(waiter).2 == 0 && waiter.lost >= lost {
+            waiter.passed += 1;
+        }
+    }
+    sort(waiters);
 }
 
 /// The answer to a renewal or release by anyone but the holder: who has the lease, if anyone.
@@ -412,15 +479,15 @@ impl Caller<'_> {
 }
 
 /// Answers an acquire of a lease someone else holds, or that is free but promised to the head
-/// of the queue: busy, after putting the caller in the queue by its [`rank`] and whether it only
-/// pushes, or nowhere when `queue` is `None`. A new waiter takes a feed position; a waiter
-/// retrying only refreshes its time.
+/// of the queue: busy. `queue` holds the waiters in order with the caller in its place, and is
+/// kept unless `joins` is `None`, when the caller does not queue. `joins` says whether who is
+/// queued changes, which takes a feed position; a waiter retrying only refreshes its entry.
 fn wait(
     conn: &Connection,
     current: &Lease,
-    mut waiters: Vec<LeaseWaiter>,
+    waiters: Vec<LeaseWaiter>,
     caller: &Caller<'_>,
-    queue: Option<(u32, bool)>,
+    joins: Option<bool>,
     now: Timestamp,
 ) -> Result<LeaseReply> {
     let payload = if current.expires_at > now {
@@ -428,7 +495,7 @@ fn wait(
     } else {
         Value::Null
     };
-    let Some((lost, pushes)) = queue else {
+    let Some(membership_changed) = joins else {
         return Ok(LeaseReply::Busy(LeaseBusy {
             holder: Some(current.holder.clone()),
             expires_at: Some(current.expires_at),
@@ -437,21 +504,6 @@ fn wait(
             payload,
         }));
     };
-    let index = waiters.iter().position(|w| caller.is(w));
-    let membership_changed = index.is_none() || waiters.len() != current.waiters.len();
-    let waiter = LeaseWaiter {
-        holder: caller.holder.to_owned(),
-        machine: Some(caller.machine.to_owned()),
-        since: now,
-        lost,
-        pushes,
-    };
-    match index {
-        Some(index) => waiters[index] = waiter,
-        None => waiters.push(waiter),
-    }
-    // Stable, so waiters of the same order stay in arrival order.
-    waiters.sort_by_key(|w| std::cmp::Reverse(place(w)));
     let position = waiters.iter().position(|w| caller.is(w)).unwrap_or(0) + 1;
     if waiters != current.waiters {
         conn.execute(
