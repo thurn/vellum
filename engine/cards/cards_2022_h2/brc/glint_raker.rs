@@ -8,6 +8,7 @@
 //! top of your library. Put an artifact card revealed this way into your hand and the rest into
 //! your graveyard.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

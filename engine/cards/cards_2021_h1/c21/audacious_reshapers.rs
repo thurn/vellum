@@ -7,6 +7,7 @@
 //! a random order. This creature deals damage to you equal to the number of cards revealed this
 //! way.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
