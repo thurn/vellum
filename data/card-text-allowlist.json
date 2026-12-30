@@ -20873,5 +20873,22 @@
       "player"
     ],
     "extra": []
+  },
+  "Extract Brain": {
+    "reason": "wording",
+    "note": "The renderer says the opponent chooses cards from among their hand, and that you may cast them: the instruction casts one spell chosen from those cards.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Skullwinder": {
+    "reason": "wording",
+    "note": "The renderer says the chosen player chooses a card in their graveyard and returns it to its owner's hand, which is that player's own hand.",
+    "missing": [],
+    "extra": [
+      "chosen",
+      "owner"
+    ]
   }
 }

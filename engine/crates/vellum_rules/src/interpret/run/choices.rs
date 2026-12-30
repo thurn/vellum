@@ -31,6 +31,7 @@ mod graveyard;
 mod hand_reveal;
 mod join_mana;
 mod joint;
+mod keep_color;
 mod keeps;
 mod kinds;
 mod look_offer;

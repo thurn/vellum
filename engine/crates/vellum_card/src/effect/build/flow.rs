@@ -290,6 +290,19 @@ pub const fn choose_cards_among(player: Players, among: Objects, count: u8) -> E
     }
 }
 
+/// [`Effect::ChooseCards`]: "[player] chooses [count] cards from their hand", exactly that many
+/// or all there are ("Select this many cards from that player's hand"). The player chooses
+/// privately, and the cards are [`Objects::Those`] to the next instruction.
+pub const fn choose_hand_count(player: &'static Players, count: Amount) -> Effect {
+    Effect::ChooseCards {
+        player: *player,
+        among: super::hand_of(player),
+        count,
+        limit: PickLimit::Exactly,
+        prompt: Prompt::new(crate::Purpose::Choose),
+    }
+}
+
 /// [`Effect::ChooseCards`] of "any number of [among]", none included, which `prompt` says what
 /// is done with: the choice of an instruction such as "you may sacrifice any number of other
 /// creatures" ([CR 107.1c](https://yawgatog.com/resources/magic-rules/#R1071c)): "If a rule or

@@ -4,6 +4,7 @@
 
 use std::collections::BTreeSet;
 
+use vellum_card::effect::build::choose_hand_count;
 use vellum_card::prelude::*;
 use vellum_card::{NumberRank, Purpose};
 use vellum_kernel::chosen::ChosenValue;
@@ -334,4 +335,102 @@ fn a_player_who_leaves_while_others_vote_is_no_longer_offered() {
     g.decide();
     // The two players left have one another to vote for, so neither is asked.
     assert_eq!(g.life()[..2], [25, 19]);
+}
+
+/// "{0}: Your opponent chooses a card from their hand. Look at that card. You may cast it without
+/// paying its mana cost."
+static PEEK: CardDef = card(
+    "Test Peek",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            choose_hand_count(&Players::EachOpponent, Amount::Fixed(1)),
+            look_at(you(), those()),
+            may_cast_free(you(), those()),
+        ]))])],
+);
+
+/// A card that can be cast for nothing.
+static PRIZE: CardDef = card(
+    "Test Prize",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static PEEK_CARDS: CardTable = CardTable::new(&[&LAND, &PEEK, &PRIZE, &STANDOFF]);
+const PEEK_DECK: &Decklist = &[
+    (30, LAND.name),
+    (2, PEEK.name),
+    (14, PRIZE.name),
+    (14, STANDOFF.name),
+];
+
+/// A card an opponent picked from their hand is the one the caster is offered, also in a state
+/// dealt for the caster, where the cards not picked are other cards and other ones are alike.
+#[test]
+fn an_opponents_pick_from_hand_survives_a_deal_for_the_caster() {
+    let sideboards: [&Decklist; 2] = [&[]; 2];
+    let t = GameTable::for_seats(
+        Format::CONSTRUCTED,
+        &PEEK_CARDS,
+        &[PEEK_DECK; 2],
+        &sideboards,
+    )
+    .unwrap();
+    let mut s = State::<Large>::deal(&t, 2, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    let put = |s: &mut State<Large>, player, name: &str, zone| {
+        let library = s.zone(ZoneKey::Of(player, Zone::Library));
+        let slot = crate::fixture_slots(library)
+            .find(|&slot| s.definition_name(&t, slot) == name)
+            .unwrap();
+        s.board().place(slot, zone).unwrap();
+        slot
+    };
+    let source = put(&mut s, Seat::P0, PEEK.name, Zone::Battlefield);
+    put(&mut s, Seat::P1, LAND.name, Zone::Hand);
+    put(&mut s, Seat::P1, LAND.name, Zone::Hand);
+    let prize = put(&mut s, Seat::P1, PRIZE.name, Zone::Hand);
+    crate::facade::rederive(&mut s, &t).unwrap();
+    let mut g = Table {
+        t,
+        s,
+        x: Scratch::recording(),
+    };
+    g.decide();
+    g.pick(Opt::Activate {
+        slot: source,
+        ability: ObjectAbility::own(0),
+    });
+    while g.decide().candidates.option(Choice(0)) == Some(Opt::Pass) {
+        g.pick(Opt::Pass);
+    }
+    let d = g.decide();
+    let choice = (0..d.len())
+        .map(Choice::at)
+        .find(|&c| d.candidates.object(c) == Some(prize))
+        .expect("the prize is offered");
+    apply(&mut g.s, &g.t, &mut g.x, &mut Replay, choice);
+    let offered: Vec<_> = g.decide().candidates.options().collect();
+    let observation = vellum_kernel::Observation::new(&g.s, Seat::P0);
+    let mut rng = SplitMix64::new(17);
+    for _ in 0..60 {
+        let mut world = observation.determinize(&g.t, &mut rng);
+        let mut x = Scratch::recording();
+        let Step::Decide(d) = next(&mut world, &g.t, &mut x, &mut Replay) else {
+            panic!("no question is open");
+        };
+        assert_eq!(d.candidates.options().collect::<Vec<_>>(), offered);
+        // Answering replays the resolution from the answers it recorded.
+        let cast = (0..d.len())
+            .map(Choice::at)
+            .find(|&c| d.candidates.option(c) != Some(Opt::Pass))
+            .expect("the prize may be cast");
+        apply(&mut world, &g.t, &mut x, &mut Replay, cast);
+        next(&mut world, &g.t, &mut x, &mut Replay);
+        assert_eq!(world.object(prize).zone(), Zone::Stack);
+    }
 }

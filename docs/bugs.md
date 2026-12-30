@@ -13362,3 +13362,12 @@ was not found and fixed in the same session. Newest first.
   multiplication and redirection of damage keep it up to date. Guard:
   `batched_triggers::uneven_damage` in `vellum_rules_tests` and the unit tests
   of `vellum_rules::replacement::damage::divided`.
+
+- When an opponent picked some of the cards in their hand and the controller was
+  asked something afterwards, a state dealt for the controller could replay the
+  pick onto other cards. Each pick was recorded as a place among the candidates,
+  and identical cards count as one candidate, which depends on cards the
+  controller can't see. Another player's picks from their hand now record the
+  card taken. Guard:
+  `an_opponents_pick_from_hand_survives_a_deal_for_the_caster` in
+  `vellum_rules_tests`.

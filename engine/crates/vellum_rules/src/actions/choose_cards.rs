@@ -113,12 +113,26 @@ pub(crate) fn cards_instruction<L: Layout>(
         }
         return Ok(Outcome::acted_on(run.state(), candidates));
     }
+    let you = run.you();
     let (game, resolution) = run.resolving();
     let s = &*game.state;
     let hidden = candidates.filter(|slot| !s.object(slot).zone().is_public());
+    let from_hand = candidates.filter(|slot| s.object(slot).zone() != Zone::Hand);
     zones::look_at(game, player, hidden);
     let prompt = prompt.most(u16::try_from(count).unwrap_or(u16::MAX));
-    let found = choices::pick_up_to(game, resolution, player, candidates, count, count, prompt)?;
+    // Another player's picks from their hand record the cards taken, not the candidates'
+    // places: the controller may be asked something later, and a state dealt for them holds
+    // other cards in that hand, which changes which ones are alike.
+    let found = if player != you && from_hand.is_empty() {
+        let mut found = Bitboard::EMPTY;
+        while found.count() < count && !(candidates & !found).is_empty() {
+            let left = candidates & !found;
+            found.insert(choices::pick_shown(game, resolution, player, left, prompt)?);
+        }
+        found
+    } else {
+        choices::pick_up_to(game, resolution, player, candidates, count, count, prompt)?
+    };
     if from_shared {
         run.shared_picks().push((player, found));
     }
