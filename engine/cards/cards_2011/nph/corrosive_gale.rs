@@ -5,7 +5,7 @@
 //! ({G/P} can be paid with either {G} or 2 life.)
 //! Corrosive Gale deals X damage to each creature with flying.
 // End of the generated card header.
-// Provisional (unread 27b5c34b682c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
