@@ -91,6 +91,7 @@ was not found and fixed in the same session. Newest first.
   definition check refuses an ability with one delayed event and one that is
   not, and the test `it_phases_in_once_as_the_artifact_leaves_or_untaps` in
   `vellum_rules_tests`.
+
 - "You and defending player each discard a card" (`Cait, Cage Brawler`) moved
   the first player's card to the graveyard before the second player chose, and
   so did the other "you and" groups without a target, because `move_cards` in
@@ -13604,6 +13605,7 @@ was not found and fixed in the same session. Newest first.
   now reads the subtypes of the face-down face. Guard: the Yedora scenario in
   `vellum_cards::library::face_down_lands_and_turns` asserts the Forest type,
   and those of `typed_face_down` assert the Cyberman type.
+
 - A card in exile that its player could play for its cost for as long as it
   stayed there, and also cast without paying its mana cost as "a spell from
   among" some cards, was offered for its cost alone. The rules read one
