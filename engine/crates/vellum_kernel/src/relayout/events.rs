@@ -218,10 +218,12 @@ impl<L: Layout> Relayout for Event<L> {
                 object,
                 kind,
                 amount,
+                by,
             } => Event::CountersRemoved {
                 object: object.relayout(),
                 kind,
                 amount: number(amount),
+                by,
             },
             &Event::Tap { object, by } => Event::Tap {
                 object: object.relayout(),

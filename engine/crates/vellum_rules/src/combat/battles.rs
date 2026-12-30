@@ -224,7 +224,7 @@ pub(crate) fn damaged<L: Layout>(
     {
         return Ok(());
     }
-    crate::zones::counters::remove(game, battle, CounterKind::Defense, amount)
+    crate::zones::counters::remove(game, battle, CounterKind::Defense, amount, None)
 }
 
 /// Gives a battle entering as `face` its defense counters in `counters`, which replacements of

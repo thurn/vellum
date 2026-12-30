@@ -114,13 +114,13 @@ pub(super) fn perform<L: Layout>(
     let Some(kind) = any::answered(option) else {
         unreachable!("a cost's removal has no Done");
     };
-    any::remove_counted(&mut Game::new(s, t, sink), source, kind, 1)?;
+    any::remove_counted(&mut Game::new(s, t, sink), source, kind, 1, c.player)?;
     paying.left = paying.left.saturating_sub(1);
     if paying.left > 0 {
         match any::only_kind(s, source.slot, None) {
             Some(only) => {
                 let n = u64::from(paying.left);
-                any::remove_counted(&mut Game::new(s, t, sink), source, only, n)?;
+                any::remove_counted(&mut Game::new(s, t, sink), source, only, n, c.player)?;
                 paying.left = 0;
             }
             None if any::on(s, source.slot, None) > 0 => {

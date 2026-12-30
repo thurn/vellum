@@ -52,7 +52,8 @@ pub(super) fn instruction<L: Layout>(
     if before.to_u64() == 0 {
         return Ok(Outcome::NOTHING);
     }
-    counters::remove(run.game(), source, CounterKind::Loyalty, wanted)?;
+    let by = Some(run.you());
+    counters::remove(run.game(), source, CounterKind::Loyalty, wanted, by)?;
     let after = run.state().counters_of(slot, CounterKind::Loyalty);
     let removed = before.to_u64().saturating_sub(after.to_u64());
     if removed < u64::from(delta.unsigned_abs()) {

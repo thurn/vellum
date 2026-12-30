@@ -47,6 +47,12 @@ was not found and fixed in the same session. Newest first.
   generic mana (CR 107.4b). `symbols_of_x` and `least_symbols` now leave such
   symbols out. Guard: the two scenarios of `NO_LIFE_FOR_GENERIC` in
   `engine/crates/vellum_cards/src/library/chosen_color_mana.rs`.
+- A permanent that removes all counters as it enters recorded its owner as the
+  player who removed them, even when it entered under another player's control,
+  so a "whenever you remove" trigger would have read the wrong player. The
+  removal took the object's controller before it was on the battlefield;
+  `all_counters::remove` now takes the entering player. Guard: none yet, because
+  no card both removes counters as it enters and is watched by such a trigger.
 
 - "Shares a creature type with it", said of a creature that had died, compared
   the types of the card in the graveyard, so a dead copy of a Bear was compared

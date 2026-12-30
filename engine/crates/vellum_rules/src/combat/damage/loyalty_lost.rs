@@ -85,6 +85,7 @@ pub(crate) fn announce<L: Layout>(
             object,
             kind,
             amount,
+            by: None,
         };
         trigger::match_built(s, t, &removed)?;
     }
