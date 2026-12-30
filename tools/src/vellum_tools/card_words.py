@@ -546,6 +546,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # "Each Aura you control that's attached to a creature" says no more than the participle alone.
     (r"\b(?:that's|that are) attached to\b", "attached to"),
+    # "Each of X targets" is any target, which the renderer lists by the permanent types it takes
+    # beside players (CR 115.4). Only the counted form is matched.
+    (
+        r"(\beach of [\w ]*?)\btarget battles ?, creatures ?, and/or planeswalkers\b",
+        r"\1targets",
+    ),
 ]
 PHRASES += card_phrases.GENERAL_PHRASES + card_offers.PHRASES + card_phrases.PHRASES
 

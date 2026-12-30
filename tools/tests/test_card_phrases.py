@@ -119,6 +119,14 @@ class Phrases(unittest.TestCase):
             " bottom of their owners' libraries .",
         )
 
+    def test_each_of_x_targets_lists_its_types(self) -> None:
+        for count in ("x", "up to x"):
+            self.assert_same_words(
+                f"~ deals 4 damage to each of {count} targets .",
+                f"~ deals 4 damage to each of {count} target battles , creatures ,"
+                " and/or planeswalkers .",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
