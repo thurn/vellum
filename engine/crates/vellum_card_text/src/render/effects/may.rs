@@ -98,6 +98,13 @@ impl Ctx {
                 let mana = super::super::words::mana_text(mana);
                 (("pay", "pays"), format!("{mana} or {life} life"))
             }
+            // "You may pay {3} and sacrifice it."
+            [CostPart::This(CostAction::Sacrifice)]
+                if self.this == "it" && !cost.mana.is_zero() =>
+            {
+                let mana = super::super::words::mana_text(cost.mana);
+                (("pay", "pays"), format!("{mana} and sacrifice it"))
+            }
             // "You may sacrifice this enchantment and pay {2}{G}{G}."
             [CostPart::This(CostAction::Sacrifice)] => {
                 let mut what = self.this.clone();
@@ -195,11 +202,6 @@ impl Ctx {
                 let discarded = self.cost_part(*part).unwrap_or_default();
                 let cards = discarded.trim_start_matches("discard ").to_owned();
                 (("discard", "discards"), cards)
-            }
-            // "You may pay {3} and sacrifice it."
-            [CostPart::This(CostAction::Sacrifice)] if !cost.mana.is_zero() => {
-                let mana = super::super::words::mana_text(cost.mana);
-                (("pay", "pays"), format!("{mana} and sacrifice it"))
             }
             // "You may pay {1} and discard a card" or "... and sacrifice an artifact".
             [part @ CostPart::Chosen(CostAction::Discard | CostAction::Sacrifice, _)]
