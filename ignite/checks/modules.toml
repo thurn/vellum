@@ -9,6 +9,8 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
 compiles_in_adapter = true
+# Clippy writes engine/target/clippy on Unix. Cargo test and Windows Clippy write target.
+adapter_outputs = ["engine/target/clippy", "target"]
 always = true
 gate_inputs = { "module:" = ["**"] }
 gate_inputs_run_on_replay = true

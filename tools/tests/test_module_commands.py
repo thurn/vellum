@@ -106,6 +106,62 @@ class RecordingRunner:
         return subprocess.CompletedProcess[str](command, 0, output, "")
 
 
+@pytest.mark.parametrize("announce_outputs", [False, True])
+@pytest.mark.parametrize("lint_fails", [False, True])
+def test_module_adapter_releases_clippy_before_testing(
+    module_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    announce_outputs: bool,
+    lint_fails: bool,
+) -> None:
+    done = module_root / "outputs-done"
+    if announce_outputs:
+        monkeypatch.setenv("IGNITE_OUTPUTS_DONE", str(done))
+        done.write_bytes(b"other-output\n")
+    else:
+        monkeypatch.delenv("IGNITE_OUTPUTS_DONE", raising=False)
+
+    recording = RecordingRunner()
+    rules = "vellum_module_sample_rules"
+    client = "vellum_module_sample_client"
+
+    def run(
+        command: list[str], *, cwd: Path, env: dict[str, str], **_: object
+    ) -> subprocess.CompletedProcess[str]:
+        if lints(command):
+            if announce_outputs:
+                assert done.read_bytes() == b"other-output\n"
+        elif announce_outputs:
+            assert done.read_bytes() == b"other-output\nengine/target/clippy\n"
+        result = recording(command, cwd, env)
+        if lint_fails and lints(command) and client in command:
+            return subprocess.CompletedProcess[str](command, 1, "", "example failure")
+        return result
+
+    monkeypatch.setattr(subprocess, "run", run)
+    checks = ["module:sample:rules:test", "module:sample:client:test"]
+    results = module_checks.run_checks(module_root, checks)
+
+    assert [result.check for result in results] == checks
+    assert [result.outcome for result in results] == [
+        "pass",
+        "fail" if lint_fails else "pass",
+    ]
+    if lint_fails:
+        assert "Clippy failed" in results[1].message
+    calls = [lints(command) for command, _, _ in recording.calls]
+    assert calls == sorted(calls, reverse=True)
+    tested = {
+        package
+        for command, _, _ in recording.calls
+        if not lints(command)
+        for package in (rules, client)
+        if package in command
+    }
+    assert tested == ({rules} if lint_fails else {rules, client})
+    assert done.exists() == announce_outputs
+
+
 def test_check_selects_only_named_crates(module_root: Path) -> None:
     runner = RecordingRunner()
     commands.check(module_root, "sample", runner)
