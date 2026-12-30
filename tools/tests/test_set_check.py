@@ -240,6 +240,8 @@ def test_preparation_is_shared_without_sharing_card_verdicts(
     blob: bytes = f"object blob {len(prior)}\n".encode() + prior + b"\n"
 
     def read_base(root: Path, *args: str, stdin: str | None = None) -> bytes:
+        if args[0] in ("diff", "ls-files"):
+            return b""  # No Rust source differs, for the source checks.
         assert args == ("cat-file", "--batch")
         specs = (stdin or "").splitlines()
         batches.append(specs)
