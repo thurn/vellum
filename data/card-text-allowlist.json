@@ -11815,9 +11815,7 @@
     "missing": [
       "choice"
     ],
-    "extra": [
-      "chosen"
-    ]
+    "extra": []
   },
   "Scarscale Ritual": {
     "reason": "wording",
@@ -12564,7 +12562,6 @@
     "reason": "wording",
     "note": "The five anchored token-creation abilities enumerate the five color-and-type choices instead of summarizing them as \"of the chosen color and type\".",
     "missing": [
-      "chosen",
       "color",
       "type"
     ],
@@ -13061,14 +13058,6 @@
     "extra": [
       "1",
       "least"
-    ]
-  },
-  "Persecute": {
-    "reason": "wording",
-    "note": "\"That color\" is the color chosen by the sentence before.",
-    "missing": [],
-    "extra": [
-      "chosen"
     ]
   },
   "Natural Affinity": {
@@ -17563,9 +17552,7 @@
       "choice",
       "your"
     ],
-    "extra": [
-      "chosen"
-    ]
+    "extra": []
   },
   "Turtle Tracks": {
     "reason": "wording",
@@ -21204,9 +21191,7 @@
     "missing": [
       "choice"
     ],
-    "extra": [
-      "chosen"
-    ]
+    "extra": []
   },
   "Fell Beast's Shriek": {
     "reason": "wording",
@@ -21572,8 +21557,7 @@
     "note": "A permanent is on the battlefield, and \"that color\" is the color just chosen, so the renderer's \"of the chosen color on the battlefield\" counts the same objects.",
     "missing": [],
     "extra": [
-      "battlefield",
-      "chosen"
+      "battlefield"
     ]
   },
   "Emergent Woodwurm": {
@@ -24917,6 +24901,27 @@
     "extra": [
       "among",
       "owner"
+    ]
+  },
+  "Rayne, Academy Chancellor": {
+    "reason": "wording",
+    "note": "The second draw is the additional one: the ability offers one card, then another if Rayne is enchanted.",
+    "missing": [
+      "additional"
+    ],
+    "extra": []
+  },
+  "Kynaios and Tiro of Meletis": {
+    "reason": "wording",
+    "note": "An opponent who didn't put a land onto the battlefield is one among whose cards there are none that entered this way.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "among",
+      "no",
+      "own",
+      "you"
     ]
   }
 }

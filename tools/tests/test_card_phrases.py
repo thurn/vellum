@@ -50,6 +50,12 @@ class Phrases(unittest.TestCase):
             "choose a player . the chosen player adds two mana of any one color .",
         )
 
+    def test_that_color_is_the_chosen_color(self) -> None:
+        self.assert_same_words(
+            "choose a color , then return all creatures of that color to their owners' hands .",
+            "choose a color . return all creatures of the chosen color to their owners' hands .",
+        )
+
     def test_lesser_power_than_the_attacker(self) -> None:
         self.assert_same_words(
             "whenever ~ attacks , exile target creature card with lesser power .",

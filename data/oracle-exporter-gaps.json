@@ -16684,5 +16684,17 @@
     "card": "Soul Burn",
     "scenario": "a copy had no mana spent on X, so it gains no life",
     "gap": "XMage's copy keeps the mana that paid for the original spell, so it counts black mana spent on X and gains 2 life, though no mana was spent on the copy (CR 707.10). Forge, as the script plays it, counts no mana spent on X at all, so it can't show which engine is wrong and the disagreement is recorded here."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaya, Ghost Assassin",
+    "scenario": "generated 50: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage exiles a targeted creature without asking whether to exile Kaya instead, so the script's answer to that choice has nowhere to go."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kaya, Ghost Assassin",
+    "scenario": "generated 50: pay exactly for ability 0 on the battlefield",
+    "gap": "Forge exiles a targeted creature without asking whether to exile Kaya instead, so the script's answer to that choice has nowhere to go."
   }
 ]

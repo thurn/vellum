@@ -343,6 +343,8 @@ PHRASES: list[tuple[str, str]] = [
     # A search for cards with a stated quality may always find fewer (CR 701.23b), so "for a
     # number of basic land cards" is the renderer's "for up to a number of basic land cards".
     (r"\bfor up to (?=a number of basic land cards\b)", "for "),
+    # After "choose a color", "that color" is the color just chosen.
+    (r"\bthe chosen color\b", "that color"),
 ]
 
 
