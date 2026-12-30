@@ -52,8 +52,10 @@ pub static CARD: CardDef = card_with_shape(
                     }),
                     if_then(Condition::Did, &delay_with(2, this())),
                 ])),
-                Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next())
-                    .effect(&Effect::Keyword(&KeywordEffect::Convert(Objects::Carried))),
+                Ability::triggered(
+                    &Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next(),
+                )
+                .effect(&Effect::Keyword(&KeywordEffect::Convert(Objects::Carried))),
             ])
             .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])]),
         Printed::UltraMagnusArmoredCarrier
