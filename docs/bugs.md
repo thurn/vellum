@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Absorb Identity returned its target creature and then never asked whether
+  Shapeshifters become copies of it. The may step took a target that had moved
+  for one that was never chosen. It now also looks for the target's last known
+  copy before it skips the question (see CR 608.2h). Guard: the copy scenario of
+  Absorb Identity, which the two prompt checks also play.
+
 - Kasla missed spells that gained convoke from Wand of the Worldsoul because
   casting removed the temporary keyword before checking cast triggers. The
   engine now checks cast triggers while the grant still applies, then removes

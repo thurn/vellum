@@ -453,18 +453,13 @@ pub(super) fn instruction<L: Layout>(
         Effect::BecomeCopy { objects, of, .. } => {
             let copies = run.permanents(objects).slots();
             // Nor when no target was chosen to copy.
-            if copies.is_empty()
-                || matches!(of, Objects::Target(_)) && run.scene().objects(of).is_empty()
-            {
+            if copies.is_empty() || no_target_to_copy(run, of) {
                 return run.carry_out_or_nothing(None);
             }
             (MAY, copies)
         }
         // Nor about a token copy of a target when none was chosen (see CR 608.2d).
-        Effect::CreateCopies {
-            of: of @ Objects::Target(_),
-            ..
-        } if run.scene().objects(of).is_empty() => {
+        Effect::CreateCopies { of, .. } if no_target_to_copy(run, of) => {
             return run.carry_out_or_nothing(None);
         }
         // Nor about a card to put into a library when there is none: "you may put that card on the
@@ -777,6 +772,18 @@ pub(super) fn instruction<L: Layout>(
     } else {
         run.carry_out_or_nothing(None)
     }
+}
+
+/// Whether `of` is a target and none was chosen. A target that has moved since is still copied,
+/// as it last existed: "If the effect requires information from a specific object ... the effect
+/// uses the current information of that object if it's in the public zone it was expected to be
+/// in; if it's no longer in that zone ... the effect uses the object's last known information"
+/// (see CR 608.2h).
+fn no_target_to_copy<L: Layout>(run: &mut Run<'_, '_, L>, of: Objects) -> bool {
+    let scene = run.scene();
+    matches!(of, Objects::Target(_))
+        && scene.objects(of).is_empty()
+        && scene.moved(of).next().is_none()
 }
 
 /// Whether none of `drawers` may draw a card now, as a player who "can't draw more than one
