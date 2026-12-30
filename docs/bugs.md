@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A card definition whose "when this enters" ability said "that player" passed
+  the card check, though the event names no other player. The allowance for
+  "whenever a token enters" (`f2ddacf60f`) also covered the permanent itself,
+  and it landed while `vellum_rules` did not compile, so its test never ran.
+  Guard: the test
+  `that_player_is_refused_under_a_creature_attacking_or_entering`.
+
 - A mana ability that removes "one or more" counters, activated at priority,
   offered removing none: the prompt for the number asked with a minimum of 0
   whatever the ability said. It now asks with the ability's least X. Guard: the

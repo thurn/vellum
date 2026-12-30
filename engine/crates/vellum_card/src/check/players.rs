@@ -199,13 +199,14 @@ impl Scope<'_> {
                 // records the enchanted player, and "a land an opponent controls enters" the opponent
                 // who controlled it then. Of any player's, "whenever a token enters", it is the
                 // player who controlled the permanent as it entered. "One or more" that enter
-                // together name no player.
+                // together name no player, and neither does "when this enters".
                 Some(trigger)
                     if matches!(trigger.event, crate::TriggerEvent::Enters)
                         && (matches!(
                             trigger.whose,
                             Players::Enchanted | Players::EachOpponent
                         ) || matches!(trigger.whose, Players::EachPlayer)
+                            && !matches!(trigger.subject, crate::Subject::This)
                             && !trigger.batched
                             && trigger.alternative.is_none()) =>
                 {
