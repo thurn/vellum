@@ -7143,12 +7143,6 @@
   {
     "oracle": "xmage",
     "card": "Generated",
-    "scenario": "Generated 1456170803965212",
-    "gap": "Corrosive Gale's {G/P} is paid with life and X is 6. The script taps the six lands and XMage then refuses the cast."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
     "scenario": "Generated 1456170803965404",
     "gap": "The exporter does not tap Transdimensional Bovine, so XMage pays for Ersatz Gnomes itself and takes a land that damages its controller. Forge matches Vellum."
   },
@@ -7319,12 +7313,6 @@
     "card": "Silhana Wayfinder",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage picks the revealed card in a card-picking dialog that the script's choice command does not answer, so the command for Geist of the Moors is left unused."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fae of Wishes",
-    "scenario": "generated 11: cast back face from hand with filter partners",
-    "gap": "XMage does not ask a yes-or-no question before Granted's wish, so the script's answer to Vellum's \"may\" is left over."
   },
   {
     "oracle": "forge",

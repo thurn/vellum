@@ -18,3 +18,24 @@ pub static CARD: CardDef = Printed::CorrosiveGale
         amount: Amount::X,
     })])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("life pays the Phyrexian symbol when X uses all the mana")
+                .interaction(&[Card::StormCrow])
+                .hand(P0, &[Card::CorrosiveGale])
+                .battlefield(P0, &[Card::Forest, Card::Island])
+                .battlefield(P1, &[Card::StormCrow])
+                .actions(&[
+                    ME.casts(Card::CorrosiveGale),
+                    ME.x(2),
+                    Resolve,
+                    ME.life(18),
+                    THEM.has(Zone::Graveyard, Card::StormCrow, 1),
+                ]),
+        ];
+}

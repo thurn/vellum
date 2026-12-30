@@ -13,6 +13,7 @@ from .card_facts import EFFECT_WORDS, Cards, Json, Unsupported
 from .keyword_costs import alternate_crew_power
 from .mana_symbols import cost_text, equip_line
 from . import xmage_classes, xmage_guards, xmage_pool
+from .payment_trace import announced_x
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
@@ -471,11 +472,14 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
             exporter.emit(f"setChoice({who}, true);")
         return
     if with_life is None:
-        total = sum(int(s) if s.isdigit() else s != "X" for s in symbols)
+        x = announced_x(exporter.actions, exporter.index) if "X" in symbols else 0
+        total = sum(int(s) if s.isdigit() else x if s == "X" else 1 for s in symbols)
         paid_at = exporter.payment()
-        paid = 0
+        seat = cast(int, exporter.actions[exporter.index]["player"])
+        paid = sum(exporter.trace[exporter.index].pools.get(seat, []))
         if paid_at is not None:
-            paid = sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
+            paid += sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
+            paid -= sum(paid_at.pools.get(seat, []))
             for price in xmage_pool.tap_prices(paid_at.mana):
                 paid -= sum(price)
         with_life = min(phyrexian, max(0, total - paid))

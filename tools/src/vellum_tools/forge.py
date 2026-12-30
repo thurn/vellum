@@ -41,6 +41,7 @@ from .forge_positions import (
     advance_step,
     PHASES as PHASES,
     advance_to_snapshot,
+    declined_empty_wish,
     last_setup_choice,
     leftover_mana,
     place,
@@ -496,6 +497,9 @@ def export(
                 purpose = forge_purpose(
                     described.oracle, position.get("purpose"), position
                 )
+                if declined_empty_wish(described, setup, action, position, purpose):
+                    # Forge offers no card selection with an empty sideboard.
+                    continue
                 if position.get("mana_choices_remaining") is not None:
                     purpose = "resolving-mana-color"
                 stack = cast(list[JsonObject], position.get("stack", []))

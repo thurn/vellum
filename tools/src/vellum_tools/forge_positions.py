@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import cast
 
-from .card_facts import Unsupported, payment_position
+from .card_facts import Cards, Unsupported, payment_position
 from .forge_payment import payment, resolved_in_cast
 from .payment_trace import paying_position
 
@@ -32,6 +32,29 @@ PHASES: Mapping[str, str] = {
     "End": "END_OF_TURN",
     "Cleanup": "CLEANUP",
 }
+
+
+def declined_empty_wish(
+    cards: Cards,
+    setup: JsonObject,
+    action: JsonObject,
+    position: JsonObject,
+    purpose: object,
+) -> bool:
+    """Whether Vellum declined a wish whose player started with no sideboard."""
+    if (
+        purpose != "may"
+        or action.get("action") != "Answer"
+        or action.get("pick") != {"pick": "No"}
+    ):
+        return False
+    stack = cast(list[JsonObject], position.get("stack", []))
+    if not stack:
+        return False
+    seat = cast(int, action["player"])
+    players = cast(list[JsonObject], setup["players"])
+    wish = cards.instruction(cast(str, stack[-1]["name"]), "Wish")
+    return bool(wish and wish.get("may") and not players[seat].get("sideboard"))
 
 
 def leftover_mana(

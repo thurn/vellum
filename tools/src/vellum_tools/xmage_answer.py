@@ -737,11 +737,17 @@ def queue_answer(
         elif not unasked_soulshift(exporter, resolving, what):
             yes = "false" if what == "No" else "true"
             declines = what == "No" and may_discard(exporter.cards, resolving)
+            wish = (
+                exporter.cards.instruction(resolving, "Wish")
+                if purpose == "may"
+                else None
+            )
+            unasked_no = what == "No" and wish is not None and wish.get("may")
             unasked_yes = what == "Yes" and pays_without_asking(resolving)
             object_cost = purpose == "may" and optional_object_cost(resolving)
             exporter.emit(
                 optional_answer(exporter, who, p, "No" if what == "No" else "Yes")
-                if declines or unasked_yes or object_cost
+                if declines or unasked_no or unasked_yes or object_cost
                 else f"setChoice({who}, {yes});"
             )
     elif kind == "X" and what == "Number":

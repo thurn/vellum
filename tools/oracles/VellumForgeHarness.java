@@ -4675,7 +4675,7 @@ public final class VellumForgeHarness {
                 promiseGift(sa);
                 nameRemovedCounters(sa);
                 exileGrantingCard(sa);
-                played = scriptCastPayment(sa,
+                played = scriptCastPayment(sa, tapping && floating.isEmpty(),
                         // Entwine asks for no mode, but its targets too are on the parts
                         // Forge attaches as it casts.
                         run.scriptedModes(player, sa) || sa.isEntwine()
@@ -4736,11 +4736,12 @@ public final class VellumForgeHarness {
          * Forge's AI can require a color that avoids a spell's drawback or decline to pay life
          * for Phyrexian mana. Replay a scripted cast with its legal costs (CR 601.2f–h).
          */
-        private boolean scriptCastPayment(SpellAbility spell, Consumer<SpellAbility> prepare) {
+        private boolean scriptCastPayment(SpellAbility spell, boolean recordedTaps, Consumer<SpellAbility> prepare) {
             String lifePreference = "AIPhyrexianPayment";
             String colorPreference = "ManaNeededToAvoidNegativeEffect";
             var face = spell.getCardState();
-            if (!spell.isSpell() || !spell.hasParam(lifePreference)
+            boolean lifeForXSpell = recordedTaps && paysXSpellWithLife(spell);
+            if (!spell.isSpell() || !lifeForXSpell && !spell.hasParam(lifePreference)
                     && !spell.getHostCard().hasSVar(colorPreference)
                     && (face == null || !face.hasSVar(colorPreference))) {
                 return ComputerUtil.handlePlayingSpellAbility(player, spell, prepare);
@@ -4755,6 +4756,14 @@ public final class VellumForgeHarness {
                 return ComputerUtil.handlePlayingSpellAbility(player, spell, paying -> {
                     if (prepare != null) {
                         prepare.accept(paying);
+                    }
+                    if (lifeForXSpell) {
+                        Cost costs = paying.getPayCosts().copy();
+                        costs.getCostParts().replaceAll(part -> part instanceof CostPartMana
+                                ? new CostPartMana(new ManaCost("X"), null) : part);
+                        costs.getCostParts().add(new CostPayLife("2", null));
+                        paying.setPayCosts(costs);
+                        paying.setSpendPhyrexianMana(true);
                     }
                     String life = paying.getParam(lifePreference);
                     if (life != null) {
@@ -4771,6 +4780,21 @@ public final class VellumForgeHarness {
             } finally {
                 restore.forEach(Runnable::run);
             }
+        }
+
+        /**
+         * For an {X} spell with one Phyrexian symbol, the X recorded in the trace can use
+         * every mana made by its taps. Pay 2 life for the other symbol (CR 601.2b).
+         * Forge's AI can spend that color on the Phyrexian symbol first and leave X unpaid.
+         */
+        private boolean paysXSpellWithLife(SpellAbility spell) {
+            Integer x = spell.getXManaCostPaid();
+            if (spell.getPayCosts() == null || x == null || x <= 0 || x != player.getManaPool().totalMana()) {
+                return false;
+            }
+            ManaCost mana = spell.getPayCosts().getTotalMana();
+            return mana.getGenericCost() == 0 && mana.countX() == 1
+                    && mana.getPhyrexianCount() == 1 && mana.getCMC() == 1;
         }
 
         /**

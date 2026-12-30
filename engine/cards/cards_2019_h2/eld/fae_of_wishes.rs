@@ -40,3 +40,21 @@ pub static CARD: CardDef = card_with_shape(
         ))]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Granted resolves with an empty sideboard")
+        .hand(P0, &[Card::FaeOfWishes])
+        .battlefield(
+            P0,
+            &[Card::Island, Card::Island, Card::Island, Card::Island],
+        )
+        .actions(&[
+            ME.casts_face(Card::FaeOfWishes, FaceIx::BACK),
+            Resolve,
+            ME.no(),
+            ME.has(Zone::Exile, Card::FaeOfWishes, 1),
+        ])];
+}

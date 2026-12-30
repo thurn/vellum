@@ -18,6 +18,16 @@ CAST_CHOICES = ("X", "Mode", "Target", "TargetCount", "ChooseUpTo")
 TAPPED_AS_COST = ("crew", "saddle", "station")
 
 
+def announced_x(actions: Sequence[Json], index: int) -> int:
+    """The X announced for this cast or activation, or zero when it was not asked."""
+    for action in actions[index + 1 :]:
+        if action["action"] not in ("Answer", "Assert"):
+            break
+        if action.get("kind") == "X":
+            return cast(int, cast(Json, action["pick"])["n"])
+    return 0
+
+
 def mana_taps(position: Json) -> list[str]:
     """The permanents tapped for mana by the action before a trace's position. The trace's taps
     include a creature that Vellum tapped for crew, saddle or station without asking, as the
