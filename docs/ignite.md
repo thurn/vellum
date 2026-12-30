@@ -7431,25 +7431,25 @@ machine and the reason in the journal.
   stayed on staging is in every later cut, so each later train must exclude it
   again. When another ticket's later landing changed the same lines, the
   exclusion's inverse patch conflicts. An exclusion also conflicts when a check
-  that passes at the train's head fails after it. The hub first has the original failing
-  checks run again at the head (see "Repairs, deferral and reverts" above). If
-  they do not all pass, it records the conflict on the train, hands out no
-  exclusion of that landing at that head, and comments on the deferred landing's
-  owner ticket how to resolve it, reopening it if it was closed. The comment
-  names the landings in the cut recorded as fixing the failing check, and lists
-  at most five later landings that changed the same files, newest first, as
-  unconfirmed. While the conflict holds the train, dispatch offers that ticket
-  as it offers a train repair: ahead of other work, in the build slot reserved
-  for such tickets, and over the build-ticket limit when a slot is free. Its
-  pins, its needs and its epic's `--max-workers` cap still apply. Its allocation
-  is not changed, so it has its usual place again once the conflict is resolved.
-  The owner either lands a fix, which the next cut verifies as the replacement,
-  or nominates the landing that already fixed it. The hub refuses a nomination
-  from anyone but the current owner, of a receipt outside the cut or older than
-  the deferred landing, of an excluded receipt, or for a deferred landing that
-  already has a replacement. One nomination also covers every other deferred
-  landing that the same revert undid for the same evidence and that has no
-  replacement, and the command prints each one. Every canonical verifier then
+  that passes at the train's head fails after it. The hub first has the original
+  failing checks run again at the head (see "Repairs, deferral and reverts"
+  above). If they do not all pass, it records the conflict on the train, hands
+  out no exclusion of that landing at that head, and comments on the deferred
+  landing's owner ticket how to resolve it, reopening it if it was closed. The
+  comment names the landings in the cut recorded as fixing the failing check,
+  and lists at most five later landings that changed the same files, newest
+  first, as unconfirmed. While the conflict holds the train, dispatch offers
+  that ticket as it offers a train repair: ahead of other work, in the build
+  slot reserved for such tickets, and over the build-ticket limit when a slot is
+  free. Its pins, its needs and its epic's `--max-workers` cap still apply. Its
+  allocation is not changed, so it has its usual place again once the conflict
+  is resolved. The owner either lands a fix, which the next cut verifies as the
+  replacement, or nominates the landing that already fixed it. The hub refuses a
+  nomination from anyone but the current owner, of a receipt outside the cut or
+  older than the deferred landing, of an excluded receipt, or for a deferred
+  landing that already has a replacement. One nomination also covers every other
+  deferred landing that the same revert undid for the same evidence and that has
+  no replacement, and the command prints each one. Every canonical verifier then
   runs the deferred landing's original failing checks again at the same head,
   and the exclusion lifts only once all of them pass. A check that the
   replacement's own landing retired, because it deleted or renamed the check,
