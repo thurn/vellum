@@ -161,6 +161,16 @@ impl Scope<'_> {
     /// ([`Players::DealtCombatDamageByThisThisTurn`]) are available to a resolution's scene and
     /// to the dedicated player target checked separately in [`Scope`].
     pub(in crate::check) const fn sourced_filter(self, filter: &Filter) -> Checked {
+        self.sourced(filter, false)
+    }
+
+    /// [`Scope::sourced_filter`] for a target, whose reader can pass what the source is attached
+    /// to in the source's place: "creature that's blocking equipped creature".
+    pub(in crate::check) const fn sourced_target_filter(self, filter: &Filter) -> Checked {
+        self.sourced(filter, true)
+    }
+
+    const fn sourced(self, filter: &Filter, target: bool) -> Checked {
         if filter.reads_damaged_players() {
             return Err(DAMAGED_PLAYERS);
         }
@@ -173,8 +183,13 @@ impl Scope<'_> {
             ));
         }
         // The reader passes the source as X, so nothing else in the filter may read X.
-        if filter.reads_block_of_another()
+        let host = target && filter.reads_block_of_another() && !filter.reads_block_beside_host();
+        if (filter.reads_block_of_another() && !host)
             || (filter.reads_block() && (filter.stat_values() > 0 || filter.chosen_values() > 0))
+            || (host
+                && (filter.reads_carried_player()
+                    || filter.reads_other_auras()
+                    || filter.reads_mounted_by()))
         {
             return Err(Malformed::NotYet(
                 "a block with another object, or beside a compared value, outside an instruction",

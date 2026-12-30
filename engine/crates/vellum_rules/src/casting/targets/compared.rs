@@ -74,8 +74,14 @@ pub(super) fn compared_with<L: Layout>(
         && spec.filter.reads_block()
     {
         // "Target creature blocking it": "it" is the ability's source, even one that has left
-        // ([`vellum_card::Filter::InCombatWith`]; see CR 608.2b).
-        Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
+        // ([`vellum_card::Filter::InCombatWith`]; see CR 608.2b). "Blocking equipped creature"
+        // names what the source is attached to instead.
+        let other = if spec.filter.reads_block_of_another() {
+            source.and_then(|source| host(s, source))
+        } else {
+            source
+        };
+        Some(other.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
     } else if t.can(Capability::ReadsChosen) && spec.filter.reads_chosen() {
         // A target "of the chosen type" or "the chosen player controls" reads the value the
         // ability's source chose as it entered ([`State::chosen_x_by`]), or a spell's caster chooses.
@@ -86,6 +92,24 @@ pub(super) fn compared_with<L: Layout>(
     } else {
         Some(x)
     }
+}
+
+/// The permanent an ability's source is attached to, or for a source that has left, was attached
+/// to as it left (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's
+/// no longer in that zone ... the effect uses the object's last known information." None for a
+/// source on the battlefield that is attached to nothing, and for a host that has left, which no
+/// creature is still in a block with.
+#[cold]
+#[inline(never)]
+fn host<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> Option<ObjectRef<L>> {
+    let host = if s.is_current(source) {
+        s.object(source.slot)
+            .attached_to()
+            .map(|slot| s.object_ref(slot))
+    } else {
+        s.last_known(source)?.attached_to()
+    };
+    host.filter(|&host| s.is_current(host))
 }
 
 /// Whether a target's filter compares names with what its ability triggered on, itself or

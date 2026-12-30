@@ -21402,5 +21402,17 @@
       "destroyed"
     ],
     "extra": []
+  },
+  "Plasma Caster": {
+    "reason": "wording",
+    "note": "\"The chosen creature\" is the target, which the renderer names again, and \"otherwise\" after winning a coin flip is \"if you lose the flip\".",
+    "missing": [
+      "chosen",
+      "otherwise"
+    ],
+    "extra": [
+      "lose"
+    ],
+    "order": "exile, deal -> exile, lose, deal"
   }
 }

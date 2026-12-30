@@ -120,10 +120,10 @@ impl Scope<'_> {
             ));
         }
         let Filter::All(filters) = filter else {
-            return self.sourced_filter(filter);
+            return self.sourced_target_filter(filter);
         };
         if filter.reads_amount().is_none() && !filter.reads_other_auras() {
-            return self.sourced_filter(filter);
+            return self.sourced_target_filter(filter);
         }
         if filter.chosen_values() > 0 {
             return Err(Malformed::ChosenValues);
@@ -136,6 +136,12 @@ impl Scope<'_> {
         {
             return Err(Malformed::NotYet(
                 "an Aura other than this beside a player or name that a trigger carries",
+            ));
+        }
+        // An amount or another Aura takes the place of the object a block is with.
+        if filter.reads_block_of_another() {
+            return Err(Malformed::NotYet(
+                "a block with the equipped creature beside an amount or another Aura",
             ));
         }
         let mut i = 0;

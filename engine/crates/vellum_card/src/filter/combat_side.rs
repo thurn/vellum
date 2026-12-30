@@ -31,7 +31,8 @@ impl CombatSide {
 
 impl Filter {
     /// Whether it asks which creatures are in a block with an object ([`Filter::InCombatWith`]).
-    /// Outside a resolution its reader passes that object, the ability's own source.
+    /// Outside a resolution its reader passes that object: the ability's own source, or for a
+    /// target what the source is attached to.
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other filter asks nothing about who blocks whom"
@@ -68,6 +69,31 @@ impl Filter {
                 let mut i = 0;
                 while i < filters.len() {
                     if filters[i].reads_block_of_another() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether it asks about a block with any object other than what the ability's source is
+    /// attached to: a target's reader passes one object, so a filter that names "equipped
+    /// creature" may not name another beside it.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other filter asks nothing about who blocks whom"
+    )]
+    pub const fn reads_block_beside_host(&self) -> bool {
+        match self {
+            Filter::InCombatWith(_, objects) => !matches!(objects, Objects::AttachedTo),
+            Filter::Not(filter) => filter.reads_block_beside_host(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_block_beside_host() {
                         return true;
                     }
                     i += 1;
