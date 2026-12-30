@@ -590,6 +590,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ReturnToBattlefield(_)
         | Effect::PutOntoBattlefield(_)
         | Effect::PutOntoAttached { .. }
+        | Effect::PutOntoAttachedToPlayer { .. }
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
         | Effect::ReturnFlipped(_)

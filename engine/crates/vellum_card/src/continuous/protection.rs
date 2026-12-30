@@ -187,6 +187,17 @@ impl Protection {
         }
     }
 
+    /// The one player that a resolving effect which gives this settles as it begins:
+    /// [`Protection::targeted_player`], or the source's chosen player
+    /// ([`Protection::CHOSEN_PLAYER`]), who is not the one an affected permanent chose.
+    pub const fn settled_player(&self) -> Option<&'static Players> {
+        if let Protection::From(Filter::Whose(players @ Players::Chosen)) = *self {
+            Some(players)
+        } else {
+            self.targeted_player()
+        }
+    }
+
     /// [`Protection::ColorWords`], as a card file writes it.
     #[allow(non_snake_case)]
     pub const fn Colors(colors: Colors) -> Protection {

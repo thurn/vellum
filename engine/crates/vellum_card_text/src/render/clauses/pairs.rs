@@ -2,7 +2,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::number;
+use super::super::words::{number, with_article};
 use crate::effect::{
     Amount, Arrival, ChoiceEffect, Condition, Effect, Objects, PickLimit, Players,
 };
@@ -64,6 +64,7 @@ impl Ctx {
             .or_else(|| self.revealed_hand_discard_all(effect, next))
             .or_else(|| self.grant_hexproof_together(effect, next))
             .or_else(|| self.gain_protection_together(effect, next))
+            .or_else(|| self.chosen_attached_to_an_opponent(effect, next))
             .or_else(|| self.shuffle_then_mill(effect, next))
             .or_else(|| self.counter_on_one_of_targets(effect, next))
             .or_else(|| self.chosen_then_countered(effect, next))
@@ -512,5 +513,29 @@ impl Ctx {
             _ => return None,
         };
         Some(format!("put one of those cards {to}"))
+    }
+
+    /// "You may attach a Curse attached to you to one of your opponents": a choice of one
+    /// permanent and its move to an opponent chosen as it moves (Lynde, Cheerful Tormentor).
+    fn chosen_attached_to_an_opponent(&mut self, choose: &Effect, then: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among: Objects::All { filter, .. },
+                optional: true,
+                hidden: false,
+                prompt,
+            },
+            &Effect::ReattachEachToChosenOpponent(Objects::Those),
+        ) = (choose, then)
+        else {
+            return None;
+        };
+        if prompt.most != 1 {
+            return None;
+        }
+        let aura = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+        let aura = with_article(&aura);
+        Some(format!("you may attach {aura} to one of your opponents"))
     }
 }

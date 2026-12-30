@@ -67,7 +67,7 @@ impl Scope<'_> {
             Protection::ChosenColor | Protection::ColorWords(_)
         ) {
             Ok(())
-        } else if let Some(target) = protection.targeted_player() {
+        } else if let Some(target) = protection.settled_player() {
             self.players(target)
         } else {
             Err(Malformed::NotYet(
@@ -93,11 +93,11 @@ impl Scope<'_> {
             Protection::ChosenName => Err(Malformed::NotYet(
                 "a resolving effect that gives protection from a chosen name",
             )),
-            Protection::From(filter) if filter.reads_chosen() => Err(Malformed::NotYet(
-                "a resolving effect that gives protection from what a permanent chose",
-            )),
-            Protection::From(filter) => match protection.targeted_player() {
+            Protection::From(filter) => match protection.settled_player() {
                 Some(target) => self.players(target),
+                None if filter.reads_chosen() => Err(Malformed::NotYet(
+                    "a resolving effect that gives protection from what a permanent chose",
+                )),
                 None => quality(filter),
             },
             Protection::ColorsOf(objects) => self.objects(objects),

@@ -177,6 +177,13 @@ impl Ctx {
                 let rest = format!(" to {}", self.player(player));
                 vec![self.acts(("attach", "attaches"), aura, &rest)]
             }
+            Effect::PutOntoAttachedToPlayer { cards, player } => {
+                let player = self.player(player);
+                vec![format!(
+                    "return {} to the battlefield attached to {player}",
+                    self.objects(cards)
+                )]
+            }
             Effect::Attach { objects, to } => {
                 let host = self.attach_host(to);
                 let rest = format!("{} to {host}", super::attached::attached_from(objects));

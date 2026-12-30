@@ -316,6 +316,8 @@ def targets_chosen_player(card: str) -> bool:
     as it resolves, as Loxodon Peacekeeper's does among the players tied for the lowest life
     total. The test player takes such an answer from its targets and not from its choices.
     """
+    if uses(card, "controller.chooseTarget(Outcome.Detriment, targetOpponent"):
+        return True
     return uses(card, "controller.chooseTarget(outcome, target,") and (
         uses(card, "new TargetOpponent(true)")
         or uses(card, "TargetPlayer target = new TargetPlayer(1, 1, true")

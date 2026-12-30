@@ -233,6 +233,7 @@ impl Effect {
             | Effect::PutOntoBattlefield(_)
             | Effect::Assimilate(_)
             | Effect::PutOntoAttached { .. }
+            | Effect::PutOntoAttachedToPlayer { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
             | Effect::ReturnFlipped(_)

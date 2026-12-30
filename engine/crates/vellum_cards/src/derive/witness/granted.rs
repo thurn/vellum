@@ -319,7 +319,7 @@ fn member(def: &CardDef, class: &'static Filter) -> Option<&'static str> {
         class,
         Filter::Any
             | Filter::Types(Types::CREATURE)
-            | Filter::Whose(Players::EachOpponent | Players::Target(_))
+            | Filter::Whose(Players::EachOpponent | Players::Target(_) | Players::Chosen)
     ) {
         return Some(props::GREEN_CREATURE.card);
     }

@@ -1,10 +1,10 @@
 //! Neighbours of an instruction to create tokens: the player who creates them, how many,
 //! whether they enter attacking, for X/X tokens their size, and the counters put on them after.
 
-use vellum_card::{Arrival, Attacking, Effect};
+use vellum_card::{Arrival, Attacking, Effect, Players};
 
 use super::super::super::Kind;
-use super::super::super::operands::{amounts, player_count, players};
+use super::super::super::operands::{amounts, objects_of, player_count, players};
 use super::super::super::{here, leak, leak_slice};
 
 #[allow(
@@ -226,4 +226,47 @@ pub(super) fn unattached(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             arrival,
         },
     );
+}
+
+/// The neighbours of an instruction that creates copies.
+pub(super) fn copies(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    match effect {
+        Effect::CreateCopies {
+            player,
+            of,
+            count,
+            except,
+            arrival,
+        } => {
+            let copies = |of, count| Effect::CreateCopies {
+                player,
+                of,
+                count,
+                except,
+                arrival,
+            };
+            for (name, count) in super::super::operands::amounts_matching(count, &|n| {
+                super::super::accepted(copies(of, n))
+            }) {
+                add(Kind::Amount, name, copies(of, count));
+            }
+            objects_of(of, |of| copies(of, count), add);
+            unattached(effect, add);
+            // "Attacking that opponent" may not be a planeswalker of theirs.
+            if arrival.attacking == Some(Attacking::ThatPlayer) {
+                add(
+                    Kind::EffectPlayers,
+                    "attacking that player or their planeswalker".to_owned(),
+                    Effect::CreateCopies {
+                        player,
+                        of,
+                        count,
+                        except,
+                        arrival: const { &Arrival::attacking(Players::ThatPlayer) },
+                    },
+                );
+            }
+        }
+        _ => unreachable!("an instruction that creates copies"),
+    }
 }

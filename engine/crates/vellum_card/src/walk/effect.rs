@@ -109,6 +109,7 @@ impl Effect {
                 | Effect::ReattachAura { .. }
                 | Effect::ReattachEachToChosenOpponent(_)
                 | Effect::AttachToPlayer { .. }
+                | Effect::PutOntoAttachedToPlayer { .. }
                 | Effect::ExiledInstead { .. }
                 | Effect::PhaseOut(_)
                 | Effect::PhaseOutUntilThisLeaves { .. }
@@ -416,6 +417,7 @@ impl Effect {
             | Effect::RemoveAllDamage(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
+            | Effect::PutOntoAttachedToPlayer { .. }
             | Effect::ReturnTransformedAttached(_)
             | Effect::ReturnFlipped(_)
             | Effect::ReturnWithLandsTapped(_)

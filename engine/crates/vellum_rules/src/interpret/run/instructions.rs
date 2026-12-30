@@ -249,6 +249,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::PutOntoAttached { put, host } => {
                 zones::put_onto_instruction(self, put, Some(host))?
             }
+            Effect::PutOntoAttachedToPlayer { cards, player } => {
+                zones::put_onto_attached_to_player(self, cards, player)?
+            }
             Effect::Reveal(cards) => crate::actions::reveal::instruction(self, cards)?,
             Effect::RevealUntil {
                 player,

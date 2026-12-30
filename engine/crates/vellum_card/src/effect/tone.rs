@@ -543,6 +543,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
+            | Effect::PutOntoAttachedToPlayer { .. }
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::MeldAttacking(_)

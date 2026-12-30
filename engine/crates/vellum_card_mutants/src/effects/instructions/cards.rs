@@ -1,9 +1,9 @@
 //! The neighbours of a choice of several objects ([`Effect::ChooseCards`]).
 
-use vellum_card::{Amount, Effect, PickLimit, Stat};
+use vellum_card::{Amount, Effect, Objects, PickLimit, Stat};
 
 use super::super::super::Kind;
-use super::super::super::operands::{amounts, objects_in};
+use super::super::super::operands::{amounts, chooser, objects_in, objects_of, players};
 
 /// Another number, another set to choose from, for "any number of" exactly one or all of them in
 /// place of as many as the player likes, and for a total one more or less, another characteristic
@@ -113,5 +113,35 @@ pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
     }
     for (name, among) in objects_in(among, &|among| build(among, count, limit)) {
         add(Kind::EffectObjects, name, build(among, count, limit));
+    }
+}
+
+/// The neighbours of a manifest or cloak ([`Effect::Manifest`]).
+pub(super) fn manifested(m: vellum_card::Manifest, add: &mut impl FnMut(Kind, String, Effect)) {
+    // Manifest and cloak differ by ward {2} on the face-down permanent.
+    let other = vellum_card::Manifest {
+        way: m.way.other(),
+        ..m
+    };
+    add(
+        Kind::Keyword,
+        format!("{:?}", other.way),
+        Effect::Manifest(other),
+    );
+    // Each owner manifests their own top card, so other manifesters can't change yours.
+    let alternatives = match m.cards {
+        Objects::LibraryTop { players: owner, .. } if *owner == m.player => chooser(m.player),
+        _ => players(m.player),
+    };
+    if let Objects::LibraryTop { .. } = m.cards {
+        let from = |cards| Effect::Manifest(vellum_card::Manifest { cards, ..m });
+        objects_of(m.cards, from, add);
+    }
+    for (name, player) in alternatives {
+        add(
+            Kind::EffectPlayers,
+            name,
+            Effect::Manifest(vellum_card::Manifest { player, ..m }),
+        );
     }
 }

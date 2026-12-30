@@ -150,11 +150,7 @@ impl Ctx {
             return None;
         };
         let Effect::Modify {
-            objects:
-                Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                },
+            objects,
             modifications: [Modification::AddProtection(given)],
             duration: as_long,
         } = *second
@@ -165,6 +161,21 @@ impl Ctx {
             return None;
         }
         let protection = self.protection(*from, SaidBy::Resolving);
+        // "You and target permanent you control each gain protection from the chosen player."
+        if matches!(objects, Objects::Target(_)) {
+            let permanent = self.objects(objects);
+            let suffix = duration_suffix(duration, &self.this);
+            return Some(format!(
+                "you and {permanent} each gain {protection}{suffix}"
+            ));
+        }
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+        else {
+            return None;
+        };
         // "Until your next turn, you and planeswalkers you control gain protection from that
         // player."
         if from.targeted_player().is_some() && duration == Duration::UntilYourNextTurn {

@@ -343,7 +343,7 @@ pub(crate) fn instruction<L: Layout>(
             Modification::AddProtection(from) if settled_protection::is_settled(from) => {
                 LayerChange::AddProtection(settled_protection::colors(run, from, permanents)?)
             }
-            Modification::AddProtection(from) if let Some(&target) = from.targeted_player() => {
+            Modification::AddProtection(from) if let Some(&target) = from.settled_player() => {
                 match settled_protection::from_target(run, from, target) {
                     Some(change) => change,
                     None => continue,

@@ -249,6 +249,13 @@ pub const fn attach(objects: Objects, to: Objects) -> Effect {
     Effect::Attach { objects, to }
 }
 
+/// [`Effect::PutOntoAttachedToPlayer`]: "return [cards] to the battlefield attached to
+/// [player]" (see [CR 303.4f](https://yawgatog.com/resources/magic-rules/#R3034f)). A card that
+/// can't enchant that player stays where it is. Lynde, Cheerful Tormentor.
+pub const fn put_onto_attached_to_player(cards: Objects, player: Players) -> Effect {
+    Effect::PutOntoAttachedToPlayer { cards, player }
+}
+
 /// [`Effect::AttachToPlayer`]: "attach [aura] to [player]". The Aura stays where it is if it
 /// can't enchant that player, which is asked as the instruction is carried out and targets
 /// nobody.

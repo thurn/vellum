@@ -3,7 +3,7 @@
 
 use vellum_card::{Amount, Effect, Objects, Players, Stat};
 
-use super::super::super::operands::{amounts, objects_in, objects_of, recipients};
+use super::super::super::operands::{amounts, objects_in, objects_of, player_count, recipients};
 use super::Kind;
 
 /// The neighbours of an [`Effect::Fight`].
@@ -69,6 +69,21 @@ pub(super) fn attach(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
             }
             return;
         }
+        Effect::PutOntoAttachedToPlayer { cards, player } => {
+            objects_of(
+                cards,
+                |cards| Effect::PutOntoAttachedToPlayer { cards, player },
+                add,
+            );
+            for (name, player) in recipients(player) {
+                add(
+                    Kind::EffectPlayers,
+                    name,
+                    Effect::PutOntoAttachedToPlayer { cards, player },
+                );
+            }
+            return;
+        }
         _ => unreachable!("an instruction that attaches"),
     };
     objects_of(which, |objects| Effect::Attach { objects, to }, add);
@@ -97,4 +112,30 @@ pub(super) fn untap_up_to(
         add(Kind::Amount, name, with(count, permanents));
     }
     objects_of(permanents, |permanents| with(count, permanents), add);
+}
+
+/// The neighbours of an instruction that changes a player's life total by an amount.
+pub(super) fn life(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    match effect {
+        Effect::GainLife { player, amount } => {
+            player_count(
+                player,
+                amount,
+                |player, amount| Effect::GainLife { player, amount },
+                add,
+            );
+        }
+        Effect::LoseLife { player, amount } => {
+            player_count(
+                player,
+                amount,
+                |player, amount| Effect::LoseLife { player, amount },
+                add,
+            );
+        }
+        Effect::SetLife { player, to } => {
+            player_count(player, to, |player, to| Effect::SetLife { player, to }, add);
+        }
+        _ => unreachable!("an instruction about life"),
+    }
 }

@@ -417,6 +417,12 @@ class Cards(ScenarioCardData):
         An optional imprint or a move from hand to the battlefield asks yes or no, then
         uses the choice queue for the hand card.
         """
+        # "Attach a Curse attached to you to one of your opponents" takes the Curse as a
+        # target that doesn't target, after its yes or no.
+        if self.instruction(card, "ReattachEachToChosenOpponent") is not None and any(
+            i["kind"] == "Choose" and i.get("optional") for i in self.instructions(card)
+        ):
+            return (True, "addTarget")
         if any(i.get("optional") for i in self.hand_exile_choices(card)):
             return (True, "setChoice")
         if self.puts_chosen_hand_card_onto_battlefield(card):
