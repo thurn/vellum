@@ -49,8 +49,8 @@ pub(super) fn install(
     if !cfg!(target_os = "linux") {
         return Err(Unavailable::Missing);
     }
-    let config = git(repo, ["show", &format!("{release}:ignite.toml")])
-        .map_err(|_| Unavailable::Missing)?;
+    let config =
+        git(repo, ["show", &format!("{release}:ignite.toml")]).map_err(|_| Unavailable::Missing)?;
     let mirror = Config::parse("ignite.toml", &config)
         .map_err(|_| Unavailable::Unusable)?
         .hub
