@@ -3,7 +3,6 @@
 
 use vellum_card::Modification;
 use vellum_kernel::derive::Rederive;
-use vellum_kernel::static_ability;
 
 use super::amounts::{self, defined};
 use super::borrowed::{self, borrow_keywords, borrows_protection};
@@ -42,7 +41,7 @@ pub(in crate::continuous::layers) fn settle<L: Layout>(
         // [CR 613.1b]: https://yawgatog.com/resources/magic-rules/#R6131b
         // "The monarch controls enchanted creature" keeps the player it was listed with.
         LayerChange::Control(listed) if let Some(by) = by => Ok(LayerChange::Control(
-            super::listing::controller::<L>(t, source, listed, by.you),
+            super::super::listing::controller::<L>(t, source, listed, by.you),
         )),
         change @ (LayerChange::Control(_)
         | LayerChange::AddTypes(_)
@@ -131,7 +130,7 @@ pub(super) fn read<L: Layout>(
     else {
         unreachable!("only a part whose amounts the layers read is read");
     };
-    let said_by = super::granted::read_by::<L>(t, source, face, ability);
+    let said_by = super::super::granted::read_by::<L>(t, source, face, ability);
     let (Some(spec), Some(by)) = (said_by.layer(), by) else {
         unreachable!("a static ability's part names its ability and its controller");
     };
