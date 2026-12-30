@@ -63,6 +63,41 @@ impl CacheGate {
         named
     }
 
+    pub(super) fn diagnostics(
+        &self,
+        ctx: &Context,
+        path: &Path,
+        check: &CheckName,
+    ) -> Option<String> {
+        if !self
+            .package_families
+            .lock()
+            .unwrap()
+            .contains(&check.family())
+        {
+            return None;
+        }
+        let name = check.as_str();
+        Some(
+            self.broken_by
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|&&(check, file, text)| {
+                    check == name
+                        && ctx
+                            .git
+                            .object_ids(path, &[file.to_owned()])
+                            .unwrap()
+                            .iter()
+                            .any(|(_, oid)| oid.as_str() == hex(text))
+                })
+                .map(|(_, file, _)| format!("warning in {file}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+    }
+
     pub(super) fn run_selected(
         &self,
         ctx: &Context,
@@ -140,6 +175,9 @@ impl CacheGate {
                 store(ctx, &key, outcome);
                 outcome
             };
+            let output = self
+                .diagnostics(ctx, &tree.path, &key.check)
+                .unwrap_or_else(|| format!("{name} at {}", tree.path.display()));
             verdicts.push(CheckVerdict {
                 check: key.check.clone(),
                 outcome,
@@ -149,7 +187,7 @@ impl CacheGate {
                 inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
                 comparison_patterns: (!self.unproven_inputs.lock().unwrap().contains(name))
                     .then_some([].into()),
-                output: format!("{name} at {}", tree.path.display()),
+                output,
                 build_failed: false,
                 seen_at: None,
                 took_ms: took_ms(name),

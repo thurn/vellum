@@ -462,6 +462,19 @@ impl Landing {
             regressions.excused.extend(compared.known);
             [first, compared.verdicts].concat()
         });
+        for result in replay.iter().filter(|v| v.outcome == Outcome::Fail) {
+            if baseline.iter().flatten().any(|base| {
+                base.check == result.check
+                    && base.different_diagnostics(self.gate.as_ref(), Some(&result.output))
+            }) {
+                self.gate.gate_history(options, &failed, &[]);
+                return Err(refused(
+                    candidate,
+                    [(&result.check, Outcome::Fail, result.output.clone())],
+                    "the diagnostics differ from staging. Fix the new failure and land again",
+                ));
+            }
+        }
         let tip = ctx
             .git
             .tip(&ctx.config.repository.staging)

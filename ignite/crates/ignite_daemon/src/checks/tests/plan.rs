@@ -807,3 +807,43 @@ mod displaced_catches;
 
 #[path = "left_to_replay.rs"]
 mod left_to_replay;
+
+#[test]
+fn an_open_regression_only_skips_a_disabled_package_check() {
+    use ignite_core::ids::TicketId;
+    use ignite_core::score::Cost;
+
+    let manifest =
+        Manifest::from_files(&[(PathBuf::from("checks/test.toml"), MANIFEST.to_owned())]).unwrap();
+    let mut family = manifest.families["unit"].family.clone();
+    family.gate_edited_packages = true;
+    family.always = true;
+    let repair = TicketId::new("t.1").unwrap();
+    let other = TicketId::new("t.2").unwrap();
+    let off = CheckStats {
+        last_result: None,
+        check: name("unit:pkg"),
+        family: "unit".into(),
+        state: CheckState::Off,
+        areas: Vec::new(),
+        median_cost: None,
+        unit: "cpu_s".into(),
+    };
+    let score = |record: Option<&CheckStats>, ticket: &TicketId| {
+        crate::checks::plan::scored_record(
+            &off.check,
+            &family,
+            None,
+            record,
+            Cost::Billions(1.0),
+            Some(repair.clone()),
+            Some(ticket),
+        )
+    };
+    assert!(score(Some(&off), &other).is_none());
+    assert_eq!(
+        score(Some(&off), &repair).unwrap().regression.as_ref(),
+        Some(&repair)
+    );
+    assert!(score(None, &other).unwrap().regression.is_none());
+}

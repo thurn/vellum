@@ -276,6 +276,11 @@ impl ChecksGate {
                         // The check's own output only says that a build failed; the build's
                         // output says what does not compile.
                         Some(_) if build_failed => build_failure_text(&run),
+                        // The per-check message contains every diagnostic. The command
+                        // log can include unrelated packages from the same batch.
+                        Some(failure) if self.package_check(check) => {
+                            failure.message.clone().unwrap_or_default()
+                        }
                         Some(failure) => failure_text(failure),
                         None => String::new(),
                     },
@@ -388,6 +393,10 @@ impl LandGate for ChecksGate {
             self.checks
                 .verify_held(ctx, &tree.tree, checks, retire_families, options, &obsolete)
         })
+    }
+
+    fn package_check(&self, check: &CheckName) -> bool {
+        self.checks.package_check(check)
     }
 
     fn may_rekey(&self, ctx: &Context, check: &CheckName, landed: &[String]) -> bool {

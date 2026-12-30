@@ -526,3 +526,35 @@ fn a_failure_after_a_repair_excuses_nothing_once_it_may_be_fixed_or_without_the_
         assert_eq!(reports.len(), 1, "{ended}");
     }
 }
+
+/// The same package fails on both inputs. Only the candidate with a second
+/// diagnostic must be refused before the fleet can excuse the first one.
+#[test]
+fn a_package_baseline_covers_only_the_same_diagnostics() {
+    for extra in [true, false] {
+        let world = waits_for_fleet(vec![BaselineResolution::Repair {
+            ticket: "Trepair".parse().unwrap(),
+        }]);
+        world.gate.package_families.lock().unwrap().push("unit");
+        if extra {
+            world
+                .gate
+                .broken_by
+                .lock()
+                .unwrap()
+                .push(("unit:both", "a.txt", "mine"));
+        }
+        let reply = world.land_as("tree-01", "local_a");
+        let reports = world.hub.baseline_reports.lock().unwrap();
+        if extra {
+            assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+            assert!(world.git.pushes().is_empty());
+            assert!(reports.is_empty());
+        } else {
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            assert!(reply.text.contains("unit:both (Trepair)"), "{}", reply.text);
+            assert_eq!(reports.len(), 1);
+            assert_ne!(reports[0].key.hash, reports[0].candidate_hash);
+        }
+    }
+}

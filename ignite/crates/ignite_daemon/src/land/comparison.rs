@@ -197,7 +197,7 @@ impl Landing {
             failures,
             repairs,
         } = row.regression.as_ref()?;
-        if ticket == landing {
+        if ticket == landing || self.gate.package_check(&row.check) {
             return None;
         }
         let unrepaired = |seen: &Commit| {
@@ -276,7 +276,11 @@ impl Landing {
         let changed = ChangedPaths::new(&changed);
         let asked: Vec<CheckName> = checks
             .iter()
-            .filter(|check| !refuses(check) && !self.gate.edits(check, &changed))
+            .filter(|check| {
+                !refuses(check)
+                    && !self.gate.package_check(check)
+                    && !self.gate.edits(check, &changed)
+            })
             .cloned()
             .collect();
         if asked.is_empty() {
@@ -598,6 +602,11 @@ impl Landing {
         onto: &Commit,
         ticket: &TicketId,
     ) -> Option<(&'a ComparisonRun, CheckVerdict)> {
+        // A different package input can remove one diagnostic or introduce another.
+        // Only verdict_at, which checks the inputs, can carry this result forward.
+        if self.gate.package_check(&row.check) {
+            return None;
+        }
         row.runs.iter().find_map(|run| {
             // A retry already tried verdict_at. If its inputs moved, compare again
             // instead of reporting this ticket's old failure as new evidence.

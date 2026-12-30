@@ -85,7 +85,9 @@ impl Landing {
             Err(ended) => return Ok(Err(ended)),
         };
         let mut checks = unanswered(ctx, self.gate.as_ref(), onto, recheck, switch_on, turns);
-        checks.retain(|check| !known.contains(check));
+        // A previous pass kept only the candidate key. Compare both messages
+        // after the replay, once the turn has ended.
+        checks.retain(|check| !known.contains(check) && !self.gate.package_check(check));
         if checks.is_empty() {
             return Ok(Ok(OnStaging {
                 known,
