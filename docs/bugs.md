@@ -74,6 +74,18 @@ was not found and fixed in the same session. Newest first.
   attacker would set off by attacking (see CR 508.1d). Guard: the combat toll
   tests compare every offered declaration with the reference model under
   one-attacker and two-attacker limits.
+- A four-player game panicked while the engine checked its attack options
+  against its reference list of declarations, with a Curse or a similar
+  permanent in play. The reference asked every rule of every permanent who it
+  was for, including rules whose players only an attachment or a resolution
+  names. It now asks only the rules about spending mana. Guard:
+  `the_reference_reads_a_cost_to_attack_beside_a_rule_about_the_enchanted_player`
+  in `vellum_rules_tests`.
+
+- A game with Duplicant panicked when the layers ordered two type effects. The
+  dependency trial settles each effect's changes, and settling read the creature
+  types borrowed from an exiled card as a number. It now leaves that change as
+  it is. Guard: the scenario of Duplicant in which a second one enters.
 
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved

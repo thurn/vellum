@@ -18,3 +18,32 @@ pub static CARD: CardDef = Printed::InfernalHarvest
         ))
         .effect(&deal_x_divided())])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const HARVEST: &str = Card::InfernalHarvest;
+    const BEAR: &str = Prop::GreenCreature;
+    const FLIER: &str = Prop::Flier;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("returning two Swamps deals one damage to each of two creatures")
+                .battlefield(P0, &[Card::Swamp; 4])
+                .hand(P0, &[HARVEST])
+                .battlefield(P1, &[BEAR, FLIER])
+                .actions(&[
+                    ME.casts(HARVEST),
+                    ME.x(2),
+                    ME.target_count(2),
+                    ME.targets(BEAR),
+                    ME.picks(Card::Swamp),
+                    ME.picks(Card::Swamp),
+                    Resolve,
+                    ME.has(Zone::Graveyard, HARVEST, 1),
+                    ME.has(Zone::Hand, Card::Swamp, 2),
+                    THEM.controls(BEAR, 1),
+                ]),
+        ];
+}
