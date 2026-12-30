@@ -367,6 +367,7 @@
       "Cargo.lock",
       "Cargo.toml",
       "engine/crates",
+      "engine/crates/vellum_bench/count-gate.toml",
       "ignite.toml",
       "ignite/Cargo.toml",
       "ignite/checks",
