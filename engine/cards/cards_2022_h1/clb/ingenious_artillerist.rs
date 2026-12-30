@@ -5,6 +5,7 @@
 //! Whenever one or more artifacts you control enter, this creature deals that much damage to each
 //! opponent.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

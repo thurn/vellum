@@ -10,6 +10,7 @@
 //! controllers' next untap steps. Until your next turn, creatures your opponents control enter
 //! tapped.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -10,6 +10,7 @@
 //! Counter target activated or triggered ability from a noncreature source. (Then exile this card.
 //! You may cast the creature later from exile.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
