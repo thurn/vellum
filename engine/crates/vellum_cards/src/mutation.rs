@@ -30,8 +30,10 @@ use crate::CARDS;
 use crate::crew::Crew;
 
 #[cfg(test)]
+#[path = "mutation/tests/coverage/mod.rs"]
 mod coverage;
 #[cfg(test)]
+#[path = "mutation/tests/coverage_sequences.rs"]
 mod coverage_sequences;
 mod equivalent;
 mod exported;

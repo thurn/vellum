@@ -581,6 +581,26 @@ def test_every_crate_input_names_a_workspace_package() -> None:
     assert named - packages == set()
 
 
+def test_engine_test_only_modules_are_named_so_that_products_skip_them() -> None:
+    """A product with `skips_test_modules` knows a test module by its name alone. A module
+    that only tests compile but that is named otherwise stays an input, so an edit to it
+    builds the program again and repeats every check that runs it."""
+    declaration = re.compile(
+        r'#\[cfg\(test\)\]\n(?:#\[path = "([^"]+)"\]\n)?'
+        r"(?:pub(?:\(crate\))? )?mod \w+;"
+    )
+    for source, modules in {
+        "vellum_cards/src/mutation.rs": 2,
+        "vellum_kernel/src/rule_changes.rs": 1,
+    }.items():
+        file = REPO / "engine" / "crates" / source
+        paths = [m[1] for m in declaration.finditer(file.read_text()) if m[1]]
+        assert len(paths) >= modules, source
+        for path in paths:
+            assert (file.parent / path).is_file(), path
+            assert "tests" in Path(path).parts[:-1], path
+
+
 def test_engine_products_uses_crate_lib_and_omits_non_compile_inputs() -> None:
     """`engine-scenario` and `engine-cli` compile only libraries and binaries, never test targets
     or runtime-only decks. `engine-scenario` and `card-text` also omit CLI-only crates and

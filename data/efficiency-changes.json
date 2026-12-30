@@ -5930,5 +5930,10 @@
     "label": "`client-corpus-coverage` records and compares one card crate at a time. All crates used to share one pack, so no verdict appeared until every crate was compared, and a rerun of only the failed crates selected a new pack and computed their signatures again. A passing sweep of 43 crates on 2 cores took 690 s wall and 1225 CPU-seconds, against 705 and 1426 for the shared pack.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Test-only modules of the engine crates (the mutation coverage tests and the kernel's rule change fixtures) moved into `tests/` directories, so editing them no longer builds `vellum_scenario` or `vellum_cli` again or repeats the checks that run them. Of the 32,700 files in vellum_scenario's dependency file none of them appear; 20 of them were inputs of the build.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
