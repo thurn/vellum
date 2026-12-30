@@ -81,7 +81,9 @@ impl Ability {
     /// "Equip [quality] [cost]" (see CR 702.6c): equip whose target is `target`, the creature
     /// you control of [`creature_you_control`] with one quality added after its two parts in
     /// its [`Filter::All`]: a creature subtype, as Dúnedain Blade's "Equip Human {1}", or a
-    /// supertype, as Blackblade Reforged's "Equip legendary creature {3}". The card declares
+    /// supertype, as Blackblade Reforged's "Equip legendary creature {3}". A [`Filter::AnyOf`] of
+    /// several subtypes is any one of them, as Robe of the Archmagi's "Equip Shaman, Warlock, or
+    /// Wizard {1}" says. The card declares
     /// the target as a static, since a `const fn` can't build the filter's slice from a
     /// parameter. The quality limits only the target: an Equipment stays attached to a
     /// creature that later loses it.
@@ -133,8 +135,8 @@ impl Ability {
     }
 
     /// The quality an equip ability names (see CR 702.6c): `Some(None)` for "Equip [cost]",
-    /// `Some(Some(quality))` for "Equip Human", "Equip legendary creature" or "Equip commander",
-    /// and `None` for
+    /// `Some(Some(quality))` for "Equip Human", "Equip Shaman, Warlock, or Wizard", "Equip
+    /// legendary creature" or "Equip commander", and `None` for
     /// an ability that is no equip ability, or names a quality its line can't say.
     pub const fn equip_quality_filter(&self) -> Option<Option<&'static Filter>> {
         match self.equip_qualities() {
@@ -148,6 +150,7 @@ impl Ability {
                 ],
             ) => Some(Some(quality)),
             Some([quality @ Filter::All(parts)]) if is_worthy(parts) => Some(Some(quality)),
+            Some([quality @ Filter::AnyOf(types)]) if are_subtypes(types) => Some(Some(quality)),
             Some(_) | None => None,
         }
     }
@@ -182,6 +185,18 @@ impl Ability {
             Some(_) | None => None,
         }
     }
+}
+
+/// Whether `types` are two or more creature types, any one of which an equip ability takes.
+const fn are_subtypes(types: &[Filter]) -> bool {
+    let mut i = 0;
+    while i < types.len() {
+        if !matches!(types[i], Filter::SubtypeWord(_)) {
+            return false;
+        }
+        i += 1;
+    }
+    types.len() > 1
 }
 
 /// Whether `parts` are those of [`WORTHY`].

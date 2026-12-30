@@ -138,6 +138,8 @@ impl Ctx {
         // "When that mana is spent to cast a red instant or sorcery spell, copy that spell".
         match self.triggering_mana() {
             Some(crate::Rider::CopyPaidAction { .. }) => return "that spell or ability".to_owned(),
+            // "When you spend this mana to cast a Dragon creature spell, it enters with".
+            Some(_) if self.names_you_spending() => return "it".to_owned(),
             Some(_) => return "that spell".to_owned(),
             None => {}
         }

@@ -47,6 +47,11 @@ impl Ctx {
         (self.wording).is_some_and(|wording| wording.names_that_spell())
     }
 
+    /// Whether the card's text says "when you spend this mana" and calls the spell "it".
+    pub(super) fn names_you_spending(&self) -> bool {
+        (self.wording).is_some_and(|wording| wording.names_you_spending())
+    }
+
     /// Whether the card's text names "you" for its controller's instructions.
     pub(super) fn names_you(&self) -> bool {
         // A card that lists the instructions that name "you" means those after "if you do"

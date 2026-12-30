@@ -16,27 +16,11 @@ from . import oracle_names, xmage_classes, xmage_commander
 from .oracle_names import xmage_spelling as xmage_spelling
 from .oracle_tokens import xmage_token
 from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
-from .card_store import named
-from .given_costs import IN_THE_COST_MENU, UNNAMED, given_keyed
-from .casting_facts import (
-    FACE_DOWN_KEYWORDS,
-    FACE_DOWN_WARD,
-    GRANTED_HARMONIZE,
-    GRANTED_MAYHEM,
-    GRANTED_RETRACE,
-    without_graveyard_way,
-    face_down_keyword,
-)
-from .card_facts import (
-    FACE_DOWN,
-    FREE,
-    Cards,
-    Json,
-    Unsupported,
-    setup_face,
-    token_combat_facts,
-)
+from .card_facts import Cards, Json, Unsupported, setup_face
 from .xmage_classes import xmage_cards as xmage_cards
+from .xmage_faces import Faces as Faces
+from .xmage_spell_ability import spell_cast as spell_cast
+from .xmage_spell_ability import turn_face_up_rule as turn_face_up_rule
 from .xmage_rooms import room_card
 
 PACKAGE = "org.mage.test.vellum"
@@ -207,76 +191,6 @@ ZONE_COUNTS: dict[str, str] = {
     "Library": "assertLibraryCount",
     "Exile": "assertExileCount",
 }
-
-
-@dataclass(frozen=True)
-class Faces:
-    """What the exporter needs of a dump's cards in the store: backs, land backs, loyalty,
-    defense, toughness, mana cost, Saga faces, snow faces and each face's Oracle text.
-    """
-
-    back: dict[str, str]
-    land_back: dict[str, str]
-    loyalty: dict[str, int]
-    mana_cost: dict[str, str]
-    oracle: dict[str, str]
-    toughness: dict[str, int] = field(default_factory=dict)
-    sagas: set[str] = field(default_factory=set)
-    defense: dict[str, int] = field(default_factory=dict)
-    snow: set[str] = field(default_factory=set)
-
-    @staticmethod
-    def load(store: Path, names: Iterable[str]) -> Faces:
-        """The faces of the cards in `names`, usually `scenario_names.named_cards`' of a dump, and
-        of the tokens they make."""
-        back: dict[str, str] = {}
-        land_back: dict[str, str] = {}
-        loyalty: dict[str, int] = {}
-        mana_cost: dict[str, str] = {}
-        oracle: dict[str, str] = {}
-        toughness: dict[str, int] = {}
-        sagas: set[str] = set()
-        defense: dict[str, int] = {}
-        snow: set[str] = set()
-        cards, tokens = named(store, names)
-        for card in cards:
-            faces = cast(list[Json], card["faces"])
-            names = [cast(str, f["name"]) for f in faces]
-            mana_cost[names[0]] = cast(str, faces[0].get("mana_cost", ""))
-            for face, name in zip(faces, names):
-                oracle[name] = cast(str, face.get("oracle_text", ""))
-                # Each half of a split card has its own cost, which names the half's
-                # flashback ability in XMage ("Flashback {1}{R}").
-                if "mana_cost" in face:
-                    mana_cost.setdefault(name, cast(str, face["mana_cost"]))
-                types, _, after = cast(str, face["type_line"]).partition(" — ")
-                if "Snow" in types.split():
-                    snow.add(name)
-                subtypes = after.split()
-                if "Saga" in subtypes:
-                    sagas.add(name)
-                # A loyalty of X is that of the spell, so a permanent placed without
-                # counters has none.
-                if face.get("loyalty", "X") != "X":
-                    loyalty[name] = int(cast(str, face["loyalty"]))
-                if "defense" in face:
-                    defense[name] = int(cast(str, face["defense"]))
-                printed = cast(str, face.get("toughness", ""))
-                if printed.isdigit():
-                    toughness[name] = int(printed)
-            if len(faces) > 1:
-                back[names[0]] = names[1]
-                front_land = "Land" in cast(str, faces[0]["type_line"])
-                if "Land" in cast(str, faces[1]["type_line"]) and not front_land:
-                    land_back[names[0]] = names[1]
-        for name, (text, printed) in token_combat_facts(tokens).items():
-            if name not in oracle:
-                oracle[name] = text
-                if printed.isdigit():
-                    toughness[name] = int(printed)
-        return Faces(
-            back, land_back, loyalty, mana_cost, oracle, toughness, sagas, defense, snow
-        )
 
 
 @dataclass
@@ -689,97 +603,6 @@ def battlefield_card(
     return lines
 
 
-# XMage selects these abilities in the cast command instead of asking which
-# alternative cost to pay after the command starts.
-SPELL_SUFFIX = {
-    "Escape": " with Escape",
-    "Overload": " with overload",
-    "Awaken": " with awaken",
-    "Emerge": " with emerge",
-    "Mutate": " using Mutate",
-    "Prototype": " using Prototype",
-    "Morph": " using Morph",
-    "Megamorph": " using Morph",
-    "Disguise": " using Disguise",
-    "Warp": " with Warp",
-    "Blitz": " with Blitz",
-    "Bestow": " using bestow",
-    # The keyed ways (`CostKeyword`), each a spell ability of its own in XMage.
-    "Spectacle": " with spectacle",
-    "Surge": " with surge",
-    "WebSlinging": " with Web-slinging",
-    "Sneak": " with Sneak",
-    "JumpStart": " with jump-start",
-    "Mayhem": " with Mayhem",
-    "Cleave": " with cleave",
-    # Of the back face, whose name XMage gives this spell ability.
-    "MoreThanMeetsTheEye": " using More than Meets the Eye",
-}
-
-
-@dataclass(frozen=True)
-class SpellCast:
-    command: str
-    name: str
-    # The face whose abilities the spell has. A fused spell has both faces' abilities.
-    face: int | None
-    costs: int
-
-
-def spell_cast(cards: Cards, card: str, face: int, costs: int) -> SpellCast:
-    """Select the XMage spell ability and leave the remaining costs to its choice queue."""
-    name = cards.cast_face(card, face)
-    costs = without_graveyard_way(costs)
-    if face in (FACE_DOWN, FACE_DOWN_WARD):
-        keyword = face_down_keyword(cards.casting(card))
-        morph = cards.casting_bit(card, keyword, face)
-        if costs and (morph is None or costs != 1 << morph):
-            raise Unsupported(f"casting option {costs:#b} of face-down {card}")
-        return SpellCast(name + SPELL_SUFFIX[keyword], name, face, 0)
-    if (given := given_keyed(cards, card, costs)) is not None:
-        keyword, _ = given
-        if keyword in UNNAMED or keyword in IN_THE_COST_MENU:
-            # The regular spell ability opens XMage's alternative-cost menu (`cast_choices`).
-            return SpellCast(name, name, face, costs)
-        if keyword == "Flashback":
-            # `xmage_exile.own_ability_cast` activates the ability that casts it instead.
-            return SpellCast(name, name, face, 0)
-        if keyword not in SPELL_SUFFIX:
-            raise Unsupported(f"casting {card} for a given {keyword} cost")
-        return SpellCast(name + SPELL_SUFFIX[keyword], name, face, 0)
-    if costs in (FREE, GRANTED_HARMONIZE):
-        # The regular spell ability opens XMage's alternative-cost menu. `xmage_exile` casts a
-        # card that has harmonize with that ability instead.
-        return SpellCast(name, name, face, costs)
-    if costs == GRANTED_MAYHEM:
-        return SpellCast(name + SPELL_SUFFIX["Mayhem"], name, face, 0)
-    if costs & GRANTED_RETRACE == GRANTED_RETRACE or any(
-        costs & (1 << cast(int, o["bit"])) and o["keyword"] in ("Retrace", "Disturb")
-        for o in cards.casting(card, face)
-    ):
-        # XMage casts with retrace or disturb through a spell ability of its own, which this
-        # exporter does not select yet.
-        raise Unsupported(f"casting {card} with retrace or disturb")
-    # A card's own permission to cast it from its graveyard uses the regular spell
-    # ability. Escape and other alternatives select a separate ability below.
-    command, costs = cards.escape_spell(name, costs)
-    for option in cards.casting(card, face):
-        keyword = cast(str, option["keyword"])
-        mask = 1 << cast(int, option["bit"])
-        if not costs & mask or (keyword != "Fuse" and keyword not in SPELL_SUFFIX):
-            continue
-        if costs != mask:
-            raise Unsupported(f"casting option {costs:#b} of {card}")
-        if keyword == "Fuse":
-            printed = cards.printed_name(card)
-            return SpellCast(f"fused {printed}", printed, face, 0)
-        selected = face
-        if keyword in FACE_DOWN_KEYWORDS:
-            selected = FACE_DOWN_WARD if keyword == "Disguise" else FACE_DOWN
-        return SpellCast(name + SPELL_SUFFIX[keyword], name, selected, 0)
-    return SpellCast(command, name, face, costs)
-
-
 def return_cost_choice(who: str, card: str) -> str:
     """XMage's return cost uses the choice queue because paying it does not target."""
     return f"setChoice({who}, {java_string(card)});"
@@ -791,47 +614,6 @@ def activate_on_stack(at: str, who: str, text: str, spell: str | None) -> str:
     if spell is not None:
         args += f", TestPlayer.NO_TARGET, {java_string(spell)}"
     return f"activateAbility({args});"
-
-
-# "Morph—Reveal a white card in your hand."
-REVEAL_TO_TURN_UP: re.Pattern[str] = re.compile(
-    r"^Morph—(Reveal an? \w+ card in your hand)\.", re.M
-)
-
-
-def turn_face_up_rule(cards: Cards, card: str, printed: str, morphed: bool) -> str:
-    """The special action XMage offers to turn a permanent face up."""
-    if not morphed:
-        return f"{printed}: Turn"
-    for option in cards.casting(card):
-        if option["keyword"] not in FACE_DOWN_KEYWORDS:
-            continue
-        cost = cast(Json, option.get("turn_up", {}))
-        parts = cast(list[Json], cost.get("parts", []))
-        if not parts and "mana" in cost:
-            return f"{cost['mana']}: Turn"
-        if (
-            len(parts) == 1
-            and "mana" not in cost
-            and parts[0]
-            == {
-                "action": "Discard",
-                "of": "Chosen",
-                "zone": "Hand",
-                "count": 1,
-            }
-        ):
-            return "Discard a card: Turn"
-        # XMage names the ability with the cost as the card prints it.
-        revealed = REVEAL_TO_TURN_UP.search(cards.oracle.get(card, ""))
-        if (
-            revealed is not None
-            and len(parts) == 1
-            and "mana" not in cost
-            and parts[0].get("action") == "Reveal"
-        ):
-            return f"{revealed[1]}: Turn"
-    raise Unsupported(f"paying {card}'s morph cost")
 
 
 def at_start(

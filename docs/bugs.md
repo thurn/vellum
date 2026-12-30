@@ -10,6 +10,13 @@ was not found and fixed in the same session. Newest first.
   offered removing none: the prompt for the number asked with a minimum of 0
   whatever the ability said. It now asks with the ability's least X. Guard: the
   scenario of Rasputin, the Oneiromancer that counts the numbers offered.
+- A Dragon cast with Jade Orb of Dragonkind's mana entered with its counter but
+  without "hexproof until your next turn". The effect begins while the Dragon is
+  still a spell, and `continuous::instruction` started a change on a triggering
+  spell only for "until end of turn", so any longer time was dropped (CR
+  400.7a). It now does so for every duration that ends at a time in this turn or
+  in the controller's next one. Guard: the hexproof scenario of Jade Orb in
+  `engine/crates/vellum_cards/src/library/dragon_and_gate_mana.rs`.
 
 - Paying a cost with Victory Chimes stopped the game: "A player of your choice
   adds {C}" asked the chosen player for the color of the mana, and offered none,

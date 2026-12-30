@@ -513,8 +513,8 @@ pub enum Malformed {
     /// A [`crate::KeywordEffect::Ante`] on a face without [`Ability::ONLY_FOR_ANTE`].
     Ante,
     /// An equip ability ([`Ability::equip_quality`]) whose target names more than one
-    /// quality after "creature you control", or one other than a subtype or a supertype:
-    /// none its "Equip [quality]" line can say (see CR 702.6c).
+    /// quality after "creature you control", or one other than a subtype, a choice of subtypes
+    /// or a supertype: none its "Equip [quality]" line can say (see CR 702.6c).
     EquipQuality,
     /// A craft ability ([`Ability::craft`]) of another shape than the rules give it, or
     /// [`crate::CostPart::Materials`] in the cost of any other ability.

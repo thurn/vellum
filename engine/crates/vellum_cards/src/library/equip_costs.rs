@@ -6,7 +6,7 @@
 
 use vellum_card::{CounterKind, Subtype};
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -22,6 +22,8 @@ const COURSER: &str = names::COURSER_OF_KRUPHIX;
 const GILGAMESH: &str = names::GILGAMESH_MASTER_AT_ARMS;
 const ZACK: &str = names::ZACK_FAIR;
 const BEARS: &str = props::GREEN_CREATURE.card;
+const WATCHWOLF: &str = props::GREEN_WHITE_CREATURE.card;
+const BELT: &str = names::BELT_OF_GIANT_STRENGTH;
 
 /// "Equip—Pay 3 life. Activate only once each turn."
 pub const LIFE: &[Scenario] =
@@ -473,7 +475,57 @@ pub const COLORLESS_TARGET: &[Scenario] = &[
         ]),
 ];
 
+/// "This ability costs {X} less to activate, where X is the power of the creature it targets."
+pub const TARGETS_POWER: &[Scenario] = &[
+    Scenario::new("Belt of Giant Strength costs {2} less to equip to a creature with power 2")
+        .battlefield(
+            P0,
+            &[
+                BELT, BEARS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .actions(&[
+            ME.activates(BELT, 1),
+            ME.tapped(PLAINS, 8),
+            Resolve,
+            ME.pt(BEARS, 10, 10),
+        ]),
+    Scenario::new("Belt of Giant Strength offers only a target strong enough to be paid for")
+        .battlefield(
+            P0,
+            &[
+                BELT, BEARS, WATCHWOLF, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .actions(&[
+            ME.activates(BELT, 1),
+            ME.tapped(PLAINS, 7),
+            Resolve,
+            ME.pt(WATCHWOLF, 10, 10),
+            ME.pt(BEARS, 2, 2),
+            // Its wearer has power 10 now, so equipping it again costs nothing.
+            ME.activates(BELT, 1),
+            ME.tapped(PLAINS, 7),
+        ]),
+    // A number below zero counts as zero there (see CR 107.1b).
+    Scenario::new("Belt of Giant Strength costs no more for a creature with negative power")
+        .interaction(&[names::MARSH_GAS])
+        .battlefield(P0, &[BELT, ORNITHOPTER, names::SWAMP])
+        .permanents(P0, &[Permanent::new(PLAINS); 10])
+        .hand(P0, &[names::MARSH_GAS])
+        .actions(&[
+            ME.casts(names::MARSH_GAS),
+            Resolve,
+            ME.pt(ORNITHOPTER, -2, 2),
+            ME.activates(BELT, 1),
+            ME.tapped(PLAINS, 10),
+            Resolve,
+            ME.pt(ORNITHOPTER, 8, 10),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (BELT, TARGETS_POWER),
     (BLADE, COLORLESS_TARGET),
     (HOOK, UNATTACHED),
     (names::DARK_KNIGHTS_GREATSWORD, LIFE),

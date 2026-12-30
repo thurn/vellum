@@ -275,7 +275,7 @@ impl Ctx {
         if matches!(rider, Rider::TriggersThisTurn { .. }) {
             return format!("when you spend this mana to cast {spell} this turn");
         }
-        if matches!(rider, Rider::OfferExileOnResolution { .. }) {
+        if matches!(rider, Rider::OfferExileOnResolution { .. }) || self.names_you_spending() {
             return format!("when you spend this mana to cast {spell}");
         }
         format!("when that mana is spent to cast {spell}")
@@ -333,16 +333,25 @@ impl Ctx {
         }
     }
 
+    /// "This mana can't be spent to cast a nonartifact spell.", or "spells from your hand", of
+    /// mana that pays for everything else.
+    fn never_spent_on(&mut self, restriction: &'static ManaRestriction) -> String {
+        if restriction.cast == Filter::Any && restriction.from == ZoneSet::OUTSIDE_HAND {
+            return "This mana can't be spent to cast spells from your hand.".to_owned();
+        }
+        let spell = self
+            .noun(Filter::Not(&restriction.cast), Kind::Spell)
+            .indefinite(Kind::Spell);
+        format!("This mana can't be spent to cast {spell}.")
+    }
+
     /// [`Ctx::spend_only`] less a rider that names the spells it is about.
     fn spend_only_on(&mut self, restriction: &'static ManaRestriction, made: &str) -> String {
         if restriction.also == AlsoPays::EverythingButGeneric {
             return "This mana can't be spent to pay generic mana costs.".to_owned();
         }
         if restriction.also == AlsoPays::Everything {
-            let spell = self
-                .noun(Filter::Not(&restriction.cast), Kind::Spell)
-                .indefinite(Kind::Spell);
-            return format!("This mana can't be spent to cast {spell}.");
+            return self.never_spent_on(restriction);
         }
         // "Spend this mana only on costs that contain {X}."
         if restriction.also == AlsoPays::CostsWithX {
