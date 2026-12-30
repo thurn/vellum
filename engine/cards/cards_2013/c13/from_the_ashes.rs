@@ -6,6 +6,7 @@
 //! library for a basic land card and put it onto the battlefield. Then each player who searched
 //! their library this way shuffles.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

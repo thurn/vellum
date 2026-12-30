@@ -5,6 +5,7 @@
 //! Choose target creature. When that creature dies this turn, return a creature card from its
 //! owner's graveyard to the battlefield under the control of that creature's owner.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

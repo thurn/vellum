@@ -93,7 +93,7 @@ pub mod scenarios {
                 ME.casts(Card::BountyOfTheHunt),
                 ME.target_count(2),
                 ME.targets(Prop::Vanilla),
-                ME.chooses_number(1),
+                ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 1 }),
                 Resolve,
                 ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
                 ME.counters(Prop::Flier, CounterKind::PlusOne, 2),
