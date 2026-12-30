@@ -332,6 +332,7 @@ mod tests {
             base: Some("7d02e4b".parse().unwrap()),
             waiting_for: Some("80 s: something new".into()),
             refusal: Some(ignite_core::protocol::hub::LandRefusal {
+                lints: vec!["clippy::needless_return".into()],
                 checks: vec!["unit:a".into()],
                 fails_at_base: Vec::new(),
                 conflicts: Vec::new(),
