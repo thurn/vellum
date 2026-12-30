@@ -1060,7 +1060,7 @@ def test_a_played_batch_reads_each_card_record_once(
 ) -> None:
     entries: list[dict[str, object]] = json.loads(FIXTURE.read_text())
     entries.append(dict(entries[0], name="one Vellum fails", failure="boom"))
-    fake = Fake(tmp_path, monkeypatch, entries)
+    fake: Fake = Fake(tmp_path, monkeypatch, entries)
     cards: set[str] = set(scenario_names.named_cards(entries))
     card_store.write(
         fake.repo / "data" / "card-store.tsv",
