@@ -61,8 +61,8 @@ use ignite_core::traits::Result;
 use serde::{Deserialize, Serialize};
 
 use super::super::candidate::Selected;
-use super::after::{UNRECORDED_AGE_S, measured_verdicts, runs_on};
 use super::super::{FamilyFilter, ListingPhase, TipOutcome, TipSet, TipVerifier};
+use super::after::{UNRECORDED_AGE_S, measured_verdicts, runs_on};
 use crate::server::Context;
 
 /// How long a whole listing of a costly family serves the sweeps after it.
