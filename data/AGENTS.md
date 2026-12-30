@@ -33,6 +33,12 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   missing from Scryfall, with the cards that create them. Their fixed IDs have
   no linked art. It also gives the stale and corrected type lines and colors of
   printed tokens that have yet to be updated in Scryfall.
+- `supplement-manifest.json`: the reviewed list of the Unfinity cards that use
+  Attractions or stickers, the Attractions and the sticker sheets, by Oracle id.
+  `just cards` writes `supplements.json` from it: every listed Attraction
+  printing with its lit numbers, and every sticker sheet. A sheet is not a card,
+  so the card store has no record of it (`tools/src/vellum_tools/supplements.py`
+  specifies both files).
 - `set-groups.json`, also written by `just cards`, says which crate each card
   file goes in. Each crate covers a fixed range of first-printing sets that
   never changes (`set_groups.py`).

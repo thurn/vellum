@@ -386,9 +386,7 @@ mod tests {
             let record: Record = serde_json::from_str(json).unwrap();
             for face in &record.faces {
                 let line = face.type_line.as_str();
-                if line == "Card"
-                    || (line == "Stickers" && record.first_set.as_deref() == Some("sunf"))
-                {
+                if line == "Card" {
                     continue;
                 }
                 match TypeLine::parse(line, &subtypes) {
