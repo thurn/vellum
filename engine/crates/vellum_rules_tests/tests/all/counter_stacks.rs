@@ -493,6 +493,7 @@ const EVENT_DECK: &Decklist = &[
     (4, "Test Charge Watcher"),
     (4, "Test Threshold Watcher"),
     (4, "Test Anywhere Watcher"),
+    (4, "Test White Token Source"),
 ];
 
 /// Casts `spell` while `watcher` is on the battlefield with a stack of three tokens, which the
@@ -622,6 +623,7 @@ const BOUT_DECK: &Decklist = &[
     (40, "Test Land"),
     (4, "Test Bout"),
     (4, "Test Fight Watcher"),
+    (4, "Test White Token Source"),
     (4, "Test Wall"),
 ];
 
