@@ -116,6 +116,23 @@ impl Ctx {
         let turned = self.acts(("turn", "turns"), objects, " face down");
         format!("{turned}. {}", what_it_is(way, several))
     }
+
+    /// "Return [cards] to the battlefield under [player's] control face down and tapped", with
+    /// the sentence that says what they are.
+    pub(super) fn returned_down_tapped(
+        &mut self,
+        objects: Objects,
+        under: Players,
+        way: FaceDownWay,
+    ) -> String {
+        let what = self.objects(objects);
+        let several = self.is_plural(objects);
+        let whose = self.possessive(under);
+        format!(
+            "return {what} to the battlefield under {whose} control face down and tapped. {}",
+            what_it_is(way, several)
+        )
+    }
 }
 
 /// The sentence that says what one permanent or `several` are face down: "It's a 2/2 Cyberman

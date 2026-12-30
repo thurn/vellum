@@ -84,6 +84,9 @@ impl Ctx {
             | KeywordEffect::ReturnFaceDownLand { .. } => {
                 vec![self.put_face_down(effect)]
             }
+            KeywordEffect::ReturnFaceDownTappedAs(objects, under, way) => {
+                vec![self.returned_down_tapped(objects, under, way)]
+            }
             KeywordEffect::CloakShuffledTapped(objects) => {
                 let what = self.objects(objects);
                 vec![

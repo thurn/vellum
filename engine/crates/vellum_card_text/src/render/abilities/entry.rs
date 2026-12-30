@@ -88,6 +88,7 @@ impl Ctx {
             | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::ReturnFaceDownTappedAs(..)
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)

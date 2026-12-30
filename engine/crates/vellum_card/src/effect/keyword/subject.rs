@@ -56,6 +56,7 @@ impl KeywordEffect {
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::ReturnFaceDownTappedAs(..)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }

@@ -117,12 +117,17 @@ impl Effect {
     /// ([`super::KeywordEffect::CloakShuffled`], [`super::KeywordEffect::ManifestShuffled`],
     /// [`super::KeywordEffect::CloakShuffledTapped`]), or a look that puts the cards chosen onto the battlefield
     /// face down ([`crate::PutTo::BattlefieldFaceDown`]). So does one that turns permanents face
-    /// down where they are ([`super::KeywordEffect::TurnFaceDownAs`]).
+    /// down where they are ([`super::KeywordEffect::TurnFaceDownAs`]) or returns them face down
+    /// and tapped ([`super::KeywordEffect::ReturnFaceDownTappedAs`]).
     pub fn turns_face_down(&self, asked: impl Fn(FaceDownWay) -> bool) -> bool {
         let puts = |choose: &Choose| choose.to.face_down().is_some_and(&asked);
         if let Effect::Manifest(manifest) = self {
             asked(manifest.way)
-        } else if let Effect::Keyword(super::KeywordEffect::TurnFaceDownAs(_, way)) = self {
+        } else if let Effect::Keyword(
+            super::KeywordEffect::TurnFaceDownAs(_, way)
+            | super::KeywordEffect::ReturnFaceDownTappedAs(_, _, way),
+        ) = self
+        {
             asked(*way)
         } else if let Effect::Keyword(
             super::KeywordEffect::CloakShuffled(_) | super::KeywordEffect::CloakShuffledTapped(_),

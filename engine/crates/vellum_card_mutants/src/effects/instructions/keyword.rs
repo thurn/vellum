@@ -5,7 +5,7 @@ mod players;
 
 use vellum_card::prelude::{onto_battlefield_under, put_onto_battlefield};
 use vellum_card::{
-    Amount, CardDef, Effect, Filter, KeywordEffect, NextTime, Objects, Players, Zone,
+    Amount, CardDef, Effect, Filter, KeywordEffect, NextTime, Objects, Players, PutOnto, Zone,
 };
 
 use super::super::super::operands::{amounts, objects_in, player_count, players, single_in};
@@ -512,6 +512,32 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 Kind::Keyword,
                 "return face up".to_owned(),
                 put_onto_battlefield(leak(onto_battlefield_under(objects, under))),
+            );
+            for (name, objects) in objects_in(objects, &|o| down(o, under)) {
+                add(Kind::EffectObjects, name, down(objects, under));
+            }
+        }
+        KeywordEffect::ReturnFaceDownTappedAs(objects, under, way) => {
+            let down = |objects, under| {
+                Effect::Keyword(leak(KeywordEffect::ReturnFaceDownTappedAs(
+                    objects, under, way,
+                )))
+            };
+            add(
+                Kind::Keyword,
+                "return untapped as a plain 2/2".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::ReturnFaceDownUnder(objects, under))),
+            );
+            for (name, changed) in single_in(under, |under| down(objects, under)) {
+                add(Kind::PutController, name, changed);
+            }
+            add(
+                Kind::Keyword,
+                "return face up".to_owned(),
+                put_onto_battlefield(leak(PutOnto {
+                    tapped: true,
+                    ..onto_battlefield_under(objects, under)
+                })),
             );
             for (name, objects) in objects_in(objects, &|o| down(o, under)) {
                 add(Kind::EffectObjects, name, down(objects, under));
