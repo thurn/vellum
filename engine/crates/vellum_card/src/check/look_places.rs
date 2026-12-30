@@ -17,6 +17,7 @@ pub(super) const fn misplaced_take(take: &Taken) -> bool {
             Taken::Choose(Choose {
                 to: PutTo::BattlefieldLandsTapped
                     | PutTo::BattlefieldUnderYours { .. }
+                    | PutTo::BattlefieldAttachedTo(_)
                     | PutTo::BattlefieldIfElseHand(_)
                     | PutTo::CastFreeOrBottom,
                 ..

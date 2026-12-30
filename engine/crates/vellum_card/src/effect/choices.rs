@@ -761,6 +761,17 @@ pub enum ChoiceEffect {
         options: &'static [&'static str],
         effects: &'static [super::Effect],
     },
+    /// "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto
+    /// the battlefield attached to it": may place one matching attachment onto each of
+    /// `recipients`, chosen for one recipient after another among your `filter` cards in the zones
+    /// of `from` that could be attached to it. A card is chosen once, and all of them then enter
+    /// at once ([CR 608.2f](https://yawgatog.com/resources/magic-rules/#R6082f)). Liberated
+    /// Livestock.
+    AttachToEach {
+        recipients: Objects,
+        from: ZoneSet,
+        filter: Filter,
+    },
 }
 
 mod types;

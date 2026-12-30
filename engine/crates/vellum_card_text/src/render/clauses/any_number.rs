@@ -5,6 +5,7 @@
 //! counter from each of any number of Sagas you control".
 
 use super::super::filters::Kind;
+use super::super::zones::returned::could_attach;
 use super::super::{Ctx, words};
 use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players};
 use crate::{ChosenKind, Duration, Filter, Join, Modification, Zone};
@@ -94,12 +95,18 @@ impl Ctx {
         };
         // A player sacrifices only what they control (see CR 701.21a), which goes unsaid.
         let unsaid = matches!(act, Effect::Sacrifice(_));
+        // Auras that couldn't go on the host aren't offered, which the card leaves to the rules.
+        let attachable = matches!(*act, Effect::Attach { to, .. } if could_attach(among, to));
         // A list of kinds is "artifacts, enchantments, and/or tokens", with no "may".
-        let listed = self.kinds_listed(among);
+        let listed = (!attachable).then(|| self.kinds_listed(among)).flatten();
         self.may = may && listed.is_none();
         self.plural = true;
         Some(self.clause(player, verb, |c| {
-            let said = listed.unwrap_or_else(|| c.several(among, unsaid));
+            let said = if attachable {
+                "Auras and Equipment you control".to_owned()
+            } else {
+                listed.unwrap_or_else(|| c.several(among, unsaid))
+            };
             // "Any number of Auras", never "any number of all Auras".
             let said = said.strip_prefix("all ").unwrap_or(&said);
             format!("{before}any number of {said}{after}")

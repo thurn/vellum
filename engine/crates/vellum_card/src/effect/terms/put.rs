@@ -111,6 +111,12 @@ pub enum PutTo {
     ///
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     BattlefieldAttacking,
+    /// "Put that card onto the battlefield attached to that creature". An Equipment that can't
+    /// be attached to it, or with the creature gone, enters unattached
+    /// ([CR 301.5e](https://yawgatog.com/resources/magic-rules/#R3015e)); an Aura stays where it
+    /// is (see CR 303.4i). Only the card found by an [`crate::Effect::RevealUntil`] has it.
+    /// Rohirrim Chargers.
+    BattlefieldAttachedTo(&'static crate::Objects),
     /// "You may cast that card without paying its mana cost. Put all revealed cards not cast
     /// this way on the bottom of your library in a random order"
     /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)). The card found by an

@@ -5,6 +5,7 @@
 
 pub(crate) mod arrival;
 mod attached;
+pub(crate) use attached::attach_to_each;
 mod attacking;
 pub(crate) mod blocking;
 pub(crate) use attacking::{leave_noncreatures, sneak_entry};

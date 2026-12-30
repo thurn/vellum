@@ -306,3 +306,21 @@ def xmage_cards(checkout: Path) -> set[str]:
             if name not in excluded:
                 names.add(name)
     return names
+
+
+def chooses_aura_for_each(source: str) -> bool:
+    """Whether resolving `source` picks an Aura card for one permanent after another with
+    `chooseTarget`, as Liberated Livestock's effect does for its tokens."""
+    return uses(source, "controller.chooseTarget(") and uses(
+        source, "AuraCardCanAttachToPermanentId"
+    )
+
+
+def attaches_any_number_unasked(source: str) -> bool:
+    """Whether XMage's class for `source` picks any number of permanents to attach and never
+    asks whether to, as Heavenly Blademaster's "you may attach any number" does."""
+    return (
+        uses(source, "new TargetPermanent(0, Integer.MAX_VALUE")
+        and uses(source, "addAttachment(")
+        and not uses(source, "chooseUse(")
+    )

@@ -9,7 +9,7 @@ pub(super) use more::{asks_again, choose};
 
 use vellum_card::{
     Amount, ChoiceEffect, CounterChoice, Effect, Filter, JointChoice, KeywordEffect, Players,
-    Prompt, Purpose, ZoneSet,
+    Prompt, Purpose, Zone, ZoneSet,
 };
 
 use super::super::super::operands::{chooser, objects};
@@ -442,6 +442,23 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             among,
             prompt,
         } => in_each_graveyard(players, among, prompt, add),
+        ChoiceEffect::AttachToEach {
+            recipients,
+            from,
+            filter,
+        } => {
+            // "Your hand and/or graveyard": each zone left out.
+            for zone in [Zone::Hand, Zone::Graveyard] {
+                if from.contains(zone) && from != ZoneSet::of(zone) {
+                    let changed = Effect::Choice(ChoiceEffect::AttachToEach {
+                        recipients,
+                        from: ZoneSet::of(zone),
+                        filter,
+                    });
+                    add(Kind::EffectObjects, format!("from {zone:?} alone"), changed);
+                }
+            }
+        }
         ChoiceEffect::ChooseOwnedFrom {
             from,
             owners,

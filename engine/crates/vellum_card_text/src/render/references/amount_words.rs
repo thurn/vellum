@@ -76,6 +76,10 @@ impl Ctx {
                 Some(t) if t.event == crate::TriggerEvent::CombatDamageBatchOrBattle => {
                     "the amount of damage those creatures dealt to that player or battle".to_owned()
                 }
+                // "Gets +X/+X until end of turn, where X is the amount of life you gained."
+                Some(t) if t.event == crate::TriggerEvent::GainsLife && self.where_x => {
+                    "the amount of life you gained".to_owned()
+                }
                 _ => "that amount".to_owned(),
             },
             Amount::CountersPaid if let Some((kind, _)) = self.counters_removed() => {

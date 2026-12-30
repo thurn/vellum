@@ -63,6 +63,9 @@ pub(crate) fn put_to<L: Layout>(
         PutTo::BattlefieldUnderYours { tapped } => {
             zones::put_onto_battlefield_under(game, player, cards, tapped)
         }
+        PutTo::BattlefieldAttachedTo(_) => {
+            unreachable!("a reveal-until moves the card it attaches itself")
+        }
         PutTo::BattlefieldLandsTapped => {
             let lands = lands_among(game, cards);
             let others = cards & !lands;
@@ -175,6 +178,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         | PutTo::BattlefieldMayTransform
         | PutTo::BattlefieldLandsTapped
         | PutTo::BattlefieldUnderYours { .. }
+        | PutTo::BattlefieldAttachedTo(_)
         | PutTo::BattlefieldAttacking
         | PutTo::BattlefieldWithCounter(_)
         | PutTo::BattlefieldFaceDown(_) => prompt::Place::Battlefield,
@@ -342,6 +346,7 @@ fn place_chosen_from_look<L: Layout>(
                 | PutTo::BattlefieldMayTransform
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::BattlefieldAttachedTo(_)
                 | PutTo::BattlefieldWithCounter(_)
         ) {
             return Ok(taken & game.state.in_zone(Zone::Battlefield));

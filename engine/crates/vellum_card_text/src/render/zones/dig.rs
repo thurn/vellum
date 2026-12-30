@@ -449,6 +449,7 @@ impl Ctx {
                 if (choose.count == u8::MAX && matches!(choose.to, PutTo::Battlefield { .. })
                     || !choose.up_to)
                     && top == 0
+                    && !(look == Amount::X && choose.up_to && choose.count == u8::MAX)
                     && matches!(rest, LibraryRest::Bottom(_)) =>
             {
                 let takes = self.dig_choose(player, choose);
@@ -473,11 +474,22 @@ impl Ctx {
                     return vec![looks, format!("{takes} and the rest {rest}")];
                 }
                 if let PutTo::Battlefield { .. } = choose.to
-                    && rest == LibraryRest::Graveyard
+                    && (rest == LibraryRest::Graveyard
+                        || look == Amount::X
+                            && choose.up_to
+                            && choose.count == u8::MAX
+                            && matches!(rest, LibraryRest::Bottom(_)))
                 {
-                    let others = "then put all cards revealed this way that weren't put onto the \
-                                  battlefield into your graveyard";
-                    return vec![looks, takes, others.to_owned()];
+                    let library = self.possessive(player);
+                    let rest = match rest {
+                        LibraryRest::Graveyard => format!("into {library} graveyard"),
+                        rest => dig_rest_place(rest, &library),
+                    };
+                    let others = format!(
+                        "then put all cards revealed this way that weren't put onto the \
+                         battlefield {rest}"
+                    );
+                    return vec![looks, takes, others];
                 }
                 takes
             }

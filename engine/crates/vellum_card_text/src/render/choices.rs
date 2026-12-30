@@ -328,6 +328,11 @@ impl Ctx {
                 format!("for each {who}, choose {card} in that player's graveyard")
             }
             ChoiceEffect::ChooseOwnedFrom { .. } => self.choose_owned(choice),
+            &ChoiceEffect::AttachToEach {
+                recipients,
+                from,
+                filter,
+            } => self.attach_to_each(recipients, from, filter),
             &ChoiceEffect::ChooseUntilUnpaid {
                 chooser,
                 among,

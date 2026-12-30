@@ -13,12 +13,14 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Entry, Reason};
+use crate::replacement::{Attaches, may_enter_attached};
 use crate::resolution::Resolution;
 use crate::state::Zone;
 use crate::table::Capability;
 use crate::zones;
 use crate::zones::{arrival, library};
 use vellum_card::{Amount, Arrival, Filter, Objects, Players, PutTo, Revealed, prompt};
+use vellum_kernel::Attachment;
 
 /// Reveals a card to every player
 /// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
@@ -205,6 +207,12 @@ pub(crate) fn until_instruction<L: Layout>(
         Some(filter) => entering_if(run, matched, *filter)?,
         None => Bitboard::EMPTY,
     };
+    // Read before the card moves: a creature that has left the battlefield is nothing to attach
+    // to (see CR 400.7).
+    let host = match then.map(|then| then.found) {
+        Some(PutTo::BattlefieldAttachedTo(to)) => run.permanents(*to).slots().min(|slot| slot),
+        _ => None,
+    };
     let (game, resolving) = run.resolving();
     if let Some(&Revealed { found, rest, .. }) = then {
         let mut others = shown & !matched;
@@ -228,6 +236,11 @@ pub(crate) fn until_instruction<L: Layout>(
             }
             PutTo::BattlefieldAttacking => {
                 put_attacking(game, resolving, revealer, matched)?;
+            }
+            PutTo::BattlefieldAttachedTo(_) => {
+                for &card in game.state.in_game_order(game.table, matched)?.iter() {
+                    put_attached(game, revealer, card, host)?;
+                }
             }
             PutTo::CastFreeOrBottom => {
                 offer_cast(game, resolving, you, matched)?;
@@ -281,6 +294,49 @@ pub(crate) fn until_instruction<L: Layout>(
         }
     }
     Ok(outcome)
+}
+
+/// "Put that card onto the battlefield attached to that creature" of a card a reveal-until
+/// found, under the control of `player`. An Equipment that can't be attached to `host`, or with
+/// no `host`, enters unattached (see CR 301.5e), and an Aura stays where it is (see CR 303.4i).
+#[cold]
+#[inline(never)]
+fn put_attached<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    slot: L::Slot,
+    host: Option<L::Slot>,
+) -> Result<(), Full> {
+    let entry = Entry {
+        controller: Some(player),
+        ..Entry::default()
+    };
+    let among = host.map_or(Bitboard::EMPTY, Bitboard::single);
+    let (s, t, sink) = (&*game.state, game.table, &*game.sink);
+    let (attaches, onto) = may_enter_attached(s, t, sink, slot, entry, among)?;
+    if attaches == Attaches::Aura && onto.is_empty() {
+        return Ok(());
+    }
+    // One token of a stack takes the Equipment alone.
+    let attach = match host.filter(|_| !onto.is_empty()) {
+        Some(host) => Some(Attachment::Object(zones::tokens::stack::split_one(
+            game.state, game.sink, host,
+        )?)),
+        None => None,
+    };
+    let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    let card = Bitboard::single(slot);
+    let entry = Entry { attach, ..entry };
+    event::move_batch_by(
+        s,
+        t,
+        sink,
+        player,
+        card,
+        Zone::Battlefield,
+        Reason::Effect,
+        entry,
+    )
 }
 
 /// Which of the cards a reveal-until found enter the battlefield, as "if its mana value is less
