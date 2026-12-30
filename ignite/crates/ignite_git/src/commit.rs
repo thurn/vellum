@@ -21,6 +21,26 @@ pub fn tracked_changes(tree: &Path, message: &str) -> Result<Option<Commit>> {
     cmd::commit(&cmd::run(tree, ["rev-parse", "--verify", "HEAD^{commit}"])?).map(Some)
 }
 
+/// Puts back every tracked file of `tree` that differs from its `HEAD` and is not in `keep`,
+/// whose paths are relative to the checkout's root, where `tree` is.
+pub fn restore_all_but(tree: &Path, keep: &[String]) -> Result<()> {
+    let changed = cmd::run(
+        tree,
+        ["diff", "--name-only", "--no-renames", "-z", "HEAD"],
+    )?;
+    let others: Vec<&str> = changed
+        .split('\0')
+        .filter(|path| !path.is_empty() && !keep.iter().any(|k| k == path))
+        .collect();
+    if others.is_empty() {
+        return Ok(());
+    }
+    let mut args = vec!["checkout", "--quiet", "HEAD", "--"];
+    args.extend(others);
+    cmd::run(tree, args)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

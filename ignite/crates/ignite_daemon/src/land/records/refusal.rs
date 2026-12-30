@@ -112,6 +112,7 @@ fn checks_of(reply: &Reply) -> LandRefusal {
 fn shortened(mut refusal: LandRefusal) -> LandRefusal {
     refusal.checks.truncate(LandRefusal::MOST);
     refusal.conflicts.truncate(LandRefusal::MOST);
+    refusal.lints.truncate(LandRefusal::MOST);
     if let Some(stage) = &mut refusal.stage {
         *stage = stage.chars().take(LandRefusal::MOST_CHARS).collect();
     }

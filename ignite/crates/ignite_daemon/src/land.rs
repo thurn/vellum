@@ -73,6 +73,7 @@ pub mod format;
 mod frozen;
 pub(crate) mod kept_tree;
 pub(crate) mod lease;
+mod lint_names;
 mod message;
 mod moving;
 mod older_base;
@@ -295,6 +296,8 @@ impl Landing {
         let mut last_cause = String::new();
         let mut first_landed_since = None;
         let mut formatted: Option<Formatted> = None;
+        // Lints are fixed by machine once a landing.
+        let mut fixed_lints = false;
         // Checks found failing at the tip as well, left out of every later gate (see `base`).
         let mut excused = crate::checks::Excused::new();
         let doubted = possibly_fixed::Doubted::default();
@@ -597,6 +600,21 @@ impl Landing {
             // A saved gate has already updated the claim history and recorded its verdict.
             if !resumed {
                 self.observe_gate(&options, &gated, &excused);
+            }
+            let gated_head = rebased.head.clone();
+            if !fixed_lints
+                && !resumed
+                && expressed.is_none()
+                && let Some(commit) =
+                    self.fix_lints(ctx, held, &mut rebased, &mut changed, &gated)?
+            {
+                fixed_lints = true;
+                formatted.get_or_insert_default().fixed = Some(commit);
+                last_cause = "the lints the checks reported were fixed".to_owned();
+                // The next pass runs only the checks whose inputs the fix changed, and the
+                // ones that failed.
+                last_passed = base::partial_passed(&gated_head, &changed, gated).or(last_passed);
+                continue;
             }
             if !resumed && expressed.is_none() {
                 let failed = self.gate_refusal(ctx, &ticket, &rebased, &gated, &gate_tree.path);
