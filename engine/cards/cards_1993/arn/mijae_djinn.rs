@@ -5,7 +5,7 @@
 //! Whenever this creature attacks, flip a coin. If you lose the flip, remove this creature from
 //! combat and tap it.
 // End of the generated card header.
-// Provisional (unread eb5c50e2ed8c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;

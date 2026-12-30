@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature becomes blocked, you may untap it and remove it from combat.
 // End of the generated card header.
-// Provisional (unread ae9f2c6cd404, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;

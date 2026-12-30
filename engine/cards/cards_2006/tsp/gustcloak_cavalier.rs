@@ -7,7 +7,7 @@
 //! Whenever this creature attacks, you may tap target creature.
 //! Whenever this creature becomes blocked, you may untap this creature and remove it from combat.
 // End of the generated card header.
-// Provisional (unread 1d10fc2c9572, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;

@@ -13,7 +13,7 @@
 //! {T}: Add {C}.
 //! {T}: Untap target attacking creature an opponent controls and remove it from combat.
 // End of the generated card header.
-// Provisional (unread 2f7c421a1a20, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;

@@ -6,7 +6,7 @@
 //! Flying
 //! When this creature enters, remove target attacking or blocking creature from combat.
 // End of the generated card header.
-// Provisional (unread c089785045d8, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;

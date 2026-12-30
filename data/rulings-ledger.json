@@ -3694,7 +3694,7 @@
     {
       "published_at": "2024-04-12",
       "hash": "954901ac4e20",
-      "covered": "KeywordEffect::BecomeSaddled"
+      "covered": "DesignationEffect::BecomeSaddled"
     },
     {
       "published_at": "2024-04-12",
@@ -9226,7 +9226,7 @@
     {
       "published_at": "2018-01-19",
       "hash": "5006afa7cd9e",
-      "covered": "KeywordEffect::ExileFaceDownLinked"
+      "covered": "FaceDownEffect::ExileFaceDownLinked"
     },
     {
       "published_at": "2018-01-19",
@@ -17675,7 +17675,7 @@
     {
       "published_at": "2015-06-22",
       "hash": "dc58c2f3e16a",
-      "covered": "KeywordEffect::BecomeRenowned"
+      "covered": "DesignationEffect::BecomeRenowned"
     },
     {
       "published_at": "2015-06-22",
