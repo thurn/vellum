@@ -536,7 +536,9 @@
     "tools/tests/test_ignite_oracle_listing.py": [
       "data/card-store.tsv",
       "data/oracle-token-names.json",
+      "data/oracle-xmage-card-bugs.json",
       "tools/src/vellum_tools/ignite/stage_history.py",
+      "tools/src/vellum_tools/xmage_ring.py",
       "tools/tests/fixtures/scenarios-xmage.json"
     ],
     "tools/tests/test_ignite_oracle_overlap.py": [

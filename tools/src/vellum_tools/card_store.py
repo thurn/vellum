@@ -59,8 +59,12 @@ are Vanguard's, which is not in the pool.
 from __future__ import annotations
 
 import json
+import os
 import re
+from collections import OrderedDict
 from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar, Token
 from pathlib import Path
 from types import TracebackType
 from typing import BinaryIO, Literal, cast
@@ -178,13 +182,43 @@ def face_errors(lines: Iterable[bytes]) -> list[str]:
     return problems
 
 
+StoreVersion = tuple[Path, int, int, int, int, int]
+ReadCache = OrderedDict[tuple[StoreVersion, str], tuple[bytes, ...]]
+READ_CACHE = ContextVar[ReadCache | None]("card_store_reads", default=None)
+READ_CACHE_SIZE = 2048
+
+
+def start_read_cache() -> Token[ReadCache | None]:
+    """Start a read cache for the lifetime of a listing's export worker."""
+    return READ_CACHE.set(OrderedDict())
+
+
+@contextmanager
+def cached_reads() -> Iterator[None]:
+    """Share reads across store handles in one listing, then discard them."""
+    token = start_read_cache()
+    try:
+        yield
+    finally:
+        READ_CACHE.reset(token)
+
+
 class Store:
     """An open card store. Each lookup seeks: it costs a few reads however large the store."""
 
     def __init__(self, path: Path = STORE) -> None:
         self.path: Path = path
         self.file: BinaryIO = path.open("rb")
-        self.size: int = path.stat().st_size
+        stat = os.fstat(self.file.fileno())
+        self.size: int = stat.st_size
+        self.version: StoreVersion = (
+            path,
+            stat.st_dev,
+            stat.st_ino,
+            stat.st_size,
+            stat.st_mtime_ns,
+            stat.st_ctime_ns,
+        )
 
     def __enter__(self) -> Store:
         return self
@@ -210,6 +244,22 @@ class Store:
 
     def entries(self, wanted: str) -> list[Json]:
         """The values under key `wanted`, aliases unresolved."""
+        cache = READ_CACHE.get()
+        if cache is None:
+            values = self._read_values(wanted)
+        else:
+            lookup = (self.version, wanted)
+            if lookup in cache:
+                values = cache[lookup]
+                cache.move_to_end(lookup)
+            else:
+                values = cache[lookup] = self._read_values(wanted)
+                if len(cache) > READ_CACHE_SIZE:
+                    cache.popitem(last=False)
+        # Each caller owns its decoded records, even when the file read was shared.
+        return [cast(Json, json.loads(value)) for value in values]
+
+    def _read_values(self, wanted: str) -> tuple[bytes, ...]:
         target = wanted.encode()
         low, high = 0, self.size
         # The least offset whose next line's key is at or past the target.
@@ -222,13 +272,13 @@ class Store:
             else:
                 high = middle
         self.file.seek(self.line_from(low))
-        out: list[Json] = []
+        out: list[bytes] = []
         for raw in self.file:
             name, _, value = raw.partition(b"\t")
             if name != target:
                 break
-            out.append(cast(Json, json.loads(value)))
-        return out
+            out.append(value)
+        return tuple(out)
 
     def records(self, kind: Kind, name: str) -> list[Json]:
         """The records answering `name`: its own, or through aliases."""

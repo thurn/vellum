@@ -244,7 +244,8 @@ class Cache:
             )
             cache = Cache(file, db, key, Records(store))
             try:
-                yield cache
+                with card_store.cached_reads():
+                    yield cache
             finally:
                 if store is not None:
                     store.close()
@@ -745,7 +746,9 @@ def finish(chosen: Iterable[Listed], cache: Cache, export: Export) -> None:
             # Spawn without inheriting the listing's SQLite connection or the dump's open pipe.
             # The pool starts a process only when a batch finds none idle.
             cache.pool = ProcessPoolExecutor(
-                MAX_WORKERS, mp_context=get_context("spawn")
+                MAX_WORKERS,
+                mp_context=get_context("spawn"),
+                initializer=card_store.start_read_cache,
             )
         pending.append((part, cache.pool.submit(export, *arguments(part))))
         # Bound the parsed dump held by an eager listing, even on a completely cold cache.

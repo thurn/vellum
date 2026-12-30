@@ -11,13 +11,15 @@ import sqlite3
 import sys
 import threading
 from collections.abc import Callable, Iterator
+from contextlib import nullcontext
+from copy import deepcopy
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from vellum_tools import card_store, oracle_exports
+from vellum_tools import card_store, oracle_exports, scenario_names
 from vellum_tools.ignite import oracle as adapter
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "scenarios-xmage.json"
@@ -464,6 +466,85 @@ def test_parallel_batches_preserve_listing_digests_and_cache_rows(
             ).fetchall()
 
     assert rows(parallel) == rows(serial)
+
+
+def test_tip_listing_shares_card_reads_without_sharing_answers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entries = json.loads(FIXTURE.read_text())
+    paying = next(
+        e for e in entries if e["name"] == "Mana Tithe: the controller pays {1}"
+    )
+    entries.append(dict(entries[0], card="Generated", name="Generated 1"))
+    entries.sort(key=lambda e: (e["card"], e["name"]))
+    fake: Fake = Fake(tmp_path, monkeypatch, entries)
+    monkeypatch.setattr(adapter, "exported", REAL_EXPORTED)
+    monkeypatch.setattr(
+        adapter, "xmage_cards", lambda: set(scenario_names.named_cards(entries))
+    )
+    monkeypatch.setattr(adapter.oracles, "checkout", lambda _: tmp_path)
+    monkeypatch.setattr(adapter.oracle_listing, "BATCH", 1)
+    monkeypatch.setattr(adapter.oracle_listing, "PAGE_CARDS", 2)
+    island = "engine/cards/island.rs"
+    monkeypatch.setattr(adapter, "card_paths", lambda _: {"Island": island})
+
+    read_values: Callable[[card_store.Store, str], tuple[bytes, ...]] = (
+        card_store.Store._read_values
+    )
+    reads: list[str] = []
+
+    def lookup(store: card_store.Store, name: str) -> tuple[bytes, ...]:
+        reads.append(name)
+        return read_values(store, name)
+
+    keys: Callable[[oracle_exports.Exports], dict[str, str]] = (
+        oracle_exports.Exports.keys
+    )
+    prepared: list[oracle_exports.Exports] = []
+
+    def capture(exports: oracle_exports.Exports) -> dict[str, str]:
+        prepared.append(exports)
+        return keys(exports)
+
+    def listing() -> list[dict[str, object]]:
+        return adapter.list_checks("oracle-nightly", fake.repo, "nightly")
+
+    monkeypatch.setattr(card_store.Store, "_read_values", lookup)
+    monkeypatch.setattr(oracle_exports.Exports, "keys", capture)
+    with monkeypatch.context() as uncached:
+        uncached.setattr(card_store, "cached_reads", nullcontext)
+        uncached.setattr(
+            adapter.oracle_listing, "path", lambda: tmp_path / "cold.sqlite"
+        )
+        expected = listing()
+    before, expected_exports = reads[:], prepared[:]
+    reads.clear()
+    prepared.clear()
+
+    actual = listing()
+    assert actual == expected
+    assert prepared == expected_exports
+    assert len(actual) == len(entries) * len(adapter.ENGINES)
+    assert [row["inputs"] for row in actual if "inputs" in row] == [[island], [island]]
+    assert before.count("card:Island") > reads.count("card:Island") == 1
+    assert len(reads) < len(before)
+
+    changed_entries = deepcopy(entries)
+    changed = changed_entries[entries.index(paying)]
+    answer = next(a for a in changed["actions"] if a.get("kind") == "YesNo")
+    answer["pick"] = {"pick": "No"}
+    fake.write(changed_entries)
+    prepared.clear()
+    updated = listing()
+    assert [row["check"] for row in updated] == [row["check"] for row in actual]
+    assert [
+        adapter.parse_name(str(new["check"]))
+        for old, new in zip(actual, updated, strict=True)
+        if old != new
+    ] == [("Mana Tithe", paying["name"], engine) for engine in adapter.ENGINES]
+    assert len(prepared) == 1
+    assert "setChoice(playerA, false);" in prepared[0].xmage[0].body
+    assert len(prepared[0].forge) == 1
 
 
 def test_an_export_uses_the_cores_its_grant_gains(

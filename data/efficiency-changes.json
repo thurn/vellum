@@ -1,5 +1,10 @@
 [
   {
+    "label": "Oracle listings reuse card-store reads across export batches in each worker, including lookups shared by XMage and Forge.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Core landings lint affected outside modules. Tip verification runs their tests once per module using cached results for unchanged inputs, and runs only Cargo tests in the deferred family.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
