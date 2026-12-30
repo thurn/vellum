@@ -94,6 +94,8 @@ impl Ctx {
             .or_else(|| self.one_deals_none_another_is_dealt_none(effects))
             .or_else(|| self.highest_number_damaged(effects))
             .or_else(|| self.secret_numbers_result(effects))
+            .or_else(|| self.draws_as_many(effects))
+            .or_else(|| self.returns_linked_then_bottoms(effects))
     }
 
     /// "Look at the top five cards of your library. For each card, put that card into your

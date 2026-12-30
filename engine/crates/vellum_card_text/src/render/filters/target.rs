@@ -227,7 +227,7 @@ impl Ctx {
             } else {
                 " that player controls"
             };
-            return format!("{up_to}target {named}{controls}");
+            return format!("{up_to}{other}target {named}{controls}");
         }
         // "With a single target" (see CR 115.9a).
         let single = if spec.single_target {

@@ -14543,5 +14543,23 @@
     "card": "Oloro, Ageless Ascetic",
     "scenario": "generated 69: reach P0's upkeep before drawing on the battlefield",
     "gap": "Oloro's payment is offered here in the upkeep, for the life that its other ability gained in the same step. XMage asks whether to pay as a choice that its test commands cannot script at the upkeep step, so {1} is never paid. XMage agrees on the same payment in a main phase, which the card's own scenarios play."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vault 101: Birthday Party",
+    "scenario": "Chapter two returns an Equipment and attaches it to a creature",
+    "gap": "XMage asks for the card with choose(cards, TargetCard(Zone.ALL)) and then for the creature with choose(TargetControlledCreaturePermanent), and the exporter's answers do not match those two questions. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vault 101: Birthday Party",
+    "scenario": "An Equipment put onto the battlefield may stay unattached",
+    "gap": "XMage asks for the card with choose(cards, TargetCard(Zone.ALL)) and then for the creature with choose(TargetControlledCreaturePermanent), and the exporter's answers do not match those two questions. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vault 13: Dweller's Journey",
+    "scenario": "The exiled cards return when Vault 13 leaves before chapter three",
+    "gap": "The exporter queues the Vault as Disenchant's target, and XMage reports the queued target as unused after chapter one had a player with no target to skip. Forge plays the scenario."
   }
 ]

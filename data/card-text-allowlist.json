@@ -1671,10 +1671,9 @@
   },
   "Kitesail Larcenist": {
     "reason": "wording",
-    "note": "The renderer words the choice of targets as \"up to one target artifact or creature that player controls\", leaving out \"for each player, choose\" and \"other\", and says that the permanents lose all abilities before it says which one they gain. The new ability is given last, so it stays, as \"all other abilities\" says.",
+    "note": "The renderer words the choice of targets as \"up to one target artifact or creature that player controls\", leaving out \"choose\", and says that the permanents lose all abilities before it says which one they gain. The new ability is given last, so it stays, as \"all other abilities\" says.",
     "missing": [
       "chosen",
-      "other",
       "permanent"
     ],
     "extra": [],
@@ -18328,11 +18327,10 @@
     "reason": "wording",
     "note": "Both draw one card for each opponent who drew a card from the first instruction.",
     "missing": [
-      "drew",
-      "you"
+      "drew"
     ],
     "extra": [
-      "many"
+      "drawn"
     ]
   },
   "Dirgur Focusmage // Braingeyser": {
