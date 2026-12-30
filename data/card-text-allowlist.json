@@ -22632,5 +22632,36 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Arcum's Weathervane": {
+    "reason": "wording",
+    "note": "A land that is no longer snow isn't snow, and one that becomes snow is snow, for as long as the effect lasts.",
+    "missing": [
+      "become",
+      "longer",
+      "no"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Foster": {
+    "reason": "wording",
+    "note": "The rest of the revealed cards are all the other cards revealed this way.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "other",
+      "revealed"
+    ]
+  },
+  "Memory Jar": {
+    "reason": "wording",
+    "note": "Each player exiles their hand face down, draws seven cards, and at the next end step discards their hand and returns the exiled cards to their owners' hands.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }

@@ -21469,5 +21469,49 @@
       "reveals that choice as they put their commander into the command zone ",
       "before the game begins. See rules 103.2c and 607.2p.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hornet Cannon",
+    "scenario": "generated 19: activate ability 0 on the battlefield",
+    "reason": [
+      "XMage names the created token Hornet Token, but the card names it ",
+      "Hornet, so a command naming the Hornet finds no permanent."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/permanent/token/HornetToken.java",
+      "#HornetToken"
+    ],
+    "cr": [
+      "CR 111.4 (https://yawgatog.com/resources/magic-rules/#R1114): \"A ",
+      "spell or ability that creates a token sets both its name and its ",
+      "subtype(s). If the spell or ability doesn't specify the name of the ",
+      "token, its name is the same as its subtype(s) plus the word 'Token.' ",
+      "Once a token is on the battlefield, changing its name doesn't change ",
+      "its subtype(s), and vice versa.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hornet Cannon",
+    "scenario": [
+      "generated 47: spend one mana after ability 0 on the battlefield"
+    ],
+    "reason": [
+      "XMage names the created token Hornet Token, but the card names it ",
+      "Hornet, so a command naming the Hornet finds no permanent."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/permanent/token/HornetToken.java",
+      "#HornetToken"
+    ],
+    "cr": [
+      "CR 111.4 (https://yawgatog.com/resources/magic-rules/#R1114): \"A ",
+      "spell or ability that creates a token sets both its name and its ",
+      "subtype(s). If the spell or ability doesn't specify the name of the ",
+      "token, its name is the same as its subtype(s) plus the word 'Token.' ",
+      "Once a token is on the battlefield, changing its name doesn't change ",
+      "its subtype(s), and vice versa.\""
+    ]
   }
 ]

@@ -15351,5 +15351,11 @@
     "card": "Ertai Resurrected",
     "scenario": "Ertai Resurrected counters an ability and its controller draws",
     "gap": "XMage targets the only ability on the stack for Ertai's enters trigger without asking, so the exporter's target command goes unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Browse",
+    "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks which of the looked-at cards to put into the hand as the ability resolves, and the exporter has no answer to that choice during the precombat main phase."
   }
 ]
