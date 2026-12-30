@@ -580,8 +580,8 @@ pub enum Effect {
     /// "Exchange control of [first] and [second]". See `build::exchange_control`.
     ExchangeControl(Objects, Objects),
     /// "If both are still legal, that player sacrifices the first and returns the second to the
-    /// battlefield at the same time": nothing happens unless the permanent can be sacrificed and
-    /// the card is still in a graveyard. Goblin Welder.
+    /// battlefield at the same time": nothing happens unless the permanent is still there and the
+    /// card is still in a graveyard. Goblin Welder.
     SacrificeAndReturn {
         sacrifice: Objects,
         give_back: Objects,
