@@ -32,7 +32,6 @@ pub mod scenarios {
                 ME.casts(Prop::Vanilla),
                 THEM.casts(COUNTER),
                 Resolve,
-                Resolve,
                 ME.has(Zone::Hand, Card::Forest, 1),
             ]),
         // It doesn't matter who controls what counters the spell.
