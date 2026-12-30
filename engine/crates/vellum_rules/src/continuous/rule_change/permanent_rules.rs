@@ -404,8 +404,10 @@ fn permanent_blocked_from_removing<L: Layout>(
 
 /// Whether the cost of `ability`, of the permanent in `slot`, puts on or removes from that
 /// permanent a counter that it can't have or lose, so that the cost can't be paid
-/// (see CR 118.3). One test of a cost that moves no counter of its own permanent.
-#[inline]
+/// (see CR 118.3). One test of a cost that moves no counter of its own permanent, compiled into the
+/// check of every activation.
+#[expect(clippy::inline_always, reason = "a call costs more than its one test")]
+#[inline(always)]
 pub(crate) fn costs_a_barred_counter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -413,9 +415,19 @@ pub(crate) fn costs_a_barred_counter<L: Layout>(
     ability: &Ability,
 ) -> bool {
     let cost = ability.cost();
-    if !cost.acts_on_itself_otherwise() && !cost.is_loyalty() {
-        return false;
-    }
+    (cost.acts_on_itself_otherwise() || cost.is_loyalty())
+        && moves_a_barred_counter(s, t, slot, ability)
+}
+
+/// [`costs_a_barred_counter`] of a cost that may move a counter of its own permanent.
+#[cold]
+#[inline(never)]
+fn moves_a_barred_counter<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: &Ability,
+) -> bool {
     let rules = t
         .rules_of(RuleKind::PermanentCantGetCounters)
         .union(t.rules_of(RuleKind::PermanentCantGetAnyCounters))

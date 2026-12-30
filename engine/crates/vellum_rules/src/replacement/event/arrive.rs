@@ -4,7 +4,7 @@
 
 use vellum_kernel::{Attachment, mutate::Arrival, reference::Permanent};
 
-use super::{EntryChange, EntryLink, entry_counters};
+use super::{EntryChange, EntryLink, Sink, entry_counters};
 use crate::card::{CastingKinds, FaceIx, Keywords, Subtype};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -101,9 +101,6 @@ pub struct Entry<L: Layout = Small> {
     /// stays ([`vellum_card::Rewrite::EntersWithCountersAs`]). They fill from the front
     /// ([`Entry::gains`]).
     pub gained: [Option<Subtype>; GAINED],
-    /// The resolving ability putting this permanent onto the battlefield, kept only in a game
-    /// with [`Capability::ChecksEnteredWithAbility`].
-    pub put_by: Option<(crate::state::ObjectRef<L>, L::Card, u8)>,
 }
 
 /// The most different creature types that replacements give one entering permanent.
@@ -233,8 +230,22 @@ pub(crate) fn arrive<L: Layout>(
     if entry.tribute == Tribute::Paid {
         s.remember(slot, Memo::TributePaid)?;
     }
-    if let Some((source, card, ability)) = entry.put_by {
-        s.note_entered_with_ability(permanent.into(), source, card, ability)?;
+    Ok(())
+}
+
+/// Records which resolving ability put `permanent` onto the battlefield, if one did
+/// ([`Sink::put_by`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn note_put_by<L: Layout>(
+    s: &mut State<L>,
+    sink: &Sink<L>,
+    permanent: Permanent<L>,
+) -> Result<(), Full> {
+    if let Some(by) = sink.put_by
+        && by.cards.contains(permanent.slot())
+    {
+        s.note_entered_with_ability(permanent.into(), by.source, by.card, by.ability)?;
     }
     Ok(())
 }

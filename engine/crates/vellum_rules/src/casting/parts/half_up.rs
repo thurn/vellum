@@ -17,7 +17,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::state::{StackItem, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 use super::super::splice;
 use super::super::steps::top;
@@ -38,8 +38,27 @@ pub(super) fn of<L: Layout>(
 }
 
 /// The half that casting `face` of the card in `slot` with `costs` would take of the permanents
-/// `player` controls now. None where no part of the cost is such a half.
+/// `player` controls now. None where no part of the cost is such a half. One test in a game with
+/// no such card.
+#[inline]
 pub(in crate::casting) fn counted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> Option<u64> {
+    if !t.can(Capability::CostsHalf) {
+        return None;
+    }
+    counted_in_parts(s, t, player, slot, face, costs)
+}
+
+/// [`counted`], read from the parts of the cost.
+#[cold]
+#[inline(never)]
+fn counted_in_parts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

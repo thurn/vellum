@@ -116,6 +116,11 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
     {
         found |= Capability::UsesPermanentToCast.bit();
     }
+    found |= given_costs::takes_half(
+        (face.additional_cost.iter())
+            .chain(face.casting.iter().flat_map(|option| option.parts()))
+            .chain(splice_parts()),
+    );
     if face
         .additional_cost
         .iter()

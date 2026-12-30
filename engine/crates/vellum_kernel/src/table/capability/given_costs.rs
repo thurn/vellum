@@ -166,9 +166,18 @@ pub(super) fn beside(parts: &[CostPart]) -> Capabilities {
     ) | Capabilities::when(
         parts.iter().any(super::facts::is_counter_payment),
         Capability::PlayerCounters,
-    ) | parts.iter().fold(Capabilities::NONE, |found, part| {
-        found | super::facts::facts_read_by_cost_filters(part)
-    })
+    ) | takes_half(parts)
+        | parts.iter().fold(Capabilities::NONE, |found, part| {
+            found | super::facts::facts_read_by_cost_filters(part)
+        })
+}
+
+/// What a cost with `parts` needs if one of them is half of its caster's permanents of a kind.
+pub(super) fn takes_half<'a>(parts: impl IntoIterator<Item = &'a CostPart>) -> Capabilities {
+    Capabilities::when(
+        parts.into_iter().any(|part| part.halved().is_some()),
+        Capability::CostsHalf,
+    )
 }
 
 /// What a rule change that lets spells be cast for some mana rather than their mana cost needs: the

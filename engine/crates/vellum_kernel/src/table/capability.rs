@@ -399,4 +399,7 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::VotingFinished`]), so the end of each ballot records who
     /// voted alike ([`crate::State::carry_votes`]).
     WatchesVotes = 373,
+    /// A spell's cost takes half of its caster's permanents of a kind, rounded up
+    /// ([`vellum_card::Measure::HalfUp`]), so casting a spell counts them.
+    CostsHalf = 374,
 }

@@ -122,11 +122,12 @@ impl Ways {
                 (!s.has_command_zone_cards()).then(|| Self::plain(free, only).costing(instead))
             }
             From::Priority | From::PriorityFree => {
+                // The effects are asked first: they are one test, and the grants are a search.
                 let resolved_jump_start =
-                    t.keyed_grants().jump_start().is_some() && s.has_card_ability_effects();
+                    || s.has_card_ability_effects() && t.keyed_grants().jump_start().is_some();
                 (!s.reaches_elsewhere()
-                    && !resolved_jump_start
                     && !t.can_any(ELSEWHERE)
+                    && !resolved_jump_start()
                     && !s.has_command_zone_cards()
                     && s.cast_permissions().next().is_none())
                 .then(|| Self::plain(false, None))

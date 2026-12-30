@@ -11,7 +11,7 @@
 pub use vellum_kernel::cause::{Cause, StackIx, Tag};
 pub use vellum_kernel::event::{
     CounterAction, Dealers, DoorChange, Event, EventKind, Impact, Listens, LossCause, MatchedEvent,
-    Reason, Recipient, ReplacementKind, Replaces, Sink, Tagged, Work,
+    PutBy, Reason, Recipient, ReplacementKind, Replaces, Sink, Tagged, Work,
 };
 
 pub use crate::replacement::entry_choice::EntryChange;
@@ -68,8 +68,8 @@ use moved_triggers::zone_change;
 pub(crate) use returning::{return_may_ask, return_waiting};
 
 mod arrive;
-pub(crate) use arrive::arrive;
 pub use arrive::{Entry, Preparation};
+pub(crate) use arrive::{arrive, note_put_by};
 
 pub use entry_counters::CountersIf;
 pub(crate) use entry_counters::Wanted;
@@ -513,6 +513,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
                 .permanent_at(slot)
                 .expect("an object just moved onto the battlefield");
             arrive(s, t, permanent, entry)?;
+            if sink.put_by.is_some() {
+                note_put_by(s, sink, permanent)?;
+            }
             if from == Zone::Nowhere && entry.attach.is_some() {
                 crate::actions::attach::stop_being_a_creature(s, t, permanent)?;
             }

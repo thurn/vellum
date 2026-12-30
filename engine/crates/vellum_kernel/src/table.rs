@@ -801,10 +801,15 @@ impl GameTable {
         self.capabilities.contains(capability)
     }
 
-    /// Whether a card of the game has `one` or `other`, in one AND.
-    #[inline]
+    /// Whether a card of the game has `one` or `other`: a test of the word of each. Compiled into
+    /// each caller, where both are constants.
+    #[expect(
+        clippy::inline_always,
+        reason = "a call builds and compares whole sets"
+    )]
+    #[inline(always)]
     pub fn can_either(&self, one: Capability, other: Capability) -> bool {
-        self.capabilities.intersects(one.bit() | other.bit())
+        self.can(one) || self.can(other)
     }
 
     #[inline]

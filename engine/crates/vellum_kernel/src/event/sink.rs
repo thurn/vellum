@@ -187,6 +187,11 @@ pub struct Sink<L: Layout = Small> {
     /// ([`vellum_card::Rewrite::Also`]), each with the permanent, the player who gets it and its
     /// card, until that permanent has entered. Empty without allocating, as `linked` is.
     pub emblems: Vec<(L::Slot, Seat, L::Card)>,
+    /// The cards that a resolving ability is putting onto the battlefield, with that ability,
+    /// until they have entered. Kept only in a game with
+    /// [`crate::Capability::ChecksEnteredWithAbility`]. Here rather than beside each move, which
+    /// every zone move would pay to carry.
+    pub put_by: Option<PutBy<L>>,
     /// The replacement effects of permanents that have applied to the draw being made, or to
     /// a draw that replaced it, each as its permanent and its ability, which may be one of a
     /// card under a merged permanent ([`ObjectAbility::Merged`]): a draw
@@ -273,6 +278,17 @@ pub struct Sink<L: Layout = Small> {
     /// the permanent, who puts them and how many. Kept only while that damage is dealt, and only
     /// where an effect may replace counters, which it does once for all of them.
     pub counters_of_damage: Option<Vec<CountersOfDamage<L>>>,
+}
+
+/// Cards that a resolving ability puts onto the battlefield, and the ability ([`Sink::put_by`]).
+#[derive(Clone, Copy, Debug)]
+pub struct PutBy<L: Layout> {
+    pub cards: Bitboard<L::Slot>,
+    /// The object the ability is of.
+    pub source: ObjectRef<L>,
+    /// The card the ability is printed on, and its number there.
+    pub card: L::Card,
+    pub ability: u8,
 }
 
 /// The scopes a sink had open, which [`Sink::save_scopes`] took.
@@ -375,6 +391,7 @@ impl<L: Layout> Sink<L> {
             exiled: Vec::new(),
             chosen_permanents: Vec::new(),
             emblems: Vec::new(),
+            put_by: None,
             applied: Default::default(),
             applied_draws: Vec::new(),
             drawn_tally: [0; Seat::MAX],
