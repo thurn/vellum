@@ -27,7 +27,7 @@ RUNTIME_TYPES: dict[str, tuple[str, ...]] = {
     "client/crates/kit_frame/src/frame.rs": ("Frame",),
     "client/crates/game_hud/src/hud/input.rs": ("HudIn",),
 }
-SETUP_SYMBOLS = {
+SETUP_SYMBOLS: set[str] = {
     "Modes",
     "Mode",
     "ModeFactory",
@@ -48,7 +48,7 @@ SETUP_SYMBOLS = {
     "registry",
     "setup_state",
 }
-INPUTS = (
+INPUTS: tuple[str, ...] = (
     "Cargo.toml",
     "Cargo.lock",
     "engine/**/Cargo.toml",
