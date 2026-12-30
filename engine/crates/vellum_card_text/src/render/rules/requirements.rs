@@ -541,7 +541,12 @@ impl Ctx {
                     return Some(format!("each {one} can't block this turn"));
                 }
             }
-            let blockers = self.banned_creatures(blockers);
+            let mut blockers = self.banned_creatures(blockers);
+            // "Creatures that player controls", of a change that is for that player, whose
+            // filter reads them as "yours".
+            if rule.players == Players::ThatPlayer {
+                blockers = blockers.replace("you control", "that player controls");
+            }
             return Some(format!("{blockers} can't block this turn"));
         }
         // "Other creatures can't attack this turn", of all but the target.

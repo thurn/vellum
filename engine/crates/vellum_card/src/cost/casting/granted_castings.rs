@@ -122,6 +122,13 @@ impl Castings {
     /// Whether the cast pays the jump-start an effect grants ([`crate::Modification::GrantJumpStart`]),
     /// one of `grants`, the game's.
     #[inline]
+    pub fn pays_granted_escape_for(self, grants: &KeyedGrants) -> bool {
+        self.granted_keyed()
+            .and_then(|number| grants.get(number))
+            .is_some_and(|grant| grant.kind() == Some(super::CastingKind::Escape))
+    }
+
+    /// Whether it pays the jump-start an effect grants.
     pub fn pays_granted_jump_start(self, grants: &KeyedGrants) -> bool {
         self.granted_keyed()
             .and_then(|number| grants.get(number))

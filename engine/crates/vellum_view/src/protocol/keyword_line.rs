@@ -137,7 +137,9 @@ pub(super) fn declined<L: Layout>(
         .collect();
     // An escape that an effect grants pays another cost than the printed line's, but the spell
     // has escaped all the same.
-    let escaped = entry.costs().pays_escape(def.face(entry.face()));
+    let escaped = entry
+        .costs()
+        .pays_escape(def.face(entry.face()), t.keyed_grants());
     without(def, entry.face(), rules, |name| {
         !(used.contains(&name) || escaped && name == CastingName::Escape)
     })

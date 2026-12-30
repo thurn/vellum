@@ -247,13 +247,33 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     | GrantedKeyword::Madness
                     | GrantedKeyword::Miracle
                     | GrantedKeyword::MiracleReduced(_)
+                    | GrantedKeyword::Escape(_)
                     | GrantedKeyword::ManaValue => variant(&grant.keyword),
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),
             })
         })
         .chain(card_keyword_facts(face))
+        .chain(card_escape_facts(face))
         .collect()
+}
+
+/// The escape that `face`'s effects give a card in a graveyard for its mana cost, its mana left
+/// empty as the mana cost of the card cast.
+fn card_escape_facts(face: &Face) -> Option<KeyedFacts> {
+    let effects = face.abilities.iter().flat_map(Ability::data_effects);
+    let mut effects = effects.into_iter();
+    effects
+        .any(|effect| {
+            effect.any(&|part| {
+                matches!(part, Effect::Modify { modifications, .. }
+                    if matches!(modifications, [vellum_card::Modification::GrantEscapeFor(_)]))
+            })
+        })
+        .then(|| KeyedFacts {
+            keyword: "Escape".to_owned(),
+            mana: String::new(),
+        })
 }
 
 /// A keyword with an additional cost that a rule change gives spells ([`vellum_card::AddedKeyword`]).

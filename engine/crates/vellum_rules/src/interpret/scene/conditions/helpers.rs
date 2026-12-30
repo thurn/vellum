@@ -2,13 +2,20 @@
 //!
 //! Implements: none. Each method cites the rules it follows.
 
-use vellum_card::{Filter, Objects, Players, Zone};
+use std::cmp::Ordering;
+
+use vellum_card::{
+    Ability, Colors, CostAction, Filter, Objects, Players, TurnPhase, TurnPoint, Zone,
+};
 use vellum_kernel::Number as _;
+use vellum_kernel::mana_memory::marks::ManaMark;
+use vellum_kernel::memos::ObjectMarks;
 
 use super::Scene;
+use crate::filter::mana_cost_has_x;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{AbilityTarget, Count, State};
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether this permanent's current power exceeds every other creature's power (see
@@ -153,5 +160,191 @@ impl<L: Layout> Scene<'_, L> {
                 .is_some_and(vellum_kernel::state::LastKnown::is_token);
         }
         !objects.is_empty() && objects.all(|slot| self.s.object(slot).is_token_permanent())
+    }
+
+    /// Echo's "if this permanent came under your control since the beginning of your last
+    /// upkeep" (see CR 702.30a), a mark kept in a game with a card that has echo.
+    pub(super) fn echo_due(&self) -> bool {
+        let objects = self.objects(Objects::This);
+        !objects.is_empty()
+            && objects.all(|slot| self.s.marks(slot).contains(ObjectMarks::ECHO_DUE))
+    }
+
+    /// Whether {X} is in the activation cost of the ability whose activation this one triggered on,
+    /// or in the mana cost of the spell whose casting it did. The trigger names the ability by its
+    /// place on the stack, so a later activation of the same permanent is never read for it (see
+    /// [CR 107.3k]): "If an object's activated ability has an {X}, [-X], or X in its activation
+    /// cost, the value of X for that ability is independent of any other values of X chosen for
+    /// that object or for other instances of abilities of that object."
+    ///
+    /// [CR 107.3k]: https://yawgatog.com/resources/magic-rules/#R1073k
+    #[cold]
+    #[inline(never)]
+    pub(super) fn triggering_cost_has_x(&self) -> bool {
+        let info = self.subject.info;
+        if info.stack_entry().is_some() {
+            return (self.triggering_ability())
+                .is_some_and(|ability| ability.cost().has_x_symbol());
+        }
+        (info.object.filter(|&spell| self.s.is_current(spell)))
+            .is_some_and(|spell| mana_cost_has_x(self.s, self.t, spell.slot))
+    }
+
+    /// Whether {T} is in the activation cost of the ability whose activation this one triggered
+    /// on (see [CR 107.5]): "The tap symbol is {T}."
+    ///
+    /// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
+    #[cold]
+    #[inline(never)]
+    pub(super) fn triggering_cost_has_tap(&self) -> bool {
+        (self.triggering_ability()).is_some_and(|ability| ability.cost().does(CostAction::Tap))
+    }
+
+    /// The ability whose activation this one triggered on, on the stack or gone from it. `None`
+    /// when the trigger recorded no place on the stack.
+    pub(super) fn triggering_ability(&self) -> Option<&Ability> {
+        let info = self.subject.info;
+        match info.stack_entry()? {
+            AbilityTarget::At(place) => {
+                (self.s.stack().get(place)).and_then(|entry| entry.ability_in(self.t))
+            }
+            AbilityTarget::Gone => {
+                (self.s.departed_ability(info)).and_then(|row| row.entry.ability_in(self.t))
+            }
+        }
+    }
+
+    /// Whether some of the mana spent to activate this ability was made by a permanent of the
+    /// subtype `from`, by the marks its entry keeps where it would keep its X
+    /// (`StackEntry::activation_spent`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn activation_spent_from(&self, from: vellum_card::Subtype) -> bool {
+        let mark = self.t.mana_mark(ManaMark::Subtype(from));
+        mark.is_some_and(|mark| self.x.to_i64() & (1 << mark) != 0)
+    }
+
+    /// How much of the mana spent to cast `objects`, this spell or permanent or the spell the
+    /// ability triggered on, was made by what `mark` says. The enters ability of a permanent that
+    /// has left, and the ability of a spell that has, carry the number (`stack::trigger`'s
+    /// `entered`; see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(in super::super) fn mana_spent_from(&self, objects: Objects, mark: ManaMark) -> i64 {
+        let of = if objects == Objects::TriggeredOn {
+            self.triggered_on()
+        } else {
+            self.source()
+        };
+        let Some(of) = of else {
+            return self.subject.info.amount.to_i64();
+        };
+        (self.t.mana_mark(mark)).map_or(0, |mark| self.s.mana_spent_from(of.slot, mark).to_i64())
+    }
+
+    /// Whether one of `objects` has a color among the mana that the tap for mana the ability
+    /// triggered on produced, which the trigger carries as its amount.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn shares_produced_color(&self, objects: Objects) -> bool {
+        let made = vellum_kernel::UnsignedNumber::to_u64(self.subject.info.amount);
+        self.objects(objects).any(|slot| {
+            let colors = self.s.colors(self.t, slot);
+            // The first five kinds of mana are the colors, in the same order.
+            (Colors::EACH.iter().enumerate())
+                .any(|(k, &color)| made & (1_u64 << k) != 0 && colors.contains(color))
+        })
+    }
+
+    /// Whether the last instruction to modify the source changed its power to `n`.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn power_became(&self, n: i64) -> bool {
+        (self.source().zip(self.registers.power_before)).is_some_and(|(of, was)| {
+            was.to_i64() != n && self.s.power(self.t, of.slot).to_i64() == n
+        })
+    }
+
+    /// See CR 504.1: whether each of the players has drawn a card in their own draw step
+    /// this turn, counted in a game with a card that asks
+    /// (`vellum_kernel`'s `Capability::DrewInDrawStep`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn drew_in_draw_step(&self, players: Players) -> bool {
+        let who = self.players(players);
+        let mut each = who.in_seat_order().peekable();
+        each.peek().is_some()
+            && each.all(|p| {
+                !self
+                    .s
+                    .counted(
+                        self.t,
+                        Count::DrewInDrawStep,
+                        vellum_card::Span::ThisTurn,
+                        p,
+                    )
+                    .is_zero()
+            })
+    }
+
+    /// Noted as the damage was dealt (`combat::damage::excess_this_turn`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn dealt_excess_damage(&self, players: Players) -> bool {
+        let named = self.players(players);
+        (self.s.with_departed_actors(players, named).in_seat_order()).any(|p| {
+            let span = vellum_card::Span::ThisTurn;
+            let noted = self.s.counted(self.t, Count::ExcessDamaged, span, p);
+            !noted.is_zero()
+        })
+    }
+
+    /// Noted as a permanent entered face down or was turned face up, in a game with a card
+    /// that asks (`vellum_kernel`'s `Count::FaceDownPlays`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn face_down_play(&self, players: Players) -> bool {
+        let span = vellum_card::Span::ThisTurn;
+        let named = self.players(players);
+        (self.s.with_departed_actors(players, named).in_seat_order()).any(|p| {
+            !self
+                .s
+                .counted(self.t, Count::FaceDownPlays, span, p)
+                .is_zero()
+        })
+    }
+
+    /// See CR 506.2: "that player, planeswalkers they control, and battles they
+    /// protect may be attacked". Read the attackers of this combat only.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn been_attacked_this_step(&self, players: Players) -> bool {
+        self.s.turn().step() == vellum_card::TurnStep::DeclareAttackers
+            && self.every(players, |s, player| {
+                s.battlefield()
+                    .iter()
+                    .any(|&slot| s.defending_player(slot) == Some(player))
+            })
+    }
+
+    /// See CR 500.1: where in the turn the game is, and of whose turn.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn is_during(&self, turn: Option<Players>, point: TurnPoint) -> bool {
+        let now = self.s.turn();
+        turn.is_none_or(|players| self.players(players).contains(now.active()))
+            && match point {
+                TurnPoint::Step(step) => now.step() == step,
+                TurnPoint::Phase(phase) => TurnPhase::of(now.step()) == phase,
+                // The first such step of the turn has not begun: with several combat
+                // phases, "before attackers are declared" ends at the first.
+                TurnPoint::BeforeStep(step) => {
+                    self.s.compare_named_step(now.number(), step) == Ordering::Less
+                }
+                TurnPoint::InPhaseBefore(step) => now.step().is_in_phase_before(step),
+                TurnPoint::AfterStep(step) => {
+                    self.s.compare_named_step(now.number(), step) == Ordering::Greater
+                }
+            }
     }
 }

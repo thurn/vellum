@@ -583,7 +583,19 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     }
     let produced = made.iter().chain(&restricted_made).any(|n| !n.is_zero());
     if tapped && produced && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
-        crate::stack::trigger::tapped_for_mana(s, t, source, player)?;
+        // What the permanent produced, without what other objects added to it.
+        let own = if ability.is_none() {
+            let term = act.terms()[0];
+            let mut own = [L::Mana::ZERO; KINDS];
+            own[term.kinds.trailing_zeros() as usize] = term.amount;
+            own
+        } else {
+            act.own_made(made)
+        };
+        let kinds = (own.iter().zip(&restricted_made).enumerate())
+            .filter(|(_, (a, b))| !a.is_zero() || !b.is_zero())
+            .fold(0, |kinds, (k, _)| kinds | 1 << k);
+        crate::stack::trigger::tapped_for_mana(s, t, source, player, kinds)?;
     }
     if let Some(watched) = watched {
         // What the ability made itself, without what other effects added to it.

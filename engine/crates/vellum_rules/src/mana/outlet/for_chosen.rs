@@ -77,7 +77,8 @@ pub(super) fn add<L: Layout>(
     }
     if printed.cost().does(CostAction::Tap) && t.listens_anywhere().hears(EventKind::TappedForMana)
     {
-        crate::stack::trigger::tapped_for_mana(s, t, source, player)?;
+        let kinds = 1 << color.index();
+        crate::stack::trigger::tapped_for_mana(s, t, source, player, kinds)?;
     }
     Ok(())
 }

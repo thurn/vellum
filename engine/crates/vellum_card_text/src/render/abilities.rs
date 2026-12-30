@@ -12,7 +12,7 @@ use super::words::{
 use crate::ability::{Ability, AbilityKind, Behavior};
 use crate::characteristics::Keywords;
 use crate::continuous::{LayerSpec, Modification, Replacement, Rewrite};
-use crate::cost::{CastingKind, Cost, CostPart, ESCAPE_EXILES, Measure};
+use crate::cost::{CastingKind, Cost, CostPart, ESCAPE_EXILES, Measure, escape_exiles};
 use crate::effect::{Amount, Condition, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
@@ -362,6 +362,13 @@ impl Ctx {
             Modification::GrantEscape => format!(
                 "{has} escape. The escape cost is equal to the card's mana cost plus {}",
                 list(&self.cost_actions(Cost::of_parts(&ESCAPE_EXILES)), "and")
+            ),
+            Modification::GrantEscapeFor(exiles) => format!(
+                "{has} escape. The escape cost is equal to the card's mana cost plus {}",
+                list(
+                    &self.cost_actions(Cost::of_parts(escape_exiles(exiles))),
+                    "and"
+                )
             ),
             // "Nonland permanent cards in your graveyard have retrace", as Six says.
             Modification::GrantRetrace => format!("{has} retrace"),

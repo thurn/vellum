@@ -42,6 +42,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ItIs(_)
         | Condition::Did
         | Condition::DidEach
+        | Condition::SharesProducedColor(_)
         | Condition::PowerBecameThisWay(_)
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip

@@ -17,6 +17,21 @@ use crate::mana::ManaCost;
 /// number is fixed here rather than carried by every cast.
 pub static ESCAPE_EXILES: [CostPart; 1] = [CostPart::exile_other(3, Zone::Graveyard, Filter::Any)];
 
+/// The part of a granted escape cost that exiles `n` other cards
+/// ([`crate::Modification::GrantEscapeFor`]).
+///
+/// # Panics
+///
+/// For a number no card says yet.
+pub const fn escape_exiles(n: u8) -> &'static [CostPart] {
+    const TWO: [CostPart; 1] = [CostPart::exile_other(2, Zone::Graveyard, Filter::Any)];
+    match n {
+        2 => &TWO,
+        3 => &ESCAPE_EXILES,
+        _ => panic!("add the number of cards this escape exiles"),
+    }
+}
+
 /// The part of a cost an effect gives to cast a card by discarding a card rather than paying
 /// its mana cost ([`crate::cost::Castings::DISCARD_INSTEAD`]).
 pub static DISCARD_INSTEAD_PARTS: [CostPart; 1] = [CostPart::discard(Filter::Any)];

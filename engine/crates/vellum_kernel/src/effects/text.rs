@@ -290,6 +290,7 @@ impl<L: Layout> State<L> {
                 | Payload::SpellResolved(_)
                 | Payload::CardAbility(..)
                 | Payload::CardJumpStart
+                | Payload::CardEscape(_)
                 | Payload::CastOncePerType(..)
                 | Payload::Mana(_) => continue,
             };

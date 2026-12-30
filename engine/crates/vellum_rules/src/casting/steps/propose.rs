@@ -85,7 +85,7 @@ pub(crate) fn begin_cast<L: Layout>(
     let (escaped, printed_flashback, own_cost) = if from == Zone::Graveyard && !costs.is_empty() {
         let cast_face = s.copiable(slot).turned(t, face).face(t);
         (
-            costs.pays_escape(cast_face),
+            costs.pays_escape(cast_face, t.keyed_grants()),
             costs.pays_printed_flashback(cast_face),
             costs.paid(cast_face, t.keyed_grants()).any(|option| {
                 option.from_graveyard()

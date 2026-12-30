@@ -72,13 +72,21 @@ def given_keyed(cards: Cards, card: str, costs: int) -> tuple[str, str] | None:
     elif code == GIVEN_COST_FROM:
         # A madness or a beam me up given for the card's mana cost, or a miracle or an evoke given
         # for a cost of its own, takes the same place where no such cost is.
-        named = {"CostFrom", "Madness", "BeamMeUp", "Miracle", "Evoke"}
+        named = {"CostFrom", "Madness", "BeamMeUp", "Miracle", "Evoke", "Escape"}
     elif code & KEYED == KEYED:
         named = {
             keyword
             for keyword, _ in all_given(cards)
             if keyword
-            not in ("Warp", "Madness", "BeamMeUp", "Miracle", "Evoke", *UNNAMED)
+            not in (
+                "Warp",
+                "Madness",
+                "BeamMeUp",
+                "Miracle",
+                "Evoke",
+                "Escape",
+                *UNNAMED,
+            )
         }
     else:
         return None

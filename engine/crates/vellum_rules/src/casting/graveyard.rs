@@ -40,8 +40,8 @@
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
 use vellum_card::{
-    AddedBy, AddedGrant, Castings, CostPart, CounterKind, EachTurnSays, Face, FaceIx,
-    GraveyardCasts, Modification, Words,
+    AddedBy, AddedGrant, Amount, Castings, CostPart, CounterKind, EachTurnSays, Face, FaceIx,
+    Filter, GraveyardCasts, Modification, Objects, StatValue, Words,
 };
 use vellum_kernel::effects::{LayerChange, Resolved};
 use vellum_kernel::reference::Spell;
@@ -74,6 +74,29 @@ pub(super) use shared::{lands, play_land};
 mod top_card;
 pub(super) use top_card::collapsed;
 
+/// The number of counters on the permanent in `slot` that `spells`, its permission's filter,
+/// compares with, or 0 if it compares with none. The count is read as the card is cast (see
+/// [CR 601.3]), so of the permanent as it is then.
+///
+/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+fn own_counters<L: Layout>(s: &State<L>, slot: L::Slot, spells: &Filter) -> u32 {
+    if let Filter::Stat {
+        value: StatValue::Amount(&Amount::Counters(Objects::This, kind)),
+        ..
+    } = *spells
+    {
+        u32::try_from(s.counters_of(slot, kind).to_u64()).unwrap_or(u32::MAX)
+    } else if let Filter::All(parts) = *spells {
+        parts
+            .iter()
+            .map(|part| own_counters(s, slot, part))
+            .max()
+            .unwrap_or(0)
+    } else {
+        0
+    }
+}
+
 /// The permanent whose unused permission lets `player` cast the card in `card` as `face` from their
 /// graveyard with `x` as the value of X, if one does: the first such permanent in battlefield order, and one
 /// whose permission is for a spell alone and leaves it be before one that could let them play a
@@ -103,7 +126,8 @@ pub(super) fn permitter<L: Layout>(
         let accepting = s.abilities(t, slot).find(|&(index, ability)| {
             ability.graveyard_cast().is_some_and(|spells| {
                 let words: Words = s.ability_words(t, slot, index);
-                crate::filter::matches_cast_face(spells, face, player, &words, x)
+                let counted = own_counters(s, slot, spells);
+                crate::filter::matches_cast_face_counting(spells, face, player, &words, x, counted)
                     && marked::may_take(s, t, player, card, ability, &words)
             })
         });

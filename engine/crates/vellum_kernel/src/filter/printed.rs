@@ -51,6 +51,20 @@ pub fn matches_cast_face(
     matches_printed(filter, face, None, false, owner, words, 0, x_paid)
 }
 
+/// [`matches_cast_face`] for a filter of a permanent's permission that compares with an amount of
+/// that permanent, as "mana value less than or equal to the number of quest counters on" it: the
+/// reader has counted it, `amount`.
+pub fn matches_cast_face_counting(
+    filter: &Filter,
+    face: &Face,
+    owner: Seat,
+    words: &Words,
+    x_paid: u8,
+    amount: u32,
+) -> bool {
+    matches_printed(filter, face, None, false, owner, words, amount, x_paid)
+}
+
 /// Tests printed characteristics: of `front`, joined with those of `back` where both halves
 /// of a split card count. `double_faced` says whether a card read outside the game is, which no
 /// face says: a face read on its own is not. `x` is the value a filter's X reads, and `x_paid` the value of X in

@@ -106,6 +106,18 @@ pub(super) fn beam_me_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
         .find_map(|(number, not_granter)| (not_granter == given.exclude_source).then_some(number))
 }
 
+/// The number of the keyed grant that is the escape a resolved effect gives the card in `slot`
+/// now, if one does.
+#[cold]
+#[inline(never)]
+pub(super) fn resolved_escape<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u8> {
+    let mut numbers = t.keyed_grants().escapes().peekable();
+    numbers.peek()?;
+    let exiles = s.resolved_escape(t, slot)?;
+    s.card_in(s.object_ref(slot), Graveyard)?;
+    numbers.find_map(|(number, n)| (n == exiles).then_some(number))
+}
+
 /// Whether a card may be cast as `face` for a beam me up cost equal to its mana cost.
 pub(super) fn beams(face: &Face) -> bool {
     face.playable() && face.is_instant_or_sorcery() && face.has_mana_cost
@@ -126,6 +138,7 @@ pub(super) fn sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> B
         ]
         .into_iter()
         .any(|granted| has(s, t, player, slot, granted))
+            || resolved_escape(s, t, slot).is_some()
             || flashback::granted_cost(s, t, player, slot).is_some()
     })
 }

@@ -192,8 +192,13 @@ impl RuleKind {
                 {
                     return Err(Unchecked::Filter);
                 }
-                // "Creatures controlled by that player": read for the target or for its controller.
-                if let Players::Target(_) | Players::ControllerOf(Objects::Target(_)) = rule.players {
+                // "Creatures controlled by that player": read for the target or for its controller,
+                // or for the player a trigger is about, as a reflexive ability of an attack
+                // trigger says it of the defending player.
+                if let Players::Target(_)
+                | Players::ControllerOf(Objects::Target(_))
+                | Players::ThatPlayer = rule.players
+                {
                     return Ok(RuleKind::CantBlock);
                 }
                 for_controller(RuleKind::CantBlock)

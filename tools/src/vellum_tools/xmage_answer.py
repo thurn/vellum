@@ -316,6 +316,15 @@ def queue_answer(
         exporter.unless_pays.pop(source, None)
         if exporter.ward_payers and exporter.cards.has_ward(source):
             exporter.ward_payers.pop()
+    if (
+        kind == "YesNo"
+        and purpose_of(action, p) == "may-pay"
+        and xmage_guards.pays_without_asking(source)
+    ):
+        # Its controller declines by cancelling the payment, and paying asks nothing more.
+        if what == "No":
+            exporter.emit(f"setChoice({who}, TestPlayer.MANA_CANCEL);")
+        return
     # "Include your tapped lands to untap?", XMage's shortcut for untapping them all,
     # asked only when its controller has no more tapped lands than it untaps: no leaves
     # the choice to Vellum's picks.

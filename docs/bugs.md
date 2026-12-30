@@ -30,6 +30,7 @@ was not found and fixed in the same session. Newest first.
   nothing named it. `of_what_left_for_the_graveyard` now reads the row, and the
   kernel keeps it while the trigger waits. Guard: the scenarios for Joven and
   Chandler and Grim Feast in `zone_moves`.
+
 - A creature chosen to block an attacker that costs life to block was then
   offered nothing to block, and the game stopped on a question with no answers.
   A chosen creature counts as declared before its attacker is picked, and the
@@ -367,6 +368,13 @@ was not found and fixed in the same session. Newest first.
   only when no creature is in any pile. Guard:
   `an_attacker_whose_planeswalker_left_is_labelled` and
   `each_defending_player_divides_their_own_creatures` in `vellum_rules_tests`.
+
+- `C.A.M.P.` created Junk for a creature sharing only a colour that an Aura such
+  as `Wild Growth` added when the fortified land was tapped, which the land did
+  not produce. The colours were read from everything that reached the pool. A
+  tapped-for-mana event now leaves out what other objects added, and two
+  triggers that don't read the colours stay interchangeable. Guard: the scenario
+  "mana an Aura adds to the fortified land isn't mana the land produced".
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the

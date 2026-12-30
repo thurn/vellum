@@ -14,6 +14,7 @@ impl Condition {
                 }
                 Condition::Did
                 | Condition::DidEach
+                | Condition::SharesProducedColor(_)
                 | Condition::WasCastWith(..)
                 | Condition::PowerBecameThisWay(_)
                 | Condition::DealtDamageToPlayer

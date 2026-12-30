@@ -51,6 +51,9 @@ pub enum GrantedKeyword {
     /// Generic mana equal to the mana value of the face cast, which
     /// [`crate::Governed::PayManaValueInstead`] gives some spells.
     ManaValue,
+    /// Escape, its cost the mana cost of the face cast and exiling this many other cards, which
+    /// [`crate::Modification::GrantEscapeFor`] gives a card in a graveyard.
+    Escape(u8),
 }
 
 /// A keyword and its cost that a rule change gives some spells
@@ -98,6 +101,15 @@ impl KeyedGrant {
         }
     }
 
+    /// Granted escape exiling `n` other cards ([`GrantedKeyword::Escape`]).
+    pub const fn escape_for(n: u8) -> KeyedGrant {
+        KeyedGrant {
+            keyword: GrantedKeyword::Escape(n),
+            cost: ManaCost::NONE,
+            parts: &[],
+        }
+    }
+
     /// Granted miracle ([`GrantedKeyword::Miracle`]) for `cost`.
     pub const fn miracle(cost: ManaCost) -> KeyedGrant {
         KeyedGrant {
@@ -134,6 +146,10 @@ impl KeyedGrant {
                 CastingOption::alternative(ManaCost::generic(value), self.parts)
             }
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
+            GrantedKeyword::Escape(n) => CastingOption::Escape {
+                cost: printed,
+                parts: super::option::escape_exiles(n),
+            },
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
             GrantedKeyword::Evoke => CastingOption::Evoke {
                 cost: self.cost,
@@ -156,6 +172,7 @@ impl KeyedGrant {
     pub const fn kind(self) -> Option<CastingKind> {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
+            GrantedKeyword::Escape(_) => Some(CastingKind::Escape),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
             GrantedKeyword::Evoke => Some(CastingKind::Evoke),
             GrantedKeyword::Foretell => Some(CastingKind::Foretell),
@@ -189,6 +206,7 @@ impl KeyedGrant {
             | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::LifeForManaValueFrom(_)
             | GrantedKeyword::Evidence(_)
+            | GrantedKeyword::Escape(_)
             | GrantedKeyword::ManaValue => None,
         }
     }
@@ -229,6 +247,7 @@ impl KeyedGrant {
             | GrantedKeyword::Madness
             | GrantedKeyword::Miracle
             | GrantedKeyword::MiracleReduced(_)
+            | GrantedKeyword::Escape(_)
             | GrantedKeyword::ManaValue => [3, 1, 2, 0],
         }
     }
@@ -436,6 +455,18 @@ impl KeyedGrants {
     pub fn miracles(&self) -> impl Iterator<Item = (u8, ManaCost)> + '_ {
         self.iter().filter_map(|(number, grant)| {
             (grant.keyword == GrantedKeyword::Miracle).then_some((number, grant.cost))
+        })
+    }
+
+    /// The number of each [`KeyedGrant::escape_for`] that this game's cards give, with how many
+    /// cards it exiles.
+    pub fn escapes(&self) -> impl Iterator<Item = (u8, u8)> + '_ {
+        self.iter().filter_map(|(number, grant)| {
+            if let GrantedKeyword::Escape(n) = grant.keyword {
+                Some((number, n))
+            } else {
+                None
+            }
         })
     }
 

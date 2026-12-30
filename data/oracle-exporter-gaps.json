@@ -152,6 +152,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Overencumbered",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "The enchanted player controls four artifacts and three lands, so Vellum asks nothing. XMage opens the mana payment anyway, and its test player taps all three lands toward a cost it can't finish."
+  },
+  {
+    "oracle": "xmage",
     "card": "Primordial Mist",
     "scenario": "Primordial Mist exiles a manifested land face up and plays it this turn",
     "gap": "XMage prompts for a target choice on the sole face-down permanent when paying Primordial Mist's exile cost, whereas Vellum suppresses the forced choice, leaving an unscripted choice in XMage."

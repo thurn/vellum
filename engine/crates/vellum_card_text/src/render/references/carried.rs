@@ -146,6 +146,14 @@ impl Ctx {
             {
                 "those cards"
             }
+            // "Destroy that permanent", where the card says so of what its ability carries.
+            None if self.wording.is_some_and(|wording| {
+                let that = Reference::That(ReferenceNoun::Permanent);
+                wording.references().iter().any(|&(_, word)| word == that)
+            }) =>
+            {
+                "that permanent"
+            }
             None if self.carried_exiled => "the exiled cards",
             None if self.carried_milled => "those creatures",
             // "Exile this creature. Return it", "Target creature gets +2/+2. Sacrifice it".

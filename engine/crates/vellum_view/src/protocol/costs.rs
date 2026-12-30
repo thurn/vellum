@@ -77,7 +77,7 @@ pub(super) fn granted_flashback<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Option<ManaCost> {
-    if costs.pays_escape(face)
+    if costs.pays_escape(face, t.keyed_grants())
         || costs.retraces()
         || costs
             .paid(face, t.keyed_grants())

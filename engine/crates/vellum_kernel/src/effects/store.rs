@@ -174,6 +174,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::DamageSource(_)
                 | Payload::CardAbility(_)
                 | Payload::CardJumpStart
+                | Payload::CardEscape(_)
                 | Payload::CastOncePerType(..)
                 | Payload::TurnFact(
                     super::damage_sources::TurnFact::EnteredWithAbility(..)

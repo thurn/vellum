@@ -334,6 +334,8 @@ pub enum MatchedEvent<L: Layout> {
     /// `player` tapped `object` for mana and the mana ability resolved and produced mana
     /// (see CR 106.12a): raised directly by the mana rules behind `EventKind::TappedForMana`.
     TappedForMana {
+        /// The kinds of mana the ability produced, a bit for each.
+        kinds: u8,
         object: ObjectRef<L>,
         player: Seat,
     },

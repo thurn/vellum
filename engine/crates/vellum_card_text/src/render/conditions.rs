@@ -84,6 +84,10 @@ impl Ctx {
                 "you pay".to_owned()
             }
             Condition::Did | Condition::DidEach => "you do".to_owned(),
+            Condition::SharesProducedColor(objects) => format!(
+                "{} shares a color with the mana that land produced",
+                self.objects(objects)
+            ),
             Condition::DealtDamageToPlayer => "a player is dealt damage this way".to_owned(),
             Condition::PowerBecameThisWay(n) => format!("its power becomes {n} this way"),
             Condition::EchoDue => ECHO_DUE.to_owned(),

@@ -579,7 +579,7 @@ fn finish_product<L: Layout>(
         if t.listens_anywhere()
             .hears(crate::replacement::event::EventKind::TappedForMana)
         {
-            crate::stack::trigger::tapped_for_mana(s, t, source, player)?;
+            crate::stack::trigger::tapped_for_mana(s, t, source, player, kinds)?;
         }
         if resolved::heard(t) {
             resolved::additions_of_kinds(s, t, source, kinds)?;

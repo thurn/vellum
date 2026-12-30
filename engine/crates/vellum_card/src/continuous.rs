@@ -366,6 +366,13 @@ pub enum Modification {
     ///
     /// [CR 702.138a]: https://yawgatog.com/resources/magic-rules/#R702138a
     GrantEscape,
+    /// Layer 6: "gains escape until end of turn. The escape cost is equal to its mana cost plus
+    /// exile [n] other cards from your graveyard." ([CR 702.138a]): [`Modification::GrantEscape`]
+    /// with its own number of cards, of the cards a resolving spell or ability names. Desdemona,
+    /// Freedom's Edge.
+    ///
+    /// [CR 702.138a]: https://yawgatog.com/resources/magic-rules/#R702138a
+    GrantEscapeFor(u8),
     /// Layer 6: "has all activated abilities of all [cards]" ([CR 613.1f]): lends abilities
     /// from cards in another zone to the affected permanents, as Agatha's Soul Cauldron and
     /// Necrotic Ooze do.
@@ -712,6 +719,7 @@ impl Modification {
             | Modification::HexproofFromOwnColors
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantEscapeFor(_)
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
             | Modification::GrantMiracleReduced(_)
@@ -783,6 +791,7 @@ impl Modification {
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantEscapeFor(_)
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
             | Modification::GrantMiracleReduced(_)

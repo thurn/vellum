@@ -552,6 +552,7 @@ impl Condition {
     pub fn walk(&self, visit: Visit) {
         visit(Node::Condition(self));
         match self {
+            Condition::SharesProducedColor(objects) => objects.walk(visit),
             Condition::Did
             | Condition::DidEach
             | Condition::PowerBecameThisWay(_)

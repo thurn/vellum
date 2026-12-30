@@ -13,7 +13,7 @@ from .card_facts import ESCAPE, Cards, Json, Unsupported
 from .trace_answers import xmage_as_their_own, xmage_decider
 from . import xmage_commander, xmage_pool
 from .xmage_automatic import AutomaticTake
-from .casting_facts import GRANTED_HARMONIZE
+from .casting_facts import GRANTED_HARMONIZE, escape_threshold
 from .payment_trace import mana_taps, paying_position
 from .xmage_combat import Combat as Combat
 from .xmage_java import REPEATED, java_string
@@ -145,9 +145,10 @@ class Position:
             costs & ESCAPE
             and costs != GRANTED_HARMONIZE
             and self.graveyard_cards is not None
-            and self.graveyard_cards[cast(int, action["player"])] < 4
+            and self.graveyard_cards[cast(int, action["player"])]
+            < escape_threshold(costs)
         ):
-            # The granted escape ability counts three other cards before payment.
+            # The granted escape ability counts its other cards before payment.
             raise Unsupported(
                 "escape that needs a card another cost puts in the graveyard"
             )

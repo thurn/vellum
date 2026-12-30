@@ -804,8 +804,10 @@ fn activate_outlet_whole<L: Layout>(
         }
         return production::add_fixed(s, t, sink, to, &units, restricted, words, tapped, altered);
     }
+    let before = resolved::before_tap(s, t, controller, tapped);
+    let mut added = [0; crate::mana::KINDS];
     if let Some((changes, product)) = changed {
-        resolve_changed(
+        added = resolve_changed(
             s,
             t,
             sink,
@@ -820,11 +822,12 @@ fn activate_outlet_whole<L: Layout>(
     } else {
         crate::interpret::mana_ability(s, t, sink, activation, printed, color, Some(words))?;
     }
+    let kinds = before.map(|before| resolved::produced_since(s, controller, before, added));
     if let Some(watched) = watched {
         watched.finish(s, t, sink, source)?;
     }
-    if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
-        crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;
+    if let Some(kinds) = kinds {
+        crate::stack::trigger::tapped_for_mana(s, t, source, controller, kinds)?;
     }
     Ok(())
 }

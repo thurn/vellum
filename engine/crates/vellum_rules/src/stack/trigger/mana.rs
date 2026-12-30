@@ -29,8 +29,14 @@ pub(crate) fn tapped_for_mana<L: Layout>(
     t: &GameTable,
     object: ObjectRef<L>,
     player: Seat,
+    kinds: u8,
 ) -> Result<(), Full> {
-    match_kind(s, t, &MatchedEvent::TappedForMana { object, player })
+    let event = MatchedEvent::TappedForMana {
+        object,
+        player,
+        kinds,
+    };
+    match_kind(s, t, &event)
 }
 
 /// Matches a mana ability of `object`, a permanent, resolving and producing `amount` mana.

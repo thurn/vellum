@@ -169,7 +169,7 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
     changes: &changes::MatchingChanges<L::Slot>,
     product: changes::Product,
     watched: Option<&mut Resolving<L>>,
-) -> Result<(), Full> {
+) -> Result<[u64; crate::mana::KINDS], Full> {
     let activation = activation();
     let (source, player) = (activation.of.source, activation.of.controller.seat());
     let color = if let Some(mana) = product.mana {
@@ -206,14 +206,10 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
     if let Some(watched) = watched {
         watched.produced(s);
     }
-    changes::add_extra(
-        s,
-        sink,
-        source,
-        player,
-        changes.add_for_single_color(color)?,
-    )?;
-    changes::ask_any_color(s, source, player, changes.any_color)
+    let added = changes.add_for_single_color(color)?;
+    changes::add_extra(s, sink, source, player, added)?;
+    changes::ask_any_color(s, source, player, changes.any_color)?;
+    Ok(added)
 }
 
 /// Chooses among the replacements of a tap ability whose original kinds and amount are fixed
@@ -256,8 +252,8 @@ pub(super) fn changes_to<L: Layout>(
 }
 
 /// Adds the mana of `ability` of the permanent in `slot`, whose cost is paid, of the kind `color` or
-/// as `changed` says ([`changes_to`]). False where a player paid to stop it, and it added none
-/// ([`Ability::mana_unless`]).
+/// as `changed` says ([`changes_to`]). `None` where a player paid to stop it, and it added none
+/// ([`Ability::mana_unless`]). Otherwise the mana other objects added to it.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn resolve<L: Layout>(
     s: &mut State<L>,
@@ -269,15 +265,15 @@ pub(super) fn resolve<L: Layout>(
     words: Option<crate::card::Words>,
     changed: Option<(changes::MatchingChanges<L::Slot>, Option<changes::Product>)>,
     watched: Option<&mut Resolving<L>>,
-) -> Result<bool, Full> {
+) -> Result<Option<[u64; crate::mana::KINDS]>, Full> {
     if ability.mana_unless().is_some()
         && crate::interpret::mana_is_stopped(s, t, sink, activation(), ability, words)?
     {
-        return Ok(false);
+        return Ok(None);
     }
     let Some((live, product)) = changed else {
         crate::interpret::mana_ability(s, t, sink, activation, ability, color, words)?;
-        return Ok(true);
+        return Ok(Some([0; crate::mana::KINDS]));
     };
     let product = if let Some(product) = product {
         product
@@ -287,6 +283,6 @@ pub(super) fn resolve<L: Layout>(
     };
     resolve_changed(
         s, t, sink, activation, ability, color, words, &live, product, watched,
-    )?;
-    Ok(true)
+    )
+    .map(Some)
 }

@@ -259,6 +259,9 @@ pub(crate) fn instruction<L: Layout>(
     if modifications == [Modification::GrantJumpStart] {
         return Ok(grants::start_jump_start(run, objects, duration)?);
     }
+    if let &[Modification::GrantEscapeFor(exiles)] = modifications {
+        return Ok(grants::start_escape(run, objects, exiles, duration)?);
+    }
     let mut permanents = run.permanents(objects);
     // A duration that never begins: the effect does nothing (see CR 611.2b at
     // `bound_source`), so no control changes and nothing is acted on.
@@ -380,6 +383,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantEscapeFor(_)
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)
             | Modification::GrantMiracleReduced(_)

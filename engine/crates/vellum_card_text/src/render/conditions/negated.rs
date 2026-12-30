@@ -17,6 +17,10 @@ impl Ctx {
                 "you have added mana with this ability this turn".to_owned()
             }
             Condition::Did | Condition::DidEach => "you don't".to_owned(),
+            Condition::SharesProducedColor(objects) => format!(
+                "{} doesn't share a color with the mana that land produced",
+                self.objects(objects)
+            ),
             Condition::DealtDamageToPlayer => "no player is dealt damage this way".to_owned(),
             Condition::PowerBecameThisWay(n) => format!("its power doesn't become {n} this way"),
             // "If you don't control a Ring-bearer": the negation of "you control a ...".

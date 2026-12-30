@@ -68,7 +68,7 @@ pub use self::own_abilities::{
 };
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
 use self::players::{is_for_x, owned, owned_by_controller};
-pub use self::printed::{matches_cast_face, matches_outside};
+pub use self::printed::{matches_cast_face, matches_cast_face_counting, matches_outside};
 pub use self::shared::shares_one_of;
 pub use self::toxic::prints_toxic;
 use crate::bitboard::Bitboard;

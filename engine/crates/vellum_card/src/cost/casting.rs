@@ -24,7 +24,7 @@ pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
     AnyNumber, BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES, CASUALTY_X_PARTS, CONSPIRE_PARTS,
     COPY_ON_CAST, CastingOption, ESCAPE_EXILES, OptionKind, OptionTrigger, RETRACE_PARTS,
-    TEAMWORK_PARTS,
+    TEAMWORK_PARTS, escape_exiles,
 };
 pub use past_list::AddedKeyword;
 
@@ -274,8 +274,9 @@ impl Castings {
     }
 
     /// Whether it pays either a printed or a granted escape cost.
-    pub fn pays_escape(self, face: &Face) -> bool {
+    pub fn pays_escape(self, face: &Face, grants: &KeyedGrants) -> bool {
         self.escapes()
+            || self.pays_granted_escape_for(grants)
             || (!self.is_empty()
                 && self
                     .listed(face)

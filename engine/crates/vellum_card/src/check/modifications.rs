@@ -118,6 +118,7 @@ impl Scope<'_> {
                 )),
                 Modification::Control
                 | Modification::GrantJumpStart
+                | Modification::GrantEscapeFor(_)
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
                 | Modification::RemoveSupertypes(_)
@@ -347,6 +348,7 @@ impl Scope<'_> {
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantEscapeFor(_)
             | Modification::GrantEncoreForManaValue
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)

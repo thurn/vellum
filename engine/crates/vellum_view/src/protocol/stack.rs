@@ -145,7 +145,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Aftermath => None,
         })
         .collect();
-    if e.costs().pays_escape(face) {
+    if e.costs().pays_escape(face, t.keyed_grants()) {
         paid.push(PaidCost::Escape);
     }
     paid.extend(conspired(t, e));

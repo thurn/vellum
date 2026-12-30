@@ -1553,6 +1553,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public boolean playMana(Ability ability, ManaCost unpaid, String promptText, Game game) {
+            // A refusal cancels the payment, which XMage's automatic payment would never ask.
+            if (!getChoices().isEmpty() && MANA_CANCEL.equals(getChoices().get(0))) {
+                getChoices().remove(0);
+                return false;
+            }
             if (payment != null && !payment.activated) {
                 payment.activated = true;
                 for (ManaTap source : payment.script.sources) {

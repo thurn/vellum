@@ -209,6 +209,7 @@ impl<L: Layout> State<L> {
                     | Modification::HexproofFromOwnColors
                     | Modification::GrantRetrace
                     | Modification::GrantJumpStart
+                    | Modification::GrantEscapeFor(_)
                     | Modification::GrantBeamMeUp { .. }
                     | Modification::GrantMiracle(_)
                     | Modification::GrantMiracleReduced(_)

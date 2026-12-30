@@ -15,7 +15,7 @@ from typing import cast
 from .player_designations import DESIGNATIONS
 from .additional_costs import add_cost_picks
 from . import oracle_names
-from .casting_facts import without_graveyard_way
+from .casting_facts import escape_threshold, without_graveyard_way
 from .payment_mana import made_by
 from .forge_payment import (
     add_mode_mana,
@@ -611,9 +611,10 @@ def export(
                         graveyard = cast(
                             "list[int] | None", position.get("graveyard_cards")
                         )
-                        if graveyard and graveyard[cast(int, action["player"])] < 4:
-                            # Forge offers this mode only if there are already three other
-                            # cards in the graveyard, before a discard or sacrifice can add one.
+                        needs = escape_threshold(cast(int, action["costs"]))
+                        if graveyard and graveyard[cast(int, action["player"])] < needs:
+                            # Forge offers this mode only if the other cards it exiles are
+                            # already in the graveyard, before a discard or sacrifice adds one.
                             raise Unsupported(
                                 "escape that needs a card another cost puts in the graveyard"
                             )

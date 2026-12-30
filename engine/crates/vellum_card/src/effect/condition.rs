@@ -38,6 +38,14 @@ pub enum Condition {
     ///
     /// [CR 603.12a]: https://yawgatog.com/resources/magic-rules/#R60312a
     DidEach,
+    /// "If [a permanent of these] shares a color with the mana that land produced": one of them
+    /// has a color among the mana that the tap for mana the ability triggered on made
+    /// ([`crate::TriggerEvent::TappedForMana`]). Colorless mana has no color ([CR 105.2c]): "A
+    /// colorless object has no color." Read as the ability resolves, so of the object's colors
+    /// then. C.A.M.P.
+    ///
+    /// [CR 105.2c]: https://yawgatog.com/resources/magic-rules/#R1052c
+    SharesProducedColor(Objects),
     /// "If a player is dealt damage this way": some instruction of this resolution, this one
     /// or an earlier one, dealt damage to a player, where [`Condition::Did`] reads only the
     /// instruction before. Damage to a creature or planeswalker does not count, and damage

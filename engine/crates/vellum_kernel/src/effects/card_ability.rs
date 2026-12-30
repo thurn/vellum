@@ -99,6 +99,29 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// How many other cards the escape that a resolved effect gives the card in `slot` exiles now,
+    /// the fewest where two give one (see CR 702.138a).
+    #[inline]
+    pub fn resolved_escape(&self, t: &GameTable, slot: L::Slot) -> Option<u8> {
+        if !self.has_card_ability_effects() {
+            return None;
+        }
+        let cut = if self.reaches_elsewhere() {
+            self.last_graveyard_ability_loss(t, slot).map(|(_, ts)| ts)
+        } else {
+            None
+        };
+        (self.effects.of(Kinds::CARD_ABILITY).iter())
+            .filter_map(|e| {
+                let Payload::CardEscape(n) = e.payload else {
+                    return None;
+                };
+                let of_card = e.affected.as_object().is_some_and(|of| of.slot == slot);
+                (of_card && cut.is_none_or(|ts| e.timestamp > ts)).then_some(n)
+            })
+            .min()
+    }
+
     /// The cards of `among` that have such an ability.
     #[inline]
     pub fn cards_given_abilities(

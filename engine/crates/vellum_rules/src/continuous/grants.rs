@@ -151,6 +151,29 @@ pub(super) fn start_jump_start<L: Layout>(
     Ok(Outcome::acted_on(run.state(), cards))
 }
 
+/// Gives each graveyard card in `objects` escape that exiles `exiles` other cards for
+/// `duration` (see CR 702.138a).
+#[cold]
+#[inline(never)]
+pub(super) fn start_escape<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    exiles: u8,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
+    let cards = run
+        .scene()
+        .objects(objects)
+        .filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
+    for &slot in run.in_game_order(cards)?.iter() {
+        let (game, resolution) = run.resolving();
+        let (card, _, _) = resolution.text();
+        let given = Continuous::CardEscape(game.state.object_ref(slot), exiles);
+        game.state.start_effect(card, given, duration)?;
+    }
+    Ok(Outcome::acted_on(run.state(), cards))
+}
+
 /// [`vellum_card::Effect::GrantCardAbility`]: "[cards] gain [ability] until end of turn", an entry
 /// on each card in a graveyard, which ends as the card moves (see CR 400.7). The outcome is the
 /// cards.

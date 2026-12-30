@@ -729,7 +729,8 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
             watched.finish(s, t, sink, permanent.into())?;
         }
         if amount > 0 && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
-            crate::stack::trigger::tapped_for_mana(s, t, permanent.into(), controller)?;
+            let kinds = 1 << color.index();
+            crate::stack::trigger::tapped_for_mana(s, t, permanent.into(), controller, kinds)?;
         }
         if has_changes {
             super::changes::add_extra(s, sink, permanent, controller, extra)?;
@@ -790,6 +791,7 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
         },
         ..PendingTrigger::default()
     };
+    let before = resolved::before_tap(s, t, controller, tapped);
     let resolved = printed::resolve(
         s,
         t,
@@ -801,18 +803,19 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
         changed,
         watched.as_deref_mut(),
     )?;
-    if !resolved {
+    let Some(added) = resolved else {
         // Someone paid to stop the mana, so nothing triggers on it (see CR 106.12a).
         return match watched {
             Some(watched) => watched.finish_with_total(s, t, sink, source, 0, 0),
             None => Ok(()),
         };
-    }
+    };
+    let kinds = before.map(|before| resolved::produced_since(s, controller, before, added));
     if let Some(watched) = watched {
         watched.finish(s, t, sink, source)?;
     }
-    if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
-        crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;
+    if let Some(kinds) = kinds {
+        crate::stack::trigger::tapped_for_mana(s, t, source, controller, kinds)?;
     }
     Ok(())
 }

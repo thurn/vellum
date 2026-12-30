@@ -4,9 +4,11 @@
 
 use super::Ctx;
 use super::lent;
+use super::words::{duration_suffix, list};
 use crate::characteristics::Types;
 use crate::continuous::Duration;
 use crate::continuous::FlashbackCost;
+use crate::cost::{Cost, escape_exiles};
 use crate::effect::{CastTerms, Condition, Effect, GraveyardKeyword, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -69,6 +71,31 @@ impl Ctx {
         vec![
             format!("{what} {gains} {name} until end of turn"),
             format!("{whose} {name} cost is equal to its mana cost"),
+        ]
+    }
+
+    /// "Target creature card in your graveyard gains escape until end of turn. The escape cost
+    /// is equal to its mana cost plus exile two other cards from your graveyard."
+    pub(super) fn gains_escape(
+        &mut self,
+        cards: Objects,
+        exiles: u8,
+        duration: Duration,
+    ) -> Vec<String> {
+        let gains = if self.is_plural(cards) {
+            "gain"
+        } else {
+            "gains"
+        };
+        let what = self.objects(cards);
+        let lasting = duration_suffix(duration, &self.this);
+        let paid = self.cost_actions(Cost::of_parts(escape_exiles(exiles)));
+        vec![
+            format!("{what} {gains} escape{lasting}"),
+            format!(
+                "the escape cost is equal to its mana cost plus {}",
+                list(&paid, "and")
+            ),
         ]
     }
 

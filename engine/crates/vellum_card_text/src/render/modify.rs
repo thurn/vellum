@@ -416,6 +416,7 @@ impl Ctx {
                 | Modification::HexproofFromOwnColors
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
+                | Modification::GrantEscapeFor(_)
                 | Modification::GrantBeamMeUp { .. }
                 | Modification::GrantMiracle(_)
                 | Modification::GrantMiracleReduced(_)
@@ -548,6 +549,7 @@ impl Ctx {
             Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
+            | Modification::GrantEscapeFor(_)
             | Modification::GrantEncoreForManaValue
             | Modification::GrantBeamMeUp { .. }
             | Modification::GrantMiracle(_)

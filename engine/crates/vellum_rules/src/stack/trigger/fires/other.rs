@@ -2,6 +2,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
+use vellum_card::Node;
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::ClassifiedTrigger;
 
@@ -316,12 +317,16 @@ pub(super) fn fires_other<L: Layout>(
         }
         // The permanent tapped for mana and the player who activated the {T} mana ability
         // (see CR 106.12a).
-        MatchedEvent::TappedForMana { object, player } => {
+        MatchedEvent::TappedForMana {
+            object,
+            player,
+            kinds,
+        } => {
             let ClassifiedTrigger::TappedForMana = classified else {
                 return Ok(None);
             };
             (whose(player) && subject.matches(object, words))
-                .then(|| info(Some(object), player, L::Count::ZERO))
+                .then(|| info(Some(object), player, read_kinds(t, of, kinds)))
         }
         // The permanent, and how much mana its ability produced.
         MatchedEvent::ManaAbilityResolved { object, amount } => {
@@ -380,4 +385,23 @@ pub(super) fn fires_other<L: Layout>(
         | MatchedEvent::UntappedInStep { .. }
         | MatchedEvent::BecomesPlotted { .. } => unreachable!("handled by fires"),
     })
+}
+
+/// The `kinds` of mana a tapped permanent produced, for an ability that reads them. Another keeps
+/// none, so that two of its triggers that differ only in them stay interchangeable.
+#[cold]
+#[inline(never)]
+fn read_kinds<L: Layout>(
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    kinds: u8,
+) -> L::Count {
+    let mut reads = false;
+    super::super::ability(t, of).walk(&mut |node| {
+        reads |= matches!(
+            node,
+            Node::Condition(vellum_card::Condition::SharesProducedColor(_))
+        );
+    });
+    L::Count::from(if reads { kinds } else { 0 })
 }

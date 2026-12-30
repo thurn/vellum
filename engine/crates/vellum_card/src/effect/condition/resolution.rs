@@ -14,6 +14,7 @@ impl Condition {
         match self {
             Condition::Did
             | Condition::DidEach
+            | Condition::SharesProducedColor(_)
             | Condition::PowerBecameThisWay(_)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip

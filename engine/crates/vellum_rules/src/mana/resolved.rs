@@ -96,6 +96,37 @@ fn begin_cold<L: Layout>(
     }))
 }
 
+/// What `player` had before a mana ability resolved that its cost tapped a permanent for, if an
+/// ability of the game triggers on a permanent being tapped for mana: [`tapped`] reads from it
+/// what the ability produced.
+#[inline]
+pub(super) fn before_tap<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    tapped: bool,
+) -> Option<[u64; KINDS]> {
+    (tapped && t.listens_anywhere().hears(EventKind::TappedForMana)).then(|| unspent(s, player))
+}
+
+/// The kinds of mana a tapped permanent produced, a bit for each: those `player` has more of than
+/// `before` beyond the `added` mana, which another object's triggered mana ability added and the
+/// permanent did not produce (see [CR 605.1b]).
+///
+/// [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
+#[inline]
+pub(super) fn produced_since<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    before: [u64; KINDS],
+    added: [u64; KINDS],
+) -> u8 {
+    let now = unspent(s, player);
+    (0..KINDS)
+        .filter(|&k| now[k] > before[k].saturating_add(added[k]))
+        .fold(0, |kinds, k| kinds | 1 << k)
+}
+
 /// The unspent mana of each kind that `player` has, whatever restricts it.
 fn unspent<L: Layout>(s: &State<L>, player: Seat) -> [u64; KINDS] {
     let player = s.player(player);

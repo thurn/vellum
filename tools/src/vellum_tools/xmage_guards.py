@@ -696,6 +696,16 @@ def refuse_payment_taken_unasked(card: str, oracle: str) -> None:
         raise Unsupported(f"{card}'s payment, which XMage takes without asking")
 
 
+def pays_without_asking(card: str | None) -> bool:
+    """Whether XMage's class for `card` opens a mana payment with no yes or no before it, as
+    Overencumbered's does."""
+    return (
+        card is not None
+        and xmage_classes.uses(card, "ManaCost(amount).pay(")
+        and not xmage_classes.uses(card, "chooseUse")
+    )
+
+
 def targets_card(after: Sequence[Json]) -> bool:
     """Whether the answers right after a cast, which `after` starts with, target a card."""
     for action in after:

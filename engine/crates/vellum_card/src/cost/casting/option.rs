@@ -474,7 +474,7 @@ pub use kind::OptionKind;
 pub(super) use parts::DISCARD_INSTEAD_PARTS;
 pub use parts::{
     BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES, CASUALTY_X_PARTS, CONSPIRE_PARTS,
-    COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS, TEAMWORK_PARTS,
+    COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS, TEAMWORK_PARTS, escape_exiles,
 };
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.

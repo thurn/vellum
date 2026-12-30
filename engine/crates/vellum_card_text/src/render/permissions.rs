@@ -422,14 +422,14 @@ impl Ctx {
         }
         if let (
             Governed::Attack(attackers @ (Objects::Target(_) | Objects::All { .. })),
-            Duration::UntilYourNextTurn | Duration::EndOfTurn,
+            Duration::UntilYourNextTurn | Duration::EndOfTurn | Duration::EndOfCombat,
         ) = (rule.what, duration)
             && rule.when == When::Never
         {
-            let until = if duration == Duration::EndOfTurn {
-                "this turn"
-            } else {
-                "until your next turn"
+            let until = match duration {
+                Duration::EndOfTurn => "this turn",
+                Duration::EndOfCombat => "this combat",
+                _ => "until your next turn",
             };
             let attackers = self.banned_creatures_of(rule.players, attackers);
             return vec![format!("{attackers} can't attack {until}")];

@@ -3,23 +3,18 @@
 //!
 //! Implements: none. Reads conditions under the rules the modules they cite declare.
 
-use std::cmp::Ordering;
-
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{
-    Ability, ColorWords, Colors, Condition, CostAction, Filter, Objects, Players, TurnPhase,
-    TurnPoint,
-};
+use vellum_card::{ColorWords, Colors, Condition, Filter, Objects, Players};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
 use crate::casting;
-use crate::filter::{mana_cost_has_x, matches_outside};
+use crate::filter::matches_outside;
 use crate::fixed::Full;
 use crate::interpret::keyword;
 use crate::layout::Layout;
-use crate::state::{AbilityTarget, AttackTarget, Count, State};
+use crate::state::{AttackTarget, Count, State};
 
 use super::Scene;
 
@@ -33,95 +28,6 @@ mod share_color;
 mod spell_targets;
 
 impl<L: Layout> Scene<'_, L> {
-    /// Echo's "if this permanent came under your control since the beginning of your last
-    /// upkeep" (see CR 702.30a), a mark kept in a game with a card that has echo.
-    fn echo_due(&self) -> bool {
-        let objects = self.objects(Objects::This);
-        !objects.is_empty()
-            && objects.all(|slot| self.s.marks(slot).contains(ObjectMarks::ECHO_DUE))
-    }
-
-    /// Whether {X} is in the activation cost of the ability whose activation this one triggered on,
-    /// or in the mana cost of the spell whose casting it did. The trigger names the ability by its
-    /// place on the stack, so a later activation of the same permanent is never read for it (see
-    /// [CR 107.3k]): "If an object's activated ability has an {X}, [-X], or X in its activation
-    /// cost, the value of X for that ability is independent of any other values of X chosen for
-    /// that object or for other instances of abilities of that object."
-    ///
-    /// [CR 107.3k]: https://yawgatog.com/resources/magic-rules/#R1073k
-    #[cold]
-    #[inline(never)]
-    fn triggering_cost_has_x(&self) -> bool {
-        let info = self.subject.info;
-        if info.stack_entry().is_some() {
-            return (self.triggering_ability())
-                .is_some_and(|ability| ability.cost().has_x_symbol());
-        }
-        (info.object.filter(|&spell| self.s.is_current(spell)))
-            .is_some_and(|spell| mana_cost_has_x(self.s, self.t, spell.slot))
-    }
-
-    /// Whether {T} is in the activation cost of the ability whose activation this one triggered
-    /// on (see [CR 107.5]): "The tap symbol is {T}."
-    ///
-    /// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
-    #[cold]
-    #[inline(never)]
-    fn triggering_cost_has_tap(&self) -> bool {
-        (self.triggering_ability()).is_some_and(|ability| ability.cost().does(CostAction::Tap))
-    }
-
-    /// The ability whose activation this one triggered on, on the stack or gone from it. `None`
-    /// when the trigger recorded no place on the stack.
-    fn triggering_ability(&self) -> Option<&Ability> {
-        let info = self.subject.info;
-        match info.stack_entry()? {
-            AbilityTarget::At(place) => {
-                (self.s.stack().get(place)).and_then(|entry| entry.ability_in(self.t))
-            }
-            AbilityTarget::Gone => {
-                (self.s.departed_ability(info)).and_then(|row| row.entry.ability_in(self.t))
-            }
-        }
-    }
-
-    /// Whether some of the mana spent to activate this ability was made by a permanent of the
-    /// subtype `from`, by the marks its entry keeps where it would keep its X
-    /// (`StackEntry::activation_spent`).
-    #[cold]
-    #[inline(never)]
-    fn activation_spent_from(&self, from: vellum_card::Subtype) -> bool {
-        let mark = self.t.mana_mark(ManaMark::Subtype(from));
-        mark.is_some_and(|mark| self.x.to_i64() & (1 << mark) != 0)
-    }
-
-    /// How much of the mana spent to cast `objects`, this spell or permanent or the spell the
-    /// ability triggered on, was made by what `mark` says. The enters ability of a permanent that
-    /// has left, and the ability of a spell that has, carry the number (`stack::trigger`'s
-    /// `entered`; see CR 608.2h).
-    #[cold]
-    #[inline(never)]
-    pub(super) fn mana_spent_from(&self, objects: Objects, mark: ManaMark) -> i64 {
-        let of = if objects == Objects::TriggeredOn {
-            self.triggered_on()
-        } else {
-            self.source()
-        };
-        let Some(of) = of else {
-            return self.subject.info.amount.to_i64();
-        };
-        (self.t.mana_mark(mark)).map_or(0, |mark| self.s.mana_spent_from(of.slot, mark).to_i64())
-    }
-
-    /// Whether the last instruction to modify the source changed its power to `n`.
-    #[cold]
-    #[inline(never)]
-    fn power_became(&self, n: i64) -> bool {
-        (self.source().zip(self.registers.power_before)).is_some_and(|(of, was)| {
-            was.to_i64() != n && self.s.power(self.t, of.slot).to_i64() == n
-        })
-    }
-
     /// Whether `condition` holds.
     pub(crate) fn holds(&self, condition: &Condition) -> bool {
         self.try_holds(condition).unwrap_or(false)
@@ -150,6 +56,7 @@ impl<L: Layout> Scene<'_, L> {
                 }),
             // A coin flip did something when its player won it (`coins::instruction`).
             Condition::Did | Condition::DidEach | Condition::WonFlip => self.registers.outcome.did,
+            Condition::SharesProducedColor(objects) => self.shares_produced_color(objects),
             Condition::WonClash => self.won_clash(),
             Condition::CycledThisNameAtLeast(n) => {
                 let of = &self.subject.of;
@@ -598,25 +505,7 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.paid(slot, kind))
             }
-            // See CR 504.1: whether each of the players has drawn a card in their own draw step
-            // this turn, counted in a game with a card that asks
-            // (`vellum_kernel`'s `Capability::DrewInDrawStep`).
-            Condition::DrewInDrawStep(players) => {
-                let who = self.players(players);
-                let mut each = who.in_seat_order().peekable();
-                each.peek().is_some()
-                    && each.all(|p| {
-                        !self
-                            .s
-                            .counted(
-                                self.t,
-                                Count::DrewInDrawStep,
-                                vellum_card::Span::ThisTurn,
-                                p,
-                            )
-                            .is_zero()
-                    })
-            }
+            Condition::DrewInDrawStep(players) => self.drew_in_draw_step(players),
             // Whether each of the players has done every way of bending this turn, noted in a
             // game with a card that asks (`vellum_kernel`'s `Count::Bends`).
             Condition::BentAll(players) => self.every(players, |s, player| {
@@ -624,27 +513,8 @@ impl<L: Layout> Scene<'_, L> {
                     .to_i64()
                     == i64::from(vellum_card::Act::ALL_BENDS)
             }),
-            // Noted as the damage was dealt (`combat::damage::excess_this_turn`).
-            Condition::DealtExcessDamage(players) => {
-                let named = self.players(players);
-                (self.s.with_departed_actors(players, named).in_seat_order()).any(|p| {
-                    let span = vellum_card::Span::ThisTurn;
-                    let noted = self.s.counted(self.t, Count::ExcessDamaged, span, p);
-                    !noted.is_zero()
-                })
-            }
-            // Noted as a permanent entered face down or was turned face up, in a game with a card
-            // that asks (`vellum_kernel`'s `Count::FaceDownPlays`).
-            Condition::FaceDownPlay(players) => {
-                let span = vellum_card::Span::ThisTurn;
-                let named = self.players(players);
-                (self.s.with_departed_actors(players, named).in_seat_order()).any(|p| {
-                    !self
-                        .s
-                        .counted(self.t, Count::FaceDownPlays, span, p)
-                        .is_zero()
-                })
-            }
+            Condition::DealtExcessDamage(players) => self.dealt_excess_damage(players),
+            Condition::FaceDownPlay(players) => self.face_down_play(players),
             // See CR 102.1: whether the active player is one of `players`.
             Condition::TurnOf(players) => self.players(players).contains(self.s.turn().active()),
             // Noted as the turn began (`State::begin_turn`).
@@ -670,16 +540,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             // See CR 500.7: whether an effect gave the active player this turn.
             Condition::IsExtraTurn => self.s.turn().is_extra_turn(),
-            // See CR 506.2: "that player, planeswalkers they control, and battles they
-            // protect may be attacked". Read the attackers of this combat only.
-            Condition::BeenAttackedThisStep(players) => {
-                self.s.turn().step() == vellum_card::TurnStep::DeclareAttackers
-                    && self.every(players, |s, player| {
-                        s.battlefield()
-                            .iter()
-                            .any(|&slot| s.defending_player(slot) == Some(player))
-                    })
-            }
+            Condition::BeenAttackedThisStep(players) => self.been_attacked_this_step(players),
             // See CR 508.6. Noted as attackers were declared (`State::note_attacked_players`).
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 let defenders = self.players(defender);
@@ -689,24 +550,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::AttackedYouLastTurn(_)
             | Condition::AttackedYouThisCombat(_)
             | Condition::HigherLifeThanAnotherOpponent(_) => self.of_opponents(*condition),
-            // See CR 500.1: where in the turn the game is, and of whose turn.
-            Condition::During { turn, point } => {
-                let now = self.s.turn();
-                turn.is_none_or(|players| self.players(players).contains(now.active()))
-                    && match point {
-                        TurnPoint::Step(step) => now.step() == step,
-                        TurnPoint::Phase(phase) => TurnPhase::of(now.step()) == phase,
-                        // The first such step of the turn has not begun: with several combat
-                        // phases, "before attackers are declared" ends at the first.
-                        TurnPoint::BeforeStep(step) => {
-                            self.s.compare_named_step(now.number(), step) == Ordering::Less
-                        }
-                        TurnPoint::InPhaseBefore(step) => now.step().is_in_phase_before(step),
-                        TurnPoint::AfterStep(step) => {
-                            self.s.compare_named_step(now.number(), step) == Ordering::Greater
-                        }
-                    }
-            }
+            Condition::During { turn, point } => self.is_during(turn, point),
             Condition::FirstOfTurn(step) => self.s.is_first_of_turn(step),
             // See CR 103.1: "The player chosen to take the first turn is the starting player."
             Condition::StartingPlayer(players) => self

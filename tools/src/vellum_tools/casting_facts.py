@@ -40,6 +40,13 @@ GRAVEYARD_WAYS: tuple[int, int] = (
 UNLISTED_WAY = 0b1111_0000
 
 
+def escape_threshold(costs: int) -> int:
+    """The cards a graveyard must hold, the one cast among them, for a cast with escape that pays
+    `costs`. The escape a rule gives for a number of its own exiles two other cards, and any
+    other escape of the card pool that an effect gives exiles three."""
+    return 3 if costs & UNLISTED_WAY == GIVEN_COST_FROM else 4
+
+
 def without_graveyard_way(costs: int) -> int:
     """`costs` without the bits that name how a rule's added cost of a cast from a graveyard is
     paid. The oracles cast the card as any other from there, and the picks of the cards that

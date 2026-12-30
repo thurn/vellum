@@ -164,6 +164,8 @@ impl RuleChanges {
                 KeyedGrant::JUMP_START
             } else if let Modification::GrantBeamMeUp { exclude_source } = modification {
                 KeyedGrant::beam_me_up(*exclude_source)
+            } else if let Modification::GrantEscapeFor(n) = modification {
+                KeyedGrant::escape_for(*n)
             } else if let Modification::GrantMiracle(cost) = modification {
                 KeyedGrant::miracle(*cost)
             } else if let Modification::GrantMiracleReduced(less) = modification {
@@ -191,6 +193,20 @@ impl RuleChanges {
         }
         if grants_jump_start {
             add(&Modification::GrantJumpStart)?;
+        }
+        for effect in ability.data_effects() {
+            let exiles = core::cell::Cell::new(None);
+            effect.any(&|e| {
+                if let Effect::Modify { modifications, .. } = e
+                    && let [Modification::GrantEscapeFor(n)] = modifications
+                {
+                    exiles.set(Some(*n));
+                }
+                exiles.get().is_some()
+            });
+            if let Some(n) = exiles.get() {
+                add(&Modification::GrantEscapeFor(n))?;
+            }
         }
         Ok(())
     }

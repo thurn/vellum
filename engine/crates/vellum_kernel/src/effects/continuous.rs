@@ -49,6 +49,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Text(object, _)
             | Continuous::CardAbility(object, _)
             | Continuous::CardJumpStart(object)
+            | Continuous::CardEscape(object, _)
             | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _)
             | Continuous::RuleBy(subject, ..)
@@ -120,6 +121,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::SpellResolved(_, values) => Payload::SpellResolved(values),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::CardJumpStart(_) => Payload::CardJumpStart,
+            Continuous::CardEscape(_, n) => Payload::CardEscape(n),
             Continuous::CastOncePerType(_, source) => {
                 Payload::CastOncePerType(source, vellum_card::Types::NONE)
             }

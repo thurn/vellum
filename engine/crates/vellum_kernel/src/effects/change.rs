@@ -470,6 +470,9 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::GrantJumpStart => LayerChange::GrantJumpStart,
+            Modification::GrantEscapeFor(_) => {
+                unreachable!("a resolving effect gives the card escape by itself")
+            }
             Modification::GrantBeamMeUp { .. } => LayerChange::GrantBeamMeUp,
             Modification::GrantMiracle(_) | Modification::GrantMiracleReduced(_) => {
                 LayerChange::GrantMiracle
@@ -755,6 +758,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::ColorOfManaProduced
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
+        | Modification::GrantEscapeFor(_)
         | Modification::GrantBeamMeUp { .. }
         | Modification::GrantMiracle(_)
         | Modification::GrantMiracleReduced(_)
