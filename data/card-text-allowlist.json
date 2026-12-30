@@ -7936,16 +7936,6 @@
     ],
     "order": "sacrifice -> "
   },
-  "Dreadhorde Arcanist": {
-    "reason": "wording",
-    "note": "\"Mana value X or less, where X is its power\" is the same limit as \"less than or equal to its power\".",
-    "missing": [
-      "most"
-    ],
-    "extra": [
-      "less"
-    ]
-  },
   "Fblthp, the Lost": {
     "reason": "wording",
     "note": "The definition is two enters triggers with opposite conditions, so exactly one triggers: one card unless it entered or was cast from your library, and two cards if it did.",
@@ -18789,16 +18779,6 @@
     ],
     "extra": []
   },
-  "Winter Soldier, Reborn Avenger": {
-    "reason": "wording",
-    "note": "The renderer expresses \"mana value less than or equal to Winter Soldier's power\" as \"mana value X or less ... where X is Winter Soldier's power\", which is the same numeric bound.",
-    "missing": [
-      "most"
-    ],
-    "extra": [
-      "less"
-    ]
-  },
   "Stensian Sanguinist // Exsanguinate": {
     "reason": "wording",
     "note": "Exsanguinate's renderer joins the life loss and life gain with \"and\" instead of a period; both resolve in order with the same total life lost.",
@@ -21147,6 +21127,61 @@
     "note": "The renderer says \"put into exile\" where the card adds \"from anywhere\": the trigger hears a card put into exile from every other zone.",
     "missing": [
       "anywhere"
+    ],
+    "extra": []
+  },
+  "Alandra, Sky Dreamer": {
+    "reason": "wording",
+    "note": "Alandra is no Drake as printed, and one that becomes a Drake is still counted once, so \"Alandra and each other Drake you control\" is the same group.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
+  },
+  "Charismatic Conqueror": {
+    "reason": "wording",
+    "note": "\"They\" is the controller of the artifact or creature that entered.",
+    "missing": [],
+    "extra": [
+      "controller"
+    ]
+  },
+  "March of the Canonized": {
+    "reason": "wording",
+    "note": "Devotion of seven or greater is devotion of at least 7.",
+    "missing": [
+      "greater"
+    ],
+    "extra": [
+      "least"
+    ]
+  },
+  "Lavinia, Foil to Conspiracy": {
+    "reason": "wording",
+    "note": "Every turn that isn't yours is an opponent's turn.",
+    "missing": [
+      "during",
+      "opponent"
+    ],
+    "extra": [
+      "not",
+      "your"
+    ]
+  },
+  "Printlifter Ooze": {
+    "reason": "wording",
+    "note": "The token is not yet on the battlefield when X is counted, so every creature you control then is one of the other creatures.",
+    "missing": [
+      "enter",
+      "other"
+    ],
+    "extra": []
+  },
+  "Unruly Krasis": {
+    "reason": "wording",
+    "note": "\"Become X/X, where X is ~'s power\" and \"become equal to ~'s power\" set the same base power and toughness.",
+    "missing": [
+      "x/x"
     ],
     "extra": []
   }

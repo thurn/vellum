@@ -78,4 +78,7 @@ PHRASES: list[tuple[str, str]] = [
     # "Put your choice of a first strike or trample counter" is "put a first strike or trample
     # counter": whoever puts the counter chooses its kind.
     (r"\bput your choice of (?=an? [^.]*?\bcounter\b)", "put "),
+    # "Mana value less than or equal to its power" is "mana value X or less, where X is its
+    # power", whose X `spoken` has already dropped.
+    (r"\bmana value at most (?=(?:~'s|its) power\b)", "mana value less "),
 ]
