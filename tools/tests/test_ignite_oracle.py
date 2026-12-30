@@ -652,7 +652,9 @@ def test_candidate_reports_each_exporter_limit_alongside_real_failures(
     monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
     fake_named_dump(monkeypatch, cases)
     monkeypatch.setattr(
-        adapter.oracle_exports.Exports, "prepare", lambda *args, **kwargs: None
+        adapter.oracle_prepared,
+        "prepare",
+        lambda *_, **__: adapter.oracle_exports.Exports([], [], []),
     )
     monkeypatch.setattr(
         adapter.oracles, "check_forge", lambda *args: {"scenarios": cases}
