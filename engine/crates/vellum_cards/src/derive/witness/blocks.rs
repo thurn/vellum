@@ -7,15 +7,17 @@
 //! block is in the air: the card's opponent there has no flying, and the creature beside the card
 //! meets one that can block only creatures with flying, or is one.
 
-use vellum_card::{Ability, AbilityKind, CardDef, CostPart, Effect, Filter, Keywords, Node, Zone};
+use vellum_card::{
+    Ability, AbilityKind, CardDef, CostPart, Effect, Filter, Keywords, Node, Objects, Zone,
+};
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::{ME, Pick, THEM};
 
 use crate::derive::play::Stimulus;
-use crate::derive::position::{Place, TURN};
-use crate::derive::recipe::{Opening, source_name};
-use crate::{names, props};
+use crate::derive::position::{Place, TURN, partners};
+use crate::derive::recipe::{Opening, matches, source_name};
+use crate::{CARDS, names, props};
 
 /// The creature in the card's own block: a 2/10, so that it outlives the damage.
 const FACING: &str = names::INDOMITABLE_ANCIENTS;
@@ -37,6 +39,7 @@ enum During {
 }
 
 pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
+    out.extend(after_targeted_block(def));
     if [FACING, ATTACKER, BLOCKER, SHIELD].contains(&def.name) || !asks(def) {
         return;
     }
@@ -79,6 +82,63 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             }
         }
     }
+}
+
+/// Have the target blocker block a creature before casting. A linked target needs the
+/// declaration itself, and an effect that reads earlier blocks can exercise that history
+/// after combat has ended.
+fn after_targeted_block(def: &'static CardDef) -> Option<Opening> {
+    let spell = def.front().spell_ability()?;
+    let targets = spell.targets();
+    let linked = targets.iter().find_map(|spec| {
+        spec.blocked_this_turn_by_target
+            .map(|index| (usize::from(index), spec.filter))
+    });
+    let (blocker_index, attacker_filter, step) = if let Some((index, filter)) = linked {
+        (index, filter, TurnStep::DeclareBlockers)
+    } else {
+        if targets.is_empty() {
+            return None;
+        }
+        let mut index = None;
+        spell.walk(&mut |node| {
+            if let Node::Objects(Objects::BlockedThisTurnBy(Objects::Target(target))) = node {
+                index = Some(target.index());
+            }
+        });
+        (index?, Filter::Any, TurnStep::PostcombatMain)
+    };
+    let blocker_filter = targets.get(blocker_index)?.filter;
+    // Prefer a blocker that survives combat without killing the attacker.
+    let blocker = CARDS
+        .get(names::WALL_OF_STONE)
+        .filter(|card| matches(blocker_filter, card, P1, Zone::Battlefield))
+        .map(|card| Permanent::new(card.name))
+        .or_else(|| partners::blocker(def, P1, blocker_filter))?;
+    // An ordinary ground attacker can be blocked by a Wall without reach.
+    let attacker = CARDS
+        .get(props::GREEN_CREATURE.card)
+        .filter(|card| matches(attacker_filter, card, P0, Zone::Battlefield))
+        .map(|card| Permanent::new(card.name))
+        .or_else(|| partners::attacker(def, P0, attacker_filter, &|name| name == blocker.card))?;
+    let mut opening = Opening::new(def, Place::Hand, "cast after the target blocks");
+    let mine = opening.start.setup.players[P0.index()].permanents;
+    opening.start = opening
+        .start
+        .at(TURN, P0, TurnStep::BeginningOfCombat)
+        .permanents(P0, Vec::leak([mine, &[attacker]].concat()))
+        .permanents(P1, Vec::leak(vec![blocker]));
+    opening.admit(def, attacker.card);
+    opening.admit(def, blocker.card);
+    opening.stimuli.extend([
+        Stimulus::Act(ME.attacks_with(attacker.card)),
+        Stimulus::Act(ME.done_attacking()),
+        Stimulus::Act(THEM.chooses(DecisionKind::Blocker, blocker.card)),
+        Stimulus::Act(THEM.answers(DecisionKind::Blocker, Pick::Done)),
+        Stimulus::PassUntil(TURN, step),
+        Stimulus::Try(Action::cast(P0, def.name)),
+    ]);
+    Some(opening)
 }
 
 /// Whether a part of `def` asks which creatures are in a block with one.

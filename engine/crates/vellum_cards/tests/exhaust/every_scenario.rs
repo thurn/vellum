@@ -22,8 +22,9 @@ use std::thread::available_parallelism;
 use vellum_card::CardDef;
 use vellum_card::definition::Shape;
 use vellum_cards::card_check::plays_alike_in_every_slot_order;
-use vellum_cards::{CARDS, derive, library, scenario_names};
-use vellum_scenario::{Json, Scenario, checking_positions_once};
+use vellum_cards::{CARDS, derive, library, names, scenario_names};
+use vellum_engine::DecisionKind;
+use vellum_scenario::{Action, Json, Pick, Scenario, checking_positions_once};
 
 use super::{bounds, departing, payment, search, var};
 
@@ -196,6 +197,30 @@ fn check(part: usize) {
     }
     failures.extend(search_failures(&part.searched, threads));
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn glyph_spells_are_generated_after_a_block() {
+    for name in [names::GLYPH_OF_DELUSION, names::GLYPH_OF_REINCARNATION] {
+        let card = CARDS.get(name).expect("a card in the pool");
+        let casts_after_a_block = derive::of_card(card).iter().any(|scenario| {
+            let mut actions = scenario.actions.iter();
+            actions.any(|action| {
+                matches!(
+                    action,
+                    Action::Answer {
+                        kind: DecisionKind::Blocker,
+                        pick: Pick::Card { .. },
+                        ..
+                    }
+                )
+            }) && actions.any(|action| matches!(action, Action::Cast { card, .. } if *card == name))
+        });
+        assert!(
+            casts_after_a_block,
+            "{name} has no generated cast after a block"
+        );
+    }
 }
 
 /// Declares one test for each part, and [`PARTS`], the numbers of them all.
