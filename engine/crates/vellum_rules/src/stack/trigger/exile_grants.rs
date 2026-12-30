@@ -5,9 +5,7 @@
 //!
 //! Implements: none. Finds listeners for the matching that the parent module declares.
 
-use vellum_card::{
-    Ability, Castings, Comparison, Filter, Governed, Stat, StatValue, Words,
-};
+use vellum_card::{Ability, Castings, Comparison, Filter, Governed, Stat, StatValue, Words};
 
 use super::other_zones::{Visit, visit_given_to_spell};
 use crate::bitboard::Bitboard;

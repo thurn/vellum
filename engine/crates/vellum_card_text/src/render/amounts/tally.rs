@@ -86,9 +86,7 @@ impl Ctx {
             // Abaddon the Despoiler's "where X is the total amount of life your opponents have
             // lost this turn".
             Tally::LifeLost
-                if self.where_x
-                    && players == Players::EachOpponent
-                    && span == Span::ThisTurn =>
+                if self.where_x && players == Players::EachOpponent && span == Span::ThisTurn =>
             {
                 "the total amount of life your opponents have lost this turn".to_owned()
             }

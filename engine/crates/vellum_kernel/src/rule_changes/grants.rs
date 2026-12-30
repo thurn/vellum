@@ -43,7 +43,9 @@ pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
 /// becomes cast, which only the reader of a granted cast ability does.
 fn of_a_spell_up_to_an_amount(spells: Filter) -> bool {
     match spells {
-        Filter::All(filters) => filters.iter().all(|&filter| of_a_spell_up_to_an_amount(filter)),
+        Filter::All(filters) => filters
+            .iter()
+            .all(|&filter| of_a_spell_up_to_an_amount(filter)),
         Filter::Stat {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,

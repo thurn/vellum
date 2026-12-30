@@ -131,7 +131,12 @@ const DESPOILER: &[Scenario] = &[
         .command_zone(P0, &[ABADDON])
         .command_zone(P1, &[URZA])
         .command_zone(P2, &[REKI])
-        .battlefield(P0, &[ABADDON, MOUNTAIN, MOUNTAIN, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
+        .battlefield(
+            P0,
+            &[
+                ABADDON, MOUNTAIN, MOUNTAIN, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
         .hand(P0, &[BOLT, SHOCK, ANGEL])
         .library(P0, &[PLAINS, LIONS, ISLAND])
         .library(P1, &[ISLAND, ISLAND])
@@ -163,7 +168,9 @@ const GIFT: &[Scenario] = &[
         .interaction(&[BOLT, DIVINATION])
         .battlefield(
             P0,
-            &[APOSTLE, MOUNTAIN, MOUNTAIN, MOUNTAIN, FOREST, FOREST, ISLAND, ISLAND, ISLAND],
+            &[
+                APOSTLE, MOUNTAIN, MOUNTAIN, MOUNTAIN, FOREST, FOREST, ISLAND, ISLAND, ISLAND,
+            ],
         )
         .hand(P0, &[BEARS, DIVINATION])
         .library(P0, &[PLAINS, BOLT, ISLAND, ISLAND])
@@ -216,31 +223,31 @@ const GIFT: &[Scenario] = &[
         ]),
 ];
 
-const GUTPIPES: &[Scenario] = &[
-    Scenario::new("the next creature spell has cascade, and a noncreature spell keeps it waiting")
-        .interaction(&[BOLT, LIONS])
-        .battlefield(P0, &[PIPER, SWAMP, SWAMP, MOUNTAIN, FOREST, FOREST])
-        .hand(P0, &[BOLT, BEARS])
-        .library(P0, &[PLAINS, LIONS, ISLAND])
-        .actions(&[
-            ME.activates(PIPER, 0),
-            ME.has(Zone::Graveyard, PIPER, 1),
-            Resolve,
-            ME.casts(BOLT),
-            ME.targets_player(THEM),
-            stack(1),
-            Resolve,
-            ME.casts(BEARS),
-            stack(2),
-            Resolve,
-            ME.chooses(DecisionKind::CastOffer, LIONS),
-            stack(2),
-            Resolve,
-            Resolve,
-            ME.controls(LIONS, 1),
-            ME.controls(BEARS, 1),
-        ]),
-];
+const GUTPIPES: &[Scenario] = &[Scenario::new(
+    "the next creature spell has cascade, and a noncreature spell keeps it waiting",
+)
+.interaction(&[BOLT, LIONS])
+.battlefield(P0, &[PIPER, SWAMP, SWAMP, MOUNTAIN, FOREST, FOREST])
+.hand(P0, &[BOLT, BEARS])
+.library(P0, &[PLAINS, LIONS, ISLAND])
+.actions(&[
+    ME.activates(PIPER, 0),
+    ME.has(Zone::Graveyard, PIPER, 1),
+    Resolve,
+    ME.casts(BOLT),
+    ME.targets_player(THEM),
+    stack(1),
+    Resolve,
+    ME.casts(BEARS),
+    stack(2),
+    Resolve,
+    ME.chooses(DecisionKind::CastOffer, LIONS),
+    stack(2),
+    Resolve,
+    Resolve,
+    ME.controls(LIONS, 1),
+    ME.controls(BEARS, 1),
+])];
 
 const SWARM: &[Scenario] = &[
     // The cast that puts it onto the stack from the command zone counts too.
@@ -273,7 +280,10 @@ const SWARM: &[Scenario] = &[
         ]),
     Scenario::new("a creature of yours with a counter dying draws a card")
         .interaction(&[BOLT])
-        .permanents(P0, &[Permanent::new(BEARS).counters(CounterKind::PlusOne, 1)])
+        .permanents(
+            P0,
+            &[Permanent::new(BEARS).counters(CounterKind::PlusOne, 1)],
+        )
         .battlefield(P0, &[SWARMLORD, MOUNTAIN])
         .hand(P0, &[BOLT])
         .library(P0, &[ISLAND, ISLAND])
@@ -288,7 +298,10 @@ const SWARM: &[Scenario] = &[
     Scenario::new("a creature with no counter, or an opponent's, draws nothing")
         .interaction(&[BOLT, LIONS])
         .battlefield(P0, &[SWARMLORD, BEARS, MOUNTAIN, MOUNTAIN])
-        .permanents(P1, &[Permanent::new(LIONS).counters(CounterKind::PlusOne, 1)])
+        .permanents(
+            P1,
+            &[Permanent::new(LIONS).counters(CounterKind::PlusOne, 1)],
+        )
         .hand(P0, &[BOLT, BOLT])
         .library(P0, &[ISLAND, ISLAND])
         .actions(&[
