@@ -98,9 +98,6 @@ pub(super) fn decision_does<L: Layout>(
         }
         _ if vellum_engine::choosing_emerge_sacrifice(obs.shown(), t) => Does::Emerge,
         Purpose::Sacrifice if devoured_quality(t, obs, d).is_some() => Does::DevourQuality,
-        Purpose::Sacrifice if matches!(obs.shown().pending(), Pending::Casting(_)) => {
-            Does::SacrificeCost
-        }
         // A spell's cost measured in total power, as teamwork's is, is asked as crew's is.
         Purpose::Crew
             if (obs.shown().stack().last()).is_some_and(|entry| entry.spell().is_some()) =>

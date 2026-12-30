@@ -46,6 +46,7 @@ mod resolved_names;
 mod reveal_mana;
 mod ring;
 mod rules;
+mod source_order;
 mod tap_x_mana;
 mod token_choices;
 
@@ -171,6 +172,8 @@ pub struct GameTable {
     defs: Vec<&'static CardDef>,
     /// The colors marked on its cards ([`GameTable::marked_colors`]).
     deck_colors: deck_colors::DeckColors,
+    /// The order each seat's alike mana sources are spent in ([`GameTable::source_order`]).
+    source_order: source_order::SourceOrder,
     /// Each seat's deck as game indices, in decklist order: one list for each seat.
     decks: Vec<Vec<usize>>,
     /// Each seat's sideboard, as `decks` holds the decks.
@@ -576,8 +579,9 @@ impl GameTable {
             token_choices: token_choices::numbered(&defs, cards),
             format,
             cards,
-            defs,
             deck_colors,
+            source_order: source_order::SourceOrder::new(&defs, &indices),
+            defs,
             decks: indices,
             sideboards: outside,
             commanders,

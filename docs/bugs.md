@@ -28,6 +28,15 @@ was not found and fixed in the same session. Newest first.
   "handed to this card". Guard:
   `vecna_has_the_triggered_abilities_of_the_exiled_cards`. Broken by c64619be7f.
 
+- Auto-pay tapped an Island for a generic cost and kept a Mountain or Plains, so
+  a player could no longer pay {U}, and saved games replayed differently. Alike
+  mana sources had been ordered by card name to stop seat order choosing between
+  them. They are now ordered by their places in the paying player's own list,
+  with a modal double-faced card's land after the rest. No type says which order
+  a key sorts by. Guards: `a_saved_answer_names_the_ability_it_stopped`,
+  `every_frozen_save_still_plays` and
+  `swapping_seats_preserves_the_payment_decision`. Introduced by `fb086649d3`.
+
 - With several identical tokens sharing one slot, "whenever another creature you
   control enters, put a +1/+1 counter on that creature" gave every token one
   counter for each token that entered. Each trigger names the whole slot, and

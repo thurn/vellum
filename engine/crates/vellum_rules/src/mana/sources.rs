@@ -40,7 +40,6 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, Table};
 use crate::state::{Derived, State};
 use crate::table::{Capability, FaceFacts, GameTable};
-use vellum_kernel::CardId;
 use vellum_kernel::mana_memory::REMEMBERED_MANA;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -64,7 +63,8 @@ pub(super) struct Class<L: Layout = Small> {
     /// How many members are in `members`, kept beside it so `count()` is a byte load.
     pub(super) count: u8,
     pub(super) members: Bitboard<L::Slot>,
-    /// The least card among the members, which orders classes of one rank.
+    /// The first card among the members, by [`GameTable::source_order`], which orders
+    /// classes of one rank.
     pub(super) least: crate::query::DefinitionKey<L::Card>,
     /// Bit flags: [`CLASS_CONSUMED`], [`CLASS_RESTRICTED`], [`CLASS_RIDER`], [`CLASS_COSTLY`],
     /// [`CLASS_HAND`], [`CLASS_SPLIT`], [`CLASS_ALTERNATIVE`].
@@ -385,10 +385,7 @@ impl<L: Layout> Sources<L> {
         };
         let alternatives = t.can(Capability::SacrificeAlternative);
         let scan = SourceScan::new(s, t, player, paying);
-        let card_name = |key: crate::query::DefinitionKey<L::Card>| {
-            let card = L::Card::try_from_index(key.index()).expect("the source has a card index");
-            t.def(card).name
-        };
+        let order = |key: crate::query::DefinitionKey<L::Card>| t.source_order(player, key.index());
         let mut restricted_slots: L::Queue<_, 16> = Default::default();
         let mut twins = false;
         let mut any_costly = false;
@@ -570,7 +567,7 @@ impl<L: Layout> Sources<L> {
                 c.members.insert(slot);
                 c.count += u8::try_from(stack).expect("`has_room` bounds the count");
                 let card = s.definition(slot).key();
-                if card_name(card) < card_name(c.least) {
+                if order(card) < order(c.least) {
                     c.least = card;
                 }
             } else {
@@ -617,11 +614,13 @@ impl<L: Layout> Sources<L> {
         if let Some(watched) = watched {
             watched::rank_first(out.classes.as_mut_slice(), watched);
         }
-        // A class may hold several cards that make the same mana. Sort by its first
-        // name so the order in which the table registered the decks cannot choose a plan.
+        // Classes of one rank by card, never by slot, which the game's randomness chose as it
+        // dealt the cards to their slots: by the first card of each in the player's own list,
+        // as a class may hold several, such as Islands and a modal double-faced card's land
+        // face.
         out.classes
             .as_mut_slice()
-            .sort_by_key(|c| (c.rank, card_name(c.least)));
+            .sort_by_key(|c| (c.rank, order(c.least)));
         if out.restricted || twins {
             link_twins(out.classes.as_mut_slice());
         }
