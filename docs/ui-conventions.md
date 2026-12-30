@@ -2553,6 +2553,15 @@ recordings do not show them.
   granted ability's words under its face. Arena's recordings of Static Prison
   ("sacrifice this enchantment unless you pay {E}") show only the opponent's
   trigger resolving, so how Arena asks its controller is not seen.
+- **A payment offered to several players in turn.** Keep the resolving spell or
+  ability visible on the stack. Ask each eligible player in turn order,
+  including its controller when any player can pay, and skip players who cannot
+  pay. The prompt is the usual one for a payment that keeps something from
+  happening, with no line of its own about the consequence: the card on the
+  stack, whose words say what happens when nobody pays, stays beside it. Waiting
+  seats see whose decision it is from the glow on that player's portrait. The
+  first payment ends the offers, and every seat sees it being made. If everyone
+  declines, the effect plays out immediately.
 - **A payment owed at upkeep.** A delayed trigger created as a spell resolves
   waits as its own ability on the stack at the beginning of its controller's
   next upkeep. Its controller is asked "Pay {cost}." with Pay and Decline, and
