@@ -60,6 +60,7 @@ was not found and fixed in the same session. Newest first.
   priority. No card made such an offer before `Geode Golem`. Both kinds of cast
   now take the tax from one function, `taxed`. The scenario "Geode Golem offers
   no commander whose tax can't be paid" checks it.
+
 - A creature that "becomes a copy of this creature", as `Permeating Mass` says,
   stayed as it was if the source had left the battlefield before its ability
   resolved. `copied_off_battlefield` in `vellum_rules::continuous::become_copy`
