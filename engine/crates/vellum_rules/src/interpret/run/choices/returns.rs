@@ -5,7 +5,7 @@
 //! Implements: none. The rules on these choices and on moving cards belong to other modules.
 
 use vellum_card::prompt::Place;
-use vellum_card::{Amount, Filter, Objects, Players, Prompt, Purpose, Stat};
+use vellum_card::{Amount, Objects, Players, Prompt, Purpose, Stat};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
