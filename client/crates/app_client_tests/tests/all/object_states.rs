@@ -5,13 +5,14 @@
 
 use app_client::Input;
 use game_table::table::Place;
-use game_table::table::labels::{COPY_NOTE, PHASED_OUT, PICKED};
+use game_table::table::labels::{COPY_NOTE, FACE_NOTE, PHASED_OUT, PICKED};
 use kit_frame::frame::{Frame, Resolved, Role, StateBits};
 use kit_probe::agent::Context;
 use kit_probe::agent::checks::{duplicates, on_screen, reachable};
 use kit_probe::agent::tree::{TreeOptions, tree};
 use kit_ui::input::{Insets, Size};
-use vellum_protocol::protocol::{CardType, Facing, ObjectId, Side, Status, ZoneName};
+use vellum_protocol::protocol::{CardType, Facing, ObjectId, Side, Status, Why, ZoneName};
+use vellum_protocol::script::{Act, Table, time_script};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 use super::flat_layer::{client, deciding, prompt};
@@ -164,6 +165,59 @@ fn only_the_player_allowed_to_play_a_private_exile_sees_its_face_in_hand() {
             assert!(!shown.interactive);
         }
     }
+}
+
+// The layout checks cannot tell when a note would disclose a card before its reveal.
+#[test]
+fn a_lands_public_note_waits_until_its_face_turns_up() {
+    let mut builder = ViewBuilder::new();
+    let hidden = builder.card(ZoneName::Hand, Side::OPPONENT, "Cryptic Spires");
+    hidden.types = vec![CardType::Land];
+    hidden.name = None;
+    let slot = hidden.slot;
+    builder.script(ScriptBuilder::reset().build());
+    let before = builder.update();
+    let mut after = before.clone();
+    let land = after
+        .view
+        .objects
+        .iter_mut()
+        .find(|o| o.slot == slot)
+        .unwrap();
+    land.zone = ZoneName::Battlefield;
+    land.name = Some("Cryptic Spires".to_owned());
+    land.chosen = Some("White and Blue".to_owned());
+    land.tapped = true;
+    let mut script = ScriptBuilder::default()
+        .beat([Act::Fly {
+            from: ZoneName::Hand,
+            why: Why::Play,
+            object: land.clone(),
+            at: None,
+            item: None,
+            origin: None,
+        }])
+        .build();
+    script.timing = time_script(&script, &Table::of(&before.view));
+    after.view.battlefield.push(slot);
+    after.view.script = Some(script);
+
+    let mut client = client();
+    client.handle(Input::Update(Box::new(before)));
+    client.frame(0);
+    client.handle(Input::Update(Box::new(after)));
+    let frame = client.frame(0);
+    let hidden = card(frame, slot);
+    assert!(hidden.state.has(StateBits::FACE_DOWN));
+    assert!(frame.name(hidden.annotations[FACE_NOTE]).is_empty());
+
+    let frame = client.frame(1_000_000_000);
+    let revealed = card(frame, slot);
+    assert!(!revealed.state.has(StateBits::FACE_DOWN));
+    assert_eq!(
+        frame.name(revealed.annotations[FACE_NOTE]),
+        "White and Blue"
+    );
 }
 
 #[test]

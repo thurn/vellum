@@ -7,6 +7,44 @@ use vellum_cli::specs::*;
 use vellum_session::Status;
 
 #[test]
+fn a_marked_land_spec_keeps_the_hand_twin_and_shows_marks_to_each_seat() {
+    use vellum_card_names::names::CRYPTIC_SPIRES;
+    use vellum_session::protocol::{Side, ZoneName};
+
+    let spec = spec(&TEST, CRYPTIC_SPIRES).unwrap();
+    let moment = spec
+        .moments()
+        .iter()
+        .find(|m| m.name == "it-enters-tapped-and-makes-a-circled-color-a-turn-later")
+        .expect("the marked land's play and payment moment");
+    for seat in View::ALL {
+        let (_, views) = trace(&TEST, moment, seat).unwrap();
+        let side = if seat == View::Yours {
+            Side::YOU
+        } else {
+            Side::OPPONENT
+        };
+        let mut opening_hand =
+            (views[0].objects.iter()).filter(|o| o.zone == ZoneName::Hand && o.owner == side);
+        if seat == View::Yours {
+            let marks: Vec<_> = opening_hand
+                .filter(|o| o.name.as_deref() == Some(CRYPTIC_SPIRES))
+                .map(|o| o.chosen.as_deref())
+                .collect();
+            assert_eq!(marks, [Some("White and Blue"); 2]);
+        } else {
+            assert!(opening_hand.all(|o| o.name.is_none() && o.chosen.is_none()));
+        }
+        assert!(views.iter().any(|view| view.objects.iter().any(|o| {
+            o.zone == ZoneName::Battlefield
+                && o.name.as_deref() == Some(CRYPTIC_SPIRES)
+                && o.chosen.as_deref() == Some("White and Blue")
+                && o.tapped
+        })));
+    }
+}
+
+#[test]
 fn cipher_keeps_the_hosts_offer_and_the_encoded_card_for_both_seats() {
     use vellum_card_names::names::HIDDEN_STRINGS;
     use vellum_session::prompt::Purpose;

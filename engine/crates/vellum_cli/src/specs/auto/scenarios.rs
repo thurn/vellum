@@ -5,7 +5,7 @@ use vellum_card_names::names::{
     TIME_SPIRAL,
 };
 use vellum_engine::card::{AbilityKind, CardDef, ObjectAbility, Types};
-use vellum_engine::{DecisionKind, Seat};
+use vellum_engine::{CardTable, DecisionKind, Seat};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 
 use super::super::slug;
@@ -79,7 +79,7 @@ fn dressed(catalog: &'static Catalog, def: &'static CardDef, scenario: &Scenario
     } else {
         with_table(&deep)
     };
-    let twinned = with_twin(def, &full);
+    let twinned = with_twin(catalog.cards, def, &full);
     if twinned.is_some_and(|t| passes(&t)) {
         twinned.unwrap_or(full)
     } else if passes(&full) {
@@ -91,11 +91,14 @@ fn dressed(catalog: &'static Catalog, def: &'static CardDef, scenario: &Scenario
     }
 }
 
-/// `scenario` with a second copy of `def` in the human's hand, if one starts there.
-fn with_twin(def: &'static CardDef, scenario: &Scenario) -> Option<Scenario> {
+/// `scenario` with a second copy of `def` in the human's hand, with the same deck marks.
+fn with_twin(cards: &CardTable, def: &'static CardDef, scenario: &Scenario) -> Option<Scenario> {
     let hand = scenario.setup.players[P0.index()].hand;
-    hand.contains(&def.name)
-        .then(|| scenario.hand(P0, leak([hand, &[def.name]].concat())))
+    let entry = hand
+        .iter()
+        .copied()
+        .find(|entry| cards.get(entry).is_some_and(|card| card.name == def.name))?;
+    Some(scenario.hand(P0, leak([hand, &[entry]].concat())))
 }
 
 /// An assertion counting a whole library, counting the lands [`with_libraries`] adds too.

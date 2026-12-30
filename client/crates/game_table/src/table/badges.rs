@@ -25,7 +25,9 @@ pub use named::counter_label;
 use game_art::art::spinner;
 use game_art::badges::{GLYPHS, Label};
 use glam::{Affine3A, Quat, Vec2};
-use vellum_protocol::protocol::{DesignationView, ObjectView, PaidCost, PlayerView, ZoneName};
+use vellum_protocol::protocol::{
+    DesignationView, Facing, ObjectView, PaidCost, PlayerView, ZoneName,
+};
 
 use crate::faces::ListedFace;
 use crate::words::Words;
@@ -533,6 +535,11 @@ impl Badges {
             self.write_saga(object, chapters, (card, on), &mut left, builder);
         }
         self.write_named(object, corner, (card, on), &mut left, builder);
+        // A card flying from a hidden zone already has its destination's record. Its note
+        // becomes public with its face. A permanent that is face down can still show ward.
+        if object.facing == Facing::Up && on.pose.turn > 0.5 {
+            return None;
+        }
         let (said, line) = self.tags.note(object)?;
         self.note(line, (card, on), builder).then_some(said)
     }
