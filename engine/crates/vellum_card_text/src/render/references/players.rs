@@ -51,6 +51,9 @@ impl Ctx {
             Players::VotingWithYou(false) => {
                 "each opponent who voted for a choice you didn't vote for".to_owned()
             }
+            Players::YouAnd(&who) if who == ATTACKING_PLAYER => {
+                "you and the attacking player".to_owned()
+            }
             Players::YouAnd(players) => format!("you and {}", self.player(*players)),
             // Those the choice before was offered to, and what they didn't do.
             Players::Unpaid => match &self.unpaid {
@@ -151,6 +154,12 @@ impl Ctx {
                 "that player or that planeswalker's controller".to_owned()
             }
             Players::ControllerOf(Objects::Target(n)) if self.opponents_target(n) => {
+                "that player".to_owned()
+            }
+            // "Whenever you attack with a creature an opponent owns, ... that player loses 2 life".
+            Players::OwnerOf(Objects::TriggeredOn)
+                if (self.trigger).is_some_and(super::super::triggers::attacks_with_anothers) =>
+            {
                 "that player".to_owned()
             }
             Players::ControllerOf(Objects::TriggeredOn)

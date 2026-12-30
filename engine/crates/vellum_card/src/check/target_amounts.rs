@@ -104,6 +104,16 @@ impl Scope<'_> {
         if matches!(filter, Filter::EnchantedByAnother) {
             return Ok(());
         }
+        // The reader passes either the player or the amount as X, so the other would be compared with
+        // it: `TargetSpec::that_player_controls` keeps the player apart.
+        if filter.reads_carried_player()
+            && (filter.reads_amount().is_some() || filter.reads_source_power())
+        {
+            return Err(Malformed::NotYet(
+                "a target filter with an amount beside a player that a trigger carries: say the player \
+                 with `TargetSpec::that_player_controls`",
+            ));
+        }
         let Filter::All(filters) = filter else {
             return self.sourced_filter(filter);
         };

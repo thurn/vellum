@@ -265,6 +265,10 @@ impl Ctx {
             DealtTo::PlayerOrPlaneswalker => " or a planeswalker they control",
             DealtTo::PlayerOrBattle => " or battle",
         };
+        // "Deals damage to the player who cast Hellish Rebuke", of an ability that the spell grants.
+        if self.trigger.is_some_and(Trigger::is_about_the_caster) {
+            return format!("{damage} to the player who cast {}", self.name);
+        }
         let (whom, _) = self.trigger_player(whose);
         format!("{damage} to {whom}{planeswalker}")
     }

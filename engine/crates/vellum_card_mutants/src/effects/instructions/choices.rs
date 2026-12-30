@@ -8,8 +8,8 @@ use more::in_each_graveyard;
 pub(super) use more::{asks_again, choose};
 
 use vellum_card::{
-    Amount, ChoiceEffect, CounterChoice, Effect, Filter, KeywordEffect, Players, Prompt, Purpose,
-    ZoneSet,
+    Amount, ChoiceEffect, CounterChoice, Effect, Filter, JointChoice, KeywordEffect, Players,
+    Prompt, Purpose, ZoneSet,
 };
 
 use super::super::super::operands::{chooser, objects};
@@ -21,6 +21,29 @@ use super::{Kind, objects_in};
 #[allow(clippy::too_many_lines, reason = "one arm per choice")]
 pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match choice {
+        ChoiceEffect::Joint(JointChoice::TapOneForEach {
+            players,
+            among,
+            then,
+        }) => {
+            let build = |players, among| {
+                Effect::Choice(ChoiceEffect::Joint(JointChoice::TapOneForEach {
+                    players,
+                    among,
+                    then,
+                }))
+            };
+            let (name, others) = if players == Players::EachPlayer {
+                ("each opponent", Players::EachOpponent)
+            } else {
+                ("each player", Players::EachPlayer)
+            };
+            add(Kind::EffectPlayers, name.to_owned(), build(others, among));
+            let valid = |filter: Filter| accepted(build(players, filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(players, changed));
+            }
+        }
         // One type fewer to choose, each in turn.
         ChoiceEffect::ChooseSecretly { kind, among } => {
             for (i, left_out) in among.iter().enumerate() {

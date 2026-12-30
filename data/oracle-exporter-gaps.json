@@ -6476,6 +6476,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Hellish Rebuke",
+    "scenario": "A Hellish Rebuke that another player takes is still about who cast it",
+    "gap": "The exporter queues Hellish Rebuke twice as Commandeer's target, with the cast and again on its own, so XMage's test player ends with an unused target. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Plargg, Dean of Chaos",
     "scenario": "Augusta: untaps every creature, then taps the chosen ones",
     "gap": "XMage takes the creatures to tap as targets chosen on resolution. The exporter answers with object choices, which XMage does not read there."
@@ -6797,6 +6803,12 @@
     "card": "Blessing of Frost",
     "scenario": "A creature that reaches power 4 from the counters draws a card",
     "gap": "XMage asks for the creature to receive counters as a target choice made while the spell resolves, which the exporter's script does not answer (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nihiloor",
+    "scenario": "The creature tapped for Nihiloor may leave before the target is taken",
+    "gap": "XMage's script waits only until no spell is on the stack, so it casts Unsummon in response to Nihiloor's enters ability, before a creature is tapped, where the scenario casts it in response to the reflexive ability. The exporter has no condition for that. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -9062,6 +9074,12 @@
     "card": "Narset Transcendent",
     "scenario": "Narset puts a noncreature, nonland card from the top into her controller's hand",
     "gap": "XMage asks only whether to reveal the looked-at card, but the exporter also queues that card as a choice, which XMage never asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nihiloor",
+    "scenario": "A Nihiloor blinked before its ability resolves takes nothing",
+    "gap": "XMage's script waits only until no spell is on the stack, so it casts Cloudshift in response to Nihiloor's enters ability, before a creature is tapped, where the scenario casts it in response to the reflexive ability. The exporter has no condition for that. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -14652,5 +14670,11 @@
     "card": "Glyph of Reincarnation",
     "scenario": "Two creatures are chosen before either enters, and neither twice",
     "gap": "Forge asks for both cards in one ChooseCard, and asks nothing where the graveyard holds only those two, so the answer that the scenario gives to the first of Vellum's two choices is never read and the harness reports that the game ended before it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wulfgar of Icewind Dale",
+    "scenario": "Wulfgar and Isshin each have an ability trigger one more time",
+    "gap": "XMage asks in which order the three copies of the melee trigger go on the stack. Vellum asks nothing, since they are alike, so the exporter writes no answer and XMage fails with \"Missing CHOICE def\". Forge plays the scenario."
   }
 ]

@@ -284,6 +284,13 @@ const fn check_abilities(
         if let Err(malformed) = haunt::check_trigger(face, &abilities[i]) {
             return Err(malformed);
         }
+        // "The player who cast [this spell]" is known only of an ability that a spell grants.
+        if !granted
+            && let Some(trigger) = abilities[i].trigger()
+            && trigger.is_about_the_caster()
+        {
+            return Err(Malformed::ThatPlayer);
+        }
         // An equip ability names at most one quality its line can say (see CR 702.6c).
         if abilities[i].equip_qualities().is_some() && !abilities[i].is_equip() {
             return Err(Malformed::EquipQuality);

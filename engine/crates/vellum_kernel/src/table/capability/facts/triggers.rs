@@ -31,6 +31,10 @@ pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
     if reads_damage_source(trigger) {
         found |= Capability::DamageTriggersReadSource.bit();
     }
+    // The spell that grants it was cast by that player only if it was cast at all (see CR 707.10).
+    if trigger.is_about_the_caster() {
+        found |= Capability::RemembersCast.bit();
+    }
     if trigger.that_phase {
         found |= Capability::WaitsForAddedCombat.bit();
     }

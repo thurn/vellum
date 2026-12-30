@@ -63,7 +63,8 @@ impl Ctx {
             return self.attack_whom_text(trigger, declared, &who, whom);
         }
         if declared.is_at_an_opponent() {
-            return self.attack_whom_text(trigger, declared, &who, "one of your opponents");
+            let whom = one_of_your_opponents(trigger.whose);
+            return self.attack_whom_text(trigger, declared, &who, whom);
         }
         if declared.is_at_you() {
             return self.attack_whom_text(trigger, declared, &who, "you");
@@ -197,6 +198,22 @@ impl Ctx {
         counted
     }
 
+    /// "Whenever you attack with a creature an opponent owns" (see CR 508.3c), of one trigger for each
+    /// attacker: Oracle says who attacks where the noun would say "you control" beside "an opponent
+    /// owns".
+    pub(super) fn you_attack_with_text(&mut self, trigger: &Trigger) -> Option<String> {
+        let Subject::A(filter) = trigger.subject else {
+            return None;
+        };
+        if !attacks_with_anothers(trigger) {
+            return None;
+        }
+        let mut noun = self.noun(filter, Kind::Permanent);
+        noun.drop_suffix("you control");
+        let attacker = noun.indefinite(Kind::Permanent);
+        Some(format!("whenever you attack with {attacker}"))
+    }
+
     /// Whether the ability's effect calls the player who attacked "that player".
     fn names_that_attacker(&self) -> bool {
         let mut named = false;
@@ -285,6 +302,25 @@ impl Ctx {
             noun.plural(Kind::Permanent)
         };
         format!("and at least {} {those} attack", number(n))
+    }
+}
+
+/// Whether `trigger` is on you attacking with a creature that an opponent owns, whose effect calls
+/// that owner "that player".
+pub(in crate::render) fn attacks_with_anothers(trigger: &Trigger) -> bool {
+    trigger.event == crate::TriggerEvent::Attacks
+        && matches!(trigger.subject, Subject::A(Filter::All(parts))
+            if parts.contains(&Filter::Whose(&Players::You))
+                && parts.contains(&Filter::Owned(&Players::EachOpponent)))
+}
+
+/// Whom `whose` attack: "one of your opponents", or of an opponent, who can't attack themselves,
+/// "another one of your opponents".
+fn one_of_your_opponents(whose: Players) -> &'static str {
+    if whose == Players::EachOpponent {
+        "another one of your opponents"
+    } else {
+        "one of your opponents"
     }
 }
 

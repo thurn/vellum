@@ -2,6 +2,7 @@
 
 use crate::effect::{ChoiceEffect, Effect, JointChoice, Objects, Players};
 use crate::filter::Filter;
+use crate::index::AbilityIx;
 use crate::prompt::Prompt;
 
 /// [`JointChoice::OfferEach`]: "[players] may [action]. For each who does, [reward]".
@@ -50,6 +51,17 @@ pub const fn draw_then_gain(players: Players, max: u8, drawn: u8, short: u8) -> 
         max,
         drawn,
         short,
+    }))
+}
+
+/// [`JointChoice::TapOneForEach`]: "for each [player], tap up to one untapped [permanent `among`
+/// accepts]. When you do, [the reflexive ability at `then`]". `among` says whose permanents they
+/// are, and that they are untapped goes without saying.
+pub const fn tap_one_for_each(players: Players, among: Filter, then: u8) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::TapOneForEach {
+        players,
+        among,
+        then: AbilityIx::new(then),
     }))
 }
 

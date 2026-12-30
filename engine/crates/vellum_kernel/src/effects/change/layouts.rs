@@ -54,6 +54,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetLandTypes(_)
             | LayerChange::AddKeywords(_)
             | LayerChange::Grant(..)
+            | LayerChange::GrantAbout { .. }
             | LayerChange::SetColors(_)
             | LayerChange::AddColors(_)
             | LayerChange::LoseAllAbilities
@@ -90,6 +91,7 @@ impl<L: Layout> LayerChange<L> {
     }
 
     /// This change in layout `M`.
+    #[allow(clippy::too_many_lines, reason = "one arm per change")]
     pub(crate) fn relayout<M: Layout>(self) -> LayerChange<M> {
         match self {
             LayerChange::Control(p) => LayerChange::Control(p),
@@ -105,6 +107,15 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetLandTypes(t) => LayerChange::SetLandTypes(t),
             LayerChange::AddKeywords(k) => LayerChange::AddKeywords(k),
             LayerChange::Grant(g, words) => LayerChange::Grant(g, words),
+            LayerChange::GrantAbout {
+                grant,
+                player,
+                words,
+            } => LayerChange::GrantAbout {
+                grant,
+                player,
+                words,
+            },
             LayerChange::SetColors(c) => LayerChange::SetColors(c),
             LayerChange::AddColors(c) => LayerChange::AddColors(c),
             LayerChange::LoseAllAbilities => LayerChange::LoseAllAbilities,

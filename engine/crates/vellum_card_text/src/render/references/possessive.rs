@@ -26,6 +26,8 @@ impl Ctx {
             Objects::Carried if let Some(what) = &self.carried_sacrificed => {
                 format!("that {what}'s")
             }
+            // "Less than or equal to the tapped creature's power".
+            Objects::Carried if self.tapped_for_each => "the tapped creature's".to_owned(),
             Objects::Those if self.amassed => "the amassed Army's".to_owned(),
             Objects::Those => if self.plural { "their" } else { "its" }.to_owned(),
             Objects::TriggeredOn
