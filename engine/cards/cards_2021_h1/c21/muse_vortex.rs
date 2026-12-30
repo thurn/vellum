@@ -11,17 +11,23 @@
 use crate::prelude::*;
 
 const EXILED: Objects = Objects::ExiledThisWay;
+const INSTANT_OR_SORCERY: Filter = instant_or_sorcery();
 
 pub static CARD: CardDef = Printed::MuseVortex
     .abilities(&[Ability::spell().effect(&sequence(&[
         exile(top_of_library_amount(&Players::You, &Amount::X)),
-        may_cast_free(
-            you(),
-            matching(
-                &EXILED,
-                Filter::All(&[instant_or_sorcery(), mana_value_at_most_x()]),
-            ),
-        ),
+        // The kind and the limit are read of the spell cast, not the card (see CR 601.3e).
+        Effect::MayCast {
+            player: you(),
+            card: EXILED,
+            terms: &const { CastTerms::FREE.spells(&INSTANT_OR_SORCERY) },
+            free_below: Some(Amount::Plus(1, &Amount::X)),
+            copy: false,
+            face: CastFace::Up,
+            within_x: false,
+            any_number: false,
+            instead: None,
+        },
         return_to_hand(matching(&EXILED, instant_or_sorcery())),
         put_into_library(EXILED, LibraryPosition::BottomRandom),
     ]))])

@@ -13,14 +13,18 @@ pub static CARD: CardDef = Printed::Reinterpret
         .target(&TargetSpec::spell())
         .effect(&sequence(&[
             counter(target()),
-            may_cast_free(
-                you(),
-                cards_in(
-                    Zone::Hand,
-                    &you(),
-                    mana_value_at_most_amount(&Amount::ManaValue(target())),
-                ),
-            ),
+            // The limit is on the spell cast, not the card (see CR 601.3e).
+            Effect::MayCast {
+                player: you(),
+                card: cards_in(Zone::Hand, &you(), Filter::Any),
+                terms: &CastTerms::FREE,
+                free_below: Some(Amount::Plus(1, &Amount::ManaValue(target()))),
+                copy: false,
+                face: CastFace::Up,
+                within_x: false,
+                any_number: false,
+                instead: None,
+            },
         ]))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
