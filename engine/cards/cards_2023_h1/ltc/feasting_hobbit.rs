@@ -42,23 +42,23 @@ pub mod scenarios {
                 ME.counters(HOBBIT, CounterKind::PlusOne, 0),
             ]),
         Scenario::new("Feasting Hobbit devours two Foods")
-        .hand(P0, &[HOBBIT])
-        .battlefield(
-            P0,
-            &[
-                Card::Forest,
-                Card::Plains,
-                Card::Gingerbrute,
-                Card::ThreeBowlsOfPorridge,
-            ],
-        )
-        .actions(&[
-            ME.casts(HOBBIT),
-            Resolve,
-            ME.picks_up_to(Card::Gingerbrute),
-            ME.picks_up_to(Card::ThreeBowlsOfPorridge),
-            ME.has(Zone::Graveyard, Card::Gingerbrute, 1),
-            ME.counters(HOBBIT, CounterKind::PlusOne, 6),
-        ]),
+            .hand(P0, &[HOBBIT])
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Plains,
+                    Card::Gingerbrute,
+                    Card::ThreeBowlsOfPorridge,
+                ],
+            )
+            .actions(&[
+                ME.casts(HOBBIT),
+                Resolve,
+                ME.picks_up_to(Card::Gingerbrute),
+                ME.picks_up_to(Card::ThreeBowlsOfPorridge),
+                ME.has(Zone::Graveyard, Card::Gingerbrute, 1),
+                ME.counters(HOBBIT, CounterKind::PlusOne, 6),
+            ]),
     ];
 }
