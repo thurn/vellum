@@ -641,13 +641,13 @@ pub(super) fn fires<L: Layout>(
             object,
             amount,
             combat,
-        } => ((!combat
-            || matches!(
-                classified,
-                ClassifiedTrigger::ExcessDamage { combat_too: true }
-            ))
-            && subject.matches(object, words))
-        .then(|| info((!trigger.batched).then_some(object), you, amount)),
+        } => {
+            let ClassifiedTrigger::ExcessDamage { combat_too } = classified else {
+                return Ok(None);
+            };
+            ((!combat || combat_too) && subject.matches(object, words))
+                .then(|| info((!trigger.batched).then_some(object), you, amount))
+        }
         MatchedEvent::UntappedInStep { player, permanents } if whose(player) => {
             permanents::untapped_in_step(&subject, player, permanents, words)?
         }
@@ -659,6 +659,7 @@ pub(super) fn fires<L: Layout>(
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::LifeLostExactly { .. }
         | MatchedEvent::LifeLostToEffect { .. }
+        | MatchedEvent::DamagePrevented { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersGotten { .. }
         | MatchedEvent::CountersPut { .. }

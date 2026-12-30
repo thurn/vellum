@@ -18123,5 +18123,29 @@
       "two; one effect will be satisfied in skipping the first occurrence, ",
       "while the other will remain until another occurrence can be skipped.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Selfless Squire",
+    "scenario": [
+      "the Squire triggers for each effect that prevents some of the damage"
+    ],
+    "reason": [
+      "Forge adds up all the damage prevented to a player at one time, ",
+      "whatever prevented it, and triggers the Squire once for the sum. Two ",
+      "Spheres of Law are two prevention effects that each prevent some of ",
+      "the damage, so the Squire triggers twice."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardDamageTable.java",
+      "#CardDamageTable.triggerPreventDamage"
+    ],
+    "cr": [
+      "CR 615.13 (https://yawgatog.com/resources/magic-rules/#R61513): \"Some ",
+      "triggered abilities trigger when damage that would be dealt is ",
+      "prevented. Such an ability triggers each time a prevention effect is ",
+      "applied to one or more simultaneous damage events and prevents some or ",
+      "all of that damage.\""
+    ]
   }
 ]

@@ -479,6 +479,7 @@ impl Scope<'_> {
                             | TriggerEvent::GainsLife
                             | TriggerEvent::GainsLifeFromSpell(_)
                             | TriggerEvent::LosesLife
+                            | TriggerEvent::DamagePreventedTo(_)
                             // How much mana the permanent produced.
                             | TriggerEvent::ManaAbilityResolves
                             // The number of counters the player got.

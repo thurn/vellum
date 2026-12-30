@@ -67,7 +67,7 @@ fn deal_each<L: Layout>(
     let mut to_players = PlayerSet::NOBODY;
     // The permanents that have lost a shield counter to this damage.
     let mut shielded = Bitboard::EMPTY;
-    let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
+    let mut prevented = crate::replacement::Prevented::while_replacing(run.game());
     let mut at_once = begin_at_once(run, hits.len());
     let mut gathered = gathered(run);
     let mut totals = Vec::new();

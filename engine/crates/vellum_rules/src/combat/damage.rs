@@ -252,7 +252,7 @@ fn replaced_stacked<L: Layout>(
     // What an ability counts of the damage it prevents is of every token.
     let mut own = None;
     let mut together = match together {
-        None => (Prevented::while_replacing(game.state())).map(|prevented| own.insert(prevented)),
+        None => (Prevented::while_replacing(game)).map(|prevented| own.insert(prevented)),
         together => together,
     };
     if let Some(prevented) = &mut together {

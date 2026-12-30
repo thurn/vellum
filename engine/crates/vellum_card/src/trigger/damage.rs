@@ -615,6 +615,24 @@ impl Trigger {
         Trigger::of(TriggerEvent::DealtExcessDamage, Subject::A(permanent))
     }
 
+    /// "Whenever damage that would be dealt to [players] is prevented"
+    /// ([`TriggerEvent::DamagePreventedTo`]), whatever prevented it. It triggers once for each such
+    /// player and each effect that prevents some of the damage, for all that the effect prevents of
+    /// what the sources would deal that player at once ([CR 615.13]): "Some triggered abilities trigger when damage
+    /// that would be dealt is prevented. Such an ability triggers each time a prevention effect is
+    /// applied to one or more simultaneous damage events and prevents some or all of that damage."
+    /// The trigger's player is the one who would have been dealt it, and its amount what was
+    /// prevented ([`crate::Amount::Carried`]). Damage that can't be prevented and damage replaced by
+    /// something else are none of it. Selfless Squire.
+    ///
+    /// [CR 615.13]: https://yawgatog.com/resources/magic-rules/#R61513
+    pub const fn damage_prevented_to(players: Players) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DamagePreventedTo(players),
+            Subject::A(Filter::Any),
+        )
+    }
+
     /// "Whenever one or more opponents lose life" ([`TriggerEvent::OpponentsLostLifeTogether`]):
     /// once for a simultaneous loss by any number of opponents.
     pub const fn opponents_lost_life_together() -> Trigger {

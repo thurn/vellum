@@ -74,6 +74,7 @@ impl<L: Layout> OneGain<L> {
         // damage of one source applies to all its recipients too.
         if crate::replacement::may_replace_damage_at_once(game.state(), game.table())
             || game.state().has_damage_effects()
+            || game.table().can(Capability::DamagePrevented)
         {
             return self.replacing(game);
         }
@@ -85,7 +86,7 @@ impl<L: Layout> OneGain<L> {
     fn replacing(self, game: &Game<'_, L>) -> Self {
         Self {
             gathered: Gathered::while_redirecting(game, false),
-            prevented: Prevented::while_replacing(game.state()).map(Box::new),
+            prevented: Prevented::while_replacing(game).map(Box::new),
             ..self
         }
     }

@@ -567,6 +567,9 @@ pub enum TriggerEvent {
     /// "Whenever [subject] is dealt excess damage", in combat or not
     /// ([`Trigger::is_dealt_excess_damage`]).
     DealtExcessDamage,
+    /// “Trigger for the amount actually prevented to that player”
+    /// ([`Trigger::damage_prevented_to`]).
+    DamagePreventedTo(Players),
     /// "Whenever you untap one or more [subject] during your untap step", always
     /// [`Trigger::batched`] and with [`Players::You`]: once for all that untap together
     /// ([CR 502.3]), with their number as [`crate::Amount::Carried`]. One that a stun counter or

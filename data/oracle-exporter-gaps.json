@@ -14435,5 +14435,11 @@
     "card": "Mangara's Equity",
     "scenario": "generated 12: wait for a step on the battlefield",
     "gap": "The scenario starts with Mangara's Equity on the battlefield, and the exporter queues a color for it. XMage's own choice effect for this card asks only of a permanent that is entering (getPermanentEntering), so it never asks here, and the unused color keeps the answer to the upkeep payment from being read."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Take the Bait",
+    "scenario": "the goaded attacker attacks a player other than the one who goaded it",
+    "gap": "XMage's test player keeps attacks by turn, not by combat. It still holds the creature's attack in the added combat when it gets priority in the first one, and fails that command there."
   }
 ]

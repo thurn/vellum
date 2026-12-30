@@ -307,6 +307,8 @@ pub enum ClassifiedTrigger {
     ExcessDamage {
         combat_too: bool,
     },
+    /// Damage to one of these players is prevented ([`TriggerEvent::DamagePreventedTo`]).
+    DamagePrevented(Players),
     /// A player untaps permanents in their untap step ([`TriggerEvent::UntapsInUntapStep`]).
     UntappedInStep,
     /// An attachment comes off a permanent ([`TriggerEvent::BecomesUnattached`]).
@@ -640,6 +642,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Taps => Self::Taps,
             TriggerEvent::DealtExcessNoncombatDamage => Self::ExcessDamage { combat_too: false },
             TriggerEvent::DealtExcessDamage => Self::ExcessDamage { combat_too: true },
+            TriggerEvent::DamagePreventedTo(players) => Self::DamagePrevented(players),
             TriggerEvent::BecomesUntapped => Self::Untapped,
             TriggerEvent::BecomesUnattached => Self::BecomesUnattached,
             TriggerEvent::UntapsInUntapStep => Self::UntappedInStep,
@@ -753,7 +756,7 @@ impl ClassifiedTrigger {
             Self::Exploits | Self::Sacrificed => EventKind::Sacrificed,
             Self::Tapped | Self::TappedNotAttacking | Self::Taps => EventKind::Tapped,
             Self::TappedTogether => EventKind::TappedTogether,
-            Self::ExcessDamage { .. } => EventKind::ExcessDamage,
+            Self::ExcessDamage { .. } | Self::DamagePrevented(_) => EventKind::ExcessDamage,
             Self::Untapped => EventKind::Untapped,
             Self::UntappedInStep => EventKind::UntappedInStep,
             Self::Crime => EventKind::Crime,

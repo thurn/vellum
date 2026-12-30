@@ -59,6 +59,13 @@ was not found and fixed in the same session. Newest first.
   priority. No card made such an offer before `Geode Golem`. Both kinds of cast
   now take the tax from one function, `taxed`. The scenario "Geode Golem offers
   no commander whose tax can't be paid" checks it.
+- "If excess damage was dealt this way" never held after an instruction by which
+  a named creature, rather than the spell, deals the damage. `deal_from` in
+  `interpret/fight.rs` worked out no excess damage for one recipient and dropped
+  what it worked out for several, so `Amount::ExcessDamage` read 0. Both paths
+  now keep it for the next instruction, as `Effect::DealDamage` does. The
+  scenarios of `Contest of Claws` in `library/prevented_and_excess.rs` check the
+  amount, a deathtouch source and damage that is just lethal.
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the

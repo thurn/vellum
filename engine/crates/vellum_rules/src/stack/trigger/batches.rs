@@ -183,6 +183,19 @@ pub(crate) fn dealt_excess<L: Layout>(
     })
 }
 
+/// Matches the `amount` that one effect prevented of the damage dealt to `player` at one time
+/// against the abilities that trigger on it ([`crate::card::TriggerEvent::DamagePreventedTo`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn damage_prevented<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: L::Count,
+) -> Result<(), Full> {
+    super::match_kind(s, t, &MatchedEvent::DamagePrevented { player, amount })
+}
+
 /// Matches `e`, a part of the event in progress, against the abilities that listen to it and have
 /// not triggered on that event yet ([`fire_once`]).
 fn match_once<L: Layout>(s: &mut State<L>, t: &GameTable, e: &MatchedEvent<L>) -> Result<(), Full> {

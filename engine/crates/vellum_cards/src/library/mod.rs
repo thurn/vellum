@@ -340,6 +340,7 @@ pub mod player_counter_triggers;
 pub mod plotting;
 mod power_costs;
 pub mod preserved_references;
+pub mod prevented_and_excess;
 mod prevented_this_way;
 mod priced_by_targets;
 mod processing;

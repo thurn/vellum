@@ -387,4 +387,8 @@ with_first_capabilities! {
     /// ([`vellum_card::GraveArrival::Milled`]), so milling records the cards that reach a graveyard
     /// ([`crate::Memo::MilledThisTurn`]).
     ReadsMilledGraveyard = 366,
+    /// An ability triggers on damage to a player being prevented
+    /// ([`vellum_card::TriggerEvent::DamagePreventedTo`]), so what is prevented of the damage dealt
+    /// to each player at one time is added up.
+    DamagePrevented = 367,
 }

@@ -460,7 +460,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::EachOther(_) => Err(Unmatched::Whose),
     };
     subject.and(whose)?;
-    if let TriggerEvent::ControlChanges { ref from } = trigger.event
+    if let TriggerEvent::ControlChanges { ref from } | TriggerEvent::DamagePreventedTo(ref from) =
+        trigger.event
         && !reads(from)
     {
         return Err(Unmatched::Whose);

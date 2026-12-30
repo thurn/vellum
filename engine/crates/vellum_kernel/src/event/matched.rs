@@ -377,6 +377,12 @@ pub enum MatchedEvent<L: Layout> {
         amount: L::Count,
         combat: bool,
     },
+    /// One effect prevented `amount` of the damage that would have been dealt to `player` at one time
+    /// (see CR 615.13): only from the rules, in a game where something listens for it.
+    DamagePrevented {
+        player: Seat,
+        amount: L::Count,
+    },
     /// `player` untapped `permanents` together in their untap step (see CR 502.3): only from
     /// the rules, in a game where something listens for it.
     UntappedInStep {
@@ -480,7 +486,7 @@ impl<L: Layout> MatchedEvent<L> {
                 attaching: false, ..
             } => EventKind::BecomesUnattached,
             Self::TappedTogether { .. } => EventKind::TappedTogether,
-            Self::ExcessDamage { .. } => EventKind::ExcessDamage,
+            Self::ExcessDamage { .. } | Self::DamagePrevented { .. } => EventKind::ExcessDamage,
             Self::UntappedInStep { .. } => EventKind::UntappedInStep,
             Self::BecomesPlotted { .. } => EventKind::BecomesPlotted,
             Self::FinalSagaChapter { .. } => EventKind::FinalSagaChapter,

@@ -29,6 +29,13 @@ pub(super) const fn says_this_turn(event: TriggerEvent) -> bool {
 }
 
 impl Ctx {
+    /// "Whenever damage that would be dealt to you is prevented"
+    /// ([`TriggerEvent::DamagePreventedTo`]).
+    pub(super) fn damage_prevented_text(&mut self, players: Players) -> String {
+        let (who, _) = self.trigger_player(players);
+        format!("whenever damage that would be dealt to {who} is prevented")
+    }
+
     /// "Becomes blocked by one or more colorless creatures"
     /// ([`Trigger::becomes_blocked_by_one_or_more`]).
     pub(super) fn blocked_by_one_or_more(&mut self, by: crate::Filter) -> String {

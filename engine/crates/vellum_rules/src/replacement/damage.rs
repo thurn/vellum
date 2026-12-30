@@ -252,7 +252,7 @@ enum Change {
     PreventAllBut(u8),
     /// Halves it, rounded down, or what each token of a stack deals of it: by preventing half of it,
     /// rounded up, or by having its source deal half as much instead.
-    Half,
+    Half { prevents: bool },
     /// Multiplies it by N.
     Multiply(u8),
     /// [`Change::Multiply`] of all the damage one permanent deals at one time, which uses the effect
@@ -363,8 +363,8 @@ impl Change {
 /// What becomes of the cards that players take for damage prevented.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Taken {
-    /// Milled.
-    Mill,
+    /// Milled, or with `instead` milled in place of damage that nothing prevents.
+    Mill { instead: bool },
     /// Milled, and as many of these counters go on the permanent with the ability.
     MillForCounters(CounterKind),
     /// Exiled from the top of the library.
@@ -485,7 +485,7 @@ fn rewritten<L: Layout>(
             }
             Change::PreventOfSource(n) => per_source::prevent(counters, c.key, &p, n)?,
             Change::PreventAllBut(n) => remaining::all_but::<L>(p.amount, n, sources)?,
-            Change::Half => remaining::half::<L>(p.amount, sources)?,
+            Change::Half { .. } => remaining::half::<L>(p.amount, sources)?,
             Change::Multiply(n) | Change::MultiplyNext(n) => {
                 if let (Change::MultiplyNext(_), Key::Shield(timestamp)) = (c.change, c.key) {
                     counters.used_up(timestamp);
@@ -614,6 +614,7 @@ fn rewritten<L: Layout>(
             }
         };
         counters.redivide(c.change, amount, &mut p);
+        counters.count_prevented(game.table(), p.to, &c, (amount, p.amount))?;
     }
     Ok(p)
 }

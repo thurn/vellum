@@ -148,7 +148,7 @@ fn fight_slots<L: Layout>(
     let mut excess = Excess::new(run.game().table);
     let mut gathered = gathered(run);
     // Counters that an ability puts or removes for the damage it prevents wait for both halves.
-    let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
+    let mut prevented = crate::replacement::Prevented::while_replacing(run.game());
     let mut deal = |source, to, amount| -> Result<DealtOnce<L>, Full> {
         let game = run.game();
         let to = Recipient::Permanent(to);
@@ -249,19 +249,19 @@ fn gathered<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<Box<Gathered<L>>> {
 }
 
 /// Deals the damage of several sources that was `gathered`, then offers what each dealt in all,
-/// its `totals`, to the triggers that count it.
+/// its `totals`, to the triggers that count it. Returns the excess damage, for a caller that keeps it.
 fn deal_gathered<L: Layout>(
     run: &mut Run<'_, '_, L>,
     gathered: &mut Gathered<L>,
     totals: Vec<SourceTotal<L>>,
     at_once: &mut AtOnce<L>,
-) -> Result<(), Full> {
+) -> Result<Excess<L>, Full> {
     let mut excess = Excess::new(run.game().table);
     gathered.deal_of_several(run.game(), &mut excess, Some(at_once))?;
     for total in totals {
         damage::dealt_in_all(run.game(), &total)?;
     }
-    Ok(())
+    Ok(excess)
 }
 
 impl<L: Layout> Run<'_, '_, L> {
@@ -353,7 +353,7 @@ fn deal_each_to_itself<L: Layout>(
     let mut damaged = Bitboard::EMPTY;
     let mut to_players = PlayerSet::NOBODY;
     let mut total = L::Count::default();
-    let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
+    let mut prevented = crate::replacement::Prevented::while_replacing(run.game());
     let mut at_once = begin_at_once(run, hits.as_slice().len());
     let mut gathered = gathered(run);
     let mut totals = Vec::new();
@@ -508,9 +508,10 @@ fn deal_from_each<L: Layout>(
     let mut total = L::Count::default();
     let mut shielded = false;
     let mut to_players = PlayerSet::NOBODY;
-    let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
+    let mut prevented = crate::replacement::Prevented::while_replacing(run.game());
     let mut at_once = begin_at_once(run, hits.as_slice().len());
     let mut gathered = gathered(run);
+    let mut excess = Excess::new(run.game().table);
     let mut totals = Vec::new();
     for &(slot, n) in hits.as_slice() {
         let Some(source) = run.state().permanent_at(slot) else {
@@ -530,6 +531,7 @@ fn deal_from_each<L: Layout>(
             continue;
         }
         at_once.before(game.state, game.table, source.into(), to);
+        let lethal = excess.lethal(game.state, game.table, source.into(), to);
         let together = prevented.as_mut();
         let ((dealt, to, shield), dealers) = if L::Multiplicity::SUPPORTED && tokens > 1 {
             dealt_by_stack(game, source.into(), to, n, tokens, shielded, together)?
@@ -537,6 +539,7 @@ fn deal_from_each<L: Layout>(
             let dealt = damage::dealt(game, source.into(), to, n, false, shielded, together)?;
             (dealt, Dealers::ONE)
         };
+        excess.note(lethal, dealt, to)?;
         damage::note_player::<L>(&mut to_players, dealt, to);
         // What shield counters another permanent, dealt the damage instead, has lost is kept
         // with what was prevented.
@@ -549,8 +552,9 @@ fn deal_from_each<L: Layout>(
     let mut damaged = Bitboard::single(target.slot());
     if let Some(mut gathered) = gathered {
         gathered.note_parted(&mut damaged, &mut to_players);
-        deal_gathered(run, &mut gathered, totals, &mut at_once)?;
+        excess = deal_gathered(run, &mut gathered, totals, &mut at_once)?;
     }
+    excess.keep(run);
     if let Some(prevented) = prevented {
         prevented.put(run.game())?;
     }
@@ -688,6 +692,7 @@ fn deal_from_to_any<L: Layout>(
     let mut at_once = begin_at_once(run, sources.as_slice().len());
     // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
     let notes = !run.game().table.can(Capability::GatherDamage);
+    let mut excess = Excess::new(run.game().table);
     for &(source, n) in sources.as_slice() {
         let tokens = sources_of(run.state(), from, source);
         let mut gain = OneGain::new(run.game());
@@ -726,7 +731,9 @@ fn deal_from_to_any<L: Layout>(
                 if notes {
                     at_once.before(game.state, game.table, source, to);
                 }
+                let lethal = gain.lethal(&excess, game, source, to);
                 let (dealt, to) = gain.deal_from(game, source, to, n, tokens)?;
+                excess.note(lethal, dealt, to)?;
                 damage::note_player::<L>(&mut to_players, dealt, to);
                 if notes {
                     let game = run.game();
@@ -741,12 +748,12 @@ fn deal_from_to_any<L: Layout>(
         if gathered.is_some() {
             totals.extend(gain.take_total());
         }
-        let mut excess = Excess::new(run.game().table);
         gain.gain_from(run.game(), &mut excess, tokens)?;
     }
     if let Some(mut gathered) = gathered {
-        deal_gathered(run, &mut gathered, totals, &mut at_once)?;
+        excess = deal_gathered(run, &mut gathered, totals, &mut at_once)?;
     }
+    excess.keep(run);
     if let Some(prevented) = prevented {
         prevented.put(run.game())?;
     }

@@ -643,7 +643,7 @@ fn deal_keeping<L: Layout>(
     // [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
     let mut shielded = Bitboard::<L::Slot>::EMPTY;
     let shields = t.can(Capability::CounterReplacements);
-    let mut prevented = Prevented::while_replacing(s);
+    let mut prevented = Prevented::while_replacing(&Game::new(s, t, sink));
     let ordered = match prevented {
         Some(_) => prevention_order::chosen(s, t, sink, assigned)?,
         None => None,

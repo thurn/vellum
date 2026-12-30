@@ -174,6 +174,13 @@ pub(super) fn fires_other<L: Layout>(
             (whose(player) && is_for(&whose_effect, by, you) && amount.to_i64() == i64::from(n))
                 .then(|| info(None, player, L::Count::from(n)))
         }
+        // Once for each player and effect, for all that it prevented at one time (see CR 615.13).
+        MatchedEvent::DamagePrevented { player, amount } => {
+            let ClassifiedTrigger::DamagePrevented(players) = classified else {
+                return Ok(None);
+            };
+            is_for(&players, player, you).then(|| info(None, player, amount))
+        }
         // "The chosen player" is the one this permanent remembers choosing.
         MatchedEvent::PlayerLost { player } => {
             let ClassifiedTrigger::PlayerLost = classified else {
