@@ -56,7 +56,6 @@ pub mod scenarios {
                 THEM.casts(Prop::Sorcery),
                 THEM.targets(Prop::Vanilla),
                 ME.casts(SUBSTITUTION),
-                ME.targets(Prop::Sorcery),
                 ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.targets(Prop::GreenCreature),

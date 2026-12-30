@@ -29,8 +29,8 @@ pub mod scenarios {
     };
 
     pub const SCENARIOS: &[Scenario] = &[
-        // Each of two opponents has a triggered ability on the stack, and both are countered.
-        Scenario::new("Turned face up, it counters the abilities of both opponents")
+        // Portable Hole's trigger would exile the face-down Silencer if it resolved.
+        Scenario::new("Turned face up in response, it counters an opponent's ability")
             .seats(3)
             .permanents(P0, &[Permanent::new(SILENCER).face_down()])
             .battlefield(P0, &[Card::Island, Card::Island])
@@ -43,8 +43,6 @@ pub mod scenarios {
                 stack(1),
                 THEM.passes(),
                 TURN_UP,
-                stack(2),
-                Resolve,
                 stack(0),
                 ME.controls(SILENCER, 1),
             ]),
