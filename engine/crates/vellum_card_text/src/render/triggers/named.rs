@@ -125,6 +125,7 @@ impl Ctx {
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::DestroyedByOpponentSpellOrAbility
+            | TriggerEvent::Destroyed
             | TriggerEvent::PermanentState { .. }
             | TriggerEvent::FinalSagaChapterResolves => "that permanent",
             TriggerEvent::Trains

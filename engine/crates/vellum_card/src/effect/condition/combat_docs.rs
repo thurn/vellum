@@ -53,6 +53,19 @@
 //! creatures are." It may have been declared with others that have since left combat.
 //! [`crate::Trigger::attacks_alone`] asks how many were declared instead.
 //!
+//! # `AttackingThatPlayerAlone`
+//!
+//! "If no other creatures are attacking that player": no creature but these attacks the player that
+//! the creature of an attack trigger attacked as it was declared ([`Players::DefendingPlayer`]). A
+//! creature that attacks a planeswalker or a battle attacks no player ([CR 508.1b]), so it doesn't
+//! count, and neither does one that attacks another player. The player stays the same once the
+//! creature has left combat ([CR 508.5]). As an intervening "if" it is asked as the ability triggers
+//! and again as it resolves ([CR 603.4]). Jin Sakai, Ghost of Tsushima.
+//!
+//! [`Players::DefendingPlayer`]: crate::Players::DefendingPlayer
+//! [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+//! [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+//!
 //! # `FoughtAlone`
 //!
 //! "If it was attacking or blocking alone" ([CR 506.5]), of a creature that died: it was the

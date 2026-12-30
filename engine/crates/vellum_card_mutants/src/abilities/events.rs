@@ -121,6 +121,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Creatures that die together are the nearest to those dealt excess damage together.
         Event::Leaves
         | Event::DestroyedByOpponentSpellOrAbility
+        | Event::Destroyed
         // Whatever put it there.
         | Event::PutIntoGraveyardByOpponent
         | Event::BecomesTarget

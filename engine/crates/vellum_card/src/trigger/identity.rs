@@ -248,6 +248,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::RevealFirstDrawEachTurn
             | TriggerEvent::DestroyedByOpponentSpellOrAbility
+            | TriggerEvent::Destroyed
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
             | TriggerEvent::MillsBatch
@@ -432,6 +433,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::RevealFirstDrawEachTurn
             | TriggerEvent::DestroyedByOpponentSpellOrAbility
+            | TriggerEvent::Destroyed
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
             | TriggerEvent::MillsBatch

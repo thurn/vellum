@@ -142,6 +142,9 @@ impl Ctx {
             (false, true) => format!("{} is", self.player(who)),
             (false, false) => format!("{} isn't", self.player(who)),
         };
+        if among == Players::EachOpponent {
+            return format!("{subject} an opponent");
+        }
         let article = if among == Players::DefendingPlayer {
             "the "
         } else {

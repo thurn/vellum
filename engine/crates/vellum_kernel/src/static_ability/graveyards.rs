@@ -473,6 +473,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::GreatestAmong(..)
         | Filter::ControllerControls(_)
         | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)

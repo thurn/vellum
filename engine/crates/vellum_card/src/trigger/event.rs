@@ -33,6 +33,12 @@ impl TriggerEvent {
         matches!(self, Self::Sacrifices | Self::SacrificedWhileCasting(_))
     }
 
+    /// Whether the event is what was done to a permanent, a sacrifice or a destruction, rather than
+    /// the departure that follows. An effect about creatures dying says nothing of it.
+    pub const fn is_done_to_a_permanent(self) -> bool {
+        self.is_sacrifice() || matches!(self, Self::Destroyed)
+    }
+
     /// Whether the event is a player discarding cards, whatever caused it. [`super::Trigger::batched`],
     /// it is once for all the cards discarded together, which the effect may name.
     pub const fn is_discard(self) -> bool {
@@ -210,6 +216,17 @@ impl TriggerEvent {
 }
 
 impl super::Trigger {
+    /// Whether it is "whenever one or more [creatures] fight" or "become blocked": matched once for
+    /// all the creatures that one fight, one declaration of blockers or one effect is about, and not
+    /// for each of them.
+    pub const fn is_of_creatures_together(&self) -> bool {
+        self.batched
+            && matches!(
+                self.event,
+                TriggerEvent::Fights | TriggerEvent::BecomesBlocked { by: None }
+            )
+    }
+
     /// Whether the effect may refer to a player as "that player": the one its event names, or the one
     /// whose graveyard a card was put into, "Whenever a card is put into an opponent's graveyard from
     /// anywhere this turn, that player loses 1 life." An ability about "one or more" such cards

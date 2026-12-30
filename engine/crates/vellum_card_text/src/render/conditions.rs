@@ -273,6 +273,9 @@ impl Ctx {
                 self.designated(objects, "attacking a battle", true)
             }
             Condition::AttackingAlone(objects) => self.designated(objects, "attacking alone", true),
+            Condition::AttackingThatPlayerAlone(_) => {
+                "no other creatures are attacking that player".to_owned()
+            }
             Condition::FoughtAlone(objects) => self.fought_alone(objects, true),
             Condition::AttackedOrBlockedThisCombat(objects) => {
                 self.combat_declaration(objects, true)

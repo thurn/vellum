@@ -190,6 +190,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::GreatestAmong(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -377,6 +378,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::GreatestAmong(..)
             | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
@@ -547,6 +549,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::GreatestAmong(..)
             | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)

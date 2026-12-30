@@ -286,7 +286,8 @@ fn matches_printed(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::ControllerControls(_)
-        | Filter::GreatestOfController(..) | Filter::ControllerHasAtMost(..)
+        | Filter::GreatestOfController(..)
+        | Filter::GreatestAmong(..) | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)

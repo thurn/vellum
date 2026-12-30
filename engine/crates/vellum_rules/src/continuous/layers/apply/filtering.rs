@@ -277,6 +277,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::GreatestAmong(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
@@ -536,6 +537,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Prepared
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::GreatestAmong(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)

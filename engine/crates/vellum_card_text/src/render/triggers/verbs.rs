@@ -106,6 +106,19 @@ impl Ctx {
             {
                 "attacks you or a planeswalker you control".to_owned()
             }
+            // "If no other creatures are attacking that player" speaks of "a player", who can only be
+            // an opponent.
+            TriggerEvent::Attacks
+                if trigger.whose == Players::EachOpponent
+                    && self.ability.is_some_and(|ability| {
+                        matches!(
+                            ability.condition(),
+                            Some(crate::Condition::AttackingThatPlayerAlone(_))
+                        )
+                    }) =>
+            {
+                "attacks a player".to_owned()
+            }
             // Any player's creature may attack: "whenever a creature attacks one of your opponents".
             TriggerEvent::Attacks
                 if trigger.whose == Players::EachOpponent
@@ -138,6 +151,9 @@ impl Ctx {
             TriggerEvent::Blocks { what: None } => "blocks".to_owned(),
             TriggerEvent::BecomesBlocked { by: Some(by) } if trigger.batched => {
                 self.blocked_by_one_or_more(*by)
+            }
+            TriggerEvent::BecomesBlocked { by: None } if trigger.batched => {
+                "become blocked".to_owned()
             }
             TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
             TriggerEvent::BecomesBlockedByAtLeast(n) => {
@@ -202,6 +218,8 @@ impl Ctx {
             | TriggerEvent::EntersTransformed => self.transforms_verb(trigger),
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
             TriggerEvent::BecomesRenowned => "becomes renowned".to_owned(),
+            TriggerEvent::Destroyed => "is destroyed".to_owned(),
+            TriggerEvent::Fights if trigger.batched => "fight".to_owned(),
             TriggerEvent::Fights => "fights".to_owned(),
             TriggerEvent::BecomesPlotted => "becomes plotted".to_owned(),
             TriggerEvent::PhasesIn => "phases in".to_owned(),

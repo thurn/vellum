@@ -13,6 +13,22 @@ use crate::layout::Layout;
 use crate::state::AttackTarget;
 
 impl<L: Layout> Scene<'_, L> {
+    /// Whether no creature but what `names` names attacks the player that the ability's attacking
+    /// creature attacked ([`vellum_card::Condition::AttackingThatPlayerAlone`]). That player was
+    /// recorded as the ability triggered, so a creature that has left combat since still has one (see
+    /// CR 508.5). Each token of a stack is a creature of its own.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn attacks_that_player_alone(&self, names: Objects) -> bool {
+        let objects = self.objects(names);
+        let attacked = self.players(Players::DefendingPlayer);
+        let mut attackers = (self.s.battlefield().iter()).filter(|&&slot| {
+            matches!(self.s.object(slot).attack_target(),
+                Some(AttackTarget::Player(player)) if attacked.contains(player))
+        });
+        attackers.all(|&slot| objects.contains(slot) && self.s.multiplicity(slot) == 1)
+    }
+
     /// Whether what `names` names was declared as an attacker this combat, with at least `others`
     /// other creatures, whatever became of any of them. The source of an ability that has left is
     /// asked as it last existed when the condition is checked again (see CR 603.4, see CR 608.2h).

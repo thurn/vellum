@@ -55,6 +55,10 @@ pub(super) fn blocked<L: Layout>(
     pair: Pair<L>,
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
+    // "One or more creatures become blocked" are matched together (`super::together`).
+    if one_or_more && matches!(kind, BlockedTrigger::BecomesBlocked { by: None }) {
+        return None;
+    }
     let s = subject.state;
     // An effect made it blocked, and no creature blocks it, so it names itself as its blocker:
     // nothing that asks which creature blocked it triggers.

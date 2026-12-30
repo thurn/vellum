@@ -282,6 +282,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 }
                 | TriggerEvent::UntapsInUntapStep
                 | TriggerEvent::DiesTotalingPower
+                | TriggerEvent::Fights | TriggerEvent::BecomesBlocked { by: None }
                 | TriggerEvent::Blocks { what: None } | TriggerEvent::BecomeTargetOfActivatedAbility
                 | TriggerEvent::AttacksAndIsntBlocked
         ))

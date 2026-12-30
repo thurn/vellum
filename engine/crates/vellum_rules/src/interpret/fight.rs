@@ -219,6 +219,10 @@ fn fight_slots<L: Layout>(
     }
     if stat.is_none() && run.game().table.listens_anywhere().hears(EventKind::Fights) {
         offer_fight(run, fought)?;
+        let game = run.game();
+        if game.table.can(Capability::WatchesCreaturesTogether) {
+            trigger::together::match_together(game.state, game.table, EventKind::Fights, fought)?;
+        }
     }
     run.dealt_to_players(to_players);
     Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)

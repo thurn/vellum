@@ -150,6 +150,7 @@ impl super::Scope<'_> {
             Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
+            | Condition::AttackingThatPlayerAlone(objects)
             | Condition::FoughtAlone(objects)
             | Condition::AttackedAlongside(objects, _)
             | Condition::AttackedBattleThisTurn(objects)

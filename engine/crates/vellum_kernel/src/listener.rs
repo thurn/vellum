@@ -20,13 +20,15 @@ use crate::filter::reads;
 
 mod about;
 use about::{About, watched};
+mod classified;
 mod classify;
 mod delayed;
 use delayed::delayed;
 mod eventless;
+pub use classified::ClassifiedTrigger;
 pub use classify::{
-    AttackTrigger, BlockedTrigger, CastTrigger, ClassifiedTrigger, DamageTrigger, EntersTrigger,
-    EventlessTrigger, StepTrigger, TargetedTrigger, Toward,
+    AttackTrigger, BlockedTrigger, CastTrigger, DamageTrigger, EntersTrigger, EventlessTrigger,
+    StepTrigger, TargetedTrigger, Toward,
 };
 mod exile_grants;
 pub use exile_grants::exiled_kind;

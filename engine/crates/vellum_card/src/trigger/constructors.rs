@@ -80,7 +80,8 @@ impl Trigger {
         Trigger::of(TriggerEvent::Takes(designation), Subject::A(Filter::Any)).whose(whose)
     }
 
-    /// "Whenever one or more" objects match an enters, dies, leaves or sacrifice event, or
+    /// "Whenever one or more" objects match an enters, dies, leaves or sacrifice event, or fight or
+    /// become blocked, or
     /// arrive in or leave a graveyard, or are put into exile, or players are dealt damage
     /// ([`Trigger::player_dealt`]) or discard ([`Trigger::discards`], once for each player who
     /// does): once for all that one event moves

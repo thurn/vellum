@@ -295,8 +295,8 @@ pub(super) fn fires_other<L: Layout>(
             let ClassifiedTrigger::Fights = classified else {
                 return Ok(None);
             };
-            subject
-                .matches(object, words)
+            // "One or more" are matched together (`super::together::match_together`).
+            (!trigger.batched && subject.matches(object, words))
                 .then(|| info(Some(object), you, L::Count::ZERO))
         }
         MatchedEvent::MillsBatch { player } => {

@@ -149,6 +149,9 @@ pub(super) fn combined<L: Layout>(
         Filter::GreatestOfController(stat, types) => {
             extreme(s, t, slot, (stat, types, NOTHING), Ordering::Greater, true)
         }
+        Filter::GreatestAmong(stat, types, players) => {
+            greatest_among(s, t, slot, (stat, types), (players, you))
+        }
         Filter::Greatest(stat, types) => {
             extreme(s, t, slot, (stat, types, NOTHING), Ordering::Greater, false)
         }
@@ -508,6 +511,31 @@ fn linked_to_source<L: Layout>(s: &State<L>, slot: L::Slot, kind: LinkKind, x: u
 
 /// No card type is left out of the permanents that [`extreme`] compares.
 const NOTHING: vellum_card::Types = vellum_card::Types::NONE;
+
+/// Whether the permanent in `slot` is one of `types` that one of `players`, as `you` names them,
+/// controls, and no other such permanent has a greater `stat` ([`Filter::GreatestAmong`]). What
+/// different players control is compared together. Out of line: only a game with such a card
+/// comes here.
+#[cold]
+#[inline(never)]
+fn greatest_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    (stat, types): (Stat, vellum_card::Types),
+    (players, you): (&Players, Seat),
+) -> bool {
+    let compared = |slot: L::Slot| {
+        s.object(slot).on_battlefield()
+            && s.derived(slot).types.intersects(types)
+            && is_for(players, s.controller(slot), you)
+    };
+    compared(slot) && {
+        let value = s.filter_stat(t, slot, stat);
+        (s.battlefield().iter())
+            .all(|&other| !compared(other) || s.filter_stat(t, other, stat) <= value)
+    }
+}
 
 /// Whether the permanent in `slot` is one of `types`, and none of the types `except`, whose `stat`
 /// no other such permanent is `beyond`: greater, for [`Filter::Greatest`] and [`Filter::GreatestOfController`], or

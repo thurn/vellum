@@ -78,6 +78,9 @@ fn destroy_all_by<L: Layout>(
             game.state, game.table, permanents, by,
         )?;
     }
+    if game.table.can(Capability::WatchesDestruction) {
+        crate::stack::trigger::destroyed::match_destroyed(game.state, game.table, permanents)?;
+    }
     if let Some((by, noncreatures)) = noncreatures {
         note_destroyed(game, permanents & noncreatures, by)?;
     }

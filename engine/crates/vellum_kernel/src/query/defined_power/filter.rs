@@ -12,6 +12,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::Owned(p)
         | Filter::AttackingPlayer(p)
         | Filter::AttackingPlayerOrPlaneswalkers(p)
+        | Filter::GreatestAmong(_, _, p)
         | Filter::ProtectedBy(p) => !matches!(p, Players::EachPlayer),
         Filter::Not(f)
         | Filter::SharesNameWithAnother(f)

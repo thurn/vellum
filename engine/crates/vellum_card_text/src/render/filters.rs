@@ -421,6 +421,21 @@ impl Ctx {
                 noun.suffix(format!("attached to {host}"));
             }
             Filter::InCombatWith(side, objects) => noun.suffix(self.in_block(side, *objects)),
+            // "With the greatest power among creatures your opponents control".
+            Filter::GreatestAmong(stat, types, players) => {
+                let stat = names::stat_name(stat);
+                let types: Vec<String> = super::words::types(types)
+                    .iter()
+                    .map(|name| super::words::plural(name))
+                    .collect();
+                let types = super::words::list(&types, "and");
+                let whose = match players {
+                    Players::You => "you control",
+                    Players::EachOpponent => "your opponents control",
+                    _ => "on the battlefield",
+                };
+                noun.suffix(format!("with the greatest {stat} among {types} {whose}"));
+            }
             // "With the greatest power among creatures that player controls".
             Filter::GreatestOfController(stat, types) | Filter::LeastOfController(stat, types) => {
                 let extreme = if matches!(filter, Filter::LeastOfController(..)) {
@@ -657,7 +672,15 @@ impl Ctx {
                 } else if players == Players::EachOpponent {
                     noun.kinds = vec!["opponent".to_owned()];
                 } else if let Players::EachOther(them) = players {
-                    let them = self.player(*them);
+                    // "Whenever a token enters, ... target player other than its controller".
+                    let entrants = *them == Players::ThatPlayer
+                        && (self.ability)
+                            .is_some_and(|ability| ability.names_the_entrants_controller());
+                    let them = if entrants {
+                        "its controller".to_owned()
+                    } else {
+                        self.player(*them)
+                    };
                     noun.suffix(format!("other than {them}"));
                 }
             }

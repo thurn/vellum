@@ -60,7 +60,10 @@ impl Ctx {
             format!("{chapters} — {modes}")
         } else if let Some(trigger) = ability.trigger() {
             self.begin(&[], ability.trigger());
+            // The event's words may depend on the condition that follows them.
+            let outer = self.ability.replace(*ability);
             let lead = self.trigger_lead(trigger, ability);
+            self.ability = outer;
             self.modal_after(&lead, ability, modal)
         } else {
             let modes = self.modal(modal, modal.modes.iter());

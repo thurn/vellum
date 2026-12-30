@@ -181,9 +181,12 @@ pub(super) fn fires<L: Layout>(
                 EntersTrigger::Enters
                 | EntersTrigger::EntersFrom(_)
                 | EntersTrigger::EntersFromOrCastFrom(_)
-                | EntersTrigger::EntersOrTransforms => subject
-                    .matches_entering(object, words)
-                    .then(|| info(Some(object), you, entered_amount(s, t, of, object))),
+                | EntersTrigger::EntersOrTransforms => {
+                    subject.matches_entering(object, words).then(|| {
+                        let player = super::entered::recorded_player(s, t, of, object);
+                        info(Some(object), player, entered_amount(s, t, of, object))
+                    })
+                }
                 // Matched as the ability is put on the stack (`super::caused`).
                 EntersTrigger::AbilityTriggers => None,
                 EntersTrigger::EntersTransformed => {

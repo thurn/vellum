@@ -398,6 +398,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::GreatestAmong(..)
             | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)

@@ -87,6 +87,19 @@ was not found and fixed in the same session. Newest first.
   dependency trial settles each effect's changes, and settling read the creature
   types borrowed from an exiled card as a number. It now leaves that change as
   it is. Guard: the scenario of Duplicant in which a second one enters.
+- A creature that lethal damage or deathtouch killed did not count as destroyed
+  for an ability that triggers when a permanent is destroyed, unless something
+  in the game could replace a destruction. The state-based check worked out
+  which creatures were destroyed only for a regeneration shield or umbra armor.
+  It now does so for such an ability too. Guard:
+  `a_creature_that_damage_kills_is_destroyed` in `vellum_rules_tests`.
+
+- An ability of "whenever one or more creatures fight or become blocked" never
+  triggered, because no code set the game capability that its matcher tests
+  first. The capability now comes from every event of a trigger, including the
+  second of two joined ones. Guard:
+  `one_or_more_creatures_that_fight_trigger_once` in `vellum_rules_tests` and
+  the scenarios of Neyith of the Dire Hunt.
 
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved

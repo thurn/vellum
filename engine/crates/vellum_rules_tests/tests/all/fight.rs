@@ -165,9 +165,41 @@ static CROWD: CardDef = CardDef {
     tokens: &[],
 };
 
+/// An artifact: "Whenever one or more creatures you control fight, you gain 10 life."
+static AUDIENCE: CardDef = card(
+    "Test Audience",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::triggered(
+            &Trigger::of(
+                TriggerEvent::Fights,
+                Subject::A(Filter::All(&[CREATURE, Filter::Whose(&Players::You)])),
+            )
+            .batched(),
+        )
+        .effect(&gain_life(you(), 10))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// An artifact: "Whenever a creature is destroyed, you gain 10 life."
+static MOURNER: CardDef = card(
+    "Test Mourner",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::triggered(&Trigger::destroyed(Subject::A(CREATURE)))
+                .effect(&gain_life(you(), 10)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BEAR, &WALL, &GIANT, &ZERO, &WEAK, &ADDER, &LINK, &IDOL, &CHAPLAIN, &WATCHER,
-    &HARPOONER, &RACK, &PREY, &ALONE, &CROWD,
+    &HARPOONER, &RACK, &PREY, &ALONE, &CROWD, &AUDIENCE, &MOURNER,
 ]);
 
 fn game() -> Game {
@@ -190,6 +222,8 @@ fn game() -> Game {
             (2, PREY.name),
             (1, ALONE.name),
             (2, CROWD.name),
+            (2, AUDIENCE.name),
+            (2, MOURNER.name),
         ],
         Profile::EXACT,
     )
@@ -401,12 +435,19 @@ fn may_have_it_fight_asks_nothing_when_its_creature_is_gone() {
 /// The life that the starting player's Crowd gains from `spell` cast at `targets`, once nothing is
 /// left on the stack. The opponent has a Crowd too, which hears only the opponent's creatures.
 fn cheered(g: &mut Game, spell: &str, targets: &[Slot]) -> i64 {
+    gained(g, CROWD.name, spell, targets)
+}
+
+/// [`cheered`] with a `listener` for each player in place of the Crowds.
+fn gained(g: &mut Game, listener: &str, spell: &str, targets: &[Slot]) -> i64 {
     let (me, them) = (g.me, g.them);
-    g.give(me, CROWD.name, Zone::Battlefield);
-    g.give(them, CROWD.name, Zone::Battlefield);
+    g.give(me, listener, Zone::Battlefield);
+    g.give(them, listener, Zone::Battlefield);
     let before = life(g);
     cast_at(g, spell, targets);
     for _ in 0..8 {
+        // A creature that the fight killed dies before the next decision.
+        g.decide();
         if g.s.stack().is_empty() && g.s.triggers().is_empty() {
             return life(g) - before;
         }
@@ -446,6 +487,47 @@ fn two_creatures_of_one_player_each_fought_and_one_that_fights_itself_fought_onc
     let mut g = game();
     let (wall, _) = put(&mut g, WALL.name, BEAR.name);
     assert_eq!(cheered(&mut g, ALONE.name, &[wall]), 10);
+}
+
+/// "One or more creatures you control fight" triggers once for one fight (CR 603.2c).
+#[test]
+fn one_or_more_creatures_that_fight_trigger_once() {
+    let mut g = game();
+    let me = g.me;
+    let first = g.give(me, WALL.name, Zone::Battlefield);
+    let second = g.give(me, ZERO.name, Zone::Battlefield);
+    let gain = gained(&mut g, AUDIENCE.name, PREY.name, &[first, second]);
+    assert_eq!(gain, 10, "two of yours fight each other");
+
+    for (mine, theirs) in [(WALL.name, BEAR.name), (BEAR.name, GIANT.name)] {
+        let mut g = game();
+        let (first, second) = put(&mut g, mine, theirs);
+        let gain = gained(&mut g, AUDIENCE.name, PREY.name, &[first, second]);
+        assert_eq!(gain, 10, "{mine} fights an opponent's creature");
+    }
+
+    let mut g = game();
+    let (wall, _) = put(&mut g, WALL.name, BEAR.name);
+    let gain = gained(&mut g, AUDIENCE.name, ALONE.name, &[wall]);
+    assert_eq!(gain, 10, "a creature that fights itself");
+}
+
+/// Lethal damage and deathtouch destroy a creature (CR 701.8b), also in a game where nothing
+/// replaces a destruction, and an indestructible one is not destroyed.
+#[test]
+fn a_creature_that_damage_kills_is_destroyed() {
+    for (mine, theirs, destroyed) in [
+        (WALL.name, BEAR.name, 1),
+        (BEAR.name, LINK.name, 2),
+        (ADDER.name, GIANT.name, 2),
+        (IDOL.name, GIANT.name, 0),
+        (WALL.name, ZERO.name, 0),
+    ] {
+        let mut g = game();
+        let (first, second) = put(&mut g, mine, theirs);
+        let gain = gained(&mut g, MOURNER.name, PREY.name, &[first, second]);
+        assert_eq!(gain, 10 * destroyed, "{mine} fights {theirs}");
+    }
 }
 
 /// Neither creature fights when one target is illegal (CR 701.14b).

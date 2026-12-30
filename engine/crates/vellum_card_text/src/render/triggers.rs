@@ -231,6 +231,7 @@ impl Ctx {
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::BecomesRenowned
             | TriggerEvent::Fights
+            | TriggerEvent::Destroyed
             | TriggerEvent::BecomesPlotted
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }

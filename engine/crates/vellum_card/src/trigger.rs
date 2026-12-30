@@ -612,6 +612,12 @@ pub enum TriggerEvent {
     PutIntoGraveyardByResolving,
     /// Whenever [subject] is destroyed by a spell or ability an opponent controls; names that opponent.
     DestroyedByOpponentSpellOrAbility,
+    /// "Whenever [subject] is destroyed" ([`Trigger::destroyed`]), by an instruction to destroy it,
+    /// by lethal damage or by damage from a source with deathtouch
+    /// ([CR 701.8b](https://yawgatog.com/resources/magic-rules/#R7018b)). One that regenerated or that
+    /// is indestructible was not destroyed, and neither was one put into a graveyard in another way,
+    /// such as by a sacrifice.
+    Destroyed,
     /// "Whenever a spell or ability an opponent controls causes [subject] to be put into [whose]
     /// graveyard from the battlefield".
     PutIntoGraveyardByOpponent,

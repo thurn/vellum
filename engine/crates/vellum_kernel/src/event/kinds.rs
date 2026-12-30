@@ -253,8 +253,8 @@ vellum_card::bit_kinds! {
         /// A creature that was in a fight ([`crate::event::MatchedEvent::Fights`]), raised only in a
         /// game whose cards listen to it.
         Fights = 61,
-        /// A permanent destroyed by a spell or ability an opponent controls (see CR 701.8), or put
-        /// into a graveyard by one. The rules match each by its trigger event, before the
+        /// A permanent destroyed, by anything or by a spell or ability an opponent controls (see
+        /// CR 701.8), or put into a graveyard by one. The rules match each by its trigger event, before the
         /// permanent moves, only in a game whose cards listen to it.
         DestroyedByOpponent = 62,
         /// Cards put into a library from another zone (`vellum_card`'s
