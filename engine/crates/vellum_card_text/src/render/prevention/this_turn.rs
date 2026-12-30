@@ -48,7 +48,16 @@ pub(super) fn duration_before_dealer(
             ..
         }) if parts.contains(&Filter::Whose(&Players::EachOpponent))
     );
-    let after = subject.starts_with("target ") && subject.contains(" with ")
+    // "By non-Elf creatures": how long comes before a kind that leaves one subtype out.
+    let but_one_subtype = matches!(
+        to,
+        Recipients::Permanents(Objects::All {
+            filter: Filter::All(parts),
+            ..
+        }) if parts.iter().any(|part| matches!(part, Filter::Not(Filter::SubtypeWord(_))))
+    );
+    let after = but_one_subtype
+        || subject.starts_with("target ") && subject.contains(" with ")
         || matches!(to, Recipients::Permanents(Objects::InZoneOf { .. }))
         || opponents;
     let subject = subject.strip_prefix("all ").unwrap_or(subject);

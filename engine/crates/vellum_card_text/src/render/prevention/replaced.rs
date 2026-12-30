@@ -257,10 +257,19 @@ impl Ctx {
             || matching.players_and_kind().is_some()
             || matches!(
                 matching.to,
-                Some(Recipients::Players(Players::EachOpponent))
+                Some(
+                    Recipients::Players(Players::EachOpponent)
+                        | Recipients::Both(Players::EachOpponent, _)
+                )
             ))
             && duration == Duration::EndOfTurn
         {
+            // "Would deal damage this turn to an opponent or a permanent an opponent controls".
+            if matches!(matching.to, Some(Recipients::Both(..)))
+                && matching.players_and_kind().is_none()
+            {
+                return clause.replacen(" damage to ", " damage this turn to ", 1);
+            }
             return this_turn::said(&clause, rewrite);
         }
         let prefix = self.duration_prefix(duration);

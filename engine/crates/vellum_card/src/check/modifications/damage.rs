@@ -129,11 +129,11 @@ impl Scope<'_> {
             Some(filter) => about_the_object(&filter, false),
             None => false,
         };
-        let to_opponents = matches!(
-            matching.to,
-            Some(Recipients::Players(Players::EachOpponent))
-        );
-        if matching.to.is_some() && !about_that_player(matching) && !of_a_kind && !to_opponents {
+        if matching.to.is_some()
+            && !about_that_player(matching)
+            && !of_a_kind
+            && !to_each_opponent(matching)
+        {
             return Err(Malformed::NotYet(
                 "a lasting change of damage to anything but that player, any permanent or player, or a player or a permanent of a kind",
             ));
@@ -153,6 +153,24 @@ impl Scope<'_> {
             )),
         }
     }
+}
+
+/// Whether `matching` is damage to each opponent, or to each opponent or a permanent that opponent
+/// controls. Each opponent gets an effect of their own, about them and what they control.
+const fn to_each_opponent(matching: &crate::DamageMatch) -> bool {
+    matches!(
+        matching.to,
+        Some(
+            Recipients::Players(Players::EachOpponent)
+                | Recipients::Both(
+                    Players::EachOpponent,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Whose(&Players::EachOpponent),
+                    }
+                )
+        )
+    )
 }
 
 /// "The next 2 damage that a source of your choice would deal to you and/or permanents you

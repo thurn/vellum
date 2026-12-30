@@ -48,7 +48,12 @@ impl Ctx {
             ),
             Assigns::Nothing => format!("{creatures_text} assigns no combat damage{when}"),
             Assigns::AsThoughUnblocked | Assigns::AlwaysAsThoughUnblocked => {
-                if let Objects::All {
+                if creatures == Objects::AttachedTo {
+                    // The attached creature's controller is who is asked, who need not be you.
+                    format!(
+                        "{creatures_text}'s controller may have it assign its combat damage as though it weren't blocked{when}"
+                    )
+                } else if let Objects::All {
                     zone: Zone::Battlefield,
                     filter,
                 } = creatures

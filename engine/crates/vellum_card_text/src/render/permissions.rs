@@ -462,6 +462,8 @@ impl Ctx {
         if let Governed::Player(changes) = rule.what
             && duration == Duration::EndOfTurn
             && (changes == PlayerRules::CANT_LOSE_LIFE
+                || changes == PlayerRules::CANT_LOSE_GAME
+                || changes == PlayerRules::CANT_WIN_GAME
                 || changes == PlayerRules::CANT_LOSE_GAME.union(PlayerRules::CANT_WIN_GAME))
         {
             let clause = self.player_rules(rule.players, changes, true);

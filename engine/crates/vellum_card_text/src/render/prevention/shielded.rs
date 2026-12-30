@@ -26,6 +26,17 @@ impl Ctx {
             (Prevention::Next(_) | Prevention::NextAmount(_), _) if to.is_you_and_yours() => {
                 "you and/or permanents you control".to_owned()
             }
+            // "Dealt to creatures you control": those a player controls go without "all".
+            (
+                Prevention::All,
+                Recipients::Permanents(Objects::All {
+                    filter: Filter::All(parts),
+                    ..
+                }),
+            ) if parts.contains(&Filter::Whose(&Players::You)) => {
+                let said = self.recipients(to);
+                said.strip_prefix("all ").unwrap_or(&said).to_owned()
+            }
             _ => self.recipients(to),
         }
     }

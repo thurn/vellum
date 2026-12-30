@@ -161,6 +161,6 @@ fn a_prevention_for_permanents_names_them() {
     );
     assert_eq!(
         render(&CARD),
-        "I — Prevent all damage that would be dealt to all creatures you control this turn."
+        "I — Prevent all damage that would be dealt to creatures you control this turn."
     );
 }
