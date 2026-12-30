@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   once its first declare blockers step begins. `TurnPoint::InPhaseBefore` now
   says it of the current phase. Guard: the scenario "Melee is cast in a second
   combat and lasts for one", for the same words.
+
 - Life paid for blue mana could not pay for the `{U}` that "blue spells you cast
   cost {U} more to cast" adds to a spell cast without paying its mana cost, and
   a player who paid it anyway still owed `{1}`. The check of whether a spell can
