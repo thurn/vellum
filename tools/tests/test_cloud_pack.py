@@ -1951,6 +1951,23 @@ def test_each_session_command_uses_the_cargo_home_of_the_unpacked_pack(
     assert cargo_home() == str(session)
 
 
+def test_a_snapshot_that_never_ran_setup_is_told_from_a_stale_one(
+    container: Container,
+) -> None:
+    """An environment whose own script names the wrong checkout folder runs no `setup.sh` and
+    leaves no record. Rebuilding its snapshot does not help, so the hook names the cause."""
+    container.serve(container.commits[0])
+    said = container.run_hook()
+    assert "NEVER RAN tools/cloud/setup.sh" in said
+    assert "it must run checkout/tools/cloud/setup.sh" in said
+    assert "stale" not in said and container.installed()
+
+    container.record.write_text('{"script":"0123abcd","steps":[]}\n')
+    said = container.run_hook()
+    assert "was stale or unfinished (the record names another version" in said
+    assert "NEVER RAN" not in said
+
+
 def test_a_matching_four_step_record_runs_setup_again(container: Container) -> None:
     container.serve(container.commits[0])
     container.write_record(SETUP_STEPS[:4])

@@ -9928,7 +9928,11 @@ failed or was skipped. If that run also has no time for the oracles, the hook
 starts `setup.sh oracles` in the background, which installs the system packages
 and the oracles with a budget of its own (1,500 seconds) and records them in
 `setup-oracles.json`. A command that needs the oracles waits for that run, or
-does the installation itself when none was started. Either way the hook prints
+does the installation itself when none was started. A missing record means that
+the snapshot never ran `setup.sh`, usually because the environment's setup
+script on claude.ai names the wrong checkout folder. The hook then says so,
+apart from a stale snapshot, and asks the session to report it on its ticket.
+Either way the hook prints
 the record's steps, so the session's transcript shows each step's outcome and
 seconds, such as how long the `oracles` download took. The `ignite` build takes
 about 200 seconds on a container's 4 cores, as long as the whole snapshot

@@ -8,7 +8,10 @@
 # seven days, not when `setup.sh` changes in the repository. A snapshot built by an older
 # `setup.sh` can lack `ignite` and the packages the checks need: the first cloud trial found no
 # `ignite` on PATH and no setup record. `setup.sh` writes the SHA-256 of itself into its record,
-# so a record that is missing or names another hash means the snapshot is stale.
+# so a record that names another hash means the snapshot is stale. No record at all means that
+# the snapshot never ran `setup.sh`, which rebuilding it does not cure: after the repository was
+# renamed, the script pasted into the environment on claude.ai still named the old checkout
+# folder, found no `setup.sh` there and exited 0. The hook reports the two apart.
 #
 # What it prints is added to the session's context, so it prints one line: the record's steps,
 # each with its outcome and seconds, and whether setup ran again. It prints that line even when
@@ -118,8 +121,9 @@ steps() { sed -n 's/.*"steps":\(.*\)}$/\1/p' "$record" 2> /dev/null; }
 # already done, so running the script again costs only what is left.
 incomplete() {
   local have name
+  [ -f "$record" ] || { echo "there is no setup record"; return; }
   have=$(sed -n 's/.*"script":"\([0-9a-f]*\)".*/\1/p' "$record" 2> /dev/null)
-  [ "$want" = "$have" ] || { echo "the record is missing or names another version of setup.sh"; return; }
+  [ "$want" = "$have" ] || { echo "the record names another version of setup.sh"; return; }
   for name in $(sed -n 's/^step "\(.*\)" [0-9][0-9]* .*/\1/p' "$script" | tr ' ' '_'); do
     grep -qF "\"name\":\"${name//_/ }\",\"outcome\":\"ok\"" "$record" 2> /dev/null \
       || { echo "step ${name//_/ } is not recorded as ok"; return; }
@@ -131,6 +135,13 @@ if [ -z "$reason" ]; then
   echo "The container's setup snapshot is current, so tools/cloud/setup.sh did not run again" \
     "(record $record): $(steps)$venv_note"
   exit 0
+fi
+# Read before the run below, which writes a record.
+state="was stale or unfinished ($reason)"
+if [ ! -f "$record" ]; then
+  state="NEVER RAN tools/cloud/setup.sh ($reason). The setup script of this account's cloud"
+  state="$state environment on claude.ai probably names the wrong checkout folder; it must run"
+  state="$state $(basename "$(cd "$here/../.." && pwd)")/tools/cloud/setup.sh. Say so in a comment on your ticket"
 fi
 
 # The hook's timeout in `.claude/settings.json` is 420 s. The session waits for the hook before
@@ -197,7 +208,7 @@ print(f"{outcome}\t{key}\t{detail}")
     oracle_note="$oracle_note gives an XMage or Forge verdict, so say so in the landing note."
   fi
 fi
-echo "The container's setup snapshot was stale or unfinished ($reason), so tools/cloud/setup.sh ran" \
+echo "The container's setup snapshot $state, so tools/cloud/setup.sh ran" \
   "at session start $outcome" \
   "(log $log, record $record): $(steps)$venv_note$oracle_note"
 exit 0
