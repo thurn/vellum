@@ -8,6 +8,7 @@
 //! in your hand.
 //! Doctor's companion (You can have two commanders if the other is the Doctor.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
