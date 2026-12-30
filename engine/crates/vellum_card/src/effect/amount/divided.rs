@@ -18,4 +18,10 @@ pub enum DividedTotal {
     ///
     /// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
     Of(&'static Amount),
+    /// "Choose a total from zero to this amount before assigning shares": "distribute up to
+    /// that many +1/+1 counters among any number of other target creatures" (Lathiel). The
+    /// amount is read as the targets are chosen, and the player chooses a total no greater
+    /// than it, which gives each target at least one (see CR 601.2d). With no target there
+    /// is nothing to choose.
+    UpTo(&'static Amount),
 }

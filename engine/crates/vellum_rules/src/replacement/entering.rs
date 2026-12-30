@@ -465,6 +465,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::FlipTwoIgnoreOne
             | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ChooseCard(_)

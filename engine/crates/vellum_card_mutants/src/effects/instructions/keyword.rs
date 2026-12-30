@@ -187,6 +187,8 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 Effect::NOTHING,
             );
         }
+        // It already does nothing.
+        KeywordEffect::RollPlanarDie => {}
         KeywordEffect::Haunt => add(Kind::Keyword, "no haunt".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::PhaseIn(_) => add(

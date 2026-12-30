@@ -53,6 +53,7 @@ impl Count {
             | Rewrite::FlipTwoIgnoreOne
             | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)

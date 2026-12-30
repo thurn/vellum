@@ -282,6 +282,10 @@ fn damaged_permanent<L: Layout>(
     let accepts = || {
         if *filter == Filter::OneOf(&vellum_card::Objects::This) {
             subject.source == Some(object.slot)
+        } else if *filter == Filter::OneOf(&vellum_card::Objects::AttachedTo) {
+            // "Enchanted planeswalker": what the ability's permanent is attached to as the
+            // damage is dealt, before state-based actions can separate them.
+            (subject.source).is_some_and(|source| s.object(source).attached_to() == Some(object.slot))
         } else {
             filter.matches(s, subject.table, object.slot, subject.controller, &words())
         }

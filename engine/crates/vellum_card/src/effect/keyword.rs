@@ -801,6 +801,10 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.26c]: https://yawgatog.com/resources/magic-rules/#R70226c
     PhaseIn(Objects),
+    /// "Roll the planar die when playing Planechase". No supported format has a planar die, so
+    /// it has no effect: no result, no choice and no trigger (see CR 901.3 and CR 609.3).
+    /// Fractured Powerstone.
+    RollPlanarDie,
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures

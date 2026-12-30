@@ -185,6 +185,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::NextSpellLifeCost
             | KeywordEffect::GoadNamedHere
+            | KeywordEffect::RollPlanarDie
             // Its instructions hold their own.
             | KeywordEffect::NextTime(NextTime::LoseGame { .. }) => Operands::NONE,
             KeywordEffect::FightPairedTokens { against, .. } => Operands::of_objects(against),

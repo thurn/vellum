@@ -103,7 +103,8 @@ pub(super) fn most_shares<L: Layout>(
     player: Seat,
     x: u64,
 ) -> Result<Option<u8>, Full> {
-    let Some((_, DividedTotal::Of(amount))) = divided_by(effect, local) else {
+    let Some((_, DividedTotal::Of(amount) | DividedTotal::UpTo(amount))) = divided_by(effect, local)
+    else {
         return Ok(None);
     };
     let (slot, costs) = spell;
@@ -136,7 +137,7 @@ fn total_of<L: Layout>(
     Ok(match total {
         DividedTotal::Fixed(n) => L::Count::from(n),
         DividedTotal::X => entry.x,
-        DividedTotal::Of(amount) => {
+        DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => {
             // A spell reads it as itself: "where X is the number of creature cards in your
             // graveyard as you cast this spell".
             let source = entry
@@ -158,9 +159,10 @@ fn total_of<L: Layout>(
     })
 }
 
-/// Records every share of each division of an [`DividedTotal::Of`] amount that was not asked,
-/// the forced ones, so that the division stays as announced when the amount changes before the
-/// ability resolves (see CR 601.2d).
+/// Records every share of each division of an [`DividedTotal::Of`] or [`DividedTotal::UpTo`]
+/// amount that was not asked, the forced ones, so that the division stays as announced when the
+/// amount changes before the ability resolves (see CR 601.2d). A chosen total is kept as the
+/// share of the last target until here ([`total_chosen`]).
 #[cold]
 #[inline(never)]
 pub(super) fn keep<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
@@ -173,10 +175,21 @@ pub(super) fn keep<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Ful
         let spec = target.spec();
         let len = group(entry, place).len();
         rest += len;
-        let Some((_, total @ DividedTotal::Of(_))) = division(s, t, entry, spec) else {
+        let Some((_, total @ (DividedTotal::Of(_) | DividedTotal::UpTo(_)))) =
+            division(s, t, entry, spec)
+        else {
             continue;
         };
-        let mut left = total_of(s, t, entry, total)?;
+        let mut left = if matches!(total, DividedTotal::UpTo(_)) {
+            let (last, _) = placed(entry.targets.as_slice())
+                .nth(place.index() + len - 1)
+                .expect("the last target of the group");
+            let chosen = s.stack_shares(s.stack().len() - 1).get(last);
+            // Unasked where the amount gives each target exactly one.
+            chosen.max(L::Count::try_from_u64(len as u64).ok_or(Full::here())?)
+        } else {
+            total_of(s, t, entry, total)?
+        };
         for offset in 0..len {
             let (place, _) = placed(top(s).targets.as_slice())
                 .nth(place.index() + offset)
@@ -248,7 +261,8 @@ pub(super) fn target_count_decision<L: Layout>(
     let mut most = candidates.min(up_to);
     // Each target receives at least one of an amount divided (see CR 601.2d).
     if t.can(Capability::DividesDamage)
-        && let Some((_, total @ DividedTotal::Of(_))) = division(s, t, entry, c.spec)
+        && let Some((_, total @ (DividedTotal::Of(_) | DividedTotal::UpTo(_)))) =
+            division(s, t, entry, c.spec)
     {
         most = most.min(total_of(s, t, entry, total)?.to_u8_saturating());
     }
@@ -307,8 +321,15 @@ pub(super) fn first<L: Layout>(
         let Some((_, total)) = division(state, table, entry, spec) else {
             continue;
         };
-        let total = total_of(state, table, entry, total)?;
-        if let Some(step) = for_group(entry, place, total)? {
+        let most = total_of(state, table, entry, total)?;
+        if matches!(total, DividedTotal::UpTo(_)) {
+            let len = group(entry, place).len() as u64;
+            if most.to_u64() > len {
+                return Ok(Some(CastStep::DivideTotal { place, most }));
+            }
+            continue;
+        }
+        if let Some(step) = for_group(entry, place, most)? {
             return Ok(Some(step));
         }
     }
@@ -335,6 +356,64 @@ pub(super) fn announce<L: Layout>(
     };
     c.step = step;
     advance(s, t, sink, c)
+}
+
+/// Records the total chosen for the group of targets at `place` (see CR 601.2d), then asks for
+/// its shares. The total is kept as the last target's share, which no question asks for.
+#[cold]
+pub(super) fn total_chosen<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+    place: TargetPlace,
+    option: Option<Opt<L>>,
+) -> Result<(), Full> {
+    let Some(Opt::Number(total)) = option else {
+        unreachable!("a chosen total");
+    };
+    let entry = top(s);
+    let len = group(entry, place).len();
+    let (last, _) = placed(entry.targets.as_slice())
+        .nth(place.index() + len - 1)
+        .expect("the last target of the group");
+    s.announce_share(last, total)?;
+    let step = match for_group(top(s), place, total)? {
+        Some(step) => Some(step),
+        None => first(s, t, top(s), place.index() + len)?,
+    };
+    let Some(step) = step else {
+        return finish_announcing(s, t, sink, c);
+    };
+    c.step = step;
+    advance(s, t, sink, c)
+}
+
+/// Asks for the total divided among the group of targets at `place`: at least one for each, and
+/// no more than `most`.
+#[cold]
+pub(super) fn total_decision<L: Layout>(
+    entry: &StackEntry<L>,
+    player: Seat,
+    place: TargetPlace,
+    most: L::Count,
+) -> Result<Decision<L>, Full> {
+    let mut options: L::Queue<_, { crate::decision::OPTIONS }> = Default::default();
+    let mut total = group(entry, place).len() as u64;
+    while total <= most.to_u64() {
+        options.push(Opt::Number(
+            L::Count::try_from_u64(total).ok_or(Full::here())?,
+        ))?;
+        total += 1;
+    }
+    let about = group(entry, place)
+        .iter()
+        .filter_map(|target| target.as_object())
+        .map(|r| r.slot)
+        .collect();
+    let limit = u16::try_from(most.to_u64()).unwrap_or(u16::MAX);
+    let prompt = Prompt::new(Purpose::ChooseNumber).most(limit);
+    Ok(Decision::options(player, DecisionKind::Mode, options, prompt).about(about))
 }
 
 /// The next share of this group, or the first share of a later group if this one is forced.

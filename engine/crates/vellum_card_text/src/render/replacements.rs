@@ -72,7 +72,8 @@ impl Ctx {
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::AdditionalVillainousChoice
-                | Rewrite::ExtraDieIgnoreLowest,
+                | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::ExtraPlanarDie,
             )
             | (
                 Replaced::Tokens { .. },
@@ -623,6 +624,7 @@ impl Ctx {
                 | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::BecomeCopyOf { .. }
                 | Rewrite::ScryFirst(_)

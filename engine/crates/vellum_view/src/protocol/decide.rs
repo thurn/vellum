@@ -413,7 +413,7 @@ pub(crate) fn pending_target_spec<L: Layout>(
         return None;
     };
     let spec_ix = match casting.step {
-        CastStep::Divide { place, .. } => entry.targets.as_slice().get(place.index())?.spec(),
+        CastStep::Divide { place, .. } | CastStep::DivideTotal { place, .. } => entry.targets.as_slice().get(place.index())?.spec(),
         _ => casting.spec,
     };
     let spec = *match entry.ability_in(t)?.targets_or_modes() {

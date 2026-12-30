@@ -359,6 +359,7 @@ pub(super) fn with_objects(
             | Rewrite::FlipTwoIgnoreOne
             | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::ExtraPlanarDie
             | Rewrite::ScryFirst(_)
             | Rewrite::ExploreTwice
             | Rewrite::DrawFirst(_)

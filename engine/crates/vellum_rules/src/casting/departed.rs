@@ -90,6 +90,7 @@ fn refresh_question<L: Layout>(
         | CastStep::Target { .. }
         | CastStep::Modes(_)
         | CastStep::Divide { .. }
+        | CastStep::DivideTotal { .. }
         | CastStep::Replicate { .. }
         | CastStep::PayMoreForCounters { .. }
         | CastStep::GrantedReplicate { .. }
