@@ -5333,10 +5333,10 @@ what those checks only report, so `ignite land` runs the formatters itself.
 - A formatter that fails (missing from the machine, or unable to parse a file)
   becomes a `warning` line and the landing goes on: the checks then report what
   is wrong, as they would have without formatting.
-- Lint cannot fix itself. When an agent has changed Ignite's Rust code, it runs
-  `cargo clippy -p <crate> --all-targets -- -D warnings` in `ignite/` in its
-  tree before `ignite test` or `ignite land`. A failed express clippy command's
-  reply ends with that command for the crate that failed.
+- Lint cannot fix itself. An agent does not run clippy before `ignite land`,
+  which runs it ahead of the tests. A failed express clippy command's reply ends
+  with `cargo clippy -p <crate> --all-targets -- -D warnings` for the crate that
+  failed, which the agent runs in `ignite/` in its tree to check the fix.
 
 ## Tip verification
 
