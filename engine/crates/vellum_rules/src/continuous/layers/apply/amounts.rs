@@ -314,10 +314,13 @@ pub(super) fn defined<L: Layout>(
             .and_then(|at| s.object(s.battlefield()[at]).attached_to())
             .and_then(|host| s.battlefield_position(host))
             .map_or(0, |host| s.rows()[host].colors.0.count_ones() as usize),
-        // "The number of cards you own in exile" and "the number of cards with flashback you own
-        // in exile", of the controller as layer 2 left the permanent.
-        Amount::Count(objects) if let Some(quality) = static_ability::exiled_you_own(objects) => {
-            s.owned_exiled_cards(t, Some(by.you), quality, &by.words)
+        // "The number of cards you own in exile", "the number of cards with flashback you own in
+        // exile" and "each card your opponents own in exile", for the controller as layer 2 left
+        // the permanent.
+        Amount::Count(objects)
+            if let Some((owners, quality)) = static_ability::exiled_owned(objects) =>
+        {
+            s.exiled_cards_of(t, by.you, owners, quality, &by.words)
         }
         // "For each opponent whose life total is less than half their starting life total", of the
         // controller as layer 2 left the permanent.

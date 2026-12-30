@@ -257,6 +257,18 @@ impl Ctx {
                 "{this} enters with {number} {singular}s on it for each time it was kicked"
             );
         }
+        // Inferno Project's "where X is the total mana value of instant and sorcery cards in your
+        // graveyard".
+        if let Amount::ManaValue(Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            ..
+        }) = n
+        {
+            return format!(
+                "{this} enters with X {singular}s on it, where X is {}",
+                self.amount(n)
+            );
+        }
         // Dralnu's Pet's "where X is the discarded card's mana value".
         if let Amount::ManaValue(Objects::Paid(crate::CostAction::Discard)) = n {
             let value = self.amount(n);

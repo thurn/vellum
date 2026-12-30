@@ -169,8 +169,8 @@ pub(super) fn spell_part_payable<L: Layout>(
     !choices(s, t, player, slot, part, words, false).is_empty()
 }
 
-/// The card in a hand that was chosen to settle the X of the activation `entry` of `ability`, while
-/// it is still to be discarded. No mana ability of the same payment may exile, discard or reveal
+/// The card in a hand or graveyard that was chosen to settle the X of the activation `entry` of
+/// `ability`, while it is still to be discarded or exiled. No mana ability of the same payment may exile, discard or reveal
 /// it (see [CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
 /// fully."
 ///
@@ -190,7 +190,7 @@ pub(super) fn to_discard<L: Layout>(
     };
     (ability.takes_x_from_cost()
         && s.current(paid).is_some()
-        && s.object(paid.slot).zone() == Zone::Hand)
+        && matches!(s.object(paid.slot).zone(), Zone::Hand | Zone::Graveyard))
         .then_some(paid.slot)
 }
 
@@ -226,7 +226,8 @@ fn x_of<L: Layout>(s: &State<L>, t: &GameTable, chosen: &Chosen, slot: L::Slot) 
     u64::try_from(s.filter_stat(t, slot, stat)).ok()
 }
 
-/// The permanents `player` may sacrifice, or the cards in their hand they may discard, for the cost of `ability` of the object in `itself`:
+/// The permanents `player` may sacrifice, or the cards in their hand or graveyard they may discard or
+/// exile, for the cost of `ability` of the object in `itself`:
 /// those the part accepts with the X each gives it, and, if `aimed`, with which the ability has a
 /// legal target. One that can't be sacrificed for a cost is not among them (see CR 118.3).
 fn choices<L: Layout>(
@@ -238,16 +239,19 @@ fn choices<L: Layout>(
     words: Words,
     aimed: bool,
 ) -> Bitboard<L::Slot> {
-    let from_hand = action != CostAction::Sacrifice;
+    let cards = action != CostAction::Sacrifice;
+    let from_hand = cards && chosen.zone == Zone::Hand;
     let from = if from_hand {
         s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)))
+    } else if cards {
+        s.only_cards(s.graveyard(player).iter().copied().collect())
     } else {
         s.battlefield().iter().copied().collect()
     };
     from.filter(|slot| {
         // The spell being cast is not in its caster's hand to be exiled or discarded.
         !((chosen.other || from_hand) && slot == itself)
-            && (from_hand
+            && (cards
                 || s.controller(slot) == player && !cant_sacrifice_to_pay(s, t, player, slot))
             && x_of(s, t, chosen, slot).is_some_and(|x| {
                 (chosen.filter).matches_wide(s, t, slot, player, &words, x)

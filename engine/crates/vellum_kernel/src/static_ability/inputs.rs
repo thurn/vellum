@@ -19,7 +19,7 @@ use super::mentions::{
     affected_mentions, mentions_attacking, mentions_block, mentions_counter, mentions_entered,
     mentions_library_top, mentions_tapped,
 };
-use super::{LifeThreshold, exiled_you_own, reads_counters, reads_mana_abilities, state_condition};
+use super::{LifeThreshold, exiled_owned, reads_counters, reads_mana_abilities, state_condition};
 use linked::linked_inputs;
 pub(crate) use monarch::reads_monarch;
 use player_rules::player_rule_condition;
@@ -531,7 +531,7 @@ fn reads_exile(amount: &Amount) -> bool {
         found |= matches!(
             node,
             vellum_card::Node::Amount(Amount::Count(objects))
-                if exiled_you_own(objects).is_some() || crate::filter::foretold_you_own(objects)
+                if exiled_owned(objects).is_some() || crate::filter::foretold_you_own(objects)
         );
     });
     found

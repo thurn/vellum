@@ -68,7 +68,7 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
         cost.parts()
     };
     let mut settled = 0;
-    let mut discards = false;
+    let mut takes_card = false;
     let mut chosen = 0;
     let mut i = 0;
     while i < parts.len() {
@@ -84,13 +84,17 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
         ) = part
             && (alternative.is_none()
                 && matches!((action, zone), (CostAction::Sacrifice, Zone::Battlefield))
-                || !spell && matches!((action, zone), (CostAction::Discard, Zone::Hand))
+                || !spell
+                    && matches!(
+                        (action, zone),
+                        (CostAction::Discard, Zone::Hand) | (CostAction::Exile, Zone::Graveyard)
+                    )
                 || alternative.is_some()
                     && matches!((action, zone), (CostAction::Exile, Zone::Hand)))
             && filter.equal_to_x().is_some()
         {
             settled += 1;
-            discards = matches!(action, CostAction::Discard);
+            takes_card = matches!(action, CostAction::Discard | CostAction::Exile);
         }
         if matches!(
             part,
@@ -111,7 +115,7 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
             } else if spell {
                 face.cost.x == 0 && face.casting.is_empty() && parts.len() == 1
             } else {
-                no_mana(cost) || discards && one_x(&cost.mana)
+                no_mana(cost) || takes_card && one_x(&cost.mana)
             })
             && !cost.pays_x_life()
             && cost.pays_x_counters().is_none()

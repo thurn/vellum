@@ -12,6 +12,7 @@ use crate::cost::{CastingKind, CastingOption, Cost, CostPart};
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{modify, target};
 use crate::effect::{Effect, Quality};
+use crate::ids::Zone;
 use crate::filter::{Filter, stat::mana_value_is_x};
 use crate::mana::ManaCost;
 use crate::target::{TargetKind, TargetSpec};
@@ -181,6 +182,12 @@ fn a_cost_that_settles_x_and_its_ability_go_together() {
     );
     const X_DISCARDS: Cost = Cost::of(ManaCost::X, &[CostPart::discard(mana_value_is_x())]);
     const X_SACRIFICES: Cost = Cost::of(ManaCost::X, &[CostPart::sacrifice(mana_value_is_x())]);
+    const X_EXILES: Cost = Cost::of(
+        ManaCost::X,
+        &[CostPart::exile(1, Zone::Graveyard, mana_value_is_x())],
+    );
+    static EXILED_X: [Ability; 1] = [Ability::activated(X_EXILES).x_from_cost()];
+    static EXILED_X_UNSAID: [Ability; 1] = [Ability::activated(X_EXILES)];
     static SAME_X: [Ability; 1] = [Ability::activated(X_DISCARDS).x_from_cost()];
     static SAME_X_UNSAID: [Ability; 1] = [Ability::activated(X_DISCARDS)];
     static SACRIFICED_X: [Ability; 1] = [Ability::activated(X_SACRIFICES).x_from_cost()];
@@ -196,6 +203,9 @@ fn a_cost_that_settles_x_and_its_ability_go_together() {
     assert_eq!(checked(&SAME_X), Ok(()));
     assert_eq!(checked(&SAME_X_UNSAID), Err(Malformed::XFromCost));
     assert_eq!(checked(&SACRIFICED_X), Err(Malformed::XFromCost));
+    // So does the card exiled from a graveyard, and without saying so no X would be tied to it.
+    assert_eq!(checked(&EXILED_X), Ok(()));
+    assert_eq!(checked(&EXILED_X_UNSAID), Err(Malformed::XFromCost));
 }
 
 /// The number of players says how many targets "for each player, choose target permanent that
