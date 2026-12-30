@@ -49,5 +49,25 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    /// Five lands pay the {5}, so {R/P} takes 2 life although the Mountain could make its red.
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Sun-Blessed Guardian pays life when every land is needed for the five",
+    )
+    .battlefield(
+        P0,
+        &[
+            Card::SunBlessedGuardian,
+            Card::Mountain,
+            Card::Plains,
+            Card::Plains,
+            Card::Plains,
+            Card::Plains,
+        ],
+    )
+    .actions(&[
+        ME.activates(Card::SunBlessedGuardian, 0),
+        Resolve,
+        ME.life(18),
+        ME.controls("Furnace-Blessed Conqueror", 1),
+    ])];
 }

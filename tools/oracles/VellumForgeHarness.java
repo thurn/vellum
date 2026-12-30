@@ -4901,9 +4901,10 @@ public final class VellumForgeHarness {
             String colorPreference = "ManaNeededToAvoidNegativeEffect";
             var face = spell.getCardState();
             boolean lifeForXSpell = recordedTaps && paysXSpellWithLife(spell);
-            if (!spell.isSpell() || !lifeForXSpell && !spell.hasParam(lifePreference)
+            int lifeSymbols = recordedTaps ? phyrexianPaidWithLife(spell) : 0;
+            if (lifeSymbols == 0 && (!spell.isSpell() || !lifeForXSpell && !spell.hasParam(lifePreference)
                     && !spell.getHostCard().hasSVar(colorPreference)
-                    && (face == null || !face.hasSVar(colorPreference))) {
+                    && (face == null || !face.hasSVar(colorPreference)))) {
                 return ComputerUtil.handlePlayingSpellAbility(player, spell, prepare);
             }
             if (prepare == null && !getGame().getStack().hasLegalTargeting(spell)) {
@@ -4924,6 +4925,17 @@ public final class VellumForgeHarness {
                         costs.getCostParts().add(new CostPayLife("2", null));
                         paying.setPayCosts(costs);
                         paying.setSpendPhyrexianMana(true);
+                    }
+                    if (lifeSymbols > 0) {
+                        // An activated ability stays on its permanent, so give it its cost back.
+                        Cost printed = paying.getPayCosts();
+                        Cost costs = printed.copy();
+                        costs.getCostParts().replaceAll(part -> part instanceof CostPartMana mana
+                                ? new CostPartMana(withoutPhyrexian(mana.getMana()), null) : part);
+                        costs.getCostParts().add(new CostPayLife(String.valueOf(2 * lifeSymbols), null));
+                        paying.setPayCosts(costs);
+                        paying.setSpendPhyrexianMana(true);
+                        restore.add(() -> paying.setPayCosts(printed));
                     }
                     String life = paying.getParam(lifePreference);
                     if (life != null) {
@@ -4955,6 +4967,53 @@ public final class VellumForgeHarness {
             ManaCost mana = spell.getPayCosts().getTotalMana();
             return mana.getGenericCost() == 0 && mana.countX() == 1
                     && mana.getPhyrexianCount() == 1 && mana.getCMC() == 1;
+        }
+
+        /**
+         * How many Phyrexian symbols of the cost Vellum paid with life: all of them when the
+         * recorded taps make exactly the mana the rest of the cost needs, and otherwise none.
+         * Forge's AI can spend that color on a Phyrexian symbol first and leave the generic
+         * part unpaid (CR 107.4f, 601.2f).
+         */
+        private int phyrexianPaidWithLife(SpellAbility spell) {
+            if (spell.getPayCosts() == null || spell.getPayCosts().getCostMana() == null) {
+                return 0;
+            }
+            ManaCost mana = spell.getPayCosts().getCostMana().getMana();
+            int symbols = mana.getPhyrexianCount();
+            if (symbols == 0 || mana.countX() > 0) {
+                return 0;
+            }
+            ManaCostBeingPaid due = new ManaCostBeingPaid(mana);
+            forge.game.cost.CostAdjustment.adjust(due, spell, player, null, true, false);
+            return due.getConvertedManaCost() - symbols == player.getManaPool().totalMana() ? symbols : 0;
+        }
+
+        /** The mana cost without its Phyrexian symbols. */
+        private static ManaCost withoutPhyrexian(ManaCost mana) {
+            List<forge.card.mana.ManaCostShard> shards = new ArrayList<>();
+            mana.forEach(shard -> {
+                if (!shard.isPhyrexian()) {
+                    shards.add(shard);
+                }
+            });
+            var left = shards.iterator();
+            return new ManaCost(new forge.card.mana.IParserManaCost() {
+                @Override
+                public boolean hasNext() {
+                    return left.hasNext();
+                }
+
+                @Override
+                public forge.card.mana.ManaCostShard next() {
+                    return left.next();
+                }
+
+                @Override
+                public int getTotalGenericCost() {
+                    return mana.getGenericCost();
+                }
+            });
         }
 
         /**
