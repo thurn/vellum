@@ -7,6 +7,7 @@
 //! than the amount of {B} spent on X, the player's life total before the damage was dealt, the
 //! planeswalker's loyalty before the damage was dealt, or the creature's toughness.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{PaidAmount, SpecIx};

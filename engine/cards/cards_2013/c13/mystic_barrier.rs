@@ -6,6 +6,7 @@
 //! Each player may attack only the nearest opponent in the last chosen direction and planeswalkers
 //! controlled by that opponent.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SeatDirection;

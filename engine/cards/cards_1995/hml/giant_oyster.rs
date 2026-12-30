@@ -8,6 +8,7 @@
 //! counter on that creature. When this creature leaves the battlefield or becomes untapped, remove
 //! all -1/-1 counters from the creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
