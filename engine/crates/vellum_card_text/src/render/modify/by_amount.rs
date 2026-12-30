@@ -54,6 +54,21 @@ impl Ctx {
                 super::super::references::count_of::upkeep_color_symbols(colors)
             );
         }
+        // "+1/+0 for each opponent you have".
+        let opponents = Amount::PlayerCount(Players::EachOpponent);
+        let side = |amount: Amount| match amount {
+            Amount::Fixed(0) => Some(0),
+            amount if amount == opponents => Some(1),
+            _ => None,
+        };
+        if !self.where_x
+            && !signs.lowers_power()
+            && !signs.lowers_toughness()
+            && (power == opponents || toughness == opponents)
+            && let (Some(power), Some(toughness)) = (side(power), side(toughness))
+        {
+            return format!("+{power}/+{toughness} for each opponent you have");
+        }
         let mut said = match self.per_basic_land_type(power, toughness) {
             Some(said) => said,
             None => self.raised_pt_by(power, toughness),

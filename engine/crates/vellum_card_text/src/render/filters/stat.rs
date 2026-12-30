@@ -201,6 +201,13 @@ impl Ctx {
                 noun.suffix(format!("with lesser {name}"));
                 return;
             }
+            // "Creature card with lesser toughness": than the creature that died.
+            StatValue::Amount(crate::Amount::Toughness(crate::Objects::TriggeredOn))
+                if stat == Stat::Toughness && cmp == Comparison::LessThan =>
+            {
+                noun.suffix(format!("with lesser {name}"));
+                return;
+            }
             // "With mana value less than or equal to the number of colors of mana spent to cast
             // this creature": on a permanent's trigger without "where X is", name the permanent.
             StatValue::Amount(crate::Amount::Paid(crate::PaidAmount::ColorsSpent))

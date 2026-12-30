@@ -4,15 +4,16 @@
 //!
 //! [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
 
-use vellum_card::effect::build::{exile, nth_target, return_to_hand, target};
+use vellum_card::effect::build::{destroy, exile, nth_target, return_to_hand, target};
 use vellum_card::prelude::{
     Ability, CardDef, Face, Filter, Governed, Players, RuleChange, TargetKind, TargetSpec, Types,
     When, card, mana,
 };
+use vellum_card::{Amount, Comparison, Objects, Stat, StatValue, Trigger};
 
 use super::LAND;
 use super::cast::{Game, cast, object_index};
-use crate::facade::state::Zone;
+use crate::facade::state::{CounterKind, Zone};
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 const fn ban(players: Players) -> RuleChange {
@@ -86,8 +87,39 @@ static EXILE_X: CardDef = card(
             .effect(&exile(nth_target(1)))])],
 );
 
+/// "When this creature dies, return another target creature card with lesser toughness from your graveyard
+/// to your hand."
+static ELDER: CardDef = card(
+    "Test Elder",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::CREATURE)
+        .power_toughness(2, 4)
+        .abilities(&[Ability::triggered(&Trigger::DIES)
+            .target(
+                &TargetSpec::graveyard_card(Filter::stat(
+                    Stat::Toughness,
+                    Comparison::LessThan,
+                    StatValue::Amount(&Amount::Toughness(Objects::TriggeredOn)),
+                ))
+                .other_than_that(),
+            )
+            .effect(&return_to_hand(target()))])],
+);
+
+/// {0} instant: "Destroy target creature."
+static KILL: CardDef = card(
+    "Test Kill",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&destroy(target()))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &BAN, &ONE_SIDED, &RETURN, &EXILE_TWO, &EXILE_X, &BEAR, &LAND,
+    &BAN, &ONE_SIDED, &RETURN, &EXILE_TWO, &EXILE_X, &BEAR, &ELDER, &KILL, &LAND,
 ]);
 
 const DECK: &Decklist = &[
@@ -97,7 +129,9 @@ const DECK: &Decklist = &[
     (4, EXILE_TWO.name),
     (4, EXILE_X.name),
     (4, BEAR.name),
-    (20, LAND.name),
+    (2, ELDER.name),
+    (2, KILL.name),
+    (16, LAND.name),
 ];
 
 /// The ban covers every graveyard, stops its own controller too, and ends with the permanent.
@@ -212,4 +246,32 @@ fn x_is_zero_with_every_graveyard_empty() {
     }
     g.pass_both();
     assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
+}
+
+/// "Lesser toughness" compares with the creature that died, as it last existed: with a +1/+1
+/// counter it had 5, so another card of the same name, whose toughness is 4, is a target. The
+/// card that died is no target.
+#[test]
+fn a_target_has_lesser_toughness_than_the_creature_that_died() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let elder = g.give(g.me, ELDER.name, Zone::Battlefield);
+    let on = g.s.current(g.s.object_ref(elder)).unwrap();
+    let _added =
+        g.s.add_counters(on, CounterKind::PlusOne, 1, false)
+            .unwrap();
+    let other = g.give(g.me, ELDER.name, Zone::Graveyard);
+    g.give(g.me, BEAR.name, Zone::Graveyard);
+    let kill = g.give(g.me, KILL.name, Zone::Hand);
+    g.pick(cast(kill));
+    if g.current().kind == DecisionKind::Target {
+        g.pick_object(elder);
+    }
+    g.pass_both();
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::Target);
+    assert!(object_index(&d, elder).is_none());
+    g.pick_object(other);
+    g.pass_both();
+    assert_eq!(g.s.object(other).zone(), Zone::Hand);
+    assert_eq!(g.s.object(elder).zone(), Zone::Graveyard);
 }

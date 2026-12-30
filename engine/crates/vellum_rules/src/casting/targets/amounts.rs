@@ -65,15 +65,11 @@ pub(super) fn compared<L: Layout>(
         };
         Some(power.cast_unsigned())
     } else if let Amount::Toughness(Objects::This) = amount {
-        // "Less than this creature's toughness", as it last existed once it has left (see CR
-        // 608.2h). Nothing is below a negative toughness.
-        let this = source?;
-        let toughness = if s.is_current(this) {
-            s.toughness(t, this.slot).to_i64()
-        } else {
-            s.last_known(this)?.derived.toughness.to_i64()
-        };
-        u64::try_from(toughness).ok()
+        // "Less than this creature's toughness".
+        toughness_of(s, t, source?)
+    } else if let Amount::Toughness(Objects::TriggeredOn) = amount {
+        // "With lesser toughness" than the creature that died.
+        toughness_of(s, t, triggered_on?)
     } else if let Amount::Life(Players::You) = amount {
         // "Your life total", of the player who controls the spell or the copy of it, read as
         // targets are chosen and again on resolution (see CR 608.2b). A negative total goes
@@ -136,6 +132,17 @@ pub(super) fn compared<L: Layout>(
     } else {
         unreachable!("the definition check refuses another amount on a target")
     }
+}
+
+/// The toughness of `that`, as it last existed once it has left (see CR 608.2h). Nothing is
+/// below a negative toughness.
+fn toughness_of<L: Layout>(s: &State<L>, t: &GameTable, that: ObjectRef<L>) -> Option<u64> {
+    let toughness = if s.is_current(that) {
+        s.toughness(t, that.slot).to_i64()
+    } else {
+        s.last_known(that)?.derived.toughness.to_i64()
+    };
+    u64::try_from(toughness).ok()
 }
 
 /// The mana value of `that`, or of what it was as it left: a spell from the row kept as it left

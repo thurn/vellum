@@ -16,7 +16,8 @@ impl Scope<'_> {
     /// - "With mana value X or less ..., where X is the amount of mana spent to cast this
     ///   creature". The trigger carries the amount as it is put on the stack, for only an ability
     ///   that triggers as its source enters.
-    /// - "With lesser mana value" than the object the ability triggered on.
+    /// - "With lesser mana value" or "with lesser toughness" than the object the ability
+    ///   triggered on.
     /// - "With mana value less than or equal to the number of counters on that creature", the
     ///   object the ability triggered on: of every kind, or of one.
     /// - "With mana value equal to the number of coin counters on this artifact", of an ability
@@ -43,6 +44,7 @@ impl Scope<'_> {
         } else if matches!(
             amount,
             Amount::ManaValue(Objects::TriggeredOn)
+                | Amount::Toughness(Objects::TriggeredOn)
                 | Amount::AllCounters(Objects::TriggeredOn)
                 | Amount::Counters(Objects::TriggeredOn, _)
         ) {

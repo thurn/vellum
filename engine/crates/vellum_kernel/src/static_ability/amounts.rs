@@ -117,6 +117,9 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::Speed(vellum_card::Players::You)
         | Amount::Party(vellum_card::Players::You)
         | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
+        // A player leaving the game marks the results stale ([`State::mark_left`](crate::State::mark_left)):
+        // "+1/+0 for each opponent you have".
+        | Amount::PlayerCount(vellum_card::Players::EachOpponent)
         | Amount::PlayersLost | Amount::RemovedFromDraft | Amount::HighestNotedInDraft
         | Amount::CommanderCasts(vellum_card::Players::You)
         | Amount::GreatestCommanderManaValue(vellum_card::Players::You)

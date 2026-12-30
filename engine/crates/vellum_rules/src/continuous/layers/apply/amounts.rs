@@ -411,6 +411,11 @@ pub(super) fn defined<L: Layout>(
         Amount::CompletedDungeonsDistinct(crate::card::Players::You) => {
             usize::from(s.dungeon_place(by.you).completed_distinct())
         }
+        // "For each opponent you have": a player who has left the game is no longer one (see
+        // CR 800.4a), and leaving marks the results stale (`State::mark_left`).
+        Amount::PlayerCount(crate::card::Players::EachOpponent) => {
+            s.opponents_of(by.you).count() as usize
+        }
         // "For each player who has lost the game" (see CR 104.3, see CR 800.4a).
         Amount::PlayersLost => s.players_lost_count(),
         Amount::RemovedFromDraft => t.draft_notes(by.you).removed.into(),

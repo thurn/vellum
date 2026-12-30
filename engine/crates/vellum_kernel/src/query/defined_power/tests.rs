@@ -180,6 +180,7 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         (Amount::AllCounters(&Objects::AttachedTo), None),
         (Amount::ColorsOf(Objects::AttachedTo), None),
         (Amount::Times(2, &SPEED), None),
+        (Amount::PlayerCount(Players::EachOpponent), None),
         (
             Amount::Counters(Objects::This, CounterKind::PlusOne),
             Some(0),

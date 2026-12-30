@@ -78,6 +78,8 @@ impl<L: Layout> State<L> {
     #[cold]
     pub fn mark_left(&mut self, player: Seat) {
         self.seating.leave(player);
+        // "+1/+0 for each opponent you have" counts one fewer.
+        self.flags.derived_dirty = true;
     }
 
     /// The opponents of `player` (see [CR 102.2]): "In a two-player game, a player's opponent is the
