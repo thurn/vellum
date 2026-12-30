@@ -10,6 +10,7 @@ import sys
 import tomllib
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 import pytest
 
@@ -166,7 +167,7 @@ def module_workspace(root: Path, ids: tuple[str, ...]) -> str:
     return committed(root, "test: base")
 
 
-def module_family() -> dict[str, object]:
+def module_family() -> dict[str, Any]:
     path = paths.REPO / "ignite/checks/modules.toml"
     return tomllib.loads(path.read_text())["family"]["module"]
 
