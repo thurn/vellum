@@ -285,6 +285,12 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             # XMage can ask for up to one hand card in a single choice. The same
             # queue takes the card if Vellum picked it silently after a yes.
             return (False, "setChoice")
+    if xmage_classes.uses(
+        card, "new TargetCard(0, 1, Zone.HAND,"
+    ) and not xmage_classes.uses(card, "chooseUse("):
+        # "Look at defending player's hand. You may put a creature card from it onto the
+        # battlefield" (Zara, Renegade Recruiter) asks once, for up to one card.
+        return (False, "setChoice")
     return exporter.cards.may_choose(card)
 
 

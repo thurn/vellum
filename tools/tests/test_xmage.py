@@ -5683,6 +5683,31 @@ def test_a_choice_of_another_graveyard_card_is_one_pick_with_no_yes_or_no() -> N
     assert xmage_optional.optional_pick(exporter, name) == (False, "setChoice")
 
 
+def test_one_optional_card_of_a_hand_looked_at_is_asked_without_a_yes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    name = "Made-Up Recruiter"
+    instructions = [
+        {"kind": "LookAt", "player": "You", "objects": "InZoneOf Hand"},
+        {
+            "kind": "Choose",
+            "player": "You",
+            "objects": "InZoneOf Hand",
+            "optional": True,
+        },
+        {"kind": "PutOntoBattlefield", "objects": "Those"},
+    ]
+    ability = {"index": "Own 0", "kind": "Triggered", "instructions": instructions}
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    exporter = cast(xmage.Exporter, SimpleNamespace(cards=card_facts.Cards(faces)))
+
+    def uses(_card: str, text: str) -> bool:
+        return text == "new TargetCard(0, 1, Zone.HAND,"
+
+    monkeypatch.setattr(xmage_optional.xmage_classes, "uses", uses)
+    assert xmage_optional.optional_pick(exporter, name) == (False, "setChoice")
+
+
 @pytest.mark.parametrize("wrapper", ["DoWhenCostPaid", "DoIfCostPaid"])
 def test_optional_tap_cost_asks_yes_or_no_then_set_choice(
     monkeypatch: pytest.MonkeyPatch, wrapper: str

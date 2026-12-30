@@ -386,6 +386,7 @@ pub mod second_halves;
 mod secrets_and_piles;
 pub mod sectors;
 mod seen_and_stolen;
+mod separate_returns;
 mod sequential_choices;
 pub mod shared;
 pub mod shared_qualities;

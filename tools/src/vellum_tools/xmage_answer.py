@@ -598,7 +598,7 @@ def queue_answer(
         "BlockTarget",
         "DamageDivision",
     ):
-        exporter.combat.answer(exporter, action, p)
+        exporter.combat.answer(exporter, action, p, resolving)
     elif kind == "TriggerOrder" and card:
         ref = cast(Json | None, action.get("source_ref", p.source_ref))
         text = trigger_choice(exporter, card, pick, ref) or p.object_name(card)

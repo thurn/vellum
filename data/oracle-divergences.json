@@ -17848,5 +17848,28 @@
       "illegal target, it fails to determine any such information. Any part ",
       "of the effect that requires that information won't happen.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Timothar, Baron of Bats",
+    "scenario": [
+      "A stolen Bat returns the card under its new controller's control"
+    ],
+    "reason": [
+      "The Bat's controller controls its triggered ability, so the exiled ",
+      "card returns under that player's control. ",
+      "TimotharBaronOfBatsReturnEffect calls moveCards with byOwner set to ",
+      "true, so XMage returns the card under its owner's control instead."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/t/TimotharBaronOfBats.java",
+      "#TimotharBaronOfBatsReturnEffect"
+    ],
+    "cr": [
+      "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If ",
+      "an effect instructs a player to put an object onto the battlefield, ",
+      "that object enters the battlefield under that player's control unless ",
+      "the effect states otherwise.\""
+    ]
   }
 ]

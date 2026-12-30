@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, cast
 
-from . import xmage_commander
+from . import xmage_classes, xmage_commander
 from .card_facts import Json, Unsupported
 from .xmage_combat_costs import (
     costs_to_attack,
@@ -35,7 +35,10 @@ class Combat:
     def has_banding(self, card: str) -> bool:
         return bool(re.search(r"^Banding\b", self.faces.oracle.get(card, ""), re.M))
 
-    def answer(self, export: Exporter, action: Json, p: Position) -> None:
+    def answer(
+        self, export: Exporter, action: Json, p: Position, source: str = ""
+    ) -> None:
+        """Queues a combat answer. `source` is the object whose ability is resolving, if any."""
         pick = cast(Json, action["pick"])
         kind, what = action["kind"], pick["pick"]
         damage_split = p.damage_split
@@ -82,7 +85,17 @@ class Combat:
                 p.object_name,
                 xmage_commander.seat_count(export.setup),
             )
-            export.emit(f"addTarget({who}, {defender});")
+            # A class that asks with its own `TargetPlayerOrPlaneswalker`, which is no target
+            # (Zara, Renegade Recruiter), takes the answer from the choice queue.
+            chosen = (
+                source != ""
+                and xmage_classes.uses(source, "new TargetPlayerOrPlaneswalker(filter)")
+                and xmage_classes.uses(source, "target.withNotTarget(true)")
+            )
+            command = "setChoice" if chosen else "addTarget"
+            if chosen and not defender.startswith('"'):
+                defender += ".getName()"
+            export.emit(f"{command}({who}, {defender});")
         else:
             raise Unsupported(f"answering {kind} with {what}")
 

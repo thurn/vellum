@@ -2,9 +2,20 @@
 
 use super::filters::Kind;
 use super::{Ctx, words};
-use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players};
+use crate::effect::build::onto_battlefield_under;
+use crate::effect::{
+    Amount, Attacking, Condition, Defenders, Effect, Objects, PickLimit, Players, PutOnto,
+};
 use crate::filter::Filter;
 use crate::ids::Zone;
+
+/// The card just chosen enters under your control, tapped and attacking the defending player or a
+/// planeswalker they control.
+const ATTACKING_THE_HOLDER: PutOnto = PutOnto {
+    tapped: true,
+    attacking: Some(Attacking::Players(Defenders::DefendingPlayer)),
+    ..onto_battlefield_under(Objects::Those, Players::You)
+};
 
 impl Ctx {
     /// The sentences of the first instructions that reveal a player's hand and choose from it, and
@@ -121,6 +132,14 @@ impl Ctx {
         else {
             return None;
         };
+        if players == from
+            && *player == Players::You
+            && *optional
+            && let Effect::PutOntoBattlefield(put) = action
+            && **put == ATTACKING_THE_HOLDER
+        {
+            return Some(self.put_attacking_the_holder(shown, *filter));
+        }
         if players == from
             && matches!(action, Effect::ExileUntilThisLeaves(Objects::Those))
             && let Effect::LookAt {
@@ -272,6 +291,22 @@ impl Ctx {
             format!("you may have {reveal}"),
             format!("if you do, choose {card} from it and exile that card"),
         ])
+    }
+
+    /// "Look at defending player's hand. You may put a creature card from it onto the battlefield
+    /// under your control tapped and attacking that player or a planeswalker they control", from
+    /// the instruction that shows the hand and the filter of the card chosen.
+    fn put_attacking_the_holder(&mut self, shown: &Effect, filter: Filter) -> Vec<String> {
+        let mut clauses = self.effect(shown);
+        let kind = Kind::Card(Some(Zone::Hand));
+        let chosen = self.noun(filter, kind).indefinite(kind);
+        self.plural = false;
+        self.those_named = None;
+        clauses.push(format!(
+            "you may put {chosen} from it onto the battlefield under your control tapped and \
+             attacking that player or a planeswalker they control"
+        ));
+        clauses
     }
 
     /// "Look at target opponent's hand. You may exile a nonland card from it until this creature

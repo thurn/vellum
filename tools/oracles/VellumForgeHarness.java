@@ -7793,16 +7793,28 @@ public final class VellumForgeHarness {
          * "You may put two cards your opponents own from exile into their owners' graveyards. If you
          * do, ..." is a cost of the trigger in Forge, whose AI takes the cards with the greatest
          * power. Replays the cards Vellum's player picked, or leaves the cost where Vellum asked
-         * nothing because there were no more cards than it takes.
+         * nothing because there were no more cards than it takes. "Put a card exiled with it into
+         * its owner's graveyard. If you do, ..." (Foreboding Steamboat) is such a cost too, and
+         * Vellum asks for that one card as a plain choice.
          */
         private void scriptProcess(SpellAbility ability) {
-            if (ability.getPayCosts() == null || !run.isAnswerFor(run.peekPastAsserts(), player, "process")) {
+            if (ability.getPayCosts() == null) {
+                return;
+            }
+            boolean processes = run.isAnswerFor(run.peekPastAsserts(), player, "process");
+            boolean chooses = ability.getPayCosts().hasSpecificCostType(CostExiledMoveToGrave.class)
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "choose");
+            if (!processes && !chooses) {
                 return;
             }
             ArrayDeque<JsonObject> picks = new ArrayDeque<>();
-            for (JsonObject pick = run.takeFor(player, "process"); pick != null;
-                    pick = run.takeFollowingFor(player, "process")) {
-                picks.add(pick);
+            if (chooses) {
+                picks.add(run.takeFor(player, "choose"));
+            } else {
+                for (JsonObject pick = run.takeFor(player, "process"); pick != null;
+                        pick = run.takeFollowingFor(player, "process")) {
+                    picks.add(pick);
+                }
             }
             Cost payment = ability.getPayCosts().copy();
             payment.getCostParts().replaceAll(part -> part instanceof CostExiledMoveToGrave moving
