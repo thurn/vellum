@@ -51,6 +51,12 @@ was not found and fixed in the same session. Newest first.
   block was offered. The search for legal blocks counted a stack of like tokens
   as one creature unless a creature that can't block alone was in the game. It
   now counts each token whenever an attacker needs several blockers. Guard:
+- A player attacked by a creature with menace and by another creature with a
+  rule about its blockers could not block the first with two tokens of one
+  stack: no block was offered. The search for legal blocks counted a stack of
+  like tokens as one creature unless a creature that can't block alone was in
+  the game. It now counts each token whenever an attacker needs several
+  blockers. Guard:
   `tokens_of_a_stack_are_the_several_blockers_an_attacker_asks_for`.
 
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
