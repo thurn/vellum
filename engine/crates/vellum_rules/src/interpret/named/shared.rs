@@ -62,6 +62,25 @@ impl<L: Layout> Scene<'_, L> {
         shared & vellum_card::Types::PERMANENT.0 != 0
     }
 
+    /// Whether the permanent in `slot` could produce a type of mana that one of the objects `others`
+    /// names could (see CR 106.7). What the ability triggered on is read as it last was, once it has
+    /// left (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn shares_a_type_of_mana(&self, slot: L::Slot, others: Objects) -> bool {
+        let (s, t) = (self.s, self.t);
+        let kinds = if others == Objects::TriggeredOn
+            && let Some(row) = self.departed_triggered_on_row()
+        {
+            crate::mana::could_have_produced(s, t, row)
+        } else {
+            (self.objects(others)).fold(0, |kinds, other| {
+                kinds | crate::mana::permanent_could_produce(s, t, other)
+            })
+        };
+        kinds != 0 && crate::mana::permanent_could_produce(s, t, slot) & kinds != 0
+    }
+
     /// The card types of the object the ability triggered on, once it has left its zone, as it
     /// last existed there: a spell from the row kept as it left the stack, a permanent from its
     /// last-known row. None while it is still there, or with neither row.

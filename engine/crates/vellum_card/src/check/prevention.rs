@@ -224,7 +224,7 @@ const fn next_to_anything(effect: &Effect) -> Checked {
         combat_only: false,
         ..
     } = effect
-        && (matches!(from, Filter::Any) || names_only_a_type(from))
+        && (matches!(from, Filter::Any | Filter::OneOf(Objects::Those)) || names_only_a_type(from))
     {
         Ok(())
     } else {

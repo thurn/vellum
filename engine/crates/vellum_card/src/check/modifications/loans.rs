@@ -4,7 +4,7 @@ use super::super::{Checked, Malformed, Scope};
 use crate::effect::Objects;
 
 impl Scope<'_> {
-    /// Checks the cards that keywords or protections are borrowed from.
+    /// Checks the cards that a static ability borrows keywords or protections from.
     pub(super) const fn borrowed_from(&self, from: &crate::LentFrom) -> Result<(), Malformed> {
         match from {
             crate::LentFrom::ExiledWithThis(filter)
@@ -23,6 +23,48 @@ impl Scope<'_> {
             crate::LentFrom::Carried => Err(Malformed::Carried),
             crate::LentFrom::Target(_) => Err(Malformed::NotYet("keywords borrowed from a target")),
             crate::LentFrom::LastChosen => Ok(()),
+        }
+    }
+
+    /// Checks the cards, or the permanents, that a static ability borrows `keywords` from. The layers
+    /// don't look for the landwalks of permanents that no keyword names.
+    pub(super) const fn keywords_borrowed_from(
+        &self,
+        keywords: crate::Keywords,
+        from: &crate::LentFrom,
+    ) -> Result<(), Malformed> {
+        match from {
+            crate::LentFrom::Battlefield(_)
+                if keywords.0 & crate::Keywords::ANY_LANDWALK.0 != 0 =>
+            {
+                Err(Malformed::NotYet(
+                    "landwalk that a static ability borrows from permanents",
+                ))
+            }
+            crate::LentFrom::Battlefield(filter) => self.filter(filter),
+            crate::LentFrom::ExiledWithThis(_)
+            | crate::LentFrom::Graveyards(_)
+            | crate::LentFrom::Exile(_)
+            | crate::LentFrom::LastChosen
+            | crate::LentFrom::LibraryTop(_)
+            | crate::LentFrom::ChosenPermanent
+            | crate::LentFrom::DelvePayment
+            | crate::LentFrom::Target(_)
+            | crate::LentFrom::Carried => self.borrowed_from(from),
+        }
+    }
+
+    /// Checks the permanents that a static ability borrows protection from any color from.
+    pub(super) const fn colors_borrowed_from(
+        &self,
+        from: &crate::LentFrom,
+    ) -> Result<(), Malformed> {
+        if let crate::LentFrom::Battlefield(filter) = from {
+            self.filter(filter)
+        } else {
+            Err(Malformed::NotYet(
+                "protection from any color borrowed from anything but permanents",
+            ))
         }
     }
 

@@ -499,6 +499,10 @@ pub enum Modification {
     /// ([`Keywords::ANY_LANDWALK`]) among `keywords` takes the landwalks that no keyword names too,
     /// such as nonbasic landwalk ([`crate::BlockedBy::DefendingPlayerControls`]).
     ///
+    /// A static ability that borrows from permanents reads the keywords that each has as layer 6
+    /// applies, those that other effects gave it among them, so it applies after the effects of
+    /// that layer that change them (see CR 613.8a). Escaped Shapeshifter. It can't take landwalk.
+    ///
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     BorrowKeywords {
         /// The keywords that may be borrowed.
@@ -518,6 +522,16 @@ pub enum Modification {
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
     BorrowProtection(&'static LentFrom),
+    /// Layer 6: "has protection from any color [that a permanent in `from` has protection from]"
+    /// ([CR 613.1f]), as Escaped Shapeshifter's "The same is true for ... protection from any
+    /// color" says. It borrows protection from each of the five colors ([CR 702.16a]) and from
+    /// nothing else: protection from artifacts or from a creature type lends nothing. It stands
+    /// beside a [`Modification::BorrowKeywords`] of the same permanents. Only a static ability
+    /// has it, and only of [`LentFrom::Battlefield`].
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    BorrowColorProtection(&'static LentFrom),
     /// Layer 6: "has mayhem. The mayhem cost is equal to its mana cost.", of a card in a
     /// graveyard, as "Each nonland card in your graveyard has mayhem." says ([CR 702.187b]):
     /// "“Mayhem [cost]” means “As long as you discarded this card this turn, you may cast it

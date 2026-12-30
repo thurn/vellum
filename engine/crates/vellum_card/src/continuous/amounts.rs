@@ -77,6 +77,7 @@ impl Modification {
             | Modification::GrantMiracleReduced(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
+            | Modification::BorrowColorProtection(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType

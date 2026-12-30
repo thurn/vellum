@@ -5,7 +5,7 @@ use vellum_card::Modification;
 use vellum_kernel::derive::Rederive;
 
 use super::amounts::{self, defined};
-use super::borrowed::{self, borrow_keywords, borrows_protection};
+use super::borrowed::{self, borrow_keywords, borrows_colors, borrows_protection};
 use super::{Reader, reads_each};
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -15,7 +15,7 @@ use crate::table::GameTable;
 /// `change` with any amount it reads ([`LayerChange::Read`]) read now by `by`, which reads
 /// the static ability the change is part of: what it does to each permanent it applies to.
 pub(in crate::continuous::layers) fn settle<L: Layout>(
-    s: &Rederive<'_, L>,
+    s: &mut Rederive<'_, L>,
     t: &GameTable,
     source: L::Card,
     change: LayerChange<L>,
@@ -33,6 +33,10 @@ pub(in crate::continuous::layers) fn settle<L: Layout>(
             layer: vellum_card::Layer::Type,
             ..
         } => Ok(change),
+        // Every permanent is given protection from the same colors.
+        LayerChange::Read { .. } if let Some(from) = borrows_colors(t, source, change) => {
+            Ok(borrowed::protecting_colors(s, t, from, by))
+        }
         LayerChange::Read { .. } => read(s, t, source, change, by, None),
         // A static ability's "you control" names its permanent's controller as layer 2 has
         // it so far ([CR 613.1b]): "Layer 2: Control-changing effects are applied." So
@@ -197,8 +201,10 @@ pub(super) fn read<L: Layout>(
         Modification::HexproofFromOwnColors => {
             LayerChange::AddKeywords(borrowed::own_hexproof(s, amounts::read_member(member)))
         }
-        Modification::BorrowProtection(_) | Modification::CopyCreatureTypesFrom(_) => {
-            unreachable!("`borrowed` applies what an ability takes from cards in exile")
+        Modification::BorrowProtection(_)
+        | Modification::BorrowColorProtection(_)
+        | Modification::CopyCreatureTypesFrom(_) => {
+            unreachable!("`borrowed` applies what an ability takes from other objects")
         }
         Modification::Control
         | Modification::AddTypes(_)

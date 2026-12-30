@@ -58,7 +58,16 @@ pub(crate) fn instruction<L: Layout>(
     if let Rewrite::RedirectNextEvent { to, choose_source } = rewrite {
         return redirect_event::instruction(run, matching, (to, choose_source), duration);
     }
-    if let Rewrite::MultiplyNext { by, .. } = rewrite {
+    let of_that_source = matches!(
+        rewrite,
+        Rewrite::MultiplyNext {
+            by: Objects::Those,
+            ..
+        }
+    );
+    if let Rewrite::MultiplyNext { by, .. } = rewrite
+        && !of_that_source
+    {
         return Ok(of_next_damage(run, matching, by, duration)?);
     }
     if let Rewrite::MayBeDealtToYou = rewrite {
@@ -109,6 +118,12 @@ pub(crate) fn instruction<L: Layout>(
             return Ok(Outcome::NOTHING);
         };
         Some(source)
+    } else if of_that_source {
+        // "That source", which an instruction before had them choose.
+        let Some(source) = run.damage_source() else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some(source)
     } else {
         None
     };
@@ -122,7 +137,11 @@ pub(crate) fn instruction<L: Layout>(
             choose_source: true
         }
     );
-    if matches!(rewrite, Rewrite::SetDamage(_)) || among_permanents || of_chosen_source {
+    if matches!(rewrite, Rewrite::SetDamage(_))
+        || among_permanents
+        || of_chosen_source
+        || of_that_source
+    {
         stored = stored.with_everyones();
     }
     if matches!(
@@ -283,7 +302,7 @@ pub(super) fn candidates<L: Layout>(
             Rewrite::PlusAmount(_) => Change::Plus(u32::from(at.effect.amount)),
             Rewrite::SetDamage(n) => Change::Exactly(n),
             Rewrite::MultiplyNext { times, .. } => {
-                if at.to == Some(p.source)
+                if (at.to == Some(p.source) || at.effect.from() == Some(p.source))
                     && matching.combat.is_none_or(|combat| combat == p.combat)
                 {
                     add(Candidate {

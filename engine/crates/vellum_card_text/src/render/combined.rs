@@ -155,6 +155,7 @@ impl Ctx {
             .or_else(|| self.attached_becomes(layer))
             .or_else(|| self.types_and_ability(layer))
             .or_else(|| self.keywords_and_protection_borrowed(layer))
+            .or_else(|| self.borrowed_from_opponents(layer))
             .or_else(|| self.keywords_delved(layer))
             .or_else(|| self.lent_by_library_top(layer))
             .or_else(|| self.while_each_controls_few(layer))

@@ -13,6 +13,12 @@ was not found and fixed in the same session. Newest first.
   Guard: the test
   `that_player_is_refused_under_a_creature_attacking_or_entering`.
 
+- A land sacrificed for its own mana did not count as tapped for mana: a player
+  who used Crystal Vein's second ability took no damage from Manabarbs. The
+  matcher of the trigger looked for the land where it was, and it had already
+  left. It now reads the land as it last was. Guard:
+  `a_land_that_left_is_read_as_it_last_was` in `vellum_rules_tests`.
+
 - A mana ability that removes "one or more" counters, activated at priority,
   offered removing none: the prompt for the number asked with a minimum of 0
   whatever the ability said. It now asks with the ability's least X. Guard: the

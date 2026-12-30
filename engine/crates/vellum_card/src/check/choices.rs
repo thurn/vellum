@@ -138,6 +138,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::AddOneCounterEach(_)
         | ChoiceEffect::ChooseWithMostLife(_)
         | ChoiceEffect::DealDamageToCreatureOrPlayer { .. }
+        | ChoiceEffect::ChooseSource(_)
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::FlipForOpponents { .. }

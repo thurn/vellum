@@ -58,6 +58,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::Lend(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
+            | Modification::BorrowColorProtection(_)
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryNonbasicLandType
             | Modification::AddEveryLandType

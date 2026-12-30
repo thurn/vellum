@@ -21,7 +21,7 @@ pub(super) fn affected_mentions(spec: &LayerSpec, mentions: fn(Filter) -> bool) 
             m,
             Modification::Lend(lent)
                 if matches!(lent.from, LentFrom::Battlefield(filter) if mentions(filter))
-        )
+        ) || super::borrowed_from_permanents(m).is_some_and(mentions)
     })
 }
 

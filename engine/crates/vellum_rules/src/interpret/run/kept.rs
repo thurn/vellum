@@ -64,6 +64,17 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.group_pt
     }
 
+    /// Keeps the source of damage that [`vellum_card::ChoiceEffect::ChooseSource`] chose, if any, for
+    /// the rest of the effect.
+    pub(crate) fn keep_damage_source(&mut self, source: Option<ObjectRef<L>>) {
+        self.registers.damage_source = source;
+    }
+
+    /// The source [`Run::keep_damage_source`] kept.
+    pub(crate) fn damage_source(&self) -> Option<ObjectRef<L>> {
+        self.registers.damage_source
+    }
+
     /// Keeps the permanents whose abilities an instruction countered
     /// ([`vellum_card::Objects::CounteredSources`]), and all those whose abilities it tried to counter
     /// ([`vellum_card::Objects::SourcesToCounter`]).

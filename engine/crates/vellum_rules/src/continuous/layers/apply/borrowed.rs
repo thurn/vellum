@@ -11,6 +11,7 @@ use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::protection;
 
+use super::filtering::passes;
 use super::{Reader, for_each_member};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -25,6 +26,13 @@ fn lenders<L: Layout>(
     from: LentFrom,
     by: Reader,
 ) -> Bitboard<L::Slot> {
+    // Permanents, by what the layers before left them.
+    if let LentFrom::Battlefield(filter) = from {
+        return (s.battlefield().iter().enumerate())
+            .filter(|&(i, _)| passes(s, t, filter, i, by))
+            .map(|(_, &slot)| slot)
+            .collect();
+    }
     let source = by.at.map(|at| s.object_ref(s.battlefield()[at]));
     let (pool, filter) = match from {
         LentFrom::ExiledWithThis(filter) => (
@@ -43,7 +51,7 @@ fn lenders<L: Layout>(
             Filter::Any,
         ),
         LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
-            unreachable!("only a resolving effect borrows from the battlefield, as it begins")
+            unreachable!("the definition check refuses keywords borrowed from a chosen permanent")
         }
         LentFrom::LibraryTop(_) => {
             unreachable!("the definition check refuses keywords borrowed from a library")
@@ -63,8 +71,9 @@ fn lenders<L: Layout>(
     })
 }
 
-/// The keywords from `keywords` that any card in `from` has on its front face, for
-/// [`Modification::BorrowKeywords`] (see CR 607.2a, CR 613.1f).
+/// The keywords from `keywords` that any card in `from` has on its front face, or that any permanent
+/// in `from` has as layer 6 has it so far, for [`Modification::BorrowKeywords`] (see CR 607.2a,
+/// CR 613.1f).
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the printed front face of cards in exile or graveyards for borrowed keywords"
@@ -81,7 +90,13 @@ pub(super) fn borrow_keywords<L: Layout>(
             asked_of(keywords, s.delved_keywords(s.battlefield()[at]))
         });
     }
+    let of_permanents = matches!(from, LentFrom::Battlefield(_));
     lenders(s, t, from, by).fold(Keywords::NONE, |borrowed, slot| {
+        if of_permanents {
+            let had =
+                (s.battlefield_position(slot)).map_or(Keywords::NONE, |at| s.rows()[at].keywords);
+            return borrowed.union(asked_of(keywords, had));
+        }
         let Some(def) = s.card_def(t, slot) else {
             return borrowed;
         };
@@ -136,6 +151,49 @@ pub(in crate::continuous::layers) fn borrows_protection<L: Layout>(
     } else {
         None
     }
+}
+
+/// The permanents that `change`, a part of a static ability of `source`, borrows protection from any
+/// color from, if it is a [`Modification::BorrowColorProtection`].
+#[inline]
+pub(in crate::continuous::layers) fn borrows_colors<L: Layout>(
+    t: &GameTable,
+    source: L::Card,
+    change: LayerChange<L>,
+) -> Option<&'static LentFrom> {
+    let LayerChange::Read {
+        layer: vellum_card::Layer::Ability,
+        face,
+        ability,
+        part,
+    } = change
+    else {
+        return None;
+    };
+    let spec = super::super::granted::read_by::<L>(t, source, face, ability).layer()?;
+    if let Modification::BorrowColorProtection(from) = spec.modifications[usize::from(part)] {
+        Some(from)
+    } else {
+        None
+    }
+}
+
+/// The change that gives protection from each color that a permanent in `from` has protection from as
+/// layer 6 has it so far ([`Modification::BorrowColorProtection`], see CR 702.16a). Any other quality
+/// is no color.
+#[cold]
+#[inline(never)]
+pub(super) fn protecting_colors<L: Layout>(
+    s: &mut Rederive<'_, L>,
+    t: &GameTable,
+    from: &LentFrom,
+    by: Option<Reader>,
+) -> LayerChange<L> {
+    let by = by.expect("a static ability that borrows has a reader");
+    let lenders = lenders(s, t, *from, by);
+    let colors =
+        s.colors_so_far(&|s| crate::replacement::protection::colors_lent_by(s, t, lenders));
+    LayerChange::AddProtection(protection::Protections::from_colors(colors))
 }
 
 /// Gives each permanent in `members` every protection that a card in `from` has on its front face

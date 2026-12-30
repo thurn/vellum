@@ -118,6 +118,9 @@ impl Scope<'_> {
                     self.borrowed_at_once(Some(keywords), from)
                 }
                 Modification::BorrowProtection(from) => self.borrowed_at_once(None, from),
+                Modification::BorrowColorProtection(_) => Err(Malformed::NotYet(
+                    "protection from any color that a resolving effect borrows",
+                )),
                 Modification::RemoveSubtype(subtype) => removed_subtype(subtype),
                 Modification::GrantBeamMeUp { .. }
                 | Modification::GrantMiracle(_)
@@ -314,9 +317,10 @@ impl Scope<'_> {
                         ))
                     };
                 }
-                self.borrowed_from(from)
+                self.keywords_borrowed_from(*keywords, from)
             }
             Modification::BorrowProtection(from) => self.borrowed_from(from),
+            Modification::BorrowColorProtection(from) => self.colors_borrowed_from(from),
             Modification::LoseProtectionFrom(_)
                 if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
             {

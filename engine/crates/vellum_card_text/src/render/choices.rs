@@ -299,6 +299,10 @@ impl Ctx {
                 )
             }
             &ChoiceEffect::ChooseWithMostLife(among) => self.one_with_most_life(among),
+            &ChoiceEffect::ChooseSource(among) => {
+                let kind = super::filters::Kind::Source;
+                format!("choose {}", self.noun(*among, kind).indefinite(kind))
+            }
             &ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
                 let amt = self.amount(amount);
                 let this = self.this_word();

@@ -188,6 +188,7 @@ pub(super) fn shared_qualities(qualities: &[SharedQuality]) -> String {
             SharedQuality::Color => "color".to_owned(),
             SharedQuality::ManaValue => "mana value".to_owned(),
             SharedQuality::PermanentType => "permanent type".to_owned(),
+            SharedQuality::ManaCouldProduce => "type of mana they could produce".to_owned(),
         })
         .collect();
     with_article(&list(&names, "or"))

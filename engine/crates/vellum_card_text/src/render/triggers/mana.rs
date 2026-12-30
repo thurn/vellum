@@ -4,6 +4,7 @@ use super::super::Ctx;
 use super::super::acts;
 use super::super::filters::Kind;
 use super::super::words::number;
+use crate::Filter;
 use crate::effect::Players;
 use crate::trigger::{ManaEvent, Subject, Trigger};
 
@@ -48,10 +49,16 @@ impl Ctx {
     }
 
     /// "Whenever you tap a land for mana" ([`crate::ManaEvent::TappedForMana`]), where
-    /// `player_taps` is "you tap", or "whenever enchanted land is tapped for mana".
+    /// `player_taps` is "you tap", or "whenever enchanted land is tapped for mana" and "whenever a land
+    /// an opponent controls is tapped for mana".
     fn tapped_for_mana_text(&mut self, trigger: &Trigger, player_taps: &str) -> String {
         let what = self.mana_source(trigger);
-        if matches!(trigger.subject, Subject::AttachedTo) && trigger.whose == Players::EachPlayer {
+        // "A land an opponent controls" says whose it is, whoever taps it.
+        let owned = matches!(trigger.subject, Subject::A(Filter::All(parts))
+            if parts.iter().any(|part| matches!(part, Filter::Whose(_))));
+        if (matches!(trigger.subject, Subject::AttachedTo) || owned)
+            && trigger.whose == Players::EachPlayer
+        {
             format!("whenever {what} is tapped for mana")
         } else {
             format!("whenever {player_taps} {what} for mana")

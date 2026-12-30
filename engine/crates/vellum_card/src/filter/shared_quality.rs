@@ -26,6 +26,13 @@ pub enum SharedQuality {
     ///
     /// [CR 110.4]: https://yawgatog.com/resources/magic-rules/#R1104
     PermanentType,
+    /// A type of mana that both could produce ([CR 106.7]), of the six types, colorless among them:
+    /// Mana Web's "that could produce any type of mana that land could produce". What the abilities
+    /// cost and whether a permanent is tapped don't matter. A resolution alone reads it, and what it
+    /// triggered on as that last was, once that has left (see CR 608.2h).
+    ///
+    /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
+    ManaCouldProduce,
 }
 
 impl Filter {

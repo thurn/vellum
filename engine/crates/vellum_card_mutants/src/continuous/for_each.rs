@@ -79,6 +79,7 @@ pub(super) fn for_each_rewrite(
     let scope = match action {
         EntryAction::Sacrifice
         | EntryAction::SacrificeForThatMany
+        | EntryAction::SacrificeForSize
         | EntryAction::ReturnToHand
         | EntryAction::RemoveAllCounters
         | EntryAction::RemoveEveryCounter => targets::Scope::Battlefield,

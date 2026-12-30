@@ -33,6 +33,19 @@ pub enum EntryAction {
     /// creatures give nine. The number devoured is still the number sacrificed. Thromok the
     /// Insatiable.
     SacrificeForThatMany,
+    /// Sacrifice each chosen permanent, as [`EntryAction::Sacrifice`] does, and have the permanent's
+    /// power become the total power of those sacrificed and its toughness their total toughness: "As
+    /// this creature enters, sacrifice any number of creatures. This creature's power becomes the
+    /// total power of those creatures and its toughness becomes their total toughness." Each is read
+    /// as it last was on the battlefield, and a negative number lowers the total. The two numbers are
+    /// copiable values ([CR 707.2]): "The copiable values are the values derived from the text
+    /// printed on the object ... as modified by ... “as . . . enters” ... abilities that set power and
+    /// toughness". With nothing sacrificed both are 0. A total past 127 or
+    /// below -127, the range of a copiable number, is held at it. This is no devour, so the permanent devoured
+    /// nothing, and `per` is 0. Dracoplasm.
+    ///
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    SacrificeForSize,
     /// Remove every counter from every permanent on the battlefield that the filter accepts,
     /// whoever controls it, with nothing to choose: "As this creature enters, remove all counters
     /// from all permanents." The permanent enters with `per` +1/+1 counters for each counter
@@ -403,6 +416,17 @@ impl Replacement {
         Replacement::this_enters(Rewrite::ForEach {
             action: EntryAction::SacrificeForThatMany,
             per: 1,
+            filter,
+        })
+    }
+
+    /// "As this enters, sacrifice any number of [permanents `filter` accepts]. Its power becomes the
+    /// total power of those permanents and its toughness becomes their total toughness"
+    /// ([`EntryAction::SacrificeForSize`]). Dracoplasm.
+    pub const fn sacrifice_for_size_as_enters(filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::SacrificeForSize,
+            per: 0,
             filter,
         })
     }

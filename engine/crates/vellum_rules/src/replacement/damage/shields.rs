@@ -40,6 +40,7 @@ const YOURS: Filter = Filter::Whose(&Players::You);
 /// last had on the battlefield (see CR 608.2h).
 ///
 /// [CR 615.9]: https://yawgatog.com/resources/magic-rules/#R6159
+#[allow(clippy::too_many_lines, reason = "one arm for each kind of shield")]
 pub(super) fn applies<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -83,7 +84,11 @@ pub(super) fn applies<L: Layout>(
             let words = s.words_by(None, chosen.filter().words);
             chosen.object() == p.source
                 && filter_at::<L>(t, shield.source, chosen.filter(), source_filter).is_none_or(
-                    |filter| accepts_source(s, t, *filter, p.source, affected(s, p.to), &words),
+                    // "That source", chosen before the shield began, is asked for no quality.
+                    |filter| {
+                        matches!(filter, Filter::OneOf(_))
+                            || accepts_source(s, t, *filter, p.source, affected(s, p.to), &words)
+                    },
                 )
         }
         ShieldFilter::FromObject(source) => p.source == source,

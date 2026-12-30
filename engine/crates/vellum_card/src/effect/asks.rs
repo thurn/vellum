@@ -280,8 +280,9 @@ impl Effect {
                 from, prevention, ..
             } => match from {
                 Some(Filter::Chosen(_)) => true,
+                // "That source", which an instruction before had them choose.
+                Some(Filter::OneOf(Objects::Those)) | None => false,
                 Some(_) => !prevention.covers_each_source(),
-                None => false,
             },
             // So is the source of damage that is dealt to something else.
             Effect::ReplaceDamage { rewrite, .. } => matches!(

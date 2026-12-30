@@ -3,8 +3,9 @@
 //! effect that makes all damage one amount, and prevention of what several targets would deal.
 
 use vellum_card::effect::build::{
-    creature, prevent_damage, prevent_next_damage_by_chosen_source,
-    redirect_next_spell_to_its_controller, sequence, set_all_damage,
+    choose_damage_source, creature, multiply_next_damage_by_that_source, prevent_damage,
+    prevent_next_damage_by_chosen_source, redirect_next_spell_to_its_controller, sequence,
+    set_all_damage,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
@@ -77,6 +78,17 @@ static STOPPED: CardDef = card(
             false,
         ))])],
 );
+/// "Choose a source you control. The next time that source would deal damage this turn, it deals
+/// double that damage instead."
+static THAT_SOURCE: CardDef = card(
+    "Test That Source",
+    &[FREE
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            choose_damage_source(&Filter::Whose(&Players::You)),
+            multiply_next_damage_by_that_source(2),
+        ]))])],
+);
 static CHOSEN: CardDef = card(
     "Test Chosen",
     &[FREE.types(Types::INSTANT).abilities(&[
@@ -110,7 +122,16 @@ static CALM: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &QUAKE, &STORMER, &DOUBLED, &STOPPED, &CHOSEN, &LEVEL, &MIRROR, &CALM,
+    &LAND,
+    &QUAKE,
+    &STORMER,
+    &DOUBLED,
+    &STOPPED,
+    &CHOSEN,
+    &THAT_SOURCE,
+    &LEVEL,
+    &MIRROR,
+    &CALM,
 ]);
 const DECK: &Decklist = &[
     (40, LAND.name),
@@ -119,6 +140,7 @@ const DECK: &Decklist = &[
     (1, DOUBLED.name),
     (1, STOPPED.name),
     (1, CHOSEN.name),
+    (1, THAT_SOURCE.name),
     (1, LEVEL.name),
     (1, MIRROR.name),
     (1, CALM.name),
@@ -198,6 +220,44 @@ fn the_next_damage_of_a_chosen_source_is_prevented_for_everything_once() {
     assert_eq!(dealt(&g, chosen), (18, 18, 2));
     storms(&mut g, chosen);
     assert_eq!(dealt(&g, chosen), (16, 16, 4));
+}
+
+/// The source is a spell on the stack, and the next one its controller casts is another object.
+#[test]
+fn the_damage_of_a_chosen_spell_is_doubled_and_that_of_the_next_is_not() {
+    let mut g = game();
+    let stormer = g.give(g.them, STORMER.name, Zone::Battlefield);
+    // Of two equal cards the lower slot is offered.
+    let mut quakes = [(); 2].map(|()| g.give(g.me, QUAKE.name, Zone::Hand));
+    quakes.sort_unstable();
+    let [first, second] = quakes;
+    let gambit = g.give(g.me, THAT_SOURCE.name, Zone::Hand);
+    g.pick(cast(first));
+    g.pick(cast(gambit));
+    g.pass_both();
+    g.pick_object(first);
+    g.pass_both();
+    assert_eq!(dealt(&g, stormer), (16, 16, 4));
+    g.pick(cast(second));
+    g.pass_both();
+    assert_eq!(dealt(&g, stormer), (14, 14, 6));
+}
+
+/// All that the chosen permanent deals at one time is doubled, and only once.
+#[test]
+fn the_next_damage_of_a_source_chosen_earlier_is_multiplied_once() {
+    let mut g = game();
+    let [chosen, other] = [(); 2].map(|()| g.give(g.me, STORMER.name, Zone::Battlefield));
+    let spell = g.give(g.me, THAT_SOURCE.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    g.pick_object(chosen);
+    storms(&mut g, other);
+    assert_eq!(dealt(&g, chosen), (18, 18, 2));
+    storms(&mut g, chosen);
+    assert_eq!(dealt(&g, chosen), (14, 14, 6));
+    storms(&mut g, chosen);
+    assert_eq!(dealt(&g, chosen), (12, 12, 8));
 }
 
 #[test]

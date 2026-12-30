@@ -8,11 +8,12 @@ use vellum_kernel::listener::ClassifiedTrigger;
 
 use super::super::subject::MatchSubject;
 use super::super::{acts, cast_number, counters};
-use crate::card::{Trigger, Words};
+use crate::card::{Subject, Trigger, Words};
 use crate::filter::{Evaluate as _, is_for};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::damage::accepts_source;
 use crate::replacement::event::MatchedEvent;
 use crate::state::{AbilityRef, ObjectRef, State, TriggerInfo, TriggeredAbility};
 use crate::table::GameTable;
@@ -333,7 +334,17 @@ pub(super) fn fires_other<L: Layout>(
             let ClassifiedTrigger::TappedForMana = classified else {
                 return Ok(None);
             };
-            (whose(player) && subject.matches(object, words))
+            // A land that its own mana ability sacrificed is read as it last was (see CR 608.2h).
+            let tapped = || {
+                if let Subject::A(filter) = trigger.subject
+                    && !s.is_current(object)
+                {
+                    accepts_source(s, t, filter, object, you, &words())
+                } else {
+                    subject.matches(object, words)
+                }
+            };
+            (whose(player) && tapped())
                 .then(|| info(Some(object), player, read_kinds(t, of, kinds)))
         }
         // The permanent, and how much mana its ability produced.

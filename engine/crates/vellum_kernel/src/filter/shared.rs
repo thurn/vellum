@@ -71,6 +71,8 @@ pub fn shares_one_of<L: Layout>(
                 let shared = s.types(t, slot).0 & s.types(t, other).0;
                 shared & Types::PERMANENT.0 != 0
             }
+            // The rules answer it for a resolution, which alone asks.
+            SharedQuality::ManaCouldProduce => false,
         })
     })
 }
