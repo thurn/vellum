@@ -1901,7 +1901,7 @@ def _stub_worker_fetch(fixture: Fixture) -> None:
 def _assert_staging_refused(
     result: subprocess.CompletedProcess[str], stage: str
 ) -> None:
-    _assert_setup_failed(result, 128, "check-worker-readiness", stage)
+    _assert_setup_failed(result, 128, "check-staging-access", stage)
     assert result.stderr.count("cannot fetch staging from origin") == 1
     assert "check Git access in the Codex Cloud runtime environment" in result.stderr
     assert "worker_setup: completed worker-ready" not in result.stdout
@@ -2111,15 +2111,38 @@ def test_worker_setup_checks_staging_on_a_writable_published_checkout(
     release_refused = _run_setup_before_claim(
         fixture.repo, {**env, "FAKE_FETCH_REFUSED": "release"}
     )
-    _assert_setup_failed(release_refused, 128, "check-worker-readiness", "none")
+    _assert_setup_failed(release_refused, 128, "check-release-access", "none")
     assert (
         release_refused.stderr.count("cannot fetch refs/ignite/release from origin")
         == 1
     )
     assert fetch_log.read_text().splitlines() == ["staging", "release"]
 
+    fetch_log.unlink()
+
+    # A published environment can fail with status 1 before either fetch runs.
+    ignite_link = fixture.state / "bin/ignite"
+    ignite_target = ignite_link.readlink()
+    ignite_link.unlink()
+    no_ignite = _run_setup_before_claim(fixture.repo, env)
+    _assert_setup_failed(no_ignite, 1, "find-ignite", "none")
+    assert "ignite is missing from the prepared worker environment" in no_ignite.stderr
+    ignite_link.symlink_to(ignite_target)
+
+    alias = Path(env["VELLUM_CLOUD_CARGO_ALIAS"])
+    alias_target = alias.readlink()
+    alias.unlink()
+    alias.mkdir()
+    bad_env = _run_setup_before_claim(fixture.repo, env)
+    _assert_setup_failed(bad_env, 1, "source-worker-environment", "none")
+    assert "already exists and is not a symlink" in bad_env.stderr
+    alias.rmdir()
+    alias.symlink_to(alias_target)
+    assert not fetch_log.exists()
+
     ready = _run_setup_before_claim(fixture.repo, env)
     _assert_setup_succeeded(ready)
+    assert fetch_log.read_text().splitlines() == ["staging", "release"]
     assert f"Worker checkout: {fixture.repo}" in ready.stdout
     assert f"Worker environment: {worker_env}" in ready.stdout
 

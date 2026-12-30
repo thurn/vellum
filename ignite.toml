@@ -1026,18 +1026,21 @@ check_release() {
 
 worker_ready() {
   local worker_env=$1
-  operation=check-worker-readiness
-  (
-    cd "$checkout"
-    source "$worker_env"
-    if ! command -v ignite > /dev/null; then
-      echo "worker_setup: ignite is missing from the prepared worker environment" >&2
-      exit 1
-    fi
-    # Check using the environment that will run Ignite, including on a setup retry.
-    fetch_staging --dry-run
-    check_release
-  )
+  # No subshell: the exit handler must see which of these operations failed.
+  operation=enter-worker-checkout
+  cd "$checkout"
+  operation=source-worker-environment
+  source "$worker_env"
+  operation=find-ignite
+  if ! command -v ignite > /dev/null; then
+    echo "worker_setup: ignite is missing from the prepared worker environment" >&2
+    exit 1
+  fi
+  # Check using the environment that will run Ignite, including on a setup retry.
+  operation=check-staging-access
+  fetch_staging --dry-run
+  operation=check-release-access
+  check_release
   operation=report-worker-ready
   echo "Worker checkout: $checkout"
   echo "Worker environment: $worker_env"
