@@ -45,5 +45,10 @@ pub(super) fn word_option<L: Layout>(
     // It says a seat, and nothing of how much the prompt is about.
     view.count = None;
     view.about_player = Some(player);
-    view.subtitle = Msg::literal(player.label());
+    // The name [`Side::label`] gives, in the player's language.
+    view.subtitle = match player.index() {
+        0 => Msg::hud_notices_you(),
+        1 => Msg::hud_notices_opponent(),
+        other => Msg::hud_shortcut_seat(i64::try_from(other).unwrap_or(i64::MAX)),
+    };
 }
