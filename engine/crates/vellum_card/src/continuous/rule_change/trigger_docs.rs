@@ -3,6 +3,8 @@
 //!
 //! # `EnteringCausesNoTriggers`
 //!
+//! Permanents entering cause no triggers.
+//!
 //! "Artifacts and creatures entering don't cause abilities to trigger." Check the filter for the
 //! rule's controller against "all permanents on the battlefield (including the newcomers)"
 //! ([CR 603.6a]). This includes its own entry, whoever controls the trigger. Static abilities
@@ -10,6 +12,8 @@
 //! with [`When::AsUsual`] for "you".
 //!
 //! # `DyingCausesNoTriggers`
+//!
+//! Creatures dying cause no triggers.
 //!
 //! "Creatures dying don't cause abilities to trigger." For leaves-the-battlefield abilities
 //! (see CR 603.6c), check the filter before the permanent dies. As [CR 603.10a] says,

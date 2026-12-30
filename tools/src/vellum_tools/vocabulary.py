@@ -1,6 +1,11 @@
 """The card vocabulary's entries, read from vellum_card's source as text: each public enum
 variant, function and constant with a doc comment, where it is, and what its doc comment says.
 
+A variant of a long enum keeps no words of its own: its doc comment is missing or only a
+`[Rules](module#anchor)` link, and what it says is the first paragraph of the section headed
+`` # `Name` `` in one of the `*_docs.rs` modules in the directory named for the enum's file, or
+beside that file where it has no such directory.
+
 Nothing is built, so listing them is instant however the vocabulary changes. The reading is
 structural, not a Rust parser: it tracks braces (outside strings and comments) to know which
 enum or impl a line is in, which holds for rustfmt'd source.
@@ -26,6 +31,8 @@ IMPL: re.Pattern[str] = re.compile(
 FUNCTION: re.Pattern[str] = re.compile(r"^\s*pub (?:const )?fn (\w+)")
 CONSTANT: re.Pattern[str] = re.compile(r"^\s*pub const ([A-Z][A-Z0-9_]*)\s*:")
 VARIANT: re.Pattern[str] = re.compile(r"^\s*([A-Z]\w*)\s*(?:[({,=]|$)")
+SECTION: re.Pattern[str] = re.compile(r"^//! # `(\w+)`$")
+LINK_ONLY: re.Pattern[str] = re.compile(r"\[Rules\]\([^)]*\)\.?")
 # String and character literals, whose braces and slashes are not code.
 LITERAL: re.Pattern[str] = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)\'')
 # A citation of the Comprehensive Rules with the rule it quotes, `([CR 701.6a](url)): "To
@@ -66,6 +73,27 @@ def module(path: Path, root: Path) -> str:
     return part.stem
 
 
+def sections(path: Path) -> dict[str, str]:
+    """The first paragraph of each variant's section in the documentation modules of the
+    source file `path`: `rewrite/*_docs.rs` for `rewrite.rs`, and the ones beside
+    `rule_change/governed.rs`."""
+    found: dict[str, list[str]] = {}
+    own = path.with_suffix("")
+    for docs in sorted((own if own.is_dir() else path.parent).glob("*_docs.rs")):
+        name = None
+        for line in docs.read_text().splitlines():
+            if heading := SECTION.match(line):
+                name = heading.group(1)
+                found[name] = []
+            elif name is not None:
+                text = line.removeprefix("//!").strip() if line.startswith("//!") else ""
+                if text:
+                    found[name].append(text)
+                elif found[name]:
+                    name = None
+    return {name: "\n".join(lines) for name, lines in found.items()}
+
+
 def code(line: str) -> str:
     """A line without its literals and comment, for counting braces."""
     return LITERAL.sub('""', line).split("//", 1)[0]
@@ -74,6 +102,7 @@ def code(line: str) -> str:
 def entries_of(path: Path, root: Path) -> list[Entry]:
     """The entries in one source file, in order."""
     out: list[Entry] = []
+    elsewhere = sections(path)
     # The enums and impls open at this point: kind, name and the depth inside them.
     scopes: list[tuple[str, str, int]] = []
     depth = 0
@@ -87,17 +116,20 @@ def entries_of(path: Path, root: Path) -> list[Entry]:
             continue
         scope = scopes[-1] if scopes else None
         name = None
-        if doc:
-            if (
-                scope is not None
-                and scope[0] == "enum"
-                and depth == scope[2]
-                and (variant := VARIANT.match(line))
-            ):
+        if (
+            scope is not None
+            and scope[0] == "enum"
+            and depth == scope[2]
+            and (variant := VARIANT.match(line))
+        ):
+            if not doc or LINK_ONLY.fullmatch(" ".join(doc)):
+                section = elsewhere.get(variant.group(1))
+                doc = [section] if section else doc
+            if doc:
                 name = f"{scope[1]}::{variant.group(1)}"
-            elif found := FUNCTION.match(line) or CONSTANT.match(line):
-                owner = scope[1] if scope is not None else module(path, root)
-                name = f"{owner}::{found.group(1)}"
+        elif doc and (found := FUNCTION.match(line) or CONSTANT.match(line)):
+            owner = scope[1] if scope is not None else module(path, root)
+            name = f"{owner}::{found.group(1)}"
         if name is not None:
             out.append(Entry(name, path, number, "\n".join(doc)))
         doc = []

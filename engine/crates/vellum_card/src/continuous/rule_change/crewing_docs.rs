@@ -1,8 +1,10 @@
-//! The full rules of the variants of [`Governed`](super::Governed) that say with how much power a
+//! The full rules of the variants of [`Governed`] that say with how much power a
 //! creature stations, saddles or crews, one section for each variant. The module holds no code: the
 //! variants' doc comments link here so that the enum stays short.
 //!
 //! # `StationsWith`
+//!
+//! These station as [`Assigns::Toughness`] says.
 //!
 //! These creatures station permanents using their toughness rather than their power, as
 //! [`Assigns::Toughness`](super::Assigns::Toughness) says ([CR 702.184c]): "Static abilities may
@@ -13,6 +15,8 @@
 //! [`When::AsUsual`], for "you", of the creatures a filter accepts. Tapestry Warden.
 //!
 //! # `StationsWithPowerTimes`
+//!
+//! This creature stations Spacecraft as though its power were `factor` times as great.
 //!
 //! The creature with the ability stations Spacecraft as though its power were `factor` times as
 //! great: "Sulu stations Spacecraft and crews Vehicles as though his power were tripled."
@@ -26,6 +30,8 @@
 //! [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
 //!
 //! # `CrewsWith`
+//!
+//! These saddle and crew as [`CrewPower`] says.
 //!
 //! These creatures saddle Mounts and crew Vehicles with an amount other than their power, as
 //! [`CrewPower`] says: "This creature saddles Mounts and crews Vehicles as though its power
@@ -41,6 +47,8 @@
 //! [CR 702.171a]: https://yawgatog.com/resources/magic-rules/#R702171a
 
 // The names that the sections link to.
+#[cfg(doc)]
+use super::Assigns;
 #[cfg(doc)]
 use super::{CrewPower, Governed, When};
 #[cfg(doc)]

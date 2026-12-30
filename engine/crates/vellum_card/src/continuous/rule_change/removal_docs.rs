@@ -2,6 +2,8 @@
 //!
 //! # `BeSacrificed`
 //!
+//! Sacrificing these permanents.
+//!
 //! Sacrificing this permanent ([CR 701.21a]): "To sacrifice a permanent, its controller moves
 //! it from the battlefield directly to its owner's graveyard." With [`crate::When::Never`], "This
 //! token can't be sacrificed.": no effect sacrifices it or offers it for a sacrifice, and no
@@ -23,10 +25,14 @@
 //!
 //! # `Regenerate`
 //!
+//! Regenerating these permanents.
+//!
 //! With [`crate::When::Never`], "It can't be regenerated this turn." ([CR 701.19c]): such effects
 //! "cause regeneration shields to not be applied." Rage of Purphoros.
 //!
 //! # `LegendRule`
+//!
+//! The "legend rule" for these permanents (see CR 704.5j).
 //!
 //! The "legend rule" ([CR 704.5j]): "If two or more legendary permanents with the same name
 //! are controlled by the same player, that player chooses one of them, and the rest are put
@@ -42,6 +48,8 @@
 //!
 //! # `RemoveDamageInCleanup`
 //!
+//! Removing damage in the cleanup step.
+//!
 //! Removing the damage marked on this permanent as the cleanup step does ([CR 514.2]): "all
 //! damage marked on permanents (including phased-out permanents) is removed". With
 //! [`crate::When::Never`], "Damage isn't removed from this creature during cleanup steps." It is
@@ -53,3 +61,13 @@
 //! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 //! [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
 //! [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+//!
+//! # `GetAnyCounters`
+//!
+//! Getting counters of any kind: "That player can't get counters for as long as ...".
+//!
+//! # `RemoveCounters`
+//!
+//! Prohibit removing this kind of counter on these permanents (see [CR 122.1]).
+//!
+//! [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221

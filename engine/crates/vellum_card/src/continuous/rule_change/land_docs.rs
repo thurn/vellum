@@ -1,8 +1,10 @@
-//! The full rules of the variants of [`Governed`](super::Governed) about playing lands and casting
+//! The full rules of the variants of [`Governed`] about playing lands and casting
 //! from the top of a library, one section for each variant. The module holds no code: the variants' doc comments link here so that the
 //! enum stays short.
 //!
 //! # `ExtraLandPlays`
+//!
+//! "You may play [n] additional lands."
 //!
 //! "You may play [n] additional lands on each of your turns": more land plays each turn for the
 //! players it applies to ([CR 305.2]): "A player can normally play one land during their turn;
@@ -11,6 +13,8 @@
 //! "you", as Exploration, Azusa, Lost but Seeking and Oracle of Mul Daya say it.
 //!
 //! # `PlayLands`
+//!
+//! "You can't play lands", with [`When::Never`].
 //!
 //! "You can't play lands": the players it applies to can't play a land from any zone, whatever
 //! lets them play one or adds to their land plays (see CR 101.2). Made with [`When::Never`], as
@@ -39,6 +43,9 @@
 //! of Kruphix say it.
 //!
 //! # `PlayOtherGraveyardsAsYours`
+//!
+//! "You may play lands and cast spells from other players' graveyards as though those cards were in
+//! your graveyard."
 //!
 //! "You may play lands and cast spells from other players' graveyards this turn as though those
 //! cards were in your graveyard" ([CR 609.4]): "Some effects state that a player may do something
@@ -88,6 +95,9 @@
 //!
 //! # `LandDuringCascade`
 //!
+//! "As you cascade, you may put a land card from among the exiled cards onto the battlefield
+//! tapped." ().
+//!
 //! As one of the players this is for cascades, they may put a land card from among the cards that
 //! ability exiled onto the battlefield tapped under their control: after the last card is exiled and
 //! before they decide whether to cast the nonland card, also when cascade found no such card. Only
@@ -96,3 +106,6 @@
 //! to the bottom of the library with the rest. Averna, the Chaos Bloom.
 //!
 //! [CR 702.85a]: https://yawgatog.com/resources/magic-rules/#R70285a
+
+#[cfg(doc)]
+use super::Governed;

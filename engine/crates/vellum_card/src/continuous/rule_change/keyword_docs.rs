@@ -1,4 +1,4 @@
-//! The full rules of the variants of [`Governed`](super::Governed) that give a keyword to spells or
+//! The full rules of the variants of [`Governed`] that give a keyword to spells or
 //! cards, one section for each variant. The module holds no code: the variants' doc comments link
 //! here so that the enum stays short. Each is made with [`When::AsUsual`].
 //!
@@ -13,6 +13,8 @@
 //!
 //! # `GrantMadness`
 //!
+//! "Each Vampire card you own has madness."
+//!
 //! Each card that you own and a filter accepts has madness while it isn't on the battlefield,
 //! with a madness cost equal to its mana cost (see CR 702.35a), beside any madness it prints.
 //! Which madness exiled a card is settled as it is discarded, so its owner may still cast it
@@ -20,10 +22,14 @@
 //!
 //! # `GrantRebound`
 //!
+//! "Instant and sorcery spells you control have rebound."
+//!
 //! Each spell that you control and a filter accepts has rebound (see CR 702.88a), beside any it
 //! prints. For "you", and asked as the spell finishes resolving. Cast Through Time.
 //!
 //! # `GrantSplitSecond`
+//!
+//! "Instant spells you control have split second."
 //!
 //! Each spell that you control and a filter accepts has split second (see CR 702.61a), beside any
 //! it prints. For "you", and asked of each spell on the stack whenever a player could cast a spell
@@ -31,17 +37,24 @@
 //!
 //! # `GrantConspire`
 //!
+//! "Each red instant spell you cast has conspire."
+//!
 //! Each spell that you cast and a filter accepts has conspire (see CR 702.78a), beside any it
 //! prints: one instance for each such rule in force, paid for separately (see CR 702.78b). For
 //! "you", asked as the cast is offered and again as the spell becomes cast. Wort, the Raidmother.
 //!
 //! # `GrantConspireFrom`
 //!
+//! "Each noncreature spell you cast from exile has conspire." Grant conspire only when a matching
+//! spell was cast from a listed zone.
+//!
 //! What `GrantConspire` gives, to a spell that you cast from one of the zones `from` (see CR 601.2a).
 //! The zone is that of the card as the cast is offered, and the one the spell remembers as it becomes
 //! cast. Which effect let you cast it from there makes no difference. Rassilon, the War President.
 //!
 //! # `GrantCasualty`
+//!
+//! "Each instant spell you cast has casualty 1."
 //!
 //! Each spell that you cast and a filter accepts has casualty N ([CR 702.153a]), beside any it
 //! prints: one instance for each such rule in force, each paid for by sacrificing a creature of its
@@ -54,6 +67,8 @@
 //!
 //! # `GrantFirstCastKeyword`
 //!
+//! "The first historic spell you cast each turn has convoke."
+//!
 //! The first spell a filter accepts that you cast each turn has a keyword
 //! ([`FirstKeyword`](super::FirstKeyword)): one that pays with objects, as
 //! [`Governed::GrantPayment`] gives, casualty, as [`Governed::GrantCasualty`] gives, or assist. A spell
@@ -63,6 +78,8 @@
 //! Chronicler of Valor.
 //!
 //! # `GrantReplicateCost`
+//!
+//! "Artifact spells you cast have replicate {2}{U}."
 //!
 //! Each spell that you cast and a filter accepts has replicate with this cost ([CR 702.56a]):
 //! "“Replicate [cost]” means “As an additional cost to cast this spell, you may pay [cost] any
@@ -76,6 +93,8 @@
 //!
 //! # `EchoCostZero`
 //!
+//! "You may pay {0} rather than pay the echo cost for permanents you control." ().
+//!
 //! The players this is for may pay {0} rather than the echo cost of a permanent they control
 //! ([CR 118.9]): "An alternative cost is a cost listed in a spell’s text, or applied to it from
 //! another effect, that its controller may pay rather than paying the spell’s mana cost." An echo
@@ -86,6 +105,8 @@
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
 //!
 //! # `MayVoteAgain`
+//!
+//! "While voting, you may vote an additional time." ().
 //!
 //! While voting, the players this is for may vote one more time for each permanent that says so.
 //! They cast every vote before the next player votes ([CR 701.38d]): "If an effect gives a player
@@ -101,6 +122,8 @@
 //!
 //! # `ChooseVotes`
 //!
+//! "You choose how each player votes this turn." ().
+//!
 //! The player this is for chooses the result of every vote that any player casts, secret or not. The
 //! player whose vote it is still votes ([CR 701.38a]): "To vote, each player, starting with a
 //! specified player and proceeding in turn order, chooses one of those choices." So what counts the
@@ -112,6 +135,8 @@
 //! [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
 //!
 //! # `GrantEvoke`
+//!
+//! "Elemental spells you cast gain evoke {4}."
 //!
 //! Matching permanent spells gain evoke while cast from the specified zone, as "Elemental permanent
 //! spells you cast from your hand gain evoke {4} as you cast them." says ([CR 702.74a]): "'Evoke
@@ -131,6 +156,8 @@
 //!
 //! # `GrantBlitzAtManaCost`
 //!
+//! Matching creature spells have blitz for their mana cost.
+//!
 //! Each creature spell that you cast and a filter accepts has blitz, for a cost equal to its mana
 //! cost ([CR 702.152a]): "“Blitz [cost]” means “You may cast this card by paying [cost] rather than
 //! its mana cost,” “If this spell’s blitz cost was paid, sacrifice the permanent this spell becomes
@@ -149,6 +176,8 @@
 //!
 //! # `GrantWarp`
 //!
+//! "Artifact cards in your hand have warp {2}{R}."
+//!
 //! The cards these players hold that a filter accepts have warp with this cost, as "Artifact cards
 //! and red creature cards in your hand have warp {2}{R}." says ([CR 702.185a]): "You may cast this
 //! card from your hand by paying [cost] rather than its mana cost". It is offered beside the card's
@@ -159,6 +188,8 @@
 //! [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
 //!
 //! # `UmbraArmor`
+//!
+//! Umbra armor, of the Aura with the ability.
 //!
 //! Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be destroyed,
 //! instead remove all damage marked on it and destroy this Aura.”" It is asked of each Aura
@@ -171,3 +202,24 @@
 //! [CR 702.119a]: https://yawgatog.com/resources/magic-rules/#R702119a
 //! [`Act::PaysEcho`]: crate::Act::PaysEcho
 //! [`When::AsUsual`]: super::When::AsUsual
+//!
+//! # `GrantCastAbility`
+//!
+//! Give matching spells the indexed ability as they are cast.
+//!
+//! # `GrantFirstCastAbility`
+//!
+//! Give the first matching spell a player casts each turn the indexed ability as it is cast.
+//!
+//! # `GrantOffspring`
+//!
+//! "Creature spells you cast gain offspring {2} as you cast them." Grant a separate optional
+//! offspring cost and its linked enters trigger (CR 702.175a–b).
+//!
+//! # `GrantReplicate`
+//!
+//! "Each instant and sorcery spell you cast has replicate. The replicate cost is equal to its mana
+//! cost."
+
+#[cfg(doc)]
+use super::Governed;

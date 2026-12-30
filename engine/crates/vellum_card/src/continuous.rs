@@ -37,7 +37,9 @@ pub use rule_change::{
     PermanentRule, RuleChange, SeatDirection, SpellCost, TriggerCause, TriggerSources, UNDAUNTED,
     When,
 };
-pub use rule_change::{cap_docs, combat_docs, exile_docs, land_docs, life_docs};
+pub use rule_change::{
+    attack_docs, cap_docs, combat_cost_docs, combat_docs, exile_docs, land_docs, life_docs,
+};
 pub(crate) use rule_change::{next_spell_costs_less_rule, next_spell_has_rule};
 pub use rule_change::{next_spell_of_type_free_rule, payment_keyword};
 

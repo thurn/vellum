@@ -6155,5 +6155,10 @@
     "label": "A sweep of deferred checks reads a family's check record and costs when the family's turn comes, not every family's before the first check. On December 30, 2026 the record of `script` took 863 and 874 seconds to read in two sweeps on one machine, and five families went over 24 hours without a verdict.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The walk of expressions, `Governed` and `Rewrite` were split: the variants' documentation moved to per-subject modules, so their files stand well under the 860-line limit at which `source:file-length` refuses a landing.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

@@ -2,6 +2,9 @@
 //!
 //! # `CastTopWithCounter`
 //!
+//! "You may cast [filter] spells from the top of your library. If you cast a creature spell this
+//! way, that creature enters with an additional [kind] counter on it." ().
+//!
 //! "You may cast Mutant, Ninja, or Turtle spells from the top of your library. If you cast a creature
 //! spell this way, that creature enters with an additional +1/+1 counter on it." It permits the casts
 //! that [`Governed::CastFromLibraryTop`](super::Governed::CastFromLibraryTop) does, for the card's own
@@ -16,6 +19,8 @@
 //!
 //! # `PlayFromLibraryTopOnceEachTurn`
 //!
+//! One such land play or cast each turn.
+//!
 //! "Once each turn, you may play a historic land or cast a historic spell from the top of your
 //! library": as [`Governed::CastFromLibraryTopOnceEachTurn`](super::Governed), but playing a land that
 //! the filter accepts uses the same permission as casting a spell does ([CR 701.18b]): "To play a card
@@ -29,3 +34,11 @@
 //! [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
 //! [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
 //! [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+//!
+//! # `ControlSearchAndExileFound`
+//!
+//! Control each affected player only while they search. Exile what they find and give this effect's
+//! controller permission to play it with flexible color.
+
+#[cfg(doc)]
+use super::Governed;

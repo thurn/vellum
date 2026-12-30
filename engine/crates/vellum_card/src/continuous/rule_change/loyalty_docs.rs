@@ -4,11 +4,15 @@
 //!
 //! # `LoyaltyCosts`
 //!
+//! "Loyalty abilities cost an additional [+N]."
+//!
 //! "Planeswalkers' loyalty abilities you activate cost an additional [+N] to activate." The number
 //! is combined with the printed loyalty cost into one change ([CR 606.4], [CR 606.5]). Made with
 //! [`When::AsUsual`]. Carth the Lion says it.
 //!
 //! # `ExtraLoyaltyActivations`
+//!
+//! This many more loyalty activations.
 //!
 //! "For each planeswalker you control, you may activate one of its loyalty abilities once this turn
 //! as though none of its loyalty abilities have been activated this turn.": that many exceptions,
@@ -29,3 +33,18 @@
 //! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 //! [`PermanentRule::ActivateLoyaltyTwice`]: super::PermanentRule::ActivateLoyaltyTwice
 //! [`When::AsUsual`]: super::When::AsUsual
+//!
+//! # `ActivateLoyaltyAbilities`
+//!
+//! Activating the loyalty abilities of these permanents, or of a [`Group`].
+//!
+//! # `ExtraPowerUpActivations`
+//!
+//! Each power-up ability of a permanent you control can be activated this many more times (see CR
+//! 702.193a).
+//!
+//! # `ExtraDevotion`
+//!
+//! "Your devotion to each color and each combination of colors is increased by N" (see CR 700.5).
+#[cfg(doc)]
+use super::Group;
