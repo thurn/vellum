@@ -321,6 +321,42 @@ pub(crate) fn assign_pair<L: Layout>(
     Ok(run.outcome())
 }
 
+/// `player` rolls `count` dice with `sides` faces at one time, outside an effect's instructions: as
+/// a cost is paid or as a permanent enters. Returns the total of the dice they keep. Each die kept
+/// is an event of its own, for what triggers on a roll. With no dice nothing is rolled, so nothing
+/// triggers.
+#[cold]
+#[inline(never)]
+pub(crate) fn total<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    source: Option<ObjectRef<L>>,
+    (count, sides): (u64, u8),
+) -> Result<u32, Full> {
+    let count = i64::try_from(count).unwrap_or(MOST_DICE).min(MOST_DICE);
+    if count == 0 {
+        return Ok(0);
+    }
+    let mut total = 0;
+    // The highest first, so that the die that leads has the highest result.
+    for (place, natural) in
+        (retained(game, player, (count, sides), false, false)?.into_iter()).enumerate()
+    {
+        total += u32::from(natural);
+        game.settle(Event::DieRolled {
+            player,
+            sides,
+            result: natural,
+            natural,
+            result_row: None,
+            source,
+            leads: place == 0,
+        })?;
+    }
+    crate::stack::trigger::rolled(game.state, game.table, player, i64::from(total))?;
+    Ok(total)
+}
+
 /// The natural results `player` retains of `count` dice with `sides` faces rolled at one time, the
 /// highest first, except when the next instruction assigns the two results in draw order.
 /// An effect may have the player ignore the lowest dice ([CR 706.6]).

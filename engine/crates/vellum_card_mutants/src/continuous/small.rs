@@ -401,6 +401,15 @@ pub(super) fn chosen_rewrite(rewrite: Rewrite) -> Option<(&'static str, Rewrite)
             "narrower random number range",
             Rewrite::ChooseRandomNumber { min, max: max - 1 },
         )),
+        Rewrite::EnterWithRolledCounters(roll) if *roll.count != vellum_card::Amount::Fixed(1) => {
+            Some((
+                "one die",
+                Rewrite::EnterWithRolledCounters(vellum_card::ReplacementRoll {
+                    count: &vellum_card::Amount::Fixed(1),
+                    ..roll
+                }),
+            ))
+        }
         _ => None,
     }
 }

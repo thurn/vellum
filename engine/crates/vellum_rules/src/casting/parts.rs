@@ -404,6 +404,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::SpendOnlyOnX(_)
             // X may be 0; the X offered later stops at the hand ([`x_objects_fit`]).
             | CostPart::DiscardAtRandomX
+            | CostPart::RollDie(_)
             // An empty hand is discarded too (see CR 701.9a).
             | CostPart::DiscardHand
             | CostPart::TargetOpponentDraws(_) => true,
@@ -733,6 +734,7 @@ pub(super) fn pay<L: Layout>(
             | CostPart::ExileTop(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
+            | CostPart::RollDie(_)
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)

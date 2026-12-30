@@ -446,6 +446,7 @@ mod revealed_names;
 mod revealed_power;
 pub mod ring_triggers;
 pub mod roles;
+mod rolled_costs_and_entries;
 mod rolled_results;
 pub mod rooms;
 pub mod rulings;

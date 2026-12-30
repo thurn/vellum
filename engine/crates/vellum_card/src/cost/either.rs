@@ -32,6 +32,7 @@ impl CostPart {
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
             | Self::DiscardAtRandomX
+            | Self::RollDie(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)

@@ -547,6 +547,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::BeholdMany { .. }
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
+                | CostPart::RollDie(_)
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)

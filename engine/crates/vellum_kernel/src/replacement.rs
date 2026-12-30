@@ -239,6 +239,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessReveal(_)
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
+                | Rewrite::EnterWithRolledCounters(_)
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::EntersWithCountersAndAbility(..)

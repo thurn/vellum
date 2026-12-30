@@ -425,7 +425,12 @@ impl Scope<'_> {
                     Amount::SacrificedForSpell
                     | Amount::Times(_, Amount::SacrificedForSpell)
                     | Amount::NotedOnSpell(_),
-                ) if matches!(replacement.replaces, Replaced::ThisEnters) => Ok(()),
+                )
+                // "Roll X d6. It enters with a number of +1/+1 counters on it equal to the total".
+                | Rewrite::EnterWithRolledCounters(crate::ReplacementRoll {
+                    count: Amount::Fixed(1..) | Amount::X,
+                    sides: 2..,
+                }) if matches!(replacement.replaces, Replaced::ThisEnters) => Ok(()),
                 Rewrite::EntersWithCounters(
                     _,
                     Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked),
@@ -551,6 +556,7 @@ impl Scope<'_> {
                     Ok(())
                 }
                 Rewrite::EntersWithCounters(..)
+                | Rewrite::EnterWithRolledCounters(_)
                 | Rewrite::EnterModified(_)
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)

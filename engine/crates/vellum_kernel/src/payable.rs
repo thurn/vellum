@@ -318,6 +318,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::GetPoison(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::RollDie(_)
         | CostPart::OpponentGainsLife(_)
         | CostPart::EachOtherPlayerGainsLife(_)
         | CostPart::TargetOpponentDraws(_)

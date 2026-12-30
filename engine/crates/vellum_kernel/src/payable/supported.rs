@@ -342,6 +342,9 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
         // "Discard a card at random" as an activation cost or a spell's additional cost (see
         // CR 601.2h): paid last.
         CostPart::DiscardAtRandom(n) => n > 0,
+        // "Roll a d8", an activation cost paid last too ([`activation::check`] says which
+        // abilities may have one).
+        CostPart::RollDie(sides) => sides > 1 && context == CostContext::Activation,
         // Only an effect asks for an amount that it works out.
         CostPart::This(_)
         | CostPart::Chosen(..)

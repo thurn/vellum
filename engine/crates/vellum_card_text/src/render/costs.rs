@@ -515,6 +515,7 @@ impl Ctx {
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
             CostPart::DiscardAtRandomX => "discard X cards at random".to_owned(),
+            CostPart::RollDie(sides) => format!("roll a d{sides}"),
             CostPart::Granter(action) => self.granter_part(action),
             CostPart::UnattachFromSource(filter) => {
                 let kind = super::filters::Kind::Permanent;

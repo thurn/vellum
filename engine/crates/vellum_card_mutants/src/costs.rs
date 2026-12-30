@@ -237,6 +237,8 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         | CostPart::GetPoison(_)
         | CostPart::Granter(_)
         | CostPart::UnattachFromSource(_)
+        // A scripted result comes up on a die of any size.
+        | CostPart::RollDie(_)
         // A type is chosen or the part is gone.
         | CostPart::BeholdMany { count: 0, .. } => Vec::new(),
         CostPart::DiscardAtRandom(n) => unsigned(n)

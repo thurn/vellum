@@ -334,6 +334,14 @@ impl Ctx {
             (_, Rewrite::ChooseByOpponent(kind)) => {
                 vec![super::chosen::as_enters_of_opponent(&this, kind)]
             }
+            (_, Rewrite::EnterWithRolledCounters(crate::ReplacementRoll { count, sides })) => {
+                let dice = self.amount(*count);
+                vec![
+                    format!("as {this} enters, roll {dice} d{sides}"),
+                    "it enters with a number of +1/+1 counters on it equal to the total of those results"
+                        .to_owned(),
+                ]
+            }
             (_, Rewrite::ChooseRandomNumber { min, max }) => {
                 let choices = if max - min <= 5 {
                     let nums: Vec<String> = (min..=max).map(|n| n.to_string()).collect();

@@ -279,6 +279,12 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, Amount::X) => {
                 entry.enters_with(kind, entry.x)?;
             }
+            // "As this creature enters, roll X d6. It enters with a number of +1/+1 counters on it
+            // equal to the total of those results." X is as above.
+            Rewrite::EnterWithRolledCounters(roll) => {
+                let n = as_enters::rolled(s, t, sink, slot, controller, (roll, entry.x))?;
+                entry.enters_with(CounterKind::PlusOne, n)?;
+            }
             // "Twice X +1/+1 counters", "a number of stun counters equal to three minus X".
             Rewrite::EntersWithCounters(
                 kind,

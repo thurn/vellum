@@ -330,6 +330,7 @@ pub(super) fn with_objects(
             | Rewrite::EntersTappedUnlessReveal(_)
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
+            | Rewrite::EnterWithRolledCounters(_)
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)

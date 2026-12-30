@@ -156,6 +156,7 @@ impl Change {
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EnterTappedForCounters(..)
             | Rewrite::EntersWithCounters(..)
+            | Rewrite::EnterWithRolledCounters(_)
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)

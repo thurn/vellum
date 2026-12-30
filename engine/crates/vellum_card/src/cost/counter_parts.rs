@@ -248,6 +248,7 @@ impl Cost {
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
+            | CostPart::RollDie(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

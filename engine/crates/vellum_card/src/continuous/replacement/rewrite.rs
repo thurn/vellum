@@ -13,6 +13,7 @@ use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::effect::Players;
 use crate::effect::Recipients;
+use crate::effect::ReplacementRoll;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::AbilityIx;
@@ -93,6 +94,9 @@ pub enum Rewrite {
     /// It enters with an amount of counters of a kind on it
     /// ([`Replacement::enters_with_counters`]).
     EntersWithCounters(CounterKind, &'static Amount),
+    /// Its controller rolls dice as it enters, and it enters with as many +1/+1 counters as their
+    /// results add up to ([`Replacement::enters_with_rolled_counters`]).
+    EnterWithRolledCounters(ReplacementRoll),
     /// [`Rewrite::EntersWithCounters`], and it is the given creature type in addition to its
     /// other types for as long as it stays on the battlefield ([CR 614.1c]). Master Biomancer.
     ///

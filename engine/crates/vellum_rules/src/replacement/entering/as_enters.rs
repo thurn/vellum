@@ -8,7 +8,7 @@
 //!
 //! [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
 
-use vellum_card::{Amount, Behavior, Effect};
+use vellum_card::{Amount, Behavior, Effect, ReplacementRoll};
 
 use crate::card::Ability;
 use crate::fixed::Full;
@@ -36,6 +36,30 @@ pub(super) fn multiple<L: Layout>(amount: Amount, counted: L::Count) -> Result<L
     };
     let product = u64::from(each).saturating_mul(counted.to_u64());
     L::Count::try_from_u64(product).ok_or_else(Full::here)
+}
+
+/// How many +1/+1 counters the permanent in `slot`, whose X is `x`, enters with for the dice that
+/// `controller` rolls ([`vellum_card::Rewrite::EnterWithRolledCounters`]).
+#[cold]
+#[inline(never)]
+pub(super) fn rolled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    controller: Seat,
+    (roll, x): (ReplacementRoll, L::Count),
+) -> Result<L::Count, Full> {
+    // The definition check lets through only a fixed number and X.
+    let count = if let Amount::Fixed(n) = *roll.count {
+        u64::from(n)
+    } else {
+        x.to_u64()
+    };
+    let source = Some(s.object_ref(slot));
+    let game = &mut Game::new(s, t, sink);
+    let total = crate::actions::dice::total(game, controller, source, (count, roll.sides))?;
+    L::Count::try_from_u64(total.into()).ok_or_else(Full::here)
 }
 
 /// Carries out the body of `ability`, which the card table limits to these instructions, as the

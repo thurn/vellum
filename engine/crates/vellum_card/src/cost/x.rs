@@ -185,6 +185,22 @@ impl Cost {
         self.mana.x > 0
     }
 
+    /// The sides of the die it has its player roll ([`CostPart::RollDie`]), whose result is the
+    /// ability's X.
+    #[inline]
+    pub fn rolls_die(&self) -> Option<u8> {
+        if self.kinds & kinds::OTHER == 0 {
+            return None;
+        }
+        self.parts.iter().find_map(|part| {
+            if let CostPart::RollDie(sides) = part {
+                Some(*sides)
+            } else {
+                None
+            }
+        })
+    }
+
     /// Whether it has its player discard X cards at random ([`CostPart::DiscardAtRandomX`]).
     pub const fn discards_x_at_random(&self) -> bool {
         let mut i = 0;

@@ -1,16 +1,18 @@
-//! Pays a cost's random discard ([`crate::card::CostPart::DiscardAtRandom`]): cards chosen at
-//! random from the payer's hand and put into their graveyard, after every other part of the cost.
+//! Pays the random parts of a cost after every other part of it: a discard of cards chosen at
+//! random from the payer's hand ([`crate::card::CostPart::DiscardAtRandom`]), and a die roll
+//! ([`crate::card::CostPart::RollDie`]).
 //!
-//! Implements: none. Pays a random discard cost last, as the parent module's payment order says.
+//! Implements: none. Pays random costs last, as the parent module's payment order says.
 
 use crate::card::{CostAction, CostPart};
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
 use crate::state::State;
 use crate::table::GameTable;
-use vellum_kernel::UnsignedNumber;
 use vellum_kernel::reference::Hand;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::steps::top;
 use super::paid::keeps_paid;
@@ -28,6 +30,40 @@ pub(super) fn covers<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, n: u6
     u64::from(hand.count()) >= n
 }
 
+/// Pays the random parts of the cost of the spell or ability on top of the stack, once every other
+/// part of it is paid (see [CR 601.2h]): "First, they pay all costs that don't involve random
+/// elements or moving objects from the library to a public zone, in any order."
+///
+/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+pub(super) fn pay_last<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    discard(s, t, sink)?;
+    if let Some(sides) = (top(s).ability_in(t)).and_then(|ability| ability.cost().rolls_die()) {
+        roll(s, t, sink, sides)?;
+    }
+    Ok(())
+}
+
+/// Rolls the die of an ability's cost. The result becomes the X of the ability on the stack, where a
+/// copy of the ability has it too (see CR 707.10).
+#[cold]
+#[inline(never)]
+fn roll<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    sides: u8,
+) -> Result<(), Full> {
+    let (player, source) = (top(s).controller(), top(s).source());
+    let game = &mut Game::new(s, t, sink);
+    let result = crate::actions::dice::total(game, player, source, (1, sides))?;
+    s.announce_x(L::Count::try_from_u64(result.into()).ok_or_else(Full::here)?);
+    Ok(())
+}
+
 /// Discards the cards the cost of the spell or ability on top of the stack asks for at random, once every
 /// other part of it is paid (see [CR 601.2h]): "First, they pay all costs that don't involve
 /// random elements or moving objects from the library to a public zone, in any order. Then they
@@ -39,11 +75,7 @@ pub(super) fn covers<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, n: u6
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-pub(super) fn pay_last<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-) -> Result<(), Full> {
+fn discard<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<(), Full> {
     let entry = top(s);
     let asked = (0..u8::MAX)
         .map_while(|index| part_at(s, t, entry, index))

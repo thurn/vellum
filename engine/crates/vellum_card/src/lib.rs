@@ -119,8 +119,8 @@ pub use effect::{
     KeptManaInColors, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, ManaGain,
     ManaInColorsOf, Manifest, NextSpellFlash, NextTime, Objects, OneColorTerms, OwnRecipient,
     Parity, PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality,
-    Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally,
-    TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana,
+    Recipients, Regeneration, ReplacementRoll, Roll, SizedTokens, Span, StackEffect, Stop, Taken,
+    Tally, TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana,
     UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{

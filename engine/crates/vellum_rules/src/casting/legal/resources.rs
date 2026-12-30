@@ -65,7 +65,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::DiscardHand
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
-        | CostPart::DiscardAtRandom(_) | CostPart::DiscardAtRandomX
+        | CostPart::DiscardAtRandom(_) | CostPart::DiscardAtRandomX | CostPart::RollDie(_)
         // `granter_payable` says whether it is there.
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
@@ -186,8 +186,9 @@ pub(super) fn player_resources_payable<L: Layout>(
         }
         CostPart::DiscardAtRandom(n) => s.cards_in(player, Hand).slots().count() >= u32::from(*n),
         // [`least_paid_x`] says whether the player has the life for an amount. X of a random
-        // discard may be 0.
+        // discard may be 0. A player can always roll a die.
         CostPart::DiscardAtRandomX
+        | CostPart::RollDie(_)
         | CostPart::LifeFor(_)
         | CostPart::This(_)
         | CostPart::Chosen(..)

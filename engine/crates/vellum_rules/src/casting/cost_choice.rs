@@ -292,6 +292,7 @@ pub(crate) fn parts_payable<L: Layout>(
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX
+        | CostPart::RollDie(_)
         | CostPart::TargetOpponentDraws(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost

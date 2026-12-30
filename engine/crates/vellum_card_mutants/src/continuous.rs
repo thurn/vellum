@@ -424,6 +424,7 @@ pub(super) fn replacements(
         Rewrite::Choose(..)
         | Rewrite::ChooseNamesWithOpponent { .. }
         | Rewrite::ChooseRandomNumber { .. }
+        | Rewrite::EnterWithRolledCounters(_)
         | Rewrite::ChooseSharedCardType(_) => {
             if let Some((name, other)) = small::chosen_rewrite(replacement.rewrite) {
                 out.push((
