@@ -646,6 +646,20 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * The setup both imprints and remembers the cards a permanent exiled, since scripts read
+         * one list or the other. A script that offers its imprinted cards that are not remembered,
+         * as Knowledge Pool's does, remembers only the spell it is exiling, so it must start with
+         * none remembered.
+         */
+        private void forgetRememberedImprints() {
+            for (Card card : game.getCardsIn(ZoneType.Battlefield)) {
+                if (card.getSVars().values().stream().anyMatch(svar -> svar.contains("IsImprinted+!IsRemembered"))) {
+                    card.clearRemembered();
+                }
+            }
+        }
+
+        /**
          * Marks the colors that a player circled on a card as they built their deck (CR 207.5),
          * which a decklist of Forge's says and its GameState does not.
          */
@@ -767,6 +781,7 @@ public final class VellumForgeHarness {
                 Setup setup = new Setup();
                 setup.parse(state);
                 setup.apply(game);
+                forgetRememberedImprints();
                 applyDeckColors();
                 returnUnattachedAuras();
                 game.getAction().checkStateEffects(true);

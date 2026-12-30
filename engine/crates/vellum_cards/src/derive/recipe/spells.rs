@@ -2,7 +2,7 @@
 //! resolution is an act of their caster: a scry, a surveil, a search of their library.
 
 use vellum_card::{
-    Ability, Act, Behavior, CardDef, CastingOption, Castings, Colors, Effect, FaceIx, Filter,
+    Ability, AbilityKind, Act, Behavior, CardDef, CastingOption, Castings, Colors, Effect, FaceIx, Filter,
     ManaCost, Node, Seat, Subject, Subtype, TargetKind, TriggerEvent, Zone,
 };
 use vellum_engine::{DecisionKind, TurnStep};
@@ -267,6 +267,25 @@ pub(super) fn pay_from(
     out.cast(def, player, names::LIGHTNING_BOLT);
     at_other(&mut out, player);
     Some(out)
+}
+
+/// A spell that targets "a player who attacked this turn" has no legal target until someone
+/// attacks, so let the opponent declare attackers before trying it.
+pub(super) fn cast_at_an_attacking_player(
+    abilities: &[vellum_card::Ability],
+) -> Option<super::Recipe> {
+    use vellum_card::{Filter, Players};
+    abilities
+        .iter()
+        .filter(|ability| ability.kind() == AbilityKind::Spell)
+        .flat_map(|ability| ability.targets())
+        .any(|target| target.filter == Filter::Whose(&Players::AttackedThisTurn))
+        .then_some(super::Recipe::TargetAttacker {
+            attacker: P1,
+            action: super::CombatAction::Cast,
+            step: TurnStep::DeclareAttackers,
+            through_damage: false,
+        })
 }
 
 /// Even a spell that can target any creature may require a particular combat step.
