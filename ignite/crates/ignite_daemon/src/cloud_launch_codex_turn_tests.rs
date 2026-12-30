@@ -292,6 +292,26 @@ fn a_setup_that_fails_before_first_contact_releases_once_with_its_stage() {
             "turn failed in Codex Cloud (no provider error details, tool started)",
             "turn failed in Codex Cloud (no provider error details, tool started)",
         ),
+        (
+            "failed-setup-categorized",
+            "turn failed in Codex Cloud (rate limit reached)",
+            "turn failed in Codex Cloud (rate limit reached)",
+        ),
+        (
+            "failed-setup-no-detail",
+            "turn interrupted (no provider error details)",
+            "turn interrupted (no provider error details)",
+        ),
+        (
+            "failed-setup-legacy-interrupted",
+            "turn interrupted",
+            "turn interrupted (legacy adapter report without a category)",
+        ),
+        (
+            "failed-setup-provider-text",
+            "turn failed in Codex Cloud: private provider text",
+            "unrecognized adapter failure reason",
+        ),
     ] {
         let rig = launched_unclaimed(name);
         *lock(&rig.codex.turn) = Some(CodexTurn::Failed {
@@ -308,6 +328,7 @@ fn a_setup_that_fails_before_first_contact_releases_once_with_its_stage() {
         assert!(release.saved.is_none());
         let reason = &release.reason;
         assert!(reason.contains(expected), "{reason}");
+        assert!(!reason.contains("private provider text"), "{reason}");
         assert!(
             reason.contains("Ignite command outcome is unknown"),
             "{reason}"
