@@ -13,7 +13,8 @@ pub enum GraveyardKeyword {
     /// than paying its mana cost' and 'If the flashback cost was paid, exile this card instead
     /// of putting it anywhere else any time it would leave the stack.'" The cost is the card's
     /// mana cost, as Snapcaster Mage gives it, or generic mana, as Archmage's Newt's
-    /// "flashback {0}" is.
+    /// "flashback {0}" is, or a cost with colored mana, as The Fugitive Doctor's "flashback
+    /// {2}{R}{G}" is.
     ///
     /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
     Flashback(FlashbackCost),

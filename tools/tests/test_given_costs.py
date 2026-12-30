@@ -192,3 +192,17 @@ def test_a_replicate_cost_that_taps_permanents_lists_its_picks() -> None:
     assert step == {"tap-cost": []}
     energy = Cards({"Spell": spell({"action": "PayCounters", "count": 3})}, {})
     assert replicate_taps(energy, "Spell") == 0
+
+
+def test_a_given_flashback_is_named_with_its_mana() -> None:
+    cost = {"keyword": "Flashback", "mana": "{2}{R}{G}"}
+    faces: dict[str, object] = {
+        "Giver": {"faces": [{"name": "Giver", "gives_keyed": [cost]}]},
+        "Spell": {"faces": [{"name": "Spell"}]},
+    }
+    given = Cards(faces, {})
+    assert given_keyed(given, "Spell", GIVEN_COST_FROM) == ("Flashback", "{2}{R}{G}")
+    assert xmage_java.spell_cast(given, "Spell", 0, GIVEN_COST_FROM).command == "Spell"
+    # The code of a keyword cost names no flashback.
+    with pytest.raises(Unsupported):
+        _ = given_keyed(given, "Spell", KEYED)

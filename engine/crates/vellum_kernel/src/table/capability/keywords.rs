@@ -107,6 +107,12 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     found
 }
 
+/// What an effect that gives cards flashback for `cost`, a cost with colored mana, needs.
+pub(super) fn flashback_for_mana(cost: vellum_card::ManaCost) -> Capabilities {
+    Capability::GivesFlashbackForMana.bit()
+        | Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian)
+}
+
 /// The capabilities for keyword grants, prohibitions, protection and lent abilities in a continuous
 /// effect.
 pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
@@ -145,6 +151,11 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                     | Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian)
                     | super::body::body_capabilities(vellum_card::GIVEN_MIRACLE_CAST.body())
                     | super::facts::facts_read_by(&vellum_card::GIVEN_MIRACLE_CAST)
+            } else if let Modification::GrantFlashback {
+                cost: vellum_card::FlashbackCost::Mana(cost),
+            } = modification
+            {
+                found | flashback_for_mana(*cost)
             } else if let Modification::GrantMiracleReduced(_) = modification {
                 found
                     | Capability::Miracle.bit()

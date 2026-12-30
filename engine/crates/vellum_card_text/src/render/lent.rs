@@ -393,6 +393,7 @@ pub(super) fn flashback(cost: FlashbackCost) -> String {
             "flashback. The flashback cost is equal to that card's mana cost".to_owned()
         }
         FlashbackCost::Generic(n) => format!("flashback {{{n}}}"),
+        FlashbackCost::Mana(cost) => format!("flashback {}", crate::mana_text(cost)),
     }
 }
 

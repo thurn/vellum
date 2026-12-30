@@ -518,4 +518,7 @@ with_first_capabilities! {
     /// A card asks which player exiled a card, by a spell or by an ability
     /// ([`crate::Memo::MadeExiledBy`]).
     ReadsWhoExiled = 397,
+    /// An effect gives cards in a graveyard flashback for a cost with colored mana
+    /// ([`vellum_card::FlashbackCost::Mana`]), so each cast from there looks for one.
+    GivesFlashbackForMana = 398,
 }

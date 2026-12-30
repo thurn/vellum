@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use vellum_card::FlashbackCost;
+use vellum_card::{FlashbackCost, PermitStatus};
 use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::{Chance, Random};
 use vellum_engine::event::Event;
@@ -190,7 +190,11 @@ impl<L: Layout> Runner<L> {
             .filter(|p| p.terms.is_flashback())
             .map(|p| {
                 let name = self.name(p.card.slot);
-                if p.terms.is_free() {
+                if let PermitStatus::FlashbackFor(place) = p.terms.status {
+                    let grant = self.t.keyed_grants().get(place.number());
+                    costs
+                        .extend(grant.map(|grant| (name, vellum_card_text::mana_text(grant.cost))));
+                } else if p.terms.is_free() {
                     costs.push((name, format!("{{{}}}", p.terms.increase)));
                 }
                 name
@@ -202,6 +206,9 @@ impl<L: Layout> Runner<L> {
                 match vellum_engine::granted_flashback(state, &self.t, player, slot) {
                     Some(FlashbackCost::Generic(n)) => {
                         costs.push((self.name(slot), format!("{{{n}}}")));
+                    }
+                    Some(FlashbackCost::Mana(cost)) => {
+                        costs.push((self.name(slot), vellum_card_text::mana_text(cost)));
                     }
                     Some(FlashbackCost::ItsManaCost) => {}
                     None => continue,

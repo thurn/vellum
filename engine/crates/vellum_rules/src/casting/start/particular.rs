@@ -20,7 +20,8 @@ use crate::table::GameTable;
 /// cast it from exile without paying its mana cost during their main phase while the stack
 /// is empty during any turn after the turn in which it became plotted." Or where it is for
 /// harmonize, which is a way to cast the card of its own ([`super::harmonized`]) and no permission to
-/// cast it otherwise. Or where it is flashback for mana, and a later effect may have given the card
+/// cast it otherwise. So is flashback for a cost with colored mana ([`flashback::numbers`]). Or
+/// where it is flashback for mana, and a later effect may have given the card
 /// flashback {0}: a card with both is cast for nothing. Flashback for the mana cost of a face that has
 /// none permits nothing ([`flashback::has_cost`]). Out of line: only a game with such a card
 /// comes here.
@@ -41,7 +42,10 @@ pub(super) fn particular_permission<L: Layout>(
             && allows_face(s, t, &p.terms, slot, face)
             && p.terms
                 .available(s.turn(), || timing::sorcery_timing(s, player))
-            && p.terms.status != PermitStatus::Harmonized
+            && !matches!(
+                p.terms.status,
+                PermitStatus::Harmonized | PermitStatus::FlashbackFor(_)
+            )
             && permission_met(s, t, p)
             && flashback::has_cost(s, t, slot, face, p.terms)
     });

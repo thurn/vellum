@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Finds which records the stores of a game must keep.
 
+use super::super::keywords::flashback_for_mana;
 use super::super::rule_facts::facts_read_by_rule;
 use super::super::{Capabilities, Capability};
 use super::{keeps_mana, named_capabilities, offered, restriction_capabilities};
@@ -195,6 +196,14 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
                     | Capability::UsesPermanentToCast.bit()
                     | Capability::GivesHarmonize.bit(),
             );
+        }
+        if let Effect::GainGraveyardCast {
+            keyword:
+                vellum_card::GraveyardKeyword::Flashback(vellum_card::FlashbackCost::Mana(cost)),
+            ..
+        } = instruction
+        {
+            walked.set(walked.get() | flashback_for_mana(*cost));
         }
         walked.set(
             walked.get() | next_spell_capabilities(instruction) | named_capabilities(instruction),

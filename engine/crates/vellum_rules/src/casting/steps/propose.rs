@@ -82,11 +82,13 @@ pub(crate) fn begin_cast<L: Layout>(
         unreachable!("a cast option");
     };
     let from = s.object(slot).zone();
-    let (escaped, printed_flashback, own_cost) = if from == Zone::Graveyard && !costs.is_empty() {
+    let given_flashback =
+        t.can(Capability::GivesFlashbackForMana) && costs.pays_granted_flashback(t.keyed_grants());
+    let (escaped, pays_flashback, own_cost) = if from == Zone::Graveyard && !costs.is_empty() {
         let cast_face = s.copiable(slot).turned(t, face).face(t);
         (
             costs.pays_escape(cast_face, t.keyed_grants()),
-            costs.pays_printed_flashback(cast_face),
+            costs.pays_printed_flashback(cast_face) || given_flashback,
             costs.paid(cast_face, t.keyed_grants()).any(|option| {
                 option.from_graveyard()
                     || super::super::legal::uses_self_cast_permission(
@@ -170,7 +172,7 @@ pub(crate) fn begin_cast<L: Layout>(
     let under = graveyard::to_cast_under(s, t, player, option, from_graveyard_permission);
     if cfg!(debug_assertions) {
         hit_graveyard_cast_coverage(s, t, slot, face, costs, from, escaped);
-        flashback::hit_granted(s, t, slot, permission);
+        flashback::hit_granted(s, t, slot, permission, given_flashback);
     }
     // CR 702.37c: "Put it onto the stack (as a face-down spell with the same characteristics)".
     // CR 708.4: "Objects that are cast face down are turned face down before they are put
@@ -252,8 +254,8 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(counters) = for_counters {
         super::super::counters_for_mana::begin(s, spell, counters)?;
     }
-    if printed_flashback {
-        flashback::begin_printed(s, spell, top(s).card())?;
+    if pays_flashback {
+        flashback::begin_paid(s, spell, top(s).card())?;
     } else if own_cost {
         super::super::stack::begin_graveyard_cast(s, t, spell, top(s).card(), face, costs)?;
     }

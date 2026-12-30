@@ -14,6 +14,7 @@ from .trace_answers import xmage_as_their_own, xmage_decider
 from . import xmage_commander, xmage_pool
 from .xmage_automatic import AutomaticTake
 from .casting_facts import GRANTED_HARMONIZE, escape_threshold
+from .given_costs import given_keyed
 from .payment_trace import mana_taps, paying_position
 from .xmage_combat import Combat as Combat
 from .xmage_java import REPEATED, java_string
@@ -138,12 +139,15 @@ class Position:
             if ref := cast(Json | None, answer.get("source_ref")):
                 yield ref
 
-    def supported_castings(self, action: Json) -> int:
+    def supported_castings(self, cards: Cards, action: Json) -> int:
         """The casting options, if XMage can offer the cast before payment."""
         costs = cast(int, action["costs"])
+        # A cost that a rule or an effect gives shares the bit of escape in its number's code.
+        given = given_keyed(cards, cast(str, action["card"]), costs)
         if (
             costs & ESCAPE
             and costs != GRANTED_HARMONIZE
+            and (given is None or given[0] == "Escape")
             and self.graveyard_cards is not None
             and self.graveyard_cards[cast(int, action["player"])]
             < escape_threshold(costs)

@@ -40,7 +40,9 @@ def cast_spell(exporter: Exporter, action: Json, p: Position) -> None:
     who = exporter.player(action["player"])
     card = cast(str, action["card"])
     face = cast(int, action["face"])
-    chosen = spell_cast(exporter.cards, card, face, p.supported_castings(action))
+    chosen = spell_cast(
+        exporter.cards, card, face, p.supported_castings(exporter.cards, action)
+    )
     xmage_retarget.cast_changer(exporter, card, who)
     xmage_guards.refuse_payment_taken_unasked(
         exporter.cards.card_of(card), exporter.faces.oracle.get(card, "")

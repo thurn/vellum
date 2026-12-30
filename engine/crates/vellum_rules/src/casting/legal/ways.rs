@@ -74,6 +74,9 @@ pub(super) struct Ways {
     /// With the harmonize an effect gave a card in a graveyard
     /// ([`Castings::GRANTED_HARMONIZE`]).
     pub(super) granted_harmonize: bool,
+    /// For the flashback costs with colored mana that effects give a card in a graveyard, a bit for
+    /// each by its number among the game's grants ([`flashback::numbers`]).
+    pub(super) granted_flashback: u8,
     /// The ways open now to pay what a permission asks for beside the other costs of spells cast
     /// from a graveyard or the top of a library ([`added::open`]).
     pub(super) added: added::Open,
@@ -158,6 +161,7 @@ impl Ways {
             granted_beam_me_up: None,
             granted_mayhem: false,
             granted_harmonize: false,
+            granted_flashback: 0,
             added: added::Open::NONE,
             printed_graveyard: false,
             graveyard: false,
@@ -211,6 +215,7 @@ impl Ways {
                     && granted::has(s, t, player, slot, Granted::Mayhem);
                 let granted_harmonize =
                     t.can(Capability::GivesHarmonize) && start::harmonized(s, t, player, slot);
+                let granted_flashback = flashback::numbers(s, t, player, slot);
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
@@ -252,6 +257,7 @@ impl Ways {
                             || granted_beam_me_up.is_some()
                             || granted_mayhem
                             || granted_harmonize
+                            || granted_flashback != 0
                             || printed_graveyard)
                             || graveyard
                             || permission.is_some()
@@ -267,6 +273,7 @@ impl Ways {
                     granted_beam_me_up,
                     granted_mayhem,
                     granted_harmonize,
+                    granted_flashback,
                     added,
                     printed_graveyard,
                     graveyard: graveyard || library_top || exiled,
@@ -351,6 +358,7 @@ impl Ways {
             | self.granted_harmonize
             | self.added.any()
             | self.printed_graveyard
+            || self.granted_flashback != 0
     }
 
     /// Whether the card may be cast only for its foretell cost
@@ -478,6 +486,10 @@ impl Ways {
                     mayhem.into_iter().chain(harmonize)
                 })
             });
+        // Flashback is an alternative cost (see CR 702.34a), so no other joins it. It is paid rather
+        // than the mana cost, so a face with none is cast for it too.
+        let flashbacks = (self.granted_flashback != 0 && face.is_instant_or_sorcery())
+            .then(|| granted::flashback_sets(face, self.granted_flashback));
         // What a permission asks for beside the other costs, each way to pay it a cast of its own.
         let added = self
             .added
@@ -494,6 +506,7 @@ impl Ways {
             .chain(escape_for.into_iter().flatten())
             .chain(beam_me_up.into_iter().flatten())
             .chain(for_mana_cost.into_iter().flatten())
+            .chain(flashbacks.into_iter().flatten())
             .chain(added.into_iter().flatten())
             .chain(printed.into_iter().flatten())
     }
@@ -516,6 +529,7 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
         granted_beam_me_up: None,
         granted_mayhem: false,
         granted_harmonize: false,
+        granted_flashback: 0,
         added: added::Open::NONE,
         only: None,
         by_face: false,

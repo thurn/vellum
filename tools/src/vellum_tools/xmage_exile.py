@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from .additional_costs import taps_as_cost
 from .card_facts import FREE, Cards, Json, Unsupported
 from .casting_facts import GRANTED_HARMONIZE
+from .given_costs import given_keyed
 from . import xmage_costs
 from .xmage_java import activate_on_stack, java_string
 
@@ -46,9 +47,13 @@ def land_selector(ex: Exporter, action: Json, p: Position, name: str) -> str:
 def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool:
     """Casts a card for an option XMage activates as an ability of its own — a foretold
     card's foretell cost, a harmonize or beam me up cost, or a card's printed flashback
-    cost — and says whether it did."""
+    cost, or one that an effect gave it — and says whether it did."""
     card = cast(str, action["card"])
     costs = cast(int, action["costs"])
+    given = given_keyed(ex.cards, card, costs)
+    if given is not None and given[0] == "Flashback":
+        own_graveyard_cast(ex, action, p, "granted flashback", f"Flashback {given[1]}")
+        return True
     if costs == GRANTED_HARMONIZE:
         harmonize(ex, action, p, ex.faces.mana_cost[ex.cards.cast_face(card, face)])
         return True

@@ -58,6 +58,9 @@ pub enum GrantedKeyword {
     /// Escape, its cost the mana cost of the face cast and exiling this many other cards, which
     /// [`crate::Modification::GrantEscapeFor`] gives a card in a graveyard.
     Escape(u8),
+    /// Flashback for a cost with colored mana, which an effect gives a card in a graveyard
+    /// ([`crate::FlashbackCost::Mana`]).
+    Flashback,
 }
 
 /// A keyword and its cost that a rule change gives some spells
@@ -121,6 +124,15 @@ impl KeyedGrant {
         }
     }
 
+    /// Granted flashback ([`GrantedKeyword::Flashback`]) for `cost`.
+    pub const fn flashback(cost: ManaCost) -> KeyedGrant {
+        KeyedGrant {
+            keyword: GrantedKeyword::Flashback,
+            cost,
+            parts: &[],
+        }
+    }
+
     /// Granted miracle ([`GrantedKeyword::Miracle`]) for `cost`.
     pub const fn miracle(cost: ManaCost) -> KeyedGrant {
         KeyedGrant {
@@ -173,6 +185,10 @@ impl KeyedGrant {
                 cost: printed,
                 parts: super::option::escape_exiles(n),
             },
+            GrantedKeyword::Flashback => CastingOption::Flashback {
+                cost: self.cost,
+                parts: self.parts,
+            },
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
             GrantedKeyword::Evoke => CastingOption::Evoke {
                 cost: self.cost,
@@ -197,6 +213,7 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
             GrantedKeyword::Escape(_) => Some(CastingKind::Escape),
+            GrantedKeyword::Flashback => Some(CastingKind::Flashback),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
             GrantedKeyword::Evoke => Some(CastingKind::Evoke),
             GrantedKeyword::Foretell => Some(CastingKind::Foretell),
@@ -233,6 +250,7 @@ impl KeyedGrant {
             | GrantedKeyword::LifeForManaValueFrom(_)
             | GrantedKeyword::Evidence(_)
             | GrantedKeyword::Escape(_)
+            | GrantedKeyword::Flashback
             | GrantedKeyword::ManaValue => None,
         }
     }
@@ -275,6 +293,7 @@ impl KeyedGrant {
             | GrantedKeyword::Miracle
             | GrantedKeyword::MiracleReduced(_)
             | GrantedKeyword::Escape(_)
+            | GrantedKeyword::Flashback
             | GrantedKeyword::ManaValue => [3, 1, 2, 0],
         }
     }
@@ -380,6 +399,30 @@ pub struct KeyedGrants(
     [Option<AddedGrant>; AddedGrant::MOST_WAYS as usize],
     pub(super) [Option<super::AddedKeyword>; Castings::MOST],
 );
+
+/// The number of one of a game's [`KeyedGrants`], as a type with no other values, so that an enum
+/// whose variant holds one takes no more than its byte ([`crate::PermitStatus::FlashbackFor`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum KeyedPlace {
+    First,
+    Second,
+    Third,
+    Fourth,
+}
+
+impl KeyedPlace {
+    const ALL: [KeyedPlace; KeyedGrants::MOST] = [
+        KeyedPlace::First,
+        KeyedPlace::Second,
+        KeyedPlace::Third,
+        KeyedPlace::Fourth,
+    ];
+
+    /// The number a cast names the grant by ([`Castings::with_keyed`]).
+    pub const fn number(self) -> u8 {
+        self as u8
+    }
+}
 
 impl KeyedGrants {
     /// The most a game has, of whatever sorts: a [`Castings`] has one code for each number, so a
@@ -502,6 +545,12 @@ impl KeyedGrants {
                 None
             }
         })
+    }
+
+    /// The place of the [`KeyedGrant::flashback`] for `cost`, if a card of this game gives it.
+    pub fn flashback(&self, cost: ManaCost) -> Option<KeyedPlace> {
+        let wanted = Some(KeyedGrant::flashback(cost));
+        (KeyedPlace::ALL.into_iter()).find(|&place| self.0[usize::from(place.number())] == wanted)
     }
 
     /// The number of [`KeyedGrant::JUMP_START`], if this game has a card that grants jump-start.
