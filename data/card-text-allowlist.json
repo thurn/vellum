@@ -19847,7 +19847,7 @@
   },
   "Kuroki, Thief of Talents": {
     "reason": "wording",
-    "note": "The rendered \"if you do\" and \"otherwise\" branch on whether the opponent chose to draw, and \"from among those cards\" refers to the hand you just looked at.",
+    "note": "The hand has just been looked at, so casting \"from among those cards\" is casting from their hand. \"Otherwise\" after \"if they do\" is \"if they don't\".",
     "missing": [
       "not"
     ],
