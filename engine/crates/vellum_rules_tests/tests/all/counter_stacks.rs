@@ -486,6 +486,13 @@ const EVENT_DECK: &Decklist = &[
     (4, "Test Seize"),
     (4, "Test Vanish"),
     (4, "Test Charge"),
+    (4, "Test Tap Watcher"),
+    (4, "Test Untap Watcher"),
+    (4, "Test Control Watcher"),
+    (4, "Test Phase Watcher"),
+    (4, "Test Charge Watcher"),
+    (4, "Test Threshold Watcher"),
+    (4, "Test Anywhere Watcher"),
 ];
 
 /// Casts `spell` while `watcher` is on the battlefield with a stack of three tokens, which the
@@ -611,7 +618,12 @@ static WALL: CardDef = CardDef {
 static BOUT_CARDS: CardTable =
     CardTable::new(&[&LAND, &WHITE_TOKEN_SOURCE, &BOUT, &FIGHT_WATCHER, &WALL]);
 
-const BOUT_DECK: &Decklist = &[(40, "Test Land"), (4, "Test Bout")];
+const BOUT_DECK: &Decklist = &[
+    (40, "Test Land"),
+    (4, "Test Bout"),
+    (4, "Test Fight Watcher"),
+    (4, "Test Wall"),
+];
 
 /// One creature fights, so one token of the stack gets the counter.
 #[test]
