@@ -316,7 +316,9 @@ class Exporter:
             for flip in p.flips:
                 won = "true" if flip["won"] else "false"
                 self.emit(f"setFlipCoinResult({self.player(flip['player'])}, {won});")
-            self.reach(p.turn, p.step)
+            # A skipped assertion inside an unanswered decision adds no step to play.
+            if action["action"] != "Assert" or p.kind in ("Priority", None):
+                self.reach(p.turn, p.step)
             if action["action"] != "Answer":
                 xmage_devour.end_scry(self)
             if action["action"] != "Answer" or action.get("kind") != "ChooseUpTo":
@@ -419,7 +421,8 @@ class Exporter:
             who = self.player(seat)
             life = cast(int, setup["life"])
             if life != xmage_commander.start_life(self.setup):
-                self.emit(f"setLife({who}, {life});")
+                # XMage's setLife applies a life change while placing the starting cards.
+                self.emit(f"{who}.initLife({life});")
             for entry in cast(list[Json], setup.get("counters", [])):
                 kind = COUNTERS.get(cast(str, entry["kind"]))
                 if kind is None:

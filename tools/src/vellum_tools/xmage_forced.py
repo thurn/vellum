@@ -272,7 +272,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         if answer.get("purpose") == "arrange" and exporter.index:
             previous = exporter.trace[exporter.index - 1]
             source = cast(str, previous.stack[-1]["name"]) if previous.stack else ""
-            if xmage_arrange.takes_then_orders_library_top(exporter.cards, source):
+            if xmage_arrange.orders_library_top(
+                exporter.cards, source
+            ) or xmage_arrange.takes_then_orders_library_top(exporter.cards, source):
                 if exporter.surveil is not None:
                     # Vellum finished the order silently once only identical cards remained.
                     xmage_arrange.finish_order(exporter, who, exporter.surveil)

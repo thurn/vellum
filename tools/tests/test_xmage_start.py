@@ -40,7 +40,9 @@ def test_a_draw_step_setup_gets_its_life_back_in_a_step_xmage_plays() -> None:
 
 
 def test_a_main_phase_setup_gets_its_life_back_at_its_own_step() -> None:
-    assert all("PhaseStep.PRECOMBAT_MAIN" in line for line in lines("PrecombatMain"))
+    found = lines("PrecombatMain")
+    assert all("PhaseStep.PRECOMBAT_MAIN" in line for line in found)
+    assert all(".initLife(20)" in line for line in found)
 
 
 def test_a_setup_neither_day_nor_night_with_a_sage_on_the_battlefield_is_unsupported() -> (

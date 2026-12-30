@@ -213,6 +213,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String LEAVE_STACK = "leave the stack to XMage";
     private static final String STACK = "vellum:stack:";
     private static final String OPTIONAL = "vellum:optional:";
+    private static final String OPTIONAL_TARGET_STOP = "vellum:optional-target-stop";
     private static final String REVEALED_TARGET = "vellum:revealed:";
     /** A discard of the named card, or of another where a random discard already took it. */
     private static final String OR_ANOTHER = "vellum:or-another:";
@@ -894,7 +895,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     && target.possibleTargets(getId(), source, game).isEmpty()) {
                 return false;
             }
-            return super.chooseTarget(outcome, target, source, game);
+            boolean chosen = super.chooseTarget(outcome, target, source, game);
+            if (chosen && !getTargets().isEmpty() && getTargets().get(0).equals(OPTIONAL_TARGET_STOP)) {
+                getTargets().remove(0);
+                UUID controller = target.getAffectedAbilityControllerId(getId());
+                if (!target.isChoiceCompleted(controller, source, game, null)) {
+                    getTargets().add(0, TARGET_SKIP);
+                }
+            }
+            return chosen;
         }
 
         private boolean hasLegalTargetPair(Target target, Ability source, Game game) {
@@ -2622,6 +2631,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     /** `choice` answers `player`'s next question, if it comes by the end of `step`. */
     protected void setOptionalChoice(TestPlayer player, int turn, PhaseStep step, String choice) {
         player.addChoice(OPTIONAL + turn + ":" + step.name() + ":" + choice);
+    }
+
+    /** Stops after the preceding target if XMage offers another one. */
+    protected void stopTargetingIfOffered(TestPlayer player) {
+        player.addTarget(OPTIONAL_TARGET_STOP);
     }
 
     /** Answers the last scheduled cast's alternative-cost menu if XMage opens it. */

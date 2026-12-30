@@ -51,6 +51,17 @@ pub mod scenarios {
                 ME.has_cards(Zone::Hand, 1),
                 ME.has_cards(Zone::Library, 2),
             ]),
+        Scenario::new("Ponder has finished ordering when it offers to shuffle")
+            .hand(P0, &[Card::Ponder])
+            .battlefield(P0, &[Card::Island])
+            .library(P0, &[Card::Plains, Card::Swamp, Card::Forest])
+            .actions(&[
+                ME.casts(Card::Ponder),
+                Resolve,
+                ME.picks(Card::Forest),
+                ME.picks(Card::Swamp),
+                ME.deciding(DecisionKind::YesNo, 2),
+            ]),
         Scenario::new("Ponder shuffles after reordering")
             .hand(P0, &[Card::Ponder])
             .battlefield(P0, &[Card::Island])

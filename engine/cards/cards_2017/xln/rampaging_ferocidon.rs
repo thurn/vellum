@@ -73,6 +73,11 @@ pub mod scenarios {
                 THEM.has(Zone::Library, FEROCIDON, 1),
                 THEM.life(23),
             ]),
+        Scenario::new("both players start at their specified life totals")
+            .battlefield(P0, &[FEROCIDON])
+            .life(P0, 21)
+            .life(P1, 18)
+            .actions(&[ME.life(21), THEM.life(18)]),
         Scenario::new("a creature entering under an opponent's control deals them 1 damage")
             .at(1, P1, TurnStep::PrecombatMain)
             .battlefield(P0, &[FEROCIDON])

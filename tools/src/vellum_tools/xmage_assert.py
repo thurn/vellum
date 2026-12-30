@@ -88,6 +88,10 @@ def leave_stack_unscripted(exporter: Exporter) -> None:
         return
     leave_pending_target(exporter)
     last = exporter.trace[-1]
+    if last.stack and last.kind == "YesNo" and last.purpose == "may-shuffle":
+        # Keep the scripted library order. Finish by declining the unanswered shuffle.
+        exporter.emit(f"setChoice({exporter.player(last.decider)}, false);")
+        return
     if last.stack and last.kind not in ("Priority", "Target", "TargetCount"):
         leave_resolution(exporter)
         return

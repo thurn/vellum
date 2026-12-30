@@ -318,7 +318,7 @@ def life_setup(
     return [
         f'runCode("{player(seat)} has {each["life"]} life", {turn}, PhaseStep.{STEPS[step]}, '
         f"playerA, (info, player, game) -> game.getPlayer({player(seat)}.getId())"
-        f".setLife({each['life']}, game, null));"
+        f".initLife({each['life']}));"
         for seat, each in enumerate(cast(list[Json], setup["players"]))
     ]
 

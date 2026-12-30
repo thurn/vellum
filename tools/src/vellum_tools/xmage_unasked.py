@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
-from . import xmage_behold, xmage_exile, xmage_forced, xmage_retarget
+from . import xmage_behold, xmage_classes, xmage_exile, xmage_forced, xmage_retarget
 from .card_facts import Json
 from .xmage_retarget import unchanged_targets
 from .xmage_stack import ward_triggers
@@ -37,16 +37,20 @@ def stop_short_of_most(
     if exporter.targets_short is None:
         return
     exporter.targets_short -= 1
+    if exporter.targets_short != 0:
+        return
+    exporter.targets_short = None
     if "purpose" in action:
-        # Vellum answered silently because the target was the only one left, so XMage has no
-        # candidate to ask about and queues no skip.
-        exporter.targets_short = None
-        if xmage_retarget.offers_itself(exporter, action, p, source):
+        if source is not None and xmage_classes.uses(
+            source, "new TargetCardInYourGraveyard("
+        ):
+            # Vellum treats same-name cards in a graveyard as interchangeable. XMage
+            # can still offer the other copies after the final scripted target.
+            exporter.emit(f"stopTargetingIfOffered({who});")
+        elif xmage_retarget.offers_itself(exporter, action, p, source):
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
-    elif exporter.targets_short == 0:
-        exporter.targets_short = None
-        if not xmage_exile.graveyard_used_up(exporter, action, p, source):
-            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+    elif not xmage_exile.graveyard_used_up(exporter, action, p, source):
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
 
 
 def unasked(exporter: Exporter, p: Position) -> None:

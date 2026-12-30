@@ -54,6 +54,17 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, Prop::Vanilla, 1),
                 THEM.has(Zone::Graveyard, Card::Swamp, 1),
             ]),
+        Scenario::new("Life from the Loam returns one of two Forests")
+            .battlefield(P0, &[Card::Forest; 2])
+            .hand(P0, &[LOAM])
+            .graveyard(P0, &[Card::Forest; 2])
+            .actions(&[
+                ME.casts(LOAM),
+                ME.target_count(1),
+                Resolve,
+                ME.has(Zone::Hand, Card::Forest, 1),
+                ME.has(Zone::Graveyard, Card::Forest, 1),
+            ]),
         // The choice comes as the draw step begins, in no resolution: the dredge mills three
         // and Life from the Loam returns to the hand in place of the draw.
         Scenario::new("dredge in the draw step")

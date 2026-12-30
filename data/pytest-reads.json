@@ -1927,7 +1927,8 @@
       "data/oracle-xmage-card-bugs.json"
     ],
     "tools/tests/test_xmage_forced_replay.py": [
-      "data/oracle-token-names.json"
+      "data/oracle-token-names.json",
+      "tools/src/vellum_tools/xmage_ring.py"
     ],
     "tools/tests/test_xmage_gives_up.py": [
       "data/oracle-token-names.json"

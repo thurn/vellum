@@ -113,6 +113,49 @@ def test_a_replay_stops_before_combat_when_the_next_step_copies_a_creature() -> 
     assert writer.lines == ["setStopAt(1, PhaseStep.PRECOMBAT_MAIN);", "execute();"]
 
 
+def test_an_unanswered_cleanup_discard_does_not_extend_a_combat_replay() -> None:
+    writer = replay_writer("Wear // Tear", [])
+    seat: Json = {
+        "life": 20,
+        "hand": [],
+        "battlefield": [],
+        "graveyard": [],
+        "exile": [],
+        "library": [],
+    }
+    writer.setup.update(seed=0, players=[seat, dict(seat, hand=["Forest"] * 8)])
+    writer.actions = [
+        {"action": "AdvanceTo", "turn": 3, "step": "BeginningOfCombat"},
+        {"action": "Answer", "player": 0, "kind": "Priority", "pick": {"pick": "Pass"}},
+        {"action": "Assert", "assertion": {"assert": "Life", "player": 1, "life": 20}},
+    ]
+    combat: Json = {
+        "turn": 3,
+        "step": "BeginningOfCombat",
+        "decider": 0,
+        "kind": "Priority",
+        "purpose": "priority",
+        "stack": [],
+        "flips": [],
+        "taps": [],
+        "forced": [],
+    }
+    cleanup = dict(
+        combat,
+        turn=4,
+        step="Cleanup",
+        decider=1,
+        kind="ChooseObject",
+        purpose="cleanup",
+    )
+    writer.entry["trace"] = [combat, combat, cleanup]
+
+    writer.run()
+
+    assert writer.export.skipped == ["Life: in the middle of a ChooseObject decision"]
+    assert writer.lines[-2:] == ["setStopAt(1, PhaseStep.END_COMBAT);", "execute();"]
+
+
 def test_a_declined_graveyard_exile_is_optional_when_xmage_may_skip_the_prompt(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
