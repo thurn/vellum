@@ -8,6 +8,7 @@ use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::{BuildFor, PendingGuard};
 
 use super::super::batches::MAX_PREBUILD_PACKAGES;
+use super::super::builds_first::Expected;
 use super::super::package_listings::Reuse;
 use super::super::{Checks, Keyed, OpenTree, RunOptions, execute};
 use super::FamilyWork;
@@ -88,6 +89,29 @@ impl Checks {
             }
         }
         ctx.builds.stage_pending(&tree.id, &requests)
+    }
+
+    /// Says which of `work` a tip round is going to build to list, so that the builds with a
+    /// later turn can wait for the others (see `builds_first`).
+    pub(super) fn expect_listing_builds(
+        &self,
+        tree: &OpenTree,
+        work: &[FamilyWork<'_>],
+        options: &RunOptions,
+    ) -> Expected<'_> {
+        if options.class != Class::Tip {
+            return Expected::default();
+        }
+        let building = work
+            .iter()
+            .filter(|one| one.kept.is_none() && !matches!(one.reuse, Some(Reuse::Whole(_))));
+        self.expect_builds(
+            &tree.id,
+            building.map(|one| {
+                let needs = one.family.list_needs.as_ref().unwrap_or(&one.family.needs);
+                (one.name, needs.as_slice())
+            }),
+        )
     }
 
     /// Registers the package builds that `work` is already known to need for listing, before

@@ -258,6 +258,7 @@ fn product(build: &str, inputs: &[&str]) -> Product {
         used_outputs: Vec::new(),
         cold_gb: None,
         warm_gb: None,
+        round_turn: 0,
         skips_test_modules: false,
         programs: Vec::new(),
         program_scope: ProgramScope::Tree,

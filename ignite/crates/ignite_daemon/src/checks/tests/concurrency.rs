@@ -399,6 +399,107 @@ fn a_tip_rounds_listing_lets_the_builds_of_what_it_reads_go_first() {
     }
 }
 
+/// Builds that record their order. `first`, which is ready before `needed` is asked for, takes
+/// until `lint` has been built or the command says `lint`'s family waits for another's builds.
+struct LateNeeded {
+    work: Arc<crate::steps::Activity>,
+    order: Mutex<Vec<String>>,
+}
+
+impl Builds for LateNeeded {
+    fn ensure(&self, _tree: &TreeId, product: &str, _packages: &[String]) -> BuildResult {
+        let built = |name: &str| self.order.lock().unwrap().iter().any(|p| p == name);
+        if built(product) {
+            return BuildResult::Current;
+        }
+        if product == "first" {
+            let begun = std::time::Instant::now();
+            let waits = || {
+                let waits = self.work.waits();
+                waits.iter().any(|wait| wait.contains("to go first"))
+            };
+            while !built("lint") && !waits() {
+                assert!(begun.elapsed() < HANG, "`lint` neither built nor waited");
+                std::thread::yield_now();
+            }
+        }
+        self.order.lock().unwrap().push(product.to_owned());
+        BuildResult::Current
+    }
+
+    fn ensure_for(
+        &self,
+        tree: &TreeId,
+        product: &str,
+        packages: &[String],
+        _who: &BuildFor,
+    ) -> BuildResult {
+        self.ensure(tree, product, packages)
+    }
+
+    fn has_built(&self, _tree: &TreeId, _product: &str) -> bool {
+        false
+    }
+
+    fn forget(&self, _tree: &TreeId) {}
+}
+
+/// In the first rounds of release trains 66, 68 and 69 a nine-minute build took the shared build
+/// directory first, and the builds that far more checks waited for queued behind it. A product
+/// with a later `round_turn` now waits in a tip round for the others, however late they ask,
+/// and every check still runs. A landing's builds start as before.
+#[test]
+fn a_tip_rounds_listing_builds_a_later_turn_after_the_others() {
+    let product = |name: &str, turn: u32| {
+        format!(
+            "[product.{name}]\ncompiles = true\nbuild = \"make {name}\"\ninputs = [\"src\"]\n\
+             outputs = [\"units\"]\nround_turn = {turn}\n"
+        )
+    };
+    for (class, expected) in [
+        (Class::Tip, ["first", "needed", "lint"]),
+        (Class::Land, ["lint", "first", "needed"]),
+    ] {
+        let beta = family("beta", "first").replace("\"first\"", "\"first\", \"needed\"");
+        let manifest = [
+            product("lint", 1),
+            product("first", 0),
+            product("needed", 0),
+            family("alpha", "lint"),
+            beta,
+        ]
+        .concat();
+        let world = world(&manifest, &[], FakeHistory::default());
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\": \"alpha:a\"}\n{\"check\": \"beta:b\"}\n".to_owned();
+        let steps = crate::steps::Steps::new(world.ctx.clock.clone());
+        let work = steps.begin(
+            crate::steps::Kind::Verb("tip-round".to_owned()),
+            crate::steps::Work::default(),
+        );
+        let builds = Arc::new(LateNeeded {
+            work: work.clone(),
+            order: Mutex::new(Vec::new()),
+        });
+        let ctx = Context {
+            builds: builds.clone(),
+            ..world.ctx.clone()
+        };
+        let _entered = work.enter();
+        let names = [name("alpha:a"), name("beta:b")];
+        let options = RunOptions {
+            class,
+            ..options(false)
+        };
+        let tree = TreeId::new("tree-01").unwrap();
+        let run = world.checks.run(&ctx, &tree, &names, &options);
+
+        assert!(run.passed(), "{run:?}");
+        assert_eq!(world.launcher.commands("runner").len(), 2, "{class:?}");
+        assert_eq!(*builds.order.lock().unwrap(), expected, "{class:?}");
+    }
+}
+
 /// Cygnus's limits: 8 shared cores with floors of 2 for `tip` and 4 for `batch`, 6 cores kept
 /// for tip rounds and 2 for express landings.
 fn small_machine() -> Ledger {

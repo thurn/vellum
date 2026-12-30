@@ -342,11 +342,15 @@ impl Checks {
             return Vec::new();
         }
         let _pending = self.stage_listing_builds(ctx, tree, &work, options);
+        let _expected = self.expect_listing_builds(tree, &work, options);
         let found = on_threads(work, |one, own| {
             if tree.listing_expired(ctx) {
                 return None;
             }
-            self.prepare_family(ctx, tree, one, options, own, only)
+            let name = one.name;
+            let prepared = self.prepare_family(ctx, tree, one, options, own, only);
+            self.built_for(&tree.id, name);
+            prepared
         });
         let mut prepared = Vec::new();
         for (one, own) in found {

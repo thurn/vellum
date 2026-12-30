@@ -522,6 +522,8 @@ inputs = [
 # and Ignite runs one such build at a time instead of letting Cargo's lock on the directory hold
 # the others' cores.
 [product.rust-tests]
+# After the engine's programs, which the oracle checks, the longest of a round, wait for.
+round_turn = 2
 # These packages have integration tests that use CARGO_BIN_EXE. When Cargo links the
 # regular binary for them, publish it under the corresponding product's own input hash.
 # Both products use the same features and test profile (tools/tests/test_cli_build.py).
@@ -651,6 +653,9 @@ vellum_card_store = ["data/card-store.tsv"]
 # program that way, because a build may replace the one in `engine/target/debug` while the
 # adapter runs.
 [product.engine-scenario]
+# In a tip round's listings, the client's builds go first (`round_turn`): far more checks wait
+# for them, and this build held the shared `target` for nine minutes ahead of them.
+round_turn = 1
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --bin vellum_scenario"
 dir = "engine"
 # The build makes one binary and no test target, so it compiles no `#[cfg(test)]` module. An edit
@@ -685,6 +690,8 @@ program_scope = "machine"
 warm_gb = 5
 
 [product.engine-cli]
+# The same turn as `engine-scenario`.
+round_turn = 1
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --bin vellum_cli"
 dir = "engine"
 skips_test_modules = true # As in `engine-scenario`.

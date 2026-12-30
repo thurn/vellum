@@ -76,6 +76,17 @@ pub struct Product {
     /// nothing about this build. It caps the reservation as `cold_gb` does for a cold build.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warm_gb: Option<u32>,
+    /// When a tip round's listings build this product, among the builds that write the same
+    /// directories: a listing first waits for the other families whose products all have a
+    /// lower turn to build theirs. Zero, the default, waits for none. Give a long build that
+    /// few checks wait for a later turn than a build that many do. Landings ignore it.
+    #[serde(default, skip_serializing_if = "is_first_turn")]
+    pub round_turn: u32,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde passes a reference.
+fn is_first_turn(turn: &u32) -> bool {
+    *turn == 0
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

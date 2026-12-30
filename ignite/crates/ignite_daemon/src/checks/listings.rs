@@ -527,6 +527,9 @@ impl Checks {
         let holding = Stopwatch::start(ctx);
         let mut preparing_s = 0.0;
         let access = self.product_access(&ctx.config.checks, family, needs);
+        if options.class == Class::Tip {
+            self.wait_for_turn(ctx, tree, name, needs, &packages);
+        }
         if options.class == Class::Tip && access.reads_directories() {
             if tree.listing_expired(ctx) {
                 return Err(ListError::Deadline);
@@ -560,6 +563,7 @@ impl Checks {
                 }
             },
         )?;
+        self.built_for(&tree.id, name);
         if let Some(products) = &mut products {
             products.record(&tree.path, name, || tree.files(ctx));
         }
