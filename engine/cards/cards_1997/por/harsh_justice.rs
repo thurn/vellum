@@ -50,7 +50,6 @@ pub mod scenarios {
     .hand(P0, &[Card::HarshJustice])
     .actions(&[
         THEM.attacks_with(Prop::GreenCreature),
-        THEM.passes(),
         ME.casts(Card::HarshJustice),
         Resolve,
         advance_to(2, TurnStep::EndOfCombat),
