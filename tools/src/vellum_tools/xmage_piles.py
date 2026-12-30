@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 from . import xmage_classes
 from .card_facts import Cards, Json, Unsupported
 from .xmage_java import java_string
+from .xmage_keep import queue_joined
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -263,3 +264,26 @@ def skip_empty_own_graveyard_target(
     )
     if not already_targeted and card not in own_graveyard:
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+
+
+def blocker_pile(exporter: Exporter, who: str, card: str | None, p: Position) -> None:
+    """The picks of a pile of blockers that chance assigns to an attacker. XMage asks yes or
+    no whether to make a pile, then its creatures as one target. A no leaves this pile and the
+    rest empty, which Vellum says by ending a pile with nothing in it."""
+    last = exporter.keep_queued
+    started = last is not None and bool(exporter.lines) and exporter.lines[-1] == last[2]
+    if not started:
+        exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
+    if card is None:
+        # XMage takes the whole pile at once, so nothing ends it. The next pick starts another.
+        exporter.keep_queued = None
+    else:
+        queue_joined(exporter, who, "addTarget", "TARGET_SKIP", card, p)
+
+
+def moved_blocker(exporter: Exporter, who: str, card: str | None, p: Position) -> None:
+    """The attacker that a creature removed from combat blocks next, if any. XMage asks yes or
+    no, then which one as a target, where Vellum asks once and a Done declines."""
+    exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
+    if card is not None:
+        exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")

@@ -347,6 +347,7 @@ impl Ctx {
                 }
             }
             Governed::ChooseBlocks(chooser) => self.chooses_blocks(chooser),
+            Governed::BlocksByRandomPiles => super::requirements::RANDOM_PILES.to_owned(),
             Governed::ChooseAttackers(chooser) => self.chooses_which(chooser, "attack"),
             Governed::SpellCap { .. }
             | Governed::CastSpells(_)

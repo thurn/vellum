@@ -350,7 +350,12 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         }
         // Separating permanents into piles: `about` names the permanents already placed in a
         // pile, which are excluded from the remaining candidates offered for the next pile.
-        (Shape::Split, Part::First) if d.prompt.purpose == Purpose::SeparateRevealed => {
+        (Shape::Split, Part::First)
+            if matches!(
+                d.prompt.purpose,
+                Purpose::SeparateRevealed | Purpose::BlockerPile
+            ) =>
+        {
             assert!(
                 (offered(d) & d.about).is_empty(),
                 "permanent already in a pile is a candidate: {at}"

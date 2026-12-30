@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature that Balduvian Warlord had block again triggered no "whenever this
+  creature blocks" ability, although CR 509.3a says that a creature which becomes
+  a blocker by an effect does. `block_undeclared` treated it as a creature put
+  onto the battlefield blocking, which never "blocked". It also let the creature
+  block alone what has menace, or join a block of a creature that can't be blocked
+  by more than one. `block_by_effect` now raises both events and remembers the
+  block. Guard: `a_creature_an_effect_has_block_blocks_and_obeys_menace` in
+  `vellum_rules_tests`' `reassigned` tests.
+
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference
   named what an instruction put counters on, so both cards asked what had a

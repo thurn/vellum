@@ -431,6 +431,7 @@ impl crate::RuleChange {
             | Governed::AttackHighestLifeOpponent
             | Governed::AllAttackIfAnyDoes
             | Governed::PlayersCreaturesAttackYouIfAble
+            | Governed::BlocksByRandomPiles
             | Governed::MoreSpellsThisTurn(_)
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)

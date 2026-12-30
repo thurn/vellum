@@ -17,6 +17,8 @@ use vellum_kernel::bitboard::Bitboard;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::Met;
 
+pub(crate) mod random_piles;
+
 /// Finishes the block declaration, and says what was declared: each blocker and the creature it
 /// blocks, in the order the blockers entered the battlefield, as one group ([CR 509.1]: "First, the
 /// defending player declares blockers. This turn-based action doesn't use the stack."). Once

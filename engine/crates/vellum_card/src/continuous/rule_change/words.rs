@@ -426,6 +426,7 @@ impl RuleChange {
                 | Governed::AttacksPermanentIfAble(..)
                 | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                 | Governed::PlayersCreaturesAttackYouIfAble
+                | Governed::BlocksByRandomPiles
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::AttackLimitAgainst(..)

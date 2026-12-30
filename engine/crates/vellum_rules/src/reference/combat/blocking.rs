@@ -244,6 +244,14 @@ impl<L: Layout> BlockEnv<L> {
                 .common(t.rules_of(RuleKind::BlocksIfAble))
                 .iter()
             {
+                if t.rule(id).what.blocks_every_attacker() {
+                    let only = Rules::NONE.with(id);
+                    let times = s.object_rules_each(s.object_ref(slot), only).count();
+                    for (a_idx, atk) in attackers.iter().enumerate() {
+                        pairs.extend(std::iter::repeat_n((a_idx, o.blocks(atk.slot)), times));
+                    }
+                    continue;
+                }
                 for partner in s.rule_partners(s.object_ref(slot), id) {
                     if let Some(a_idx) = (attackers.iter())
                         .position(|atk| s.is_current(partner) && atk.slot == partner.slot)

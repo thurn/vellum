@@ -192,6 +192,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::CastOncePerType(_)
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
+            | Governed::BlocksByRandomPiles
             | Governed::ChooseAttackers(_)
             | Governed::ChooseVotes
             | Governed::BlockCostBy(_)

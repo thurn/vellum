@@ -223,6 +223,20 @@ impl Ctx {
                     self.objects(blocker)
                 )]
             }
+            KeywordEffect::MayMoveBlocker { blocker } => vec![format!(
+                "remove {} from combat. Creatures it was blocking that had become blocked by only \
+                 that creature this combat become unblocked. You may have it block an attacking \
+                 creature of your choice",
+                self.objects(blocker)
+            )],
+            KeywordEffect::BecomeAttacking { objects, with } => {
+                let who = self.player(with);
+                vec![format!(
+                    "choose a player or planeswalker {who} is attacking. {} is attacking that \
+                     player or planeswalker",
+                    self.objects(objects)
+                )]
+            }
             KeywordEffect::ExchangeBlockers(attackers) => vec![
                 format!("choose {}", self.objects(attackers)),
                 "if each of those creatures could be blocked by all creatures that the other is \

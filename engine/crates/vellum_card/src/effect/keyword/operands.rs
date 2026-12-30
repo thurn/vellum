@@ -104,6 +104,7 @@ impl KeywordEffect {
                 attackers: objects, ..
             }
             | KeywordEffect::MoveBlocker { blocker: objects }
+            | KeywordEffect::MayMoveBlocker { blocker: objects }
             | KeywordEffect::ExchangeBlockers(objects)
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::GainInExile(super::super::CardGrant { cards: objects, .. })
@@ -154,6 +155,10 @@ impl KeywordEffect {
             | KeywordEffect::AttackAfterControl {
                 creatures: objects,
                 player,
+            }
+            | KeywordEffect::BecomeAttacking {
+                objects,
+                with: player,
             } => Operands {
                 players: Some(player),
                 objects: Some(objects),

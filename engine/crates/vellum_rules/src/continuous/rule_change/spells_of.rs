@@ -205,6 +205,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackCostOn(_, _)
         | Governed::CombatCostOnBy(..)
         | Governed::ChooseBlocks(_)
+        | Governed::BlocksByRandomPiles
         | Governed::ChooseAttackers(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)

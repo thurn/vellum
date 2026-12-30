@@ -14953,5 +14953,17 @@
     "card": "The Seventh Doctor",
     "scenario": "generated 51: create Clue Token and activate its ability 0 on the battlefield",
     "gap": "The Forge harness finds an empty stack where the script resolves the attack trigger, in a script that begins in the main phase. The harness step at fault has not been traced. Forge plays the library's scenarios of the same right guess, which begin at combat, as Vellum does, and XMage plays this one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Camouflage",
+    "scenario": "Camouflage has a pile of creatures block the one attacker",
+    "gap": "Forge's CamouflageEffect asks for each pile through PlayerController.chooseCardsForEffect as blockers would be declared, and the harness has no answer for the purpose \"blocker-pile\" there. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Camouflage",
+    "scenario": "A player leaves Camouflage's pile empty",
+    "gap": "Forge's CamouflageEffect asks for each pile through PlayerController.chooseCardsForEffect as blockers would be declared, and the harness has no answer for the purpose \"blocker-pile\" there. XMage plays the scenario."
   }
 ]

@@ -407,6 +407,9 @@ pub enum Governed {
     CombatCostOnBy(Objects, &'static Amount),
     /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).
     ChooseBlocks(Players),
+    /// "Instead of declaring blockers, each defending player ... divides them into a number of
+    /// piles ... Assign each pile ... at random." [Rules](combat_docs#blocksbyrandompiles).
+    BlocksByRandomPiles,
     /// "You choose which creatures attack this turn". [Rules](combat_docs#chooseattackers).
     ChooseAttackers(Players),
     /// "You may play [n] additional lands." [Rules](land_docs#extralandplays).

@@ -34,6 +34,7 @@ pub(crate) fn may_ask<L: Layout>(t: &GameTable) -> bool {
     t.can_either(Capability::Miracle, Capability::Dredge)
         || may_ask_in_any_run(t)
         || commanders_may_ask::<L>(t)
+        || crate::combat::blocks::random_piles::possible(t)
 }
 
 /// Whether the game has commanders, any of which may be put into a hand or library during a
@@ -94,7 +95,8 @@ pub(crate) fn turn_start_may_ask(t: &GameTable) -> bool {
 /// same run when no player receives priority there (see CR 502.4). A card with dredge asks
 /// only as a player draws too ([`dredge_may_ask_in_step`]). A combat damage step may ask
 /// whether a blocked creature assigns its damage as though it weren't blocked, in a game with
-/// a card that says so ([`crate::combat::damage_may_ask`]). Every other step of a game whose
+/// a card that says so ([`crate::combat::damage_may_ask`]). A declare blockers step may ask for the
+/// piles that replace the declaration ([`crate::combat::blocks::random_piles`]). Every other step of a game whose
 /// only such cards have miracle or dredge runs on the state itself, as in a game with none.
 #[inline]
 pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L>) -> bool {
@@ -107,6 +109,8 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
                 s.turn().step(),
                 crate::state::TurnStep::FirstStrikeDamage | crate::state::TurnStep::CombatDamage
             ))
+        || (crate::combat::blocks::random_piles::possible(t)
+            && s.turn().step() == crate::state::TurnStep::DeclareBlockers)
 }
 
 /// Whether the resolution of `entry` may meet a choice it did not declare it asks: a

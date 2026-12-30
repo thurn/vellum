@@ -106,6 +106,16 @@ fn pairs_in_force<L: Layout>(
             continue;
         }
         for id in combat_rules_on(s, t, blocker).common(of_kind).iter() {
+            if t.rule(id).what.blocks_every_attacker() {
+                for _ in s.object_rules_each(s.object_ref(blocker), Rules::NONE.with(id)) {
+                    let all = s
+                        .battlefield()
+                        .iter()
+                        .filter(|&&slot| attackers.contains(slot));
+                    pairs.extend(all.map(|&attacker| (blocker, attacker)));
+                }
+                continue;
+            }
             for attacker in s.rule_partners(s.object_ref(blocker), id) {
                 if s.is_current(attacker) && attackers.contains(attacker.slot) {
                     pairs.push((blocker, attacker.slot));

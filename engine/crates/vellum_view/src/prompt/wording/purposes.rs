@@ -59,6 +59,10 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_separate_subtitle(),
                 ..Said::arranges(Msg::prompt_separate_title())
             },
+            Purpose::BlockerPile => Said {
+                confirm: Msg::prompt_submit_alone(),
+                ..Said::arranges(Msg::prompt_blocker_pile())
+            },
             Purpose::SeparateRevealed => Said {
                 subtitle: Msg::prompt_separate_revealed(),
                 ..Said::arranges(Msg::prompt_separate_title())

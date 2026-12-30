@@ -45,6 +45,7 @@ mod obligations;
 mod one_attacker;
 mod promised;
 mod protected_kind;
+mod reassigned;
 mod reselected;
 mod sectors;
 mod taunted;
@@ -221,6 +222,12 @@ static CARDS: CardTable = CardTable::new(&[
     &one_attacker::NARROWS,
     &reselected::TACTICIAN,
     &reselected::HUNTER,
+    &reassigned::GENERAL,
+    &reassigned::SENTINEL,
+    &reassigned::MATE,
+    &reassigned::BAT,
+    &reassigned::BRUTE,
+    &reassigned::GUARD,
     &attack_chooser::WARLORD,
     &attack_chooser::PAYER,
     &attack_chooser::RELIC,

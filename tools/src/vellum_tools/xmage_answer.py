@@ -352,6 +352,14 @@ def queue_answer(
     if purpose_of(action, p) == "keep-up-to":
         keep_up_to(exporter, who, card, p)
         return
+    if purpose_of(action, p) == "blocker-pile":
+        xmage_piles.blocker_pile(exporter, who, card, p)
+        return
+    if kind == "ChooseUpTo" and xmage_classes.uses(
+        source or "", "block an attacking creature?"
+    ):
+        xmage_piles.moved_blocker(exporter, who, card, p)
+        return
     if kind == "ChooseUpTo" and takes_one_of_each_milled(source or ""):
         queue_joined(exporter, who, "setChoice", "CHOICE_SKIP", card, p)
         return

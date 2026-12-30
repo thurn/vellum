@@ -12,10 +12,10 @@ pub enum BlockMade<L: Layout> {
     /// It was declared as a blocker. The whole declaration is made before the first pair is matched.
     Declared,
     /// An effect removed it from combat and had it block again, so it "blocks" once more though it
-    /// was not declared (see CR 509.3a). The attacker was a blocked creature all along. `beside` is
-    /// the slot of the other creature that the effect did this to at the same time.
+    /// was not declared (see CR 509.3a), or had a creature block that wasn't. `beside` is the slot of
+    /// the other creature that the effect did this to at the same time, or its own with no other.
     Again { beside: L::Slot },
-    /// It was put onto the battlefield blocking, or moved to another attacker, or it is no creature
+    /// It was put onto the battlefield blocking, or it is no creature
     /// at all and an effect says that the attacker becomes blocked. It never "blocked", though the
     /// attacker becomes blocked by it (see CR 509.3d, see CR 509.4).
     Undeclared,

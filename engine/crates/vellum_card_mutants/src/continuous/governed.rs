@@ -483,6 +483,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackCostOn(_, _)
         | G::CombatCostOnBy(..)
         | G::ChooseBlocks(_)
+        | G::BlocksByRandomPiles
         | G::ChooseAttackers(_)) => combat_neighbours(what, is_static),
     }
 }

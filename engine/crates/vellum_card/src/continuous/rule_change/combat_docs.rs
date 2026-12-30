@@ -469,6 +469,20 @@
 //! nothing of the creatures: "Creatures your opponents control block this turn if able" is
 //! [`Governed::BlocksAnyIfAble`] of a [`Group`] beside it. Brutal Hordechief.
 //!
+//! # `BlocksByRandomPiles`
+//!
+//! "Instead of declaring blockers, each defending player chooses any number of creatures they
+//! control and divides them into a number of piles equal to the number of attacking creatures for
+//! whom that player is the defending player": a pile may be empty ([CR 700.3d]), and a creature
+//! that can block additional creatures may be in that many. Each pile is assigned to a different one
+//! of those attackers at random, and each creature in it that can block that attacker does. One that
+//! can't, by evasion or a restriction of its own, blocks nothing with that pile. No blockers are
+//! declared, so nothing is asked of the blocks as a set: menace doesn't stop a lone blocker, and no
+//! requirement is obeyed. Nobody can pay a cost to block, so a creature that has one doesn't block.
+//! Of players, made with [`When::AsUsual`], and only a resolving effect starts it. Camouflage.
+//!
+//! [CR 700.3d]: https://yawgatog.com/resources/magic-rules/#R7003d
+//!
 //! # `ChooseAttackers`
 //!
 //! "You choose which creatures attack this turn": the named player chooses which creatures are
@@ -595,6 +609,11 @@
 //! Rimehorn Aurochs of two targets. The effect is on the blockers alone. A blocker that is an
 //! illegal target need not block, but an attacker that is one must still be blocked while it is
 //! the same creature, as Feral Contest's ruling says.
+//!
+//! With `attackers` every [`Filter::Attacking`](crate::Filter::Attacking) permanent, "it blocks each
+//! attacking creature this turn if able" is about whichever creatures are attacking as blockers are
+//! declared, those of a later combat included: Blaze of Glory is cast before attackers are declared
+//! too.
 //!
 //! # `AttackOrBlock`
 //!

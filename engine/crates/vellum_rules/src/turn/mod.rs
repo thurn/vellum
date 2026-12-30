@@ -313,7 +313,11 @@ pub(crate) fn step_actions<L: Layout>(
             combat::attackable::note_possible_attackers(s, t)?;
             combat::begin_attackers(s, t);
         }
-        TurnStep::DeclareBlockers => combat::begin_blockers(s, t, sink)?,
+        TurnStep::DeclareBlockers => {
+            if !combat::blocks::random_piles::block(s, t, sink)? {
+                combat::begin_blockers(s, t, sink)?;
+            }
+        }
         TurnStep::FirstStrikeDamage | TurnStep::CombatDamage => {
             combat::begin_damage(s, t, sink)?;
         }

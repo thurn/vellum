@@ -716,6 +716,8 @@ pub enum RuleKind {
     ///
     /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
     ChooseBlocks,
+    /// The players this applies to put blockers into random piles instead of declaring them.
+    BlocksByRandomPiles,
     /// The creature this is about attacks one planeswalker or battle if able (see [CR 508.1d]): "The
     /// active player checks each creature they control to see whether it's affected by any
     /// requirements". Only a resolving effect starts it, about the creature and the permanent

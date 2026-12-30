@@ -183,9 +183,12 @@ impl Purpose {
     }
 
     /// Whether its cards are separated into two piles ([`Purpose::Separate`],
-    /// [`Purpose::SeparateRevealed`]).
+    /// [`Purpose::SeparateRevealed`], [`Purpose::BlockerPile`]).
     pub const fn separates(self) -> bool {
-        matches!(self, Self::Separate | Self::SeparateRevealed)
+        matches!(
+            self,
+            Self::Separate | Self::SeparateRevealed | Self::BlockerPile
+        )
     }
 
     /// Whether it is a yes or no whose two answers a player reads as the options of a modal
