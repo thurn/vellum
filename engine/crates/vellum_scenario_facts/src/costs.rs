@@ -196,8 +196,6 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                     out.total_mana_value = Some(n);
                     out.filtered = chosen.filter != vellum_card::Filter::Any;
                 }
-                // How many it takes depends on the game, which the card's own scenarios set up.
-                Measure::CountOf(_) => {}
                 Measure::TargetsManaValue => out.targets_mana_value = true,
                 Measure::ForGeneric(n) => out.for_generic = Some(n),
                 Measure::UpTo(n) => out.up_to = Some(n),
@@ -205,7 +203,12 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 // No printed cost has ForMana: convoke's part is the rules', not a face's.
                 // "Sacrifice all creatures you control": nothing is chosen.
                 // The generated scenarios stock no graveyard for mana symbols: the card's own do.
-                Measure::ForMana | Measure::All | Measure::ManaSymbols(..) => {}
+                // How many a counted exile takes depends on the game, which the card's own
+                // scenarios set up.
+                Measure::ForMana
+                | Measure::All
+                | Measure::ManaSymbols(..)
+                | Measure::CountOf(_) => {}
                 Measure::ExactlyX => out.exactly_x = true,
                 Measure::HalfUp => out.half_up = true,
                 Measure::TotalManaValueX => out.total_mana_value_x = true,

@@ -23,7 +23,6 @@ static BY_THE_TARGET: DamageMatch = DamageMatch {
     source: Filter::OneOf(&target()),
     to: Some(Recipients::Players(Players::EachOpponent)),
     combat: Some(true),
-    ..DamageMatch::ANY
 };
 
 pub static CARD: CardDef = Printed::JeskaThriceReborn

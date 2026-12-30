@@ -76,17 +76,14 @@ fn scry_replaced<L: Layout>(
         let next = tokens::choose(game.state, game.table, game.sink, player, found.as_slice())?
             .expect("a scry replacement to apply");
         applied.push(Some(next.from))?;
-        match next.change {
-            Change::Plus(more) => n = n.checked_add(more.into()).ok_or_else(Full::here)?,
-            Change::DrawInstead => {
-                let Origin::Ability(slot, ability) = next.from else {
-                    unreachable!("a static ability replaces a scry with drawing");
-                };
-                let by = (game.state.object_ref(slot), ability);
-                return Ok(Scried::Draw(n, by));
-            }
-            _ => unreachable!("the card table admits no other change of scrying"),
+        if let Change::Plus(more) = next.change {
+            n = n.checked_add(more.into()).ok_or_else(Full::here)?;
+            continue;
         }
+        let (Change::DrawInstead, Origin::Ability(slot, ability)) = (next.change, next.from) else {
+            unreachable!("the card table admits no other change of scrying");
+        };
+        return Ok(Scried::Draw(n, (game.state.object_ref(slot), ability)));
     }
 }
 
