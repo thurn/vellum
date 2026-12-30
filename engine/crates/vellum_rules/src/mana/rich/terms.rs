@@ -104,7 +104,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         0
     };
     let intrinsic_products = if intrinsic != 0 && changes.can_replace() {
-        changes.products(1)
+        changes.products((1, intrinsic))
     } else {
         Vec::new()
     };
@@ -116,7 +116,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     for k in (0..KINDS).filter(|k| intrinsic & (1 << k) != 0) {
         let act = RichActivation {
             ability: None,
-            intrinsic: 1 << k,
+            original_kind: 1 << k,
             replacement: None,
             price: ManaCost::NONE,
             terms: [EvaluatedTerm::default(); 8],
@@ -150,7 +150,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, 0, begins)
         });
         let (products, base) = if changes.can_replace() {
-            (intrinsic_products.as_slice(), Some(1))
+            (intrinsic_products.as_slice(), Some((1, 1 << k)))
         } else {
             (std::slice::from_ref(&plain_product), None)
         };
@@ -501,7 +501,7 @@ fn eval_activation<L: Layout>(
     let (spare, fewer) = counted::among_numbers(s, slot, a, changes, number);
     let act = RichActivation {
         ability: Some(obj_ability),
-        intrinsic: 0,
+        original_kind: 0,
         replacement: None,
         price: ManaCost::NONE,
         terms: [EvaluatedTerm::default(); 8],
@@ -554,8 +554,13 @@ fn eval_activation<L: Layout>(
                 .get(way)
                 .map_or(&terms[..count], std::slice::from_ref),
         };
-        let base = (changes.can_replace())
-            .then(|| (terms.iter()).fold(0u64, |total, &(_, n, _)| total.saturating_add(n)));
+        let base = changes.can_replace().then(|| {
+            terms
+                .iter()
+                .fold((0u64, 0), |(total, kinds), &(bits, n, _)| {
+                    (total.saturating_add(n), kinds | bits)
+                })
+        });
         let replaced = base.map(|base| changes.products(base));
         let plain = [Product {
             mana: None,
@@ -569,6 +574,7 @@ fn eval_activation<L: Layout>(
             let act = RichActivation {
                 price,
                 first,
+                original_kind: devotion.get(way).map_or(0, |&(kind, ..)| kind),
                 ..act
             };
             for &product in products {
@@ -634,7 +640,7 @@ fn record_activation<M: UnsignedNumber, S>(
     mut act: RichActivation<M>,
     terms: &[(u8, u64, bool)],
     changes: &MatchingChanges<S>,
-    base: Option<u64>,
+    base: Option<(u64, u8)>,
     product: Product,
     activations: &mut Vec<RichActivation<M>>,
 ) -> Result<(), Full> {

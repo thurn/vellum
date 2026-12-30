@@ -3,7 +3,8 @@
 
 use vellum_card::effect::build::{change_mana, choose_value, sequence, you};
 use vellum_card::{
-    Added, ChosenKind, Duration, ManaChange, ManaCost, Supertypes, Tapped, card, mana as cost,
+    Added, ChosenKind, CostPart, Duration, ManaChange, ManaCost, Supertypes, Tapped, Term, card,
+    mana as cost,
 };
 
 use crate::cast::{Game, cast, index_of};
@@ -91,8 +92,35 @@ static WASTE: CardDef = card(
 static RED: CardDef = card("Test Red", &[sorcery(cost("{R}"))]);
 static BLUE: CardDef = card("Test Blue", &[sorcery(cost("{U}"))]);
 
-static CARDS: CardTable =
-    CardTable::new(&[&GEMS, &DARKNESS, &GROWTH, &LAKE, &DUAL, &WASTE, &RED, &BLUE]);
+static SHRINE: CardDef = card(
+    "Test Shrine",
+    &[Face::EMPTY.types(Types::LAND).abilities(&[Ability::mana_of(
+        Cost::of(cost("{2}"), &[CostPart::TAP]),
+        &[Term::devotion_to_chosen()],
+    )])],
+);
+static RED_DEVOTION: CardDef = card(
+    "Test Red Devotion",
+    &[Face::EMPTY.types(Types::ENCHANTMENT).cost(cost("{R}{R}"))],
+);
+static BLUE_DEVOTION: CardDef = card(
+    "Test Blue Devotion",
+    &[Face::EMPTY.types(Types::ENCHANTMENT).cost(cost("{U}"))],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &GEMS,
+    &DARKNESS,
+    &GROWTH,
+    &LAKE,
+    &DUAL,
+    &WASTE,
+    &RED,
+    &BLUE,
+    &SHRINE,
+    &RED_DEVOTION,
+    &BLUE_DEVOTION,
+]);
 const DECK: &Decklist = &[
     (4, "Test Gems"),
     (4, "Test Darkness"),
@@ -102,6 +130,9 @@ const DECK: &Decklist = &[
     (4, "Test Waste"),
     (4, "Test Red"),
     (4, "Test Blue"),
+    (4, "Test Shrine"),
+    (4, "Test Red Devotion"),
+    (4, "Test Blue Devotion"),
 ];
 
 /// A game in which both players tap their own lands for mana whenever they like.
@@ -257,4 +288,40 @@ fn mana_of_the_type_produced_is_of_the_chosen_color() {
     choose(&mut g, me, ManaColor::White);
     tap(&mut g, lake, ManaColor::Blue);
     assert_eq!(pool(&g, me), [2, 0, 0, 0, 0, 0]);
+}
+
+#[test]
+fn colorless_mana_must_become_colored_before_the_chosen_color_applies() {
+    let mut g = by_hand();
+    let me = g.me;
+    g.give(me, DARKNESS.name, Zone::Battlefield);
+    let waste = g.give(me, WASTE.name, Zone::Battlefield);
+    choose(&mut g, me, ManaColor::Red);
+    tap(&mut g, waste, ManaColor::Colorless);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(pool(&g, me), [0, 0, 0, 1, 0, 0]);
+}
+
+#[test]
+fn paying_by_hand_asks_which_devotion_the_land_counts() {
+    let mut g = by_hand();
+    let me = g.me;
+    let shrine = g.give(me, SHRINE.name, Zone::Battlefield);
+    let first = g.give(me, WASTE.name, Zone::Battlefield);
+    let second = g.give(me, WASTE.name, Zone::Battlefield);
+    g.give(me, BLUE_DEVOTION.name, Zone::Battlefield);
+    g.give(me, RED_DEVOTION.name, Zone::Battlefield);
+    choose(&mut g, me, ManaColor::Red);
+    tap(&mut g, first, ManaColor::Colorless);
+    tap(&mut g, second, ManaColor::Colorless);
+    let spell = g.give(me, RED.name, Zone::Hand);
+    choose_now(&mut g, cast(spell));
+    // The shrine is the only way to finish the payment.
+    let d = g.current();
+    assert_eq!((d.prompt.purpose, d.len()), (Purpose::ManaColor, 2));
+    assert!(index_of(&d, Opt::Number(ManaColor::Blue.index() as u8)).is_some());
+    choose_now(&mut g, Opt::Number(ManaColor::Red.index() as u8));
+    assert!(g.s.object(shrine).is_tapped());
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(pool(&g, me), [0, 0, 0, 1, 0, 0]);
 }

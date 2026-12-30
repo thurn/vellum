@@ -223,8 +223,9 @@ pub(in crate::mana) fn choose_product<L: Layout>(
     ability: &Ability,
     changes: &changes::MatchingChanges<L::Slot>,
 ) -> Result<changes::Product, Full> {
-    let amount = u64::from(ability.produces().amount.max(1));
-    changes.choose(s, t, sink, (player, slot), amount)
+    let made = ability.produces();
+    let base = (u64::from(made.amount.max(1)), made.colors);
+    changes.choose(s, t, sink, (player, slot), base)
 }
 
 /// What live effects change of the mana that the permanent in `slot` makes for `ability`, whose

@@ -40,9 +40,9 @@ impl Instead {
 impl Product {
     /// This product once all its colored mana becomes `color`, one bit. `None` where it is known to
     /// make colorless mana alone, which the change does not apply to.
-    pub(super) fn recolor(self, color: u8) -> Option<Product> {
+    pub(super) fn recolor(self, color: u8, original_kinds: u8) -> Option<Product> {
         let Some(mana) = self.mana else {
-            return Some(Product {
+            return (original_kinds != COLORLESS).then_some(Product {
                 recolored: color,
                 ..self
             });
@@ -148,7 +148,7 @@ impl Product {
 /// the results in `allowed` are offered, unless it is empty. `None` where the orders differ by more, or
 /// where there is one type and nothing to choose.
 pub(super) fn one_of_types<S>(
-    amount: u64,
+    base: (u64, u8),
     initial: Product,
     replacements: &[(Option<S>, Replacement)],
     allowed: &[Product],
@@ -159,7 +159,7 @@ pub(super) fn one_of_types<S>(
         return None;
     }
     let all = outcomes(
-        amount,
+        base,
         initial,
         replacements.iter().map(|&(_, effect)| effect),
     );
@@ -178,11 +178,11 @@ pub(super) fn one_of_types<S>(
     })
 }
 
-/// Whether each order of applying `unused` makes the same mana, of an ability that makes `amount`,
+/// Whether each order of applying `unused` makes the same mana, of an ability with the original amount and kinds in `base`,
 /// where any of `candidates`, each its place in `unused` and the product after it, may be first:
 /// then its player has nothing to choose.
 pub(super) fn makes_the_same<S>(
-    amount: u64,
+    base: (u64, u8),
     candidates: &[(usize, Product)],
     unused: &[(Option<S>, Replacement)],
 ) -> bool {
@@ -190,14 +190,14 @@ pub(super) fn makes_the_same<S>(
     (candidates.iter()).all(|&(first, product)| {
         let remaining = (unused.iter().enumerate())
             .filter_map(|(i, &(_, effect))| (i != first).then_some(effect));
-        (outcomes(amount, product, remaining).into_iter())
+        (outcomes(base, product, remaining).into_iter())
             .all(|way| *made.get_or_insert(way.plain()) == way.plain())
     })
 }
 
 /// All distinct products of applying `effects` to `initial` in any order.
 pub(super) fn outcomes(
-    amount: u64,
+    base: (u64, u8),
     initial: Product,
     effects: impl IntoIterator<Item = Replacement>,
 ) -> Vec<Product> {
@@ -212,13 +212,13 @@ pub(super) fn outcomes(
     // A linear list: there are few effects, and the engine crates may not use hashed sets.
     let mut seen = Vec::new();
     let mut products = Vec::new();
-    product_outcomes(amount, initial, &mut groups, &mut seen, &mut products);
+    product_outcomes(base, initial, &mut groups, &mut seen, &mut products);
     products
 }
 
 /// Identical effects are interchangeable, but each instance can still apply once.
 fn product_outcomes(
-    amount: u64,
+    base: (u64, u8),
     product: Product,
     groups: &mut [(Replacement, usize)],
     seen: &mut Vec<(Product, Vec<usize>)>,
@@ -233,11 +233,11 @@ fn product_outcomes(
     for i in 0..groups.len() {
         let (effect, count) = groups[i];
         if count > 0
-            && let Some(next) = effect.apply(amount, product)
+            && let Some(next) = effect.apply(base, product)
         {
             applied = true;
             groups[i].1 -= 1;
-            product_outcomes(amount, next, groups, seen, products);
+            product_outcomes(base, next, groups, seen, products);
             groups[i].1 += 1;
         }
     }

@@ -480,7 +480,7 @@ pub(crate) fn products<L: Layout>(
         let changes = changes::matching(s, t, (s.controller(slot), slot))?;
         if changes.can_replace() {
             return Ok(changes
-                .products(amount(s, t, a, paid))
+                .products((amount(s, t, a, paid), kinds_taking(s, t, a, paid)))
                 .into_iter()
                 .flat_map(Product::each_kind)
                 .map(Some)
@@ -635,7 +635,10 @@ fn activate_outlet_whole<L: Layout>(
         let changes = super::changes::of_cost(s, t, (controller, slot), tapped)?;
         let product = match product {
             Some(product) => product,
-            None => changes.choose(s, t, sink, (controller, slot), amount)?,
+            None => {
+                let kinds = kinds_taking(s, t, printed, taken);
+                changes.choose(s, t, sink, (controller, slot), (amount, kinds))?
+            }
         };
         Some((changes, product))
     } else {

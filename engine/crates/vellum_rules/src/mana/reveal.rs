@@ -151,7 +151,7 @@ pub(super) fn activate<L: Layout>(
     }
     let made = u64::from(reveals.each) * picked.len() as u64;
     let product = if changes.can_replace() {
-        changes.choose(s, t, sink, (player, slot), made)?
+        changes.choose(s, t, sink, (player, slot), (made, reveals.kind))?
     } else {
         Product {
             mana: None,

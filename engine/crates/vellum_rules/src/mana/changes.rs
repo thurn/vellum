@@ -118,8 +118,8 @@ pub(crate) struct Product {
 }
 
 impl Replacement {
-    fn apply(self, base: u64, product: Product) -> Option<Product> {
-        let amount = product.mana.map_or(base, |mana| mana.amount);
+    fn apply(self, (amount, kinds): (u64, u8), product: Product) -> Option<Product> {
+        let amount = product.mana.map_or(amount, |mana| mana.amount);
         let total = amount.saturating_mul(product.multiplier);
         if total == 0 {
             return None;
@@ -129,7 +129,7 @@ impl Replacement {
                 multiplier: product.multiplier.saturating_mul(u64::from(by)),
                 ..product
             }),
-            Self::Color(color) => product.recolor(color),
+            Self::Color(color) => product.recolor(color, kinds),
             Self::Replace(minimum, mana) if total >= u64::from(minimum) => Some(Product {
                 mana: Some(Instead {
                     colors: mana.colors,
@@ -155,7 +155,8 @@ impl<S: SlotId> MatchingChanges<S> {
 
     /// Whether one mana of any kind is replaced by the same mana, in every order of the effects.
     fn replaces_every_kind(&self) -> bool {
-        self.can_replace() && (self.products(1).iter()).all(|product| product.hides_own_kinds())
+        self.can_replace()
+            && (self.products((1, 0)).iter()).all(|product| product.hides_own_kinds())
     }
 
     /// Applies one effect at a time. [CR 106.12b] says these effects modify
@@ -178,9 +179,9 @@ impl<S: SlotId> MatchingChanges<S> {
         t: &GameTable,
         sink: &mut Sink<L>,
         (player, slot): (Seat, S),
-        amount: u64,
+        base: (u64, u8),
     ) -> Result<Product, Full> {
-        let product = self.choose_from(s, sink, player, amount, &[])?;
+        let product = self.choose_from(s, sink, player, base, &[])?;
         let Some(mana) = product.mana else {
             return Ok(product);
         };
@@ -191,6 +192,7 @@ impl<S: SlotId> MatchingChanges<S> {
         })
     }
 
+    /// The original production `base` holds its amount and a mask of possible kinds (0 if unknown).
     /// During a manual payment, only orders that let the rest of the cost be paid are offered. The
     /// product may still leave a color to the player, which [`MatchingChanges::choose`] asks for.
     pub(super) fn choose_from<L: Layout<Slot = S>>(
@@ -198,7 +200,7 @@ impl<S: SlotId> MatchingChanges<S> {
         s: &State<L>,
         sink: &mut Sink<L>,
         player: Seat,
-        amount: u64,
+        base: (u64, u8),
         allowed: &[Product],
     ) -> Result<Product, Full> {
         let mut product = Product {
@@ -209,7 +211,7 @@ impl<S: SlotId> MatchingChanges<S> {
         if self.replacements.is_empty() {
             return Ok(product);
         }
-        if let Some(product) = one_of_types(amount, product, &self.replacements, allowed) {
+        if let Some(product) = one_of_types(base, product, &self.replacements, allowed) {
             return Ok(product);
         }
         let mut unused = self.replacements.clone();
@@ -222,7 +224,7 @@ impl<S: SlotId> MatchingChanges<S> {
                 {
                     continue;
                 }
-                if let Some(next) = effect.apply(amount, product) {
+                if let Some(next) = effect.apply(base, product) {
                     candidates.push((i, next));
                 }
             }
@@ -232,7 +234,7 @@ impl<S: SlotId> MatchingChanges<S> {
                         .iter()
                         .enumerate()
                         .filter_map(|(i, &(_, effect))| (i != chosen).then_some(effect));
-                    outcomes(amount, product, remaining)
+                    outcomes(base, product, remaining)
                         .iter()
                         .any(|p| allowed.contains(p))
                 });
@@ -247,7 +249,7 @@ impl<S: SlotId> MatchingChanges<S> {
                 || unused
                     .iter()
                     .all(|&(_, effect)| matches!(effect, Replacement::Multiply(_)))
-                || makes_the_same(amount, &candidates, &unused)
+                || makes_the_same(base, &candidates, &unused)
             {
                 (first, next)
             } else {
@@ -280,7 +282,7 @@ impl<S: SlotId> MatchingChanges<S> {
     }
 
     /// All distinct products the affected player can obtain under the same replacement rules.
-    pub(super) fn products(&self, amount: u64) -> Vec<Product> {
+    pub(super) fn products(&self, base: (u64, u8)) -> Vec<Product> {
         let initial = Product {
             mana: None,
             multiplier: self.multiplier,
@@ -290,7 +292,7 @@ impl<S: SlotId> MatchingChanges<S> {
             return vec![initial];
         }
         outcomes(
-            amount,
+            base,
             initial,
             self.replacements.iter().map(|&(_, effect)| effect),
         )

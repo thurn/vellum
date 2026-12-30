@@ -22,10 +22,10 @@ use crate::fixed::Full;
 pub(in crate::mana) struct RichActivation<M> {
     /// `None` for the intrinsic mana ability of a basic land type (see CR 305.6).
     pub(super) ability: Option<ObjectAbility>,
-    /// The original kind of an intrinsic ability, even when its output changes.
-    pub(super) intrinsic: u8,
-    /// The original amount and the selected result when threshold replacements are live.
-    pub(super) replacement: Option<(u64, Product)>,
+    /// The kind of an intrinsic ability or the chosen devotion color, before replacements.
+    pub(super) original_kind: u8,
+    /// The original amount and kinds, and the selected replacement outcome.
+    pub(super) replacement: Option<((u64, u8), Product)>,
     pub(in crate::mana) price: ManaCost,
     pub(super) terms: [EvaluatedTerm<M>; 8],
     /// Leading terms produced by the tapped ability itself (`terms[..own_term_count]`);
