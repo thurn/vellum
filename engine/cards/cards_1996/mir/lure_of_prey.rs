@@ -37,21 +37,27 @@ pub static CARD: CardDef = Printed::LureOfPrey
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Lure of Prey answers an opponent's creature spell with a green creature",
-    )
-    .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest, Card::Forest])
-    .battlefield(P1, &[Card::Swamp, Card::Swamp, Card::Swamp])
-    .hand(P0, &[Card::LureOfPrey, Prop::GreenCreature])
-    .hand(P1, &[Prop::FlashCreature])
-    .actions(&[
-        ME.passes(),
-        THEM.casts(Prop::FlashCreature),
-        ME.casts(Card::LureOfPrey),
-        Resolve,
-        ME.picks_up_to(Prop::GreenCreature),
-        ME.controls(Prop::GreenCreature, 1),
-        Resolve,
-        THEM.controls(Prop::FlashCreature, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Lure of Prey answers an opponent's creature spell with a green creature",
+            )
+            .battlefield(
+                P0,
+                &[Card::Forest, Card::Forest, Card::Forest, Card::Forest],
+            )
+            .battlefield(P1, &[Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P0, &[Card::LureOfPrey, Prop::GreenCreature])
+            .hand(P1, &[Prop::FlashCreature])
+            .actions(&[
+                ME.passes(),
+                THEM.casts(Prop::FlashCreature),
+                ME.casts(Card::LureOfPrey),
+                Resolve,
+                ME.picks_up_to(Prop::GreenCreature),
+                ME.controls(Prop::GreenCreature, 1),
+                Resolve,
+                THEM.controls(Prop::FlashCreature, 1),
+            ]),
+        ];
 }

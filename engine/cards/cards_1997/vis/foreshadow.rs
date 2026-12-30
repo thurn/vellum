@@ -17,10 +17,7 @@ pub static CARD: CardDef = Printed::Foreshadow
             .effect(&sequence(&[
                 choose_value(you(), ChosenKind::CardName),
                 mill(target_player(), 1),
-                if_then(
-                    Condition::HasChosenName(Objects::Those),
-                    &draw(you(), 1),
-                ),
+                if_then(Condition::HasChosenName(Objects::Those), &draw(you(), 1)),
                 delay(1),
             ])),
         Ability::triggered(&Trigger::next_turn_step(TurnStep::Upkeep)).effect(&draw(you(), 1)),

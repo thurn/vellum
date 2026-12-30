@@ -14,10 +14,7 @@ pub static CARD: CardDef = Printed::TelimtorsEdict
         Ability::spell()
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
-                Filter::AnyOf(&[
-                    Filter::Owned(&Players::You),
-                    Filter::Whose(&Players::You),
-                ]),
+                Filter::AnyOf(&[Filter::Owned(&Players::You), Filter::Whose(&Players::You)]),
             ))
             .effect(&sequence(&[exile(target()), delay(1)])),
         Ability::triggered(&Trigger::next_turn_step(TurnStep::Upkeep)).effect(&draw(you(), 1)),
