@@ -298,6 +298,7 @@ impl DecisionVisitor for FriendOrFoe {
 #[test]
 fn friend_or_foe_names_each_player_to_the_caster_alone() {
     const SCENARIO: Scenario = Scenario::new("Friend or foe is asked about each player in turn")
+        .seats(3)
         .interaction(&[names::VIRTUSS_MANEUVER])
         .hand(P0, &[names::VIRTUSS_MANEUVER])
         .library(P0, &[names::ISLAND])
