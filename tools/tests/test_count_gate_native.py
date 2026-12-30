@@ -974,6 +974,60 @@ def test_candidates_collect_a_stored_base_once(
     assert len(queries) == len(set(queries)) == 4
 
 
+@pytest.mark.parametrize(("measured", "verdict"), [(1005, 0), (1020, 1)])
+@pytest.mark.parametrize("cached_base", [True, False])
+def test_native_count_reuses_candidate_before_preparing_the_checkout(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    native: None,
+    measured: int,
+    verdict: int,
+    cached_base: bool,
+) -> None:
+    repo = tmp_path / "candidate"
+    base_tree = tmp_path / "base"
+    stored = tmp_path / "bench-counts"
+    stored.mkdir()
+    (stored / "candidate").write_text(run_output(measured))
+    if cached_base:
+        (stored / "base").write_text(run_output(1000))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(bench.paths, "REPO", repo)
+    setup = count_gate.CalibratedGate(
+        calibration.Profile("verifier", "rev", "fixture", {}, {}),
+        count_gate.Gate(GATE.benchmark, 980, 1.0),
+    )
+    monkeypatch.setattr(count_gate, "load_gate", lambda _: setup)
+    monkeypatch.setattr(count_gate, "count_key", lambda commit, _: commit)
+    monkeypatch.setattr(count_gate, "measured_commit", lambda root: root.name)
+    monkeypatch.setattr(count_gate, "report_drift", lambda *_: None)
+    monkeypatch.setattr(count_relative, "started_from", lambda: "base")
+    worktrees: list[str] = []
+    removed: list[Path] = []
+    preparations: list[Path] = []
+
+    def checkout(commit: str) -> Path:
+        worktrees.append(commit)
+        return base_tree
+
+    def run_count(
+        *args: object, root: Path, key: str, **kwargs: object
+    ) -> tuple[int, str]:
+        preparations.append(root)
+        assert key == root.name
+        return 0, (stored / key).read_text() if root == repo else run_output(1000)
+
+    monkeypatch.setattr(count_relative, "base_worktree", checkout)
+    monkeypatch.setattr(count_relative, "remove_worktree", removed.append)
+    monkeypatch.setattr(bench, "run_count", run_count)
+
+    assert count_gate.count_gate(gate_args()) == verdict
+    assert preparations == ([] if cached_base else [base_tree])
+    assert worktrees == ([] if cached_base else ["base"])
+    assert removed == ([] if cached_base else [base_tree])
+
+
 def test_a_failed_guest_cannot_publish_partial_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

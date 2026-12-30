@@ -531,8 +531,12 @@ def measure(
             bench.log(f"collected count for the same benchmark inputs ({key})")
             return 0, out, True
 
-        stored = bench.read_stored(key) if base else None
+        # The native guest's cached output is available before we archive the checkout.
+        # Keep the guest's own reuse check for counts published while a run is queued.
+        stored = bench.read_stored(key) if base or vm_host.NATIVE else None
         if stored and champion_total(stored):
+            if not base and measured_commit(paths.REPO) != commit:
+                return 0, stored, False
             out = stored
         else:
             root = paths.REPO

@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "The native card count gate reuses an available verifier result before archiving the checkout.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Oracle listings reuse card-store reads across export batches in each worker, including lookups shared by XMage and Forge.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
