@@ -63,7 +63,11 @@ pub(super) fn is_cleared(check: &CheckName, left: &[CheckName], verdicts: &[Chec
 }
 
 /// Whether every one of `checks` passed, was flaky, or was retired from `left` in `verdicts`.
-pub(super) fn all_cleared(checks: &[CheckName], left: &[CheckName], verdicts: &[CheckVerdict]) -> bool {
+pub(super) fn all_cleared(
+    checks: &[CheckName],
+    left: &[CheckName],
+    verdicts: &[CheckVerdict],
+) -> bool {
     checks.iter().all(|check| is_cleared(check, left, verdicts))
 }
 

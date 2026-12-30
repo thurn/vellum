@@ -67,10 +67,7 @@ fn a_check_that_passed_before_a_moved_tip_ended_the_recheck_does_not_run_again()
     assert!(reply.text.contains("so it was ended"), "{}", reply.text);
     assert_eq!(
         replayed(&world),
-        [
-            vec!["unit:a", "unit:b"],
-            vec!["unit:b", "lint:size"]
-        ],
+        [vec!["unit:a", "unit:b"], vec!["unit:b", "lint:size"]],
     );
 }
 
