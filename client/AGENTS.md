@@ -3,7 +3,7 @@
 The client is Vellum's native client on desktop and phones. See
 [the client](../docs/vellum-3d.md) for the frame contract, rendering and hosts.
 See [the client architecture](../docs/vellum-3d-architecture.md) for the client
-core's crate boundaries, arrangement, layout profiles and checks.
+core's crate boundaries, layout profiles and checks. Read Rust with `just code`.
 
 ## Client core
 

@@ -18,6 +18,7 @@
   {"kind": "ui typecheck and unit", "pattern": "^just (ui-typecheck|ui-unit)\\b|\\b(tsc|vitest)\\b", "heavy": true},
   {"kind": "tournament", "pattern": "^just (tournament|play|review|bench)\\b", "heavy": true},
   {"kind": "python checks", "pattern": "\\b(pytest|pyre|black)\\b", "heavy": true},
+  {"kind": "code reader", "pattern": "^just code\\b"},
   {"kind": "just other", "pattern": "^just\\b"},
   {"kind": "git", "pattern": "^git\\b|^gh\\b"},
   {"kind": "bd", "pattern": "^bd\\b"},

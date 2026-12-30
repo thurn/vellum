@@ -45,6 +45,30 @@ file.
 - Check: would a colleague reading it have to ask "meaning what?" If so, put the
   answer in the text.
 
+## Reading Rust code
+
+Always read Rust with `just code`, in the main session and in subagents. It
+prints the definitions you name, where a line range prints whatever is near
+them, and every line you read is paid for again on each later request.
+
+- `just code outline <file>...` lists each item with its lines and signature.
+  Start here for a file you don't know, never with the file itself.
+- `just code show <symbol>...` prints whole definitions with their comments. A
+  symbol is a `name`, an `Owner::name` (a method or an enum's variant) or a
+  `file.rs:line`, which prints the item around that line. Name every definition
+  you need in one command.
+- `just code uses <name>...` lists where a name occurs, by file. Use it instead
+  of `grep` to find callers and matches. `--in <path>` narrows `show` and
+  `uses`.
+
+Don't print Rust with `cat`, `sed -n`, `head` or the Read tool, with three
+exceptions: a short range that an edit needs, a file under 150 lines that you
+will edit, and code that `just code` reported it can't find, such as what a
+macro generates. Search with `grep` only for text that is not a name. In Claude
+Code a hook refuses a read of over 12,000 bytes of one Rust file and gives its
+outline: ask `show` for what you need from it, and don't split the same read
+into smaller ranges.
+
 ## Code structure
 
 Every design has to hold at 50,000 cards. A mechanic that exists for one card
@@ -249,14 +273,14 @@ or `APCTE.2`, it is probably a ticket id: read it with `ignite ticket show`.
 - Send reads together. Every request reads the whole conversation again, so work
   out every file and search you need and send them in one message as parallel
   tool calls, or as one shell command. Before a read, list what else you will
-  need next (the files beside it, the tests, the `AGENTS.md` of each directory
-  you will edit) and read those in the same message. Three read-only requests in
-  a row means you should have sent one.
+  need next (the definitions beside it, the tests, the `AGENTS.md` of each
+  directory you will edit) and read those in the same message. Three read-only
+  requests in a row means you should have sent one.
 - Bound what a read returns. Every result stays in the context and is read again
   on every later request, so a result over 2,000 tokens is paid for many times.
-  Give `Read` an `offset` and `limit`, search with `Grep` and a narrow pattern
-  instead of printing a file, and end shell reads with `| head -n 80` or a
-  filter. Run a build or test with its output cut to the failing lines.
+  Read Rust as "Reading Rust code" says. Give any other read a line range or a
+  narrow pattern, and end it with `| head -n 80` or a filter. Run a build or
+  test with its output cut to the failing lines.
 - When you fix a rules engine bug, including one in your own code from the same
   session, add an entry to `docs/bugs.md`: a short description of the bug, and
   the guard that now stops its class (a lint, a type, a check or a differential

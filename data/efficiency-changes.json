@@ -5755,5 +5755,10 @@
     "label": "A landing in a new cloud container no longer builds the test binaries of a `nextest` family held for the candidate, such as `ignite-integration-tests`, only to list tests the gate would not run. On December 29, 2026 these builds took 39 minutes of wall time in one day, 24.2 of them in one landing.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just code outline`, `show` and `uses` read Rust by symbol, and a Claude Code hook refuses one read of over 12,000 bytes of a Rust file and gives the outline of those lines instead. In the seven days to December 29, 2026, writing and re-reading the results of read and search commands was about 48% of the cost of Opus 5.6 and Sonnet 5.6 ticket sessions, and results over 5,000 tokens of every kind were 35%. Sessions that used the commands have tool calls of the kind `code reader`.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

@@ -5,6 +5,11 @@ description: Write or finish one Vellum card from its drafted definition and Ora
 
 # Writing one card
 
+Look up vocabulary and similar cards with `just code`, never by printing line
+ranges: `just code show Players::You Trigger::attacks_alone` prints entries with
+their comments, `just code outline <file>` lists a vocabulary file's entries, and
+`just code uses <entry> --in engine/cards` finds cards that use one.
+
 ## Drafted-card loop
 
 1. Use the build tree of your ticket. If you have none, run

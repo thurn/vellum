@@ -9,6 +9,8 @@ cost across the rest of the session, so keep context small and cache warm.
 
 ## Narrow reads and trimmed output
 
+- Always read Rust with `just code outline`, `show` and `uses`, as "Reading Rust
+  code" in `AGENTS.md` says. The rules below are for everything else.
 - Search before reading: locate the exact file and line numbers with `rg -n` via
   `run_command` before calling `read_file`.
 - Always pass `StartLine` and `EndLine` to `read_file`, keeping each slice to at

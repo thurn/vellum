@@ -445,6 +445,13 @@ test-py *args:
 fseventsd:
     {{ vl }} fseventsd
 
+# Read Rust by symbol (`outline <file>`, `show <symbol>...`, `uses <symbol>`; --in <path>, --full)
+[group('checks')]
+[no-cd]
+[no-exit-message]
+code *args:
+    @{{ vl_anywhere }} code "$@"
+
 # Edit one file in an Ignite build tree, run formatters, and land it (`just edit <path>`)
 [group('checks')]
 [no-cd]

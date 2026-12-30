@@ -35,7 +35,9 @@ CARRIED_LOG_TOKENS = 2000
 # Consecutive read-only requests from this many on are a run of small reads.
 SMALL_READ_RUN = 3
 # The kinds of tool call that only read: shell reads and searches, and the read tools.
-READ_KINDS: frozenset[str] = frozenset({"read and search", "Read", "Grep", "Glob"})
+READ_KINDS: frozenset[str] = frozenset(
+    {"read and search", "code reader", "Read", "Grep", "Glob"}
+)
 # Each tier's cohort needs this many tickets before tiers are compared.
 TIER_COHORT = 20
 # A ticket costing more than this many times its cohort's median is an outlier.
