@@ -535,6 +535,7 @@ fn verdict(
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn

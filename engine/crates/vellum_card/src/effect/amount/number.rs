@@ -802,4 +802,17 @@ pub enum Amount {
     /// "For each past vote": how many votes the option at this place got in the vote whose
     /// instructions are being carried out ([`crate::ChoiceEffect::Vote`]). Legal only there.
     Votes(u8),
+    /// "That player's life total as this turn began"
+    /// ([CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)), summed over the players:
+    /// recorded before the untap step, only in a game with a card that reads it, and still there
+    /// for a player who has since left. Sengir, the Dark Baron.
+    LifeAsTurnBegan(Players),
+    /// "How many untapped lands that player controlled as this turn began", summed over the
+    /// players: counted before anything untaps, only in a game with a card that reads it. Power
+    /// Surge.
+    UntappedLandsAsTurnBegan(Players),
+    /// "Lands that player has played this turn"
+    /// ([CR 305.2a](https://yawgatog.com/resources/magic-rules/#R3052a)), summed over the
+    /// players. A land put onto the battlefield was not played. Fastbond.
+    LandsPlayedThisTurn(Players),
 }

@@ -248,6 +248,11 @@ pub enum Filter {
     Unblocked,
     /// Entered the battlefield this turn and is still the same permanent.
     EnteredThisTurn,
+    /// "Its controller has not controlled it continuously since the turn began"
+    /// ([CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026)): it entered this turn, or
+    /// its control changed during it, also if it changed back. The object form of
+    /// [`crate::Condition::CameUnderControlThisTurn`].
+    CameUnderControlThisTurn,
     /// Entered the battlefield under your control this turn, whoever controls it now. Shaile.
     EnteredUnderYouThisTurn,
     /// Is a permanent you put a counter on this turn, also as it entered (see CR 122.6a), whoever

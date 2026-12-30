@@ -7,6 +7,7 @@ use crate::fit::Misfit;
 use crate::ids::{Seat, SlotId};
 use crate::layout::{Number, Small};
 use crate::relayout::slot;
+use crate::static_ability::Inputs;
 use vellum_card::ObjectAbility;
 use vellum_card::Zone;
 
@@ -695,6 +696,10 @@ impl<L: Layout> State<L> {
     pub fn remember_came_under_control(&mut self, slot: L::Slot) -> Result<(), Full> {
         if self.came_under_control_this_turn(slot) {
             return Ok(());
+        }
+        // A static ability may ask which permanents these are.
+        if self.layer_inputs.contains(Inputs::TURN) {
+            self.flags.derived_dirty = true;
         }
         self.remember(slot, Memo::CameUnderControlThisTurn)
     }

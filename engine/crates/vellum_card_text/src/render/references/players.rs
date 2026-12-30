@@ -139,6 +139,9 @@ impl Ctx {
             {
                 "that attacking player".to_owned()
             }
+            who if who == ATTACKING_PLAYER && self.trigger.is_none() => {
+                "the active player".to_owned()
+            }
             who if who == DEFENDING_PLAYERS => "defending player".to_owned(),
             Players::Who(players, condition) => self.players_with(*players, condition),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),

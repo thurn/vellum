@@ -200,6 +200,9 @@ impl Ctx {
                 noun.suffix("that didn't enter since your last turn ended".to_owned());
             }
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
+            Filter::CameUnderControlThisTurn => noun.suffix(
+                "that its controller has controlled continuously since the turn began".to_owned(),
+            ),
             // "That wasn't put there this combat" is said after the graveyard
             // ([`super::super::zone_moves::put_there`]).
             // So is "from anywhere other than the battlefield", of a card put there this turn.

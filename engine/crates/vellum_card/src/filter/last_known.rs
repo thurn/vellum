@@ -79,6 +79,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::EnteredThisTurn
+            | Filter::CameUnderControlThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn

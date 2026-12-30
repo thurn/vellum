@@ -35,7 +35,7 @@ mod warp;
 pub use parity::parity_holds;
 
 pub use vellum_card::Filter;
-use vellum_card::phrases::DEFENDING_PLAYERS;
+use vellum_card::phrases::{ACTIVE_PLAYER, DEFENDING_PLAYERS};
 use vellum_card::{CardDef, ChosenKind, Comparison, Objects, Players, StatValue, Words, Zone};
 
 pub use self::activated::is_mana as is_mana_ability;
@@ -246,6 +246,7 @@ impl Evaluate for Filter {
             }
             Filter::AttackedThisCombat => s.attacked_this_combat(slot),
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
+            Filter::CameUnderControlThisTurn => s.came_under_control_this_turn(slot),
             Filter::WithCounter(Some(kind)) => !s.counters_of(slot, kind).is_zero(),
             Filter::WithCounter(None) => s.counters(slot).any(),
             Filter::Token => o.is_token_permanent(),
@@ -500,7 +501,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                     filter,
                     Filter::Owned(Players::Target(_)) | Filter::Whose(Players::ControllerOf(_))
                 )
-                || *filter == Filter::Whose(&DEFENDING_PLAYERS);
+                || *filter == Filter::Whose(&DEFENDING_PLAYERS)
+                || *filter == Filter::Whose(&ACTIVE_PLAYER);
         }
     });
     read && (that_player == 0

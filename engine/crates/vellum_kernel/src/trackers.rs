@@ -87,6 +87,12 @@ pub struct Trackers<L: Layout = Small> {
     /// The card types of the noncreature spells each player cast this turn, kept in a game with
     /// [`Capability::NoncreatureSpellTypesCast`]. The turn clears them.
     noncreature_types_cast: L::PerPlayer<Types>,
+    /// Each player's life total as the turn began, kept in a game with
+    /// [`Capability::BeganLife`].
+    began_life: L::PerPlayer<L::Life>,
+    /// The untapped lands each player controlled as the turn began, kept in a game with
+    /// [`Capability::BeganUntappedLands`].
+    began_untapped_lands: L::PerPlayer<L::Count>,
 }
 
 /// Hashes the original two sets, and includes the original three counts, later counts and
@@ -159,18 +165,27 @@ impl<L: Layout> Hash for Trackers<L> {
             5u8.hash(h);
             self.game_names.iter().for_each(|n| n.hash(h));
         }
+        if self.began_life.iter().any(|&n| n != L::Life::from(0_u8)) {
+            6u8.hash(h);
+            self.began_life.iter().for_each(|n| n.hash(h));
+        }
+        if self.began_untapped_lands.iter().any(|&n| !n.is_zero()) {
+            7u8.hash(h);
+            self.began_untapped_lands.iter().for_each(|n| n.hash(h));
+        }
     }
 }
 
 /// Copied with the state that holds it ([`State<Small>`] is `Copy`).
 impl Copy for Trackers<Small> {}
 
-/// The store is 120 bytes in [`Small`]: a set of slots for each kind keyed by permanent, then
+/// The store is a set of slots for each kind keyed by permanent, then
 /// for each of the two players a byte for each of five places of counts, two bytes of turn
 /// flags, a byte of spells cast this game, a byte of cards cycled and cast by name this game, a byte of colors cast,
-/// and two bytes of noncreature spell types cast (24 bytes). The state's room (the crate's
+/// two bytes of noncreature spell types cast, two bytes of life total and a byte of untapped lands as the turn
+/// began (30 bytes, padded to 32). The state's room (the crate's
 /// contract, "Stores") counts on it.
-const _: () = assert!(size_of::<Trackers<Small>>() == 32 * Tracker::ALL.len() + 24);
+const _: () = assert!(size_of::<Trackers<Small>>() == 32 * Tracker::ALL.len() + 32);
 
 impl<L: Layout> Trackers<L> {
     /// The store as the next turn begins: nothing has happened in it, and each count `t` keeps
@@ -256,6 +271,22 @@ impl<L: Layout> Trackers<L> {
         Ok(())
     }
 
+    pub(crate) fn note_began_life(&mut self, player: Seat, life: L::Life) {
+        self.began_life[player.index()] = life;
+    }
+
+    pub(crate) fn began_life(&self, player: Seat) -> L::Life {
+        self.began_life[player.index()]
+    }
+
+    pub(crate) fn note_began_untapped_lands(&mut self, player: Seat, lands: L::Count) {
+        self.began_untapped_lands[player.index()] = lands;
+    }
+
+    pub(crate) fn began_untapped_lands(&self, player: Seat) -> L::Count {
+        self.began_untapped_lands[player.index()]
+    }
+
     /// Sets the count at `place` of `player` to `n`.
     #[inline]
     pub(crate) fn set_place(&mut self, place: usize, player: Seat, n: L::Count) {
@@ -317,6 +348,8 @@ impl<L: Layout> Store<L> for Trackers<L> {
             game_names: Table::filled(L::Count::ZERO),
             colors_cast: Table::filled(Colors::NONE),
             noncreature_types_cast: Table::filled(Types::NONE),
+            began_life: Table::filled(L::Life::from(0_u8)),
+            began_untapped_lands: Table::filled(L::Count::ZERO),
         }
     }
 
@@ -522,6 +555,12 @@ impl<L: Layout> Relayout for Trackers<L> {
                 || M::NO_TALLIES,
             ),
             turn_flags: per_player(&self.turn_flags, |&flags| flags, || 0),
+            began_life: per_player(&self.began_life, |&n| number(n), || M::Life::from(0_u8)),
+            began_untapped_lands: per_player(
+                &self.began_untapped_lands,
+                |&n| number(n),
+                || M::Count::ZERO,
+            ),
             game_spells_cast: per_player(&self.game_spells_cast, |&n| number(n), || M::Count::ZERO),
             game_names: per_player(&self.game_names, |&n| number(n), || M::Count::ZERO),
             colors_cast: per_player(&self.colors_cast, |&colors| colors, || Colors::NONE),

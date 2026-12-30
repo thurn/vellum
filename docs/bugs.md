@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A static ability that asked which creatures had come under their controller's
+  control this turn would have kept its effect into the next turn, or missed a
+  change of control: neither marked the layer results stale. Both now do. A
+  review found it before any card asked from a static ability. Guard: none, as
+  nothing ties a filter that reads a memo of the turn to the inputs that make
+  layer results stale.
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either
   answer did nothing. The may step now looks for the copied object before it

@@ -459,6 +459,17 @@ impl Ctx {
             }
             Amount::Life(players) => format!("{} life total", self.possessive(players)),
             Amount::Speed(_) | Amount::CompletedDungeonsDistinct(_) => self.marked(amount),
+            Amount::LifeAsTurnBegan(players) => {
+                format!("{} life total as the turn began", self.possessive(players))
+            }
+            Amount::UntappedLandsAsTurnBegan(players) => format!(
+                "the number of untapped lands {} controlled at the beginning of this turn",
+                self.player(players)
+            ),
+            Amount::LandsPlayedThisTurn(players) => format!(
+                "the number of lands {} played this turn",
+                self.player(players)
+            ),
             Amount::PlayerCount(players) => self.player_count(players),
             Amount::PlayersLost => "the number of players who have lost the game".to_owned(),
             Amount::NotedLifeTotal(objects) => {

@@ -36,7 +36,7 @@ pub use commanders::{
 mod low_life;
 pub use low_life::{AN_OPPONENT_IS_BELOW_HALF_LIFE, IS_BELOW_HALF_LIFE, OPPONENTS_BELOW_HALF_LIFE};
 mod attacking_player;
-pub use attacking_player::{ATTACKING_PLAYER, DEFENDING_PLAYERS};
+pub use attacking_player::{ACTIVE_PLAYER, ATTACKING_PLAYER, DEFENDING_PLAYERS};
 mod cant_gain_life;
 pub use cant_gain_life::cant_gain_life;
 mod damage;

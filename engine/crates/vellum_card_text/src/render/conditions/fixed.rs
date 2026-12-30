@@ -28,6 +28,12 @@ impl Ctx {
                     super::super::words::number(n)
                 ))
             }
+            // "If it wasn't the first land you played this turn".
+            Amount::LandsPlayedThisTurn(Players::You)
+                if comparison == Comparison::AtLeast && n == 2 =>
+            {
+                Some("it wasn't the first land you played this turn".to_owned())
+            }
             // "If seven or more {E} was paid this way".
             Amount::CountersPaid => Some(format!("{many} {{E}} was paid this way")),
             // "Max speed" is speed 4 ([CR 702.179e]).
@@ -448,6 +454,9 @@ impl Ctx {
             | Amount::NotedLifeTotal(_)
             | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
+            | Amount::LifeAsTurnBegan(_)
+            | Amount::UntappedLandsAsTurnBegan(_)
+            | Amount::LandsPlayedThisTurn(_)
             | Amount::CommanderCasts(_)
             | Amount::GreatestCommanderManaValue(_)
             | Amount::IdentityColors(_)

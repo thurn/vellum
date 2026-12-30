@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the queries that implement the rules.
 
-use vellum_card::phrases::DEFENDING_PLAYERS;
+use vellum_card::phrases::{ACTIVE_PLAYER, DEFENDING_PLAYERS};
 use vellum_card::{Players, Types};
 
 use super::players::{is_for_x, owned_by_all};
@@ -51,7 +51,7 @@ pub(super) fn controlled_by<L: Layout>(
     x: u32,
 ) -> bool {
     if let Players::Who(..) = players {
-        return defender_controls(s, slot, players);
+        return selected_controls(s, slot, players);
     }
     match derived_of(s, slot) {
         Some(d) => is_for_x(players, d.controller, you, x),
@@ -63,10 +63,14 @@ pub(super) fn controlled_by<L: Layout>(
 }
 
 /// [`controlled_by`] for the players a condition names. The card table admits only
-/// [`DEFENDING_PLAYERS`], the defending players of the combat (see CR 802.2).
+/// [`DEFENDING_PLAYERS`], the defending players of the combat (see CR 802.2), and
+/// [`ACTIVE_PLAYER`], whose turn it is (see CR 102.1).
 #[cold]
 #[inline(never)]
-fn defender_controls<L: Layout>(s: &State<L>, slot: L::Slot, players: &Players) -> bool {
+fn selected_controls<L: Layout>(s: &State<L>, slot: L::Slot, players: &Players) -> bool {
+    if *players == ACTIVE_PLAYER {
+        return s.turn().active() == s.controller(slot);
+    }
     debug_assert!(*players == DEFENDING_PLAYERS, "players the table refuses");
     s.defending_players().contains(s.controller(slot))
 }

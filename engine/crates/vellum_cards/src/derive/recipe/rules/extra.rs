@@ -331,7 +331,8 @@ fn extra_land_play_openings(
         .abilities
         .iter()
         .any(|a| a.kind() == AbilityKind::Activated);
-    let p0_plays = usize::from(extra).saturating_add(1);
+    // "Any number" is as good as a few: more than that would not fit a deck.
+    let p0_plays = usize::from(extra.min(3)) + 1;
     for (player, plays) in [(P0, p0_plays), (P1, 1)] {
         let mut opening = Opening::new(
             def,

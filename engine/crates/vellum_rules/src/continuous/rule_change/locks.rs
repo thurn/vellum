@@ -514,6 +514,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn

@@ -104,6 +104,49 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Records what a card of the game asks about the start of the turn: each player's life total
+    /// (see [CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)) and how many untapped
+    /// lands each controls, counted before anything untaps.
+    #[cold]
+    #[inline(never)]
+    pub fn note_turn_start(&mut self, t: &GameTable) {
+        if t.can(Capability::BeganLife) {
+            for player in self.players().in_seat_order() {
+                let life = self.player(player).life();
+                self.trackers.note_began_life(player, life);
+            }
+        }
+        if t.can(Capability::BeganUntappedLands) {
+            for player in self.players().in_seat_order() {
+                let lands = (self.battlefield().iter())
+                    .filter(|&&slot| {
+                        self.controller(slot) == player
+                            && !self.object(slot).is_tapped()
+                            && self.types(t, slot).intersects(vellum_card::Types::LAND)
+                    })
+                    .count();
+                let lands = u8::try_from(lands).unwrap_or(u8::MAX);
+                self.trackers
+                    .note_began_untapped_lands(player, lands.into());
+            }
+        }
+    }
+
+    /// The player's life total as this turn began, in a game with
+    /// [`Capability::BeganLife`].
+    #[inline]
+    pub fn life_as_turn_began(&self, player: Seat) -> L::Life {
+        self.trackers.began_life(player)
+    }
+
+    /// How many untapped lands the player controlled as this turn began, in a game with
+    /// [`Capability::BeganUntappedLands`].
+    #[inline]
+    pub fn untapped_lands_as_turn_began(&self, player: Seat) -> u8 {
+        let lands: u64 = self.trackers.began_untapped_lands(player).into();
+        u8::try_from(lands).unwrap_or(u8::MAX)
+    }
+
     /// Notes who is the monarch as the turn begins, if anyone is ([`TurnFlag::BeganAsMonarch`]).
     #[cold]
     #[inline(never)]

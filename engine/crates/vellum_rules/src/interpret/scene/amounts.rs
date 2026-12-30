@@ -506,6 +506,17 @@ impl<L: Layout> Scene<'_, L> {
                 self.greatest_commander_mana_value(players)
             }
             Amount::IdentityColors(players) => self.identity_colors(players),
+            // Recorded as the turn began, and kept for a player who has left since (see
+            // CR 608.2h), so these read every player named.
+            Amount::LifeAsTurnBegan(players) => (self.players(players).in_seat_order())
+                .map(|player| self.s.life_as_turn_began(player).to_i64())
+                .sum(),
+            Amount::UntappedLandsAsTurnBegan(players) => {
+                self.marked(players, State::untapped_lands_as_turn_began)
+            }
+            Amount::LandsPlayedThisTurn(players) => {
+                self.marked(players, |s, player| s.player(player).lands_played())
+            }
             // The format gives every player the same one (see CR 103.4).
             Amount::StartingLife(players) => self
                 .players(players)
