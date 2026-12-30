@@ -369,10 +369,12 @@ pub(super) const STACK: &[Scenario] = &[
             &[TEFERI_TIME_RAVELER, STOCK_UP, PORTABLE_HOLE, ISLAND, PLAINS],
         )
         .library(P0, LANDS)
+        // The Islands come first: Auto Pay taps alike sources for generic mana in this order,
+        // and each Spellbinder needs a Plains left for its {W}.
         .permanents(
             P1,
             &[
-                PLAINS_, PLAINS_, PLAINS_, ISLAND_, ISLAND_, ISLAND_, ISLAND_, ISLAND_, ISLAND_,
+                ISLAND_, ISLAND_, ISLAND_, ISLAND_, ISLAND_, ISLAND_, PLAINS_, PLAINS_, PLAINS_,
             ],
         )
         .hand(
@@ -418,10 +420,11 @@ pub(super) const STACK: &[Scenario] = &[
             ],
         )
         .library(P0, LANDS)
+        // Islands first, as on `exile-cast-three`.
         .permanents(
             P1,
             &[
-                PLAINS_, PLAINS_, PLAINS_, ISLAND_, ISLAND_, ISLAND_, ISLAND_, ISLAND_, ISLAND_,
+                ISLAND_, ISLAND_, ISLAND_, ISLAND_, ISLAND_, ISLAND_, PLAINS_, PLAINS_, PLAINS_,
             ],
         )
         .hand(
