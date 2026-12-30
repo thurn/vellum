@@ -8,6 +8,7 @@
 //! the rest on the bottom of their library in a random order. Each player may cast the nonland card
 //! they exiled without paying its mana cost.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

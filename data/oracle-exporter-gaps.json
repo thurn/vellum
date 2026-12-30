@@ -698,6 +698,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "The Balrog of Moria",
+    "scenario": "The Balrog of Moria exiles itself, then a creature of each opponent",
+    "gap": "XMage asks for one target of each of two opponents in its own player order, and the exporter names them in Vellum's, so an opponent's creature is offered where it is not legal and is not exiled. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "The Serpent Society",
     "scenario": "The Serpent Society's poison is put by the player who pays it",
     "gap": "With Vorinclex, Monstrous Raider on the battlefield, XMage's harness performs none of the scripted actions, and its log does not say why. Forge and Vellum agree, and XMage's GetPoisonCountersCost names the payer as the player putting the counters."

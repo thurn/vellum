@@ -10,6 +10,7 @@
 //! −7: Target artifact you control becomes a 9/9 Construct artifact creature and gains vigilance,
 //! indestructible, and "This creature can't be blocked."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

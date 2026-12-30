@@ -8,6 +8,7 @@
 //! III — Create Avacyn, a legendary 8/8 white Angel creature token with flying, vigilance, and
 //! indestructible.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Battle at the Helvault
