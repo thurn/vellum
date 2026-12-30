@@ -277,9 +277,11 @@ fn resolve_on_copy<L: Layout>(
             }
             continue;
         }
-        // The spare takes the position at the question, and the state goes back to the copy.
-        std::mem::swap(s, spare);
-        keep_what_was_seen(s, spare, chance::replaying(sink));
+        // The state goes back to the copy, with what the run showed the players. Nothing reads
+        // the position at the question from here on, so it is overwritten, which costs one copy
+        // where exchanging the two costs five.
+        keep_what_was_seen(spare, s, chance::replaying(sink));
+        s.clone_from(spare);
         // While the question is open no one holds priority; the finished resolution gives
         // it to the active player (see CR 117.3b).
         s.reset_passes();
