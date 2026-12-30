@@ -606,7 +606,7 @@ impl Landing {
                     &mut formatted,
                 )?
             {
-                last_cause = "the lints the checks reported were fixed".to_owned();
+                "the lints the checks reported were fixed".clone_into(&mut last_cause);
                 // What the gate left out as set aside must be judged again, and a family that
                 // passed without it cannot be carried over.
                 let partial = base::partial_passed(&gated_head, &changed, gated);

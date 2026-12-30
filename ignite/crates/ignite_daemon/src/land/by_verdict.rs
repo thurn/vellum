@@ -468,7 +468,7 @@ impl Landing {
             if !resumed {
                 self.observe_gate(&options, &gated, &excused);
                 if self.fix_lints(ctx, held, &mut at, &mut changed, &gated, &mut formatted)? {
-                    gate_cause = "the lints the checks reported were fixed".to_owned();
+                    "the lints the checks reported were fixed".clone_into(&mut gate_cause);
                     last_passed = partial_passed(&built, &changed, gated);
                     excused.clear();
                     continue;
