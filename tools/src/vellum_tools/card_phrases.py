@@ -79,6 +79,6 @@ PHRASES: list[tuple[str, str]] = [
     # counter": whoever puts the counter chooses its kind.
     (r"\bput your choice of (?=an? [^.]*?\bcounter\b)", "put "),
     # "Mana value less than or equal to its power" is "mana value X or less, where X is its
-    # power", whose X `spoken` has already dropped.
-    (r"\bmana value at most (?=(?:~'s|its) power\b)", "mana value less "),
+    # power". `spoken` has dropped the defined X and the possessive in "~'s power".
+    (r"\bmana value at most (?=(?:~|its) power\b)", "mana value less "),
 ]
