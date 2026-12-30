@@ -30,6 +30,7 @@ pub(super) const MARKED_SOURCES: Capabilities = Capabilities::any_of([
     Capability::ReadsCrewerKinds,
     Capability::CombatDeclarations,
     Capability::ReadsDamagedPlayers,
+    Capability::ReadsDamagedThisGame,
     Capability::RemembersAttacks,
     Capability::AttackedThisCombat,
     Capability::ReadsTappedSource,
@@ -598,19 +599,10 @@ pub(super) fn keep_sharing_cards<L: Layout>(
     Ok(())
 }
 
-/// Keeps the last-known information of each departing permanent that was tapped, saddled,
-/// suspected, crewed this turn
-/// or cast, attacked this combat, attacked a player this turn
-/// ([`vellum_card::Players::AttackedByThisTurn`]), or dealt combat damage to a player this turn, and is the source of an ability waiting
-/// or on the stack, which asks that of it once it has left, or how many creatures crewed it
-/// ([`vellum_card::Amount::CrewersThisTurn`]) and of what kinds
-/// ([`vellum_card::Condition::CrewedThisTurnBy`]), or whom it damaged
-/// ([`vellum_card::Players::DealtCombatDamageByThisThisTurn`]):
-/// "When this creature enters, if you cast it, ..." still does what it says if the creature is
-/// destroyed in response (see CR 608.2h). Caustic
-/// Bronco's ruling: "If Caustic Bronco isn't on the battlefield as its triggered ability
-/// resolves, use whether it was saddled or not before it left the battlefield". A permanent
-/// that was none of these needs no row: having none says so.
+/// A waiting ability can still ask about its source after it leaves. See CR 608.2h,
+/// "the effect uses the object's last known information." Keep the departing permanent
+/// if it has a fact the ability could read, such as who crewed it or which players it
+/// damaged this game. With none of those facts, a missing row gives the same answers.
 #[cold]
 #[inline(never)]
 fn keep_marked_sources<L: Layout>(
@@ -629,6 +621,8 @@ fn keep_marked_sources<L: Layout>(
             && s.crewers(slot) == 0
             && s.crewer_kinds(slot) == L::Count::ZERO
             && s.combat_damaged(slot).is_empty()
+            && (!t.can(Capability::ReadsDamagedThisGame)
+                || s.players_damaged_this_game(slot).is_empty())
             && !declared
             && !s.attacked_this_turn(slot)
             && !(tapped && s.object(slot).is_tapped())

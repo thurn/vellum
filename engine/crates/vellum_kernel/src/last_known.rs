@@ -50,7 +50,7 @@ use vellum_card::Keywords;
 use crate::bitboard::Bitboard;
 use crate::counters::KnownCounts;
 use crate::fixed::Full;
-use crate::ids::Seat;
+use crate::ids::{Seat, SlotId as _};
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber as _};
 use crate::object::{Derived, ObjectRef};
@@ -92,9 +92,9 @@ pub struct LastKnown<L: Layout = Small> {
     /// [`LastKnown::attacked_this_combat`], [`LastKnown::was_modified`],
     /// [`LastKnown::was_suspected`] and [`LastKnown::was_cast_from`].
     pub standing: Standing,
-    /// The players to whom it dealt combat damage the turn it left
-    /// ([`State::combat_damaged`]), in a game with a card that asks.
-    pub combat_damaged: PlayerSet,
+    /// Two sets of players, one bit per seat in each. Both fit in one byte in a
+    /// two-player game. The larger layout has room for all six seats in each set.
+    pub(crate) damage_history: L::Count,
     /// The players it had attacked that turn ([`State::players_attacked`]), in a game with a card
     /// that asks.
     pub(crate) combat_history: crate::player_set::CombatHistory,
@@ -119,6 +119,23 @@ pub struct LastKnown<L: Layout = Small> {
 impl Copy for LastKnown<Small> {}
 
 impl<L: Layout> LastKnown<L> {
+    pub(crate) fn pack_damage(combat: PlayerSet, game: PlayerSet) -> L::Count {
+        let bits = u64::from(combat.bits()) | (u64::from(game.bits()) << L::Slot::PLAYERS);
+        L::Count::try_from_u64(bits).expect("two bits per seat fit the layout")
+    }
+
+    /// The players dealt combat damage by this source in the turn it left.
+    pub fn combat_damaged(&self) -> PlayerSet {
+        let bits = self.damage_history.to_u64() & ((1 << L::Slot::PLAYERS) - 1);
+        PlayerSet::from_bits(u8::try_from(bits).expect("one bit per seat"))
+    }
+
+    /// The players dealt damage by this source this game, including noncombat damage.
+    pub(crate) fn damaged_players(&self) -> PlayerSet {
+        let bits = self.damage_history.to_u64() >> L::Slot::PLAYERS;
+        PlayerSet::from_bits(u8::try_from(bits).expect("one bit per seat"))
+    }
+
     /// The players this permanent attacked in the turn it left.
     pub fn players_attacked(&self) -> PlayerSet {
         self.combat_history.players()
@@ -215,8 +232,11 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if self.standing != Standing::default() {
             self.standing.hash(h);
         }
-        if !self.combat_damaged.is_empty() {
-            self.combat_damaged.hash(h);
+        if !self.combat_damaged().is_empty() {
+            self.combat_damaged().hash(h);
+        }
+        if !self.damaged_players().is_empty() {
+            self.damaged_players().hash(h);
         }
         if self.combat_history != crate::player_set::CombatHistory::default() {
             self.combat_history.hash(h);
@@ -311,7 +331,7 @@ impl<L: Layout> LastKnown<L> {
             && self.crewer_kinds == other.crewer_kinds
             && self.damage_taken == other.damage_taken
             && self.standing == other.standing
-            && self.combat_damaged == other.combat_damaged
+            && self.damage_history == other.damage_history
             && self.combat_history == other.combat_history
             && self.modes_chosen == other.modes_chosen
             && self.chosen == other.chosen
@@ -450,7 +470,10 @@ impl<L: Layout> State<L> {
             crewer_kinds: self.crewer_kinds(slot),
             damage_taken: self.damage_taken(slot),
             standing: self.standing(slot),
-            combat_damaged: self.combat_damaged(slot),
+            damage_history: LastKnown::<L>::pack_damage(
+                self.combat_damaged(slot),
+                self.players_damaged_this_game(slot),
+            ),
             combat_history: self.combat_history(slot),
             modes_chosen: 0,
             chosen: choice::KnownChoices::of(self.all_chosen(slot)),

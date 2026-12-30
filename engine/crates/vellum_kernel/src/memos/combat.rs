@@ -6,6 +6,7 @@ use super::{Kinds, Link, Memo, Memos};
 use crate::fit::Misfit;
 use crate::fixed::Full;
 use crate::ids::SlotId as _;
+use crate::last_known::LastKnown;
 use crate::layout::{Layout, Queue as _};
 use crate::object::AttackTarget;
 use crate::state::{State, Zone};
@@ -65,7 +66,7 @@ impl<L: Layout> State<L> {
             return self.combat_damaged(source.slot);
         }
         self.last_known(source)
-            .map_or(crate::PlayerSet::NOBODY, |row| row.combat_damaged)
+            .map_or(crate::PlayerSet::NOBODY, LastKnown::combat_damaged)
     }
 
     /// Records a declaration on this incarnation. Removal from combat (see CR 506.4)

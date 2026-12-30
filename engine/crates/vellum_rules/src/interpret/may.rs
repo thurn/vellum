@@ -452,9 +452,13 @@ pub(super) fn instruction<L: Layout>(
         // Lazav has left the battlefield (see CR 608.2d).
         Effect::BecomeCopy { objects, of, .. } => {
             let copies = run.permanents(objects).slots();
-            // Nor when no target was chosen to copy.
+            // A target moved by an earlier instruction can still be copied. See CR 608.2h,
+            // "the effect uses the object's last known information."
+            let scene = run.scene();
             if copies.is_empty()
-                || matches!(of, Objects::Target(_)) && run.scene().objects(of).is_empty()
+                || (matches!(of, Objects::Target(_))
+                    && scene.objects(of).is_empty()
+                    && !scene.moved(of).any(|known| known.copiable.is_some()))
             {
                 return run.carry_out_or_nothing(None);
             }

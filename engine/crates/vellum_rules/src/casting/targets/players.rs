@@ -50,14 +50,11 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             Filter::Whose(_) if spec.filter == Filter::ACTIVE_OPPONENT => {
                 player == s.turn().active() && filter::is_for(&Players::EachOpponent, player, you)
             }
-            // See CR 608.2b: asked again as the ability resolves. A source that has left remembers
-            // nobody it dealt damage to (see CR 400.7).
+            // See CR 608.2b, "it checks whether the targets are still legal." Use the original
+            // source's damage history even if it left before resolution (see CR 608.2h).
             Filter::Whose(Players::Who(among, Condition::DamageHistory(PlayerDamage::ByThis))) => {
                 filter::is_for(among, player, you)
-                    && source.is_some_and(|source| {
-                        s.is_current(source)
-                            && s.players_damaged_this_game(source.slot).contains(player)
-                    })
+                    && source.is_some_and(|source| s.damaged_this_game_by(source).contains(player))
             }
             Filter::Whose(players) => filter::is_for(players, player, you),
             // In combat or not, and once the source has left too (see CR 608.2h).

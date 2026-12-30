@@ -63,12 +63,12 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     pub(super) fn dealt_damage_by(&self, damage: PlayerDamage) -> bool {
         match damage {
-            // A source that has left remembers nobody (see CR 400.7).
-            PlayerDamage::ByThis => (self.source()).is_some_and(|by| {
-                self.s
-                    .players_damaged_this_game(by.slot)
-                    .contains(self.you())
-            }),
+            // See CR 608.2h, "the effect uses the object's last known information."
+            PlayerDamage::ByThis => self
+                .subject
+                .of
+                .source
+                .is_some_and(|by| self.s.damaged_this_game_by(by).contains(self.you())),
             PlayerDamage::BySpellThisTurn(spells) => {
                 (self.s.last_spell_to_damage(self.t, self.you(), spells)).is_some()
             }

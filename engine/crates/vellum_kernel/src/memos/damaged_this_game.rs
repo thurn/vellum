@@ -6,6 +6,7 @@
 use super::{Kinds, LinkKind, Memo};
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::last_known::LastKnown;
 use crate::layout::{Layout, Queue as _};
 use crate::object::ObjectRef;
 use crate::player_set::PlayerSet;
@@ -30,6 +31,16 @@ impl<L: Layout> State<L> {
             }
         }
         self.remember(source, Memo::DamagedPlayers(PlayerSet::only(player)))
+    }
+
+    /// The players the source damaged this game, even if it left before resolution.
+    /// See CR 608.2h, "the effect uses the object's last known information."
+    pub fn damaged_this_game_by(&self, source: ObjectRef<L>) -> PlayerSet {
+        if self.is_current(source) {
+            return self.players_damaged_this_game(source.slot);
+        }
+        self.last_known(source)
+            .map_or(PlayerSet::NOBODY, LastKnown::damaged_players)
     }
 
     /// The players to whom the permanent in `source` has dealt damage this game, as the object it is
