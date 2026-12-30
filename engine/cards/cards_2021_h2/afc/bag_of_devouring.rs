@@ -9,17 +9,36 @@
 // End of the generated card header.
 
 use crate::prelude::*;
-const TRIGGER_0: Trigger = Trigger::sacrifices(
+
+const NONTOKEN_ARTIFACT_OR_CREATURE: Filter = Filter::All(&[
+    Filter::AnyOf(&[
+        Filter::Types(Types::ARTIFACT),
+        Filter::Types(Types::CREATURE),
+    ]),
+    Filter::Not(&Filter::Token),
+]);
+
+const DEVOURS: Trigger = Trigger::sacrifices(
     Players::You,
-    vellum_card::Subject::Another(Filter::AnyOf(&[
-        Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Not(&Filter::Token)]),
-        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Token)]),
-    ])),
+    vellum_card::Subject::Another(NONTOKEN_ARTIFACT_OR_CREATURE),
 );
+
+/// "Return up to X cards from among cards exiled with this artifact to their owners' hands".
+static DISGORGE: Effect = sequence(&[
+    Effect::roll_d(10, &[]),
+    Effect::ChooseCards {
+        player: Players::You,
+        among: exiled_with_this(),
+        count: Amount::ThatMany,
+        limit: PickLimit::UpTo,
+        prompt: Prompt::new(Purpose::Choose),
+    },
+    return_to_hand(those()),
+]);
 
 pub static CARD: CardDef = Printed::BagOfDevouring
     .abilities(&[
-        Ability::triggered(&TRIGGER_0).effect(&exile(that_card())),
+        Ability::triggered(&DEVOURS).effect(&exile_linked(that_card_from_your_graveyard())),
         Ability::activated(Cost::of(
             mana("{2}"),
             &[
@@ -31,13 +50,7 @@ pub static CARD: CardDef = Printed::BagOfDevouring
             ],
         ))
         .effect(&draw(you(), 1)),
+        Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP, CostPart::SACRIFICE]))
+            .effect(&DISGORGE),
     ])
-    .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
