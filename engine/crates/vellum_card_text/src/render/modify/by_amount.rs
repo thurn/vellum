@@ -164,8 +164,10 @@ impl Ctx {
             let (one, _) = self.players_who(players, *condition);
             return format!("+{scale}/+{raised} for each {one}");
         }
-        // "+1/+1 for each experience counter you have".
-        if let Amount::PlayerCounters(Players::You, kind) = counted
+        // "+1/+1 for each experience counter you have", "+1/+1 for each poison counter your
+        // opponents have".
+        if let Amount::PlayerCounters(players @ (Players::You | Players::EachOpponent), kind) =
+            counted
             && let Some(raised) = if toughness == power {
                 Some(scale)
             } else if let Amount::Fixed(0) = toughness {
@@ -174,8 +176,13 @@ impl Ctx {
                 None
             }
         {
+            let holders = if players == Players::You {
+                "you have"
+            } else {
+                "your opponents have"
+            };
             return format!(
-                "+{scale}/+{raised} for each {} counter you have",
+                "+{scale}/+{raised} for each {} counter {holders}",
                 kind.name()
             );
         }
