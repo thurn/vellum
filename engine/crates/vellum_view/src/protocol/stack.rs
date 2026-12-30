@@ -189,6 +189,27 @@ pub(super) fn stack_item_read<L: Layout>(
     stack_item_cast(t, obs, e, flashback, None, words)
 }
 
+/// The squad payment of the spell in `slot`: `repeated` when its cast announced the count, or else the
+/// count the live spell holds
+/// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)).
+fn squad_paid<L: Layout>(
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    repeated: Option<u64>,
+) -> Option<PaidCost> {
+    let count = repeated.unwrap_or_else(|| obs.shown().times_kicked(slot).to_u64());
+    (count > 0).then_some(PaidCost::SquadWith { count })
+}
+
+/// The plate of the squad trigger `ability`, "Squad 2", whose X is the times the cost was paid
+/// ([CR 702.157a](https://yawgatog.com/resources/magic-rules/#R702157a)).
+fn squad_text<L: Layout>(e: &StackEntry<L>, ability: &vellum_card::Ability) -> Option<String> {
+    ability.is_squad().then(|| {
+        let count = i64::try_from(e.x.to_u64()).unwrap_or(i64::MAX);
+        crate::english().format(&vellum_messages::Msg::prompt_squad_confirm(count))
+    })
+}
+
 fn stack_targets<L: Layout>(obs: Observation<'_, L>, e: &StackEntry<L>) -> Vec<TargetRef> {
     // An ability target whose ability has left the stack names nothing to show.
     e.targets
@@ -310,15 +331,11 @@ pub(super) fn stack_item_cast<L: Layout>(
     let targets = stack_targets(obs, e);
     let source = e.object().map(|r| ObjectId(r.slot.num()));
     if let Some(spell) = e.spell() {
-        let squad = || {
-            let count = repeated.unwrap_or_else(|| obs.shown().times_kicked(spell.slot).to_u64());
-            (count > 0).then_some(PaidCost::SquadWith { count })
-        };
         return StackItem::Spell {
             slot: source.expect("a spell's card"),
             targets,
             x: spell_x(t, obs, e),
-            paid: paid_costs(t, e, flashback, squad),
+            paid: paid_costs(t, e, flashback, || squad_paid(obs, spell.slot, repeated)),
             taps_to_pay: vellum_engine::waterbends(obs.shown(), t, e).then_some(true),
             count: e.batch.count(),
         };
@@ -386,11 +403,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     let text = activation_text(ability, triggered, e.activation_spent(), text, || {
         vellum_card_text::render_ability_of_read(def, up, ability, &words)
     });
-    let replicate = replicate_text(def, e.face(), ability);
-    let squad = ability.is_squad().then(|| {
-        let count = i64::try_from(e.x.to_u64()).unwrap_or(i64::MAX);
-        crate::english().format(&vellum_messages::Msg::prompt_squad_confirm(count))
-    });
+    let counted = squad_text(e, ability).or_else(|| replicate_text(def, e.face(), ability));
     let (source, name, title, text) = earthbend_plate(t, obs, e).map_or_else(
         || (source, ability_name(t, obs, e), None, text),
         |(land, name, words)| (land, name, Some("Earthbend".to_owned()), Some(words)),
@@ -417,10 +430,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         station: ability.is_station(),
         speed,
         nth,
-        text: squad
-            .or(replicate)
-            .or_else(|| plate_text(t, obs, e, face))
-            .or(text),
+        text: counted.or_else(|| plate_text(t, obs, e, face)).or(text),
         title,
         controller: side(obs, e.controller()),
         targets,

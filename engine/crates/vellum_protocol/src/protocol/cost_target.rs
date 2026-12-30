@@ -55,7 +55,7 @@ pub enum PaidCost {
     /// A squad payment in a recording made before the view reported its count.
     Squad,
     /// The times a spell's squad cost was paid ([CR 702.157a]):
-    /// "As an additional cost to cast this spell, you may pay [cost] any number of times."
+    /// "As an additional cost to cast this spell, you may pay [cost] any number of times".
     ///
     /// [CR 702.157a]: https://yawgatog.com/resources/magic-rules/#R702157a
     SquadWith {

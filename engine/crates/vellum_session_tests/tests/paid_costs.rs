@@ -215,6 +215,14 @@ fn squad_count_and_exile_payment_are_public_only_on_commit() {
         play.on(slot);
     }
     play.press(ButtonId::Confirm);
+    assert_squad_is_public_and_resolves(&mut play);
+}
+
+/// Once the squad payment commits, both players see its count on the spell and on its trigger,
+/// and then the two copies.
+fn assert_squad_is_public_and_resolves(play: &mut crate::play::Play) {
+    use vellum_session::protocol::{Candidate, GameEvent, ZoneName};
+
     let opponent = play.game.opponent_view();
     let count = |item: &StackItem| {
         matches!(
