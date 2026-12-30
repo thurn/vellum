@@ -41,6 +41,7 @@ was not found and fixed in the same session. Newest first.
   `an_unnamed_creature_type_counts_and_matches_nothing` in `vellum_kernel` and
   the scenarios of Embiggen in
   `engine/crates/vellum_cards/src/library/type_words.rs`.
+
 - When Stumpsquall Hydra left the battlefield with its enters trigger on the
   stack, all X counters went to an opponent's lone commander without a question,
   though the player may choose none. The last recipient of a distribution takes
@@ -54,6 +55,7 @@ was not found and fixed in the same session. Newest first.
   order the rules leave to a player from one the engine picks. Guard:
   `a_board_wipe_leaves_a_card_that_counts_the_cards_above_it_at_the_bottom` in
   `vellum_rules_tests`.
+
 - With several identical tokens sharing one slot, "whenever you gain control of
   a creature, put a +1/+1 counter on it" gave each of three tokens three
   counters. So did the same ability for a creature that you tap, becomes
