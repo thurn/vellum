@@ -23158,5 +23158,53 @@
       "choice"
     ],
     "extra": []
+  },
+  "Jailbreak": {
+    "reason": "wording",
+    "note": "A permanent put onto the battlefield with no new controller is under its owner's control, and the owner is that opponent. \"When that permanent enters\" is the reflexive ability that triggers once the card has entered, and it carries that permanent's mana value as the amount the second target may not exceed.",
+    "missing": [
+      "enter",
+      "lesser"
+    ],
+    "extra": [
+      "amount",
+      "most",
+      "owner",
+      "when-done"
+    ]
+  },
+  "Next of Kin": {
+    "reason": "wording",
+    "note": "The player owns every card in their own hand and command zone, so choosing a creature card from among them is choosing one they own from either.",
+    "missing": [
+      "own"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Shifting Shadow": {
+    "reason": "wording",
+    "note": "The other revealed cards go to the bottom before the Aura is attached to the creature put onto the battlefield, and no player can act or see a state check between the two.",
+    "missing": [
+      "other",
+      "revealed"
+    ],
+    "extra": [
+      "rest"
+    ]
+  },
+  "Swindler's Scheme": {
+    "reason": "wording",
+    "note": "The revealed card is still the top card of the library, so counting one or more cards there that share a type with the spell asks whether \"it\" shares one. The counter and the offered cast happen only if a card was revealed.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "if-done",
+      "least"
+    ]
   }
 }

@@ -452,6 +452,8 @@ pub enum ChoiceEffect {
     ///
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     RevealForDestroyed { matching: Filter },
+    /// A choice that moves cards and then acts on what moved.
+    Linked(super::LinkedChoice),
     /// "Each opponent sacrifices an artifact creature and a nonartifact creature of their
     /// choice": each of `players`, in turn order ([CR 101.4]), chooses one distinct permanent
     /// they control for each of `filters` that one is left for, and then every chosen permanent

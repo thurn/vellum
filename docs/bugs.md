@@ -37,11 +37,13 @@ was not found and fixed in the same session. Newest first.
   amount without "other", and any amount it did not list counted the cards
   exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
   Acolyte with counters on creatures of both players.
+
 - A land sacrificed for its own mana did not count as tapped for mana: a player
   who used Crystal Vein's second ability took no damage from Manabarbs. The
   matcher of the trigger looked for the land where it was, and it had already
   left. It now reads the land as it last was. Guard:
   `a_land_that_left_is_read_as_it_last_was` in `vellum_rules_tests`.
+
 - A permanent defined to enter with one counter for each cast of its
   controller's commander passed the card check, but entered with none unless the
   game also had a card that pays with objects: the interpreter counted only the
@@ -49,6 +51,15 @@ was not found and fixed in the same session. Newest first.
   pay. Both forms are now counted. It was found by review before any card used
   the bare form. Guard: none, because the amounts the card check accepts and
   those the interpreter matches are two hand-kept lists.
+
+- Naming a player's cards in the command zone together with their hand crashed
+  the game. The command zone has no part for each player, and the lookup indexed
+  one. It now picks the player's cards there by owner. Guard: the scenario of
+  Next of Kin that puts a commander.
+
+- The new exile of one card of each card type did not record what it exiled, so
+  Grime Gorger got no counters for "each card exiled this way". It records them
+  now. Guard: the Grime Gorger scenarios, which count the counters.
 
 - A mana ability that removes "one or more" counters, activated at priority,
   offered removing none: the prompt for the number asked with a minimum of 0

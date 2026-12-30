@@ -56,6 +56,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         }
         ChoiceEffect::NoteUnnotedTypeOf(objects) => Operands::of_objects(objects),
         c @ (ChoiceEffect::RevealForDestroyed { .. }
+        | ChoiceEffect::Linked(_)
         | ChoiceEffect::SacrificeByFilters { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
         | ChoiceEffect::DealDividedDamage { .. }

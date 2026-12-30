@@ -70,6 +70,7 @@ mod instruction;
 mod joint;
 mod keep;
 mod keyword;
+mod linked;
 mod mana_gain;
 mod next_spell;
 mod next_time;
@@ -125,6 +126,7 @@ pub use keyword::{
     CHOOSE_SECTOR, EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit,
     each_player::PlayersEffect, empower_jace,
 };
+pub use linked::LinkedChoice;
 pub use mana_gain::ManaGain;
 pub use next_spell::{NextSpellFlash, free_spells, names_chosen_card_type, storm_spells};
 pub use next_time::NextTime;

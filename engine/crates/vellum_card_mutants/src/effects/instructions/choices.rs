@@ -10,7 +10,8 @@ use more::in_each_graveyard;
 pub(super) use more::{asks_again, choose};
 
 use vellum_card::{
-    ChoiceEffect, Effect, Filter, KeywordEffect, Players, Prompt, Purpose, Zone, ZoneSet,
+    ChoiceEffect, Effect, Filter, KeywordEffect, LinkedChoice, Players, Prompt, Purpose, Zone,
+    ZoneSet,
 };
 
 use super::super::super::operands::{chooser, objects};
@@ -263,6 +264,31 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 if accepted(fewer) {
                     add(Kind::EffectObjects, format!("not from {zone:?}"), fewer);
                 }
+            }
+        }
+        ChoiceEffect::Linked(LinkedChoice::ShuffleThenRevealOne { shuffled, matching }) => {
+            let build = |matching| {
+                Effect::Choice(ChoiceEffect::Linked(LinkedChoice::ShuffleThenRevealOne {
+                    shuffled,
+                    matching,
+                }))
+            };
+            let valid = |filter: Filter| accepted(build(filter));
+            for (name, changed) in filters_matching(matching, Scope::Card, &valid) {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+        }
+        ChoiceEffect::Linked(LinkedChoice::ExileByCardType { player, zone }) => {
+            if player != Players::You {
+                let changed = ChoiceEffect::Linked(LinkedChoice::ExileByCardType {
+                    player: Players::You,
+                    zone,
+                });
+                add(
+                    Kind::EffectPlayers,
+                    "your graveyard".to_owned(),
+                    Effect::Choice(changed),
+                );
             }
         }
         ChoiceEffect::RevealForDestroyed { matching } => {
