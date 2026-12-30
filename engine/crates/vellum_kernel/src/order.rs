@@ -129,8 +129,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Arranges `ordered`, cards about to be put into graveyards together, first moved and so
-    /// bottom first, as their owners would (see
-    /// [CR 404.3](https://yawgatog.com/resources/magic-rules/#R4043)): "If an effect or rule puts
+    /// bottom first, as their owners would
+    /// ([CR 404.3](https://yawgatog.com/resources/magic-rules/#R4043)): "If an effect or rule puts
     /// two or more cards into the same graveyard at the same time, the owner of those cards may
     /// arrange them in any order." No owner is asked. A card that counts the cards above it goes
     /// below the rest, which is the best place for it, and the others keep their order. Only a
