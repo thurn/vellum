@@ -219,6 +219,9 @@ pub(super) fn mana_locked<L: Layout>(
     use crate::state::{Affects, Payload};
     use vellum_card::{AbilitySources, Governed, Named, RuleChange, When};
     let here = s.object_ref(slot);
+    // "Only during their own turns" stops nothing on the player's own turn (see CR 102.1).
+    let stops_now =
+        |when| when == When::Never || when == When::OnlyOnOwnTurn && s.turn().active() != player;
     if s.effects().iter().any(|e| {
         let Payload::Rule(rule) = e.payload else {
             return false;
@@ -231,7 +234,8 @@ pub(super) fn mana_locked<L: Layout>(
                     sources: AbilitySources::Any,
                     mana_abilities: true,
                 }
-            ) && e.affected == Affects::Player(player)
+            ) && stops_now(t.rule(rule).when)
+                && e.affected == Affects::Player(player)
     }) {
         return true;
     }
@@ -255,8 +259,9 @@ pub(super) fn mana_locked<L: Layout>(
                             sources,
                             mana_abilities: true,
                         },
-                        when: When::Never,
-                    }) if filter::is_for(&players, player, controller)
+                        when,
+                    }) if stops_now(when)
+                        && filter::is_for(&players, player, controller)
                         && match sources {
                             AbilitySources::Matching(sources) => {
                                 s.object(slot).on_battlefield()

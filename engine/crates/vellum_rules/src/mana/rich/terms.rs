@@ -111,6 +111,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     let plain_product = Product {
         mana: None,
         multiplier: changes.multiplier,
+        recolored: 0,
     };
     for k in (0..KINDS).filter(|k| intrinsic & (1 << k) != 0) {
         let act = RichActivation {
@@ -559,6 +560,7 @@ fn eval_activation<L: Layout>(
         let plain = [Product {
             mana: None,
             multiplier: changes.multiplier,
+            recolored: 0,
         }];
         let products = replaced.as_deref().unwrap_or(&plain);
         let prices = (prices.into_iter().flatten())
@@ -641,6 +643,7 @@ fn record_activation<M: UnsignedNumber, S>(
     let multiplier = product.multiplier;
     let mut count = 0;
     for &(kinds, amount, uniform) in terms {
+        let kinds = product.own_kinds(kinds);
         let copies = if multiplier > 1 && !uniform && !kinds.is_power_of_two() {
             amount
         } else {

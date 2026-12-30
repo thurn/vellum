@@ -441,7 +441,7 @@ impl Ctx {
     /// Whose step it is: "your upkeep", "each opponent's upkeep", "each end step", and for
     /// a delayed trigger "the next end step", "your next main phase" or "that turn's end step"
     /// (CR 603.7).
-    pub(super) fn whose_step(&mut self, trigger: &Trigger, step: &str) -> String {
+    pub(in crate::render) fn whose_step(&mut self, trigger: &Trigger, step: &str) -> String {
         if trigger.that_phase {
             return format!("that {step}");
         }

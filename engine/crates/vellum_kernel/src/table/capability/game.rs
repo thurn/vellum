@@ -234,7 +234,9 @@ pub(super) fn mana_change_capabilities(change: &vellum_card::ManaChange) -> Capa
         // activation runs.
         if matches!(
             change,
-            ManaChange::ReplaceWithChosen { .. } | ManaChange::ReplaceType { .. }
+            ManaChange::ReplaceWithChosen { .. }
+                | ManaChange::ReplaceType { .. }
+                | ManaChange::ChosenColorInstead { .. }
         ) {
             found |= Capability::ManaReplacementOrder.bit();
         }

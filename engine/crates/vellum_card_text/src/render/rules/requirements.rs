@@ -84,6 +84,36 @@ pub(super) const RANDOM_PILES: &str = "instead of declaring blockers, each defen
     creature in a pile that can block the creature that pile is assigned to does so";
 
 impl Ctx {
+    /// "If a creature with a magnet counter on it attacks, all creatures with magnet counters on them
+    /// attack if able" ([`Governed::AllAttackIfAnyMatchingDoes`]).
+    pub(super) fn all_attack_if_any_matching(&mut self, filter: Filter) -> String {
+        let mut noun = self.noun(Filter::Types(Types::CREATURE), Kind::Permanent);
+        self.add(&mut noun, filter, Kind::Permanent);
+        let one = noun.singular(Kind::Permanent);
+        let article = super::super::words::article(&one);
+        format!(
+            "if {article} {one} attacks, all {} attack if able",
+            noun.plural(Kind::Permanent)
+        )
+    }
+
+    /// "All creatures with magnet counters on them block that creature this turn if able": a
+    /// requirement of a kind of creatures that a resolving effect starts about one attacker.
+    fn all_block_this_turn(&mut self, what: Governed) -> Option<String> {
+        let Governed::MustBlockBy {
+            attackers,
+            blockers,
+        } = what
+        else {
+            return None;
+        };
+        let blockers = self.creatures_matching(*blockers);
+        let attackers = self.objects(attackers);
+        Some(format!(
+            "all {blockers} block {attackers} this turn if able"
+        ))
+    }
+
     /// "This creature can't block creatures with power 3 or greater unless you pay {1}." and "Nonblue
     /// creatures can't block creatures you control unless their controller pays 1 life for each
     /// blocking creature they control." ([`Governed::BlockCostAgainst`]).
@@ -433,6 +463,9 @@ impl Ctx {
         let what = rule.what;
         if let Governed::BlockCostBy(_) = what {
             return Some(format!("this turn, {}", self.rule_change(rule)));
+        }
+        if let Some(blocks) = self.all_block_this_turn(what) {
+            return Some(blocks);
         }
         if let Governed::BlockAdditional(blockers, more) = what {
             let text = self.blocks_more(blockers, Some(more));

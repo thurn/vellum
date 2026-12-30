@@ -93,6 +93,17 @@ pub enum StatValue {
     /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     SourcePower,
+    /// The power of the creature that a blocking trigger's event names first: the attacker of
+    /// "a creature becomes blocked by a creature with lesser power", the blocker of "a creature
+    /// blocks a creature with lesser power" (No Quarter). Only the opposing creature's filter of
+    /// such a trigger says it (`check`'s `triggering_power`). The powers are compared once, as
+    /// the trigger event happens ([CR 509.3d]), so a later change doesn't matter: this is no
+    /// intervening "if" (see [CR 603.4]). A negative power compares as one (see [CR 107.1b]).
+    ///
+    /// [CR 509.3d]: https://yawgatog.com/resources/magic-rules/#R5093d
+    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    TriggeringPower,
     /// The object's own power: "with toughness greater than its power" (Tapestry Warden). The
     /// object the filter tests answers it, so its reader passes no number for it, and a
     /// negative power compares as one (see [CR 107.1b]).
@@ -197,7 +208,11 @@ impl Filter {
         match self {
             Filter::Stat {
                 value:
-                    StatValue::X | StatValue::XPlus(_) | StatValue::SourcePower | StatValue::Amount(_),
+                    StatValue::X
+                    | StatValue::XPlus(_)
+                    | StatValue::SourcePower
+                    | StatValue::TriggeringPower
+                    | StatValue::Amount(_),
                 ..
             }
             | Filter::Targets { .. }

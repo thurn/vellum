@@ -39,6 +39,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::BlocksShadow(_) => {
             "with creatures that can block creatures with shadow".to_owned()
         }
+        Governed::BlocksAsThoughShadow(_) => {
+            "with creatures that can block creatures with shadow as though they had it".to_owned()
+        }
         Governed::BlockDespiteLandwalk(_) => {
             "with creatures that can block creatures with landwalk".to_owned()
         }
@@ -60,6 +63,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::AllAttackIfAnyDoes => {
             "whose creatures all attack if able once one attacks".to_owned()
+        }
+        Governed::AllAttackIfAnyMatchingDoes(_) => {
+            "whose creatures of some kind all attack if able once one of them attacks".to_owned()
         }
         Governed::AttacksPlayerIfAble(_) => {
             "with creatures that attack a player this turn if able".to_owned()

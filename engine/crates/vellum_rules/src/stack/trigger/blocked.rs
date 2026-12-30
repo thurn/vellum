@@ -5,7 +5,7 @@
 //!
 //! Implements: CR 509.3b, CR 509.3c, CR 509.3d, CR 509.3e, CR 509.3g
 
-use vellum_card::{CounterKind, Filter, Players, Trigger, Words};
+use vellum_card::{CounterKind, Filter, Players, Stat, Trigger, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::event::BlockMade;
 use vellum_kernel::filter::Evaluate as _;
@@ -115,7 +115,15 @@ pub(super) fn blocked<L: Layout>(
     };
     let passes = match by {
         None => first,
-        Some(filter) => opposing_passes(subject, filter, other, &words),
+        Some(filter) => {
+            // The creature the event names first is the other one of the pair.
+            let own = if other == pair.attacker {
+                pair.blocker
+            } else {
+                pair.attacker
+            };
+            opposing_passes(subject, filter, own, other, &words)
+        }
     };
     passes.then(|| TriggerInfo::new(Some(other), s.controller(other.slot), L::Count::ZERO))
 }
@@ -177,9 +185,17 @@ fn first_of_the_blockers<L: Layout>(
     words: &dyn Fn() -> Words,
 ) -> bool {
     let s = subject.state;
+    let compared = compared_power(subject, filter, pair.attacker);
     let passes = |slot| {
         s.object(slot).blocks(pair.attacker.slot)
-            && filter.matches(s, subject.table, slot, subject.controller, &words())
+            && filter.matches_wide(
+                s,
+                subject.table,
+                slot,
+                subject.controller,
+                &words(),
+                compared,
+            )
     };
     let mut blockers = s.battlefield().iter().copied();
     if pair.block == BlockMade::Declared {
@@ -333,21 +349,45 @@ fn of_attacker<L: Layout>(s: &State<L>, attacker: ObjectRef<L>) -> TriggerInfo<L
     TriggerInfo::new(Some(attacker), defending, L::Count::ZERO)
 }
 
+/// The number the opposing creature's filter of a blocking trigger is passed: where it compares
+/// with [`vellum_card::StatValue::TriggeringPower`], the power of `own`, the creature the event
+/// names first, as the event happens. A negative power is passed as two's complement, which the
+/// filter reads back (see [CR 107.1b]): "If a calculation or comparison needs to use a negative
+/// value, it does so." Otherwise zero.
+///
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+fn compared_power<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    filter: &Filter,
+    own: ObjectRef<L>,
+) -> u64 {
+    if filter.reads_triggering_power() {
+        (subject
+            .state
+            .filter_stat(subject.table, own.slot, Stat::Power))
+        .cast_unsigned()
+    } else {
+        0
+    }
+}
+
 /// Whether the opposing creature of a pair passes the trigger's filter, read for the ability's
-/// controller.
+/// controller, beside `own`, the creature the event names first.
 fn opposing_passes<L: Layout>(
     subject: &MatchSubject<'_, L>,
     filter: &Filter,
+    own: ObjectRef<L>,
     other: ObjectRef<L>,
     words: impl Fn() -> Words,
 ) -> bool {
     subject.state.is_current(other)
-        && filter.matches(
+        && filter.matches_wide(
             subject.state,
             subject.table,
             other.slot,
             subject.controller,
             &words(),
+            compared_power(subject, filter, own),
         )
 }
 

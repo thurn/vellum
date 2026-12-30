@@ -4,7 +4,7 @@
 
 use vellum_card::Kinds;
 
-use super::changes::{live_mana_changes, replaced_kinds};
+use super::changes::{colored_as, live_mana_changes, replaced_kinds};
 use crate::card::{AbilityKind, Amount, CostAction, Words};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
@@ -41,6 +41,17 @@ pub(super) fn reference_colors_among<L: Layout>(
     colors
 }
 
+/// What an ability's own `kinds` can be, given whether some order of the replacements leaves them
+/// as they are and the colors that other orders make all of its colors.
+fn own_after(own: bool, recolored: u8, kinds: u8) -> u8 {
+    (0..5)
+        .map(|k| 1u8 << k)
+        .filter(|color| recolored & color != 0)
+        .fold(if own { kinds } else { 0 }, |all, color| {
+            all | colored_as(color, kinds)
+        })
+}
+
 /// Independent least-fixed-point computation of the mana types permanents matching `filter`
 /// could produce (see CR 106.7), sharing no code with `mana::changes::could_produce`. `None` where
 /// the live changes to mana are beyond the reference.
@@ -73,7 +84,7 @@ pub(super) fn reference_could_produce<L: Layout>(
     // What the replacements make of an ability's mana, and whether it can keep its own types.
     let replaced = |i: usize, ability, a: &crate::card::Ability| {
         if !a.cost().does(CostAction::Tap) {
-            return (0, true);
+            return (0, true, 0);
         }
         let amounts = a
             .product()
@@ -85,23 +96,24 @@ pub(super) fn reference_could_produce<L: Layout>(
         let mut mask = 0;
         let intrinsic = s.intrinsic_mana(t, slot);
         if intrinsic != 0 {
-            let (made, own) = replaced_kinds(&live[i], 1);
-            mask |= made | if own { intrinsic } else { 0 };
+            let (made, own, recolored) = replaced_kinds(&live[i], 1);
+            mask |= made | own_after(own, recolored, intrinsic);
         }
         for (ability, a) in s.abilities(t, slot) {
             if a.kind() != AbilityKind::Mana {
                 continue;
             }
-            let (made, own) = replaced(i, ability, a);
+            let (made, own, recolored) = replaced(i, ability, a);
             mask |= made;
-            if !own {
+            if !own && recolored == 0 {
                 continue;
             }
+            let mut kept = 0;
             for term in a.product() {
                 if count(slot, ability, a, term.amount) == 0 {
                     continue;
                 }
-                mask |= match term.kinds {
+                kept |= match term.kinds {
                     Kinds::Fixed(bits) => bits,
                     Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
                     Kinds::ColorsOfThis => s.colors(t, slot).0,
@@ -139,6 +151,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                     Kinds::DevotionColor | Kinds::DifferentColors => 0b1_1111,
                 };
             }
+            mask |= own_after(own, recolored, kept);
         }
         kinds[i] = mask;
     }
@@ -148,9 +161,11 @@ pub(super) fn reference_could_produce<L: Layout>(
             let mut extra = 0u8;
             let c = s.controller(slot);
             for (ability, a) in s.abilities(t, slot) {
-                if a.kind() != AbilityKind::Mana || !replaced(i, ability, a).1 {
+                let (_, own, recolored) = replaced(i, ability, a);
+                if a.kind() != AbilityKind::Mana || (!own && recolored == 0) {
                     continue;
                 }
+                let mut kept = 0;
                 for term in a.product() {
                     // A term that asks for colors drops {C}, the sixth bit (see CR 105.1).
                     let (sub, colors_only) = if let Kinds::CouldProduce(sub) = term.kinds {
@@ -167,7 +182,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                     }
                     for (j, &other) in battlefield.iter().enumerate() {
                         if sub.matches(s, t, other, c, &w) {
-                            extra |= if colors_only {
+                            kept |= if colors_only {
                                 kinds[j] & 0b1_1111
                             } else {
                                 kinds[j]
@@ -175,6 +190,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                         }
                     }
                 }
+                extra |= own_after(own, recolored, kept);
             }
             if kinds[i] | extra != kinds[i] {
                 kinds[i] |= extra;

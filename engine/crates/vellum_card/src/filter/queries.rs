@@ -69,7 +69,10 @@ impl Filter {
                 !matches!(stat, Stat::ManaValue)
                     || matches!(
                         value,
-                        StatValue::SourcePower | StatValue::OwnPower | StatValue::BasePower
+                        StatValue::SourcePower
+                            | StatValue::TriggeringPower
+                            | StatValue::OwnPower
+                            | StatValue::BasePower
                     )
             }
             Filter::ChosenNumberIs(stats) => {
@@ -608,6 +611,12 @@ impl Filter {
     /// is about ([`crate::Governed::spared_target`]).
     pub const fn spares_a_target(&self) -> bool {
         matches!(self, Filter::Not(Filter::OneOf(crate::Objects::Target(_))))
+    }
+
+    /// Whether this is "other than those", the objects of the instruction before, which a ban on
+    /// attacking may say of the creatures it is about ([`crate::Governed::spares_those`]).
+    pub const fn spares_those(&self) -> bool {
+        matches!(self, Filter::Not(Filter::OneOf(crate::Objects::Those)))
     }
 
     /// Whether this names other objects of the resolution ([`Filter::SameNameAs`],

@@ -6,7 +6,7 @@
 //!
 //! Implements: none. Reads combat rule changes for the declaration of blockers.
 
-use vellum_card::{Governed, Objects, Types};
+use vellum_card::{Governed, Objects, Types, Words};
 use vellum_kernel::Number as _;
 
 use super::{any_rule_in_force, attached_makers, combat_requirement_count};
@@ -112,7 +112,7 @@ pub(crate) fn required_blockers<L: Layout>(
 /// creature they control to see whether it's affected by any requirements (effects that say a
 /// creature must block, or that it must block if some condition is met)." `rules` are the combat
 /// rules about the attacker. The filter is read now, for the controller of the permanent that says it
-/// and through the words of its text. The declaration decides which of these creatures can block.
+/// and through the words of its text, or for the player whose effect said it of this attacker. The declaration decides which of these creatures can block.
 ///
 /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
 #[cold]
@@ -133,8 +133,7 @@ pub(crate) fn required_by_filter<L: Layout>(
         else {
             unreachable!("the one rule change of its kind");
         };
-        let mut add = |maker: L::Slot, times: usize| {
-            let (you, words) = (s.controller(maker), s.words_of(maker));
+        let mut add = |you: Seat, words: Words, times: usize| {
             for (slot, d) in s.permanents_with_derived() {
                 if d.controller == defender
                     && d.types.contains(Types::CREATURE)
@@ -146,11 +145,18 @@ pub(crate) fn required_by_filter<L: Layout>(
         };
         if attackers == Objects::AttachedTo {
             for maker in attached_makers(s, t, attacker, id) {
-                add(maker, 1);
+                add(s.controller(maker), s.words_of(maker), 1);
+            }
+        } else if attackers == Objects::TriggeredOn {
+            // Each effect that said so of this attacker kept who controlled it.
+            for seat in s.object_rule_numbers(s.object_ref(attacker), Rules::NONE.with(id)) {
+                if let Some(&you) = usize::try_from(seat).ok().and_then(|at| Seat::ALL.get(at)) {
+                    add(you, Words::NONE, 1);
+                }
             }
         } else {
             let times = combat_requirement_count(s, t, attacker, Rules::NONE.with(id));
-            add(attacker, times);
+            add(s.controller(attacker), s.words_of(attacker), times);
         }
     }
     required

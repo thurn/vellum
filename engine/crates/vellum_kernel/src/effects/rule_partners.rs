@@ -37,8 +37,7 @@ impl<L: Layout> State<L> {
             let Payload::RuleWith(id, other) = e.payload else {
                 return None;
             };
-            (id == rule && e.affected == affected && !e.duration.awaits_controller())
-                .then_some(other)
+            (id == rule && e.affected == affected && !e.duration.is_waiting()).then_some(other)
         })
     }
 
@@ -131,6 +130,24 @@ impl<L: Layout> State<L> {
         })?;
         self.effects.kinds.0 |= Kinds::TEXT;
         Ok(())
+    }
+
+    /// The least number that no effect in force or still waiting keeps for `rule`
+    /// ([`Continuous::RuleBy`]). An effect about a player that leaves some objects out keeps one such
+    /// number itself and with each of them, so two effects of one rule never share what they leave
+    /// out.
+    ///
+    /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
+    #[cold]
+    #[inline(never)]
+    pub fn unused_rule_number(&self, rule: RuleId) -> u32 {
+        let mut number = 0;
+        while (self.effects.of(Kinds::RULE).iter())
+            .any(|e| matches!(e.payload, Payload::RuleBy(id, by) if id == rule && by == number))
+        {
+            number += 1;
+        }
+        number
     }
 
     /// [`State::started_rules_each`], each with the object the effect leaves out of what the rule
@@ -234,7 +251,7 @@ impl<L: Layout> State<L> {
             let Payload::RuleBy(rule, by) = e.payload else {
                 return None;
             };
-            (e.affected == affected && among.contains(rule) && !e.duration.awaits_controller())
+            (e.affected == affected && among.contains(rule) && !e.duration.is_waiting())
                 .then_some(by)
         })
     }

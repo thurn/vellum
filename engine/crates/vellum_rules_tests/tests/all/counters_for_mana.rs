@@ -11,6 +11,7 @@ use vellum_card::definition::Shape;
 use vellum_card::effect::build::{exile, may_cast_on, sequence, those, top_of_library, you};
 use vellum_card::{CastTerms, CostPart, CounterKind, RuleChange, SpellCost};
 
+mod chosen_color_instead;
 mod land_changes;
 mod shared;
 

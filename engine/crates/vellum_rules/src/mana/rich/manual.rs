@@ -85,7 +85,7 @@ pub(in crate::mana) fn manual_extra_options<
             if !ok {
                 continue;
             }
-            if act.ability.is_none() && act.replacement.is_some_and(|(_, p)| p.mana.is_some()) {
+            if act.ability.is_none() && act.replacement.is_some_and(|(_, p)| p.hides_own_kinds()) {
                 if replaced & !act.intrinsic != 0 {
                     continue;
                 }

@@ -6,7 +6,9 @@
 //!
 //! "If a creature you control attacks, this creature also attacks if able."
 //! ([`vellum_card::Governed::AttacksIfOthersAttack`]) is the same requirement of one creature
-//! ([`super::if_others`]), and [`conditional`] counts both.
+//! ([`super::if_others`]), and "If a creature with a magnet counter on it attacks, all creatures
+//! with magnet counters on them attack if able." of some of them ([`super::together`]), which
+//! counts once one of those is declared. [`conditional`] counts all three.
 //!
 //! So a declaration of some attackers counts one more requirement for each creature in it and each
 //! such permanent, and must obey the most that any declaration of attackers can. Declaring no
@@ -22,7 +24,7 @@
 
 use super::hosts::Hosts;
 use super::solitary::Solitary;
-use super::{AttackBoard, AttackPick, if_others};
+use super::{AttackBoard, AttackPick, if_others, together};
 use crate::combat::attack_cost::AttackCosts;
 use crate::continuous::rule_change::makers;
 use crate::fixed::Full;
@@ -30,6 +32,7 @@ use crate::ids::SlotId;
 use crate::layout::Layout;
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
+use vellum_card::Governed;
 use vellum_kernel::filter::is_for;
 
 /// How many permanents say so of the active player's creatures now, each a requirement of its own on
@@ -49,17 +52,21 @@ pub(super) fn count<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
 fn count_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
     let active = s.turn().active();
     makers(s, t, RuleKind::AllAttackIfAnyDoes)
-        .map(|(_, id, you)| u32::from(is_for(&t.rule(id).players, active, you)))
-        .sum()
+        .filter(|&(_, id, you)| {
+            let rule = t.rule(id);
+            matches!(rule.what, Governed::AllAttackIfAnyDoes) && is_for(&rule.players, active, you)
+        })
+        .fold(0, |count, _| count + 1)
 }
 
 /// How many requirements of the creature in `slot` count only once some creature attacks: the
-/// [`count`] on each creature, and its own ([`if_others::count`]).
+/// [`count`] on each creature, its own ([`if_others::count`]), and those it has with some other
+/// creatures of which one attacks by now ([`together::count`]).
 pub(super) fn conditional<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
-    count(s, t) + if_others::count(s, t, slot)
+    count(s, t) + if_others::count(s, t, slot) + together::count(s, t, slot)
 }
 
-/// Whether some creature may have a [`conditional`] requirement.
+/// Whether some creature may have a [`conditional`] requirement that any attack sets off.
 #[inline]
 pub(super) fn conditional_possible<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     if_others::possible(t) || count(s, t) > 0

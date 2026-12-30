@@ -597,7 +597,8 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
                                     ..
                                 } if supported_added(added) && change.fits_an_effect()
                             ) || matches!(**change, ManaChange::Multiplies { by, .. } if by >= 2)
-                                || supported_replacement(**change))
+                                || supported_replacement(**change)
+                                || matches!(**change, ManaChange::ChosenColorInstead { .. }))
                     )
                 })
             {

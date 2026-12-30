@@ -323,7 +323,7 @@ pub use casting::{
 pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_damage};
 pub use continuous::ability_cost::loyalty_added;
 pub use continuous::combat_rules::{
-    CombatBans, blocks_shadow, combat_bans_from_effects, defender_stops,
+    CombatBans, combat_bans_from_effects, defender_stops, shadow_lets_block,
 };
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;

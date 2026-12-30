@@ -231,9 +231,9 @@ impl Scope<'_> {
             Some(Duration::ControllersNextCombat) => next_combat(effect),
             Some(Duration::ThatCombat) => that_combat(effect),
             // Its waiting part is only read of a ban on casting, a skipped step or phase, a ban
-            // on attacking you that a resolved effect makes for a named player, and a requirement
-            // on creatures the effect names.
-            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_) | Governed::PlayersCreaturesAttackYouIfAble) || matches!((rule.what, rule.players, rule.when), (Governed::AttackYou(Objects::All { zone: crate::Zone::Battlefield, .. }) | Governed::AttackYouOrYourPlaneswalkers(Objects::All { zone: crate::Zone::Battlefield, .. }) | Governed::AttackYouOrYourPermanents(Objects::All { zone: crate::Zone::Battlefield, .. }), Players::ThatPlayer, When::Never)) || rule.what.awaits_controllers_turn()) => {
+            // on attacking you that a resolved effect makes for a named player, a ban on attacking
+            // for all but the creatures an effect names, and a requirement on creatures it names.
+            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_) | Governed::PlayersCreaturesAttackYouIfAble) || matches!((rule.what, rule.players, rule.when), (Governed::AttackYou(Objects::All { zone: crate::Zone::Battlefield, .. }) | Governed::AttackYouOrYourPlaneswalkers(Objects::All { zone: crate::Zone::Battlefield, .. }) | Governed::AttackYouOrYourPermanents(Objects::All { zone: crate::Zone::Battlefield, .. }), Players::ThatPlayer, When::Never)) || matches!((rule.players, rule.when), (Players::Target(_), When::Never)) && rule.what.spares_those() || rule.what.awaits_controllers_turn()) => {
                 Err(Malformed::DuringTheirNextTurn)
             }
             Some(Duration::EndOfTheirNextTurn | Duration::UntilTheirNextEndStep) => match effect {
@@ -331,7 +331,7 @@ impl Scope<'_> {
     pub(super) const fn in_extra_turn(self, ability: crate::AbilityIx) -> Checked {
         let abilities = self.face.abilities;
         if ability.index() < abilities.len()
-            && matches!(abilities[ability.index()].trigger(), Some(t) if t.delayed && t.exact_turn && matches!(t.event, crate::TriggerEvent::Step(_)))
+            && matches!(abilities[ability.index()].trigger(), Some(t) if t.delayed && t.exact_turn && !matches!(t.whose, Players::ThatPlayer) && matches!(t.event, crate::TriggerEvent::Step(_)))
         {
             Ok(())
         } else {

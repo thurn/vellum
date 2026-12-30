@@ -38,18 +38,20 @@ struct Place<L: Layout> {
     room: Option<u64>,
 }
 
-/// [`obeyed`] if the places are `counted` here, and otherwise [`hosts::obeyed`].
+/// [`obeyed`] if the places are `counted` here, and otherwise [`hosts::obeyed`]. `more` counts the
+/// requirements a creature has because others it must attack together with do.
 pub(super) fn or_hosts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     counted: bool,
     (already, added): (&[L::Slot], &[L::Slot]),
     of_each: &[usize],
+    more: &dyn Fn(L::Slot) -> usize,
 ) -> Option<usize> {
     if counted {
-        obeyed(s, t, already, added)
+        obeyed(s, t, already, added, more)
     } else {
-        Some(hosts::obeyed(s, t, already, added, of_each))
+        Some(hosts::obeyed(s, t, (already, added), of_each, more))
     }
 }
 
@@ -61,6 +63,7 @@ fn obeyed<L: Layout>(
     t: &GameTable,
     already: &[L::Slot],
     added: &[L::Slot],
+    more: &dyn Fn(L::Slot) -> usize,
 ) -> Option<usize> {
     let hosts: Vec<Seat> = makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers)
         .map(|(_, _, you)| you)
@@ -81,7 +84,7 @@ fn obeyed<L: Layout>(
         if let Some(player) = player {
             met.insert(player);
         }
-        fixed += own(s, t, slot, target, player);
+        fixed += own(s, t, slot, target, player, more);
     }
     // Each way to fill the places so far, with the players attacked and the most obeyed that way.
     let mut ways = vec![(vec![0u64; places.len()], met, fixed)];
@@ -91,7 +94,7 @@ fn obeyed<L: Layout>(
             if barred(s, t, slot, place) || !affordable(s, t, already, slot, place.target) {
                 continue;
             }
-            let own = own(s, t, slot, place.target, place.player);
+            let own = own(s, t, slot, place.target, place.player, more);
             for (taken, met, so_far) in &ways {
                 if place.room.is_some_and(|room| taken[at] >= room) {
                     continue;
@@ -181,6 +184,7 @@ fn own<L: Layout>(
     slot: L::Slot,
     target: AttackTarget<L>,
     player: Option<Seat>,
+    more: &dyn Fn(L::Slot) -> usize,
 ) -> usize {
     // Paying to attack obeys no requirement (see CR 508.1d).
     if !attacks_for_free(s, t, slot, target).is_ok_and(|free| free) {
@@ -192,5 +196,8 @@ fn own<L: Layout>(
     } else {
         goad_requirements(s, t, slot, PlayerSet::default(), whose)
     };
-    creature_requirements(s, t, slot, RuleKind::MustAttack) + once_any_attacks(s, t, slot) + toward
+    creature_requirements(s, t, slot, RuleKind::MustAttack)
+        + once_any_attacks(s, t, slot)
+        + more(slot)
+        + toward
 }

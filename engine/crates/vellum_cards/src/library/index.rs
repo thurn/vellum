@@ -471,6 +471,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     target_controllers::BY_CARD,
     priced_by_targets::BY_CARD,
     power_costs::BY_CARD,
+    bound_attacks::BY_CARD,
     target_lures::BY_CARD,
     target_words::BY_CARD,
     temples::BY_CARD,

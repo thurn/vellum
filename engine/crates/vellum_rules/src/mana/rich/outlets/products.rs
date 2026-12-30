@@ -139,6 +139,7 @@ fn of_one_kind<L: Layout>(
         vec![Product {
             mana: None,
             multiplier: changes.multiplier,
+            recolored: 0,
         }]
     };
     let mut base_delta = RichSupply::NONE;
@@ -166,7 +167,7 @@ fn of_one_kind<L: Layout>(
                     .ok_or(Full::here())?,
             ),
             None => (
-                base.colors,
+                product.own_kinds(base.colors),
                 u64::from(base.amount)
                     .checked_mul(product.multiplier)
                     .ok_or(Full::here())?,
@@ -263,6 +264,7 @@ fn of_units<L: Layout>(
         vec![Product {
             mana: None,
             multiplier: changes.multiplier,
+            recolored: 0,
         }]
     };
     let mut base = RichSupply::NONE;
@@ -291,7 +293,8 @@ fn of_units<L: Layout>(
                 let n = n.saturating_mul(product.multiplier);
                 (ways.iter())
                     .flat_map(|way| {
-                        each_kind(kinds).map(move |k| way.iter().copied().chain([(k, n)]).collect())
+                        each_kind(product.own_kinds(kinds))
+                            .map(move |k| way.iter().copied().chain([(k, n)]).collect())
                     })
                     .collect()
             })

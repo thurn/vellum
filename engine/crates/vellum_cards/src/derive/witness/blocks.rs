@@ -232,3 +232,24 @@ fn two_blocks(
     ]);
     opening
 }
+
+/// For a trigger that compares the powers of the two creatures of a block: a 3/3 and a 2/2
+/// each attack into blockers of equal and of the other power, so one block has a lesser blocker
+/// and one a greater blocker, each beside an equal one.
+pub(in crate::derive) fn power_blocks(def: &'static CardDef, place: Place) -> [Opening; 2] {
+    [
+        (names::HILL_GIANT, "a 3/3 attacks into a 3/3 and a 2/2"),
+        (names::GRIZZLY_BEARS, "a 2/2 attacks into a 3/3 and a 2/2"),
+    ]
+    .map(|(attacker, label)| {
+        let mut opening = Opening::new(def, place, label);
+        opening.permanent(P0, attacker);
+        opening.permanent(P1, names::HILL_GIANT);
+        opening.permanent(P1, names::GRIZZLY_BEARS);
+        opening.stimuli.extend([
+            Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
+            Stimulus::Keep,
+        ]);
+        opening
+    })
+}

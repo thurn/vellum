@@ -9,6 +9,8 @@
 //!
 //! Implements: none. Classifies combat rule changes described by card definitions.
 
+mod costs;
+
 use vellum_card::{BlockedBy, Filter, Governed, Node, Objects, Players, RuleChange, When, Zone};
 
 use super::filters::{of_a_permanent, of_a_permanent_or_the_chosen_type};
@@ -45,11 +47,17 @@ pub(super) const fn cast_spells_players_allowed(
 /// `When::Never`: "you" gives [`RuleKind::CreaturesCantAttack`], and other supported players,
 /// [`Players::OpponentsWho`] or the player a resolving effect targets ("creatures that player
 /// controls can't attack this turn") give the player rule [`RuleKind::PlayerCantAttack`].
+///
+/// "Other creatures can't attack", of all but what an effect names, is
+/// [`RuleKind::CreaturesCantAttack`] for its target too: the effect keeps which those are.
 pub(super) fn of_creatures_cant_attack(
-    players: Players,
+    rule: &RuleChange,
     supported_players: bool,
 ) -> Result<RuleKind, Unchecked> {
-    if matches!(players, Players::You) {
+    let players = rule.players;
+    if matches!(players, Players::You)
+        || matches!(players, Players::Target(_)) && rule.what.spares_those()
+    {
         Ok(RuleKind::CreaturesCantAttack)
     } else if supported_players || matches!(players, Players::OpponentsWho(_) | Players::Target(_))
     {
@@ -121,10 +129,11 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::RequireBlock)
         }
-        // Of the attacker with the ability, or of the one that the permanent with it is attached to.
-        // The filter is read of each creature as blockers are declared.
+        // Of the attacker with the ability, of the one that the permanent with it is attached to, or
+        // of the one a trigger is about, for which an effect starts it. The filter is read of each
+        // creature as blockers are declared.
         Governed::MustBlockBy {
-            attackers: Objects::This | Objects::AttachedTo,
+            attackers: Objects::This | Objects::AttachedTo | Objects::TriggeredOn,
             blockers,
         } => {
             if !of_a_permanent(*blockers)
@@ -223,6 +232,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             for_controller(rule, RuleKind::ReachAgainst)
         }
         what @ (Governed::BlocksShadow(objects)
+        | Governed::BlocksAsThoughShadow(objects)
         | Governed::BlockThoughTapped(objects)
         | Governed::BlockDespiteLandwalk(objects))
             if matches!(
@@ -240,7 +250,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             {
                 return Err(Unchecked::Filter);
             }
-            let kind = if let Governed::BlocksShadow(_) = what {
+            let kind = if let Governed::BlocksShadow(_) | Governed::BlocksAsThoughShadow(_) = what
+            {
                 RuleKind::BlocksShadow
             } else if let Governed::BlockThoughTapped(_) = what {
                 RuleKind::BlockThoughTapped
@@ -268,6 +279,11 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // creatures an effect names as it resolves ("target creature attacks this turn if able",
         // "that token attacks this combat if able"): the card table refuses a static ability
         // about another, as for `MustBeBlocked`.
+        // "During that player's next turn, the chosen creatures attack if able": the player is the
+        // one whose turn the effect waits for.
+        Governed::MustAttack(Objects::Those) if matches!(rule.players, Players::Target(_)) => {
+            Ok(RuleKind::MustAttack)
+        }
         Governed::MustAttack(
             Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
         ) => for_controller(rule, RuleKind::MustAttack),
@@ -385,6 +401,17 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                 Err(Unchecked::Players)
             }
         }
+        // Of the creatures of whoever declares attackers that the filter accepts, read of the
+        // permanents that say it.
+        Governed::AllAttackIfAnyMatchingDoes(filter) => {
+            if !of_a_permanent(filter) {
+                Err(Unchecked::Filter)
+            } else if matches!(rule.players, Players::EachPlayer) {
+                Ok(RuleKind::AllAttackIfAnyDoes)
+            } else {
+                Err(Unchecked::Players)
+            }
+        }
         // Of the creature with the ability, or of the one that the permanent with it is attached to.
         Governed::AttacksIfOthersAttack(Objects::This | Objects::AttachedTo) => {
             for_controller(rule, RuleKind::AttacksIfOthersAttack)
@@ -451,15 +478,17 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackTaxPerCounter
-        | Governed::WalkerAttackTax(_) => for_controller(rule, RuleKind::AttackCost),
-        // The planeswalkers are found by their controller, whom creatures attack beside them.
-        Governed::AttackLifeCost { defended, .. } => {
-            if defended == YOUR_PLANESWALKERS {
-                for_controller(rule, RuleKind::AttackCost)
-            } else {
-                Err(Unchecked::Filter)
-            }
-        }
+        | Governed::WalkerAttackTax(_)
+        | Governed::AttackLifeCost { .. }
+        | Governed::AttackCostAnywhereBy(_)
+        | Governed::AttackCostPart { .. }
+        | Governed::AttackOrBlockCostPart(_)
+        | Governed::BlockCost(_)
+        | Governed::BlockCostAgainst { .. }
+        | Governed::BlockCostBy(_)
+        | Governed::CombatCostOn(..)
+        | Governed::AttackCostOn(..)
+        | Governed::CombatCostOnBy(..) => costs::of(rule),
         // Of the creatures of the players it is for, as each player's attackers are declared.
         Governed::AttackNearest(_) => {
             if matches!(
@@ -475,76 +504,6 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // most life as attackers are declared.
         Governed::AttackHighestLifeOpponent => {
             for_controller(rule, RuleKind::AttacksHostsController)
-        }
-        // Of the creature with the ability, whose controller pays with permanents a filter accepts
-        // as attackers are declared.
-        Governed::AttackCostAnywhereBy(_) if matches!(rule.players, Players::EachPlayer) => {
-            Ok(RuleKind::AttackCost)
-        }
-        Governed::AttackCostPart {
-            creatures: Objects::This,
-            cost,
-        }
-        | Governed::AttackOrBlockCostPart(cost) => match cost.paid_to_attack() {
-            Some((_, chosen))
-                if !chosen.filter.needs_a_resolution() && !chosen.filter.reads_source_power() =>
-            {
-                for_controller(rule, RuleKind::AttackCostPart)
-            }
-            Some(_) => Err(Unchecked::Filter),
-            None => Err(Unchecked::Rule),
-        },
-        Governed::BlockCost(cost)
-            if matches!(rule.players, Players::EachPlayer)
-                && cost.x == 0
-                && cost.hybrid.is_empty() =>
-        {
-            Ok(RuleKind::BlockCost)
-        }
-        // Of the creature with the ability, of the one that the permanent with it is attached to, or
-        // of the creatures a filter accepts, whose controller pays.
-        Governed::BlockCostAgainst {
-            blockers:
-                blockers @ (Objects::This
-                | Objects::AttachedTo
-                | Objects::All {
-                    zone: Zone::Battlefield,
-                    ..
-                }),
-            attackers,
-            cost,
-        } => {
-            let unread = |filter: &vellum_card::Filter| {
-                filter.needs_a_resolution() || filter.reads_source_power()
-            };
-            if unread(attackers)
-                || matches!(blockers, Objects::All { filter, .. } if unread(&filter))
-            {
-                return Err(Unchecked::Filter);
-            }
-            let resolves = matches!(cost, vellum_card::CostPart::GenericFor(amount)
-                if amount.needs_a_resolution());
-            if !cost.paid_to_block() || resolves {
-                return Err(Unchecked::Rule);
-            }
-            for_controller(rule, RuleKind::BlockCostAgainst)
-        }
-        // Said by a resolved effect alone, which keeps the amount it began with ([`super::number`]).
-        Governed::BlockCostBy(_) if matches!(rule.players, Players::EachPlayer) => {
-            Ok(RuleKind::BlockCost)
-        }
-        // Per-creature combat cost on the creature with the ability, or on an enchanted or equipped
-        // creature, read at declaration.
-        Governed::CombatCostOn(Objects::This | Objects::AttachedTo, cost)
-        | Governed::AttackCostOn(Objects::This | Objects::AttachedTo, cost)
-            if cost.x == 0 && cost.hybrid.is_empty() =>
-        {
-            for_controller(rule, RuleKind::CombatCostOn)
-        }
-        Governed::CombatCostOnBy(Objects::This | Objects::AttachedTo, amount)
-            if !amount.needs_a_resolution() =>
-        {
-            for_controller(rule, RuleKind::CombatCostOn)
         }
         // A set of attackers is read as blockers are declared, and only every attacker is.
         what @ Governed::BlocksIfAble {
@@ -582,16 +541,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::AttackLimitAgainst(..)
-        | Governed::BlockCost(_)
-        | Governed::AttackCostAnywhereBy(_)
-        | Governed::BlockCostBy(_)
-        | Governed::AttackCostPart { .. }
-        | Governed::BlockCostAgainst { .. }
-        | Governed::CombatCostOn(_, _)
-        | Governed::AttackCostOn(_, _)
-        | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
+        | Governed::BlocksAsThoughShadow(_)
         | Governed::BlockThoughTapped(_)
         | Governed::PayManaValueInstead(_)
         | Governed::BlockDespiteLandwalk(_)
@@ -783,15 +735,6 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CrewsWith { .. } => Err(Unchecked::Rule),
     }
 }
-
-/// "Planeswalkers you control", the only planeswalkers that a cost to attack in life names.
-const YOUR_PLANESWALKERS: Objects = Objects::All {
-    zone: vellum_card::Zone::Battlefield,
-    filter: Filter::All(&[
-        Filter::Types(vellum_card::Types::PLANESWALKER),
-        Filter::Whose(&Players::You),
-    ]),
-};
 
 /// `kind`, a change asked of the permanent it is about, if it is for "you", the permanent's
 /// controller.

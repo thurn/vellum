@@ -482,6 +482,37 @@ impl<L: Layout> State<L> {
         self.delayed.push(DelayedTrigger { of, info, turn })
     }
 
+    /// [`State::delay_trigger`] of an ability that carries `player` too, for a step of a turn of
+    /// theirs that is still to begin ([`vellum_card::Trigger::during_their_next_turn`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if there is no room for it.
+    #[cold]
+    #[inline(never)]
+    pub fn delay_trigger_in_turn_of(
+        &mut self,
+        sink: &mut Sink<L>,
+        of: AbilityRef<L, TriggeredAbility>,
+        objects: Bitboard<L::Slot>,
+        player: Seat,
+    ) -> Result<(), Full> {
+        self.delay_trigger(sink, of, L::Count::default(), objects, None)?;
+        let made = (self.delayed.as_mut_slice().last_mut()).expect("the ability just made");
+        if made.info.carries_group() {
+            // The group's handle has the player's place.
+            let group = made.info.subject;
+            return self.carry_linked_player(group, player);
+        }
+        made.info.subject = index::<L>(player.index());
+        Ok(())
+    }
+
+    /// The player that the delayed ability with `info` carries, alone or beside a group of objects.
+    pub fn delayed_player(&self, info: TriggerInfo<L>) -> Seat {
+        self.carried_linked_player(info).unwrap_or(info.player())
+    }
+
     /// `info` naming `objects`, what a delayed or reflexive triggered ability carries: one
     /// object in the info itself, or several as a group of their own, which lasts while some
     /// ability names it ([`State::forget_unnamed_carried_objects`]).

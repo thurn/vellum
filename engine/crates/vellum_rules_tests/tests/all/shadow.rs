@@ -141,3 +141,54 @@ fn a_creature_that_blocks_shadow_blocks_it_only_without_shadow_of_its_own() {
     assert!(!can_block(&s, &t, wall, shadow_flyer));
     assert!(!can_block(&s, &t, ground_blocker, shadow));
 }
+
+/// "This creature can block creatures with shadow as though it had shadow."
+const AS_THOUGH_SHADOW: Ability = Ability::rule_change(&RuleChange {
+    players: Players::You,
+    when: When::AsUsual,
+    what: Governed::BlocksAsThoughShadow(Objects::This),
+});
+static DRYAD: CardDef = CardDef {
+    faces: &[Face {
+        abilities: &[AS_THOUGH_SHADOW],
+        ..face(Keywords::NONE)
+    }],
+    ..creature("Test Dryad")
+};
+static SHADOW_DRYAD: CardDef = CardDef {
+    faces: &[Face {
+        abilities: &[AS_THOUGH_SHADOW],
+        ..face(Keywords::SHADOW)
+    }],
+    ..creature("Test Shadow Dryad")
+};
+static DRYADS: CardTable =
+    CardTable::new(&[&LAND, &BEAR, &SHADOW, &SHADOW_FLYER, &DRYAD, &SHADOW_DRYAD]);
+
+/// Of creatures with shadow alone, it blocks as one with shadow does. So it blocks one without it
+/// unless it really has shadow, and never one that flies too.
+#[test]
+fn a_creature_that_blocks_as_though_it_had_shadow_blocks_both_kinds() {
+    let deck = [
+        (1, "Test Bear"),
+        (1, "Test Shadow"),
+        (1, "Test Shadow Flyer"),
+        (1, "Test Dryad"),
+        (1, "Test Shadow Dryad"),
+        (9, "Test Land"),
+    ];
+    let t = GameTable::new(Format::CONSTRUCTED, &DRYADS, [&deck, &deck]).unwrap();
+    let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::DeclareBlockers);
+    let mut x = Scratch::new();
+    let [bear, shadow, flyer] = ["Test Bear", "Test Shadow", "Test Shadow Flyer"].map(|name| {
+        let slot = put(&t, &mut s, &mut x, Seat::P0, name);
+        s.declare_attacker(s.permanent_at(slot).unwrap(), Seat::P1);
+        slot
+    });
+    let dryad = put(&t, &mut s, &mut x, Seat::P1, "Test Dryad");
+    let shadow_dryad = put(&t, &mut s, &mut x, Seat::P1, "Test Shadow Dryad");
+    let blocks = |blocker| [bear, shadow, flyer].map(|slot| can_block(&s, &t, blocker, slot));
+    assert_eq!(blocks(dryad), [true, true, false]);
+    assert_eq!(blocks(shadow_dryad), [false, true, false]);
+}

@@ -66,6 +66,7 @@ mod bestow;
 mod blight;
 mod blitz;
 mod block_keywords;
+mod block_powers;
 mod block_triggers;
 mod blocked_by;
 mod boasts;

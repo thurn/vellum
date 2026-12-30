@@ -103,6 +103,29 @@ impl Governed {
         }
     }
 
+    /// Whether this is a ban on attacking that leaves out what the instruction before acted on, "the
+    /// chosen creatures attack if able, and other creatures can't attack": the group's filter says
+    /// `Filter::Not(&Filter::OneOf(&those()))` ([`Filter::spares_those`]) among what else it says.
+    /// Only a resolving effect says it, and it keeps which objects those were as it began, none
+    /// included. Oracle en-Vec.
+    pub const fn spares_those(&self) -> bool {
+        let Governed::Attack(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(filters),
+        }) = self
+        else {
+            return false;
+        };
+        let mut i = 0;
+        while i < filters.len() {
+            if filters[i].spares_those() {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
     /// The target that a ban on blocking or attacking leaves out, "other creatures that player
     /// controls can't block this turn" and "other creatures can't attack this turn": the group's filter says `Filter::Not(&Filter::OneOf(&target()))`
     /// ([`Filter::spares_a_target`]) among what else it says. A resolving effect alone names a
@@ -217,6 +240,7 @@ impl Governed {
             }
             | Governed::ReachAgainst(objects, _)
             | Governed::BlocksShadow(objects)
+            | Governed::BlocksAsThoughShadow(objects)
             | Governed::BlockDespiteLandwalk(objects)
             | Governed::AttackDespiteDefender(objects)
             | Governed::GoadedMatching(objects)
@@ -417,6 +441,7 @@ impl Governed {
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
+            | Governed::AllAttackIfAnyMatchingDoes(_)
             | Governed::PlayersCreaturesAttackYouIfAble
             | Governed::BlocksByRandomPiles
             | Governed::MoreSpellsThisTurn(_)

@@ -668,8 +668,9 @@ fn activate_outlet_whole<L: Layout>(
     if let Some(mut units) = units(printed, restricted.is_some(), made, amount) {
         // An effect may make the ability add other mana than it says.
         if let Some(mana) = changed.as_ref().and_then(|(_, product)| product.mana) {
-            let color = ManaColor::ALL[lowest_kind(mana.colors)];
-            units = vec![(color, mana.amount)];
+            units = vec![(ManaColor::ALL[lowest_kind(mana.colors)], mana.amount)];
+        } else if let Some((_, product)) = &changed {
+            product.recolor_units(&mut units);
         }
         crate::coverage::hit(printed);
         let altered = changed.unwrap_or_default();
@@ -697,7 +698,8 @@ fn activate_outlet_whole<L: Layout>(
             color,
             Some(words),
             &changes,
-            product,
+            // The outlet's amount, which the ability itself does not say.
+            product.replacing(color, amount),
             watched.as_deref_mut(),
         )?;
     } else {

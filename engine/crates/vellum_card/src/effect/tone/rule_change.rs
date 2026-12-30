@@ -246,6 +246,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
+        | Governed::BlocksAsThoughShadow(_)
         | Governed::BlockDespiteLandwalk(_)
         | Governed::ChooseBlocks(_)
         | Governed::ChooseAttackers(_)
@@ -291,6 +292,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::AllAttackIfAnyDoes
+        | Governed::AllAttackIfAnyMatchingDoes(_)
         | Governed::AttacksIfOthersAttack(_)
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }

@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::facade::reference::verify_all_paths;
+use vellum_card::CounterKind;
 
 pub(super) static CURFEW: CardDef = vellum_card::card(
     "Test Curfew",
@@ -117,4 +118,92 @@ fn a_creature_that_attacks_only_at_a_cost_need_not() {
     assert!(offered(&mut g).0);
     declare(&mut g, bear, Seat::P1);
     assert_eq!(offered(&mut g), (true, vec![payer]));
+}
+
+const MAGNETIC: Filter = Filter::WithCounter(Some(CounterKind::Magnet));
+/// "If a creature with a magnet counter on it attacks, all creatures with magnet counters on them
+/// attack if able."
+pub(super) static WEB: CardDef = vellum_card::card(
+    "Test Web",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::EachPlayer,
+            what: Governed::AllAttackIfAnyMatchingDoes(MAGNETIC),
+            when: When::AsUsual,
+        })])],
+);
+const WEB_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (4, "Test Bear"),
+    (2, "Test Raider"),
+    (2, "Test Web"),
+    (1, "Test Payer"),
+    (1, "Test Narrows"),
+];
+
+/// P0's Bear, with a magnet counter on each of the two and of the Raider that `magnets` says, and a
+/// Web of each player in `webs`.
+fn magnets(webs: &[Seat], magnets: [bool; 3]) -> (Pod, [Slot; 3]) {
+    let mut g = pod_with(WEB_DECK, 3, Seat::P0);
+    for &player in webs {
+        g.put(player, "Test Web");
+    }
+    let creatures = ["Test Bear", "Test Bear", "Test Raider"].map(|name| g.put(Seat::P0, name));
+    for (&slot, magnet) in creatures.iter().zip(magnets) {
+        if magnet {
+            g.s.board()
+                .set_counters(slot, CounterKind::Magnet, 1)
+                .unwrap();
+        }
+    }
+    crate::facade::rederive(&mut g.s, &g.t).unwrap();
+    (g, creatures)
+}
+
+/// Whoever controls the Web, and however many there are, one attacker with a counter brings the
+/// others with one along, and leaves the rest free.
+#[test]
+fn matching_creatures_attack_together() {
+    for webs in [
+        &[Seat::P0][..],
+        &[Seat::P1],
+        &[Seat::P0, Seat::P0],
+        &[Seat::P1, Seat::P2],
+    ] {
+        let (mut g, [bear, free, raider]) = magnets(webs, [true, false, true]);
+        let (done, attackers) = offered(&mut g);
+        assert!(done && attackers.len() == 3, "{webs:?}");
+        declare(&mut g, bear, Seat::P2);
+        let (done, attackers) = offered(&mut g);
+        assert!(!done, "{webs:?}");
+        assert!(attackers.contains(&raider), "{webs:?}");
+        declare(&mut g, raider, Seat::P1);
+        assert_eq!(offered(&mut g), (true, vec![free]), "{webs:?}");
+    }
+}
+
+/// One without a counter sets nothing off.
+#[test]
+fn a_creature_that_does_not_match_attacks_alone() {
+    let (mut g, [bear, other, raider]) = magnets(&[Seat::P0], [true, true, false]);
+    offered(&mut g);
+    declare(&mut g, raider, Seat::P1);
+    let (done, attackers) = offered(&mut g);
+    assert!(done);
+    assert!(attackers.contains(&bear) || attackers.contains(&other));
+}
+
+/// A tapped creature with a counter can't attack, so it holds nobody back.
+#[test]
+fn a_matching_creature_that_cant_attack_is_left_behind() {
+    let (mut g, [bear, other, raider]) = magnets(&[Seat::P0], [true, true, true]);
+    g.s.board().set_tapped(other, true);
+    offered(&mut g);
+    declare(&mut g, bear, Seat::P1);
+    let aim = g.decide();
+    assert_eq!(aim.kind, DecisionKind::AttackTarget);
+    g.pick(&aim, Opt::AttackPlayer(Seat::P1));
+    assert!(g.s.object(raider).is_attacking());
+    assert!(!g.s.object(other).is_attacking());
 }

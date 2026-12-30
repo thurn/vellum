@@ -25,6 +25,13 @@ pub(crate) fn change_mana_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let controller = run.resolution().entry.controller();
     let duration = lasting(duration, controller);
+    let chosen = match (change, run.chosen_value()) {
+        (
+            vellum_card::ManaChange::ChosenColorInstead { .. },
+            Some(vellum_kernel::chosen::ChosenValue::Color(colors)),
+        ) => colors,
+        _ => vellum_card::Colors::NONE,
+    };
     let (game, resolution) = run.resolving();
     let words = game.state.entry_words(&resolution.entry);
     let (card, face, ability) = resolution.text();
@@ -53,6 +60,7 @@ pub(crate) fn change_mana_instruction<L: Layout>(
         part,
         controller,
         words: game.state.capture_ability_words(words)?,
+        chosen,
     });
     start(game, resolution, effect, duration)?;
     Outcome::of(Bitboard::EMPTY, 1)

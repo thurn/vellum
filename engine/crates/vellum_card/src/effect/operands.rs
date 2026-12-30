@@ -123,6 +123,7 @@ impl Effect {
                 | crate::ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
                 | crate::ManaChange::ReplaceWithChosen { tapped: filter, .. }
                 | crate::ManaChange::ReplaceType { tapped: filter, .. }
+                | crate::ManaChange::ChosenColorInstead { tapped: filter }
                 | crate::ManaChange::MayAddRestricted { tapped: filter, .. }
                 | crate::ManaChange::AddsChosenColor { source: filter }
                 | crate::ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {

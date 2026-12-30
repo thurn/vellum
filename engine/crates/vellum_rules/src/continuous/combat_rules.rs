@@ -52,7 +52,7 @@ pub(in crate::continuous) use landwalk::is_landwalk;
 pub(crate) use named_player::{cant_attack_named_players, must_attack_named_player};
 pub(crate) use partners::{Partner, partners_needed, partners_possible};
 pub(crate) use reach::reaches;
-pub use shadow::blocks_shadow;
+pub use shadow::shadow_lets_block;
 pub use tapped::blocks_though_tapped;
 pub(crate) use totals::{add_checked, times};
 

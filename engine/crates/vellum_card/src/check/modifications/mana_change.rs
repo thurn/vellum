@@ -13,6 +13,7 @@ impl Scope<'_> {
             ManaChange::ReplaceIfAtLeast { tapped, .. }
             | ManaChange::ReplaceWithChosen { tapped, .. }
             | ManaChange::ReplaceType { tapped, .. }
+            | ManaChange::ChosenColorInstead { tapped }
             | ManaChange::AddsChosenColor { source: tapped }
             | ManaChange::AddsWhenTappedForChosenColor { tapped } => self.filter(tapped),
             ManaChange::MayAddRestricted {

@@ -105,6 +105,7 @@ impl<L: Layout> Relayout for Pending<L> {
                     restricted: p.restricted.map(|mana| mana.relayout()),
                     marks: p.marks,
                     x: p.x,
+                    recolored: p.recolored,
                 }),
             }),
             &Pending::ManaPrice {

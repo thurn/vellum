@@ -90,6 +90,16 @@ impl Ctx {
                 let power = format!("{}'s power", self.this);
                 amount_phrase(cmp, &power)
             }
+            // "With lesser power": than the creature that the trigger's event names first.
+            StatValue::TriggeringPower if cmp == Comparison::LessThan => {
+                noun.suffix(format!("with lesser {name}"));
+                return;
+            }
+            StatValue::TriggeringPower if cmp == Comparison::MoreThan => {
+                noun.suffix(format!("with greater {name}"));
+                return;
+            }
+            StatValue::TriggeringPower => amount_phrase(cmp, "that creature's power"),
             StatValue::OwnPower => amount_phrase(cmp, "its power"),
             StatValue::OwnCounters(kind) => amount_phrase(
                 cmp,
@@ -198,6 +208,7 @@ impl Ctx {
             | StatValue::X
             | StatValue::XPlus(_)
             | StatValue::SourcePower
+            | StatValue::TriggeringPower
             | StatValue::OwnPower
             | StatValue::OwnCounters(_)
             | StatValue::BasePower

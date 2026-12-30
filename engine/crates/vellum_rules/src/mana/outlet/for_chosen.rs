@@ -47,7 +47,17 @@ pub(super) fn add<L: Layout>(
     let (color, amount) = match changed.as_ref().map(|(_, product)| product) {
         None => (color, amount),
         Some(product) => {
-            let (color, amount) = product.mana.map_or((color, amount), |mana| {
+            // Where the chosen player is still to name a color and every one of them is changed to
+            // one, there is nothing to name.
+            let kinds = kinds(printed);
+            let own = match color {
+                Some(color) => Some(product.own_color(color)),
+                None if product.recolored != 0 && product.own_kinds(kinds).is_power_of_two() => {
+                    Some(ManaColor::ALL[lowest_kind(product.recolored)])
+                }
+                None => None,
+            };
+            let (color, amount) = product.mana.map_or((own, amount), |mana| {
                 (Some(ManaColor::ALL[lowest_kind(mana.colors)]), mana.amount)
             });
             let amount = (amount.checked_mul(product.multiplier.max(1))).ok_or(Full::here())?;

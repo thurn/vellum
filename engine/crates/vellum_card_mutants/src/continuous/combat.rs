@@ -400,7 +400,7 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 .collect()
         }
         // Another block instead of one of a creature with shadow.
-        G::BlocksShadow(blockers) => {
+        G::BlocksShadow(blockers) | G::BlocksAsThoughShadow(blockers) => {
             vec![("no shadow".to_owned(), G::BlockAdditional(blockers, 1))]
         }
         // Creatures with shadow instead of those with landwalk.

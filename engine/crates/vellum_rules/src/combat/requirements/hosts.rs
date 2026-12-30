@@ -25,6 +25,7 @@
 use super::company::list_tokens;
 use super::crowded;
 use super::solitary::may_join;
+use super::together::Scene;
 use super::{
     Aim, AttackBoard, AttackPick, Chosen, attack_limit, free_places, must_attack_count_at,
 };
@@ -289,6 +290,23 @@ impl Hosts {
         hosts
     }
 
+    /// The same with the requirements that `of` counts too of each creature of `board`, wherever it
+    /// attacks.
+    pub(super) fn with_more<S: SlotId>(
+        &self,
+        board: &AttackBoard<S>,
+        of: &dyn Fn(S) -> u32,
+    ) -> Hosts {
+        let mut hosts = self.without(None);
+        for creature in &mut hosts.creatures {
+            let more = of(board.eligible[creature.at].slot);
+            for own in creature.toward.iter_mut().flatten() {
+                *own += more;
+            }
+        }
+        hosts
+    }
+
     /// The same without the creature at `at` in [`AttackBoard::eligible`].
     fn without(&self, at: Option<usize>) -> Hosts {
         let creatures = (self.creatures.iter())
@@ -312,6 +330,8 @@ pub(super) struct Joining<S: SlotId> {
     pub(super) hosts: Hosts,
     pub(super) board: AttackBoard<S>,
     pub(super) goal: u32,
+    /// Which creatures that must attack together the declaration ends up with some of.
+    pub(super) scene: Scene<S>,
 }
 
 impl<S: SlotId> Joining<S> {
@@ -330,9 +350,12 @@ impl<S: SlotId> Joining<S> {
         let Some(target) = s.object(first).attack_target() else {
             return Ok(true);
         };
+        if self.scene.leaves_out(slot) {
+            return Ok(false);
+        }
         let pick = AttackPick {
             required: if attacks_for_free(s, t, slot, target)? {
-                obeyed_at(s, t, slot, target)?
+                obeyed_at(s, t, slot, target)? + self.scene.more(slot)
             } else {
                 0
             },

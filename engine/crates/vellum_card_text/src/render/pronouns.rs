@@ -50,6 +50,19 @@ fn acts_on_this_first(effect: &Effect) -> bool {
     )
 }
 
+/// What a blocking trigger that compares the two creatures' powers calls the opposing one.
+fn opposing_role(event: TriggerEvent) -> Option<&'static str> {
+    match event {
+        TriggerEvent::BecomesBlocked { by: Some(by) } if by.reads_triggering_power() => {
+            Some("the blocking creature")
+        }
+        TriggerEvent::Blocks { what: Some(what) } if what.reads_triggering_power() => {
+            Some("the attacking creature")
+        }
+        _ => None,
+    }
+}
+
 /// The most effects written one inside another. A printed card stays far below this.
 pub(super) const DEEPEST: u8 = 32;
 
@@ -127,6 +140,14 @@ impl Ctx {
             Some(crate::Rider::CopyPaidAction { .. }) => return "that spell or ability".to_owned(),
             Some(_) => return "that spell".to_owned(),
             None => {}
+        }
+        // "Destroy the blocking creature", where the trigger names a creature on each side and
+        // compares their powers.
+        if let Some(role) = self
+            .trigger
+            .and_then(|trigger| opposing_role(trigger.event))
+        {
+            return role.to_owned();
         }
         let said = self.triggered_noun();
         // "Whenever you cast your second spell each turn, copy it". A spell of a named kind

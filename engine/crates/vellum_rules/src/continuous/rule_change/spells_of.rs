@@ -163,6 +163,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BeBlocked(_)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
+        | Governed::BlocksAsThoughShadow(_)
         | Governed::BlockDespiteLandwalk(_)
         | Governed::AttackDespiteDefender(_)
         | Governed::AttackDespiteDefenderAgainst(_)
@@ -176,6 +177,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::AttackLimitAgainst(..)
         | Governed::AllAttackIfAnyDoes
+        | Governed::AllAttackIfAnyMatchingDoes(_)
         | Governed::AttacksIfOthersAttack(_)
         | Governed::GoadedMatching(_)
         | Governed::Goaded

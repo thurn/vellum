@@ -108,7 +108,8 @@ pub(super) fn combined<L: Layout>(
                 // A life total or a power can be negative, and its reader passes it as two's complement. See
                 // CR 107.1b: "If a calculation or comparison needs to use a negative value, it
                 // does so."
-                StatValue::Amount(Amount::Life(_) | Amount::Power(_)) => wide.cast_signed(),
+                StatValue::TriggeringPower
+                | StatValue::Amount(Amount::Life(_) | Amount::Power(_)) => wide.cast_signed(),
                 StatValue::BasePower => crate::layout::Number::to_i64(s.base_power(t, slot)),
                 StatValue::OwnCounters(kind) => {
                     crate::layout::Number::to_i64(s.counters_of(slot, kind))

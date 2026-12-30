@@ -162,6 +162,15 @@ impl<S: SlotId> Solitary<S> {
         Solitary(self.0.as_ref().map(less))
     }
 
+    /// The same with the requirements that `of` counts too of each creature that is sent to a host
+    /// ([`Hosts::with_more`]). Those of the board count them already.
+    pub(super) fn sent_with_more(self, of: &dyn Fn(S) -> u32) -> Solitary<S> {
+        Solitary(self.0.map(|(board, hosts)| {
+            let hosts = hosts.with_more(&board, of);
+            (board, hosts)
+        }))
+    }
+
     /// The most requirements that such a declaration obeys, or the one with `pick` attacking.
     /// `None` if there is none.
     pub(super) fn best<L: Layout<Slot = S>>(

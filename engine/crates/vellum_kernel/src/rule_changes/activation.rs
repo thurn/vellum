@@ -6,7 +6,8 @@ use vellum_card::{AbilitySources, Named, Players};
 
 use super::{RuleKind, Unchecked, of_a_permanent};
 
-/// The kind of [`vellum_card::Governed::ActivateAbilities`] with `When::Never` for `players`, whom
+/// The kind of [`vellum_card::Governed::ActivateAbilities`] with `When::Never` (or, of every source
+/// with mana abilities, `When::OnlyOnOwnTurn`) for `players`, whom
 /// a static ability may name if `supported`. A ban with mana abilities has a kind of its own,
 /// which finding mana sources asks.
 pub(super) fn of_ban(

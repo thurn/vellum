@@ -332,6 +332,12 @@ impl Scope<'_> {
                 stat: Stat::ManaValue | Stat::Toughness | Stat::PowerPlusToughness,
                 value: value @ StatValue::BasePower,
                 ..
+            }
+            // Only a blocking trigger's matcher passes this number, and the filter it passes it
+            // to is checked with the trigger instead.
+            | Filter::Stat {
+                value: value @ StatValue::TriggeringPower,
+                ..
             } => Err(Malformed::StatValue(*value)),
             Filter::Stat {
                 stat,

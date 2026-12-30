@@ -11,8 +11,11 @@ pub enum When {
     /// "Only during their own turns": a restriction on the player who would act, who may do it only
     /// while they are the active player ([CR 102.1]): "The active player is the player whose turn
     /// it is." Whose turn it is is read as they would act, so with several players one change
-    /// stops everyone but that player. Only [`CastSpells`](crate::Governed::CastSpells) takes it.
-    /// Dosan the Falling Leaf.
+    /// stops everyone but that player. [`CastSpells`](crate::Governed::CastSpells) takes it, and
+    /// so does [`ActivateAbilities`](crate::Governed::ActivateAbilities) of every source with its
+    /// mana abilities: then the other players can't activate any ability, wherever its source
+    /// is, while their triggered abilities and special actions are as usual. Dosan the Falling
+    /// Leaf, City of Solitude.
     ///
     /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
     OnlyOnOwnTurn,

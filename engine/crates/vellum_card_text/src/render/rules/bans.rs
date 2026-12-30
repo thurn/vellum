@@ -2,7 +2,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::clauses::abilities_of;
+use super::clauses::{abilities_of, only_on_own_turn};
 use crate::continuous::{AbilitySources, Governed, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::ids::Zone;
@@ -44,6 +44,9 @@ impl Ctx {
             }
             (AbilitySources::Any, true) if rule.when == When::Never => {
                 format!("{who} can't activate abilities")
+            }
+            (AbilitySources::Any, true) if rule.when == When::OnlyOnOwnTurn => {
+                only_on_own_turn(rule.players, who, "activate abilities")
             }
             (AbilitySources::Any, false) if rule.when == When::Never => {
                 format!("{who} can't activate abilities that aren't mana abilities")

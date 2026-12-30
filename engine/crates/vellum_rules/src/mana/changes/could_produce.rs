@@ -5,7 +5,7 @@
 
 use vellum_card::{Ability, AbilityKind, Amount, CostAction, Filter, Kinds, ObjectAbility, Words};
 
-use super::{MatchingChanges, matching, own_kinds};
+use super::{MatchingChanges, matching, own_kinds, recolor_kinds};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -35,6 +35,31 @@ struct Replaced<S> {
     changes: Option<MatchingChanges<S>>,
 }
 
+/// What the orders of the effects leave of an ability's own types: as they are in some, and in
+/// others with every color made one of `recolored`.
+#[derive(Clone, Copy, Default)]
+struct Own {
+    as_they_are: bool,
+    recolored: u8,
+}
+
+impl Own {
+    fn any(self) -> bool {
+        self.as_they_are || self.recolored != 0
+    }
+
+    /// The types that the ability's own `kinds` can be.
+    fn of(self, kinds: u8) -> u8 {
+        let mut out = if self.as_they_are { kinds } else { 0 };
+        for color in (0..KINDS).map(|k| 1u8 << k) {
+            if self.recolored & color != 0 {
+                out |= recolor_kinds(color, kinds);
+            }
+        }
+        out
+    }
+}
+
 impl<S: crate::ids::SlotId> Replaced<S> {
     fn of<L: Layout<Slot = S>>(s: &State<L>, t: &GameTable, slot: S) -> Self {
         let changes = (s.has_mana_changes())
@@ -44,17 +69,24 @@ impl<S: crate::ids::SlotId> Replaced<S> {
         Replaced { changes }
     }
 
-    /// The types that an ability making `amount` mana makes through the effects, and whether some
-    /// order of them leaves the ability its own types. An ability without {T} is not replaced.
-    fn kinds(&self, taps: bool, amount: u64) -> (u8, bool) {
+    /// The types that an ability making `amount` mana makes through the effects, and what some
+    /// order of them leaves of its own types. An ability without {T} is not replaced.
+    fn kinds(&self, taps: bool, amount: u64) -> (u8, Own) {
         let Some(changes) = self.changes.as_ref().filter(|_| taps && amount > 0) else {
-            return (0, true);
+            let own = Own {
+                as_they_are: true,
+                recolored: 0,
+            };
+            return (0, own);
         };
-        (changes.products(amount).iter()).fold((0, false), |(kinds, own), product| {
+        let none = (0, Own::default());
+        (changes.products(amount).iter()).fold(none, |(kinds, mut own), product| {
             match product.mana {
-                Some(mana) => (kinds | mana.colors, own),
-                None => (kinds, true),
+                Some(mana) => return (kinds | mana.colors, own),
+                None if product.recolored == 0 => own.as_they_are = true,
+                None => own.recolored |= product.recolored,
             }
+            (kinds, own)
         })
     }
 }
@@ -128,7 +160,7 @@ fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<u8> {
         let intrinsic = s.intrinsic_mana(t, slot);
         if intrinsic != 0 {
             let (made, own) = replaced.kinds(true, 1);
-            known[i] |= made | if own { intrinsic } else { 0 };
+            known[i] |= made | own.of(intrinsic);
         }
         for (ability, a) in s.abilities(t, slot) {
             if a.kind() != AbilityKind::Mana {
@@ -139,7 +171,7 @@ fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<u8> {
                 .fold(0_u64, |all, term| all.saturating_add(amount(term.amount)));
             let (made, own) = replaced.kinds(a.cost().does(CostAction::Tap), total);
             known[i] |= made;
-            if !own {
+            if !own.any() {
                 continue;
             }
             for term in a.product() {
@@ -148,22 +180,23 @@ fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<u8> {
                 }
                 let words = || s.ability_words(t, slot, ability);
                 if let Kinds::CouldProduce(filter) = term.kinds {
-                    dynamic.push((i, filter, u8::MAX, words()));
+                    dynamic.push((i, filter, u8::MAX, own, words()));
                 } else if let Kinds::ColorsCouldProduce(filter) = term.kinds {
-                    dynamic.push((i, filter, vellum_card::Colors::ALL.0, words()));
+                    dynamic.push((i, filter, vellum_card::Colors::ALL.0, own, words()));
                 } else {
-                    known[i] |= own_kinds(s, t, slot, term.kinds, &words);
+                    known[i] |= own.of(own_kinds(s, t, slot, term.kinds, &words));
                 }
             }
         }
     }
     for _ in 0..KINDS {
         let mut changed = false;
-        for &(i, read, kept, ref words) in &dynamic {
+        for &(i, read, kept, own, ref words) in &dynamic {
             let reader = s.controller(battlefield[i]);
             let added = (battlefield.iter().zip(&known))
                 .filter(|&(&other, &kinds)| kinds != 0 && read.matches(s, t, other, reader, words))
                 .fold(0u8, |added, (_, &kinds)| added | (kinds & kept));
+            let added = own.of(added);
             changed |= known[i] | added != known[i];
             known[i] |= added;
         }

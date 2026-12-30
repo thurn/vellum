@@ -42,6 +42,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
     if let Some(text) = either_zone(ctx, before, ability)
         .or_else(|| super::last_chosen::identity(ctx, before, ability))
         .or_else(|| ctx.you_and_permanents_protected(before, ability))
+        .or_else(|| own_turns_joined(ctx, before, ability))
     {
         return Some(text);
     }
@@ -103,19 +104,18 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
             return Some(text);
         }
         let first = ctx.paragraph(before);
-        let first = first.trim_end_matches('.');
+        let first = first.trim_end_matches('.').to_owned();
         let second = words::uncapitalized(&ctx.paragraph(ability));
         // "Enchanted permanent doesn't untap ... and its activated abilities can't be activated."
         let second = match second.split_once("'s ") {
             Some((whose, rest))
-                if words::uncapitalized(first).starts_with(&format!("{whose} ")) =>
+                if words::uncapitalized(&first).starts_with(&format!("{whose} ")) =>
             {
                 format!("its {rest}")
             }
             _ => second,
         };
         // "This creature can't block and can't be blocked." names the object once.
-        let first = first.to_owned();
         let second = ctx.without_shared_subject(&first, second);
         // "Enchanted creature can't block, and its activated abilities can't be activated."
         let comma = if second.starts_with("its ") && first.contains("can't") {
@@ -274,6 +274,29 @@ fn graveyard_lock(before: &Ability, ability: &Ability) -> bool {
         && second.when == When::Never
         && before.condition().is_none()
         && ability.condition().is_none()
+}
+
+/// "Players can cast spells and activate abilities only during their own turns.": casting and
+/// activating limited alike for the same players
+/// ([CR 102.1](https://yawgatog.com/resources/magic-rules/#R1021)).
+fn own_turns_joined(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    let (first, second) = (before.rule()?, ability.rule()?);
+    let alike = matches!(first.what, Governed::CastSpells(crate::Filter::Any))
+        && matches!(
+            second.what,
+            Governed::ActivateAbilities {
+                sources: AbilitySources::Any,
+                mana_abilities: true,
+            }
+        )
+        && first.when == When::OnlyOnOwnTurn
+        && second.when == When::OnlyOnOwnTurn
+        && first.players == second.players
+        && before.condition() == ability.condition();
+    alike.then(|| {
+        let casting = ctx.paragraph(before);
+        casting.replacen("cast spells", "cast spells and activate abilities", 1)
+    })
 }
 
 /// Two rules about the same spells their controller casts.

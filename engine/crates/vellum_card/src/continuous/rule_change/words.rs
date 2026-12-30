@@ -181,10 +181,13 @@ impl RuleChange {
             (Governed::ActivateAbilitiesOf(_), _) => {
                 "with permanents whose abilities can't be activated".to_owned()
             }
-            (
-                Governed::ActivateAbilities { .. },
-                When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
-            ) => "with abilities of named sources to activate at a changed time".to_owned(),
+            (Governed::ActivateAbilities { sources, .. }, When::OnlyOnOwnTurn) => format!(
+                "activating the abilities of {} only during their own turns",
+                sources.words()
+            ),
+            (Governed::ActivateAbilities { .. }, When::OnlyAsSorcery | When::AsInstant) => {
+                "with abilities of named sources to activate at a changed time".to_owned()
+            }
             (Governed::CastFromZone { spells: filter, .. }, _) => {
                 format!("unable to cast {} from certain zones", spells(filter))
             }
@@ -419,6 +422,7 @@ impl RuleChange {
                 | Governed::BlocksIfAble { .. }
                 | Governed::ReachAgainst(..)
                 | Governed::BlocksShadow(_)
+                | Governed::BlocksAsThoughShadow(_)
                 | Governed::BlockDespiteLandwalk(_)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AttackDespiteDefenderAgainst(_)
@@ -434,6 +438,7 @@ impl RuleChange {
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::AttackLimitAgainst(..)
                 | Governed::AllAttackIfAnyDoes
+                | Governed::AllAttackIfAnyMatchingDoes(_)
                 | Governed::AttacksIfOthersAttack(_)
                 | Governed::GoadedMatching(_)
                 | Governed::Goaded

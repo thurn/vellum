@@ -104,6 +104,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if let Err(malformed) = returned_by_this(trigger) {
         return Err(malformed);
     }
+    if let Err(malformed) = super::triggering_power::check(trigger) {
+        return Err(malformed);
+    }
     if matches!(trigger.event, TriggerEvent::Mana(ManaEvent::Expends(0))) {
         return Err(Malformed::Expends);
     }

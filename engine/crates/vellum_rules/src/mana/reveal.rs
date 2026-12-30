@@ -156,11 +156,14 @@ pub(super) fn activate<L: Layout>(
         Product {
             mana: None,
             multiplier: changes.multiplier,
+            recolored: 0,
         }
     };
     let (kind, made) = product
         .mana
-        .map_or((reveals.kind, made), |m| (m.colors, m.amount));
+        .map_or((product.own_kinds(reveals.kind), made), |m| {
+            (m.colors, m.amount)
+        });
     let color = ManaColor::ALL[super::solver::lowest_kind(kind)];
     if let Some(watched) = watched {
         let total = made.checked_mul(product.multiplier.max(1));

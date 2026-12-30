@@ -557,16 +557,28 @@ pub(crate) fn expire_without_player_counter<L: Layout>(
 /// theirs that lasts "until the end of your next turn" and was waiting for it (see CR 611.2a),
 /// and of each one about them that lasts "until the end of [that player's] next turn", whoever
 /// controls it. Until then such an ability has no turn of its own and triggers in every turn. A
-/// turn that is skipped never begins, so the ability waits for the one after it.
+/// turn that is skipped never begins, so the ability waits for the one after it. An ability that
+/// waits for a step of that player's next turn ([`Trigger::during_their_next_turn`]) can trigger
+/// only in the turn marked so.
 #[cold]
 #[inline(never)]
 pub(crate) fn begin_last_turn<L: Layout>(s: &mut State<L>, t: &GameTable, active: Seat) {
+    let theirs: Vec<_> = (s.delayed().iter())
+        .filter(|d| {
+            let trigger = trigger::ability(t, &d.of).trigger();
+            d.turn.is_none()
+                && trigger.is_some_and(Trigger::waits_for_their_turn)
+                && s.delayed_player(d.info) == active
+        })
+        .copied()
+        .collect();
     s.begin_last_delayed_turn(|d| {
         d.turn.is_none()
             && match trigger::ability(t, &d.of).trigger().and_then(|t| t.until) {
                 Some(vellum_card::Duration::EndOfYourNextTurn) => d.of.controller.seat() == active,
                 Some(vellum_card::Duration::EndOfTheirNextTurn) => d.info.player() == active,
-                _ => false,
+                None => theirs.contains(d),
+                Some(_) => false,
             }
     });
 }

@@ -38,6 +38,18 @@ enum ReferenceReplacement {
     Replace(u8, ManaSet),
     /// As much mana as there was, all of one of these kinds.
     Type(u8),
+    /// Every colored mana becomes this color, and colorless mana stays.
+    Color(u8),
+}
+
+/// The kinds that `kinds` are once every color is `color`, one bit: colorless, the sixth kind, is
+/// no color.
+pub(super) fn colored_as(color: u8, kinds: u8) -> u8 {
+    if color == 0 || colors_of(kinds) == 0 {
+        kinds
+    } else {
+        kinds & 0b10_0000 | color
+    }
 }
 
 /// Reads fixed additions, same-type additions, multipliers, and replacements independently
@@ -158,7 +170,14 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             {
                 replacements.push(ReferenceReplacement::Type(1 << to.index()));
             }
+            ManaChange::ChosenColorInstead { tapped }
+                if effect.chosen != vellum_card::Colors::NONE
+                    && tapped.matches(s, t, slot, effect.controller, &words) =>
+            {
+                replacements.push(ReferenceReplacement::Color(effect.chosen.0));
+            }
             ManaChange::Adds { .. }
+            | ManaChange::ChosenColorInstead { .. }
             | ManaChange::AddsChosenColor { .. }
             | ManaChange::AddsWhenTappedForChosenColor { .. }
             | ManaChange::Multiplies { .. }
@@ -298,6 +317,8 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                         reserved.extend(std::iter::repeat_n(mana.colors, mana.amount.into()));
                     }
                 }
+                // Only a resolved effect makes it.
+                ManaChange::ChosenColorInstead { .. } => {}
                 ManaChange::Multiplies { tapped, by } => {
                     let words = s.words_of(source_slot);
                     if tapped_controller == source_controller
@@ -525,11 +546,12 @@ fn product_terms<L: Layout>(
 }
 
 /// The types of mana that a tap making `amount` mana makes in place of its own through the live
-/// replacements, in any order, and whether an order leaves it its own (see CR 106.7).
-pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, bool) {
-    let mut open = vec![(None, amount, changes.replacements.clone())];
-    let (mut kinds, mut own) = (0, false);
-    while let Some((made, total, unused)) = open.pop() {
+/// replacements, in any order; whether an order leaves it its own as they are; and the colors that
+/// other orders make all of its own colors (see CR 106.7).
+pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, bool, u8) {
+    let mut open = vec![(None, 0, amount, changes.replacements.clone())];
+    let (mut kinds, mut own, mut recolored) = (0, false, 0);
+    while let Some((made, color, total, unused)) = open.pop() {
         let mut applied = false;
         for (i, &effect) in unused.iter().enumerate() {
             if unused[..i].contains(&effect) || total == 0 {
@@ -537,23 +559,29 @@ pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, 
             }
             let next = match effect {
                 ReferenceReplacement::Replace(min, mana) if total >= usize::from(min) => {
-                    (Some(mana.colors), usize::from(mana.amount))
+                    (Some(mana.colors), 0, usize::from(mana.amount))
                 }
                 ReferenceReplacement::Replace(..) => continue,
-                ReferenceReplacement::Type(kinds) => (Some(kinds), total),
-                ReferenceReplacement::Multiply(by) => (made, total * usize::from(by)),
+                ReferenceReplacement::Type(kinds) => (Some(kinds), 0, total),
+                ReferenceReplacement::Color(new) => match made {
+                    Some(made) if colors_of(made) == 0 => continue,
+                    Some(made) => (Some(colored_as(new, made)), 0, total),
+                    None => (None, new, total),
+                },
+                ReferenceReplacement::Multiply(by) => (made, color, total * usize::from(by)),
             };
             applied = true;
             let mut left = unused.clone();
             left.remove(i);
-            open.push((next.0, next.1, left));
+            open.push((next.0, next.1, next.2, left));
         }
         if !applied {
             kinds |= made.unwrap_or(0);
-            own |= made.is_none();
+            own |= made.is_none() && color == 0;
+            recolored |= color;
         }
     }
-    (kinds, own)
+    (kinds, own, recolored)
 }
 
 /// Enumerates the reference products directly by rewriting the list of mana terms.
@@ -588,6 +616,16 @@ pub(in crate::reference) fn changed_activation(
                 ReferenceReplacement::Type(kinds) => {
                     vec![(kinds, u8::try_from(total).ok()?, true)]
                 }
+                // It applies to no mana that is all colorless.
+                ReferenceReplacement::Color(_)
+                    if terms.iter().all(|&(kinds, ..)| colors_of(kinds) == 0) =>
+                {
+                    continue;
+                }
+                ReferenceReplacement::Color(color) => terms
+                    .iter()
+                    .map(|&(kinds, amount, uniform)| (colored_as(color, kinds), amount, uniform))
+                    .collect(),
                 ReferenceReplacement::Multiply(by) => {
                     let mut next = Vec::new();
                     for &(kinds, amount, uniform) in &terms {
@@ -713,4 +751,9 @@ pub(in crate::reference) fn first_is_to_come<L: Layout>(
     let (count, span) = (Count::ArtifactActivations, vellum_card::Span::ThisTurn);
     t.tally_place(count, span).is_some()
         && vellum_kernel::Number::to_i64(s.counted(t, count, span, player)) == 0
+}
+
+/// The colors among the kinds of mana in `kinds`, without colorless.
+const fn colors_of(kinds: u8) -> u8 {
+    kinds & 0b1_1111
 }

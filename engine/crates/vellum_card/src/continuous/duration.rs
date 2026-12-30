@@ -132,7 +132,9 @@ pub enum Duration {
     /// waits for the one after it, and an extra turn is a turn they take.
     ///
     /// Of a requirement on a creature it is "during its controller's next turn": the next turn to
-    /// begin of whoever controls that creature as the turn begins, and each combat of that turn.
+    /// begin of whoever controls that creature as the turn begins, and each combat of that turn. With
+    /// [`crate::Players::Target`] it is the next turn of that player, whoever controls the creature
+    /// then.
     ///
     /// Of a skipped kind of phase it is "all combat phases of their next turn": every one of that
     /// turn, those an effect adds to it too.
@@ -141,7 +143,8 @@ pub enum Duration {
     /// [`crate::Governed::CastSpells`] (Sphinx's Decree; Azor, the Lawbringer),
     /// [`crate::Governed::TakeStep`] or [`crate::Governed::TakePhase`] (Empty City Ruse), or with
     /// [`crate::Governed::AttacksPermanentIfAble`] or [`crate::Governed::MustAttack`] of what an
-    /// instruction names (Gideon, Battle-Forged).
+    /// instruction names (Gideon, Battle-Forged), or with [`crate::When::Never`] and
+    /// [`crate::Governed::Attack`] of all creatures but those an instruction names (Oracle en-Vec).
     ///
     /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
     DuringTheirNextTurn,

@@ -17,8 +17,8 @@ use crate::state::{ManaEffect, State};
 use crate::table::{Capability, GameTable, ManaFace};
 use vellum_card::OneAtATime;
 use vellum_card::{
-    Ability, AbilityKind, Added, Behavior, ChosenManaAmount, CostAction, Filter, ManaChange,
-    ManaColor, ManaSet, ObjectAbility, Prompt, Purpose, Tapped, Types, Words,
+    Ability, AbilityKind, Added, Behavior, ChosenManaAmount, Colors, CostAction, Filter,
+    ManaChange, ManaColor, ManaSet, ObjectAbility, Prompt, Purpose, Tapped, Types, Words,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Replaces;
@@ -33,6 +33,7 @@ pub(in crate::mana) use added::{
     ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
 };
 pub(super) use could_produce::{colors_could_produce, could_produce, permanent_could_produce};
+pub(in crate::mana) use instead::recolor_kinds;
 use instead::{Instead, makes_the_same, one_of_types, outcomes};
 pub(crate) use kinds::colors_you_control;
 pub(super) use kinds::{colors_among, dynamic_kinds, own_kinds, standalone_kinds};
@@ -101,14 +102,19 @@ enum Replacement {
     /// As much mana of one of these kinds: [`ManaChange::ReplaceType`], or of any color,
     /// [`ChosenManaAmount::Same`].
     Type(u8),
+    /// All the colored mana becomes this color, its one bit, and colorless mana stays
+    /// ([`ManaChange::ChosenColorInstead`]).
+    Color(u8),
 }
 
 /// The resulting product. If a threshold effect replaced the original kinds, subsequent
-/// multipliers scale the replacement amount.
+/// multipliers scale the replacement amount. Where `mana` is `None`, the ability makes its own
+/// mana, whose colored kinds are all the color of `recolored` if that is not 0 ([`Product::own_kinds`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct Product {
     pub(super) mana: Option<Instead>,
     pub(super) multiplier: u64,
+    pub(super) recolored: u8,
 }
 
 impl Replacement {
@@ -123,16 +129,19 @@ impl Replacement {
                 multiplier: product.multiplier.saturating_mul(u64::from(by)),
                 ..product
             }),
+            Self::Color(color) => product.recolor(color),
             Self::Replace(minimum, mana) if total >= u64::from(minimum) => Some(Product {
                 mana: Some(Instead {
                     colors: mana.colors,
                     amount: mana.amount.into(),
                 }),
                 multiplier: 1,
+                recolored: 0,
             }),
             Self::Replace(..) => None,
             Self::Type(colors) => Some(Product {
                 mana: Some(Instead { colors, amount }),
+                recolored: 0,
                 ..product
             }),
         }
@@ -146,7 +155,7 @@ impl<S: SlotId> MatchingChanges<S> {
 
     /// Whether one mana of any kind is replaced by the same mana, in every order of the effects.
     fn replaces_every_kind(&self) -> bool {
-        self.can_replace() && (self.products(1).iter()).all(|product| product.mana.is_some())
+        self.can_replace() && (self.products(1).iter()).all(|product| product.hides_own_kinds())
     }
 
     /// Applies one effect at a time. [CR 106.12b] says these effects modify
@@ -195,6 +204,7 @@ impl<S: SlotId> MatchingChanges<S> {
         let mut product = Product {
             mana: None,
             multiplier: self.multiplier,
+            recolored: 0,
         };
         if self.replacements.is_empty() {
             return Ok(product);
@@ -274,6 +284,7 @@ impl<S: SlotId> MatchingChanges<S> {
         let initial = Product {
             mana: None,
             multiplier: self.multiplier,
+            recolored: 0,
         };
         if self.replacements.is_empty() {
             return vec![initial];
@@ -395,6 +406,8 @@ struct ActiveChange<L: Layout> {
     controller: Seat,
     printed: Option<(ObjectAbility, &'static Ability)>,
     source: Option<L::Slot>,
+    /// The color that a resolved effect chose ([`ManaEffect`]), or no color.
+    chosen: Colors,
 }
 
 impl<L: Layout> ActiveChange<L> {
@@ -471,6 +484,7 @@ fn active<'a, L: Layout>(
             | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
             | ManaChange::ReplaceWithChosen { tapped: filter, .. }
             | ManaChange::ReplaceType { tapped: filter, .. }
+            | ManaChange::ChosenColorInstead { tapped: filter }
             | ManaChange::MayAddRestricted { tapped: filter, .. }
             | ManaChange::AddsChosenColor { source: filter }
             | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => filter,
@@ -483,6 +497,7 @@ fn active<'a, L: Layout>(
             change,
             matcher: TapMatcher::Filter(filter, s.words_by(None, effect.words)),
             controller: effect.controller,
+            chosen: effect.chosen,
             printed: None,
             source: None,
         })
@@ -517,6 +532,7 @@ fn active<'a, L: Layout>(
                 | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
                 | ManaChange::ReplaceWithChosen { tapped: filter, .. }
                 | ManaChange::ReplaceType { tapped: filter, .. }
+                | ManaChange::ChosenColorInstead { tapped: filter }
                 | ManaChange::MayAddRestricted { tapped: filter, .. }
                 | ManaChange::AddsChosenColor { source: filter }
                 | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
@@ -535,6 +551,7 @@ fn active<'a, L: Layout>(
                 change,
                 matcher,
                 controller: s.controller(slot),
+                chosen: Colors::NONE,
                 printed: Some((id, a)),
                 source: Some(slot),
             })
@@ -649,6 +666,12 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             ManaChange::ReplaceType { to, .. } => {
                 out.replacements
                     .push((change.source, Replacement::Type(1 << to.index())));
+            }
+            ManaChange::ChosenColorInstead { .. } => {
+                if change.chosen != Colors::NONE {
+                    let color = Replacement::Color(change.chosen.0);
+                    out.replacements.push((change.source, color));
+                }
             }
             ManaChange::MayAddRestricted { .. } => {
                 out.reserved.extend(change.reserved(s, t, slot));

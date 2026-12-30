@@ -310,7 +310,6 @@ impl RuleKind {
                     | RuleKind::AllAttackIfAnyDoes
                     | RuleKind::PlayerAttackersLimited
                     | RuleKind::AttackCostPart
-                    | RuleKind::MustBlockBy
                     | RuleKind::AttacksIfOthersAttack
                     | RuleKind::ReachAgainst
                     | RuleKind::BlocksShadow

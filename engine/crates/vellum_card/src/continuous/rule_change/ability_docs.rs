@@ -12,6 +12,10 @@
 //! being activated." With `mana_abilities` false, mana abilities are the exception; with
 //! it true, they are stopped too.
 //!
+//! With [`When::Never`], never. With [`When::OnlyOnOwnTurn`], of [`AbilitySources::Any`] with
+//! `mana_abilities` true, "players can activate abilities only during their own turns": each
+//! player the change names is stopped while another player is the active player.
+//!
 //! # `ActivateAbilitiesOf`
 //!
 //! Activating the activated abilities of the permanents these name, mana abilities among

@@ -19,6 +19,17 @@ impl Scope<'_> {
             return Ok(());
         };
         let abilities = self.face.abilities;
+        // "At the beginning of that turn's end step", of the turn of the player it carries beside
+        // what the instruction before acted on.
+        if let (Some(Objects::Those), Some(_), None) = (object, player, carrying) {
+            return if ability.index() < abilities.len()
+                && matches!(abilities[ability.index()].trigger(), Some(t) if t.waits_for_their_turn() && matches!(t.event, crate::TriggerEvent::Step(_)))
+            {
+                Ok(())
+            } else {
+                Err(Malformed::Delayed)
+            };
+        }
         let delayed = beside_player(*player, *object, *carrying)
             && ability.index() < abilities.len()
             && match abilities[ability.index()].trigger() {

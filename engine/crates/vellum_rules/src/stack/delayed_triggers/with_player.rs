@@ -26,6 +26,9 @@ pub(crate) fn with_player<L: Layout>(
     card: Objects,
     player: Players,
 ) -> Result<Outcome<L>, Full> {
+    if card == Objects::Those {
+        return in_their_next_turn(run, ability, player);
+    }
     let scene = run.scene();
     let (Some(card), Some(player)) = (scene.objects(card).sole(), scene.players(player).sole())
     else {
@@ -42,6 +45,26 @@ pub(crate) fn with_player<L: Layout>(
         L::Count::default(),
         turn,
     )?;
+    Ok(run.outcome())
+}
+
+/// [`with_player`] of what the instruction before acted on, for a step of the next turn that `player`
+/// takes ([`vellum_card::Trigger::during_their_next_turn`]). With none of those objects the ability
+/// could do nothing, so none is created.
+fn in_their_next_turn<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ability: AbilityIx,
+    player: Players,
+) -> Result<Outcome<L>, Full> {
+    let scene = run.scene();
+    let (objects, player) = (scene.objects(Objects::Those), scene.players(player).sole());
+    if let Some(player) = player
+        && !objects.is_empty()
+    {
+        let (game, resolution) = run.resolving();
+        let of = source(resolution, ability);
+        (game.state).delay_trigger_in_turn_of(game.sink, of, objects, player)?;
+    }
     Ok(run.outcome())
 }
 

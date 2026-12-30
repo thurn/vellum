@@ -8,9 +8,9 @@ use vellum_card::{
 use crate::event::Replaces;
 
 use super::filters::{
-    of_a_permanent, of_a_permanent_beside_a_target, of_a_permanent_or_an_amount,
-    of_a_permanent_or_the_chosen_parity, of_a_permanent_or_the_chosen_type,
-    reads_block_rule_source,
+    of_a_permanent, of_a_permanent_beside_a_target, of_a_permanent_beside_those,
+    of_a_permanent_or_an_amount, of_a_permanent_or_the_chosen_parity,
+    of_a_permanent_or_the_chosen_type, reads_block_rule_source,
 };
 use super::{RuleChanges, RuleKind, Unchecked};
 
@@ -98,7 +98,8 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
 /// value of the object that started it. Creatures that can't block or can't attack may be compared
 /// with an amount, which the effect counts as it begins and keeps
 /// ([`crate::effects::Continuous::RuleBy`]), or may leave out a target
-/// ([`Governed::spared_target`]). Creatures that must attack may be of the creature type chosen
+/// ([`Governed::spared_target`]) or, of attacking, what the instruction before acted on
+/// ([`Governed::spares_those`]). Creatures that must attack may be of the creature type chosen
 /// as the effect resolved, and creatures that can't block may be of the parity (odd or even)
 /// chosen as the effect resolved, which the effect keeps the same way.
 fn starts_a_group(rule: &RuleChange) -> bool {
@@ -109,6 +110,8 @@ fn starts_a_group(rule: &RuleChange) -> bool {
             || matches!(rule.what, Governed::Block(_) | Governed::Attack(_))
                 && (of_a_permanent_or_an_amount(filter)
                     || of_a_permanent_beside_a_target(filter)
+                    || matches!(rule.what, Governed::Attack(_))
+                        && of_a_permanent_beside_those(filter)
                     || matches!(rule.what, Governed::Block(_))
                         && of_a_permanent_or_the_chosen_parity(filter))
     })
@@ -320,7 +323,9 @@ fn number_for(
         {
             Err(Unchecked::Players)
         }
-        (true, _) if rule.what.spared_target().is_some() => Err(Unchecked::Filter),
+        (true, _) if rule.what.spared_target().is_some() || rule.what.spares_those() => {
+            Err(Unchecked::Filter)
+        }
         // Only a permanent is attached to a player, attacks one or chose one as it entered, so no
         // emblem and no spell on the stack says what "enchanted player", "defending player" or "the
         // chosen player" does.

@@ -165,7 +165,8 @@ impl Filter {
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => objects.needs_a_resolution(),
             Filter::Stat { value, .. } => match value {
-                StatValue::X | StatValue::XPlus(_) => true,
+                // Only the ability that triggered has a triggering creature.
+                StatValue::X | StatValue::XPlus(_) | StatValue::TriggeringPower => true,
                 StatValue::Amount(amount) => amount.needs_a_resolution(),
                 StatValue::Number(_)
                 | StatValue::SourcePower

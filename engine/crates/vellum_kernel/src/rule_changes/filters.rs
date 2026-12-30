@@ -223,6 +223,16 @@ pub(super) fn of_a_permanent_or_an_amount(filter: Filter) -> bool {
     }
 }
 
+/// Whether `filter` is [`of_a_permanent`] but for leaving out what the instruction before acted on
+/// ([`Filter::spares_those`]), which the effect that starts the rule keeps with each of those.
+pub(super) fn of_a_permanent_beside_those(filter: Filter) -> bool {
+    let Filter::All(filters) = filter else {
+        return false;
+    };
+    filters.iter().any(Filter::spares_those)
+        && (filters.iter()).all(|filter| filter.spares_those() || of_a_permanent(*filter))
+}
+
 /// Whether `filter` is [`of_a_permanent`] but for leaving out a target
 /// ([`Filter::spares_a_target`]), which the effect that starts the rule keeps with it
 /// ([`crate::effects::Continuous::PlayerRuleWith`]).

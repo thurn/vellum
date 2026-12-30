@@ -215,4 +215,25 @@ impl Trigger {
             ..Trigger::step(step, Players::EachPlayer)
         }
     }
+
+    /// "At the beginning of that turn's [step]", of the next turn that the player the ability
+    /// carries takes: a delayed ability that [`crate::effect::build::delay_in_their_next_turn`]
+    /// makes. It ends with that turn if the step never begins, and a turn the player skips is not
+    /// taken, so it waits for the one after it ([CR 603.7b]): "A delayed triggered ability will
+    /// trigger only once—the next time its trigger event occurs". Oracle en-Vec.
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+    pub const fn during_their_next_turn(step: TurnStep) -> Trigger {
+        Trigger {
+            delayed: true,
+            exact_turn: true,
+            ..Trigger::step(step, Players::ThatPlayer)
+        }
+    }
+
+    /// Whether this waits for a step of the next turn of the player it carries
+    /// ([`Trigger::during_their_next_turn`]).
+    pub const fn waits_for_their_turn(&self) -> bool {
+        self.delayed && self.exact_turn && matches!(self.whose, Players::ThatPlayer)
+    }
 }

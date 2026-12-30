@@ -95,7 +95,10 @@ pub(crate) fn fire_step<L: Layout>(
                     Ok(vellum_kernel::listener::ClassifiedTrigger::Step(kind))
                         if trigger::begins(kind, step, || false)
                 )
-                && if trigger.whose == Players::ThatPlayer {
+                && if trigger.waits_for_their_turn() {
+                    // "That turn's end step": the turn that `begin_last_turn` marked, if it has begun.
+                    d.turn.is_some()
+                } else if trigger.whose == Players::ThatPlayer {
                     // "That player's next end step": the player it carries ([`super::grant`]).
                     active == d.info.player()
                 } else if trigger.whose == Players::OwnerOf(Objects::Carried) {

@@ -316,6 +316,8 @@ pub enum Governed {
     ReachAgainst(Objects, &'static Filter),
     /// These can block creatures with shadow. [Rules](combat_docs#blocksshadow).
     BlocksShadow(Objects),
+    /// "As though [these] had shadow". [Rules](combat_docs#blocksasthoughshadow).
+    BlocksAsThoughShadow(Objects),
     /// These can block creatures with landwalk. [Rules](combat_docs#blockdespitelandwalk).
     BlockDespiteLandwalk(Objects),
     /// "Can attack as though it didn't have defender". [Rules](combat_docs#attackdespitedefender).
@@ -464,6 +466,8 @@ pub enum Governed {
     MustAttackYouOrPlaneswalkers,
     /// If one creature attacks, all do if able. [Rules](combat_docs#allattackifanydoes).
     AllAttackIfAnyDoes,
+    /// If one of these attacks, all of them do if able. [Rules](combat_docs#allattackifanymatchingdoes).
+    AllAttackIfAnyMatchingDoes(Filter),
     /// "If a creature you control attacks, [these] also attack if able". [Rules](combat_docs#attacksifothersattack).
     AttacksIfOthersAttack(Objects),
     /// Cast these from a library's top. [Rules](permission_docs#castfromlibrarytop).

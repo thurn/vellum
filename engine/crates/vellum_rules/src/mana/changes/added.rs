@@ -221,6 +221,7 @@ pub(in crate::mana) fn additions<L: Layout>(
                 | ManaChange::ReplaceIfAtLeast { .. }
                 | ManaChange::ReplaceWithChosen { .. }
                 | ManaChange::ReplaceType { .. }
+                | ManaChange::ChosenColorInstead { .. }
                 | ManaChange::MayAddRestricted { .. } => return None,
             };
             let amount = match added {

@@ -3,8 +3,22 @@
 //!
 //! Implements: none. `mana::changes` declares the rules of CR 106.12.
 
+use vellum_card::ManaColor;
+
 use super::{Product, Replacement};
 use crate::mana::KINDS;
+
+const COLORLESS: u8 = 1 << ManaColor::Colorless.index();
+
+/// The kinds that `kinds`, a choice of an ability's own mana, are where `recolored` is the color
+/// that all colored mana becomes, or 0 for none: its colors become that one, and colorless stays.
+pub(in crate::mana) const fn recolor_kinds(recolored: u8, kinds: u8) -> u8 {
+    if recolored == 0 || kinds & !COLORLESS == 0 {
+        kinds
+    } else {
+        kinds & COLORLESS | recolored
+    }
+}
 
 /// What a replacement has a tap make in place of its own mana: `amount` mana of one of `colors`.
 /// The player who taps the permanent chooses the one among several ([`super::MatchingChanges::choose`]).
@@ -24,6 +38,70 @@ impl Instead {
 }
 
 impl Product {
+    /// This product once all its colored mana becomes `color`, one bit. `None` where it is known to
+    /// make colorless mana alone, which the change does not apply to.
+    pub(super) fn recolor(self, color: u8) -> Option<Product> {
+        let Some(mana) = self.mana else {
+            return Some(Product {
+                recolored: color,
+                ..self
+            });
+        };
+        (mana.colors & !COLORLESS != 0).then(|| Product {
+            mana: Some(Instead {
+                colors: recolor_kinds(color, mana.colors),
+                ..mana
+            }),
+            ..self
+        })
+    }
+
+    /// The kinds that `kinds`, of the ability's own mana, are in this product.
+    pub(in crate::mana) const fn own_kinds(self, kinds: u8) -> u8 {
+        recolor_kinds(self.recolored, kinds)
+    }
+
+    /// The kind that the ability's own mana of `color` is in this product.
+    pub(in crate::mana) fn own_color(self, color: ManaColor) -> ManaColor {
+        if self.recolored == 0 || color == ManaColor::Colorless {
+            color
+        } else {
+            ManaColor::ALL[self.recolored.trailing_zeros() as usize]
+        }
+    }
+
+    /// Has each of `units`, a color of the ability's own mana and how much of it, be as this product
+    /// makes it.
+    pub(in crate::mana) fn recolor_units<N>(self, units: &mut [(ManaColor, N)]) {
+        for (color, _) in units {
+            *color = self.own_color(*color);
+        }
+    }
+
+    /// This product for an activation that names `color` of an ability making `amount` mana of one
+    /// kind: where an effect says the color, even the one named, it is mana made in place of the
+    /// ability's own, so that the ability's instructions choose no other color for it.
+    pub(in crate::mana) fn replacing(self, color: ManaColor, amount: u64) -> Product {
+        if self.mana.is_some() || self.recolored == 0 || color == ManaColor::Colorless {
+            return self;
+        }
+        let own = self.own_color(color);
+        Product {
+            mana: Some(Instead {
+                colors: 1 << own.index(),
+                amount,
+            }),
+            recolored: 0,
+            ..self
+        }
+    }
+
+    /// Whether this product makes mana other than the kinds the ability names, so that which of
+    /// two basic land types' abilities is activated makes no difference.
+    pub(in crate::mana) const fn hides_own_kinds(self) -> bool {
+        self.mana.is_some() || self.recolored != 0
+    }
+
     /// This product for each kind that its player may choose for it.
     pub(in crate::mana) fn each_kind(self) -> impl Iterator<Item = Product> {
         let kinds = self.mana.map_or(1, |mana| mana.colors);
@@ -46,6 +124,7 @@ impl Product {
                     ..mana
                 }),
                 multiplier: 1,
+                recolored: 0,
             },
             None => self,
         }

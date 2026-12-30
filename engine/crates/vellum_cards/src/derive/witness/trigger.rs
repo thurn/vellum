@@ -449,6 +449,10 @@ fn attack(def: &'static CardDef, place: Place, attacker: Permanent) -> Opening {
 
 /// Append these after every earlier opening. In particular, a play on which the
 /// original trigger does nothing can still expose a broader subject or timing.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each event whose filter or subject another play tells apart"
+)]
 pub(in crate::derive) fn trigger_contrasts(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     for place in Place::of(def) {
@@ -517,6 +521,13 @@ pub(in crate::derive) fn trigger_contrasts(def: &'static CardDef) -> Vec<Opening
                     Subject::This,
                 ) => {
                     blocked_openings(def, place, &mut out);
+                }
+                (
+                    TriggerEvent::BecomesBlocked { by: Some(filter) }
+                    | TriggerEvent::Blocks { what: Some(filter) },
+                    Subject::A(_),
+                ) if filter.reads_triggering_power() => {
+                    out.extend(super::blocks::power_blocks(def, place));
                 }
                 (TriggerEvent::BlocksOrBecomesBlockedOnce, Subject::AttachedTo) => {
                     out.extend(double_blocked_opening(def, place, face));

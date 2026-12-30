@@ -562,6 +562,8 @@ fn stat_parts(stat: vellum_card::Stat, cmp: Comparison, value: StatValue) -> Nei
         Comparison::AtLeast => Comparison::LessThan,
         Comparison::AtMost if is_amount => Comparison::AtLeast,
         Comparison::MoreThan => Comparison::AtMost,
+        // "With lesser power" beside one that takes equal powers too.
+        Comparison::LessThan if value == StatValue::TriggeringPower => Comparison::AtMost,
         Comparison::LessThan | Comparison::Prime => Comparison::AtLeast,
         Comparison::Equal if is_amount => Comparison::LessThan,
         Comparison::AtMost | Comparison::Equal => Comparison::MoreThan,

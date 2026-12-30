@@ -291,7 +291,7 @@ impl Scope<'_> {
         }
         // Nothing reads any other amount of a spell yet to be cast.
         if let Filter::Stat {
-            value: value @ StatValue::Amount(_),
+            value: value @ (StatValue::Amount(_) | StatValue::TriggeringPower),
             ..
         } = filter
         {

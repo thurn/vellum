@@ -220,6 +220,7 @@ impl crate::RuleChange {
             | Governed::MustBeBlocked(objects)
             | Governed::BeBlocked(objects)
             | Governed::BlocksShadow(objects)
+            | Governed::BlocksAsThoughShadow(objects)
             | Governed::BlockDespiteLandwalk(objects)
             | Governed::AttackDespiteDefender(objects)
             | Governed::GoadedMatching(objects)
@@ -307,7 +308,8 @@ impl crate::RuleChange {
                 blockers.walk(visit);
                 attackers.walk(visit);
             }
-            Governed::ActivateAbilities {
+            Governed::AllAttackIfAnyMatchingDoes(filter)
+            | Governed::ActivateAbilities {
                 sources: AbilitySources::Matching(filter) | AbilitySources::Others(filter),
                 ..
             }

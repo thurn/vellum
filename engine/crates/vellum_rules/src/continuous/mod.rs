@@ -670,6 +670,7 @@ pub fn change_rule_about<L: Layout>(
             | Governed::AttackYouOrYourPlaneswalkers(_)
             | Governed::AttackYouOrYourPermanents(_)
             | Governed::BlocksOnly { .. }
+            | Governed::MustBlockBy { .. }
             | Governed::BeSacrificed(_)
             | Governed::GoadedMatching(_)
     ) {

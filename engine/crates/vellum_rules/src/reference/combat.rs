@@ -268,22 +268,36 @@ fn enumerate_attacks<L: Layout>(
         needs_greater(slot) || !partners_needed(s, t, slot, true).is_empty()
     });
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
-    let reqs = |slot: L::Slot| -> usize {
+    // Creatures that must all attack once one of them does. Which of these requirements there are
+    // depends on the declaration, so each choice of them is measured by itself.
+    let together = requirements::together(s, t);
+    let set_off = |chosen: &[L::Slot]| -> Vec<bool> {
+        (together.iter())
+            .map(|creatures| chosen.iter().any(|slot| creatures.contains(slot)))
+            .collect()
+    };
+    let more = |asked: &[bool], slot: L::Slot| {
+        (together.iter().zip(asked))
+            .filter(|&(creatures, &asked)| asked && creatures.contains(&slot))
+            .count()
+    };
+    let reqs = |slot: L::Slot, asked: &[bool]| -> usize {
         let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| prices::is_free(cost));
         if parts::owes(s, t, slot) || !prices.choices(s, t, slot).is_some_and(free) {
             return 0;
         }
         creature_requirements(s, t, slot, RuleKind::MustAttack)
             + toll(slot)
+            + more(asked, slot)
             + goad_requirements(s, t, slot, s.defending_players(), s.defending_players())
     };
 
     // Whether the creatures of `mask` can be paid for to attack something, and whether they can with
     // each that is required to attack doing so for free.
-    let paid_for = |mask: usize, chosen: &[L::Slot]| -> Option<(bool, bool)> {
+    let paid_for = |mask: usize, chosen: &[L::Slot], asked: &[bool]| -> Option<(bool, bool)> {
         let added = (choices.iter().enumerate())
             .filter(|&(i, _)| (mask & (1 << i)) != 0)
-            .map(|(i, places)| (places, reqs(eligible[i]) > 0));
+            .map(|(i, places)| (places, reqs(eligible[i], asked) > 0));
         let (mut paid, mut required_free) = (false, false);
         for (total, free) in prices.totals::<L>(added)? {
             if (!paid || (free && !required_free))
@@ -298,71 +312,85 @@ fn enumerate_attacks<L: Layout>(
         Some((paid, required_free))
     };
 
-    // The most requirements a declaration can obey with no creature required to pay (see
-    // CR 508.1d), and each declaration that can be paid for with how many it obeys.
-    let mut best: Option<usize> = None;
-    let mut best_without_toll = 0;
-    let mut legal: Vec<(u8, usize)> = Vec::new();
-    let total_masks = 1usize << eligible.len();
-    for mask in 0..total_masks {
-        let mut chosen: Vec<L::Slot> = already.to_vec();
-        for (i, &slot) in eligible.iter().enumerate() {
-            if (mask & (1 << i)) != 0 {
-                chosen.push(slot);
+    let maximal_of = |asked: &[bool]| -> Option<Vec<u8>> {
+        // The most requirements a declaration can obey with no creature required to pay (see
+        // CR 508.1d), and each declaration that can be paid for with how many it obeys.
+        let mut best: Option<usize> = None;
+        let mut best_without_toll = 0;
+        let mut legal: Vec<(u8, usize)> = Vec::new();
+        for mask in 0..1usize << eligible.len() {
+            let mut chosen: Vec<L::Slot> = already.to_vec();
+            for (i, &slot) in eligible.iter().enumerate() {
+                if (mask & (1 << i)) != 0 {
+                    chosen.push(slot);
+                }
             }
-        }
-        if chosen.len() > limit {
-            continue;
-        }
-        if (chosen.iter()).any(|&slot| others_needed(slot) > chosen.len() - 1) {
-            continue;
-        }
-        if chosen.iter().any(|&slot| needs_greater(slot)) {
-            let max_power = chosen.iter().map(|&slot| s.power(t, slot).to_i64()).max();
-            if chosen
-                .iter()
-                .filter(|&&slot| needs_greater(slot))
-                .any(|&slot| max_power.is_none_or(|m| m <= s.power(t, slot).to_i64()))
-            {
+            if chosen.len() > limit {
                 continue;
             }
+            if (chosen.iter()).any(|&slot| others_needed(slot) > chosen.len() - 1) {
+                continue;
+            }
+            if chosen.iter().any(|&slot| needs_greater(slot)) {
+                let max_power = chosen.iter().map(|&slot| s.power(t, slot).to_i64()).max();
+                if chosen
+                    .iter()
+                    .filter(|&&slot| needs_greater(slot))
+                    .any(|&slot| max_power.is_none_or(|m| m <= s.power(t, slot).to_i64()))
+                {
+                    continue;
+                }
+            }
+            let alone = |at| requirements::partners_among(s, t, &chosen, at, true).contains(&0);
+            if (0..chosen.len()).any(alone) {
+                continue;
+            }
+            if chosen.len() > 1 && chosen.iter().any(|&slot| is_solitary(slot)) {
+                continue;
+            }
+            let (paid, required_free) = paid_for(mask, &chosen, asked)?;
+            if !paid || !affordable(parts::owed(s, t, &chosen)) || !parts::payable(s, t, &chosen) {
+                continue;
+            }
+            // No creature that owes a cost has to attack for another's requirement either.
+            let required_free =
+                required_free && !(chosen[already.len()..].iter()).any(|&c| parts::owes(s, t, c));
+            let of_each: Vec<usize> = chosen.iter().map(|&c| reqs(c, asked)).collect();
+            let added = &chosen[already.len()..];
+            let counted = crowded::or_hosts(s, t, crowded, (already, added), &of_each, &|c| {
+                more(asked, c)
+            });
+            let Some(obeyed) = counted else { continue };
+            if set_off(&chosen) == asked {
+                legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));
+            }
+            if required_free || crowded {
+                best = best.max(Some(obeyed));
+                // Every creature required at all has these requirements, which no attack at all obeys.
+                let tolls: usize = (chosen.iter().zip(&of_each))
+                    .filter(|&(_, &of)| of > 0)
+                    .map(|(&slot, _)| toll(slot))
+                    .sum();
+                best_without_toll = best_without_toll.max(obeyed - tolls);
+            }
         }
-        let alone = |at| requirements::partners_among(s, t, &chosen, at, true).contains(&0);
-        if (0..chosen.len()).any(alone) {
-            continue;
-        }
-        if chosen.len() > 1 && chosen.iter().any(|&slot| is_solitary(slot)) {
-            continue;
-        }
-        let (paid, required_free) = paid_for(mask, &chosen)?;
-        if !paid || !affordable(parts::owed(s, t, &chosen)) || !parts::payable(s, t, &chosen) {
-            continue;
-        }
-        // No creature that owes a cost has to attack for another's requirement either.
-        let required_free =
-            required_free && !(chosen[already.len()..].iter()).any(|&c| parts::owes(s, t, c));
-        let of_each: Vec<usize> = chosen.iter().map(|&c| reqs(c)).collect();
-        let added = &chosen[already.len()..];
-        let counted = crowded::or_hosts(s, t, crowded, (already, added), &of_each);
-        let Some(obeyed) = counted else { continue };
-        legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));
-        if required_free || crowded {
-            best = best.max(Some(obeyed));
-            // Every creature required at all has these requirements, which no attack at all obeys.
-            let tolls: usize = (chosen.iter().zip(&of_each))
-                .filter(|&(_, &of)| of > 0)
-                .map(|(&slot, _)| toll(slot))
-                .sum();
-            best_without_toll = best_without_toll.max(obeyed - tolls);
-        }
+        let nobody_attacks = |mask: u8| mask == 0 && already.is_empty();
+        let maximal = (legal.into_iter())
+            .filter(|&(mask, obeyed)| {
+                Some(obeyed) >= best || (nobody_attacks(mask) && best_without_toll == 0)
+            })
+            .map(|(mask, _)| mask);
+        Some(maximal.collect())
+    };
+    let mut maximal = Vec::new();
+    for asked in 0..1usize << together.len() {
+        let asked: Vec<bool> = (0..together.len())
+            .map(|at| asked & (1 << at) != 0)
+            .collect();
+        maximal.extend(maximal_of(&asked)?);
     }
-    let nobody_attacks = |mask: u8| mask == 0 && already.is_empty();
-    let maximal = (legal.into_iter())
-        .filter(|&(mask, obeyed)| {
-            Some(obeyed) >= best || (nobody_attacks(mask) && best_without_toll == 0)
-        })
-        .map(|(mask, _)| mask);
-    Some(maximal.collect())
+    maximal.sort_unstable();
+    Some(maximal)
 }
 
 /// Whether the active player can pay `total` to attack with `chosen`, those of which without

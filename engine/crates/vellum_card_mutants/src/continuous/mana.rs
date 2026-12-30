@@ -193,6 +193,25 @@ pub(super) fn mana_changes(
                 push(name, ManaChange::ReplaceWithChosen { tapped, amount });
             }
         }
+        ManaChange::ChosenColorInstead { tapped } => {
+            push(
+                "colorless mana, whatever the color".to_owned(),
+                ManaChange::ReplaceType {
+                    tapped,
+                    to: ManaColor::Colorless,
+                },
+            );
+            push(
+                "a color chosen for each tap".to_owned(),
+                ManaChange::ReplaceWithChosen {
+                    tapped,
+                    amount: ChosenManaAmount::Same,
+                },
+            );
+            for (name, tapped) in super::filters(tapped) {
+                push(name, ManaChange::ChosenColorInstead { tapped });
+            }
+        }
         ManaChange::ReplaceType { tapped, to } => {
             push(
                 "one mana, however much it was".to_owned(),

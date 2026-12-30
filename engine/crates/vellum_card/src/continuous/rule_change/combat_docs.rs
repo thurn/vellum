@@ -144,6 +144,12 @@
 //! for the controller of the permanent with the ability. Made with [`When::AsUsual`] for "you" by a
 //! static ability of the attacker, or of a permanent attached to it. Talruum Piper.
 //!
+//! A resolving effect starts it about the attacker its trigger names ([`Objects::TriggeredOn`]), as
+//! "all creatures with magnet counters on them block that creature this turn if able" does. The
+//! filter is still read as blockers are declared, so a creature that gets such a counter after the
+//! effect began must block too ([CR 611.2c]): "it can affect objects that weren't affected when
+//! that continuous effect began." Magnetic Web.
+//!
 //! # `BlockedBy`
 //!
 //! These attackers can be blocked only as `by` allows: by the creatures a filter accepts
@@ -183,6 +189,16 @@
 //! creatures that has shadow itself can block nothing: a creature with shadow can't block one
 //! without it, and for these every attacker counts as one without it, as the cards' rulings say.
 //! Made with [`When::AsUsual`] for "you" by a static ability. Aetherflame Wall, Aether Web.
+//!
+//! # `BlocksAsThoughShadow`
+//!
+//! "This creature can block creatures with shadow as though this creature had shadow.": these
+//! creatures can be declared as blockers of an attacker with shadow without having it themselves
+//! (see CR 702.28b), and can still block one without shadow, because the permission is only for
+//! the attackers it names ([CR 609.4]): "This applies only to the stated effect." One that has
+//! shadow too can still block only creatures with shadow. Whatever else limits the attacker's
+//! blockers, such as flying, still does. Made with [`When::AsUsual`] for "you" by a static ability.
+//! Heartwood Dryad, Wall of Diffusion.
 //!
 //! # `BlockDespiteLandwalk`
 //!
@@ -562,6 +578,16 @@
 //! obeys it, unless another requirement makes some creature attack. A creature that can't attack,
 //! or only by paying, need not. Two permanents that say it make two requirements of each creature.
 //! Made with [`When::AsUsual`] for each opponent, as a static ability of a permanent. War's Toll.
+//!
+//! # `AllAttackIfAnyMatchingDoes`
+//!
+//! "If a creature with a magnet counter on it attacks, all creatures with magnet counters on them
+//! attack if able.": [`Governed::AllAttackIfAnyDoes`] of the attacking player's creatures that the
+//! filter accepts, which asks nothing until one of those is declared as an attacker. A creature it
+//! doesn't accept may attack alone. Only the active player's creatures can attack, so the same
+//! creatures of the other players are asked nothing ([CR 508.1d]). Made with [`When::AsUsual`] for
+//! each player, as a static ability of a permanent. The filter reads "you" as the controller of
+//! that permanent. Magnetic Web.
 //!
 //! # `AttacksIfOthersAttack`
 //!

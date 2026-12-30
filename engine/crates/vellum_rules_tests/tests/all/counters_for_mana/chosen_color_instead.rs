@@ -1,0 +1,260 @@
+//! "Lands tapped for mana produce mana of the chosen color instead of any other color"
+//! ([`ManaChange::ChosenColorInstead`]).
+
+use vellum_card::effect::build::{change_mana, choose_value, sequence, you};
+use vellum_card::{
+    Added, ChosenKind, Duration, ManaChange, ManaCost, Supertypes, Tapped, card, mana as cost,
+};
+
+use crate::cast::{Game, cast, index_of};
+use crate::facade::card::{
+    Ability, CardDef, Cost, Face, ManaColor, ManaSet, Purpose, Subtype, Subtypes, Types,
+};
+use crate::facade::filter::Filter;
+use crate::facade::ids::{Seat, Slot};
+use crate::facade::profile::Payment;
+use crate::facade::state::{TurnStep, Zone};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, PlayerSet, Profile};
+
+const LAND: Filter = Filter::Types(Types::LAND);
+
+static CHOSEN: ManaChange = ManaChange::ChosenColorInstead { tapped: LAND };
+static DARK: ManaChange = ManaChange::ReplaceType {
+    tapped: LAND,
+    to: ManaColor::Black,
+};
+static MORE_OF_IT: ManaChange = ManaChange::Adds {
+    tapped: Tapped::A(LAND),
+    added: Added::TypeProduced,
+    produced: None,
+};
+
+const fn sorcery(cost: ManaCost) -> Face {
+    Face {
+        types: Types::SORCERY,
+        cost,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+}
+
+/// "Choose a color. Until end of turn, lands tapped for mana produce mana of the chosen color
+/// instead of any other color."
+static GEMS: CardDef = card(
+    "Test Gems",
+    &[Face {
+        abilities: &[Ability::spell().effect(&sequence(&[
+            choose_value(you(), ChosenKind::Color),
+            change_mana(&CHOSEN, Duration::EndOfTurn),
+        ]))],
+        ..sorcery(ManaCost::NONE)
+    }],
+);
+static DARKNESS: CardDef = card(
+    "Test Darkness",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&DARK)],
+        ..Face::EMPTY
+    }],
+);
+static GROWTH: CardDef = card(
+    "Test Growth",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&MORE_OF_IT)],
+        ..Face::EMPTY
+    }],
+);
+static LAKE: CardDef = card(
+    "Test Lake",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .supertypes(Supertypes::BASIC)
+        .subtypes(Subtypes::of(&[Subtype::Island]))],
+);
+/// A land that is an Island and a Swamp.
+static DUAL: CardDef = card(
+    "Test Dual",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .subtypes(Subtypes::of(&[Subtype::Island, Subtype::Swamp]))],
+);
+/// "{T}: Add {C}."
+static WASTE: CardDef = card(
+    "Test Waste",
+    &[Face::EMPTY.types(Types::LAND).abilities(&[Ability::mana(
+        Cost::TAP,
+        ManaSet::of(ManaColor::Colorless, 1),
+    )])],
+);
+static RED: CardDef = card("Test Red", &[sorcery(cost("{R}"))]);
+static BLUE: CardDef = card("Test Blue", &[sorcery(cost("{U}"))]);
+
+static CARDS: CardTable =
+    CardTable::new(&[&GEMS, &DARKNESS, &GROWTH, &LAKE, &DUAL, &WASTE, &RED, &BLUE]);
+const DECK: &Decklist = &[
+    (4, "Test Gems"),
+    (4, "Test Darkness"),
+    (4, "Test Growth"),
+    (16, "Test Lake"),
+    (4, "Test Dual"),
+    (4, "Test Waste"),
+    (4, "Test Red"),
+    (4, "Test Blue"),
+];
+
+/// A game in which both players tap their own lands for mana whenever they like.
+fn by_hand() -> Game {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.s.set_profile(Profile {
+        payment: Payment::Manual,
+        taps_mana: PlayerSet::only(g.me).union(PlayerSet::only(g.them)),
+        ..Profile::EXACT
+    });
+    g
+}
+
+/// `player` casts the free sorcery on their turn and chooses `color` as it resolves.
+fn choose(g: &mut Game, player: Seat, color: ManaColor) {
+    g.main(player);
+    let spell = g.give(player, GEMS.name, Zone::Hand);
+    g.pick(cast(spell));
+    if g.current().kind == DecisionKind::Priority {
+        g.pass_both();
+    }
+    let d = g.current();
+    let picked = (0..d.len()).map(Choice::at).find(
+        |&c| matches!(d.candidates.option(c), Some(Opt::Number(n)) if usize::from(n) == color.index()),
+    );
+    g.choose(picked.unwrap_or_else(|| panic!("{color:?} not offered in {d:?}")));
+    assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
+}
+
+/// Taps the land in `slot`, naming `printed`, a color of its own.
+fn tap(g: &mut Game, slot: Slot, printed: ManaColor) {
+    let d = g.current();
+    let simple = Opt::Mana {
+        slot,
+        color: printed,
+    };
+    let one = if index_of(&d, simple).is_some() {
+        simple
+    } else {
+        Opt::Activate {
+            slot,
+            ability: crate::facade::card::ObjectAbility::Own(crate::facade::card::AbilityIx::new(
+                0,
+            )),
+        }
+    };
+    choose_now(g, one);
+}
+
+/// Answers the open decision with `opt`, without the pass of a player who could only tap a land.
+fn choose_now(g: &mut Game, opt: Opt) {
+    let d = g.current();
+    let choice = index_of(&d, opt).unwrap_or_else(|| panic!("{opt:?} not offered in {d:?}"));
+    g.choose(choice);
+}
+
+fn pool(g: &Game, player: Seat) -> [u8; 6] {
+    g.s.player(player).mana().amounts()
+}
+
+#[test]
+fn every_players_lands_make_the_chosen_color_until_end_of_turn() {
+    let mut g = by_hand();
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, LAKE.name, Zone::Battlefield);
+    let theirs = g.give(them, LAKE.name, Zone::Battlefield);
+    choose(&mut g, me, ManaColor::Red);
+    tap(&mut g, mine, ManaColor::Blue);
+    assert_eq!(pool(&g, me), [0, 0, 0, 1, 0, 0]);
+    choose_now(&mut g, Opt::Pass);
+    tap(&mut g, theirs, ManaColor::Blue);
+    assert_eq!(pool(&g, them), [0, 0, 0, 1, 0, 0]);
+    // It untaps in their untap step, by when the effect has ended.
+    loop {
+        g.decide();
+        if (g.s.turn().active(), g.s.turn().step()) == (them, TurnStep::PrecombatMain) {
+            break;
+        }
+        g.pick(Opt::Pass);
+    }
+    tap(&mut g, theirs, ManaColor::Blue);
+    assert_eq!(pool(&g, them), [0, 1, 0, 0, 0, 0]);
+}
+
+#[test]
+fn colorless_mana_stays_colorless() {
+    let mut g = by_hand();
+    let me = g.me;
+    let waste = g.give(me, WASTE.name, Zone::Battlefield);
+    choose(&mut g, me, ManaColor::Red);
+    tap(&mut g, waste, ManaColor::Colorless);
+    assert_eq!(pool(&g, me), [0, 0, 0, 0, 0, 1]);
+}
+
+#[test]
+fn a_land_of_two_types_makes_only_the_chosen_color() {
+    let mut g = by_hand();
+    let me = g.me;
+    let dual = g.give(me, DUAL.name, Zone::Battlefield);
+    choose(&mut g, me, ManaColor::Green);
+    let black = Opt::Mana {
+        slot: dual,
+        color: ManaColor::Black,
+    };
+    assert!(index_of(&g.current(), black).is_none(), "one way to tap it");
+    tap(&mut g, dual, ManaColor::Blue);
+    assert_eq!(pool(&g, me), [0, 0, 0, 0, 1, 0]);
+}
+
+#[test]
+fn a_payment_counts_a_land_as_the_chosen_color_only() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let lake = g.give(me, LAKE.name, Zone::Battlefield);
+    choose(&mut g, me, ManaColor::Red);
+    let blue = g.give(me, BLUE.name, Zone::Hand);
+    let red = g.give(me, RED.name, Zone::Hand);
+    g.main(me);
+    assert!(!g.offers_cast(blue));
+    assert!(g.offers_cast(red));
+    g.pick(cast(red));
+    assert_eq!(g.s.object(red).zone(), Zone::Stack);
+    assert!(g.s.object(lake).is_tapped());
+    assert_eq!(pool(&g, me), [0; 6]);
+}
+
+/// The player who taps the land orders the two replacements (see CR 616.1), so it makes either
+/// color.
+#[test]
+fn its_player_orders_it_with_a_change_of_type() {
+    let made = [0, 1].map(|first| {
+        let mut g = by_hand();
+        let me = g.me;
+        g.give(me, DARKNESS.name, Zone::Battlefield);
+        let lake = g.give(me, LAKE.name, Zone::Battlefield);
+        choose(&mut g, me, ManaColor::Red);
+        tap(&mut g, lake, ManaColor::Blue);
+        let d = g.current();
+        assert_eq!((d.prompt.purpose, d.len()), (Purpose::Replace, 2));
+        g.choose(Choice::at(first));
+        pool(&g, me)
+    });
+    let (black, red) = ([0, 0, 1, 0, 0, 0], [0, 0, 0, 1, 0, 0]);
+    assert!(made == [black, red] || made == [red, black], "{made:?}");
+}
+
+#[test]
+fn mana_of_the_type_produced_is_of_the_chosen_color() {
+    let mut g = by_hand();
+    let me = g.me;
+    g.give(me, GROWTH.name, Zone::Battlefield);
+    let lake = g.give(me, LAKE.name, Zone::Battlefield);
+    choose(&mut g, me, ManaColor::White);
+    tap(&mut g, lake, ManaColor::Blue);
+    assert_eq!(pool(&g, me), [2, 0, 0, 0, 0, 0]);
+}

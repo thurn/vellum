@@ -142,6 +142,7 @@ impl Ctx {
             .control_and_haste(effects)
             .or_else(|| self.token_hastes_and_attacks(effects))
             .or_else(|| self.token_attacks_this_combat(effects))
+            .or_else(|| self.chosen_attack_next_turn(effects))
             .or_else(|| {
                 self.records_and_or_nothing(0)
                     .then(|| self.tap_and_counters(effects))

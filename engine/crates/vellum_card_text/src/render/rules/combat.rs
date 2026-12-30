@@ -104,6 +104,12 @@ impl Ctx {
                 let blockers = blockers.strip_prefix("all ").unwrap_or(&blockers);
                 format!("tapped {blockers} can block as though they were untapped")
             }
+            Governed::BlocksAsThoughShadow(objects) => {
+                let blockers = self.objects(objects);
+                format!(
+                    "{blockers} can block creatures with shadow as though {blockers} had shadow"
+                )
+            }
             Governed::BlockDespiteLandwalk(objects) => {
                 let blockers = self.objects(objects);
                 format!(
@@ -135,6 +141,7 @@ impl Ctx {
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
             Governed::AllAttackIfAnyDoes => requirements::all_attack_if_any_does().to_owned(),
+            Governed::AllAttackIfAnyMatchingDoes(filter) => self.all_attack_if_any_matching(filter),
             Governed::AttacksIfOthersAttack(objects) => {
                 let also = self.objects(objects);
                 format!("if a creature you control attacks, {also} also attacks if able")

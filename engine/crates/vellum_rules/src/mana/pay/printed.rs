@@ -172,6 +172,7 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
 ) -> Result<[u64; crate::mana::KINDS], Full> {
     let activation = activation();
     let (source, player) = (activation.of.source, activation.of.controller.seat());
+    let product = product.replacing(color, u64::from(ability.produces().amount.max(1)));
     let color = if let Some(mana) = product.mana {
         let color = ManaColor::ALL[super::super::solver::lowest_kind(mana.colors)];
         let amount = mana

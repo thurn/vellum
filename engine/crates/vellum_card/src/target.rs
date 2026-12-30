@@ -497,6 +497,7 @@ impl TargetSpec {
                     crate::StatValue::XPlus(n) => found = Some((*stat, *n)),
                     crate::StatValue::Number(_)
                     | crate::StatValue::SourcePower
+                    | crate::StatValue::TriggeringPower
                     | crate::StatValue::OwnPower
                     | crate::StatValue::OwnCounters(_)
                     | crate::StatValue::BasePower

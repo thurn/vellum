@@ -664,7 +664,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             if stat == Stat::ManaValue
                 && !matches!(
                     value,
-                    StatValue::SourcePower | StatValue::OwnPower | StatValue::BasePower
+                    StatValue::SourcePower
+                        | StatValue::TriggeringPower
+                        | StatValue::OwnPower
+                        | StatValue::BasePower
                 )
             {
                 Characteristics::NONE

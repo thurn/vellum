@@ -22,6 +22,12 @@ impl Scope<'_> {
     /// Filters for rules that read a spell on the stack or as a player proposes casting it.
     pub(super) const fn rule_filter(self) -> Checked {
         if let Some(change) = self.ability.changes_mana() {
+            // Only a resolution chooses the color that it reads.
+            if matches!(change, crate::ManaChange::ChosenColorInstead { .. }) {
+                return Err(Malformed::NotYet(
+                    "mana of the chosen color instead, except as a resolved effect",
+                ));
+            }
             return self.mana_change(change);
         }
         match self.ability.rule() {

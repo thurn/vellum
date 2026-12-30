@@ -183,6 +183,7 @@ pub(super) fn activate_product<L: Layout>(
         changes::Product {
             mana: None,
             multiplier: changes.multiplier,
+            recolored: 0,
         }
     };
     // How much it makes is known now, though its player may still have to choose the kinds.
@@ -193,7 +194,7 @@ pub(super) fn activate_product<L: Layout>(
             let numbers = (x, removed);
             let total =
                 product_amount(s, t, source, player, (terms, numbers), words, linked_colors)?;
-            (total, certain_kinds(terms))
+            (total, product.own_kinds(certain_kinds(terms)))
         };
         let total = total.checked_mul(product.multiplier).ok_or(Full::here())?;
         watched.begin_product(s, t, sink, source, total, kinds)?;
@@ -233,7 +234,7 @@ pub(super) fn activate_product<L: Layout>(
             let amount = (amount.to_u64())
                 .checked_mul(product.multiplier)
                 .ok_or(Full::here())?;
-            let kind = kind_of_term(s, t, sink, player, slot, term)?;
+            let kind = kind_of_term(s, t, sink, (player, slot), term, product.recolored)?;
             let amount = L::Mana::try_from_u64(amount).ok_or(Full::here())?;
             add(s, sink, source, player, kind, amount, (restricted, marks))?;
             produced |= 1 << kind.index();
@@ -264,6 +265,7 @@ pub(super) fn activate_product<L: Layout>(
             restricted,
             marks,
             x,
+            recolored: product.recolored,
         },
         removed,
     )
@@ -277,13 +279,14 @@ fn kind_of_term<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    player: Seat,
-    slot: L::Slot,
+    (player, slot): (Seat, L::Slot),
     term: &vellum_card::Term,
+    recolored: u8,
 ) -> Result<ManaColor, Full> {
     let Kinds::Fixed(kinds) = term.kinds else {
         unreachable!("the kinds that the ability itself names")
     };
+    let kinds = changes::recolor_kinds(recolored, kinds);
     if kinds.is_power_of_two() {
         return Ok(ManaColor::ALL[lowest_kind(kinds)]);
     }
@@ -330,6 +333,7 @@ pub(super) fn add_untapped<L: Layout>(
         restricted: None,
         marks: 0,
         x: 0,
+        recolored: 0,
     };
     continue_product(s, t, sink, source, player, production, None)
 }
@@ -514,6 +518,7 @@ fn continue_product<L: Layout>(
         if kinds == 0 {
             continue;
         }
+        let kinds = changes::recolor_kinds(production.recolored, kinds);
         let scaled = amount
             .to_u64()
             .checked_mul(production.multiplier.to_u64())
@@ -680,6 +685,7 @@ pub(super) fn add_fixed<L: Layout>(
         restricted,
         marks,
         x: 0,
+        recolored: 0,
     };
     for &(color, amount) in made {
         // An outlet may add as much as a mana value of 0, which is no mana of any color.
@@ -701,7 +707,7 @@ pub(crate) fn choose_mana_type<L: Layout>(
     mut choice: ManaType<L>,
     opt: Option<Opt<L>>,
 ) -> Result<(), Full> {
-    let color = super::types::answered(opt);
+    let mut color = super::types::answered(opt);
     let mut made = choice.per_choice;
     if let Some(production) = choice.production
         && made.is_zero()
@@ -712,6 +718,9 @@ pub(crate) fn choose_mana_type<L: Layout>(
             .checked_mul(production.multiplier.to_u64())
             .ok_or(Full::here())?;
         made = L::Mana::try_from_u64(scaled).ok_or(Full::here())?;
+        // The color named says which devotion is counted, and the mana may be another.
+        let kinds = changes::recolor_kinds(production.recolored, 1 << color.index());
+        color = ManaColor::ALL[lowest_kind(kinds)];
     }
     add(
         s,

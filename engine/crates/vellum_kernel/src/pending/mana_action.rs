@@ -219,6 +219,9 @@ pub struct ManaProduction<L: Layout = Small> {
     pub marks: u8,
     /// The X announced for the ability ([`vellum_card::Amount::X`]), 0 for a cost with no {X}.
     pub x: u8,
+    /// The color, as its one bit, that an effect has all the colored mana of the ability's own
+    /// terms be ([`vellum_card::ManaChange::ChosenColorInstead`]), or 0 for none.
+    pub recolored: u8,
 }
 
 /// A choice among the mana kinds an activated or triggered mana ability can add.

@@ -34,6 +34,7 @@ mod attacked_permanent;
 mod barred;
 mod by_opponent;
 mod chooser;
+mod chosen_attackers;
 mod chosen_or_alone;
 mod crowded;
 mod defending;
@@ -233,6 +234,8 @@ static CARDS: CardTable = CardTable::new(&[
     &attack_chooser::PAYER,
     &attack_chooser::RELIC,
     &toll::CURFEW,
+    &toll::WEB,
+    &chosen_attackers::PROPHET,
     &taunted::TAUNTER,
     &taunted::SQUAD,
     &taunted::FOLLOWER,

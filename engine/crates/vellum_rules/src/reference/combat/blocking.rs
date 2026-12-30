@@ -266,6 +266,9 @@ impl<L: Layout> BlockEnv<L> {
             for a_idx in super::requirements::matching_blocks(s, t, slot, &slots) {
                 pairs.push((a_idx, o.blocks(slots[a_idx])));
             }
+            for a_idx in super::requirements::matching_blocks_of_effects(s, t, slot, &slots) {
+                pairs.push((a_idx, o.blocks(slots[a_idx])));
+            }
             let any = super::creature_requirements(s, t, slot, RuleKind::BlocksAnyIfAble);
             let mut options = vec![0u8];
             for mask in 1u8..(1u8 << attackers.len()) {

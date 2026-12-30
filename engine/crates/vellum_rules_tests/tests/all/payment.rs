@@ -1632,6 +1632,7 @@ fn reference_agrees_with_mana_changes_on_200_seeded_boards() {
                     part: 0,
                     controller: p,
                     words: kept,
+                    chosen: vellum_card::Colors::NONE,
                 }),
                 crate::facade::state::Duration::EndOfTurn,
             )

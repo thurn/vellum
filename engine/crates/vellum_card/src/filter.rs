@@ -671,6 +671,7 @@ mod queries;
 mod shared_quality;
 mod source_quality;
 pub mod stat;
+mod triggering_power;
 
 pub use builders::*;
 pub use combat_side::CombatSide;

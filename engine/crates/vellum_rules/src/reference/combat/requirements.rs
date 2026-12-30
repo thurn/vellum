@@ -8,7 +8,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
-use vellum_card::{AbilityKind, Governed, Objects, Players, Words};
+use vellum_card::{AbilityKind, Governed, Objects, Players, Types, Words};
 use vellum_kernel::effects::{Affects, Payload};
 
 /// Counts each effect and static ability on a creature as a requirement, independently of the
@@ -41,7 +41,7 @@ pub(super) fn requirements_among<L: Layout>(
         .iter()
         .filter(|effect| {
             effect.affected.as_object() == Some(object)
-                && !effect.duration.awaits_controller()
+                && !effect.duration.is_waiting()
                 && matches!(
                     effect.payload,
                     Payload::Rule(id) | Payload::RuleBy(id, _) | Payload::RuleWith(id, _)
@@ -112,7 +112,7 @@ pub(super) fn aimed_requirements<L: Layout>(
         .iter()
         .filter(|effect| {
             if effect.affected.as_object() != Some(object)
-                || effect.duration.awaits_controller()
+                || effect.duration.is_waiting()
             {
                 return false;
             }
@@ -215,12 +215,42 @@ pub(super) fn of_controllers_effects<L: Layout>(
         count += u32::from(
             matches!(t.rule(id).what, Governed::PlayersCreaturesAttackYouIfAble)
                 && effect.affected == Affects::Player(whose)
-                && !effect.duration.awaits_controller()
-                && !effect.duration.awaits_turn()
+                && !effect.duration.is_waiting()
                 && by as usize == player.index(),
         );
     }
     count
+}
+
+/// For each ability that has some creatures all attack if one of them does, which of the active
+/// player's creatures those are.
+pub(super) fn together<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Vec<L::Slot>> {
+    let active = s.turn().active();
+    let mut together = Vec::new();
+    for &maker in s.battlefield() {
+        for (index, ability) in s.abilities(t, maker) {
+            let Some(rule) = ability.rule() else {
+                continue;
+            };
+            let Governed::AllAttackIfAnyMatchingDoes(filter) = rule.what else {
+                continue;
+            };
+            if ability.kind() == AbilityKind::Static
+                && crate::interpret::static_condition_holds(s, t, maker, index, ability)
+            {
+                let (you, words) = (s.controller(maker), s.words_of(maker));
+                let creatures = (s.battlefield().iter().copied())
+                    .filter(|&slot| {
+                        s.controller(slot) == active
+                            && s.derived(slot).types.contains(Types::CREATURE)
+                            && filter.matches(s, t, slot, you, &words)
+                    })
+                    .collect();
+                together.push(creatures);
+            }
+        }
+    }
+    together
 }
 
 /// The attackers of `attackers`, by number, that the creature in `slot` must each block if able, once
@@ -257,6 +287,37 @@ pub(super) fn matching_blocks<L: Layout>(
             {
                 blocks.push(at);
             }
+        }
+    }
+    blocks
+}
+
+/// The attackers of `attackers`, by number, that the creature in `slot` must each block if able, once
+/// for each resolved effect that says so of creatures like it (see CR 509.1c).
+pub(super) fn matching_blocks_of_effects<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    attackers: &[L::Slot],
+) -> Vec<usize> {
+    let mut blocks = Vec::new();
+    for effect in s.effects() {
+        let Payload::RuleBy(id, by) = effect.payload else {
+            continue;
+        };
+        let Governed::MustBlockBy { blockers, .. } = t.rule(id).what else {
+            continue;
+        };
+        let at = (attackers.iter())
+            .position(|&other| effect.affected.as_object() == Some(s.object_ref(other)));
+        if let Some(at) = at
+            && let Some(you) = s
+                .players()
+                .in_seat_order()
+                .find(|you| you.index() == by as usize)
+            && blockers.matches(s, t, slot, you, &Words::NONE)
+        {
+            blocks.push(at);
         }
     }
     blocks

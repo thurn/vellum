@@ -6,7 +6,7 @@
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{AbilitySources, Filter, Governed, Objects, Players, Words};
+use vellum_card::{AbilitySources, Filter, Governed, Objects, Players, When, Words};
 
 use super::{maker_of, named, player_rules_of};
 use crate::bitboard::Bitboard;
@@ -42,7 +42,45 @@ pub(crate) fn prohibitions<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
     } else {
         t.rules_of(RuleKind::CantActivateOn)
     };
-    s.rules_for(player).common(of_kind).union(on_permanents)
+    stopping(s, t, player, of_kind).union(on_permanents)
+}
+
+/// Of the rule changes `of_kind`, those in force for `player` that stop them from activating
+/// something now. Every reader of the bans on all abilities ([`RuleKind::CantActivateAny`]) asks
+/// for them here, because one about "their own turns" ([`When::OnlyOnOwnTurn`]) is in force for
+/// every player and stops all but the active one. With no ban on all abilities in force, this is
+/// one AND more than the rules in force.
+#[inline]
+fn stopping<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kind: Rules) -> Rules {
+    let in_force = s.rules_for(player).common(of_kind);
+    if in_force
+        .common(t.rules_of(RuleKind::CantActivateAny))
+        .is_empty()
+    {
+        return in_force;
+    }
+    without_own_turn(s, t, player, in_force)
+}
+
+/// `in_force` without the changes that stop `player` only during other players' turns, if it is
+/// `player`'s turn (see [CR 102.1]): "The active player is the player whose turn it is." Whose turn
+/// it is is read each time, so nothing has to change as the turn passes.
+///
+/// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
+#[cold]
+#[inline(never)]
+fn without_own_turn<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    in_force: Rules,
+) -> Rules {
+    if s.turn().active() != player {
+        return in_force;
+    }
+    (in_force.iter())
+        .filter(|&id| t.rule(id).when != When::OnlyOnOwnTurn)
+        .fold(Rules::NONE, Rules::with)
 }
 
 /// The permanents that resolved effects keep every player from activating the activated abilities
@@ -95,7 +133,7 @@ pub(crate) fn bans_ability<L: Layout>(
     if of_kind.is_empty() {
         return false;
     }
-    let in_force = s.rules_for(player).common(of_kind);
+    let in_force = stopping(s, t, player, of_kind);
     if in_force.is_empty() {
         return false;
     }
@@ -124,7 +162,7 @@ pub(crate) fn bans_ability<L: Layout>(
 fn all_banned<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     let of_kind = t.rules_of(RuleKind::CantActivateAny);
     !of_kind.is_empty()
-        && s.rules_for(player).common(of_kind).iter().any(|id| {
+        && stopping(s, t, player, of_kind).iter().any(|id| {
             matches!(
                 t.rule(id).what,
                 Governed::ActivateAbilities {

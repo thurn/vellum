@@ -24,6 +24,10 @@ impl Scope<'_> {
     /// costs. A [`Filter::Targets`] is allowed here and nowhere [`Scope::filter`] is asked.
     #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub(super) const fn spell_filter(self, filter: &Filter) -> Checked {
+        // No reader of a spell passes the power of a triggering creature.
+        if filter.reads_triggering_power() {
+            return Err(Malformed::StatValue(crate::StatValue::TriggeringPower));
+        }
         match filter {
             Filter::Targets { what, .. } => what_read(what),
             Filter::Not(inner) => self.spell_filter(inner),

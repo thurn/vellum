@@ -207,6 +207,15 @@ impl Duration {
         matches!(self, Duration::Seated(bound) if matches!(bound.kind(), SeatBoundKind::DuringNextTurn))
     }
 
+    /// Whether an effect of this duration on an object waits for a turn or a combat phase to begin,
+    /// of a player it names ([`Duration::awaits_turn`]) or of another kind
+    /// ([`Duration::awaits_controller`]), and changes nothing yet.
+    #[inline]
+    #[must_use]
+    pub const fn is_waiting(self) -> bool {
+        self.awaits_controller() || self.awaits_turn()
+    }
+
     /// Whether an effect of this duration on a permanent waits for a turn or a combat phase, of
     /// whoever controls that permanent or that an effect added, and changes nothing yet.
     #[inline]

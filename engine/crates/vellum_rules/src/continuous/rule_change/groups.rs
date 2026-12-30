@@ -178,6 +178,13 @@ fn started<L: Layout>(
             // An amount that the filter compares with is `by`, as it was when the effect began.
             let accepts = |filter: &Filter| filter.matches_x(s, t, slot, you, &Words::NONE, by);
             let accepted = what.started_group().is_some_and(|filter| {
+                if what.spares_those() {
+                    // The effect keeps its number, `by`, with each creature that it leaves out.
+                    let object = s.object_ref(slot);
+                    return !(s.object_rule_numbers(object, Rules::NONE.with(id))).any(|n| n == by)
+                        && matches!(filter, Filter::All(parts)
+                            if parts.iter().all(|part| part.spares_those() || accepts(part)));
+                }
                 if what.spared_target().is_none() {
                     return accepts(&filter);
                 }

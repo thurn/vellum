@@ -98,6 +98,7 @@ mod this_turn;
 mod those;
 mod trigger;
 mod trigger_keyword;
+mod triggering_power;
 use everywhere::admits_everywhere;
 pub use malformed::Malformed;
 use movement::Moved;

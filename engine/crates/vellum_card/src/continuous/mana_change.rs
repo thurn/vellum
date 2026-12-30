@@ -81,6 +81,15 @@ pub enum ManaChange {
     ///
     /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
     ReplaceType { tapped: Filter, to: ManaColor },
+    /// "Until end of turn, lands tapped for mana produce mana of the chosen color instead of any
+    /// other color.", of the lands of every player. The color is the one that the resolution making
+    /// the change chose last, and with none chosen nothing changes. Every colored mana of a
+    /// matching tap becomes that color, and colorless mana, which is no color, stays colorless. The
+    /// amount stays as it was, and so does a restriction on what the mana may be spent on
+    /// ([CR 106.12b]). Only a resolved effect makes this change. Hall of Gemstone.
+    ///
+    /// [CR 106.12b]: https://yawgatog.com/resources/magic-rules/#R10612b
+    ChosenColorInstead { tapped: Filter },
     /// "Whenever [tapped] is tapped for mana, its controller may add an additional [added]. If that
     /// permanent is [the filter of `instead`], its controller may add an additional [the mana of
     /// `instead`] instead. Spend this mana only [spend]." It is a triggered mana ability
@@ -159,6 +168,7 @@ impl ManaChange {
             | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
             | ManaChange::ReplaceWithChosen { tapped: filter, .. }
             | ManaChange::ReplaceType { tapped: filter, .. }
+            | ManaChange::ChosenColorInstead { tapped: filter }
             | ManaChange::MayAddRestricted { tapped: filter, .. }
             | ManaChange::AddsChosenColor { source: filter }
             | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => Some(filter),
@@ -188,7 +198,8 @@ impl ManaChange {
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
-            | ManaChange::ReplaceType { .. } => false,
+            | ManaChange::ReplaceType { .. }
+            | ManaChange::ChosenColorInstead { .. } => false,
         }
     }
 
@@ -206,6 +217,7 @@ impl ManaChange {
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
+            | ManaChange::ChosenColorInstead { .. }
             | ManaChange::MayAddRestricted { .. } => None,
         }
     }
@@ -224,6 +236,7 @@ impl ManaChange {
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
+            | ManaChange::ChosenColorInstead { .. }
             | ManaChange::MayAddRestricted { .. } => None,
         }
     }
@@ -263,6 +276,7 @@ impl ManaChange {
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
+            | ManaChange::ChosenColorInstead { .. }
             | ManaChange::MayAddRestricted { .. } => true,
         }
     }

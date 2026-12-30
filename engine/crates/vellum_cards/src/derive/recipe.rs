@@ -387,6 +387,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             | Governed::BlockAdditionalAmount(..)
             | Governed::ReachAgainst(..)
             | Governed::BlocksShadow(_)
+            | Governed::BlocksAsThoughShadow(_)
             | Governed::BlockDespiteLandwalk(_)
             | Governed::BlocksOnly { .. }
             | Governed::BlockCostAgainst {

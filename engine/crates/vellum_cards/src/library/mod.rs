@@ -52,6 +52,7 @@ mod blocking_permissions;
 mod borrowed_loyalty;
 mod bottom_draws;
 mod bottomed_and_prey;
+mod bound_attacks;
 mod bound_to_source;
 mod cant_be_attacked;
 pub mod caps_and_thresholds;

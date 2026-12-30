@@ -423,6 +423,7 @@ pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i
         StatValue::Odd | StatValue::Even => unreachable!("`parity_holds` reads these"),
         // Read of an object by its printed characteristics alone, which has no counters.
         StatValue::OwnCounters(_) => 0,
+        StatValue::TriggeringPower => unreachable!("`combined` reads it"),
         StatValue::ControllerGraveyardCount => unreachable!("only a target's filter reads it"),
     }
 }

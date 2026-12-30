@@ -23,6 +23,11 @@ was not found and fixed in the same session. Newest first.
   answered no for every `ChoiceEffect`, so nothing expected the question. It now
   names the two draw offers. No guard: a new `ChoiceEffect` that draws must
   still be added there by hand, because its match has one arm for them all.
+- The game table refused Hall of Gemstone, so no game with it could start. The
+  table lists by hand the changes to mana that a resolving effect may make, and
+  the new `ManaChange::ChosenColorInstead` was missing from the list. Guard: the
+  play step of `just set check`, which builds a table with every card that a
+  change touches.
 
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either
@@ -76,6 +81,13 @@ was not found and fixed in the same session. Newest first.
   values are read, so the engine kept no last-known information for the Saga. A
   trigger on a final chapter resolving now says so. Guard: the scenario "Narci
   reads the mana value of a Saga that left before its final chapter resolved".
+
+- `Narci, Fable Singer` drained for 0 when the Saga left before its final
+  chapter ability resolved. No card in the game said that a departed source's
+  values are read, so the engine kept no last-known information for the Saga. A
+  trigger on a final chapter resolving now says so. Guard: the scenario "Narci
+  reads the mana value of a Saga that left before its final chapter resolved".
+
 - After Stand or Fall, two Grizzly Bears of which only one was in the chosen
   pile would have counted as interchangeable, so a removal spell would have
   offered only one of them. The pile is kept on an entry for the player, and

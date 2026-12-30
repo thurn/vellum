@@ -704,7 +704,8 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
             let changes = super::changes::matching(s, t, (controller, slot))?;
             let product =
                 printed::choose_product(s, t, sink, (controller, slot), ability, &changes)?;
-            let (color, base) = product.mana.map_or((color, base_amount), |mana| {
+            let own = (product.own_color(color), base_amount);
+            let (color, base) = product.mana.map_or(own, |mana| {
                 (ManaColor::ALL[lowest_kind(mana.colors)], mana.amount)
             });
             let amount = base.checked_mul(product.multiplier).ok_or(Full::here())?;

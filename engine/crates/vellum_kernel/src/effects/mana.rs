@@ -19,7 +19,9 @@ use super::{ContinuousEffect, Kinds, Payload, Permitted};
 /// [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)): names the
 /// [`vellum_card::Effect::ChangeMana`] instruction by the `face`, `ability` and pre-order `part`
 /// index on its source card, its `controller` as it resolved, and the `words` the resolving spell or
-/// ability had, by their index among the state's captured ones ([`State::words_by`]).
+/// ability had, by their index among the state's captured ones ([`State::words_by`]). `chosen` is the
+/// color that its resolution chose, for a change that reads one
+/// ([`vellum_card::ManaChange::ChosenColorInstead`]), and no color otherwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ManaEffect {
     pub face: FaceIx,
@@ -27,6 +29,7 @@ pub struct ManaEffect {
     pub part: u8,
     pub controller: Seat,
     pub words: u8,
+    pub chosen: vellum_card::Colors,
 }
 
 impl<L: Layout> State<L> {

@@ -1,6 +1,6 @@
 //! The neighbours of a rule change: each names another thing that it could govern.
 
-use super::super::{Kind, Neighbours, costs, here, leak, noted, operands};
+use super::super::{Kind, Neighbours, costs, here, leak, noted, operands, targets};
 use super::combat::combat_neighbours;
 use super::keyed::{
     evidence_neighbours, free_once_neighbours, granted_emerge_neighbours,
@@ -360,6 +360,19 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::LookAtExiledWithThis
         | G::CastOncePerType(_)
         | G::TapOthersLandsForMana => Vec::new(),
+        // Creatures of other kinds, or every creature.
+        G::AllAttackIfAnyMatchingDoes(filter) => {
+            targets::filters_in(filter, targets::Scope::Battlefield)
+                .into_iter()
+                .map(|(name, filter)| (name, G::AllAttackIfAnyMatchingDoes(filter)))
+                .chain([(
+                    "every creature".to_owned(),
+                    G::AllAttackIfAnyMatchingDoes(vellum_card::Filter::Types(
+                        vellum_card::Types::CREATURE,
+                    )),
+                )])
+                .collect()
+        }
         G::PreventDamageBy {
             combat_only,
             source,
@@ -459,6 +472,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlocksIfAble { .. }
         | G::ReachAgainst(..)
         | G::BlocksShadow(_)
+        | G::BlocksAsThoughShadow(_)
         | G::BlockDespiteLandwalk(_)
         | G::AttackDespiteDefender(_)
         | G::AttackDespiteDefenderAgainst(_)

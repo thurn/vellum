@@ -3,19 +3,19 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 mod blocks;
+mod combat;
 mod counter;
 mod exiled;
 mod plays;
+mod statuses;
 mod triggers;
 mod untap;
 
-use vellum_card::{
-    AbilitySources, Assigns, Governed, Group, Objects, Players, RuleChange, SpellCost, When, Zone,
-};
+use vellum_card::{AbilitySources, Governed, Objects, Players, RuleChange, SpellCost, When, Zone};
 
 use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_spells_characteristics, of_ability_cost, of_casting,
-    of_combat, of_cost, of_more_blocks, of_permanents, of_targeting,
+    of_combat, of_cost, of_permanents, of_targeting,
 };
 
 impl RuleKind {
@@ -104,18 +104,14 @@ impl RuleKind {
                 | Governed::CollectEvidenceInstead { spells, .. }
                 | Governed::PayManaValueInstead(spells),
                 When::AsUsual,
-            ) => {
-                of_spells(spells, for_players(RuleKind::KeyedCost))
-            }
+            ) => of_spells(spells, for_players(RuleKind::KeyedCost)),
             (
                 Governed::GrantPayment { .. }
                 | Governed::GrantCastAbility { .. }
                 | Governed::GrantFirstCastAbility { .. }
                 | Governed::GrantFirstCastKeyword { .. },
                 When::AsUsual,
-            ) => {
-                super::grants::of_payment(rule.what).and_then(for_players)
-            }
+            ) => super::grants::of_payment(rule.what).and_then(for_players),
             (Governed::LifeForMana(_), When::AsUsual) => for_players(RuleKind::LifeForMana),
             (Governed::PayLifeForMana { .. }, When::AsUsual) => {
                 for_players(RuleKind::PayLifeForMana)
@@ -128,9 +124,7 @@ impl RuleKind {
                 Governed::ForbidManaLifeAndNonlandSacrifice
                 | Governed::ForbidLifeAndCreatureSacrifice,
                 When::Never,
-            ) => {
-                for_players(RuleKind::ForbidManaLifeAndNonlandSacrifice)
-            }
+            ) => for_players(RuleKind::ForbidManaLifeAndNonlandSacrifice),
             (Governed::PayLifeToCastOrActivate, When::Never) => {
                 for_players(RuleKind::CantPayLifeToCast)
             }
@@ -167,29 +161,45 @@ impl RuleKind {
             (what, When::Never) if super::bans_loyalty(what) => {
                 for_players(RuleKind::CantActivateLoyalty)
             }
-            // Its controller declares the block (see CR 509.1a), so the change is asked of the
-            // creature, or of the Aura or Equipment attached to it ("Enchanted creature can't
-            // block."), or of the creature an effect names as it resolves ("Target creature
-            // can't block this turn."), and is for "you" or for nobody.
+            // Which creatures may attack or block, how many and whom.
             (
-                Governed::Block(
-                    Objects::This
-                    | Objects::AttachedTo
-                    | Objects::Target(_)
-                    | Objects::Those
-                    | Objects::ExceptThose(Objects::Target(_)),
-                ),
-                When::Never,
-            ) => for_controller(RuleKind::CantBlock),
-            // "Creatures without flying can't block this turn": the filter is read, for the player
-            // whose spell or ability said it or for the controller of the permanent that says it,
-            // of each creature as blockers are declared. An amount in it is one that a resolved effect
-            // counted as it began, which only such an effect may say (the definition check).
-            (what @ Governed::Block(_), When::Never)
-                if let Some(Group { filter, .. }) = what.group() =>
-            {
-                blocks::of_group(rule, filter)
-            }
+                Governed::Block(_)
+                | Governed::BlockAnyNumber(_)
+                | Governed::BlockAdditional(..)
+                | Governed::BlockAdditionalAmount(..)
+                | Governed::Attack(_)
+                | Governed::AttackOrBlock(_)
+                | Governed::AttackYouOrYourPlaneswalkers(_)
+                | Governed::AttackYouOrYourPermanents(_)
+                | Governed::AttackPlayersOrPlaneswalkers(..)
+                | Governed::AttackYou(_)
+                | Governed::AttackItsOwner(_)
+                | Governed::AttackItsOwnerOrPlaneswalkers(_)
+                | Governed::CannotRepeatDefender
+                | Governed::BeAttacked(_)
+                | Governed::BeAttackedWithPlaneswalkers
+                | Governed::CantAttackMatchingPlaneswalkers { .. }
+                | Governed::PlayerBeAttacked
+                | Governed::AttackPlayer(_),
+                _,
+            ) => combat::of(rule),
+            // What may happen to a permanent, and how it stations and crews.
+            (
+                Governed::RemoveDamageInCleanup(_)
+                | Governed::CantPhaseIn(_)
+                | Governed::Regenerate(_)
+                | Governed::BecomeSuspected(_)
+                | Governed::Crew(_)
+                | Governed::Transform(_)
+                | Governed::BeSacrificed(_)
+                | Governed::UmbraArmor(_)
+                | Governed::TurnFaceUp(_)
+                | Governed::LegendRule(_)
+                | Governed::StationsWith { .. }
+                | Governed::StationsWithPowerTimes { .. }
+                | Governed::CrewsWith { .. },
+                _,
+            ) => statuses::of(rule),
             // Which permanents untap in an untap step.
             (
                 Governed::UntapInUntapStep(_)
@@ -198,124 +208,6 @@ impl RuleKind {
                 | Governed::CantUntap(_),
                 _,
             ) => untap::of(rule),
-            // "Damage isn't removed from this creature during cleanup steps": of the permanent itself.
-            (Governed::RemoveDamageInCleanup(Objects::This), When::Never) => {
-                for_controller(RuleKind::KeepsDamage)
-            }
-            // "It can't phase in for as long as ...", "Permanents can't phase in.": asked at untap.
-            (Governed::CantPhaseIn(objects), When::Never) => {
-                super::permanents::of_phasing_in(objects).and_then(for_controller)
-            }
-            // "It can't be regenerated this turn": a resolved effect, asked of each it names.
-            (Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those), When::Never) => {
-                for_controller(RuleKind::CantBeRegenerated)
-            }
-            // Asked of each creature marked as the target of the effect deals it damage.
-            (what, When::Never) if what.is_about_what_the_target_damages() => {
-                for_controller(RuleKind::CantBeRegenerated)
-            }
-            // "Enchanted creature ... can't become suspected": asked of it, or of its Aura.
-            (Governed::BecomeSuspected(Objects::This | Objects::AttachedTo), When::Never) => {
-                for_controller(RuleKind::CantBecomeSuspected)
-            }
-            (Governed::Crew(Objects::This | Objects::AttachedTo), When::Never) => {
-                for_controller(RuleKind::CantCrew)
-            }
-            (Governed::Transform(_) | Governed::BeSacrificed(_), When::Never) => {
-                super::permanents::of_transform_or_sacrifice(rule.what).and_then(for_controller)
-            }
-            // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
-            (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
-                for_controller(RuleKind::UmbraArmor)
-            }
-            // "As long as enchanted creature is face down, it can't be turned face up": asked of
-            // the Aura on the permanent, and is for "you" or for nobody.
-            (Governed::TurnFaceUp(Objects::AttachedTo), When::Never) => {
-                for_controller(RuleKind::CantTurnFaceUp)
-            }
-            // "The Aetherspark can't be attacked": asked of the planeswalker itself.
-            (Governed::BeAttacked(Objects::This), When::Never) => {
-                for_controller(RuleKind::CantBeAttacked)
-            }
-            // "Creatures can't attack a player unless that player cast a spell ...": read for each
-            // defending player as attackers are declared.
-            (Governed::PlayerBeAttacked, When::Never)
-                if matches!(rule.players, vellum_card::Players::EachPlayer) =>
-            {
-                Ok(RuleKind::CantAttackYou)
-            }
-            // "They can't attack you or planeswalkers you control": of the player protected.
-            (
-                Governed::BeAttackedWithPlaneswalkers
-                | Governed::PlayerBeAttacked
-                | Governed::CantAttackMatchingPlaneswalkers { .. },
-                When::Never,
-            ) => {
-                for_controller(RuleKind::PlayerCantBeAttacked)
-            }
-            // "Permanents your opponents control can't be turned face up": of the permanents a
-            // filter accepts, read for the controller of the one that says it.
-            (
-                Governed::TurnFaceUp(Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                }),
-                When::Never,
-            ) => {
-                if !of_a_permanent(filter) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::CantTurnFaceUp)
-            }
-            // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
-            // accepts on the battlefield, read for the controller of the one that says it.
-            (
-                Governed::LegendRule(Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                }),
-                When::Never,
-            ) => {
-                if filter.needs_a_resolution() || filter.reads_source_power() {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::NoLegendRule)
-            }
-            // "Each creature you control ... stations permanents using its toughness": of a
-            // creature that may have left by the time the ability resolves.
-            (
-                Governed::StationsWith {
-                    creatures:
-                        Objects::All {
-                            zone: Zone::Battlefield,
-                            filter,
-                        },
-                    by: Assigns::Toughness,
-                },
-                When::AsUsual,
-            ) => {
-                if !filter.reads_last_known_row() {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::StationsWith)
-            }
-            // "Sulu stations Spacecraft as though his power were tripled": of the creature itself.
-            (
-                Governed::StationsWithPowerTimes {
-                    creatures: Objects::This,
-                    ..
-                },
-                When::AsUsual,
-            ) => for_controller(RuleKind::StationsWith),
-            // "This creature saddles Mounts and crews Vehicles as though its power were 2 greater":
-            // its controller pays the cost, so the change is asked of the creature itself.
-            (
-                Governed::CrewsWith {
-                    creatures: Objects::This,
-                    ..
-                },
-                When::AsUsual,
-            ) => for_controller(RuleKind::CrewsWith),
             // "Untap this artifact during each other player's untap step": of the permanent itself
             // or of the permanents a filter accepts, read for its controller.
             (
@@ -391,85 +283,23 @@ impl RuleKind {
                 | Governed::LinkedPlayOnOwnTurn,
                 When::AsUsual,
             ) => for_players(RuleKind::CastExiledWithThis),
-            (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
-                for_controller(RuleKind::BlockAnyNumber)
-            }
-            (
-                what @ (Governed::BlockAdditional(..) | Governed::BlockAdditionalAmount(..)),
-                When::AsUsual,
-            ) => of_more_blocks(what).and_then(for_controller),
-            // Its controller declares the attack (see CR 508.1a), so the change is asked of the
-            // creature, and is for "you" or for nobody.
-            (
-                Governed::Attack(
-                    Objects::This | Objects::Target(_) | Objects::Those | Objects::AttachedTo,
-                )
-                // "This creature can't attack or block.", "Enchanted creature ..." and "Target
-                // creature ...": the table lists it with the bans on blocking too
-                // (`RuleChanges::number`).
-                | Governed::AttackOrBlock(
-                    Objects::This | Objects::AttachedTo | Objects::Target(_),
-                ),
-                When::Never,
-            ) => for_controller(RuleKind::CantAttack),
-            // "Creatures you control can't attack": the filter says whose creatures, read for
-            // the controller of the permanent with the ability, so the change is for "you".
-            (
-                Governed::Attack(Objects::All {
-                    zone: Zone::Battlefield,
-                    ..
-                }),
-                When::Never,
-            ) => super::combat::of_creatures_cant_attack(rule.players, supported_players),
-            // "Each creature that's enchanted by an Aura you control can't attack you or
-            // planeswalkers you control": the filter is read for the player protected.
-            (
-                Governed::AttackYouOrYourPlaneswalkers(Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                })
-                | Governed::AttackYouOrYourPermanents(Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                })
-                | Governed::AttackYou(Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                }),
-                When::Never,
-            ) => {
-                if !of_a_permanent(filter) {
-                    return Err(Unchecked::Filter);
-                }
-                super::combat::of_creatures_cant_attack_you(rule)
-            }
-            // "Each of those creatures can't attack you ...": started on each with "you" beside it.
-            // "Enchanted creature can't attack you ...": read of what the Aura is attached to.
-            (
-                Governed::AttackYouOrYourPlaneswalkers(
-                    Objects::Target(_) | Objects::Those | Objects::AttachedTo,
-                )
-                | Governed::AttackYouOrYourPermanents(Objects::Target(_) | Objects::Those)
-                | Governed::AttackPlayersOrPlaneswalkers(
-                    Objects::This | Objects::Target(_) | Objects::Those,
-                    _,
-                )
-                | Governed::AttackItsOwner(Objects::This)
-                | Governed::AttackItsOwnerOrPlaneswalkers(Objects::This)
-                | Governed::CannotRepeatDefender
-                // "You can't attack that player": of "you", whose creatures are kept from attacking.
-                | Governed::AttackPlayer(_),
-                When::Never,
-            ) => {
-                for_controller(RuleKind::CantAttackYou)
-            }
+            // "Only during their own turns" is a ban that the rules lift for the active player.
             (
                 Governed::ActivateAbilities {
                     sources,
                     mana_abilities,
                 },
                 When::Never,
-            ) => super::activation::of_ban(rule.players, supported_players, sources, mana_abilities),
+            )
+            | (
+                Governed::ActivateAbilities {
+                    sources: sources @ AbilitySources::Any,
+                    mana_abilities: mana_abilities @ true,
+                },
+                When::OnlyOnOwnTurn,
+            ) => {
+                super::activation::of_ban(rule.players, supported_players, sources, mana_abilities)
+            }
             // "Enchanted player can't activate abilities that aren't mana or loyalty abilities."
             (Governed::ActivateAbilitiesExceptManaAndLoyalty(AbilitySources::Any), When::Never)
                 if supported_players || rule.players == Players::Enchanted =>
@@ -534,14 +364,16 @@ impl RuleKind {
                     zone: Zone::Stack, ..
                 })
                 | Governed::CounterBy {
-                    objects: Objects::All {
-                        zone: Zone::Stack, ..
-                    },
+                    objects:
+                        Objects::All {
+                            zone: Zone::Stack, ..
+                        },
                     ..
                 }),
                 When::Never,
-            ) => counter::of_spells(what)
-                .and_then(|()| for_players(RuleKind::SpellsCantBeCountered)),
+            ) => {
+                counter::of_spells(what).and_then(|()| for_players(RuleKind::SpellsCantBeCountered))
+            }
             (Governed::CounterAny, When::Never) => for_players(RuleKind::SpellsCantBeCountered),
             (Governed::PreventDamage { .. } | Governed::PreventDamageBy { .. }, When::Never)
                 if matches!(rule.players, Players::EachPlayer) =>
@@ -597,9 +429,7 @@ impl RuleKind {
                 _,
             ) => super::targeting::of_restriction_or_ignored(rule),
             // Whoever controls the source, so it is for every player.
-            (Governed::TargetedBySource(..), _)
-                if !matches!(rule.players, Players::EachPlayer) =>
-            {
+            (Governed::TargetedBySource(..), _) if !matches!(rule.players, Players::EachPlayer) => {
                 Err(Unchecked::Players)
             }
             (Governed::TargetedBySource(..), _) => of_targeting(rule.what, rule.when),
@@ -628,6 +458,7 @@ impl RuleKind {
                 | Governed::BlocksIfAble { .. }
                 | Governed::ReachAgainst(..)
                 | Governed::BlocksShadow(_)
+                | Governed::BlocksAsThoughShadow(_)
                 | Governed::BlockThoughTapped(_)
                 | Governed::BlockDespiteLandwalk(_)
                 | Governed::AttackDespiteDefender(_)
@@ -643,6 +474,7 @@ impl RuleKind {
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::AllAttackIfAnyDoes
+                | Governed::AllAttackIfAnyMatchingDoes(_)
                 | Governed::AttacksIfOthersAttack(_)
                 | Governed::GoadedMatching(_)
                 | Governed::Goaded
@@ -720,19 +552,6 @@ impl RuleKind {
             // costs said with a change to when it is cast.
             (
                 Governed::ActivateLoyaltyAbilities(_)
-                | Governed::Block(_)
-                | Governed::BlockAnyNumber(_)
-                | Governed::BlockAdditional(..)
-                | Governed::BlockAdditionalAmount(..)
-                | Governed::Attack(_)
-                | Governed::AttackOrBlock(_)
-                | Governed::AttackYouOrYourPlaneswalkers(_)
-                | Governed::AttackYouOrYourPermanents(_)
-                | Governed::AttackPlayersOrPlaneswalkers(..)
-                | Governed::AttackYou(_)
-                | Governed::AttackItsOwner(_)
-                | Governed::AttackItsOwnerOrPlaneswalkers(_)
-                | Governed::CannotRepeatDefender
                 | Governed::ActivateAbilities { .. }
                 | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
                 | Governed::ActivateTapAbilities(_)
@@ -821,27 +640,9 @@ impl RuleKind {
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
-                | Governed::LegendRule(_)
-                | Governed::RemoveDamageInCleanup(_)
-                | Governed::BeSacrificed(_)
-                | Governed::Regenerate(_)
-                | Governed::CantPhaseIn(_)
-                | Governed::BecomeSuspected(_)
-                | Governed::Crew(_)
-                | Governed::Transform(_)
                 | Governed::SpellXAtMost(_)
                 | Governed::CountedAsNamedBySpell { .. }
-                | Governed::CantTargetWhenCasting(_)
-                | Governed::UmbraArmor(_)
-                | Governed::TurnFaceUp(_)
-                | Governed::BeAttacked(_)
-                | Governed::BeAttackedWithPlaneswalkers
-                | Governed::CantAttackMatchingPlaneswalkers { .. }
-                | Governed::PlayerBeAttacked
-                | Governed::AttackPlayer(_)
-                | Governed::StationsWith { .. }
-                | Governed::StationsWithPowerTimes { .. }
-                | Governed::CrewsWith { .. },
+                | Governed::CantTargetWhenCasting(_),
                 _,
             ) => Err(Unchecked::Rule),
         }

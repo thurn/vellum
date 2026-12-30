@@ -690,6 +690,7 @@ impl Ctx {
             | Governed::BlocksIfAble { .. }
             | Governed::ReachAgainst(..)
             | Governed::BlocksShadow(_)
+            | Governed::BlocksAsThoughShadow(_)
             | Governed::BlockThoughTapped(_)
             | Governed::BlockDespiteLandwalk(_)
             | Governed::AttackDespiteDefender(_)
@@ -706,6 +707,7 @@ impl Ctx {
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
+            | Governed::AllAttackIfAnyMatchingDoes(_)
             | Governed::AttacksIfOthersAttack(_)
             | Governed::GoadedMatching(_)
             | Governed::Goaded
