@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A mode of a modal spell that prevented damage to "you and creatures you
+  control" protected only the player, so the creatures died in combat. The shield
+  looked its filter up in the ability's instructions and never in its modes. Both
+  are reached through one `Ability`, so a type does not tell them apart. Guard:
+  the generated scenarios of You Look Upon the Tarrasque, which both oracles
+  play.
+
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
   701.50c). No type can require an instruction over several permanents to ask
