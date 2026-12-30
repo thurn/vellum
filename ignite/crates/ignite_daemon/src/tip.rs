@@ -86,7 +86,7 @@ use ignite_core::traits::Result;
 use crate::checks::{InputList, Scoring};
 use crate::server::Context;
 
-pub(crate) use bisect::{CulpritHint, Fresh, bisect, bisect_with_hint, test_suspect};
+pub(crate) use bisect::{CulpritHint, Fresh, bisect_with_hint, test_suspect};
 #[cfg(test)]
 pub(crate) use candidate::CHECKING_GRACE_S;
 pub(crate) use culprit::with_culprit;
