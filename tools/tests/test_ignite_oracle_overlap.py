@@ -425,6 +425,40 @@ def test_a_large_random_batch_is_played_in_chunks(
     assert sorted(line["check"] for line in lines) == sorted(names)
 
 
+def test_generated_xmage_scenarios_have_separate_constant_pools(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _, results = random_scenarios(monkeypatch, tmp_path, 1, set())
+    sources = tmp_path / "java"
+
+    def check_xmage(prepared: oracle_exports.Exports, _log: Path) -> dict[str, object]:
+        classes = oracle_runner.write_xmage_tests(
+            prepared.xmage, sources, prepared.separate_classes
+        )
+        assert len(classes) == len(prepared.xmage) == 3
+        assert all(
+            (sources / f"{name}.java").read_text().count("@Test") == 1
+            for name in classes
+        )
+        return {
+            "scenarios": [
+                {"card": e.card, "name": e.scenario, "status": "pass"}
+                for e in prepared.xmage
+            ]
+        }
+
+    monkeypatch.setattr(oracles, "check_xmage", check_xmage)
+    names = [f"oracle-generated:{seed}/xmage" for seed in range(1, 4)]
+    oracle.run_checks("oracle-generated", names, tmp_path, results)
+    assert [
+        json.loads(line)["outcome"] for line in results.read_text().splitlines()
+    ] == [
+        "pass",
+        "pass",
+        "pass",
+    ]
+
+
 def test_retry_chunks_only_the_checks_still_needed_by_each_engine(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

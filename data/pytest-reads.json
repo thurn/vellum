@@ -552,6 +552,7 @@
     ],
     "tools/tests/test_ignite_oracle_overlap.py": [
       "data/oracle-exporter-gaps.json",
+      "tools/src/vellum_tools/VellumScenarioTest.java",
       "tools/src/vellum_tools/ignite/oracle_findings.py"
     ],
     "tools/tests/test_ignite_pytest_reads.py": [

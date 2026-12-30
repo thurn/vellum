@@ -183,6 +183,7 @@ def trigger_division(cards: Cards, source: str) -> tuple[int, bool] | None:
                     xmage_classes.uses(source, constructor)
                     for constructor in (
                         "new TargetPermanentAmount(",
+                        "new TargetCreaturePermanentAmount(",
                         "new TargetCreatureOrPlaneswalkerAmount(",
                         "new TargetAnyTargetAmount(",
                     )

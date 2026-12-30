@@ -46,9 +46,9 @@ WANTED_ENV = "IGNITE_NEXT_CHECKS"
 # The most scenarios `next` lists, whatever Ignite wants.
 MAX_BATCH = 8192
 
-# The random scenarios one start of an engine plays. All of them are one test class of XMage's,
-# whose size Java limits. Starting an engine costs about what 100 scenarios do, so a larger
-# chunk saves little, and a command stopped at its time limit loses the chunks it was playing.
+# The random scenarios one start of an engine plays. Starting an engine costs about what 100
+# scenarios do, so a larger chunk saves little, and a command stopped at its time limit loses
+# the chunks it was playing.
 CHUNK = 256
 
 

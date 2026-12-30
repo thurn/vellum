@@ -698,6 +698,44 @@ def test_cast_queues_damage_share_only_for_the_kicked_target(
     )
 
 
+def test_a_divided_counter_trigger_queues_a_creature_target_with_its_amount(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = "Wurmskin Forger"
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda card, code: card == source
+        and code == "new TargetCreaturePermanentAmount(",
+    )
+    ability: Json = {
+        "kind": "Triggered",
+        "targets": [{"kind": "Creature", "count": 3}],
+        "instructions": [{"kind": "AddCounters", "objects": "Target 0", "divided": 3}],
+    }
+    count: Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "TargetCount",
+        "pick": {"pick": "Number", "n": 1},
+    }
+    target: Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "Target",
+        "pick": {"pick": "Card", "card": source},
+    }
+    stack = [{"name": source, "spell": False}]
+    exporter = choice_exporter(source, [ability], [count, target])
+    exporter.trace = [
+        choice_position(source, "TargetCount", "target", stack=stack),
+        choice_position(source, "Target", "target", stack=stack),
+    ]
+
+    exporter.answer(count, exporter.trace[0])
+    assert exporter.lines == ['addTargetAmount(playerA, "Wurmskin Forger", 3);']
+
+
 @pytest.mark.parametrize(
     ("count", "expected"),
     [

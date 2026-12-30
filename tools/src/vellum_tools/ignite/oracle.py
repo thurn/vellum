@@ -733,11 +733,10 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
         exporter=exporter,
         classify_failures=generated,
     )
-    # A repaired card often needs just one of its earlier methods. Give each
-    # its own compilation unit, but keep large batches grouped by card since
-    # the JVM searches one class directory per unit.
-    if not generated and by_engine["xmage"]:
-        exports.separate_classes = len(by_engine["xmage"]) <= 64
+    # Seeded scenarios all share one synthetic card name. Putting them in one
+    # class can exhaust Java's constant pool before XMage plays any of them.
+    # Separate classes also let a repair reuse methods already compiled.
+    exports.separate_classes = generated or len(by_engine["xmage"]) <= 64
     oracle_playback.play(family, names, entries, wanted, by_engine, exports, results)
 
 
