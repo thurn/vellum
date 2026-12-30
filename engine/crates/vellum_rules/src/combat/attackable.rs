@@ -194,6 +194,10 @@ pub(crate) fn barred_by_permanents<L: Layout>(
         barred_by_effects_on_controller(s, t, slot, of_kind, &mut barred);
         direction::bar_all_but_nearest(s, t, slot, of_kind, &mut barred);
     }
+    let sheltering = t.rules_sheltering();
+    if !sheltering.is_empty() {
+        barred_by_effects_on_defenders(s, t, slot, sheltering, &mut barred);
+    }
     let protecting = t.rules_of(RuleKind::PlayerCantBeAttacked);
     if !protecting.is_empty() {
         for player in s.defending_players().in_seat_order() {
@@ -217,6 +221,15 @@ pub(crate) fn barred_by_permanents<L: Layout>(
             }
         }
         barred.players_only = true;
+    }
+    if let Some(allowed) = combat_rules::limited_to(s, t, slot) {
+        for player in s.defending_players().in_seat_order() {
+            // "Your opponents and planeswalkers your opponents control": no battle.
+            barred.protectors.insert(player);
+            if !allowed.contains(player) {
+                barred.players.insert(player);
+            }
+        }
     }
     barred
 }
@@ -252,6 +265,29 @@ fn barred_by_effects<L: Layout>(
 fn seated<L: Layout>(s: &State<L>, seat: u32) -> Option<Seat> {
     (s.players().in_seat_order())
         .find(|player| u32::try_from(player.index()).is_ok_and(|index| index == seat))
+}
+
+/// Adds to `barred` the defending players whom a resolved effect of their own protects from the
+/// creature in `slot`, as "you can't be attacked except by creatures with flying" does: it is
+/// started on that player and read of every creature, those that come later too (see CR 611.2c).
+#[cold]
+#[inline(never)]
+fn barred_by_effects_on_defenders<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    sheltering: Rules,
+    barred: &mut Barred,
+) {
+    for you in s.defending_players().in_seat_order() {
+        for (id, _, words) in s.started_rules_worded(you, sheltering) {
+            if let Governed::AttackYou(Objects::All { filter, .. }) = t.rule(id).what
+                && filter.matches(s, t, slot, you, &words)
+            {
+                barred.alone.insert(you);
+            }
+        }
+    }
 }
 
 /// Adds to `barred` those whom resolved effects on the controller of the creature in `slot` keep

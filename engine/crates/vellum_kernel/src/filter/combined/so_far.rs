@@ -202,6 +202,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Chosen(_)

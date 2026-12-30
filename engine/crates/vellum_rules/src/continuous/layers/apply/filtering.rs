@@ -315,6 +315,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Blocked
@@ -574,6 +575,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Chosen(

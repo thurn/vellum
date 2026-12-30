@@ -23,6 +23,7 @@ mod untap;
 use super::Ctx;
 use super::filters::Kind;
 use super::words::capitalized;
+use crate::Types;
 use crate::continuous::{FirstKeyword, Governed, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -177,6 +178,11 @@ impl Ctx {
                 return self.cant_attack_players(attackers, attacked);
             }
             Governed::AttackYou(attackers) => {
+                if rule.players == Players::You
+                    && let Some(text) = only_attackers(attackers)
+                {
+                    return text;
+                }
                 let creatures = self.banned_creatures(attackers);
                 // Of the player whom a resolved effect has named: "creatures they control".
                 if rule.when == When::Never && rule.players != Players::You {
@@ -737,6 +743,7 @@ impl Ctx {
             | Governed::BlockThoughTapped(_)
             | Governed::BlockDespiteLandwalk(_)
             | Governed::AttackDespiteDefender(_)
+            | Governed::AttackAsThoughHasty { .. }
             | Governed::AttackDespiteDefenderAgainst(_)
             | Governed::AssignsCombatDamage { .. }
             | Governed::MustAttack(_)
@@ -802,4 +809,29 @@ impl Ctx {
             (When::Optionally, _) => format!("{who} may choose not to {what}"),
         }
     }
+}
+
+/// "You can't be attacked except by creatures with flying and/or islandwalk": every creature
+/// with none of two or more keywords, said the other way round.
+fn only_attackers(attackers: Objects) -> Option<String> {
+    let Objects::All {
+        filter: Filter::All([Filter::Types(Types::CREATURE), rest @ ..]),
+        ..
+    } = attackers
+    else {
+        return None;
+    };
+    let mut keywords = Vec::new();
+    for part in rest {
+        let &Filter::Not(&Filter::Keywords(keyword)) = part else {
+            return None;
+        };
+        keywords.extend(super::words::keywords(keyword));
+    }
+    (keywords.len() > 1).then(|| {
+        format!(
+            "you can't be attacked except by creatures with {}",
+            keywords.join(" and/or ")
+        )
+    })
 }

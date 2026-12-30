@@ -16,6 +16,7 @@ use super::rule_change::{
     groups, maker_of, object_rules, own_condition_holds, restricted_by_an_effect,
 };
 
+mod as_hasty;
 pub(crate) mod attack_prices;
 mod barring;
 pub(crate) mod block_tolls;
@@ -38,6 +39,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
+pub(crate) use as_hasty::limited_to;
+pub use as_hasty::sickness_stops;
 pub(crate) use barring::players_barring;
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::{crowd_requirements, one_blocker_requirements, refuses_blocker};

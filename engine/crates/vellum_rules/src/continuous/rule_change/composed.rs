@@ -249,6 +249,7 @@ pub(super) fn accepts_composed(
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Chosen(_)

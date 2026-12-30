@@ -299,6 +299,22 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(|host| self.s.linked(LinkKind::WasAttachedTo, host).contains(slot))
     }
 
+    /// Whether the permanent in `slot` attacks what one of `others` attacks now. One that has
+    /// left the battlefield or combat attacks nothing.
+    fn is_attacking_same_as(&self, others: Objects, slot: L::Slot) -> bool {
+        let same = |other: crate::state::ObjectRef<L>| {
+            self.s.is_current(other) && self.s.attack_the_same(slot, other.slot)
+        };
+        if others == Objects::This {
+            self.subject.of.source.is_some_and(same)
+        } else if others == Objects::TriggeredOn {
+            self.subject.info.object.is_some_and(same)
+        } else {
+            self.objects(others)
+                .any(|other| same(self.s.object_ref(other)))
+        }
+    }
+
     /// Whether the permanent in `slot` is on `side` of a block with one of `others`. The source
     /// of the ability, and the object it triggered on, are read as they last were once they have
     /// left the battlefield (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses
@@ -412,6 +428,7 @@ impl<L: Layout> Scene<'_, L> {
                     if self.players(players).contains(attacked))
             }
             Filter::InCombatWith(side, objects) => self.is_in_combat_with(side, *objects, slot),
+            Filter::AttackingSameAs(objects) => self.is_attacking_same_as(*objects, slot),
             // "It" is the ability's source, even one that has left (see CR 113.7a).
             Filter::CrewedOrSaddledThisThisTurn | Filter::CrewedThisThisTurn => {
                 self.subject.of.source.is_some_and(|mount| {

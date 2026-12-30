@@ -318,6 +318,7 @@ pub(crate) fn printed(
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_) | Filter::CreatedWithThis
         | Filter::SharesColorWithThis
         | Filter::Chosen(_)

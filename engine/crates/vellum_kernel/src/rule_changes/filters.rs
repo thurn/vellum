@@ -62,6 +62,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Targets { .. }
@@ -451,6 +452,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Chosen(_)

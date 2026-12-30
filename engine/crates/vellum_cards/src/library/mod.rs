@@ -23,6 +23,7 @@ mod attach_each;
 mod attached_auras;
 pub mod attached_bans;
 mod attached_combat_rules;
+mod attack_as_though_hasty;
 mod attack_causes;
 mod attack_directions;
 mod attack_history;

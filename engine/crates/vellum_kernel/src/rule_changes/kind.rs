@@ -327,6 +327,11 @@ pub enum RuleKind {
     /// The creature this is about can attack only the named players as though it didn't have
     /// defender (see CR 702.3b, see CR 508.1c): asked of the creature for each defending player.
     IgnoresDefenderAgainst,
+    /// The creatures this is about can attack as though they had haste (see CR 302.6, see
+    /// CR 702.10b), every defender or some players and their planeswalkers. Asked of a creature
+    /// that is summoning sick, of its own, of an Aura's and of a permanent's static ability about
+    /// a filter of creatures.
+    AttacksAsThoughHasty,
     /// The permanent this is about may stay tapped: its controller chooses whether it untaps
     /// during their untap step (see CR 502.3), as "You may choose not to untap this artifact
     /// during your untap step." says.

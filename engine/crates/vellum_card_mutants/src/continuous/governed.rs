@@ -514,6 +514,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlocksAsThoughShadow(_)
         | G::BlockDespiteLandwalk(_)
         | G::AttackDespiteDefender(_)
+        | G::AttackAsThoughHasty { .. }
         | G::AttackDespiteDefenderAgainst(_)
         | G::AssignsCombatDamage { .. }
         | G::MustAttack(_)

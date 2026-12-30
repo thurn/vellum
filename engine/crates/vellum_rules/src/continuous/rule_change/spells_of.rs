@@ -176,6 +176,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlocksAsThoughShadow(_)
         | Governed::BlockDespiteLandwalk(_)
         | Governed::AttackDespiteDefender(_)
+        | Governed::AttackAsThoughHasty { .. }
         | Governed::AttackDespiteDefenderAgainst(_)
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)

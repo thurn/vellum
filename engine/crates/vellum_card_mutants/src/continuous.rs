@@ -13,6 +13,7 @@ mod assigns;
 mod attack_prices;
 mod blocked_by;
 mod combat;
+mod combat_bans;
 mod counter_events;
 mod exiled;
 mod for_each;

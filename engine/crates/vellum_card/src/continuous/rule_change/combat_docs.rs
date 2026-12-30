@@ -217,6 +217,17 @@
 //! [CR 702.3b]). Made with [`When::AsUsual`]. Drowsing Tyrannodon (with a condition), Wall
 //! of One Thousand Cuts (this turn), High Alert, Assault Formation.
 //!
+//! # `AttackAsThoughHasty`
+//!
+//! The creatures `creatures` names can be declared as attackers as though they had haste (see
+//! CR 302.6 and [CR 702.10b]). They don't have haste, so their {T} abilities stay barred.
+//! `defenders` limits it to those players and their planeswalkers, never a battle; `None` is
+//! every player, planeswalker and battle. Read for the controller of the permanent that says
+//! it, of every player's creatures the filter accepts. Only `Players::EachOpponent` limits it.
+//! Made with [`When::AsUsual`] by a static ability. Instill Energy, Frenzied Saddlebrute.
+//!
+//! [CR 702.10b]: https://yawgatog.com/resources/magic-rules/#R70210b
+//!
 //! # `AttackDespiteDefenderAgainst`
 //!
 //! The creature with this static ability can attack the players `Players` names as though it

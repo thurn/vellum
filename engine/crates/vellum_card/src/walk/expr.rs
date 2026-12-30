@@ -198,7 +198,8 @@ impl Filter {
             | Filter::CouldEnchant(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
-            | Filter::InCombatWith(_, objects) => {
+            | Filter::InCombatWith(_, objects)
+            | Filter::AttackingSameAs(objects) => {
                 objects.walk(visit);
             }
             Filter::Targets { what, .. } => match what {

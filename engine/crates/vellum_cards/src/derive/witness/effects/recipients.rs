@@ -79,7 +79,8 @@ fn combat_groups(def: &'static CardDef, out: &mut Vec<Opening>) {
                     Filter::Attacking
                     | Filter::Blocking
                     | Filter::Blocked
-                    | Filter::InCombatWith(..),
+                    | Filter::InCombatWith(..)
+                    | Filter::AttackingSameAs(_),
                 ) => {
                     combat = true;
                 }

@@ -441,6 +441,15 @@ impl Ctx {
                 noun.suffix(format!("attached to {host}"));
             }
             Filter::InCombatWith(side, objects) => noun.suffix(self.in_block(side, *objects)),
+            Filter::AttackingSameAs(&Objects::This) => {
+                noun.suffix("attacking the same player or planeswalker".to_owned());
+            }
+            Filter::AttackingSameAs(objects) => {
+                let with = self.objects(*objects);
+                noun.suffix(format!(
+                    "attacking the same player or planeswalker as {with}"
+                ));
+            }
             // "With the greatest power among creatures your opponents control".
             Filter::GreatestAmong(stat, types, players) => {
                 let stat = names::stat_name(stat);

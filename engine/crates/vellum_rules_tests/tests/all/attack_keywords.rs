@@ -3,6 +3,8 @@
 //! which creatures get the bonus.
 
 use vellum_card::effect::build::{create_attacking_tokens, defending_player};
+use vellum_card::phrases::attack_as_though_hasty;
+use vellum_card::{Filter, Objects};
 use vellum_kernel::ids::{LargeCardIx, LargeSlot, SlotId as _};
 use vellum_kernel::query::Copiable;
 
@@ -68,14 +70,43 @@ static HERO: CardDef = creature!(
 static SOLDIER: CardDef = creature!("Test Soldier", 1, 1, &[]);
 static BEAR: CardDef = creature!("Test Bear", 2, 2, &[]);
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &HIERARCH, &CRIER, &HERO, &SOLDIER, &BEAR]);
+/// All creatures can attack its controller's opponents as though they had haste, as Frenzied
+/// Saddlebrute.
+static BRUTE: CardDef = creature!(
+    "Test Brute",
+    5,
+    4,
+    &[Ability::rule_change(&attack_as_though_hasty(
+        Objects::All {
+            zone: vellum_card::Zone::Battlefield,
+            filter: Filter::Types(Types::CREATURE),
+        },
+        Some(Players::EachOpponent),
+    ))]
+);
+/// It can attack as though it had haste.
+static RUNNER: CardDef = creature!(
+    "Test Runner",
+    1,
+    1,
+    &[Ability::rule_change(&attack_as_though_hasty(
+        Objects::This,
+        None
+    ))]
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &HIERARCH, &CRIER, &HERO, &SOLDIER, &BEAR, &BRUTE, &RUNNER,
+]);
 
 const DECK: &Decklist = &[
     (30, LAND.name),
     (4, HIERARCH.name),
     (4, CRIER.name),
     (4, HERO.name),
-    (8, BEAR.name),
+    (4, BEAR.name),
+    (2, BRUTE.name),
+    (2, RUNNER.name),
 ];
 
 /// A game stopped at the active player's first precombat main phase.
@@ -408,4 +439,64 @@ fn a_stack_of_two_tokens_does_not_attack_alone() {
     let single = token_stack(&mut s, 1);
     event::settle(&mut s, &t, &mut x.events, declaration(single)).unwrap();
     assert_eq!(s.triggers().len(), 1, "one Soldier attacks alone");
+}
+
+/// Moves `g` to the declaration of attackers and returns the creatures offered.
+fn offered_to_attack(g: &mut Game, sick: &[Slot]) -> Vec<Slot> {
+    for &slot in sick {
+        g.s.board().set_sick(slot, true);
+    }
+    let turn = g.s.turn().number();
+    g.s.set_profile(Profile {
+        breakpoint: Some(Breakpoint {
+            turn,
+            step: TurnStep::DeclareAttackers,
+        }),
+        ..Profile::EXACT
+    });
+    let d = g.decide();
+    g.choose(&d, Opt::Pass);
+    let d = g.decide();
+    (0..d.len())
+        .filter_map(|i| match d.candidates.option(Choice::at(i)) {
+            Some(Opt::Attack { slot, .. }) => Some(slot),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_brute_lets_sick_creatures_attack_only_its_controllers_opponents() {
+    let mut g = Game::new();
+    let me = g.me;
+    let bear = g.put(me, BEAR.name);
+    g.put(me, BRUTE.name);
+    let offered = offered_to_attack(&mut g, &[bear]);
+    assert!(offered.contains(&bear), "{offered:?}");
+    assert!(
+        !g.s.keywords(&g.t, bear)
+            .contains(vellum_card::Keywords::HASTE),
+        "it doesn't gain haste"
+    );
+}
+
+#[test]
+fn an_opponents_brute_does_not_let_a_sick_creature_attack_its_controller() {
+    let mut g = Game::new();
+    let me = g.me;
+    let bear = g.put(me, BEAR.name);
+    let ready = g.put(me, BEAR.name);
+    g.put(me.other(), BRUTE.name);
+    let offered = offered_to_attack(&mut g, &[bear]);
+    assert!(!offered.contains(&bear), "{offered:?}");
+    assert!(offered.contains(&ready), "{offered:?}");
+}
+
+#[test]
+fn a_creature_that_attacks_as_though_hasty_may_attack_while_sick() {
+    let mut g = Game::new();
+    let me = g.me;
+    let runner = g.put(me, RUNNER.name);
+    let offered = offered_to_attack(&mut g, &[runner]);
+    assert!(offered.contains(&runner), "{offered:?}");
 }

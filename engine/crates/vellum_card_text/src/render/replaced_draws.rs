@@ -3,10 +3,17 @@
 
 use super::Ctx;
 use super::words::{number, ordinal};
-use crate::ability::Ability;
+use crate::TurnStep;
+use crate::ability::{Ability, Behavior};
 use crate::continuous::{Draws, Duration};
-use crate::effect::{Effect, Players};
+use crate::effect::{Condition, Effect, Players, TurnPoint};
 use vellum_card::Rewrite;
+
+/// "During your draw step", which the draw replaced names beside itself.
+const OWN_DRAW_STEP: Condition = Condition::During {
+    turn: Some(Players::You),
+    point: TurnPoint::Step(TurnStep::Draw),
+};
 
 impl Ctx {
     /// "If [player] would draw one or more cards, they draw that many cards plus N instead."
@@ -116,6 +123,15 @@ impl Ctx {
         };
         let who = self.would_draw(players);
         let mut instead = self.body(ability.body());
+        if let Some(first) = instead.first_mut()
+            && skips_own_draw(ability, players)
+        {
+            *first = format!(
+                "if you would draw {card} during your draw step, instead you may skip that draw. \
+                 If you do, {first}"
+            );
+            return instead;
+        }
         // "As long as ..., if you would draw a card, you may instead search your library".
         if (ability.replacement()).is_some_and(|r| r.rewrite == Rewrite::MayInstead)
             && let Some(first) = instead.first_mut()
@@ -321,4 +337,14 @@ impl Ctx {
             | Players::EachOther(_)) => self.player(players),
         }
     }
+}
+
+/// Whether `ability` is "If you would draw a card during your draw step, instead you may skip
+/// that draw. If you do, ...": what comes of skipping is a change to the rules, so the draw is
+/// skipped by name.
+fn skips_own_draw(ability: &Ability, players: Players) -> bool {
+    (ability.replacement()).is_some_and(|r| r.rewrite == Rewrite::MayInstead)
+        && players == Players::You
+        && ability.condition() == Some(&OWN_DRAW_STEP)
+        && matches!(ability.body(), Behavior::Data(Effect::ChangeRule { .. }))
 }

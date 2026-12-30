@@ -30,7 +30,8 @@ impl CombatSide {
 }
 
 impl Filter {
-    /// Whether it asks which creatures are in a block with an object ([`Filter::InCombatWith`]).
+    /// Whether it asks which creatures are in a block with an object ([`Filter::InCombatWith`])
+    /// or attack what it attacks ([`Filter::AttackingSameAs`]).
     /// Outside a resolution its reader passes that object: the ability's own source, or for a
     /// target what the source is attached to.
     #[expect(
@@ -39,7 +40,7 @@ impl Filter {
     )]
     pub const fn reads_block(&self) -> bool {
         match self {
-            Filter::InCombatWith(..) => true,
+            Filter::InCombatWith(..) | Filter::AttackingSameAs(_) => true,
             Filter::Not(filter) => filter.reads_block(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -63,7 +64,9 @@ impl Filter {
     )]
     pub const fn reads_block_of_another(&self) -> bool {
         match self {
-            Filter::InCombatWith(_, objects) => !matches!(objects, Objects::This),
+            Filter::InCombatWith(_, objects) | Filter::AttackingSameAs(objects) => {
+                !matches!(objects, Objects::This)
+            }
             Filter::Not(filter) => filter.reads_block_of_another(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -88,7 +91,9 @@ impl Filter {
     )]
     pub const fn reads_block_beside_host(&self) -> bool {
         match self {
-            Filter::InCombatWith(_, objects) => !matches!(objects, Objects::AttachedTo),
+            Filter::InCombatWith(_, objects) | Filter::AttackingSameAs(objects) => {
+                !matches!(objects, Objects::AttachedTo)
+            }
             Filter::Not(filter) => filter.reads_block_beside_host(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;

@@ -256,6 +256,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::ManaCostIs(_)
