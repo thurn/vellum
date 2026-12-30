@@ -289,6 +289,7 @@ fn the_player_attacked_makes_the_attackers_other_choices() {
         }
         let attacker = g.put(Seat::P0, "Test Rhox");
         let wall = g.put(Seat::P1, "Test Wall");
+        let before = life(&g, Seat::P1);
         blocked(
             &mut g,
             &[(attacker, AttackTarget::Player(Seat::P1), &[wall])],
