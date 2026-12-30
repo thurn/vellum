@@ -266,6 +266,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PlaysThisWay
         | TriggerEvent::Trains
         | TriggerEvent::Evolves
+        | TriggerEvent::Mentors
         | TriggerEvent::Sacrifices
         | TriggerEvent::SacrificedWhileCasting(_)
         | TriggerEvent::Takes(_)

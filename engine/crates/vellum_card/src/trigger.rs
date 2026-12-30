@@ -411,6 +411,12 @@ pub enum TriggerEvent {
     ///
     /// [CR 702.100b]: https://yawgatog.com/resources/magic-rules/#R702100b
     Evolves,
+    /// "Whenever [subject] mentors a creature" ([CR 702.134c]): a mentor ability of the subject
+    /// resolves, whether or not it could put its counter. The object is the creature it targeted
+    /// ("that creature"). No game event matches it, as none matches [`TriggerEvent::Trains`].
+    ///
+    /// [CR 702.134c]: https://yawgatog.com/resources/magic-rules/#R702134c
+    Mentors,
     /// "Whenever [subject] attacks". [Rules](event_docs#attackswith).
     AttacksWith(Declared),
     /// "Whenever [subject] becomes tapped". [Rules](event_docs#becomestapped).

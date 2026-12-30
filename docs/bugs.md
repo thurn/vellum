@@ -166,6 +166,15 @@ was not found and fixed in the same session. Newest first.
   stale. It now refreshes them first. Found by the first scenario of the new
   code. Guard: the debug assertion that reported it, which every scenario of
   `library/turn_up_events.rs` that turns a permanent up now reaches.
+- A Dog given unleash by Tesak, Judith's Hellhound stopped the game with a panic
+  as blockers were declared. Unleash's second ability is a rule change with a
+  condition ("can't block as long as it has a +1/+1 counter on it"), and
+  `interpret::static_condition_holds` read the condition of a permanent's own
+  abilities only, taking it that no card grants such an ability, though
+  `read_when_granted` accepts one. It now reads a granted ability's condition
+  for the permanent that has it, in the words of the card that grants it. Guard:
+  the scenarios of Tesak in `library/granted_keywords.rs`, which give another
+  Dog unleash and declare blockers with and without the counter.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

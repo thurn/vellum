@@ -72,8 +72,9 @@ pub(in crate::render) fn said_by_keywords(face: &Face, ability: &Ability) -> boo
 impl Ctx {
     /// Whether `modification`, one of `modifications`, says nothing: the grant of flanking's
     /// or decayed's ability beside the [`Modification::AddKeywords`] of its bit, which already
-    /// says "gains flanking" or "gains decayed", and that of vanishing's last-counter trigger
-    /// beside the grant of its upkeep trigger, which says "gains vanishing" (see CR 702.63b).
+    /// says "gains flanking" or "gains decayed", that of vanishing's last-counter trigger
+    /// beside the grant of its upkeep trigger, which says "gains vanishing" (see CR 702.63b), and
+    /// that of unleash's second ability beside its first.
     pub(super) fn said_by_keyword_grant(
         &self,
         modification: Modification,
@@ -92,6 +93,17 @@ impl Ctx {
                 if self.face.and_then(|face| face.grants.get(other.index())).is_some_and(
                     |other| has_effect(other, &crate::ability::VANISHING_UPKEEP)
                 ))
+            });
+        }
+        // Unleash's two abilities are one keyword (see CR 702.98a), which its replacement says.
+        if (granted.rule()).is_some_and(|rule| {
+            core::ptr::eq(rule, &raw const crate::ability::UNLEASHED_CANT_BLOCK)
+        }) {
+            return modifications.iter().any(|m| {
+                matches!(m, Modification::Grant(other)
+                if (self.face.and_then(|face| face.grants.get(other.index())))
+                    .and_then(Ability::replacement)
+                    .is_some_and(|said| core::ptr::eq(said, &raw const crate::ability::UNLEASH)))
             });
         }
         let bit = if granted.is_flanking() {

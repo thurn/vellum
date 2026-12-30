@@ -150,24 +150,30 @@ pub(super) fn add_instruction<L: Layout>(
         together.add(game, object, kind, n, action)
     })?;
     // A training or evolve ability puts its counter on its own creature alone (see CR 702.149a,
-    // see CR 702.100a).
+    // see CR 702.100a), and a mentor ability on its one target (see CR 702.134a).
     let table = run.game().table;
     let entry = &run.resolution().entry;
-    let event = (entry.ability_in(table))
-        .filter(|_| together.any_put())
-        .and_then(|ability| {
-            if ability.is_training() {
-                Some(TriggerEvent::Trains)
+    let source = entry.object();
+    let grown = entry
+        .ability_in(table)
+        .zip(source)
+        .and_then(|(ability, creature)| {
+            if ability.is_mentor() {
+                let target = run.state().next_permanent(&mut run.permanents(objects))?;
+                Some((creature, target.into(), TriggerEvent::Mentors))
+            } else if !together.any_put() {
+                None
+            } else if ability.is_training() {
+                Some((creature, creature, TriggerEvent::Trains))
             } else {
-                ability.is_evolve().then_some(TriggerEvent::Evolves)
+                (ability.is_evolve()).then_some((creature, creature, TriggerEvent::Evolves))
             }
         });
-    let grown = entry.object().zip(event);
     let game = run.game();
     together.finish(game.state, game.table)?;
-    if let Some((creature, event)) = grown {
+    if let Some((creature, grown, event)) = grown {
         refresh(game)?;
-        trigger::grown(game.state, game.table, creature, event)?;
+        trigger::grown(game.state, game.table, creature, grown, event)?;
     }
     Ok(outcome)
 }

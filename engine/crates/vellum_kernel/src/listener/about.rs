@@ -42,6 +42,8 @@ pub(super) fn watched(
         // The creature that trained or evolved.
         | ClassifiedTrigger::Trains
         | ClassifiedTrigger::Evolves
+        // The creature whose mentor ability resolved.
+        | ClassifiedTrigger::Mentors
         // The permanent that phased in, any player's.
         | ClassifiedTrigger::PhasesIn
         // The permanent that became renowned or fought, any player's.

@@ -952,3 +952,29 @@ def test_declining_an_offered_cast_answers_what_xmage_asks(
         "Silent-Blade Oni",
     )
     assert lines == queued
+
+
+def test_a_creature_given_exploit_asks_whether_to_use_it_first() -> None:
+    lines: list[str] = []
+    wu = "Henry Wu, InGen Geneticist"
+    text = "Henry Wu and other Human creatures you control have exploit."
+    exporter = SimpleNamespace(
+        faces=SimpleNamespace(oracle={wu: text}),
+        cards=SimpleNamespace(instruction=lambda _name, _kind: None, grants=[(wu, [])]),
+        emit=lines.append,
+    )
+    position = SimpleNamespace(purpose="sacrifice", object_name=lambda card: card)
+
+    assert xmage_devour.queue_entry_sacrifice(
+        cast(Exporter, exporter),
+        cast(Position, position),
+        {},
+        "Elite Vanguard",
+        "ChooseUpTo",
+        "Grizzly Bears",
+        "playerA",
+    )
+    assert lines == [
+        "setChoice(playerA, true);",
+        'setChoice(playerA, "Grizzly Bears");',
+    ]

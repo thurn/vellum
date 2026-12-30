@@ -193,3 +193,53 @@ fn bans_on_abilities_of_some_sources_and_on_sacrifices_say_whose() {
         "You can't sacrifice Treasure tokens."
     );
 }
+
+#[test]
+fn what_becomes_an_equipment_gives_its_bonus_to_the_equipped_creature() {
+    static TREASURES: LayerSpec = LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Subtype(Subtype::Treasure),
+        },
+        condition: None,
+        modifications: &[
+            Modification::AddSubtype(Subtype::Equipment),
+            Modification::grant(0),
+        ],
+    };
+    static BONUS: LayerSpec = LayerSpec {
+        affected: Objects::AttachedTo,
+        condition: None,
+        modifications: &[Modification::ModifyPt(2, 0)],
+    };
+    static CARD: CardDef = card(
+        "Test Gemcutter",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::static_ability(&TREASURES)])
+            .grants(&[Ability::static_ability(&BONUS)])],
+    );
+    let said = render(&CARD);
+    assert!(said.contains("\"Equipped creature gets +2/+0.\""), "{said}");
+}
+
+#[test]
+fn granted_unleash_is_one_keyword() {
+    static DOGS: LayerSpec = LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Subtype(Subtype::Dog),
+        },
+        condition: None,
+        modifications: &[Modification::grant(0), Modification::grant(1)],
+    };
+    static CARD: CardDef = card(
+        "Test Hound",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::static_ability(&DOGS)])
+            .grants(&Ability::UNLEASH)],
+    );
+    let said = render(&CARD);
+    assert!(said.ends_with("have unleash."), "{said}");
+}

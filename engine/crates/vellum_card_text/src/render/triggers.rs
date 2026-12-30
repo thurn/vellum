@@ -226,6 +226,7 @@ impl Ctx {
             | TriggerEvent::ExploitsMatching(_)
             | TriggerEvent::Trains
             | TriggerEvent::Evolves
+            | TriggerEvent::Mentors
             | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
@@ -734,6 +735,7 @@ impl Ctx {
             | TriggerEvent::FinalSagaChapterResolves => "that permanent",
             TriggerEvent::Trains
             | TriggerEvent::Evolves
+            | TriggerEvent::Mentors
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
             | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility
             | TriggerEvent::BecomeTargetOfActivatedAbility

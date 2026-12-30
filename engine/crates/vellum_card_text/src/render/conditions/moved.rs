@@ -57,10 +57,12 @@ impl Ctx {
             (Amount::Toughness(Objects::TriggeredOn), Amount::Fixed(n)) => ("toughness", n),
             _ => return None,
         };
-        if !self
-            .trigger
-            .is_some_and(|trigger| trigger.event == crate::TriggerEvent::Dies)
-        {
+        let event = self.trigger?.event;
+        let exploited = matches!(
+            event,
+            crate::TriggerEvent::Exploits | crate::TriggerEvent::ExploitsMatching(_)
+        );
+        if !exploited && event != crate::TriggerEvent::Dies {
             return None;
         }
         let compared = match comparison {
@@ -71,7 +73,12 @@ impl Ctx {
             Comparison::Equal => n.to_string(),
             Comparison::Prime => return None,
         };
-        Some(format!("its {stat} was {compared}"))
+        // "If the exploited creature had power 3 or greater".
+        Some(if exploited {
+            format!("the exploited creature had {stat} {compared}")
+        } else {
+            format!("its {stat} was {compared}")
+        })
     }
 
     /// "If its power was different from its base power", of a creature that died

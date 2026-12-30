@@ -27,6 +27,15 @@ def queue_devour(exporter: Exporter, who: str | None = None) -> None:
     exporter.emit(f"addTarget({player}, {java_string('^'.join(names))});")
 
 
+def grants_exploit(exporter: Exporter) -> bool:
+    """Whether a card of the scenario gives creatures exploit, as Henry Wu gives it to other
+    Humans, so that the card whose exploit ability resolves need not say the word."""
+    return any(
+        re.search(r"\bha(?:ve|s) exploit\b", exporter.faces.oracle.get(name, ""))
+        for name, _ in exporter.cards.grants
+    )
+
+
 def queue_entry_sacrifice(
     exporter: Exporter,
     p: Position,
@@ -57,7 +66,7 @@ def queue_entry_sacrifice(
         else:
             queue_devour(exporter, who)
         return True
-    if "exploit" in oracle:
+    if "exploit" in oracle or grants_exploit(exporter):
         # XMage's `ExploitAbility` is an optional trigger: it asks whether to use it, then
         # (`ExploitEffect`) which creature to sacrifice. Vellum asks only for the creature,
         # and Done declines (CR 702.110a: "you may sacrifice a creature").

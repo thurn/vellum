@@ -222,6 +222,7 @@ mod given_embalm;
 pub mod given_rules;
 mod given_unearth;
 pub mod granted_cascade;
+mod granted_keywords;
 mod granted_prevention;
 pub mod granted_storm;
 pub mod grants_and_reveals;

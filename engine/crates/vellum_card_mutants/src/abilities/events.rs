@@ -308,8 +308,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // One kind of counter, or any.
         // Of counters put anywhere: only those put on a permanent.
         Event::CountersPut(Some(_)) | Event::CountersPutAnywhere => Event::CountersPut(None),
-        // So too of a creature that trains or evolves: a +1/+1 counter that anything put there.
-        Event::CountersPut(None) | Event::Trains | Event::Evolves => {
+        // So too of a creature that trains, evolves or mentors: a +1/+1 counter that anything put
+        // there.
+        Event::CountersPut(None) | Event::Trains | Event::Evolves | Event::Mentors => {
             Event::CountersPut(Some(vellum_card::CounterKind::PlusOne))
         }
         // Once for each permanent given counters, and not once for all of them.
