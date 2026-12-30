@@ -118,6 +118,15 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                     ..
                 },
             )
+            // "Remove three quest counters from among permanents you control."
+            | CostPart::Chosen(
+                CostAction::RemoveCounter(Some(_)),
+                Chosen {
+                    zone: Zone::Battlefield,
+                    measure: Measure::Count(1..),
+                    ..
+                },
+            )
             // "Any number of cards from your graveyard with N or more card types among them".
             | CostPart::Chosen(
                 CostAction::Exile,

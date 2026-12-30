@@ -51,6 +51,7 @@ mod random_number;
 mod recruit;
 mod reflect_prevented;
 mod remember_sacrificed;
+mod remove_all_but;
 mod renown;
 mod reorder_graveyard;
 mod reselect_attack;
@@ -160,6 +161,7 @@ pub(crate) fn keyword<L: Layout>(
             token,
         } => endure::instruction(run, objects, count, token),
         KeywordEffect::Recruit { player, token } => recruit::instruction(run, player, token),
+        KeywordEffect::RemoveAllBut { kind, keep } => remove_all_but::instruction(run, kind, keep),
         KeywordEffect::Learn(players) => learn::instruction(run, players),
         KeywordEffect::Clash { opponent } => clash::instruction(run, opponent),
         KeywordEffect::Exploit => exploit::instruction(run),

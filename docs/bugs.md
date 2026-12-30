@@ -91,6 +91,23 @@ was not found and fixed in the same session. Newest first.
   definition check refuses an ability with one delayed event and one that is
   not, and the test `it_phases_in_once_as_the_artifact_leaves_or_untaps` in
   `vellum_rules_tests`.
+- "You and defending player each discard a card" (`Cait, Cage Brawler`) moved
+  the first player's card to the graveyard before the second player chose, and
+  so did the other "you and" groups without a target, because `move_cards` in
+  `actions/discard.rs` did not list them among the groups that discard together
+  (CR 101.4). Guard: a scenario in Cait's file that the first card is still in
+  hand while the second player chooses.
+
+- "The greatest mana value among the cards discarded" read 0 for a card revealed
+  and put into a library (`Nephalia Academy`), because `Scene::greatest` and
+  `Scene::least` read only cards in public zones. Guard: a scenario in Cait's
+  file.
+
+- Removing counters "from among" permanents took a counter from every token of a
+  stack when the stack was the only permanent able to give one, because
+  `remove_counters_among.rs` split a token off only after the player picked.
+  Guard: the rules test
+  `counters_are_removed_from_one_token_of_a_stack_at_a_time`.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

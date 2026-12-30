@@ -182,6 +182,14 @@ pub enum Amount {
     ///
     /// [CR 207.2c]: https://yawgatog.com/resources/magic-rules/#R2072c
     Distinct(Quality, &'static Objects),
+    /// "The number of cards that share a mana value with at least one other card of [objects]":
+    /// each object whose mana value ([CR 202.3]) equals another one's counts once, so mana values
+    /// 2, 2, 2, 3, 4 give three and an empty group gives zero. X in a mana cost is 0 outside the
+    /// stack ([CR 202.3e]). Vault 21: House Gambit.
+    ///
+    /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    MatchingManaValues(&'static Objects),
     /// "The number of abilities from among [keywords] found among [objects]": each of the listed
     /// keywords once, however many of the objects have it. A "hexproof from [quality]" is found
     /// as hexproof, once for all of them ([CR 702.11e]): "Any effect that looks for a card with
@@ -217,6 +225,12 @@ pub enum Amount {
     ///
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     AllCounters(&'static Objects),
+    /// "The number of counters on [players]": those of every kind together ([CR 122.1]).
+    /// "Counters among players and permanents" adds [`Amount::AllCounters`] of the permanents
+    /// that count. Lumbering Megasloth.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    AllPlayerCounters(Players),
     /// "The number of unlocked doors among [permanents]": a door is a half of a Room
     /// ([CR 709.5j]), "A door is a half of that permanent.", so a Room with both doors unlocked
     /// counts two and anything that is no Room counts none. Rampaging Soulrager and Misty Salon

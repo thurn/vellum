@@ -60,6 +60,15 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add,
             );
         }
+        // Keeping one more or one fewer counter is the neighbour of "all but one".
+        KeywordEffect::RemoveAllBut { kind, keep } => {
+            for keep in [keep.wrapping_sub(1), keep.saturating_add(1)] {
+                if keep <= 5 {
+                    let effect = Effect::Keyword(leak(KeywordEffect::RemoveAllBut { kind, keep }));
+                    add(Kind::Amount, format!("keep {keep}"), effect);
+                }
+            }
+        }
         KeywordEffect::Learn(player) => other_players(player, KeywordEffect::Learn, add),
         // Fabricate's neighbours are the N on each side of it.
         KeywordEffect::Fabricate { count, token } => {

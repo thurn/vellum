@@ -387,6 +387,7 @@ impl Scope<'_> {
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::AbilitiesAmong(_, objects)
             | Amount::AllCounters(objects)
+            | Amount::MatchingManaValues(objects)
             | Amount::UnlockedDoors(objects)
             | Amount::DamageTakenThisTurn(objects @ (Objects::This | Objects::Target(_))) => {
                 self.objects(objects)
@@ -416,6 +417,7 @@ impl Scope<'_> {
             | Amount::LifePaidThisWayBy(players)
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)
+            | Amount::AllPlayerCounters(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::CommanderCasts(players)

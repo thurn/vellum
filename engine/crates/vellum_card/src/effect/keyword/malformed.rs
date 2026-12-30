@@ -110,6 +110,7 @@ impl KeywordEffect {
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. }
+            | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ChangeLoyalty(_) => Ok(()),
             KeywordEffect::CumulativeUpkeepAction(upkeep) => upkeep_limit(&upkeep.limit),
             KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),

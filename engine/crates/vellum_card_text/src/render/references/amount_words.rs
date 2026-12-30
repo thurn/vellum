@@ -288,6 +288,13 @@ impl Ctx {
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
             Amount::Least(stat, objects) => self.least(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
+            Amount::AllPlayerCounters(players) => {
+                format!("the number of counters on {}", self.player(players))
+            }
+            Amount::MatchingManaValues(objects) => format!(
+                "the number of cards among {} that have the same mana value as another of them",
+                self.counted_objects(*objects)
+            ),
             Amount::UnlockedDoors(objects) => format!(
                 "the number of unlocked doors among {}",
                 self.counted_objects(*objects)

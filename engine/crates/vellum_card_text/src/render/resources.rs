@@ -11,8 +11,8 @@ mod read_mana;
 mod tokens;
 
 use amount_if::instead_condition;
-use halves::half_of_theirs;
 pub(in crate::render) use halves::part_name;
+use halves::{fraction_of_theirs, half_of_theirs};
 use read_mana::more_of_that_type;
 
 use super::Ctx;
@@ -99,6 +99,21 @@ impl Ctx {
                         "their"
                     }
                 )
+            } else if let Some((divisor, direction)) = fraction_of_theirs(player, filter, count) {
+                let controls = if player == Players::You {
+                    "you"
+                } else {
+                    "they"
+                };
+                format!(
+                    "{} the {many} {controls} control of {} choice, rounded {direction}",
+                    halves::part_name(divisor),
+                    if player == Players::You {
+                        "your"
+                    } else {
+                        "their"
+                    }
+                )
             } else {
                 c.count_of(count, &one, &many)
             };
@@ -106,7 +121,10 @@ impl Ctx {
             // one who sacrifices is the one who controls them, and no choice is mentioned.
             if names_greatest(filter) {
                 c.of_the_sacrificer(chosen)
-            } else if player == Players::You || half_of_theirs(player, filter, count).is_some() {
+            } else if player == Players::You
+                || half_of_theirs(player, filter, count).is_some()
+                || fraction_of_theirs(player, filter, count).is_some()
+            {
                 chosen
             } else {
                 // "A creature of their choice for each creature put into your graveyard".
@@ -219,6 +237,8 @@ impl Ctx {
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
+            | Amount::MatchingManaValues(_)
+            | Amount::AllPlayerCounters(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
@@ -342,6 +362,8 @@ impl Ctx {
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
+            | Amount::MatchingManaValues(_)
+            | Amount::AllPlayerCounters(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
@@ -492,6 +514,8 @@ impl Ctx {
                         | Amount::GreatestSharingCreatureType(_)
                         | Amount::AbilitiesAmong(..)
                         | Amount::UnlockedDoors(_)
+                        | Amount::MatchingManaValues(_)
+                        | Amount::AllPlayerCounters(_)
                         | Amount::ManaValue(_)
                         | Amount::TotalToxic(_)
                         | Amount::ColorsOf(_)

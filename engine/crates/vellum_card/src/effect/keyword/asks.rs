@@ -120,6 +120,7 @@ impl KeywordEffect {
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::ChangeLoyalty(_)
             | KeywordEffect::FightPairedTokens { .. }
+            | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ExileAndGrantCombatCast { .. } => false,
         }
     }

@@ -67,6 +67,7 @@ impl Ctx {
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Recruit { .. }
+            | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::ExileFaceDown(_)

@@ -192,6 +192,7 @@ impl Ctx {
                     | Players::WhoChose(_)
                     | Players::YouAndChosen
                     | Players::YouAndThatPlayer
+                    | Players::YouAndDefendingPlayer
                     | Players::YouAndAttacked
                     | Players::Unable
                     | Players::OpponentsUnable
@@ -501,6 +502,8 @@ impl Ctx {
             | Amount::UnspentManaOf(..)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
+            | Amount::MatchingManaValues(_)
+            | Amount::AllPlayerCounters(_)
             | Amount::UnlockedDoors(_)) => {
                 format!("X {plural}, where X is {}", self.amount(other))
             }

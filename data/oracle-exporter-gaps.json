@@ -14597,5 +14597,17 @@
     "card": "Hakbal of the Surging Soul",
     "scenario": "generated 110: choose from a hand without a match after drawing on the battlefield",
     "gap": "XMage asks whether to choose the order in which the Merfolk explore, even with one Merfolk. The exporter has no answer to this extra question, so the later explore and land answers go to the wrong prompts. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Overseer of Vault 76",
+    "scenario": "Overseer of Vault 76 removes three quest counters and buffs the team",
+    "gap": "XMage asks which permanents the three quest counters come from even when one permanent has them all. Vellum asks nothing then, so the exporter has no pick to answer with. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Overseer of Vault 76",
+    "scenario": "Overseer of Vault 76 takes quest counters from two permanents",
+    "gap": "The Forge harness scripts which permanents give counters only for a cost paid on casting or activating, not for one paid as a trigger resolves. XMage plays the scenario."
   }
 ]

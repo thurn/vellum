@@ -191,6 +191,13 @@ pub enum KeywordEffect {
         player: Players,
         token: &'static CardDef,
     },
+    /// "Remove all but [keep] [kind] counters from this source" ([CR 122.1]): the source's
+    /// controller removes every `kind` counter on it beyond `keep`, and none if it has `keep` or
+    /// fewer. A later "that many" ([`Amount::ThatMany`]) counts the counters actually removed, so
+    /// a source with fewer than `keep` gives 0. Lily Bowen, Raging Grandma.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    RemoveAllBut { kind: CounterKind, keep: u8 },
     /// "[Player] learns" ([CR 701.48a]): the player may discard a card to draw a card, or may
     /// reveal a Lesson card they own from outside the game and put it into their hand, or do
     /// neither. Eyetwitch, Retriever Phoenix, Sparring Regimen.

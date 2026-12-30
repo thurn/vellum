@@ -21,6 +21,7 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
         | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
+        | Players::YouAndDefendingPlayer
         | Players::YouAndAttacked
         | Players::Unable
         | Players::SacrificedThisWay
@@ -98,6 +99,7 @@ pub(super) fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
+        | Players::YouAndDefendingPlayer
         | Players::YouAndAttacked
         | Players::Unable
         | Players::OpponentsUnable

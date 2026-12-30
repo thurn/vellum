@@ -327,6 +327,9 @@ impl<L: Layout> Scene<'_, L> {
             Players::YouAndThatPlayer => {
                 PlayerSet::only(self.that_player()).union(self.players(Players::You))
             }
+            Players::YouAndDefendingPlayer => {
+                self.defending_player().union(self.players(Players::You))
+            }
             Players::YouAndAttacked => self.recorded_attacked().union(self.players(Players::You)),
             Players::OneOfChosen => self.two_chosen(),
             // The trigger's player is the one of the two who was dealt damage.

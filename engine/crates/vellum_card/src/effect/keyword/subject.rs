@@ -42,6 +42,7 @@ impl KeywordEffect {
             | KeywordEffect::ChooseSector
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }
+            | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::CopyEachAndOfferCast(_) => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)

@@ -53,6 +53,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
+        | Players::YouAndDefendingPlayer
         | Players::YouAndAttacked
         | Players::Unable
         | Players::OpponentsUnable

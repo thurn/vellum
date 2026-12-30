@@ -185,7 +185,7 @@ impl Ctx {
 
     /// "a +1/+1 counter from a creature you control", "two +1/+1 counters from among artifacts you
     /// control", or with no kind "six counters from among creatures you control".
-    pub(super) fn counters_among(
+    pub(in crate::render) fn counters_among(
         &mut self,
         kind: Option<CounterKind>,
         chosen: Chosen,

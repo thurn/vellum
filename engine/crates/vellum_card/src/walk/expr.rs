@@ -326,6 +326,7 @@ impl Players {
             | Players::WhoChose(_)
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
+            | Players::YouAndDefendingPlayer
             | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable
@@ -428,6 +429,7 @@ impl Amount {
             | Amount::Least(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::AllCounters(objects)
+            | Amount::MatchingManaValues(objects)
             | Amount::UnlockedDoors(objects)
             | Amount::BushidoPoints(objects)
             | Amount::DamageTakenThisTurn(objects) => objects.walk(visit),
@@ -463,6 +465,7 @@ impl Amount {
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)
+            | Amount::AllPlayerCounters(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::CommanderCasts(players)

@@ -433,6 +433,13 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
             Amount::Least(stat, objects) => self.least(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
+            Amount::AllPlayerCounters(players) => self.all_player_counters(players),
+            Amount::MatchingManaValues(objects) => {
+                let n = super::distinct::sharing_a_value::<L, _>(self.objects(*objects), |slot| {
+                    self.s.mana_value(self.t, slot)
+                });
+                i64::try_from(n).unwrap_or(i64::MAX)
+            }
             Amount::UnlockedDoors(objects) => {
                 let doors = self.s.unlocked_doors(self.t, self.objects(*objects));
                 i64::try_from(doors).unwrap_or(i64::MAX)

@@ -125,6 +125,7 @@ impl KeywordEffect {
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
+            | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }
     }

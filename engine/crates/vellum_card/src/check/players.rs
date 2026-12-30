@@ -157,6 +157,7 @@ impl Scope<'_> {
             | Players::OwnerOf(objects) => both(self.kept(objects), self.objects(objects)),
             Players::EachOther(players) | Players::YouAnd(players) => self.players(players),
             Players::YouAndThatPlayer => self.players(&Players::ThatPlayer),
+            Players::YouAndDefendingPlayer => self.players(&Players::DefendingPlayer),
             Players::YouAndAttacked => match self.ability.trigger() {
                 Some(trigger) if trigger.records_attacked_players() => Ok(()),
                 _ => Err(Malformed::ThatPlayer),
