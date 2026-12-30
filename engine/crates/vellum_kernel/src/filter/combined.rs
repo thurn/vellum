@@ -329,6 +329,8 @@ pub(super) fn combined<L: Layout>(
         Filter::HasCascade => {
             has_casting_ability(s, t, slot, Face::has_cascade)
                 || s.card_grants(t, slot).any(|g| g.ability(t).is_cascade())
+                || s.object(slot).zone == Zone::Stack
+                    && (s.marks(slot)).contains(crate::memos::ObjectMarks::SPELL_CASCADE)
         }
         Filter::HasMadness => {
             has_casting_ability(s, t, slot, Face::has_madness) || s.is_given_madness(t, slot)

@@ -14335,3 +14335,9 @@ was not found and fixed in the same session. Newest first.
   a borrowed Azor's Gateway in
   `engine/crates/vellum_cards/src/library/chosen_as_attached.rs`, and
   `a_borrowed_ability_does_not_count_the_card_that_lends_it` in `vellum_cards`.
+- The First Doctor got no counter when a spell had cascade from Quandrix,
+  Zhulodok, Bloodbraid Marauder's delirium or a "your next spell has cascade"
+  effect such as TARDIS's. `Filter::HasCascade` read only the printed face and
+  the grants on the card. A spell given cascade any other way is now marked as
+  it becomes cast. Guard: the scenarios of The First Doctor with Quandrix,
+  Bloodbraid Marauder and TARDIS in `vellum_cards`' rules library.
