@@ -15387,5 +15387,11 @@
     "card": "Browse",
     "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
     "gap": "XMage asks which of the looked-at cards to put into the hand as the ability resolves, and the exporter has no answer to that choice during the precombat main phase."
+  },
+  {
+    "oracle": "xmage",
+    "card": "First Responder",
+    "scenario": "generated 58: reach P1's upkeep before drawing on the battlefield",
+    "gap": "The exporter writes a choice command that XMage's choice of a creature to return does not accept, so XMage fails with \"Found wrong choice command\". Forge plays the scenario."
   }
 ]

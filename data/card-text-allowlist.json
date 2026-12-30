@@ -22679,5 +22679,96 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Daryl, Hunter of Walkers": {
+    "reason": "wording",
+    "note": "The renderer writes the Walker token's size, color and type, which the Oracle text gives only in reminder text.",
+    "missing": [],
+    "extra": [
+      "2/2",
+      "black",
+      "creature",
+      "named",
+      "zombie"
+    ]
+  },
+  "Dhalsim, Pliable Pacifist": {
+    "reason": "wording",
+    "note": "\"As long as it isn't attacking\" is the same condition as \"unless it's attacking\", and \"until end of combat\" is \"this combat\".",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "end",
+      "long",
+      "not",
+      "until"
+    ]
+  },
+  "Doric, Nature's Warden // Doric, Owlbear Avenger": {
+    "reason": "wording",
+    "note": "The renderer names the card \"~\" where the Oracle text uses the aliases Casal and Pathbreaker Owlbear.",
+    "missing": [
+      "casal",
+      "owlbear",
+      "pathbreaker"
+    ],
+    "extra": []
+  },
+  "Forge, Neverwinter Charlatan": {
+    "reason": "wording",
+    "note": "The renderer names the card \"~\" for the alias Evin, and the trigger fires once each turn, so one player's sacrifice and several players' sacrifices give the same single Treasure.",
+    "missing": [
+      "1",
+      "evin"
+    ],
+    "extra": []
+  },
+  "Guile, Sonic Soldier": {
+    "reason": "wording",
+    "note": "With no charge counter the only possible option is to put one on, so the guarded choice does what the Oracle text does, and \"when you do\" follows only a removal.",
+    "missing": [
+      "1",
+      "you"
+    ],
+    "extra": [
+      "otherwise",
+      "when-done"
+    ]
+  },
+  "Michonne, Ruthless Survivor": {
+    "reason": "wording",
+    "note": "The renderer writes the Walker tokens' size, color and type, which the Oracle text gives only in reminder text.",
+    "missing": [],
+    "extra": [
+      "2/2",
+      "black",
+      "creature",
+      "named",
+      "zombie"
+    ]
+  },
+  "Ryu, World Warrior": {
+    "reason": "wording",
+    "note": "The same condition: excess damage this way, and the damaged target is a creature.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Simon, Wild Magic Sorcerer": {
+    "reason": "wording",
+    "note": "The renderer writes the d20 ranges with a dash character and drops \"You\" from the second row; the ranges and who draws are the same.",
+    "missing": [
+      "1-9",
+      "10-19",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "10",
+      "19",
+      "9"
+    ]
   }
 }
