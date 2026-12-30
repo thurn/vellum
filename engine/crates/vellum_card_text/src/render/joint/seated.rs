@@ -146,14 +146,16 @@ impl Ctx {
         for (i, effect) in effects.iter().enumerate() {
             let nth = NTH.get(i).copied().unwrap_or("another");
             // The player who puts counters is the subject of a sentence of their own.
-            if let Effect::Choice(ChoiceEffect::Joint(JointChoice::CountersOnOwn {
+            if let Effect::Choice(ChoiceEffect::Joint(JointChoice::CountersOnChosen {
                 players: Players::ThatPlayer,
                 among,
+                own: true,
                 kind,
                 count,
+                ..
             })) = *effect
             {
-                let put = self.counters_on_own(among, kind, count);
+                let put = self.counters_on_chosen(among, kind, count);
                 said.push(format!("choose {nth} player. They put {put}"));
                 continue;
             }
@@ -168,19 +170,42 @@ impl Ctx {
         said.join(". ")
     }
 
-    /// "Two +1/+1 counters on a creature they control" ([`JointChoice::CountersOnOwn`]).
-    pub(in crate::render) fn counters_on_own(
+    /// "Two +1/+1 counters on a creature they control" ([`JointChoice::CountersOnChosen`]).
+    pub(in crate::render) fn counters_on_chosen(
         &mut self,
         among: Filter,
         kind: CounterKind,
         count: u8,
     ) -> String {
-        let one = self
-            .noun(among, Kind::Permanent)
-            .indefinite(Kind::Permanent);
-        let counter = format!("{} counter", kind.name());
-        let counters = counted(count, &counter, &format!("{counter}s"));
+        let one = self.one_permanent(among);
+        let counters = counters(kind, count);
         format!("{counters} on {one} they control")
+    }
+
+    /// "Each player chooses a nonland permanent and puts a doom counter on it"
+    /// ([`JointChoice::CountersOnChosen`] of anyone's permanents).
+    pub(in crate::render) fn chooses_for_counters(
+        &mut self,
+        players: Players,
+        among: Filter,
+        kind: CounterKind,
+        count: u8,
+    ) -> String {
+        let puts = if players == Players::You {
+            "put"
+        } else {
+            "puts"
+        };
+        self.clause(players, ("choose", "chooses"), |c| {
+            let one = c.one_permanent(among);
+            let counters = counters(kind, count);
+            format!("{one} and {puts} {counters} on it")
+        })
+    }
+
+    fn one_permanent(&mut self, among: Filter) -> String {
+        self.noun(among, Kind::Permanent)
+            .indefinite(Kind::Permanent)
     }
 
     /// "You mill a card, then return that card from your graveyard to your hand unless that player
@@ -258,4 +283,10 @@ impl Ctx {
             ),
         ])
     }
+}
+
+/// "A doom counter", "two +1/+1 counters".
+fn counters(kind: CounterKind, count: u8) -> String {
+    let counter = format!("{} counter", kind.name());
+    counted(count, &counter, &format!("{counter}s"))
 }

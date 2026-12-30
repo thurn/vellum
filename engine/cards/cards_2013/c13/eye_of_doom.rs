@@ -12,16 +12,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EyeOfDoom
     .abilities(&[
-        when_enters(&for_each_player(
+        when_enters(&puts_counters_on_chosen(
             each_player(),
-            &sequence(&[
-                choose(
-                    that_player(),
-                    permanents(Filter::Not(&Filter::Types(Types::LAND))),
-                    Prompt::new(Purpose::PutCounterOn).most(1),
-                ),
-                add_counters(those(), CounterKind::Doom, 1),
-            ]),
+            Filter::Not(&Filter::Types(Types::LAND)),
+            CounterKind::Doom,
+            1,
         )),
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]))
             .effect(&destroy(permanents(with_counter(CounterKind::Doom)))),
@@ -33,5 +28,29 @@ pub static CARD: CardDef = Printed::EyeOfDoom
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const EYE: &str = Card::EyeOfDoom;
+    const THIRD: Player = Player(P2);
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "The doom counters are put at once, two on a permanent two players chose",
+            )
+            .seats(3)
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[Prop::Vanilla])
+            .battlefield(P2, &[Prop::GreenCreature])
+            .hand(P0, &[EYE])
+            .actions(&[
+                ME.casts(EYE),
+                ME.picks(Prop::Vanilla),
+                THEM.picks(Prop::GreenCreature),
+                // Nothing has a counter until the last player has chosen.
+                THEM.counters(Prop::Vanilla, CounterKind::Doom, 0),
+                THIRD.counters(Prop::GreenCreature, CounterKind::Doom, 0),
+                THIRD.picks(Prop::Vanilla),
+                THEM.counters(Prop::Vanilla, CounterKind::Doom, 2),
+                THIRD.counters(Prop::GreenCreature, CounterKind::Doom, 1),
+            ]),
+        ];
 }

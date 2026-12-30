@@ -60,6 +60,12 @@ was not found and fixed in the same session. Newest first.
   An effect that borrows from such cards now says it can give each keyword it
   names. No type ties a source of keywords to that check. Guard: the scenarios
   of Animus of Predation in which no other card has the keyword.
+- Eye of Doom put each player's doom counter before the next player chose, so
+  an ability that triggers on counters being put could trigger once per counter.
+  An effect of several steps under "each player" is grouped a step and a player
+  at a time. The choices and the counters are now one instruction
+  (`CountersOnChosen`). Guard: the three-player scenario of Eye of Doom. No type
+  stops another card from writing the same steps.
 
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
