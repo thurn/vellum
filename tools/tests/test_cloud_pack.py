@@ -1489,6 +1489,8 @@ def test_a_new_staging_commit_that_changes_the_script_runs_the_new_script(
         "PATH": f"{bin}:{os.environ['PATH']}",
     }
     env.pop(cloud_pack.REEXEC_VAR, None)
+    # A cloud container sets it to a Cargo home outside the test's own.
+    env.pop("CARGO_HOME", None)
     # The old script checks out the new commit, then runs the new script, which finds the hub
     # holding the pack and stops. Without the re-execution the first run would go on to build.
     done = subprocess.run(
