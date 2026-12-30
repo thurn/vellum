@@ -16,12 +16,16 @@ pub static CARD: CardDef = Printed::NightkinAmbusher
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::player())
             .effect(&add_player_counters(target_player(), CounterKind::Rad, 4)),
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::BeBlocked(Objects::This),
+            when: When::AsUsual,
+        })
+        .only_if(&Condition::Compare(
+            Amount::PlayerCounters(Players::DefendingPlayer, CounterKind::Rad),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        )),
     ])
     .card();
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

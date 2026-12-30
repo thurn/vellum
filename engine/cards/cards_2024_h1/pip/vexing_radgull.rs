@@ -10,11 +10,18 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::VexingRadgull.keywords(Keywords::FLYING).card();
+pub static CARD: CardDef = Printed::VexingRadgull
+    .keywords(Keywords::FLYING)
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&if_else(
+            Condition::Compare(
+                Amount::PlayerCounters(that_player(), CounterKind::Rad),
+                Comparison::Equal,
+                Amount::Fixed(0),
+            ),
+            &add_player_counters(that_player(), CounterKind::Rad, 2),
+            &Effect::Proliferate,
+        )),
+    ])
+    .card();
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

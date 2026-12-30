@@ -22,12 +22,10 @@ pub static CARD: CardDef = Printed::FeralGhoul
         this(),
         CounterKind::PlusOne,
         1,
-    ))])
+    )), Ability::triggered(&Trigger::DIES).effect(&Effect::AddPlayerCounters {
+        player: Players::EachOpponent,
+        kind: CounterKind::Rad,
+        count: Amount::Power(Objects::This),
+    })])
     .card();
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

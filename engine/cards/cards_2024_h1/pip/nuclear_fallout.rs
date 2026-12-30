@@ -7,11 +7,21 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::NuclearFallout.card();
+/// "Twice -X".
+const TWICE_X: Amount = Amount::Times(2, &Amount::X);
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
+pub static CARD: CardDef = Printed::NuclearFallout
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        modify(
+            permanents(Filter::Types(Types::CREATURE)),
+            &[Modification::minus_pt_by(&TWICE_X, &TWICE_X)],
+            Duration::EndOfTurn,
+        ),
+        Effect::AddPlayerCounters {
+            player: each_player(),
+            kind: CounterKind::Rad,
+            count: Amount::X,
+        },
+    ]))])
+    .card();
 
-    pub const SCENARIOS: &[Scenario] = &[];
-}

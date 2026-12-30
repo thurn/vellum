@@ -11,9 +11,17 @@
 
 use crate::prelude::*;
 
+static ZOMBIE_MUTANT: CardDef = Token::ZombieMutantToken.card();
+
 pub static CARD: CardDef = Printed::Vault12TheNecropolis
     .abilities(&[
         Ability::chapter(1).effect(&add_player_counters(each_player(), CounterKind::Rad, 3)),
+        Ability::chapter(2).effect(&create_tokens_arriving(
+            you(),
+            &ZOMBIE_MUTANT,
+            Amount::PlayerCounters(Players::EachPlayer, CounterKind::Rad),
+            Arrival::NONE,
+        )),
         Ability::chapter(3).effect(&add_counters(
             permanents(Filter::All(&[
                 Filter::AnyOf(&[
@@ -27,11 +35,6 @@ pub static CARD: CardDef = Printed::Vault12TheNecropolis
             2,
         )),
     ])
-    .card();
+    .card()
+    .creating(&[&ZOMBIE_MUTANT]);
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

@@ -9,11 +9,26 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::MegatonsFate.card();
+pub static CARD: CardDef = Printed::MegatonsFate
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &sequence(&[destroy(target()), create_tokens(you(), &TREASURE, 4)]),
+            &[TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::Types(Types::ARTIFACT),
+            )],
+        ),
+        Mode::new(
+            &sequence(&[
+                Effect::DealDamage {
+                    to: Recipients::Permanents(permanents(Filter::Types(Types::CREATURE))),
+                    amount: Amount::Fixed(8),
+                },
+                add_player_counters(each_player(), CounterKind::Rad, 4),
+            ]),
+            &[],
+        ),
+    ]))])
+    .card()
+    .creating(&[&TREASURE]);
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
