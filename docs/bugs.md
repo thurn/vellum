@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   life total does. Guard: the scenario "A creature with negative power tapped
   for Nihiloor takes one no stronger" in
   `engine/crates/vellum_cards/src/library/attack_causes.rs`.
+
 - A "put into a graveyard from the battlefield" trigger read the card in the
   graveyard for "that permanent's" power, toughness, mana value, colors and
   counters. Grim Feast gained 2 life, not 3, for a creature that an anthem made
