@@ -10238,9 +10238,9 @@ the link on `PATH` at it and runs again with it, once, with the same arguments,
 output and exit code. When nothing has changed, nothing is built. If the build
 fails, `ignite start` prints a note and continues with the older executable,
 while `ignite land` stops before its gate. A landing that is already running
-keeps its executable between passes, and a landing sent to a daemon that
-another command of the session serves runs that command's `ignite`. No other
-verb compares.
+keeps its executable between passes, and a landing sent to a daemon that another
+command of the session serves runs that command's `ignite`. No other verb
+compares.
 
 Until 2026-12-23 only `ignite start` did this. That day two sessions claimed
 before a fix to landings that lose passes to a moved `staging` lost 8 more
