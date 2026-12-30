@@ -315,6 +315,23 @@ pub(super) fn add_first_arrivals(
     }
 }
 
+/// Adds to `discarded` the card filters by which the "for the first time each turn" discard
+/// triggers of `def` count discards ([`vellum_card::Trigger::first_discards`]), each once.
+pub(super) fn add_first_discards(
+    def: &vellum_card::CardDef,
+    discarded: &mut Vec<vellum_card::Filter>,
+) {
+    let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
+    for &cards in abilities
+        .filter(|ability| ability.limit() == vellum_card::Limit::FirstTimeEachTurn)
+        .filter_map(|ability| ability.trigger()?.first_discards())
+    {
+        if !discarded.contains(&cards) {
+            discarded.push(cards);
+        }
+    }
+}
+
 /// Registers per-turn tallies required by "for the first time each turn" triggers on batched
 /// discards, cycling, investigating, surveilling and attacking with enough power, so games without those triggers allocate
 /// nothing.
@@ -330,7 +347,10 @@ pub(super) fn first_time_tallies(
     };
     let count = if ability.first_attack_with_power().is_some() {
         crate::trackers::Count::AttackedPowerEarlierCombats
-    } else if trigger.batched && trigger.event == vellum_card::TriggerEvent::Discards {
+    } else if trigger.batched
+        && trigger.event == vellum_card::TriggerEvent::Discards
+        && trigger.first_discards().is_none()
+    {
         crate::trackers::Count::CardsDiscarded
     } else if trigger.event == vellum_card::TriggerEvent::Cycles {
         crate::trackers::Count::CardsCycled

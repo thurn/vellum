@@ -400,7 +400,8 @@ impl Trigger {
     /// Whether "for the first time each turn" ([`Ability::first_time_each_turn`]) can be said
     /// of this trigger: an event that happens to the ability's own object
     /// ([`Subject::This`]), as becoming the target, attacking or having counters put on it;
-    /// a player gaining or losing life; a batched discard of one or more cards; a batch of
+    /// a player gaining or losing life; a batched discard of one or more cards, or of one or
+    /// more cards a filter accepts; a batch of
     /// cards put into your graveyard; a player cycling a card; or a player investigating or
     /// surveilling. Its "first time" is then
     /// something the game records: a mark on the object, the players who targeted it, or the
@@ -414,7 +415,7 @@ impl Trigger {
         if self.batched {
             return self.first_arrivals().is_some()
                 || (matches!(self.event, TriggerEvent::Discards)
-                    && matches!(self.subject, Subject::A(Filter::Any)));
+                    && matches!(self.subject, Subject::A(_)));
         }
         matches!(self.subject, Subject::This)
             || matches!(
@@ -428,6 +429,17 @@ impl Trigger {
                 ))
             || matches!(self.event, TriggerEvent::Acts(acts)
                 if acts.is_only(Act::Investigate) || acts.is_only(Act::Surveil))
+    }
+
+    /// The cards of "whenever you discard one or more [cards]" where not every card counts, as
+    /// "nonland cards": the game answers its "for the first time each turn" from a count of
+    /// the discarded cards the filter accepts. Of any card, it has the count of all discards.
+    pub const fn first_discards(&self) -> Option<&Filter> {
+        match (&self.subject, self.event) {
+            (Subject::A(Filter::Any), _) => None,
+            (Subject::A(cards), TriggerEvent::Discards) if self.batched => Some(cards),
+            _ => None,
+        }
     }
 
     /// The cards of "whenever one or more [cards] are put into your graveyard from
