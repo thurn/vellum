@@ -723,7 +723,7 @@ def test_mixed_roles_share_setup_within_one_invocation(
         code = 0
         if lints(command):
             launches["clippy"] += 1
-            lines = [
+            lines: list[dict[str, object]] = [
                 {
                     "reason": "compiler-artifact",
                     "manifest_path": str(
