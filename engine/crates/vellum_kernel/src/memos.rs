@@ -250,7 +250,7 @@ impl<L: Layout> Store<L> for Memos<L> {
     fn fits<M: Layout>(&self) -> Result<(), Misfit> {
         self.combat_fits::<M>()?;
         for e in self.entries.iter() {
-            if let Memo::NotedLife(PackedLife(life)) = e.memo {
+            if let Some(life) = e.memo.life() {
                 crate::fit::fits_number::<M::Life>("the noted life total", life.to_i64())?;
             }
             if let Memo::X(x) = e.memo {

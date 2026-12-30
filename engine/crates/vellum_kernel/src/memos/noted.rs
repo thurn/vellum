@@ -16,7 +16,7 @@ use super::{Kinds, Layout, Memo, State};
 use crate::chosen::ANOTHER;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Queue as _, UnsignedNumber as _};
+use crate::layout::{Number as _, Queue as _, UnsignedNumber as _};
 use crate::stack::ManaAmounts;
 use crate::stack::{AbilityRef, StackItem, TriggerInfo, TriggeredAbility};
 use crate::state::ObjectRef;
@@ -35,6 +35,8 @@ pub struct PackedLife<N: crate::LifeNumber>(pub N);
 enum Notes<'a, L: Layout> {
     Types(&'a [u8]),
     Life(L::Life),
+    /// The life paid as the source entered ([`Memo::EntryLifePaid`]).
+    EntryLife(L::Life),
     LinkedPlayer(Seat),
 }
 
@@ -52,11 +54,67 @@ fn notes<L: Layout>(
     match notes {
         Notes::Types(_) => ability.notes_creature_type(),
         Notes::Life(_) => ability.notes_life(),
+        Notes::EntryLife(_) => ability.reads_entry_life(),
         Notes::LinkedPlayer(_) => ability.links_player(),
     }
 }
 
+impl<L: Layout> Memo<L> {
+    /// The amount of life it holds, noted or paid, if it holds one.
+    pub(super) fn life(self) -> Option<L::Life> {
+        if let Memo::NotedLife(PackedLife(life)) | Memo::EntryLifePaid(PackedLife(life)) = self {
+            Some(life)
+        } else {
+            None
+        }
+    }
+}
+
 impl<L: Layout> State<L> {
+    /// The life paid for the permanent in `slot` as it entered, if a replacement of its own asked for
+    /// any: "the life paid as this artifact entered".
+    pub fn entry_life_paid(&self, slot: L::Slot) -> Option<L::Life> {
+        self.memos.find(Kinds::CHOSEN, slot, |memo| {
+            if let Memo::EntryLifePaid(PackedLife(life)) = memo {
+                Some(life)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Has the abilities of `source`, which is about to leave, that read the `life` paid as it
+    /// entered keep that number (see CR 608.2h). An activated ability on the stack holds it as its
+    /// X, since the definition check refuses such an ability with an X of its own, and a copy of the
+    /// ability has it too. A triggered one carries it as it carries a noted life total. A number
+    /// too large for a small game's X goes on in [`crate::Large`].
+    fn keep_entry_life(
+        &mut self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        life: L::Life,
+    ) -> Result<(), Full> {
+        let paid = u64::try_from(life.to_i64())
+            .ok()
+            .and_then(L::Count::try_from_u64);
+        for entry in self.stack.as_mut_slice() {
+            if let StackItem::Activated { of, .. } = &entry.item
+                && of.source == Some(source)
+                && (TriggeredAbility::from(of.ability).of_face(t.def(of.card).face(of.face)))
+                    .reads_entry_life()
+            {
+                debug_assert!(
+                    !TriggeredAbility::from(of.ability)
+                        .of_face(t.def(of.card).face(of.face))
+                        .reads_activation_mana(),
+                    "the mana spent takes the place of the X too"
+                );
+                entry.x = paid.ok_or(Full::here())?;
+            }
+        }
+        self.carry_notes(t, source, Notes::EntryLife(life))
+    }
+
     /// Read the most recent life total noted for this permanent, including zero or a
     /// negative total (see CR 119.1). Other permanents with the same name have their own.
     pub fn noted_life(&self, slot: L::Slot) -> Option<L::Life> {
@@ -272,6 +330,9 @@ impl<L: Layout> State<L> {
         if let Some(life) = self.noted_life(slot) {
             self.carry_notes(t, source, Notes::Life(life))?;
         }
+        if let Some(life) = self.entry_life_paid(slot) {
+            self.keep_entry_life(t, source, life)?;
+        }
         if let Some(player) = self.linked_player(slot) {
             self.carry_notes(t, source, Notes::LinkedPlayer(player))?;
         }
@@ -311,7 +372,7 @@ impl<L: Layout> State<L> {
             None => self.free_group()?,
         };
         match values {
-            Notes::Life(life) => self.carry_life(group, life)?,
+            Notes::Life(life) | Notes::EntryLife(life) => self.carry_life(group, life)?,
             Notes::LinkedPlayer(player) => self.carry_linked_player(group, player)?,
             Notes::Types(numbers) => {
                 for &number in numbers {

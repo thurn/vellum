@@ -98,6 +98,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
+            | Memo::EntryLifePaid(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)
             | Memo::LinkedPlayer(_)
@@ -480,6 +481,7 @@ impl<L: Layout> Memo<L> {
             Memo::SecretOpponent { chosen, by } => Memo::SecretOpponent { chosen, by },
             Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
             Memo::NotedLife(life) => Memo::NotedLife(super::PackedLife(number(life.0))),
+            Memo::EntryLifePaid(life) => Memo::EntryLifePaid(super::PackedLife(number(life.0))),
             Memo::NotedType(number) => Memo::NotedType(number),
             Memo::NotedMana(types) => Memo::NotedMana(types),
             Memo::NotedManaOf(color, count) => Memo::NotedManaOf(color, number(count)),
@@ -504,6 +506,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretOpponent { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
+            | Memo::EntryLifePaid(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)
             | Memo::NotedManaOf(..)

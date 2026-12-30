@@ -146,6 +146,20 @@ impl Ability {
         asks || self.reads_activation_colors() || self.notes_activation_mana()
     }
 
+    /// Whether its cost takes something chosen, whose number or total power the ability may keep in
+    /// the place of its X.
+    pub const fn counts_its_payment(&self) -> bool {
+        let parts = self.cost().parts();
+        let mut i = 0;
+        while i < parts.len() {
+            if !matches!(parts[i], CostPart::This(_)) {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
     /// Whether its cost unattaches an Equipment: its source, the one that granted it, or an
     /// attached permanent chosen from its source.
     pub fn cost_unattaches(&self) -> bool {

@@ -336,6 +336,7 @@ fn numbers() {
         (Memo::LastExiled(link), 139),
         (Memo::EmergeToughness(1), 140),
         (Memo::ConvokerLeft(link), 141),
+        (Memo::EntryLifePaid(crate::memos::PackedLife(1)), 142),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -607,6 +608,7 @@ const COUNTS: &[Count] = &[
     Count::NontokensPut,
     Count::SpellsCastOwnTurn,
     Count::NontokensPutOwnTurn,
+    Count::GraveyardActivations,
 ];
 
 /// The bits of the turn flags, and the places of the turn counts.

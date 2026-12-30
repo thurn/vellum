@@ -535,6 +535,7 @@ impl Amount {
             | Amount::TimesMutated(objects)
             | Amount::CastsOfCommander(objects)
             | Amount::NotedLifeTotal(objects)
+            | Amount::EntryLifePaid(objects)
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)

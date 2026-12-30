@@ -671,7 +671,7 @@ impl Scope<'_> {
     /// the ability."
     ///
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
-    const fn announces_x(self) -> bool {
+    pub(super) const fn announces_x(self) -> bool {
         self.face.cost.x > 0
             || self.ability.cost().mana.x > 0
             || self.ability.cost().pays_x_life()

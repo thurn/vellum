@@ -19,6 +19,7 @@
 //! [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
 //! [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 
+use vellum_kernel::Number as _;
 use vellum_kernel::query::Copiable;
 
 use super::{Move, answer, entering_values, selected_copy};
@@ -28,7 +29,8 @@ use crate::card::{
 };
 use crate::casting::parts;
 use crate::continuous::layers;
-use crate::decision::{Decision, DecisionKind, OPTIONS, Opt, collapse};
+use crate::continuous::rule_change::life_can_change;
+use crate::decision::{Choice, Decision, DecisionKind, OPTIONS, Opt, collapse};
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
@@ -36,6 +38,9 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone};
 use crate::table::GameTable;
+
+/// The most life whose amounts one decision lists.
+const LISTED_LIFE: u16 = 128;
 
 /// The cost an "enters only if paid" replacement of the object in `slot` asks as it enters
 /// as `entry` says, as a copy of `copied` if it chose one, with whether paying is optional.
@@ -382,4 +387,63 @@ pub(super) fn enter_tapped_for_counters<L: Layout>(
         given?;
     }
     Ok(yes)
+}
+
+/// Has `player` pay any amount of life as the permanent in `slot` enters under their control
+/// ([`Rewrite::PayLifeAsEnters`]), and says how much: from none to their life total (see
+/// [CR 119.4]): "the player may do so only if their life total is greater than or equal to the amount
+/// of the payment". A player who can pay only 0, because they have no life or their life total can't
+/// change (see CR 119.8), is not asked. The life is paid before the next choice of the batch, as
+/// [`pay_life`] pays, so that two permanents entering together can't both take the same life.
+///
+/// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+#[cold]
+#[inline(never)]
+pub(super) fn pay_any_life<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+) -> Result<L::Life, Full> {
+    let life = s.player(player).life().to_i64();
+    if life <= 0 || !life_can_change(s, t, player) {
+        return Ok(L::Life::ZERO);
+    }
+    let about = Bitboard::single(slot);
+    let paid = if let Ok(most) = u16::try_from(life)
+        && most <= LISTED_LIFE
+    {
+        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+        for n in 0..=most {
+            options.push(Opt::Number(L::Count::from(n.to_le_bytes()[0])))?;
+        }
+        let prompt = Prompt::pay_any_life(most);
+        let d = Decision::options(player, DecisionKind::Mode, options, prompt).about(about);
+        match d.candidates.option(answer(s, sink, &d)?) {
+            Some(Opt::Number(n)) => n,
+            _ => unreachable!("an amount of life among those offered"),
+        }
+    } else {
+        // More amounts than one decision lists, so the player names one.
+        let most = L::Count::try_from_u64(life.unsigned_abs()).ok_or(Full::here())?;
+        match sink.asking.recorded_number(most) {
+            Some(n) => Choice::Number(n).in_range(most).ok_or(Full::here())?,
+            None if sink.asking.is_open() => {
+                let d = Decision::number_range(player, Prompt::pay_any_life(0), most).about(about);
+                return Err(sink.asking.stop(d.after_look(sink.looked)));
+            }
+            // A run that can't wait for an answer pays nothing.
+            None => L::Count::ZERO,
+        }
+    };
+    let paid = L::Life::try_from_i64(paid.to_i64()).ok_or(Full::here())?;
+    if paid > L::Life::ZERO {
+        // The permanent's own replacement causes the loss, not the spell that put it here.
+        sink.enter_source(|| s.object_ref(slot));
+        let lost = life::pay(&mut Game::new(s, t, sink), player, paid);
+        sink.leave();
+        lost?;
+    }
+    Ok(paid)
 }

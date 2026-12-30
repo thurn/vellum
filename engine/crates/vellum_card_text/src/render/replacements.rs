@@ -101,6 +101,9 @@ impl Ctx {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
             (_, Rewrite::NoteLifeTotal) => vec![format!("as {this} enters, note your life total")],
+            (_, Rewrite::PayLifeAsEnters) => {
+                vec![format!("as {this} enters, pay any amount of life")]
+            }
             (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(amount)) => {
                 vec![format!(
                     "if you would lose the game, instead exile {this} and your life total becomes equal to {}",

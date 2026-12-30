@@ -235,6 +235,15 @@ impl Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::A_NUMBER, None))
     }
 
+    /// "As this enters, pay any amount of life" ([`Rewrite::PayLifeAsEnters`]), from 0 to its
+    /// controller's life total ([CR 119.4]). Its later abilities read the life paid as
+    /// [`crate::Amount::EntryLifePaid`]. Phyrexian Processor.
+    ///
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    pub const fn pay_life_as_enters() -> Replacement {
+        Replacement::this_enters(Rewrite::PayLifeAsEnters)
+    }
+
     /// "As this enters, choose [min], ..., or [max] at random" ([`Rewrite::ChooseRandomNumber`]).
     pub const fn choose_random_number_as_enters(min: u32, max: u32) -> Replacement {
         Replacement::this_enters(Rewrite::ChooseRandomNumber { min, max })
@@ -557,6 +566,7 @@ impl Rewrite {
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersTappedUnlessReveal(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)
+                | Rewrite::PayLifeAsEnters
                 | Rewrite::EnterTappedForCounters(..)
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }

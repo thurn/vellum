@@ -499,6 +499,10 @@ impl Ctx {
             Tally::PlaneswalkerLoyaltyActivations => {
                 format!("{who} activated {many} loyalty abilities of planeswalkers {when}")
             }
+            Tally::GraveyardActivations => {
+                let activated = has_done(you, span, "activated", "activated");
+                format!("{who}{activated} {many} abilities of cards in a graveyard {when}")
+            }
             Tally::CreaturesExiled => format!(
                 "{many} creatures were exiled under {} control {when}",
                 whose(who, you)

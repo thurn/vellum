@@ -490,6 +490,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
+        | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
         | Amount::GreatestCommanderManaValue(_)

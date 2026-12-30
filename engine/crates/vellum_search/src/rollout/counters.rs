@@ -129,6 +129,11 @@ impl<L: Layout> Policy<'_, L> {
     /// [`Purpose::PayAnyLife`]: vellum_engine::card::Purpose::PayAnyLife
     pub(super) fn pay_any_life(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
         let life = self.obs.player(self.me).life().quantity();
+        // The question of a permanent entering names it, and the life buys the size of the tokens it
+        // makes: half of the life, which is never all of it. Anything else draws or finds cards.
+        if !d.about.is_empty() {
+            return pay_life_near(d, life / 2, pick);
+        }
         let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count();
         let held = i32::try_from(hand).unwrap_or(i32::MAX);
         let library = i32::try_from(self.obs.library(self.me).len()).unwrap_or(i32::MAX);
@@ -136,10 +141,7 @@ impl<L: Layout> Policy<'_, L> {
             .min(7_i32.saturating_sub(held))
             .min(library)
             .max(0);
-        pick.choose_fixed(d, |c| match c.option() {
-            Some(Opt::Number(n)) => Some(-(n.quantity() - most).abs()),
-            _ => None,
-        })
+        pay_life_near(d, most, pick)
     }
 
     /// The answer to a [`Purpose::BidLife`] choice: the least bid that tops the high one, while
@@ -245,4 +247,16 @@ impl<L: Layout> Policy<'_, L> {
         });
         found
     }
+}
+
+/// The offered amount nearest to `desired`, or `desired` itself of a range that lists none.
+fn pay_life_near<L: Layout>(d: &Decision<L>, desired: i32, pick: &mut Pick<'_, '_>) -> Choice {
+    if let vellum_engine::Candidates::NumberRange(max) = d.candidates {
+        let paid = i64::from(desired).clamp(0, max.quantity_i64());
+        return pick.fixed(d, Choice::Number(paid.unsigned_abs()));
+    }
+    pick.choose_fixed(d, |c| match c.option() {
+        Some(Opt::Number(n)) => Some(-(n.quantity() - desired).abs()),
+        _ => None,
+    })
 }

@@ -268,6 +268,9 @@ pub enum Rewrite {
     EntersPrepared,
     /// "As this permanent enters, note your life total."
     NoteLifeTotal,
+    /// "As this permanent enters, pay any amount of life" ([`Replacement::pay_life_as_enters`]). The
+    /// permanent remembers what was paid ([`crate::Amount::EntryLifePaid`]).
+    PayLifeAsEnters,
     /// Transform and set your life total, then lose if this permanent failed to transform.
     TransformAndSetLifeOrLose(u8),
     /// Replace that gain with the same amount of life loss for its recipient.

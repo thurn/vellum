@@ -126,6 +126,7 @@ impl Change {
             | Rewrite::ExploreTwice
             | Rewrite::DrawFirst(_)
             | Rewrite::NoteLifeTotal
+            | Rewrite::PayLifeAsEnters
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared

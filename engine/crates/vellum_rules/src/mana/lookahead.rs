@@ -327,6 +327,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ExileLinked
             | Rewrite::ExileThenTrigger(_)
             | Rewrite::NoteLifeTotal
+            | Rewrite::PayLifeAsEnters
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::DrawInstead

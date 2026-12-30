@@ -256,6 +256,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
+        | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
         | Amount::GreatestCommanderManaValue(_)

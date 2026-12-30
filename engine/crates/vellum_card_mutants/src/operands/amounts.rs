@@ -515,6 +515,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         Amount::NotedLifeTotal(_) => {
             vec![("current life total".to_owned(), Amount::Life(Players::You))]
         }
+        Amount::EntryLifePaid(_) => vec![("fixed 1".to_owned(), Amount::Fixed(1))],
         other if let Some(neighbours) = player_counts::other(other) => neighbours,
         Amount::PlayersWho(who, cond) => {
             let mut out: Neighbours<Amount> = chooser(who)

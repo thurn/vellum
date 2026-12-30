@@ -28,6 +28,7 @@ mod either_payment;
 mod eldrazi_aggro;
 mod entry_choices;
 mod entry_exile;
+mod entry_life;
 mod estimate;
 mod expert;
 mod families;

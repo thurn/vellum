@@ -1,4 +1,4 @@
-//! [`Memo`]: one thing an object remembers, and how the store keeps each kind.
+//! [`Memo`]: one thing an object remembers.
 //! Implements: none. Describes each memo and how the store retains it.
 
 use vellum_card::{CastingKinds, ManaColor, ModeIx, ModePicks, Sector};
@@ -734,4 +734,8 @@ pub enum Memo<L: Layout = Small> {
     /// A creature that convoked this spell and has left the battlefield since ([`State::keep_convoker`]),
     /// one memo for each. Written only with [`crate::Capability::ReadsDepartedConvokers`].
     ConvokerLeft(Link<L>),
+    /// The life its controller paid for this permanent as it entered (`vellum_card`'s
+    /// `Rewrite::PayLifeAsEnters`). It is no copiable value (see CR 707.2): a permanent that becomes a
+    /// copy of this one paid nothing, and has none.
+    EntryLifePaid(super::PackedLife<L::Life>),
 }

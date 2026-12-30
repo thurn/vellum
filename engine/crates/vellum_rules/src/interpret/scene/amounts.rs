@@ -468,6 +468,12 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| scene.s.noted_life(slot).map_or(0, Number::to_i64),
                 |_| 0,
             ),
+            // An ability whose source has left kept the number as it left (see CR 608.2h).
+            Amount::EntryLifePaid(_) => match self.source() {
+                Some(source) => (self.s.entry_life_paid(source.slot)).map_or(0, Number::to_i64),
+                None => (self.s.carried_life(self.subject.info))
+                    .map_or_else(|| self.x.to_i64(), Number::to_i64),
+            },
             // See CR 119.1: a player's life total, which may be below zero.
             Amount::Life(players) => {
                 let life = |p| self.s.player(p).life().to_i64();
