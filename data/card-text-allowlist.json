@@ -24157,5 +24157,65 @@
     "extra": [
       "owner"
     ]
+  },
+  "Dr. Eggman": {
+    "reason": "wording",
+    "note": "Choosing a card in your hand and putting it onto the battlefield is putting it there, and you own it, so it is under your control; \"they discard\" is \"that player discards\".",
+    "missing": [
+      "battlefield",
+      "player"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Estrid, the Masked": {
+    "reason": "wording",
+    "note": "\"The token\" and \"it\" name the same token, and returning non-Aura enchantments and then Aura cards is \"then do the same for Aura cards\".",
+    "missing": [
+      "same"
+    ],
+    "extra": []
+  },
+  "Jirina Kudro": {
+    "reason": "wording",
+    "note": "A player's commander casts are the only casts of a commander from the command zone that they can make (CR 903.8), so \"your commander\" means \"a commander\".",
+    "missing": [],
+    "extra": [
+      "your"
+    ]
+  },
+  "Pramikon, Sky Rampart": {
+    "reason": "wording",
+    "note": "The two anchored lines, one for each direction, say what \"the chosen direction\" says of the word chosen as it enters.",
+    "missing": [
+      "chosen",
+      "direction"
+    ],
+    "extra": [
+      "left",
+      "right"
+    ]
+  },
+  "Tempt with Immortality": {
+    "reason": "wording",
+    "note": "Only an opponent with a creature card in their graveyard is offered the return, since nobody else can do it (CR 608.2d), and a chosen card returns under its owner's control, which is that player.",
+    "missing": [],
+    "extra": [
+      "1",
+      "control",
+      "least",
+      "owner"
+    ]
+  },
+  "The Fifteenth Doctor": {
+    "reason": "wording",
+    "note": "\"Mana value 2 or greater with mana value 3 or less\" is mana value 2 or 3.",
+    "missing": [],
+    "extra": [
+      "greater",
+      "most"
+    ]
   }
 }
