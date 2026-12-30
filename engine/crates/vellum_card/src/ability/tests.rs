@@ -75,3 +75,27 @@ fn a_product_one_set_says_is_refused() {
     static TWO_BLUE: [Term; 1] = [Term::of(crate::ManaColor::Blue, 2)];
     let _ = Ability::mana_of(Cost::TAP, &TWO_BLUE);
 }
+
+/// "When this creature dies, if it was enchanted" asks once, as the creature dies (see CR 603.10a).
+/// An ability that triggers on another object, or on no departure, asks about its source again as
+/// it resolves (see CR 603.4), since that may have changed.
+#[test]
+fn a_departure_settles_what_was_attached() {
+    use crate::{Filter, Subject, Trigger, TriggerEvent};
+    static THIS_ENCHANTED: Condition =
+        Condition::Is(Objects::This, Filter::Enchanted { ours: false });
+    static UNDER_YOUR_AURA: Condition = Condition::Is(Objects::TriggeredOn, Filter::EnchantedByYou);
+    static IS_TAPPED: Condition = Condition::Is(Objects::This, Filter::Tapped);
+    static ANOTHER_DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::Another(Filter::Any));
+    let settled = |trigger: &'static Trigger, condition: &'static Condition| {
+        Ability::triggered(trigger)
+            .only_if(condition)
+            .condition_settled_at_trigger()
+    };
+    assert!(settled(&Trigger::DIES, &THIS_ENCHANTED));
+    assert!(settled(&Trigger::LEAVES, &THIS_ENCHANTED));
+    assert!(settled(&ANOTHER_DIES, &UNDER_YOUR_AURA));
+    assert!(!settled(&ANOTHER_DIES, &THIS_ENCHANTED));
+    assert!(!settled(&Trigger::ENTERS, &THIS_ENCHANTED));
+    assert!(!settled(&Trigger::DIES, &IS_TAPPED));
+}

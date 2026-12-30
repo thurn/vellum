@@ -13663,4 +13663,5 @@ was not found and fixed in the same session. Newest first.
   asked of `Objects::TriggeredOn`. It now also covers `Filter::EnchantedByYou`,
   `Filter::EquippedWith` and `Filter::Modified`, and `Objects::This` for an
   ability that triggers only on its own source. Guard: the scenarios of
-  `Gunner Conscript` and `Dawn Evangel`.
+  `Gunner Conscript` and `Dawn Evangel`, and
+  `a_departure_settles_what_was_attached` in `vellum_card`.
