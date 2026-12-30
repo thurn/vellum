@@ -352,6 +352,8 @@ impl Ctx {
                 Effect::Tap(_)
                     | Effect::ExchangeControl(..)
                     | Effect::ExchangeRulesText(..)
+                    // "You may goad target creature": you are the one who goads it.
+                    | Effect::Goad(_)
                     | Effect::Dig {
                         player: Players::You,
                         ..

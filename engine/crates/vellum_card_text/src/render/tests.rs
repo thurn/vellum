@@ -8,6 +8,7 @@ mod ante;
 mod attack_keywords;
 mod attack_or_block;
 mod attackers_count;
+mod aura_thresholds;
 mod becomes;
 mod bending;
 mod block_keywords;
