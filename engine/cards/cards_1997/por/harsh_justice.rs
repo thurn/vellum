@@ -9,6 +9,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::{Dealing, DealtTo, Subject};
 
 pub static CARD: CardDef = Printed::HarshJustice
     .cast_only_if(&Condition::All(&[

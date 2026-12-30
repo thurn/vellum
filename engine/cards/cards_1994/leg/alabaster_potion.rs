@@ -8,6 +8,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::AlabasterPotion
     .abilities(&[Ability::modal(&Modal::choose_one(&[

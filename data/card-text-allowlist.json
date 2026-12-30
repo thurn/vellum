@@ -24672,5 +24672,69 @@
     "extra": [
       "owner"
     ]
+  },
+  "Aleatory": {
+    "reason": "wording",
+    "note": "The renderer names each step of a combat phase from the declare blockers step on, which are the steps after blockers are declared.",
+    "missing": [
+      "after",
+      "declared"
+    ],
+    "extra": [
+      "damage",
+      "declare",
+      "first-strike",
+      "step"
+    ]
+  },
+  "Blood Lust": {
+    "reason": "wording",
+    "note": "A +4/+0 and a -0/-X in one effect give the printed +4/-X, and the difference is the creature's toughness minus 1.",
+    "missing": [
+      "+4/-x",
+      "1",
+      "minu"
+    ],
+    "extra": [
+      "+4/+0",
+      "-0/-x",
+      "difference"
+    ]
+  },
+  "Panic": {
+    "reason": "wording",
+    "note": "The beginning of combat and declare attackers steps are the steps of a combat before blockers are declared.",
+    "missing": [
+      "before",
+      "blocker",
+      "declared"
+    ],
+    "extra": [
+      "attacker",
+      "declare",
+      "step"
+    ]
+  },
+  "Superior Numbers": {
+    "reason": "wording",
+    "note": "The difference is the number of creatures you control less the number the targeted opponent controls, never below 0.",
+    "missing": [
+      "control",
+      "excess",
+      "opponent",
+      "you"
+    ],
+    "extra": [
+      "difference"
+    ]
+  },
+  "Winter Blast": {
+    "reason": "wording",
+    "note": "The cards with flying among the targets are those of the tapped creatures that have flying.",
+    "missing": [],
+    "extra": [
+      "among",
+      "card"
+    ]
   }
 }

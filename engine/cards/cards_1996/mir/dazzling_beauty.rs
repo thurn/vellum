@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::DazzlingBeauty
         Ability::spell()
             .target(&TargetSpec::permanent(Filter::All(&[
                 Filter::Types(Types::CREATURE),
+                Filter::Attacking,
                 Filter::Unblocked,
             ])))
             .effect(&sequence(&[become_blocked(target()), delay(1)])),
