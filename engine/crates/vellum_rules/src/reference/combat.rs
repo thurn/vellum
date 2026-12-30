@@ -28,7 +28,8 @@ use crate::card::{Keywords, Types};
 use crate::casting::color_for_life;
 use crate::combat;
 use crate::continuous::combat_rules::{
-    attacks_for_free, combat_rules_for, combat_rules_on, defender_stops, tax_per_counter_possible,
+    attacks_for_free, combat_rules_for, combat_rules_on, defender_stops, partners_needed,
+    tax_per_counter_possible,
 };
 use crate::continuous::rule_change::{self, SpendsToActivate};
 use crate::decision::{Candidates, Opt};
@@ -263,7 +264,9 @@ fn enumerate_attacks<L: Layout>(
     };
     // Requirements that count only once some creature attacks.
     let toll = |slot| requirements::once_any_attacks(s, t, slot);
-    let crowded = crowded::counts(s, t, eligible, &needs_greater);
+    let crowded = crowded::counts(s, t, eligible, &|slot| {
+        needs_greater(slot) || !partners_needed(s, t, slot, true).is_empty()
+    });
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
         let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| prices::is_free(cost));
@@ -323,6 +326,10 @@ fn enumerate_attacks<L: Layout>(
             {
                 continue;
             }
+        }
+        let alone = |at| requirements::partners_among(s, t, &chosen, at, true).contains(&0);
+        if (0..chosen.len()).any(alone) {
+            continue;
         }
         if chosen.len() > 1 && chosen.iter().any(|&slot| is_solitary(slot)) {
             continue;

@@ -26,6 +26,7 @@ mod counter_tax;
 mod defender_against;
 mod landwalk;
 mod named_player;
+mod partners;
 pub(crate) mod phyrexian;
 mod reach;
 mod shadow;
@@ -48,6 +49,7 @@ pub(crate) use counter_tax::{
 pub(crate) use defender_against::{defender_waived_against, partial_defender_waiver};
 pub(crate) use landwalk::blocks_despite_landwalk;
 pub(crate) use named_player::{cant_attack_named_players, must_attack_named_player};
+pub(crate) use partners::{Partner, partners_needed, partners_possible};
 pub(crate) use reach::reaches;
 pub use shadow::blocks_shadow;
 pub use tapped::blocks_though_tapped;

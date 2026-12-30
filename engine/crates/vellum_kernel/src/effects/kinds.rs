@@ -38,6 +38,8 @@ impl Kinds {
     pub(super) const SPELL_RESOLVED: u32 = 1 << 22;
     pub(super) const NEXT_LOSS: u32 = 1 << 23;
     pub(super) const LINGERING: u32 = 1 << 24;
+    /// Beside [`Kinds::RULE`], of a rule change that keeps a set of permanents.
+    pub(super) const RULE_AMONG: u32 = 1 << 25;
 }
 
 impl<L: Layout> Payload<L> {
@@ -58,6 +60,7 @@ impl<L: Layout> Payload<L> {
             Payload::Layer(_) => Kinds::LAYER,
             Payload::Move(_) => Kinds::MOVE,
             Payload::Rule(_) | Payload::RuleBy(..) | Payload::RuleWith(..) => Kinds::RULE,
+            Payload::RuleAmong(..) => Kinds::RULE | Kinds::RULE_AMONG,
             Payload::Cast(_) | Payload::CastOncePerType(..) => Kinds::CAST,
             Payload::Cost(_) => Kinds::COST,
             Payload::Regeneration(_) => Kinds::REGENERATION,

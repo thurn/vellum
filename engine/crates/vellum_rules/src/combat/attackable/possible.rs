@@ -56,7 +56,8 @@ fn could_attack<L: Layout>(
 }
 
 /// Whether the creature in `slot` needs no other attacker, or has enough of them among `eligible`: as
-/// many as it can't attack without, and one with greater power if it can't attack without one. A
+/// many as it can't attack without, and one with greater power or of some kind if it can't attack
+/// without one. A
 /// creature that can only attack alone is no company for another (see CR 508.1c).
 fn has_company<L: Layout>(
     s: &State<L>,
@@ -82,4 +83,5 @@ fn has_company<L: Layout>(
     let power = |slot| s.filter_stat(t, slot, Stat::Power);
     count >= u64::from(needed)
         && (!needs_greater || eligible.any(|other| company(other) && power(other) > power(slot)))
+        && requirements::has_partners(s, t, slot, &company)
 }

@@ -25,7 +25,7 @@
 
 use super::hosts::{self, attacked, obeyed_at};
 use super::solitary::{company_to_attack, may_join, only_attacks_alone};
-use super::{attack_limit, needs_greater_power_to_attack, toll};
+use super::{Also, attack_limit, needs_greater_power_to_attack, toll};
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost;
 use crate::combat::unattackable::declared_targets;
@@ -55,7 +55,9 @@ fn applies_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     let needs_greater = || {
         !t.rules_of(RuleKind::Alone).is_empty()
             && (s.permanents_with_derived()).any(|(slot, d)| {
-                d.controller == active && needs_greater_power_to_attack(s, t, slot)
+                d.controller == active
+                    && (needs_greater_power_to_attack(s, t, slot)
+                        || Also::of(s, t, slot, true).needs_any())
             })
     };
     t.rules_of(RuleKind::AttackCostPart).is_empty() && crowded::in_force(s, t) && !needs_greater()

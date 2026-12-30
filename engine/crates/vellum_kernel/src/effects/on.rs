@@ -8,7 +8,8 @@ use crate::state::State;
 use crate::store::Duration;
 
 /// What the Effects store holds about one object, to compare two objects by
-/// ([`State::signature`]): each effect on it, alone or as a member of a locked-in set, as
+/// ([`State::signature`]): each effect on it, alone or as a member of a locked-in set (one that a rule change
+/// leaves alone too, [`Payload::RuleAmong`]), as
 /// what it does, for how long and of which card, in the order they began. Not when each
 /// began: two objects that the same things were done to in the same order are affected
 /// alike from here, whichever was first. The same things in another order are told apart,
@@ -40,7 +41,12 @@ impl<L: Layout> EffectsOn<'_, L> {
                 .filter(move |e| match e.affected {
                     Affects::Object { slot: affected, .. } => affected == slot,
                     Affects::Set(set) => store.sets.members(set).contains(slot),
-                    Affects::Player(_) | Affects::Game => false,
+                    // A creature in a chosen pile is not one outside it.
+                    Affects::Player(_) => matches!(
+                        e.payload,
+                        Payload::RuleAmong(_, Some(set)) if store.sets.members(set).contains(slot)
+                    ),
+                    Affects::Game => false,
                 })
                 .map(|e| (e.source, e.payload, e.duration))
         })

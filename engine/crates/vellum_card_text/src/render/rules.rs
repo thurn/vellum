@@ -712,6 +712,9 @@ impl Ctx {
             | Governed::Alone { .. }
             | Governed::UnlessGreaterPower { .. }
             | Governed::UnlessOthers { .. }
+            | Governed::UnlessAlso { .. }
+            | Governed::OnlyTheseAttack(_)
+            | Governed::OnlyTheseBlock(_)
             | Governed::OnlyAttacksAlone(_)
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)

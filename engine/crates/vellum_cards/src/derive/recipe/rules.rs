@@ -101,7 +101,8 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     }
                     Governed::Alone { .. }
                     | Governed::UnlessGreaterPower { .. }
-                    | Governed::UnlessOthers { .. } => {
+                    | Governed::UnlessOthers { .. }
+                    | Governed::UnlessAlso { .. } => {
                         out.extend(open_recipe(def, place, Recipe::Attack(P0)));
                         out.extend(open_recipe(def, place, Recipe::Attack(P1)));
                     }

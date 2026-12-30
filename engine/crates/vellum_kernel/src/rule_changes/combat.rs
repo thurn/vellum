@@ -419,6 +419,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             creatures: Objects::This | Objects::AttachedTo,
             others: 1..,
         } if attack || block => for_controller(rule, RuleKind::Alone),
+        Governed::UnlessAlso { with, .. } => super::company::of_unless_also(rule, with),
+        Governed::OnlyTheseAttack(_) | Governed::OnlyTheseBlock(_) => {
+            super::company::of_piles(rule)
+        }
         // Of the same creatures, or of the creature an effect names as it resolves.
         Governed::OnlyAttacksAlone(Objects::This | Objects::AttachedTo | Objects::Target(_)) => {
             for_controller(rule, RuleKind::Alone)
@@ -791,7 +795,7 @@ const YOUR_PLANESWALKERS: Objects = Objects::All {
 
 /// `kind`, a change asked of the permanent it is about, if it is for "you", the permanent's
 /// controller.
-fn for_controller(rule: &RuleChange, kind: RuleKind) -> Result<RuleKind, Unchecked> {
+pub(super) fn for_controller(rule: &RuleChange, kind: RuleKind) -> Result<RuleKind, Unchecked> {
     if matches!(rule.players, Players::You) {
         Ok(kind)
     } else {

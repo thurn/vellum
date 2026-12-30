@@ -48,6 +48,12 @@ static NEEDS_TWO: RuleChange = rule(Governed::UnlessOthers {
     creatures: Objects::This,
     others: 2,
 });
+static NEEDS_MENACE: RuleChange = rule(Governed::UnlessAlso {
+    attack: true,
+    block: true,
+    creatures: Objects::This,
+    with: Filter::Keywords(Keywords::MENACE),
+});
 static BLOCK_COST: RuleChange = RuleChange {
     players: Players::EachPlayer,
     ..rule(Governed::BlockCost(ManaCost::generic(1)))
@@ -113,6 +119,18 @@ creature!(
     Keywords::NONE,
     &[Ability::rule_change(&NEEDS_TWO)]
 );
+creature!(
+    PUMA,
+    "Puma",
+    Keywords::NONE,
+    &[Ability::rule_change(&NEEDS_MENACE)]
+);
+creature!(
+    MENACING_PUMA,
+    "MenacingPuma",
+    Keywords::MENACE,
+    &[Ability::rule_change(&NEEDS_MENACE)]
+);
 creature!(DORK, "Dork", Keywords::NONE, &[Ability::tap_for_mana(BLUE)]);
 // "As long as this creature is attacking, creatures can't block unless their controller pays {1}
 // for each of those creatures."
@@ -147,18 +165,33 @@ static ISLE: CardDef = vellum_card::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &PLAIN, &MENACER, &BAIT, &PREY, &EAGER, &RECKLESS, &SHY, &SQUAD, &DORK, &USHER, &LEVY, &TOLL,
+    &PLAIN,
+    &MENACER,
+    &BAIT,
+    &PREY,
+    &EAGER,
+    &RECKLESS,
+    &SHY,
+    &SQUAD,
+    &DORK,
+    &USHER,
+    &LEVY,
+    &TOLL,
     &ISLE,
+    &PUMA,
+    &MENACING_PUMA,
 ]);
 const DECK: &Decklist = &[
     (4, "Plain"),
-    (3, "Menacer"),
+    (4, "Menacer"),
     (3, "Bait"),
     (3, "Prey"),
     (4, "Eager"),
     (4, "Reckless"),
     (4, "Shy"),
     (4, "Squad"),
+    (4, "Puma"),
+    (4, "MenacingPuma"),
     (4, "Dork"),
     (1, "Usher"),
     (7, "Levy"),
@@ -296,6 +329,24 @@ fn creatures_that_need_two_others_match_the_reference_beside_costs() {
         600,
         &["Plain", "Squad", "Squad", "Reckless", "Shy", "Dork"],
         &["Plain", "Squad", "Squad", "Eager", "Dork"],
+        300,
+    );
+}
+
+/// Creatures that need one with menace beside them, some of which owe a cost.
+#[test]
+fn creatures_that_need_a_partner_match_the_reference_beside_costs() {
+    check_seeded_declarations(
+        600,
+        &[
+            "Plain",
+            "Puma",
+            "MenacingPuma",
+            "Menacer",
+            "Reckless",
+            "Dork",
+        ],
+        &["Plain", "Puma", "MenacingPuma", "Menacer", "Eager", "Dork"],
         300,
     );
 }

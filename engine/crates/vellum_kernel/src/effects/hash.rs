@@ -6,7 +6,7 @@
 use crate::ids::SlotId;
 use crate::layout::{Layout, Queue};
 
-use super::{Affects, ContinuousEffect, Effects};
+use super::{Affects, ContinuousEffect, Effects, Payload};
 
 /// The variant and its fields, as a derived `Hash` would; a canonical hash reads an object's
 /// incarnation as how long ago it was current ([`crate::repeats`]).
@@ -51,6 +51,8 @@ impl<L: Layout> std::hash::Hash for Effects<L> {
         self.entries.hash(h);
         for e in self.entries.iter() {
             if let Affects::Set(set) = e.affected {
+                self.sets.members(set).hash(h);
+            } else if let Payload::RuleAmong(_, Some(set)) = e.payload {
                 self.sets.members(set).hash(h);
             }
         }

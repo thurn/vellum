@@ -64,6 +64,7 @@ pub mod prevention;
 pub mod regeneration;
 mod replacing;
 mod resolved_spells;
+mod rule_among;
 mod rule_partners;
 mod rules_text;
 mod sets;
@@ -401,6 +402,10 @@ pub enum Payload<L: Layout = Small> {
     RulesText(Copiable<L>),
     /// Applies a static ability whose permanent has left ([`Continuous::Lingering`]).
     Lingering(Lingering),
+    /// Changes a rule of the game for the affected player that leaves these permanents alone, as
+    /// "only those creatures can attack this turn" does ([`State::start_rule_among`]). `None` once
+    /// there are none, which ends nothing.
+    RuleAmong(RuleId, Option<LockedIn<L>>),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -530,6 +535,9 @@ impl<L: Layout> Effects<L> {
                     rules[player.index()] = rules[player.index()].with(rule);
                 }
             } else {
+                if let Payload::RuleAmong(_, Some(set)) = e.payload {
+                    sets.release(set);
+                }
                 done.any = true;
                 done.layer_input |= matches!(
                     e.payload,
@@ -544,6 +552,9 @@ impl<L: Layout> Effects<L> {
             }
             kept
         });
+        if kinds & Kinds::RULE_AMONG != 0 {
+            self.drop_empty_sets_of_rules();
+        }
         self.sets.trim();
         self.kinds = Kinds(kinds);
         self.rules = rules;
@@ -567,7 +578,10 @@ impl<L: Layout> ContinuousEffect<L> {
         match (self.affected, self.payload) {
             (
                 Affects::Player(player),
-                Payload::Rule(rule) | Payload::RuleBy(rule, _) | Payload::RuleWith(rule, _),
+                Payload::Rule(rule)
+                | Payload::RuleBy(rule, _)
+                | Payload::RuleWith(rule, _)
+                | Payload::RuleAmong(rule, _),
             ) => Some((player, rule)),
             _ => None,
         }

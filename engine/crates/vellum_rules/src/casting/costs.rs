@@ -56,7 +56,8 @@ pub(super) use restricted_x::{lacks_chosen_color, symbols_of_x};
 pub(crate) use x_range::{spell_least_x, within_x_max, x_range_start};
 
 /// Whether the spell of `entry`, cast with no payment of its mana cost if `free`, announces
-/// an X ([`x_range_start`]). An ability's X is asked before anything else.
+/// an X ([`x_range_start`]) after its modes, or a modal activated ability does. The X of any other
+/// ability is asked before anything else.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the cost of the face the spell is cast with"
@@ -66,7 +67,13 @@ pub(super) fn announces_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>, free:
         StackItem::Spell {
             card, face, costs, ..
         } => x_range_start(t.def(card).face(face), costs, t.keyed_grants(), free).is_some(),
-        StackItem::Activated { .. } | StackItem::Triggered { .. } => false,
+        StackItem::Activated { .. } => {
+            !free
+                && (entry.ability_in(t)).is_some_and(|ability| {
+                    ability.modes().is_some() && ability.cost().announces_x()
+                })
+        }
+        StackItem::Triggered { .. } => false,
     }
 }
 

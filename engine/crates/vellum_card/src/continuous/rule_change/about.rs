@@ -237,6 +237,11 @@ impl Governed {
             | Governed::UnlessOthers {
                 creatures: objects, ..
             }
+            | Governed::UnlessAlso {
+                creatures: objects, ..
+            }
+            | Governed::OnlyTheseAttack(objects)
+            | Governed::OnlyTheseBlock(objects)
             | Governed::AttackOrBlock(objects)
             | Governed::CombatCostOn(objects, _)
             | Governed::AttackCostOn(objects, _)

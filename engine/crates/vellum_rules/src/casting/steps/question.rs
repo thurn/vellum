@@ -336,7 +336,7 @@ pub(crate) fn perform<L: Layout>(
         CastStep::OpponentTarget(_) => unreachable!("answered as a target"),
         CastStep::CostChoice => return super::super::cost_choice::perform(s, t, sink, c, option),
         CastStep::Modes(picks) => {
-            let x = super::super::costs::announces_x(t, top(s), c.free())
+            let x = super::super::costs::announces_x(t, top(s), c.free() || c.pays_nothing())
                 && !super::super::modal::chosen_after_x(t, top(s));
             c.step = super::super::modal::answer(s, t, &c, picks, option, x)?;
             if !matches!(c.step, CastStep::Modes(_)) {

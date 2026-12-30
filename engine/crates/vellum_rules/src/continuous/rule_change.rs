@@ -25,6 +25,7 @@ use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
+pub(super) mod among;
 mod blocking;
 mod cast_limit;
 mod composed;
@@ -632,17 +633,18 @@ fn defender_needs(t: &GameTable, id: RuleId) -> Option<vellum_card::SubtypeWord>
 
 /// Whether an effect of a resolved spell or ability in force on the creature in `slot` makes one
 /// of `rules` of it: a restriction on attacking (see CR 508.1c) or on blocking (see CR 509.1b).
-/// The effect names the creature it targeted, so it follows that creature to a new controller.
+/// The effect names the creature it targeted, so it follows that creature to a new controller. Or it
+/// names the creatures that its controller still can declare ([`among`]).
 pub(super) fn restricted_by_an_effect<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     rules: Rules,
 ) -> bool {
     !rules.is_empty()
-        && !s
-            .effect_rules_on(s.object_ref(slot))
+        && (!(s.effect_rules_on(s.object_ref(slot)))
             .common(rules)
             .is_empty()
+            || among::leaves_out(s, slot, rules))
 }
 
 /// Whether a static ability of the permanent in `slot` whose condition holds makes a rule

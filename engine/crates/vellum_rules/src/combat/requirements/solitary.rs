@@ -63,7 +63,7 @@ pub(in crate::combat) fn may_join<L: Layout>(
 
 /// The fewest creatures that a declaration of attackers with the creature in `slot` has, itself
 /// among them (see CR 508.1c): 0 if nothing says so, 2 if it can't attack alone
-/// ([`Governed::Alone`]), and 3 if it can't attack unless two others do ([`Governed::UnlessOthers`]).
+/// ([`Governed::Alone`]) or without a creature of some kind ([`Governed::UnlessAlso`]), and 3 if it can't attack unless two others do ([`Governed::UnlessOthers`]).
 #[inline]
 pub(in crate::combat) fn company_to_attack<L: Layout>(
     s: &State<L>,
@@ -100,7 +100,8 @@ fn company<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, attacks: bool)
     (rules.iter())
         .map(|id| {
             let (attack, block, others) = match t.rule(id).what {
-                Governed::Alone { attack, block, .. } => (attack, block, 1),
+                Governed::Alone { attack, block, .. }
+                | Governed::UnlessAlso { attack, block, .. } => (attack, block, 1),
                 Governed::UnlessOthers {
                     attack,
                     block,

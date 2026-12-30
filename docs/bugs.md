@@ -62,6 +62,20 @@ was not found and fixed in the same session. Newest first.
   values are read, so the engine kept no last-known information for the Saga. A
   trigger on a final chapter resolving now says so. Guard: the scenario "Narci
   reads the mana value of a Saga that left before its final chapter resolved".
+- After Stand or Fall, two Grizzly Bears of which only one was in the chosen
+  pile would have counted as interchangeable, so a removal spell would have
+  offered only one of them. The pile is kept on an entry for the player, and
+  `EffectsOn::iter`, which `State::signature` compares two objects by, read no
+  entry for a player. It now reads the piles too. Review found it before the
+  cards landed. Guard:
+  `a_rule_change_goes_on_without_the_permanents_it_leaves_alone` in
+  `vellum_kernel`'s `effects/rule_among.rs`.
+
+- Atalya, Samite Master would have asked for X before the mode. An activated
+  ability with {X} always began with X, since the card table refused a modal
+  one. It now asks for the mode first (see CR 602.2b). Review found it before
+  the card landed. Guard: the scenario "The mode is chosen, then an X that only
+  white mana pays for" in the card file.
 
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference

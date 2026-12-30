@@ -242,6 +242,8 @@ impl crate::RuleChange {
             | Governed::UnlessOthers {
                 creatures: objects, ..
             }
+            | Governed::OnlyTheseAttack(objects)
+            | Governed::OnlyTheseBlock(objects)
             | Governed::AttackOrBlock(objects)
             | Governed::CombatCostOn(objects, _)
             | Governed::AttackCostOn(objects, _)
@@ -291,6 +293,12 @@ impl crate::RuleChange {
             | Governed::AttacksPermanentIfAble(first, second) => {
                 first.walk(visit);
                 second.walk(visit);
+            }
+            Governed::UnlessAlso {
+                creatures, with, ..
+            } => {
+                creatures.walk(visit);
+                with.walk(visit);
             }
             Governed::BlocksOnly {
                 blockers,

@@ -7,8 +7,9 @@ use vellum_card::{Ability, AbilityKind, Chosen, CostAction, CostPart, Measure, Z
 use super::Unpayable;
 
 /// Whether the ability is a kind the casting steps choose modes for: an instant's or a
-/// sorcery's spell ability, or an activated or triggered ability with neither mode costs nor
-/// an X to announce (see CR 700.2a and see CR 700.2b). A triggered ability may choose more modes
+/// sorcery's spell ability, or an activated or triggered ability with no mode costs (see
+/// CR 700.2a and see CR 700.2b). An activated one may announce the X of its cost, once its mode is
+/// chosen (see CR 602.2b). A triggered ability may choose more modes
 /// on a condition, as "choose one. If it was kicked, choose both instead" says, but an activated
 /// one may not. Only a triggered ability may choose "up to" an amount, and a spell up to a number, and it may not repeat a
 /// mode, since its stack entry keeps a bit for each ([`crate::stack::TriggerModes`]). A triggered
@@ -22,8 +23,7 @@ fn modal_kind_supported(
 ) -> bool {
     let counted = modal.choose.up_to.is_none() || modal.any_number_if_kicked();
     let plain = counted && !modal.choose.unchosen;
-    let uncosted =
-        !modal.tiered && !modal.spree && !modal.has_mode_costs() && ability.cost().mana.x == 0;
+    let uncosted = !modal.tiered && !modal.spree && !modal.has_mode_costs();
     match ability.kind() {
         // "Choose up to two": a spell reads no amount, and one that chose no mode remembers none,
         // so its modes would be asked for again after its X.

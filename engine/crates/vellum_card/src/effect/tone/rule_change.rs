@@ -222,6 +222,9 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
         | Governed::UnlessOthers { .. }
+        | Governed::UnlessAlso { .. }
+        | Governed::OnlyTheseAttack(_)
+        | Governed::OnlyTheseBlock(_)
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::AttackCost(_)

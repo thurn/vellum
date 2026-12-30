@@ -182,6 +182,9 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
         | Governed::UnlessOthers { .. }
+        | Governed::UnlessAlso { .. }
+        | Governed::OnlyTheseAttack(_)
+        | Governed::OnlyTheseBlock(_)
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::BlockedBy { .. }

@@ -51,7 +51,10 @@ impl Ctx {
     /// Timing, limits and cost changes printed after an activated ability's effect.
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
-        if let Some(color) = ability.cost().spend_only_on_x() {
+        if let Some(color) = ability.cost().spend_only_on_x()
+            // Each mode of a modal ability says it ([`Self::modal_paragraph`]).
+            && ability.modes().is_none()
+        {
             text.push(' ');
             text.push_str(&super::words::x_spending_restriction(color));
         }

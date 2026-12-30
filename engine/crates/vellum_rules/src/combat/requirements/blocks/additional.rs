@@ -9,14 +9,10 @@
 //!
 //! Implements: none. Blocker search helper for `combat::requirements`.
 
-use super::search::{BlockSearch, BlockerState};
+use super::search::{Beside, BlockSearch, BlockerState};
 
 /// A blocker with room for more than one attacker and fewer than it could block.
 #[derive(Clone, PartialEq, Eq)]
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "three independent blocking flags"
-)]
 pub(super) struct FewBlocks {
     /// The tracked attackers it can still block.
     pub(super) tracked: Vec<usize>,
@@ -25,10 +21,7 @@ pub(super) struct FewBlocks {
     /// How many requirements it obeys by blocking anything.
     pub(super) required: u32,
     pub(super) can_block_plain: bool,
-    /// The fewest blockers that a declaration with it has ([`super::company_to_block`]).
-    pub(super) company: u16,
-    pub(super) power: i64,
-    pub(super) needs_greater: bool,
+    pub(super) beside: Beside,
     /// Whether it is a declared blocker already, which adds nothing to how many creatures block.
     pub(super) declared: bool,
     /// How many more attackers it may block (see CR 509.1a).
@@ -204,7 +197,7 @@ impl BlockSearch {
             let after = if blocker.declared {
                 state
             } else {
-                state.add(1, blocker.company, blocker.power, blocker.needs_greater)
+                state.add(1, blocker.beside)
             };
             self.search_few(few, idx + 1, chosen, after, placed);
             self.pairs_chosen -= gained;

@@ -346,8 +346,9 @@
 //! same effect, and on none it never begins. A set is affected by a layer change alone, as a player is by a rule change alone (the
 //! store's invariants, which the mutators' arguments keep): nothing else the cards do is one effect
 //! on several objects, and each query by kind would otherwise search the sets. An effect cannot be
-//! started on another's set: only [`State::start_effect_on_set`] names one, and it makes the set it
-//! names.
+//! started on another's set: only [`State::start_effect_on_set`] and [`State::start_rule_among`]
+//! name one, and each makes the set it names. The second keeps beside a player the permanents that
+//! a rule change leaves alone, and its entry goes on once none is left.
 //!
 //! Its payload ([`effects::Payload`]) is a layer change, a zone-change replacement or a
 //! rule change, a permission to cast, a cost change, a regeneration shield, a prevention

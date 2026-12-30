@@ -163,6 +163,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::Rule(_)
                 | Payload::RuleBy(..)
                 | Payload::RuleWith(..)
+                | Payload::RuleAmong(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)
                 | Payload::Regeneration(_)
@@ -266,6 +267,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                     None
                 }
             };
+            if let Payload::RuleAmong(_, Some(set)) = e.payload {
+                self.check_set_of_rule(s, set)?;
+                sets += 1;
+            }
             check(e.source.index() < t.len(), "an effect of no card", at)?;
         }
         check(
@@ -593,6 +598,7 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
         Payload::Rule(_)
             | Payload::RuleBy(..)
             | Payload::RuleWith(..)
+            | Payload::RuleAmong(..)
             | Payload::RuleWords(..)
             | Payload::Prevent(_)
             | Payload::Control(..)

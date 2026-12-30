@@ -506,6 +506,7 @@ fn number_for(
                 rule.what,
                 Governed::Attack(Objects::Target(_) | Objects::Those)
                     | Governed::AttackOrBlock(Objects::Target(_))
+                    | Governed::OnlyTheseAttack(Objects::Those)
             ) {
                 Ok(Replaces::NONE)
             } else {
@@ -542,18 +543,20 @@ fn number_for(
         (false, false) if matches!(rule.what, Governed::BeSacrificed(Objects::Those)) => {
             Ok(Replaces::NONE)
         }
-        // "Target creature can't block this turn.", "this creature can't block this combat.": of the
-        // creature the effect targeted or acted on, or of the ability's own source, never of what
-        // that is attached to, which only a static ability says.
+        // "Target creature can't block this turn.", "this creature can't block this combat.",
+        // "enchanted creature can't block this turn.": of the creature the effect targeted or acted
+        // on, of the ability's own source, or of what that is attached to as the effect begins,
+        // whatever becomes of either later.
         (false, false) if matches!(kind, RuleKind::CantBlock) => {
             if matches!(
                 rule.what,
                 Governed::Block(
                     Objects::This
+                        | Objects::AttachedTo
                         | Objects::Target(_)
                         | Objects::Those
                         | Objects::ExceptThose(Objects::Target(_))
-                )
+                ) | Governed::OnlyTheseBlock(Objects::Those)
             ) {
                 Ok(Replaces::NONE)
             } else {

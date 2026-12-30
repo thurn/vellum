@@ -80,7 +80,7 @@ impl<L: Layout> Sets<L> {
     }
 
     /// Keeps `members` in the first free place of the table.
-    fn lock_in(&mut self, members: Bitboard<L::Slot>) -> Result<LockedIn<L>, Full> {
+    pub(super) fn lock_in(&mut self, members: Bitboard<L::Slot>) -> Result<LockedIn<L>, Full> {
         let place = if let Some(free) = self.0.iter().position(|set| set.is_empty()) {
             self.0.as_mut_slice()[free] = members;
             free

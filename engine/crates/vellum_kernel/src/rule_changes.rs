@@ -18,6 +18,7 @@ use vellum_card::{
 
 mod activation;
 mod classify;
+mod company;
 mod devotion;
 mod grants;
 mod graveyard;
@@ -493,9 +494,7 @@ impl RuleChanges {
 mod combat;
 mod filters;
 use combat::{of_combat, of_more_blocks};
-use filters::{
-    of_a_permanent, of_a_permanent_or_an_amount, of_a_permanent_or_the_chosen_type, paid_beside,
-};
+use filters::{of_a_permanent, of_a_permanent_or_the_chosen_type, paid_beside};
 
 #[cfg(test)]
 pub(crate) mod fixtures;

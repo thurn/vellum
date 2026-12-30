@@ -43,13 +43,30 @@ pub(super) fn unless_others(subject: &str, (attack, block): (bool, bool), others
             format!("{subject} can't {verb} unless at least {others} other creatures {verb}")
         }
     };
+    said_of_each(subject, (attack, block), sentence)
+}
+
+/// "[Subject] can't attack unless [other] also attacks.", and a sentence of its own that says the same
+/// of blocking ([`Governed::UnlessAlso`]).
+pub(super) fn unless_also(subject: &str, sides: (bool, bool), other: &str) -> String {
+    said_of_each(subject, sides, |verb| {
+        format!("{subject} can't {verb} unless {other} also {verb}s")
+    })
+}
+
+/// What `sentence` says of attacking and of blocking, each if `sides` has it. The second is a
+/// paragraph of its own.
+fn said_of_each(
+    subject: &str,
+    (attack, block): (bool, bool),
+    sentence: impl Fn(&str) -> String,
+) -> String {
     let said: Vec<String> = [(attack, "attack"), (block, "block")]
         .into_iter()
         .filter(|&(says, _)| says)
         .map(|(_, verb)| sentence(verb))
         .collect();
     let mut text = said.join(".\n");
-    // The second sentence is a paragraph of its own.
     if let (true, Some(first)) = (said.len() == 2, subject.chars().next()) {
         let second = said[0].len() + 2;
         let end = second + first.len_utf8();
