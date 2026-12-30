@@ -68,6 +68,7 @@ was not found and fixed in the same session. Newest first.
   but not of the ability's own source, and the card table did not ask for the
   source to be kept. Both now cover the source. Guard: the scenario "The Flood
   of Mars is copied as it last was once it has left".
+
 - A game with several opponents stopped with an assertion when a player conceded
   while a permanent had an ability that triggers on a player losing: the match
   in `game::leave::leave` read who controls each permanent before the layer
