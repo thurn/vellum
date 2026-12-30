@@ -6,7 +6,7 @@ use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
 use super::super::words::number;
 use super::put::{dig_rest, other_place};
-use crate::effect::{Amount, Choose, ChooseTotal, LibraryRest, Objects, Players, PutTo, Taken};
+use crate::effect::{Amount, Choose, ChooseTotal, LibraryRest, Players, PutTo, Taken};
 use crate::filter::Filter;
 
 mod forms;

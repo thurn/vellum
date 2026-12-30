@@ -3,7 +3,9 @@
 #[allow(unused_imports, reason = "the documentation links them")]
 use super::LibraryRest;
 use super::{Choose, ChooseTotal, PutTo};
-use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Condition, Players};
+#[allow(unused_imports, reason = "the documentation links them")]
+use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
 
 /// Which of the cards a player looks at they take into their hand ([`Effect::Dig`]).

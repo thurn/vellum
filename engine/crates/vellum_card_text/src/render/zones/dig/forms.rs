@@ -1,6 +1,7 @@
 //! The looks with a sentence shape of their own, and the parts of a sentence they share.
 
-use crate::effect::{Amount, Choose, LibraryRest, Objects, Players, Taken};
+use super::up_to;
+use crate::effect::{Amount, LibraryRest, Objects, Players};
 use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::render::filters::Kind;
