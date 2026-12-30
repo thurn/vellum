@@ -271,7 +271,9 @@ def blocker_pile(exporter: Exporter, who: str, card: str | None, p: Position) ->
     no whether to make a pile, then its creatures as one target. A no leaves this pile and the
     rest empty, which Vellum says by ending a pile with nothing in it."""
     last = exporter.keep_queued
-    started = last is not None and bool(exporter.lines) and exporter.lines[-1] == last[2]
+    started = (
+        last is not None and bool(exporter.lines) and exporter.lines[-1] == last[2]
+    )
     if not started:
         exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
     if card is None:
