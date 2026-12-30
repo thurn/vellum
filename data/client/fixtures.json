@@ -1536,6 +1536,20 @@
       ]
     },
     {
+      "name": "time-travel-mixed",
+      "board": "time-travel-mixed",
+      "until": "first chooseUpTo decision for seat 0",
+      "clicks": [
+        "Soldier Token",
+        "Grizzly Bears",
+        "Star Whale",
+        "press confirm",
+        "press option 1",
+        "press option 0",
+        "press option 1"
+      ]
+    },
+    {
       "name": "proliferate-mixed",
       "board": "proliferate-mixed",
       "until": "first chooseUpTo decision for seat 0",
