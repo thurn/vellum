@@ -364,9 +364,9 @@ mod tests {
         }
     }
 
-    /// Every type line of every card and token in the pool reads as the engine's supertypes,
-    /// card types and generated subtypes, so the store's whole pool can be generated. A
-    /// double-faced token's reminder face, "Card", is no object and has no type.
+    /// Every card and token type line in the pool reads as the engine's supertypes, card
+    /// types and generated subtypes. A double-faced token's reminder face and an Unfinity
+    /// sticker sheet have labels in place of card types.
     #[test]
     fn every_pool_type_line_reads() {
         let subtypes = Subtypes::of_catalogs(&catalogs());
@@ -384,8 +384,14 @@ mod tests {
                 continue;
             }
             let record: Record = serde_json::from_str(json).unwrap();
-            for face in record.faces.iter().filter(|f| f.type_line != "Card") {
-                match TypeLine::parse(&face.type_line, &subtypes) {
+            for face in &record.faces {
+                let line = face.type_line.as_str();
+                if line == "Card"
+                    || (line == "Stickers" && record.first_set.as_deref() == Some("sunf"))
+                {
+                    continue;
+                }
+                match TypeLine::parse(line, &subtypes) {
                     Ok(_) => read += 1,
                     Err(e) => failures.push(format!("{}: {e}", face.name)),
                 }
