@@ -232,6 +232,11 @@ impl Ctx {
             {
                 "the player who has the most cards in hand".to_owned()
             }
+            _ if players == Players::EachPlayer
+                && *condition == crate::phrases::HOLDS_MOST_LIFE =>
+            {
+                "the player with the most life".to_owned()
+            }
             // [`Players::Monarch`]
             crate::Condition::Holds(Players::You, crate::PlayerDesignation::Monarch)
                 if players == Players::EachPlayer =>

@@ -10,7 +10,8 @@ use crate::filter::Filter;
 pub(super) const LAST_EXILED: &str = "the last creature card exiled with it";
 
 impl Ctx {
-    /// "You had no cards in hand at the beginning of this turn", "cast a spell this turn with the
+    /// "You had no cards in hand at the beginning of this turn", "you were the monarch as the turn
+    /// began", "cast a spell this turn with the
     /// same name as that card" and "drew a card in their draw step this turn", or with `is` false the
     /// opposite of each.
     pub(super) fn noted_this_turn(&mut self, condition: Condition, is: bool) -> String {
@@ -26,6 +27,18 @@ impl Ctx {
                 let cards = if is { "no cards" } else { "a card" };
                 format!(
                     "{} had {cards} in hand at the beginning of this turn",
+                    self.player(players)
+                )
+            }
+            Condition::BeganAsMonarch(players) => {
+                let were = match (players, is) {
+                    (Players::You, true) => "were",
+                    (Players::You, false) => "weren't",
+                    (_, true) => "was",
+                    (_, false) => "wasn't",
+                };
+                format!(
+                    "{} {were} the monarch as the turn began",
                     self.player(players)
                 )
             }

@@ -325,6 +325,9 @@ fn player_condition_parts(
         Condition::HadNoCardsInHandAtTurnStart(who) => {
             player_condition(who, Condition::HadNoCardsInHandAtTurnStart, rebuild, valid)
         }
+        Condition::BeganAsMonarch(who) => {
+            player_condition(who, Condition::BeganAsMonarch, rebuild, valid)
+        }
         Condition::PlayerCastSameNameThisTurn(who, objects) => player_condition(
             who,
             |who| Condition::PlayerCastSameNameThisTurn(who, objects),

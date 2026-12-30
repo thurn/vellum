@@ -292,6 +292,7 @@ impl Ctx {
             Condition::FaceDownPlay(players) => self.face_down_play(players, true),
             Condition::DrewInDrawStep(_)
             | Condition::HadNoCardsInHandAtTurnStart(_)
+            | Condition::BeganAsMonarch(_)
             | Condition::PlayerCastSameNameThisTurn(..) => self.noted_this_turn(condition, true),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
             Condition::PlayedLandThisTurn => "you played a land this turn".to_owned(),

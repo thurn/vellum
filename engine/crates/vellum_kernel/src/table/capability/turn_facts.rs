@@ -28,6 +28,9 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     if matches!(condition, Condition::HadNoCardsInHandAtTurnStart(_)) {
         return Capability::BeganEmptyHanded.bit();
     }
+    if matches!(condition, Condition::BeganAsMonarch(_)) {
+        return Capability::BeganAsMonarch.bit();
+    }
     if matches!(condition, Condition::PlayerCastSameNameThisTurn(..)) {
         return Capability::TracksSpellNamesCastThisTurn.bit();
     }

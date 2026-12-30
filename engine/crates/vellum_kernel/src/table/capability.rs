@@ -247,6 +247,9 @@ with_first_capabilities! {
     /// A card asks whether a player had no cards in hand as the turn began
     /// ([`crate::trackers::TurnFlag::BeganEmptyHanded`]).
     BeganEmptyHanded = 317,
+    /// A card asks whether a player was the monarch as the turn began
+    /// ([`crate::trackers::TurnFlag::BeganAsMonarch`]).
+    BeganAsMonarch = 376,
     /// Each player secretly chooses a number
     /// ([`vellum_card::ChoiceEffect::asks_secret_numbers`]), so a state dealt for one
     /// player draws the others' numbers anew ([`crate::observation::Observation::determinize`]).

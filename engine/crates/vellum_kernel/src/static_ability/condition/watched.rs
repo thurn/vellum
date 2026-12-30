@@ -83,6 +83,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::HadNoCardsInHandAtTurnStart(_)
+        | Condition::BeganAsMonarch(_)
         | Condition::PlayerCastSameNameThisTurn(..)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)

@@ -605,6 +605,7 @@ fn turn_trackers() {
         (TurnFlag::Surveiled, 9, Capability::Surveiled),
         (TurnFlag::BeganEmptyHanded, 10, Capability::BeganEmptyHanded),
         (TurnFlag::Scried, 11, Capability::Scried),
+        (TurnFlag::BeganAsMonarch, 12, Capability::BeganAsMonarch),
     ];
     for (flag, bit, capability) in flags {
         assert_eq!(flag as u16, bit, "{flag:?}");
