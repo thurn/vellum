@@ -28,18 +28,34 @@ pub(super) fn match_moved<L: Layout>(
     trigger::match_batched_graveyard(s, t, &entering_graveyard, putters.unwrap_or_default())
 }
 
-/// Matches library arrival abilities against cards that moved into a library from another zone.
+/// Matches the abilities about cards put into a library, and about cards put into the command zone,
+/// against the cards that moved there from another zone. `parts` are the cards of the merged or
+/// melded commanders of the batch, each with the zone it was sent on to
+/// ([`crate::zones::command::parts`]): a commander under a permanent that isn't one is put into the
+/// command zone though the permanent moved elsewhere (see CR 903.9c).
 #[cold]
 #[inline(never)]
 pub(super) fn match_put_into_library<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     moves: &[PreparedMove<L>],
+    parts: &[(L::Slot, Zone)],
 ) -> Result<(), Full> {
-    let entering_library = moves.iter().filter_map(|&(slot, from, dest, _, _)| {
-        (from != Zone::Library && dest == Zone::Library).then_some(slot)
+    let entering = |to: Zone| {
+        moves
+            .iter()
+            .filter_map(move |&(slot, from, dest, _, _)| (from != to && dest == to).then_some(slot))
+    };
+    trigger::zone_batch::match_put_into(s, t, Zone::Library, &entering(Zone::Library))?;
+    if !State::<L>::KEEPS_COMMAND_ZONE {
+        return Ok(());
+    }
+    let beneath = parts.iter().filter_map(|&(card, zone)| {
+        let counted = zone != Zone::Command || entering(Zone::Command).any(|slot| slot == card);
+        (!counted).then_some(card)
     });
-    trigger::zone_batch::match_put_into_library(s, t, &entering_library)
+    let entered = entering(Zone::Command).chain(beneath);
+    trigger::zone_batch::match_put_into(s, t, Zone::Command, &entered)
 }
 
 /// The zone-change event of `object`, in `slot`, moving from `from` to `to` in a batch moved

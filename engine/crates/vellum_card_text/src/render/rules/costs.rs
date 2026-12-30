@@ -154,6 +154,15 @@ impl Ctx {
             let spell = noun.singular(Kind::Spell);
             return format!("each {spell} costs {{{n}}} less to cast");
         }
+        // "Your commander costs {1} less to cast for each time it's been cast".
+        if let SpellCost::LessByItsOwn(amount) = change {
+            let spell = if spells == Filter::YOUR_COMMANDER_CARD {
+                "your commander".to_owned()
+            } else {
+                format!("each {}", noun.singular(Kind::Spell))
+            };
+            return format!("{spell} costs {}", self.less_by(*amount, "cast"));
+        }
         let plural = self.kinds_of_spells(&spells, &noun.every(Kind::Spell, true));
         match change {
             SpellCost::More(n) => {
@@ -218,7 +227,9 @@ impl Ctx {
                 let less = self.less_by(*amount, &paying);
                 format!("{plural} cost {less}")
             }
-            SpellCost::NextAffinity(_) => unreachable!("said of the next spell above"),
+            SpellCost::NextAffinity(_) | SpellCost::LessByItsOwn(_) => {
+                unreachable!("said above")
+            }
             SpellCost::LessMana(mana) => format!(
                 "{plural} cost {} less to cast",
                 super::super::words::mana_text(*mana)
@@ -411,7 +422,9 @@ impl Ctx {
                     super::super::words::ordinal(nth)
                 )
             }
-            SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
+            SpellCost::LessBy(amount)
+            | SpellCost::NextLessBy(amount)
+            | SpellCost::LessByItsOwn(amount) => {
                 format!("{one} {}", self.less_by(*amount, "cast"))
             }
             SpellCost::LessByForKind(kind, amount) => {
@@ -711,7 +724,9 @@ impl Ctx {
             )) => {
                 "this spell costs {1} less to cast for each 1 life you gained this turn".to_owned()
             }
-            SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
+            SpellCost::LessBy(amount)
+            | SpellCost::NextLessBy(amount)
+            | SpellCost::LessByItsOwn(amount) => {
                 format!("this spell costs {}", self.less_by(*amount, "cast"))
             }
             // Said after the line of the cost it reduces (`render::card::reduction`).

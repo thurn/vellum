@@ -245,6 +245,17 @@ impl Replacement {
         Replacement::this_enters(Rewrite::ChooseNamesWithOpponent { among })
     }
 
+    /// "As this enters, secretly choose an opponent" ([`Rewrite::ChooseOpponentSecretly`]). The
+    /// choice is made before the permanent enters ([CR 614.12a]), and the permanent remembers it as
+    /// [`crate::ChoiceEffect::RememberOpponentSecretly`] would: the other players see that a choice
+    /// was made and not which, and only the player who made it can pay
+    /// [`crate::CostPart::REVEAL_CHOSEN_OPPONENT`]. A permanent that becomes a copy of one after it
+    /// entered has no choice. Emissary of Grudges.
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    pub const CHOOSE_OPPONENT_SECRETLY: Replacement =
+        Replacement::this_enters(Rewrite::ChooseOpponentSecretly);
+
     /// "As this enters, an opponent chooses a [kind]" ([`Rewrite::ChooseByOpponent`]). The
     /// permanent remembers the value as one its controller chose would be
     /// ([`Replacement::choose_as_enters`]). Callous Oppressor.
@@ -584,6 +595,7 @@ impl Rewrite {
                 | Rewrite::ChooseSharedCardType(_)
                 | Rewrite::ChooseKeywords { .. }
                 | Rewrite::ChooseByOpponent(_)
+                | Rewrite::ChooseOpponentSecretly
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }

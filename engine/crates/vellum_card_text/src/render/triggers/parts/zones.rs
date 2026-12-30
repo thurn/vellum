@@ -27,6 +27,19 @@ impl Ctx {
         }
     }
 
+    /// "Whenever your commander is put into the command zone from anywhere"
+    /// ([`TriggerEvent::PutIntoCommandZone`]).
+    pub(in super::super) fn put_into_command_zone_text(&mut self, trigger: &Trigger) -> String {
+        let card = match trigger.subject {
+            Subject::A(crate::Filter::YOUR_COMMANDER_CARD) => "your commander".to_owned(),
+            Subject::A(filter) | Subject::Another(filter) => self
+                .noun(filter, Kind::Card(None))
+                .indefinite(Kind::Card(None)),
+            _ => "a card".to_owned(),
+        };
+        format!("whenever {card} is put into the command zone from anywhere")
+    }
+
     /// "Whenever one or more cards are put into exile from graveyards and/or the battlefield"
     /// or "from your library and/or your graveyard" ([`TriggerEvent::PutIntoExile`]).
     pub(in super::super) fn exile_trigger_text(

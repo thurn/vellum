@@ -22865,5 +22865,51 @@
       "creature. A planeswalker or battle that's removed from combat stops ",
       "being attacked.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bitter Feud",
+    "scenario": [
+      "two Bitter Feuds with the same players deal four times the damage"
+    ],
+    "reason": [
+      "BitterFeudEffect.checksEventType asks whether an event is damage to a ",
+      "permanent and damage to a player at once, which none is, so XMage's ",
+      "Bitter Feud never doubles any damage."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/b/BitterFeud.java#BitterFeudEffect",
+      ".checksEventType"
+    ],
+    "cr": [
+      "CR 614.1a (https://yawgatog.com/resources/magic-rules/#R6141a): ",
+      "\"Effects that use the word 'instead' are replacement effects. Most ",
+      "replacement effects use the word 'instead' to indicate what events ",
+      "will be replaced with other events.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse of Inertia",
+    "scenario": [
+      "the attacking player taps the hexproof creature of Curse of Inertia's ",
+      "controller"
+    ],
+    "reason": [
+      "checkTrigger names the attacking player as the one who chooses the ",
+      "target but not the ability's controller (setAbilityController), so ",
+      "TargetImpl.getAffectedAbilityControllerId checks hexproof for the ",
+      "attacking player, and the creature of the Curse's controller can't be ",
+      "chosen."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/c/CurseOfInertia.java",
+      "#CurseOfInertiaTriggeredAbility.checkTrigger"
+    ],
+    "cr": [
+      "CR 702.11b (https://yawgatog.com/resources/magic-rules/#R70211b): ",
+      "\"'Hexproof' on a permanent means 'This permanent can't be the target ",
+      "of spells or abilities your opponents control.'\""
+    ]
   }
 ]

@@ -61,6 +61,7 @@ impl Scope<'_> {
         };
         let counted = if let SpellCost::MoreBy(amount)
         | SpellCost::LessByForKind(_, amount)
+        | SpellCost::LessByItsOwn(amount)
         | SpellCost::LessManaForEach((_, amount)) = change
         {
             self.amount(amount)

@@ -512,6 +512,7 @@ impl Ctx {
                 self.discards_text(trigger, &player_verb("discard"))
             }
             TriggerEvent::PutIntoLibrary => self.put_into_library_text(trigger),
+            TriggerEvent::PutIntoCommandZone => self.put_into_command_zone_text(trigger),
             TriggerEvent::VotingFinished => "whenever players finish voting".to_owned(),
             TriggerEvent::MillsBatch => {
                 let cards = trigger

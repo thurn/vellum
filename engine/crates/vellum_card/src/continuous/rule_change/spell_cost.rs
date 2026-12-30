@@ -61,6 +61,16 @@ pub enum SpellCost {
     ///
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
     LessByForKind(crate::CastingKind, &'static Amount),
+    /// [`SpellCost::LessBy`] whose amount is about the spell being cast, not about the object with
+    /// the ability: "Your commander costs {1} less to cast for each time it's been cast from the
+    /// command zone this game." The amount is read with the spell as "this" and the controller of
+    /// the object with the ability as "you", as the total cost is determined ([CR 601.2f]), so each
+    /// of two commanders is counted apart. It comes off after the increase of [CR 903.8]. Myth
+    /// Unbound.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    /// [CR 903.8]: https://yawgatog.com/resources/magic-rules/#R9038
+    LessByItsOwn(&'static Amount),
     /// [`SpellCost::LessBy`] of only the next spell the filter accepts that the player casts,
     /// started by a resolving effect until end of turn: "the next instant or sorcery spell you cast
     /// this turn costs {X} less to cast, where X is this creature's power as this ability
@@ -301,6 +311,7 @@ impl SpellCost {
             | SpellCost::MoreForKind(..)
             | SpellCost::LessBy(_)
             | SpellCost::LessByForKind(..)
+            | SpellCost::LessByItsOwn(_)
             | SpellCost::NextLessBy(_)
             | SpellCost::NextUndaunted
             | SpellCost::NextAffinity(_)
@@ -337,7 +348,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
             format!("paying {n} more for {spells} except during their own turn")
         }
         SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
-        SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
+        SpellCost::LessBy(_) | SpellCost::LessByItsOwn(_) => {
+            format!("paying less for {spells} by a count")
+        }
         SpellCost::LessByForKind(kind, _) => {
             format!("paying less for the {kind:?} cost of {spells} by a count")
         }

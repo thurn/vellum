@@ -158,7 +158,7 @@ pub enum Lends {
     /// once each turn: Locus of Enlightenment's "has each activated ability of the exiled cards
     /// used to craft it. You may activate each of those abilities only once each turn." Each
     /// ability of each card is limited apart, two copies of one card too. The limit holds beside
-    /// one the ability has itself ([CR 602.5b]): "If an activated ability has a restriction on its
+    /// one the ability has itself, so the stricter of the two counts ([CR 602.5b]): "If an activated ability has a restriction on its
     /// use (for example, “Activate only once each turn”), the restriction continues to apply to
     /// that object even if its controller changes."
     ///

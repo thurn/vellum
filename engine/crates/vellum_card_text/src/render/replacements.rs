@@ -341,6 +341,9 @@ impl Ctx {
                     "as {this} enters, you and an opponent each choose {name}"
                 )]
             }
+            (_, Rewrite::ChooseOpponentSecretly) => {
+                vec![format!("as {this} enters, secretly choose an opponent")]
+            }
             (_, Rewrite::ChooseByOpponent(kind)) => {
                 vec![super::chosen::as_enters_of_opponent(&this, kind)]
             }

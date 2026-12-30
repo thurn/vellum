@@ -132,8 +132,6 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Without the total power of what died.
         | Event::DiesTotalingPower
         | Event::DealtExcessNoncombatDamage => Event::Dies,
-        // Putting into a graveyard instead of a library.
-        Event::PutIntoLibrary => Event::PutIntoGraveyard { from: None },
         // Blocking instead, attacking whether blocked or not, or attacking without another matcher.
         Event::Blocks { what: None }
         // Or attacking a player too.
@@ -301,7 +299,12 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::Fights
         | Event::TurnedFaceUp => Event::BecomesTarget,
         // From one zone or from anywhere, and arriving in a graveyard or leaving it.
-        Event::PutIntoGraveyard { from: Some(_) } | Event::PutIntoGraveyardFrom(_) | Event::LeavesGraveyard => {
+        // So is a graveyard in place of a library or the command zone.
+        Event::PutIntoLibrary
+        | Event::PutIntoCommandZone
+        | Event::PutIntoGraveyard { from: Some(_) }
+        | Event::PutIntoGraveyardFrom(_)
+        | Event::LeavesGraveyard => {
             Event::PutIntoGraveyard { from: None }
         }
         // To any zone.

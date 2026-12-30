@@ -168,6 +168,7 @@ fn run<L: Layout>(
     if done.is_err() {
         x.events.restore_scopes(scopes);
         x.events.chosen.clear();
+        x.events.chosen_secretly.clear();
         x.events.copies.clear();
         x.events.copied_counters.clear();
         x.events.exiled_by.clear();

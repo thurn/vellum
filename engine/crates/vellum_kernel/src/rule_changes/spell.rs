@@ -58,6 +58,14 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     if matches!(what, Governed::SpellCosts { .. }) && of_owner_and_characteristics(spells) {
         return Ok(RuleKind::SpellCost);
     }
+    // "Your commander costs {1} less": whether the spell is one, and whose, is read of the card
+    // being cast and the controller of the permanent that makes the change (`vellum_rules`'
+    // `spell_cost::chosen`).
+    if matches!(what, Governed::SpellCosts { nth: None, .. })
+        && spells == Filter::YOUR_COMMANDER_CARD
+    {
+        return Ok(RuleKind::SpellCost);
+    }
     // "Spells you cast that share a card type with the exiled card cost {2} less": the permanent
     // that makes the change has the card, so the reader asks each of them (`vellum_rules`'
     // `spell_cost::chosen`).

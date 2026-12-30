@@ -655,6 +655,8 @@ pub enum TriggerEvent {
     },
     /// A card moved to a library from any zone.
     PutIntoLibrary,
+    /// A card moved to the command zone from another zone ([`Trigger::put_into_command_zone`]).
+    PutIntoCommandZone,
     /// Damage or a loss of life that is exactly a number ([`Exact`]).
     Exactly(Exact),
     /// "Whenever a spell or ability [by] control causes one or more cards to be exiled from

@@ -251,34 +251,41 @@ impl<L: Layout> State<L> {
 
     /// How often `ability`, which its card prints as `a`, can be activated: as `a` says, or only
     /// once each turn where the effect that lends it says so
-    /// ([`Lends::ActivatedOnceEachTurn`]) and `a` has no limit of its own. One that `a` has is as
-    /// strict: "only once" allows no second use in a turn, and an effect that lets an exhaust
-    /// ability be activated again does so only if none was activated this turn (see CR 702.177b).
+    /// ([`Lends::ActivatedOnceEachTurn`]) and `a` allows more than one use in a turn. Another limit
+    /// that `a` has is as strict: "only once" allows no second use in a turn, and an effect that lets
+    /// an exhaust ability be activated again does so only if none was activated this turn (see CR
+    /// 702.177b). A number of times that an amount gives may be zero, so that limit stays, and
+    /// [`State::lent_once_each_turn`] says whether one use is the most beside it.
     #[inline]
     pub fn activation_limit(&self, t: &GameTable, ability: ObjectAbility, a: &Ability) -> Limit {
-        match ability {
-            ObjectAbility::Lent(row, _) if a.limit() == Limit::None => self.lent_limit(t, row),
-            ObjectAbility::Lent(..)
-            | ObjectAbility::Own(_)
-            | ObjectAbility::Granted(_)
-            | ObjectAbility::Merged(..)
-            | ObjectAbility::CardGrant(_) => a.limit(),
+        let limit = a.limit();
+        if matches!(
+            limit,
+            Limit::None | Limit::TwiceEachTurn | Limit::ThriceEachTurn
+        ) && self.lent_once_each_turn(t, ability)
+        {
+            Limit::OnceEachTurn
+        } else {
+            limit
         }
     }
 
-    /// The limit that the row `row` of the table of grants puts on each ability it lends.
+    /// Whether `ability` is one that an effect lends with "you may activate each of those abilities
+    /// only once each turn" ([`Lends::ActivatedOnceEachTurn`]).
+    #[inline]
+    pub fn lent_once_each_turn(&self, t: &GameTable, ability: ObjectAbility) -> bool {
+        matches!(ability, ObjectAbility::Lent(row, _) if self.row_lends_once(t, row))
+    }
+
+    /// Whether each ability that the row `row` of the table of grants lends can be activated only once
+    /// each turn.
     #[cold]
     #[inline(never)]
-    fn lent_limit(&self, t: &GameTable, row: u8) -> Limit {
-        let once = t.can(Capability::AbilityUsedThisTurn)
+    fn row_lends_once(&self, t: &GameTable, row: u8) -> bool {
+        t.can(Capability::AbilityUsedThisTurn)
             && (self.grant_rows().get(usize::from(row)))
                 .and_then(|&row| self.lends_in(t, row))
-                .is_some_and(Lends::once_each_turn);
-        if once {
-            Limit::OnceEachTurn
-        } else {
-            Limit::None
-        }
+                .is_some_and(Lends::once_each_turn)
     }
 
     /// Which mana may be spent as though it were mana of any color to activate `ability`, if it is a

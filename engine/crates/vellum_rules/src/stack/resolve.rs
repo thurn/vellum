@@ -524,6 +524,7 @@ fn run_answered<L: Layout>(
             sink.put_by = None;
             sink.entered_once.clear();
             sink.exiled.clear();
+            sink.chosen_secretly.clear();
             sink.chosen_permanents.clear();
             sink.emblems.clear();
             stopped.map_or(Err(full), |question| Ok(Some(question)))

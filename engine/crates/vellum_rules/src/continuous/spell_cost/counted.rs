@@ -41,6 +41,7 @@ pub(super) const fn is_fixed(change: SpellCost) -> bool {
                 | SpellCost::MoreForKind(..)
                 | SpellCost::LessBy(_)
                 | SpellCost::LessByForKind(..)
+                | SpellCost::LessByItsOwn(_)
                 | SpellCost::NextLessBy(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::LessManaForEach(_)
@@ -74,6 +75,10 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::LessManaForEach((_, amount)) => {
             interpret::amount_for(s, t, slot, controller, *amount)
         }
+        // The amount is about the spell, and no card stands for one whose cost is only shown.
+        SpellCost::LessByItsOwn(amount) => spell.map_or(Ok(0), |spell| {
+            interpret::amount_for(s, t, spell, controller, *amount)
+        }),
         SpellCost::NextAffinity(permanents) => Ok(affinity(s, t, caster, permanents)),
         SpellCost::MoreBy(&Amount::Tally(
             Players::You,

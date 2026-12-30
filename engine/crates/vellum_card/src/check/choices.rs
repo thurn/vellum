@@ -4,7 +4,7 @@
 use super::rooms::same_name;
 use super::{Checked, Malformed};
 use crate::ability::{Ability, AbilityKind, Behavior, ModePicks};
-use crate::continuous::{ChosenKind, Duration, Modification};
+use crate::continuous::{ChosenKind, Duration, Modification, Rewrite};
 use crate::definition::CardDef;
 use crate::effect::{Amount, Branches, ChoiceEffect, CounterChoice, Effect, Objects, Players};
 use crate::filter::Filter;
@@ -454,10 +454,16 @@ pub(super) const fn revealed(abilities: &[Ability]) -> Checked {
     Ok(())
 }
 
-/// Whether one of `abilities` secretly chooses an opponent, or with `opponent` false a creature type.
+/// Whether one of `abilities` secretly chooses an opponent, as it resolves or as the permanent enters, or with `opponent` false a creature type.
 const fn any_chooses_secretly(abilities: &[Ability], opponent: bool) -> bool {
     let mut i = 0;
     while i < abilities.len() {
+        if opponent
+            && let Some(replacement) = abilities[i].replacement()
+            && matches!(replacement.rewrite, Rewrite::ChooseOpponentSecretly)
+        {
+            return true;
+        }
         if let Behavior::Data(effect) = abilities[i].body()
             && chooses_secretly(effect, opponent)
         {

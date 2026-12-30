@@ -29,6 +29,7 @@ was not found and fixed in the same session. Newest first.
   effect had moved the creature onto a planeswalker: filtering the choices to
   players removed the one that keeps what it attacks. No guard: the case needs a
   second reselection in response to the first, which no scenario builds yet.
+
 - Lava Coil stopped a debug build when it resolved beside Hero of Bretagard. The
   note of whose effect exiles a dying creature was kept as a memo that only a
   card in exile may have. The note now has a memo of its own for permanents.
@@ -47,6 +48,12 @@ was not found and fixed in the same session. Newest first.
   modes. Both are reached through one `Ability`, so a type does not tell them
   apart. Guard: the generated scenarios of You Look Upon the Tarrasque, which
   both oracles play.
+- Locus of Enlightenment could activate Vampire Bats' ability twice in a turn,
+  though it may activate each of the abilities it was lent only once each turn.
+  A limit that the ability prints replaced the limit of the effect that lends
+  it, also where the printed one is looser. The stricter of the two now counts.
+  Guard: `a_looser_limit_of_a_lent_ability_does_not_replace_once_each_turn` in
+  `vellum_rules_tests`.
 
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR

@@ -1,11 +1,12 @@
-//! Whether the spell a cast trigger is about targets something (`Condition::Is` of
-//! `Filter::Targets`).
+//! Whether the spell a cast trigger is about, or a target spell or ability, targets something
+//! (`Condition::Is` of `Filter::Targets`).
 //!
 //! Implements: none. Reads the targets of a spell on the stack, or as it last was there.
 
-use vellum_card::{Objects, Recipients};
+use vellum_card::{Filter, Objects, Recipients};
 
 use crate::layout::{Layout, Queue as _};
+use crate::state::StackEntry;
 
 use super::Scene;
 
@@ -25,6 +26,45 @@ impl<L: Layout> Scene<'_, L> {
                 None => return false,
             },
         };
+        self.entry_targets(entry, what, only)
+    }
+
+    /// Whether the target `names` is a spell or ability that is still on the stack and that every
+    /// part of `filter` accepts: who controls it, and what it targets ([`Filter::Targets`]). Both
+    /// are read now, as the ability that asks resolves, so new targets chosen since it was activated
+    /// count. The definition check refuses any other part.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn on_stack_is(&self, names: Objects, filter: Filter) -> bool {
+        let spells = self.objects(names);
+        let spell = spells.min(|slot| slot);
+        let place = if let Some(slot) = spell {
+            self.s.spell_stack_position(slot)
+        } else {
+            let abilities = self.abilities(names);
+            (abilities != 0).then(|| abilities.trailing_zeros() as usize)
+        };
+        let Some(entry) = place.and_then(|place| self.s.stack().get(place)) else {
+            return false;
+        };
+        let parts = if let Filter::All(parts) = filter {
+            parts
+        } else {
+            core::slice::from_ref(&filter)
+        };
+        parts.iter().all(|&part| {
+            if let Filter::Whose(players) = part {
+                self.players(*players).contains(entry.controller())
+            } else if let Filter::Targets { what, only } = part {
+                self.entry_targets(entry, what, only)
+            } else {
+                unreachable!("{part:?} of a spell or ability on the stack")
+            }
+        })
+    }
+
+    /// Whether `entry` targets `what`, and nothing else if `only`.
+    fn entry_targets(&self, entry: &StackEntry<L>, what: &Recipients, only: bool) -> bool {
         let x = (self.subject.of.source).map_or(0, |r| crate::filter::source_as_x(r.slot));
         let targets = entry.targets.as_slice();
         crate::filter::targets_match(

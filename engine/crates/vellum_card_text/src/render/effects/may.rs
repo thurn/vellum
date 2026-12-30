@@ -8,6 +8,7 @@ use crate::continuous::{Duration, Governed, Modification, When};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
+use crate::phrases::ATTACKING_PLAYER;
 use crate::trigger::Subject;
 
 impl Ctx {
@@ -350,7 +351,7 @@ impl Ctx {
     }
 
     /// "You may have this creature gain "this creature can't attack" until end of combat."
-    fn may_gain_cant_attack(&self, effect: &Effect) -> Option<String> {
+    fn may_gain_cant_attack(&self, player: Players, effect: &Effect) -> Option<String> {
         let Effect::ChangeRule {
             rule,
             duration: Duration::EndOfCombat,
@@ -360,15 +361,23 @@ impl Ctx {
         };
         let this = &self.this;
         matches!(
-            (rule.what, rule.when),
-            (Governed::Attack(Objects::This), When::Never)
+            (player, rule.what, rule.when),
+            (Players::You, Governed::Attack(Objects::This), When::Never)
         )
         .then(|| format!("you may have {this} gain \"{this} can't attack\" until end of combat"))
     }
 
-    /// "You may tap or untap target creature" (Pestermite): a tapped permanent is untapped and
+    /// "You may tap or untap target creature" (Pestermite), or "that attacking player may tap or untap
+    /// target permanent of their choice" (Curse of Inertia): a tapped permanent is untapped and
     /// an untapped one tapped, since the other choice would do nothing, as declining does.
-    fn may_tap_or_untap(&mut self, effect: &Effect) -> Option<String> {
+    fn may_tap_or_untap(&mut self, player: Players, effect: &Effect) -> Option<String> {
+        let who = if player == Players::You {
+            "you"
+        } else if player == ATTACKING_PLAYER {
+            "that attacking player"
+        } else {
+            return None;
+        };
         let Effect::If {
             condition: Condition::Is(objects, Filter::Tapped),
             then: &Effect::Untap(untapped),
@@ -378,7 +387,7 @@ impl Ctx {
             return None;
         };
         (untapped == objects && tapped == objects)
-            .then(|| format!("you may tap or untap {}", self.objects(objects)))
+            .then(|| format!("{who} may tap or untap {}", self.objects(objects)))
     }
 
     /// "You may draw a card", or "you may have target player draw a card" where the
@@ -392,9 +401,8 @@ impl Ctx {
         {
             return vec![clause];
         }
-        if player == Players::You
-            && let Some(clause) =
-                (self.may_gain_cant_attack(effect)).or_else(|| self.may_tap_or_untap(effect))
+        if let Some(clause) = (self.may_gain_cant_attack(player, effect))
+            .or_else(|| self.may_tap_or_untap(player, effect))
         {
             return vec![clause];
         }

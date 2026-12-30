@@ -248,6 +248,7 @@ impl Scope<'_> {
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseByOpponent(_)
+                | Rewrite::ChooseOpponentSecretly
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChooseCard(_)

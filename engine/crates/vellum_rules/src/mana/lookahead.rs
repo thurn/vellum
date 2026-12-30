@@ -372,6 +372,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::ChooseByOpponent(_)
+            | Rewrite::ChooseOpponentSecretly
             | Rewrite::ChooseNamesWithOpponent { .. }
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::ChooseCard(_)

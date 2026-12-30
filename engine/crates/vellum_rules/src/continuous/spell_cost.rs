@@ -374,6 +374,7 @@ impl<L: Layout> SpellCosts<L> {
                 let by = match change {
                     SpellCost::LessBy(_)
                     | SpellCost::LessByForKind(..)
+                    | SpellCost::LessByItsOwn(_)
                     | SpellCost::NextLessBy(_)
                     | SpellCost::NextAffinity(_)
                     | SpellCost::MoreBy(_)

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Gathers the damage modifiers that its parent module applies.
 
-use super::{Candidate, Change, Damage, Key, Prevented, affected, per_source};
+use super::{Candidate, Change, Damage, Key, Prevented, affected, chosen_pair, per_source};
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::continuous::rule_change;
 use crate::departed::departed_matches_x;
@@ -213,6 +213,9 @@ pub(super) fn accepts<L: Layout>(
 ) -> bool {
     if matching.combat.is_some_and(|combat| combat != p.combat) {
         return false;
+    }
+    if matching.source == DamageMatch::BETWEEN_CHOSEN_PLAYERS.source {
+        return chosen_pair::accepts(s, slot, p);
     }
     let (you, words) = (s.controller(slot), s.words_of(slot));
     if matching.source == Filter::OneOf(&Objects::This) {

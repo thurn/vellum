@@ -167,6 +167,10 @@ pub struct Sink<L: Layout = Small> {
     /// to carry. A fixed list, so that no move allocates (architecture §18): a fifth value in
     /// one batch is [`crate::fixed::Full`].
     pub chosen: L::Queue<(L::Slot, ChosenValue<L>), 4>,
+    /// The opponent that each permanent of the batch of moves under way had secretly chosen for it as
+    /// it enters ([`vellum_card::Rewrite::ChooseOpponentSecretly`]), and the player who chose, until
+    /// it has entered. Empty without allocating, as `linked` is.
+    pub chosen_secretly: Vec<(L::Slot, ChosenValue<L>, Seat)>,
     /// The copiable values the permanents of the batch of moves under way enter as copies of
     /// (see [CR 707.5]): "An object that enters the battlefield 'as a copy' or 'that's a copy' of
     /// another object becomes a copy as it enters the battlefield." Kept as `chosen` is, from
@@ -430,6 +434,7 @@ impl<L: Layout> Sink<L> {
             exiled_instead_by: Vec::new(),
             entered_once: Vec::new(),
             exiled: Vec::new(),
+            chosen_secretly: Vec::new(),
             chosen_permanents: Vec::new(),
             emblems: Vec::new(),
             put_by: None,

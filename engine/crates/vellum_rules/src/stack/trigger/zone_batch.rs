@@ -351,14 +351,19 @@ pub(crate) fn match_batched_entering<L: Layout>(
 /// batched listener fires once per simultaneous move event even when cards enter multiple
 /// libraries at once.
 ///
+/// With `to` the command zone, each "is put into the command zone" listener instead
+/// ([`TriggerEvent::PutIntoCommandZone`]), against the cards that entered that zone. The cards have
+/// moved, so a permanent that left the battlefield with them hears nothing (see CR 603.10).
+///
 /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 /// [CR 700.1]: https://yawgatog.com/resources/magic-rules/#R7001
 #[cold]
 #[inline(never)]
-pub(crate) fn match_put_into_library<L: Layout>(
+pub(crate) fn match_put_into<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    to: Zone,
     moved: &(impl Iterator<Item = L::Slot> + Clone),
 ) -> Result<(), Full> {
     if moved.clone().next().is_none() {
@@ -369,6 +374,10 @@ pub(crate) fn match_put_into_library<L: Layout>(
         t,
         EventKind::PutIntoLibrary,
         &mut |s, trigger, of, words| {
+            let commanded = matches!(trigger.event, TriggerEvent::PutIntoCommandZone);
+            if commanded != (to == Zone::Command) {
+                return Ok(());
+            }
             let source = of.source.map(|source| source.slot);
             let controller = of.controller.seat();
             for slot in moved.clone() {

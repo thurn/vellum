@@ -79,6 +79,9 @@ pub enum ClassifiedTrigger {
     PutIntoGraveyardByOpponent,
     /// A card moved to a library from another zone ([`TriggerEvent::PutIntoLibrary`]).
     PutIntoLibrary,
+    /// A card moved to the command zone from another zone ([`TriggerEvent::PutIntoCommandZone`]).
+    /// It is indexed as [`Self::PutIntoLibrary`] is, and matched at the same step of a move.
+    PutIntoCommandZone,
     /// A spell or ability that one of these players controls causes cards to be exiled from a
     /// library ([`TriggerEvent::ExiledFromLibrary`]). It is indexed as [`Self::PutIntoExile`] is.
     ExiledFromLibrary {

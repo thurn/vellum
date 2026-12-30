@@ -173,6 +173,7 @@ pub(crate) fn pay<L: Layout>(
     let copies = std::mem::take(&mut sink.copies);
     let copied_counters = std::mem::take(&mut sink.copied_counters);
     let exiled = std::mem::take(&mut sink.exiled);
+    let secrets = std::mem::take(&mut sink.chosen_secretly);
     let permanents = std::mem::take(&mut sink.chosen_permanents);
     let emblems = std::mem::take(&mut sink.emblems);
     let entered_once = std::mem::take(&mut sink.entered_once);
@@ -184,6 +185,7 @@ pub(crate) fn pay<L: Layout>(
     sink.copies = copies;
     sink.copied_counters = copied_counters;
     sink.exiled = exiled;
+    sink.chosen_secretly = secrets;
     sink.chosen_permanents = permanents;
     sink.emblems = emblems;
     sink.entered_once = entered_once;
@@ -242,6 +244,7 @@ fn declined<L: Layout>(
     sink.chosen.retain(|&(p, _)| p != m.slot);
     sink.copies.retain(|copy| copy.copier != m.slot);
     sink.copied_counters.retain(|&(by, ..)| by != m.slot);
+    sink.chosen_secretly.retain(|&(by, ..)| by != m.slot);
     sink.chosen_permanents.retain(|&(by, _)| by != m.slot);
     sink.emblems.retain(|&(by, ..)| by != m.slot);
     if m.from == Zone::Graveyard {

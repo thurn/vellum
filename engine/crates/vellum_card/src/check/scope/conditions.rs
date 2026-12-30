@@ -232,6 +232,11 @@ impl Scope<'_> {
             Condition::Is(Objects::TriggeredOn, Filter::Targets { what, .. }) => {
                 self.cast_spell_targets(what)
             }
+            // "If it's controlled by the chosen player and if it targets you", of a target spell or
+            // ability.
+            Condition::Is(objects @ Objects::Target(_), filter) if filter.reads_spell_targets() => {
+                both(self.objects(objects), self.entry_on_stack(filter))
+            }
             // Kept of a moved target too: see `Known` in `vellum_rules`.
             Condition::Is(objects, Filter::DealtDamageThisTurn | Filter::Attacking) => {
                 self.objects(objects)
