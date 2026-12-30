@@ -1184,6 +1184,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Sacred Mesa",
+    "scenario": "generated 14: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage's test player finds no {1}{W} token ability to activate in this generated position; the cause was not determined. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Sail into the West",
     "scenario": "generated 4: cast from hand",
     "gap": "XMage has each player choose the cards to return with chooseTarget and a target that does not target, and the exporter supplies no target answer for that choice."
@@ -1446,6 +1452,12 @@
     "card": "Vault 112: Sadistic Simulation",
     "scenario": "generated 15: reach chapter 3 on the battlefield with player counters",
     "gap": "Chapter III shuffles the library and then exiles from the top, so which cards may be played depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Volrath's Dungeon",
+    "scenario": "generated 10: activate ability 1 on the battlefield",
+    "gap": "XMage asks the targeted player which card of their hand goes on top of their library, and the exporter gives no answer to that choice. Forge plays the scenario."
   },
   {
     "oracle": "forge",

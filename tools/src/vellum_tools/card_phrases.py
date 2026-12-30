@@ -15,6 +15,8 @@ EVERY_OPPONENT = "every-opponent"
 GENERAL_PHRASES: list[tuple[str, str]] = [
     # The turn cannot change while a spell is being cast or a trigger of that turn resolves.
     (r"\bif it(?:'s| is) your turn\b", "during your turn"),
+    # A permanent put into a graveyard from the battlefield dies (CR 700.4).
+    (r"\b(?:is|are) put into a graveyard from the battlefield\b", "dies"),
     # A counted amount of one chosen color is said either way.
     (
         r"\bchoose a color\. add an amount of mana of that color equal to\b",

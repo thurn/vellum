@@ -2680,17 +2680,6 @@
     ],
     "extra": []
   },
-  "Seer of Stolen Sight": {
-    "reason": "wording",
-    "note": "The renderer says \"die\" for artifacts and creatures put into a graveyard from the battlefield, which is the same event, tokens included.",
-    "missing": [
-      "battlefield",
-      "graveyard"
-    ],
-    "extra": [
-      "die"
-    ]
-  },
   "Zimone and Dina": {
     "reason": "wording",
     "note": "The renderer writes the second pass out in full instead of \"repeat this process once\"; both draw and offer a land again when you control eight or more lands.",
@@ -21852,17 +21841,6 @@
       "amount"
     ]
   },
-  "Ratchet, Field Medic // Ratchet, Rescue Racer": {
-    "reason": "wording",
-    "note": "The renderer says \"die\" for artifacts put into a graveyard from the battlefield, which is the same event.",
-    "missing": [
-      "battlefield",
-      "graveyard"
-    ],
-    "extra": [
-      "die"
-    ]
-  },
   "Soundwave, Sonic Spy // Soundwave, Superior Captain": {
     "reason": "wording",
     "note": "\"The amount of damage those creatures dealt to that player\" is \"the damage dealt\" by the creature tokens of the trigger, and \"that player's graveyard\" is \"their graveyard\".",
@@ -24735,6 +24713,59 @@
     "extra": [
       "among",
       "card"
+    ]
+  },
+  "Volrath's Dungeon": {
+    "reason": "wording",
+    "note": "The activator is the player whose turn the restriction reads, so \"activate only during your turn\", said to whoever activates it, is \"only during their turn\".",
+    "missing": [
+      "but"
+    ],
+    "extra": [
+      "your"
+    ],
+    "order": "destroy, activate -> destroy, activate, activate"
+  },
+  "Vile Requiem": {
+    "reason": "wording",
+    "note": "\"As you activate this ability\" says when the verse counters are counted, which is when targets are chosen, before the sacrifice is paid.",
+    "missing": [],
+    "extra": [
+      "ability",
+      "activate",
+      "you"
+    ],
+    "order": "sacrifice, destroy -> sacrifice, destroy, activate"
+  },
+  "Yawgmoth's Agenda": {
+    "reason": "wording",
+    "note": "\"Play cards from your graveyard\" is playing lands and casting spells from it.",
+    "missing": [
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Wild Research": {
+    "reason": "wording",
+    "note": "\"Return it to its owner's hand\" moves the card found in your library to your hand, before the random discard and the shuffle.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Pandemonium": {
+    "reason": "wording",
+    "note": "The target spec is \"any target\", which includes players; the renderer names its permanent kinds when another player chooses it.",
+    "missing": [
+      "any"
+    ],
+    "extra": [
+      "battle",
+      "planeswalker"
     ]
   }
 }
