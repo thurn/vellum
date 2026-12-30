@@ -22210,5 +22210,26 @@
       "unchanged, as are any restrictions or additional effects associated ",
       "with any of that mana.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Strength-Testing Hammer",
+    "scenario": "Hammer: the first attacker is pumped after the Hammer moves",
+    "reason": [
+      "The boost picks its creature from the Equipment's attachment as the ",
+      "ability resolves, so after the Hammer moves it pumps the newly ",
+      "equipped creature instead of the one that attacked."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BoostEquippedEffect.java#init"
+    ],
+    "cr": [
+      "CR 608.2k (https://yawgatog.com/resources/magic-rules/#R6082k): \"If ",
+      "an ability's effect refers to a specific untargeted object that has ",
+      "been previously referred to by that ability's cost or trigger ",
+      "condition, it still affects that object even if the object has changed ",
+      "characteristics.\""
+    ]
   }
 ]

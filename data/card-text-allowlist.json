@@ -23284,5 +23284,87 @@
       "if-done",
       "least"
     ]
+  },
+  "Boing!": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\" and \"that many\" or \"that much\" for the roll's result, which is the same number.",
+    "missing": [
+      "card",
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Clowning Around": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\" and \"that many\" or \"that much\" for the roll's result, which is the same number. \"At most\" is \"equal to or less than\".",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Dissatisfied Customer": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\" and \"that many\" or \"that much\" for the roll's result, which is the same number. \"At most 3\" is \"3 or less\".",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Non-Human Cannonball": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\" and \"that many\" or \"that much\" for the roll's result, which is the same number. \"At most 4\" is \"4 or less\".",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Six-Sided Die": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\"; the text is otherwise the same instructions.",
+    "missing": [],
+    "extra": [
+      "d6"
+    ]
+  },
+  "Slight Malfunction": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\" and \"that many\" for X, the roll's result.",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Strength-Testing Hammer": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\" and \"that many\" or \"that much\" for the roll's result, which is the same number. A creature whose power is at least the greatest power among creatures has the greatest power or is tied for it.",
+    "missing": [
+      "battlefield",
+      "result",
+      "tied"
+    ],
+    "extra": [
+      "least",
+      "many"
+    ]
+  },
+  "Vegetation Abomination": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\" and \"that many\" or \"that much\" for the roll's result, which is the same number.",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "much"
+    ]
   }
 }
