@@ -21,7 +21,7 @@ use crate::facade::card::{
 };
 use crate::facade::filter::Filter;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, DecisionKind, Opt, Payment, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Opt, Payment, Profile};
 
 const CREATURE: Filter = Filter::Types(Types::CREATURE);
 
@@ -375,7 +375,10 @@ fn a_resolved_ban_stops_whoever_controls_the_creature() {
         g.pass_both();
         g.pass_both();
         assert_eq!(g.s.controller(slick), g.them);
-        g.pick(Opt::Pass);
-        assert_eq!(index_of(&g.current(), eat(theirs)).is_none(), banned);
+        // I pass, with nothing else to do, which `Game::pick` would skip.
+        g.choose(Choice(0));
+        let d = g.current();
+        assert_eq!((d.player, d.kind), (g.them, DecisionKind::Priority));
+        assert_eq!(index_of(&d, eat(theirs)).is_none(), banned);
     }
 }
