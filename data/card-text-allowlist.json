@@ -25116,5 +25116,38 @@
       "plu",
       "unless"
     ]
+  },
+  "Cursed Scroll": {
+    "reason": "wording",
+    "note": "Names a card, reveals one at random from your hand, and deals 2 damage to any target if the revealed card has that name.",
+    "diff": [
+      "Cursed Scroll: {3} , {T} : choose a card name [-, then-] {+.+} reveal a card at random from your hand . if [-that-] {+there are one or more each revealed+} card [-has-] {+with+} the [-chosen-] name {+its player chose+} , ~ deals 2 damage to any target ."
+    ]
+  },
+  "Hecatomb": {
+    "reason": "wording",
+    "note": "\"Sacrifice this enchantment unless you sacrifice four creatures\" is a choice to sacrifice four creatures, and the enchantment is sacrificed if you don't.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ]
+  },
+  "Pyromancy": {
+    "reason": "wording",
+    "note": "The mana value of the discarded card and the discarded card's mana value are the same amount.",
+    "diff": [
+      "Pyromancy: {3} , Discard a card at random : ~ deals damage to any target equal to the {+discarded card's+} mana value [-of the discarded card-] ."
+    ]
+  },
+  "Wand of Denial": {
+    "reason": "wording",
+    "note": "The card looked at is the top card of that player's library, and it goes to its owner's graveyard, which is that player's.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }
