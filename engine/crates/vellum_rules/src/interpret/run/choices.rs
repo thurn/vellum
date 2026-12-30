@@ -287,6 +287,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::EachMayChoosePermanent(filter) => {
             multi_player::each_may_choose_permanent(run, filter)
         }
+        ChoiceEffect::PhaseOutUnchosen { keep, except } => {
+            keeps::phase_out_unchosen(run, keep, except)
+        }
         ChoiceEffect::DiscardOrSacrifice { players, with_you } => {
             multi_player::discard_or_sacrifice(run, players, with_you)
         }

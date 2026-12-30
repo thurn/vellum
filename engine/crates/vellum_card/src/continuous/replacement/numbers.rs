@@ -447,6 +447,20 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would scry a number of cards, [they] scry that many cards plus [n] instead."
+    /// (Kenessos, Priest of Thassa). It applies once to each scry ([CR 614.5]): "A replacement
+    /// effect doesn’t invoke itself repeatedly; it gets only one opportunity to affect an event or
+    /// any modified events that may replace that event." Two such effects each add their cards. A
+    /// scry of 0 is no event to replace (see CR 701.22b).
+    ///
+    /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+    pub const fn scries_plus(players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Scry(players),
+            rewrite: Rewrite::Plus(n),
+        }
+    }
+
     /// "If [a permanent the filter accepts] would connive, instead you draw [n cards], then that
     /// creature connives." (Leader, Super-Genius). It applies once to each time a permanent
     /// connives ([CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly; it gets

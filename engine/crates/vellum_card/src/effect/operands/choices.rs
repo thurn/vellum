@@ -37,6 +37,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         }
         ChoiceEffect::DistinctByOpponents(filter) => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::EachMayChoosePermanent(filter) => Operands::NONE.filter(Some(filter)),
+        ChoiceEffect::PhaseOutUnchosen { except, .. } => Operands::of_objects(except),
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => Operands::NONE.amount(amount),
         c @ (ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::SacrificeByFilters { .. }

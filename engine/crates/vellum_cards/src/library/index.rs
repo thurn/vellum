@@ -509,6 +509,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     search_control::BY_CARD,
     counter_mana_and_blocks_only::BY_CARD,
     each_may_choose_permanent::BY_CARD,
+    unchosen_and_basic::BY_CARD,
     time_travel::BY_CARD,
     tokens_and_departures::BY_CARD,
     nonbasic_land_types::BY_CARD,

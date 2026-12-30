@@ -732,7 +732,7 @@ fn keep_or_else<L: Layout>(
 /// last, so the player may keep fewer than `count`, or none.
 #[cold]
 #[inline(never)]
-fn keep_up_to<L: Layout>(
+pub(crate) fn keep_up_to<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut crate::resolution::Resolution<'_, L>,
     player: Seat,

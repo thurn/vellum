@@ -663,6 +663,17 @@ pub enum ChoiceEffect {
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     EachMayChoosePermanent(Filter),
+    /// "Starting with you, each player chooses up to [keep] permanents they control. All permanents
+    /// other than [except] that weren't chosen this way phase out."
+    /// ([`build::phase_out_unchosen`]). A player may choose none ([CR 107.1c]), and each sees the
+    /// choices made before theirs ([CR 101.4]). An attachment goes with what it is attached to even
+    /// if it was chosen (see CR 702.26g). The outcome is the permanents that phased out directly.
+    /// Disciple of Caelus Nin.
+    ///
+    /// [`build::phase_out_unchosen`]: crate::build::phase_out_unchosen
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
+    PhaseOutUnchosen { keep: u8, except: Objects },
     /// "Choose a color of a permanent [player] controls. Add one mana of that color." (CR 608.2d).
     /// Offers the union of colors among that player's permanents, with no colorless option; adds
     /// nothing if they control none. Meteor Crater.

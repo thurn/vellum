@@ -249,6 +249,13 @@ def queue_answer(
         return
     if orders_copies(exporter, action.get("purpose", p.purpose), source, pick, p):
         return
+    if (
+        purpose == "look"
+        and kind == "YesNo"
+        and xmage_classes.asks_to_put_looked_at(source or "")
+    ):
+        exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
+        return
     if purpose == "look" and (
         cascade_land_pick(exporter, who, p, source, kind, card)
         or puts_one_looked_at(exporter, who, source or "", (kind, what), card)

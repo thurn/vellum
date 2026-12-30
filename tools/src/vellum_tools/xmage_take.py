@@ -777,9 +777,15 @@ def settle_unfinished(exporter: Exporter, trace: list[Position]) -> None:
 def keep_up_to(exporter: Exporter, who: str, card: str | None, p: Position) -> None:
     """XMage asks once for up to N permanents to keep, and takes one command naming
     each, "A^B". The picks of one choice are merged into it, and a Done ends it with a
-    skip."""
+    skip. The test player answers `Player.choose` from its choices instead of its targets.
+    """
+    source = cast(str, p.stack[-1]["name"]) if p.stack else ""
+    chooses = xmage_classes.uses(source, "player.choose(outcome, target, source, game)")
+    command, skip = (
+        ("setChoice", "CHOICE_SKIP") if chooses else ("addTarget", "TARGET_SKIP")
+    )
     if card is None:
-        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+        exporter.emit(f"{command}({who}, TestPlayer.{skip});")
         return
     last = exporter.keep_queued
     cards = [p.object_name(card)]
@@ -787,7 +793,7 @@ def keep_up_to(exporter: Exporter, who: str, card: str | None, p: Position) -> N
         if last[0] == who:
             cards = [*last[1], *cards]
             exporter.lines.pop()
-    line = f"addTarget({who}, {java_string('^'.join(cards))});"
+    line = f"{command}({who}, {java_string('^'.join(cards))});"
     exporter.emit(line)
     exporter.keep_queued = (who, cards, line)
 

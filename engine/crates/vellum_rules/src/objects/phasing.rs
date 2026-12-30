@@ -23,6 +23,7 @@ use crate::stack::trigger;
 use crate::state::{Continuous, Duration, Link, Memo, RuleKind, State, Subject, Zone};
 use crate::table::GameTable;
 use vellum_kernel::phasing::PhasedOut;
+use vellum_kernel::reference::Permanents;
 
 /// [`Effect::PhaseOut`](vellum_card::Effect::PhaseOut): "[Permanents] phase out"
 /// ([CR 702.26b]): "If a permanent phases out, its status changes to “phased out.” Except for
@@ -38,6 +39,14 @@ pub(crate) fn instruction<L: Layout>(
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
     let permanents = run.permanents(objects);
+    phase_out(run, permanents)
+}
+
+/// Phases `permanents` out together, with what is attached to them. The outcome is `permanents`.
+pub(crate) fn phase_out<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanents: Permanents<L>,
+) -> Result<Outcome<L>, Full> {
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }

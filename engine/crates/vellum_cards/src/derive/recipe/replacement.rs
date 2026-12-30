@@ -147,6 +147,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             .collect(),
         Replaced::Proliferate(whose) => each_does(players(whose), Act::Proliferates),
         Replaced::Surveil(whose) => each_does(players(whose), Act::Surveil),
+        Replaced::Scry(whose) => each_does(players(whose), Act::Scry),
         Replaced::SearchLibrary(whose) => each_does(players(whose), Act::SearchOwnLibrary),
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],

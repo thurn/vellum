@@ -57,6 +57,7 @@ impl Ctx {
                 | Replaced::RadiationLoss
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
+                | Replaced::Scry(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::VillainousChoice(_)
                 | Replaced::RollDie(_),
@@ -692,6 +693,7 @@ impl Ctx {
                 | Replaced::Connive(_)
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
+                | Replaced::Scry(_)
                 | Replaced::SearchLibrary(_)
                 | Replaced::CounteredByYou
                 | Replaced::VillainousChoice(_)

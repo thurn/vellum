@@ -491,6 +491,8 @@ vellum_card::bit_kinds! {
         /// may have to choose whether gaining the life instead or an effect that multiplies the
         /// loss applies first. Each such card also has [`ReplacementKind::LifeLoss`].
         RadiationLoss,
+        /// A player scrying (`vellum_card`'s `Replaced::Scry`).
+        Scry,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

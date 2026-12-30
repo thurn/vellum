@@ -456,6 +456,7 @@ mod paid_targets;
 mod party;
 mod pay_life_in_turns;
 mod payment;
+mod phase_out_unchosen;
 mod phasing;
 mod phyrexian;
 mod phyrexian_beside_colors;

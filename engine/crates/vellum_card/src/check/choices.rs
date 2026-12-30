@@ -170,6 +170,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::DistinctByOpponents(_)
         | ChoiceEffect::EachChoosesOwn { .. }
         | ChoiceEffect::EachMayChoosePermanent(_)
+        | ChoiceEffect::PhaseOutUnchosen { .. }
         | ChoiceEffect::DiscardOrSacrifice { .. }
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::JoinMana { .. }

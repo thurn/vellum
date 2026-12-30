@@ -173,6 +173,15 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::CopyLandsOfChosenType { .. }
         // What it offers is mutated as the effects they are.
         | ChoiceEffect::Joint(_) => {}
+        ChoiceEffect::PhaseOutUnchosen { keep, except } => {
+            for near in [keep.saturating_sub(1), keep.saturating_add(1)] {
+                if near != keep {
+                    let changed =
+                        Effect::Choice(ChoiceEffect::PhaseOutUnchosen { keep: near, except });
+                    add(Kind::Amount, format!("keep {near}"), changed);
+                }
+            }
+        }
         ChoiceEffect::GuessChosenManaValue { player, over } => {
             for near in [over.saturating_sub(1), over.saturating_add(1)] {
                 if near != over {

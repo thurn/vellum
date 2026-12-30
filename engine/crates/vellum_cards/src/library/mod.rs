@@ -484,6 +484,7 @@ pub mod turned_and_cloaked;
 pub mod turned_up;
 mod typed_face_down;
 mod unattach_from_source;
+mod unchosen_and_basic;
 mod uncycled_cards;
 mod unpreventable_instruction;
 mod used_modes;

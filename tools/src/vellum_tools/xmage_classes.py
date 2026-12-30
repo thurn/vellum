@@ -267,6 +267,15 @@ def sacrifices_up_to_one(card: str) -> bool:
     )
 
 
+def asks_to_put_looked_at(card: str) -> bool:
+    """Whether XMage's class for `card` asks "Put <card> onto the battlefield?" about the card it
+    looked at, where Vellum offers a pick of that card, as Kenessos, Priest of Thassa's does.
+    """
+    return uses(
+        card, '.chooseUse(outcome, "Put " + card.getName() + " onto the battlefield?"'
+    )
+
+
 def asks_to_bottom(card: str) -> bool:
     """Whether XMage's class for `card` asks "Put <card> on bottom of library?", a yes for
     the bottom, where Vellum's top-or-bottom prompt takes a yes for the top, as Write into
