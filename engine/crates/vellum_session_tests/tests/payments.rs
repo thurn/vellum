@@ -68,9 +68,18 @@ fn returning_a_permanent_cost_uses_an_on_table_picker_for_either_seat() {
             ..Face::EMPTY
         }],
     );
-    static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL]);
+    // A second land that differs, so that two lands are a real choice.
+    static OTHER: CardDef = vellum_card::definition::card(
+        "Test Other Island",
+        &[Face {
+            types: Types::LAND,
+            subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Island])),
+            ..Face::EMPTY
+        }],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL, &OTHER]);
     const HAND: &[&str] = &[SPELL.name];
-    const BATTLEFIELD: &[&str] = &[LAND.name];
+    const BATTLEFIELD: &[&str] = &[LAND.name, OTHER.name];
     const LIBRARY: &[&str] = &[LAND.name; 6];
     assert_eq!(
         vellum_card_text::render_casting_option(&SPELL, vellum_card::FaceIx::FRONT, ALTERNATIVE)
@@ -79,11 +88,11 @@ fn returning_a_permanent_cost_uses_an_on_table_picker_for_either_seat() {
             "You may return an Island you control to its owner's hand rather than pay this spell's mana cost."
         ),
     );
-    for (seat, caster) in [(Seat::P0, P0), (Seat::P1, P1)] {
+    for (seat, caster, lands) in [(Seat::P0, P0, 2), (Seat::P1, P1, 2), (Seat::P0, P0, 1)] {
         let scenario = Scenario::new("Return a permanent to pay a cost")
             .at(3, caster, TurnStep::PrecombatMain)
             .hand(caster, HAND)
-            .battlefield(caster, BATTLEFIELD)
+            .battlefield(caster, &BATTLEFIELD[..lands])
             .library(P0, LIBRARY)
             .library(P1, LIBRARY);
         let (table, state) = vellum_scenario::position(&CARDS, &scenario).unwrap();
@@ -106,12 +115,21 @@ fn returning_a_permanent_cost_uses_an_on_table_picker_for_either_seat() {
         let mut play = Play { game, view };
         let cast = |c: &Candidate| matches!(c, Candidate::Cast { .. });
         play.choose(cast);
+        // A lone permanent is returned without asking.
+        if lands == 1 {
+            assert!(!matches!(&play.view.status,
+                Status::Deciding { decision } if decision.prompt.is(Purpose::ReturnToHandCost)));
+            assert!((play.view.objects.iter()).any(|o| o.zone == ZoneName::Hand
+                && o.owner == Side::YOU
+                && o.name.as_deref() == Some(LAND.name)));
+            continue;
+        }
 
         let decision = play.decision();
         assert!(decision.prompt.is(Purpose::ReturnToHandCost));
-        assert_eq!(decision.candidates.len(), 1);
+        assert_eq!(decision.candidates.len(), 2);
         let Candidate::Object { slot } = decision.candidates[0].option else {
-            panic!("expected the permanent as the only candidate");
+            panic!("expected a permanent as a candidate");
         };
         assert_eq!(
             crate::common::english(&decision.prompt.title),
@@ -144,6 +162,71 @@ fn returning_a_permanent_cost_uses_an_on_table_picker_for_either_seat() {
             object.slot == slot && object.zone == ZoneName::Hand && object.owner == Side::OPPONENT
         }));
     }
+}
+
+#[test]
+fn a_lone_card_in_hand_is_still_picked_to_pay_an_alternative_cost() {
+    use vellum_card::{
+        Ability, CardDef, CastingOption, CostPart, Face, Filter, ManaCost, Subtype, SubtypeWord,
+        SubtypeWords, Subtypes, Types,
+    };
+    use vellum_engine::{CardTable, Seat};
+    use vellum_search::Budget;
+    use vellum_session::{Game, Prepared, Status};
+
+    static LAND: CardDef = vellum_card::definition::card(
+        "Test Island",
+        &[Face {
+            types: Types::LAND,
+            subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Island])),
+            ..Face::EMPTY
+        }],
+    );
+    const ISLAND: Filter = Filter::SubtypeWord(SubtypeWord::new(Subtype::Island));
+    static DISCARD: CardDef = vellum_card::definition::card(
+        "Test Discard Spell",
+        &[Face {
+            types: Types::INSTANT,
+            cost: ManaCost::generic(4),
+            casting: &[CastingOption::Alternative {
+                condition: None,
+                cost: ManaCost::NONE,
+                parts: &[CostPart::discard(ISLAND)],
+            }],
+            abilities: &[Ability::spell()],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &DISCARD]);
+    const HAND: &[&str] = &[DISCARD.name, LAND.name];
+    const LIBRARY: &[&str] = &[LAND.name; 6];
+    let scenario = Scenario::new("Discard a lone card to pay a cost")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, HAND)
+        .library(P0, LIBRARY)
+        .library(P1, LIBRARY);
+    let (table, state) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let random = vellum_search::agent("random").unwrap();
+    let mut game = Game::prepared(
+        Prepared {
+            rolls: Vec::new(),
+            agents: Prepared::across(Seat::P0, (random.new)(&table, 1, Budget::DEFAULT)),
+            stand_in: (random.new)(&table, 2, Budget::DEFAULT),
+            hand_over: None,
+            scripted: false,
+            human: Seat::P0,
+            stops: StopsSetting::SMART,
+            table,
+            state,
+        },
+        play::SESSION,
+    );
+    let view = play::to_human(&mut game);
+    let mut play = Play { game, view };
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    assert!(matches!(&play.view.status,
+        Status::Deciding { decision } if decision.prompt.is(Purpose::Discard)));
 }
 
 /// The choices of the log from entry `from` on: the kind of decision each answered and

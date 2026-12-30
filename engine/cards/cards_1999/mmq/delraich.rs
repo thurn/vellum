@@ -19,3 +19,45 @@ pub static CARD: CardDef = Printed::Delraich
         )],
     )])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Delraich is cast without mana by sacrificing three black creatures")
+                .interaction(&[
+                    Card::BlackKnight,
+                    Card::TyphoidRats,
+                    Card::WalkingCorpse,
+                    Card::DiregrafGhoul,
+                ])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::BlackKnight,
+                        Card::TyphoidRats,
+                        Card::WalkingCorpse,
+                        Card::DiregrafGhoul,
+                        Card::GrizzlyBears,
+                    ],
+                )
+                .hand(P0, &[Card::Delraich])
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: Card::Delraich,
+                        face: FaceIx::FRONT,
+                        costs: Castings::only(0),
+                    },
+                    ME.picks(Card::BlackKnight),
+                    ME.picks(Card::TyphoidRats),
+                    ME.picks(Card::WalkingCorpse),
+                    ME.controls(Card::Delraich, 1),
+                    ME.controls(Card::DiregrafGhoul, 1),
+                    ME.controls(Card::GrizzlyBears, 1),
+                    ME.has(Zone::Graveyard, Card::WalkingCorpse, 1),
+                ]),
+        ];
+}

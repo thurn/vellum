@@ -8,10 +8,11 @@ use vellum_engine::card::Purpose;
 /// sacrifice that an effect asks for is answered by the click (Archon of Cruelty, `SswBO8aOOgc`
 /// 46:37). Blight uses the same distinction so the player can change the creature or
 /// cancel the spell before paying, while a blight during resolution still takes one click.
+/// A discard used to cast a spell can also be changed before submission.
 pub(super) fn waits_for_button(purpose: Purpose, cancellable: bool) -> bool {
     (matches!(
         purpose,
-        Purpose::Sacrifice | Purpose::TapCost | Purpose::Blight
+        Purpose::Sacrifice | Purpose::TapCost | Purpose::Blight | Purpose::Discard
     ) && cancellable)
         || matches!(
             purpose,
@@ -41,6 +42,7 @@ pub(super) fn may_cancel(purpose: Purpose) -> bool {
             | Purpose::Process
             | Purpose::Delve
             | Purpose::Sacrifice
+            | Purpose::Discard
             | Purpose::Blight
             | Purpose::TapCost
             | Purpose::Station

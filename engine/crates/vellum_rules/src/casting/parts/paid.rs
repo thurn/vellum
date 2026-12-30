@@ -8,7 +8,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityKind, CostAction, CostPart, Purpose};
+use crate::card::{AbilityKind, CastingOption, CostAction, CostPart, Measure, Purpose};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
@@ -27,6 +27,31 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
     } else {
         None
     }
+}
+
+/// The action and number of the part of the spell's printed alternative cost that the casting
+/// `c` of `entry` is choosing objects for, as Daze returns one Island (see CR 118.9). `None` for
+/// an additional cost, an ability's cost (ninjutsu) and a keyword's (sneak).
+#[allow(clippy::disallowed_methods, reason = "the face being cast")]
+pub(crate) fn printed_alternative_paid<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> Option<(CostAction, Measure)> {
+    let (CastStep::Objects(paying), StackItem::Spell { card, face, .. }) = (c.step, entry.item)
+    else {
+        return None;
+    };
+    let part @ CostPart::Chosen(action, chosen) = super::part_at(s, t, entry, paying.part)? else {
+        return None;
+    };
+    (t.def(card).face(face).casting.iter())
+        .any(|option| {
+            matches!(option, CastingOption::Alternative { parts, .. }
+                if parts.iter().any(|own| std::ptr::eq(own, part)))
+        })
+        .then_some((*action, chosen.measure))
 }
 
 /// Whether the casting `c` of `entry` is choosing the permanent whose sacrifice pays for bargain
