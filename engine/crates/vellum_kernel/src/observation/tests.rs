@@ -297,3 +297,28 @@ fn modal_hidden_pick_finds_mode_filter() {
     assert!(picks.slots.contains(picked));
     assert_eq!(picks.filter, Filter::Types(Types::CREATURE));
 }
+
+/// A card picked from a hand to pay a cost or for a keyword is a hidden pick, so an observer
+/// deals that slot a card it could have been.
+#[test]
+fn payments_and_keywords_name_their_hidden_picks_filter() {
+    use vellum_card::prelude::{
+        Cost, CostPart, Effect, Filter, KeywordEffect, Objects, Players, Types, each_may_pay,
+    };
+
+    static DISCARD_A_CREATURE: [CostPart; 1] = [CostPart::discard(Filter::Types(Types::CREATURE))];
+    static NOTHING: Effect = Effect::Sequence(&[]);
+    static EACH: Effect = each_may_pay(
+        Players::EachPlayer,
+        Cost::of_parts(&DISCARD_A_CREATURE),
+        &NOTHING,
+    );
+    static SWAP: Effect = Effect::Keyword(&KeywordEffect::AuraSwap);
+    let filter = |effect: &Effect| match effect.hidden_pick() {
+        Some(Objects::InZoneOf { filter, .. }) => Some(filter),
+        _ => None,
+    };
+    assert_eq!(filter(&EACH), Some(Filter::Types(Types::CREATURE)));
+    assert_eq!(filter(&SWAP), Some(KeywordEffect::AURA_CARD));
+    assert_eq!(filter(&NOTHING), None);
+}

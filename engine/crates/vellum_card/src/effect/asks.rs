@@ -4,6 +4,7 @@ use super::{Effect, LibraryPosition, Objects};
 use crate::ManaGain;
 use crate::continuous::{Governed, Modification, Protection};
 use crate::filter::Filter;
+use crate::{Cost, CostAction, CostPart, KeywordEffect, PlayersEffect};
 
 impl Effect {
     /// Whether the controller of [`Objects::Each`] carries this out: "for each permanent exiled
@@ -420,6 +421,10 @@ impl Effect {
     /// [`crate::Taken::RevealedPiles`]) are picked so too, among any cards of the player's own
     /// library.
     ///
+    /// So are the card a player discards where the cost offered may be a sacrifice or a
+    /// discard, or is paid by each player in turn, the cards a player keeps in their hand and
+    /// the Aura card of an aura swap, each among cards of their own hand.
+    ///
     /// [CR 101.4a]: https://yawgatog.com/resources/magic-rules/#R1014a
     pub fn hidden_pick(&self) -> Option<Objects> {
         let found = core::cell::Cell::new(None);
@@ -444,11 +449,42 @@ impl Effect {
                     filter: crate::Filter::Any,
                 }));
                 true
+            } else if let Some(filter) = effect.hidden_hand_pick() {
+                found.set(Some(Objects::InZoneOf {
+                    zone: crate::ids::Zone::Hand,
+                    players: &crate::Players::You,
+                    filter,
+                }));
+                true
             } else {
                 false
             }
         });
         found.get()
+    }
+
+    /// The filter of the card this instruction has a player pick from their hand without
+    /// showing it, where it is a payment or a keyword that does so.
+    fn hidden_hand_pick(&self) -> Option<Filter> {
+        match *self {
+            // A plain "unless they discard a card" is no hidden pick: only a choice of costs
+            // is.
+            Effect::Unless { cost, .. } | Effect::UnlessAny { cost, .. } => match cost.parts() {
+                [CostPart::OneOf(ways)] => discarded_by(ways),
+                _ => None,
+            },
+            Effect::EachMayPay { cost, .. } | Effect::LoseLifeUnlessEach { cost, .. } => {
+                match cost.parts() {
+                    [CostPart::OneOf(ways)] => discarded_by(ways),
+                    _ => discarded_by(core::slice::from_ref(&cost)),
+                }
+            }
+            Effect::Keyword(&KeywordEffect::AuraSwap) => Some(KeywordEffect::AURA_CARD),
+            Effect::Keyword(&KeywordEffect::Players(PlayersEffect::KeepInHandShuffleRest {
+                ..
+            })) => Some(Filter::Any),
+            _ => None,
+        }
     }
 
     /// The candidates of a pick, whether it is optional, and whether it is hidden.
@@ -683,4 +719,19 @@ impl Effect {
             | Effect::ExtraTurn(..) => None,
         }
     }
+}
+
+/// The filter of the cards that one of `ways` discards, if any does. Any card where several do,
+/// as one pick does not say which of them it was made for.
+fn discarded_by(ways: &[Cost]) -> Option<Filter> {
+    let mut discards = ways.iter().filter_map(|way| match way.parts() {
+        [CostPart::Chosen(CostAction::Discard, chosen)] => Some(chosen.filter),
+        _ => None,
+    });
+    let first = discards.next()?;
+    Some(if discards.next().is_some() {
+        Filter::Any
+    } else {
+        first
+    })
 }
