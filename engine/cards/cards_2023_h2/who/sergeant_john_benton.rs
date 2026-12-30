@@ -37,15 +37,14 @@ pub mod scenarios {
             Scenario::new("you and only the player dealt damage draw that many cards")
                 .seats(3)
                 .battlefield(P0, &[BENTON])
-                .library(P0, &[Card::Plains; 4])
-                .library(P1, &[Card::Plains; 4])
-                .library(P2, &[Card::Plains; 4])
+                .library(P0, &[Prop::Vanilla; 4])
+                .library(P1, &[Prop::Vanilla; 4])
+                .library(P2, &[Prop::Vanilla; 4])
                 .actions(&[
                     advance_to(1, TurnStep::BeginningOfCombat),
                     ME.passes(),
                     ME.attacks_with(BENTON),
                     ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
-                    ME.done_attacking(),
                     advance_to(1, TurnStep::PostcombatMain),
                     THEM.life(18),
                     ME.has_cards(Zone::Hand, 2),

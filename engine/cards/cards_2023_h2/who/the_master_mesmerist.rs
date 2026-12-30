@@ -64,11 +64,10 @@ pub mod scenarios {
             Scenario::new("the targeted creature is goaded and must attack")
                 .battlefield(P0, &[MASTER])
                 .battlefield(P1, &[Prop::Vanilla])
-                .library(P0, &[Card::Island; 3])
-                .library(P1, &[Card::Island; 3])
+                .library(P0, &[Prop::Vanilla; 3])
+                .library(P1, &[Prop::Vanilla; 3])
                 .actions(&[
                     ME.activates(MASTER, 0),
-                    ME.targets(Prop::Vanilla),
                     Resolve,
                     advance_to(2, TurnStep::DeclareBlockers),
                     THEM.tapped(Prop::Vanilla, 1),
