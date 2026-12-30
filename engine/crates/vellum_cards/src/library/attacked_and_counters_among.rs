@@ -114,30 +114,31 @@ const INDESTRUCTIBLE_ONCE_IT_ATTACKED: &[Scenario] = &[
 ];
 
 /// "Whenever Agent Frank Horrigan enters or attacks, proliferate twice."
-const PROLIFERATES_TWICE: &[Scenario] = &[Scenario::new(
-    "Agent Frank Horrigan's two proliferations choose different permanents",
-)
-.permanents(
-    P0,
+const PROLIFERATES_TWICE: &[Scenario] =
     &[
-        Permanent::new(HORRIGAN),
-        Permanent::new(BEARS).counters(PlusOne, 1),
-        Permanent::new(THOPTER).counters(Oil, 1),
-    ],
-)
-.actions(&[
-    TO_COMBAT,
-    ME.passes(),
-    ME.attacks_with(HORRIGAN),
-    ME.done_attacking(),
-    Resolve,
-    ME.picks_up_to(BEARS),
-    ME.done_picking(),
-    ME.picks_up_to(THOPTER),
-    ME.done_picking(),
-    ME.counters(BEARS, PlusOne, 2),
-    ME.counters(THOPTER, Oil, 2),
-])];
+        Scenario::new("Agent Frank Horrigan's two proliferations choose different permanents")
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(HORRIGAN),
+                    Permanent::new(BEARS).counters(PlusOne, 1),
+                    Permanent::new(THOPTER).counters(Oil, 1),
+                ],
+            )
+            .actions(&[
+                TO_COMBAT,
+                ME.passes(),
+                ME.attacks_with(HORRIGAN),
+                ME.done_attacking(),
+                Resolve,
+                ME.picks_up_to(BEARS),
+                ME.done_picking(),
+                ME.picks_up_to(THOPTER),
+                ME.done_picking(),
+                ME.counters(BEARS, PlusOne, 2),
+                ME.counters(THOPTER, Oil, 2),
+            ]),
+    ];
 
 /// "Each other creature you control that's a Zombie or Mutant gets +X/+X, where X is the number of
 /// counters on Hancock."
@@ -165,7 +166,7 @@ const COUNTERS_ON_THIS: &[Scenario] = &[
             ME.casts(GROWTH),
             ME.targets(HANCOCK),
             Resolve,
-            ME.pt(HANCOCK, 4, 3),
+            ME.pt(HANCOCK, 3, 2),
             ME.pt(GLOWING_ONE, 5, 5),
             ME.pt(WALKING_CORPSE, 5, 5),
         ]),

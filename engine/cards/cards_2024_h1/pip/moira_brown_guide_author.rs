@@ -23,14 +23,8 @@ static WASTELAND_SURVIVAL_GUIDE: CardDef = unprinted_token(
         affected: Objects::AttachedTo,
         condition: None,
         modifications: &[Modification::pt_by(
-            &Amount::Counters(
-                permanents(Filter::Whose(&Players::You)),
-                CounterKind::Quest,
-            ),
-            &Amount::Counters(
-                permanents(Filter::Whose(&Players::You)),
-                CounterKind::Quest,
-            ),
+            &Amount::Counters(permanents(Filter::Whose(&Players::You)), CounterKind::Quest),
+            &Amount::Counters(permanents(Filter::Whose(&Players::You)), CounterKind::Quest),
             PtSigns::Plus,
         )],
     }),

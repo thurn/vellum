@@ -201,3 +201,23 @@ fn counters_on_two_targets_and_what_they_mark_are_spoken_of_one_at_a_time() {
          types."
     );
 }
+
+#[test]
+fn counters_are_among_permanents_only_where_the_card_says_among() {
+    const COUNT: &Amount =
+        &Amount::Counters(permanents(Filter::Whose(&Players::You)), CounterKind::Quest);
+    static RAISED: crate::LayerSpec = crate::LayerSpec {
+        affected: Objects::AttachedTo,
+        condition: None,
+        modifications: &[Modification::pt_by(COUNT, COUNT, crate::PtSigns::Plus)],
+    };
+    let ability = Ability::static_ability(&RAISED);
+    for (wording, word) in [
+        (Wording::of(0), "on"),
+        (Wording::of(0).says_among(), "among"),
+    ] {
+        let text = render_worded(&ability, wording);
+        let counted = format!("+1/+1 for each quest counter {word} permanents you control.");
+        assert!(text.ends_with(&counted), "{text}");
+    }
+}
