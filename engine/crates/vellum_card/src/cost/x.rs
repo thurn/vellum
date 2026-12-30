@@ -36,6 +36,21 @@ impl CostPart {
         )
     }
 
+    /// "Return X of these you control to their owner's hand", X announced as the spell is cast
+    /// ([`Measure::ExactlyX`]) and at most the number of such permanents, none included. They are
+    /// returned together. Only a spell's additional cost takes it. Infernal Harvest.
+    pub const fn return_x_to_hand(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::ReturnToHand,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
     /// "Blight X" ([CR 701.68a]): the X -1/-1 counters its caster announces, all on one creature they
     /// control, which need not survive them. It is only a spell's additional cost. What the card says
     /// X can't be greater than is a rule change beside it ([`crate::RuleChange::spell_x_at_most`]).
@@ -87,7 +102,8 @@ impl CostPart {
     }
 
     /// Whether this is "sacrifice X [filter]s" ([`CostPart::sacrifice_x`]), "discard X cards"
-    /// ([`CostPart::discard_x`]) or "exile X cards from your graveyard"
+    /// ([`CostPart::discard_x`]), "return X [filter]s you control to their owner's hand"
+    /// ([`CostPart::return_x_to_hand`]) or "exile X cards from your graveyard"
     /// ([`CostPart::exile_x_from_graveyard`]): the parts of a spell's additional cost that take exactly the
     /// announced X of its caster's objects ([`Measure::ExactlyX`]) and move them.
     #[inline]
@@ -95,7 +111,10 @@ impl CostPart {
         matches!(
             self,
             CostPart::Chosen(
-                CostAction::Sacrifice | CostAction::Discard | CostAction::Exile,
+                CostAction::Sacrifice
+                    | CostAction::Discard
+                    | CostAction::ReturnToHand
+                    | CostAction::Exile,
                 Chosen {
                     measure: Measure::ExactlyX,
                     ..

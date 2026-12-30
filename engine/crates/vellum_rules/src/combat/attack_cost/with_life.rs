@@ -146,10 +146,21 @@ pub(super) fn pay_outright<L: Layout>(
     attackers: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let owed = life_owed(s, t, attackers)?;
+    let player = s.turn().active();
+    pay_life(s, t, sink, player, owed)
+}
+
+/// Has `player` pay `owed` life, a cost to attack or block that no mana pays for. Nothing happens for 0.
+pub(in crate::combat) fn pay_life<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    owed: u64,
+) -> Result<(), Full> {
     if owed == 0 {
         return Ok(());
     }
-    let player = s.turn().active();
     let amount = L::Life::try_from_u64(owed).ok_or(Full::here())?;
     life::pay(&mut Game::new(s, t, sink), player, amount)?;
     layers::refresh(s, t, sink)

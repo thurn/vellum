@@ -363,6 +363,7 @@ impl<L: Layout> Policy<'_, L> {
         let f = self.t.def(card).face(face);
         if self.rules.never_casts(info)
             || self.saves_library_win(info, face)
+            || (info.costs_everything && !self.wins_with(f))
             || (info.wheel && self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 3)
             || (info.one_shot_mana != 0 && self.wastes_cast_mana(slot, face, info, f, costs))
         {

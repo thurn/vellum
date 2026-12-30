@@ -10,8 +10,7 @@
 
 use super::additional::{Few, FewBlocks, Placed};
 use super::{
-    BlockBoard, BlockPair, TrackedAttacker, can_block_restricted, company_to_block,
-    needs_greater_power_to_block,
+    BlockBoard, BlockPair, TrackedAttacker, company_to_block, needs_greater_power_to_block,
 };
 use crate::card::Types;
 use crate::continuous::rule_change;
@@ -238,7 +237,7 @@ pub(super) fn best_block<L: Layout>(
                     .filter(|&(_, &(atk, _))| {
                         !o.blocks(atk)
                             && extra_block != Some((slot, atk))
-                            && can_block_restricted(s, t, slot, atk)
+                            && board.may_block(s, t, slot, atk)
                     })
                     .map(|(i, _)| i)
                     .collect();
@@ -269,7 +268,7 @@ pub(super) fn best_block<L: Layout>(
                 let pair = pairs.get(i).copied().unwrap_or(0);
                 if already_blocks {
                     pairs_fixed += pair;
-                } else if adds && can_block_restricted(s, t, slot, atk) {
+                } else if adds && board.may_block(s, t, slot, atk) {
                     if tracked_attackers[i].counted() {
                         base_any_restricted[i] += 1;
                         pairs_at_minimum.extend(std::iter::repeat_n(i, pair as usize));
@@ -293,11 +292,11 @@ pub(super) fn best_block<L: Layout>(
         }
         let mut tracked: Vec<usize> = Vec::new();
         for (i, &(atk, _)) in board.tracked.iter().enumerate() {
-            if can_block_restricted(s, t, slot, atk) {
+            if board.may_block(s, t, slot, atk) {
                 tracked.push(i);
             }
         }
-        let can_block_plain = board.plain.any(|atk| can_block_restricted(s, t, slot, atk));
+        let can_block_plain = board.plain.any(|atk| board.may_block(s, t, slot, atk));
         if tracked.is_empty() && !can_block_plain {
             continue;
         }

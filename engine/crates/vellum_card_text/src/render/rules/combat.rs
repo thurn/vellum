@@ -262,6 +262,21 @@ impl Ctx {
                 "creatures can't block unless their controller pays {} for each of those creatures",
                 mana_text(cost)
             ),
+            Governed::BlockCostAgainst {
+                blockers,
+                attackers,
+                cost,
+            } => self.cost_to_block(blockers, *attackers, *cost),
+            Governed::AttackCostOn(objects, cost) => format!(
+                "{} can't attack unless {} {}",
+                self.objects(objects),
+                if objects == Objects::This {
+                    "you pay"
+                } else {
+                    "its controller pays"
+                },
+                mana_text(cost)
+            ),
             Governed::CombatCostOn(objects, cost) => format!(
                 "{} can't attack or block unless {} {}",
                 self.objects(objects),

@@ -34,7 +34,7 @@ pub(super) fn on_a_creature<L: Layout>(
     if let Governed::CombatCostOnBy(_, &amount) = what {
         return generic_of(s, t, maker, amount);
     }
-    let Governed::CombatCostOn(_, cost) = what else {
+    let (Governed::CombatCostOn(_, cost) | Governed::AttackCostOn(_, cost)) = what else {
         unreachable!("a rule change of the kind that makes a creature's combat cost mana");
     };
     Ok(cost)

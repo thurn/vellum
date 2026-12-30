@@ -145,6 +145,12 @@ impl Scope<'_> {
         if let Governed::AttackCostPart { cost, .. } = rule.what {
             return self.cost_to_attack(cost);
         }
+        if let Governed::BlockCostAgainst {
+            attackers, cost, ..
+        } = rule.what
+        {
+            return super::both(self.filter(attackers), Self::cost_to_block(cost));
+        }
         if let Governed::Counter(Objects::All {
             zone: Zone::Stack,
             filter,

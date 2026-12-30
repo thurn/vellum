@@ -153,6 +153,15 @@ impl crate::RuleChange {
                 creatures.walk(visit);
                 filter.walk(visit);
             }
+            Governed::BlockCostAgainst {
+                blockers,
+                attackers,
+                cost,
+            } => {
+                blockers.walk(visit);
+                attackers.walk(visit);
+                cost.walk(visit);
+            }
             Governed::AttackCostPart { creatures, cost } => {
                 creatures.walk(visit);
                 cost.walk(visit);
@@ -231,6 +240,7 @@ impl crate::RuleChange {
             }
             | Governed::AttackOrBlock(objects)
             | Governed::CombatCostOn(objects, _)
+            | Governed::AttackCostOn(objects, _)
             | Governed::SpendColorAsAnyColor(_, objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackYouOrYourPermanents(objects)

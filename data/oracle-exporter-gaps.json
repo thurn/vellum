@@ -85,6 +85,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Kaervek's Spite",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The harness's script reports 'Forge did not play' Kaervek's Spite: Forge never puts the spell on the stack with its additional cost of sacrificing every permanent (Sac<All/Permanent>), as it does not for Soulblast. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
     "card": "Lim-Dûl's Vault",
     "scenario": "paying once bottoms a short library and looks at it again",
     "gap": "The script does not pass Vellum's picks of the order of the cards put back by this effect to the oracle, which keeps its own order."

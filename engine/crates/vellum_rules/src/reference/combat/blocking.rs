@@ -7,16 +7,20 @@
 //!
 //! Implements: none. Reference enumeration for the declaration of blockers.
 
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
+
 use super::MAX_CREATURES_PER_SIDE;
 use crate::card::{Keywords, ManaCost, Types};
 use crate::combat;
+use crate::continuous::combat_rules::block_tolls::BlockPrice;
 use crate::continuous::combat_rules::{
-    add_checked, block_cost, blocker_bounds, blocks_only_allows, combat_cost_on, combat_rules_for,
-    combat_rules_on, one_blocker_requirements,
+    add_checked, block_cost, block_tolls, blocker_bounds, blocking_cost_on, blocks_only_allows,
+    combat_rules_for, combat_rules_on, one_blocker_requirements,
 };
 use crate::continuous::rule_change;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, Pending, RuleKind, Rules, State};
+use crate::state::{AttackTarget, RuleKind, Rules, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
 use vellum_kernel::Number as _;
@@ -47,8 +51,6 @@ pub(super) struct RefBlocker<L: Layout> {
     pairs: Vec<(usize, bool)>,
     /// Its requirements to block, whatever it blocks.
     any: usize,
-    /// What blocking with this creature costs of its own ([`RuleKind::CombatCostOn`]).
-    cost: ManaCost,
     /// Legal bitmasks of *additional* attackers this blocker can be assigned to.
     pub(super) options: Vec<u8>,
 }
@@ -62,9 +64,26 @@ pub(super) struct BlockEnv<L: Layout> {
     ///
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
     paid_for: usize,
-    /// While some blocker has a cost of its own, whether each set of `blockers` can be paid for.
-    payable: Option<Vec<bool>>,
+    /// What each creature that blocks costs, whatever it blocks.
+    per: ManaCost,
+    /// What some of the creatures cost beside that.
+    charges: Vec<Charge>,
 }
+
+/// A cost that one creature owes if it blocks, or if it blocks some attackers.
+struct Charge {
+    /// The index of the creature among the blockers.
+    blocker: usize,
+    /// The attackers it is owed for, as a bitmask.
+    attackers: u8,
+    price: BlockPrice,
+}
+
+/// Whether the player can pay a set of charges, given as a bitmask, with so many creatures blocking.
+type Pays<'a> = &'a dyn Fn(u64, usize) -> bool;
+
+/// More costs than any board the enumeration takes has.
+const MAX_CHARGES: usize = 64;
 
 impl<L: Layout> BlockEnv<L> {
     #[allow(clippy::too_many_lines)]
@@ -138,13 +157,6 @@ impl<L: Layout> BlockEnv<L> {
             })
             .min()
             .unwrap_or(u8::MAX) as usize;
-        // A player who refused to pay for blocks another player chose is proposed fewer.
-        let limit = if let Pending::DeclareBlockers { most, .. } = *s.pending() {
-            limit.min(usize::from(most))
-        } else {
-            limit
-        };
-
         let per = block_cost(s, t, defender).ok()?;
         let paid_for = if per.is_zero() {
             usize::MAX
@@ -153,7 +165,10 @@ impl<L: Layout> BlockEnv<L> {
             while most <= MAX_CREATURES_PER_SIDE {
                 total = add_checked(total, per).ok()?;
                 let nothing = crate::bitboard::Bitboard::EMPTY;
-                if !super::combat_payment(s, t, defender, total, ManaCost::NONE, nothing)? {
+                // A player who refused to pay for blocks another player chose is proposed cheaper ones.
+                if !combat::block_cost::below_refusal(s, total, 0)
+                    || !super::combat_payment(s, t, defender, total, ManaCost::NONE, nothing)?
+                {
                     break;
                 }
                 most += 1;
@@ -161,6 +176,8 @@ impl<L: Layout> BlockEnv<L> {
             most
         };
 
+        let tolls = block_tolls::owed_by(s, t, defender).ok()?;
+        let mut charges = Vec::new();
         let mut blockers = Vec::new();
         let mut total_defending_creatures = 0usize;
         let multiple = rule_change::multiple_blocks_possible(t);
@@ -217,7 +234,7 @@ impl<L: Layout> BlockEnv<L> {
                     }
                 }
             }
-            let cost = combat_cost_on(s, t, slot).ok()?;
+            let own = BlockPrice::of_mana(blocking_cost_on(s, t, slot).ok()?);
             let mut pairs = Vec::new();
             for id in combat_rules_on(s, t, slot)
                 .common(t.rules_of(RuleKind::BlocksIfAble))
@@ -243,6 +260,24 @@ impl<L: Layout> BlockEnv<L> {
                 }
             }
             for _ in 0..copies(slot) {
+                let blocker = blockers.len();
+                if !own.is_zero() {
+                    charges.push(Charge {
+                        blocker,
+                        attackers: u8::MAX,
+                        price: own,
+                    });
+                }
+                for toll in tolls.iter().filter(|toll| toll.blockers.contains(slot)) {
+                    let owed_for = (attackers.iter().enumerate())
+                        .filter(|(_, atk)| toll.attackers.contains(atk.slot))
+                        .fold(0, |mask, (i, _)| mask | 1 << i);
+                    charges.push(Charge {
+                        blocker,
+                        attackers: owed_for,
+                        price: toll.price,
+                    });
+                }
                 blockers.push(RefBlocker {
                     slot,
                     already_blocking,
@@ -251,7 +286,6 @@ impl<L: Layout> BlockEnv<L> {
                     power,
                     pairs: pairs.clone(),
                     any,
-                    cost,
                     options: options.clone(),
                 });
             }
@@ -261,38 +295,16 @@ impl<L: Layout> BlockEnv<L> {
         {
             return None;
         }
-        let payable = if blockers.iter().any(|b| !b.cost.is_zero()) {
-            let count = 1usize << blockers.len();
-            let mut masks = Vec::with_capacity(count);
-            for subset in 0..count {
-                let mut total = ManaCost::NONE;
-                for (i, b) in blockers.iter().enumerate() {
-                    if (subset & (1 << i)) != 0 {
-                        total = add_checked(total, per).ok()?;
-                        total = add_checked(total, b.cost).ok()?;
-                    }
-                }
-                let ok = total.is_zero()
-                    || super::combat_payment(
-                        s,
-                        t,
-                        defender,
-                        total,
-                        ManaCost::NONE,
-                        crate::bitboard::Bitboard::EMPTY,
-                    )?;
-                masks.push(ok);
-            }
-            Some(masks)
-        } else {
-            None
-        };
+        if charges.len() > MAX_CHARGES {
+            return None;
+        }
         Some(Self {
             attackers,
             blockers,
             limit,
             paid_for,
-            payable,
+            per,
+            charges,
         })
     }
 
@@ -310,8 +322,8 @@ impl<L: Layout> BlockEnv<L> {
         defender: crate::ids::Seat,
         must_add_for: Option<L::Slot>,
     ) -> Option<Vec<Vec<u8>>> {
-        if self.payable.is_none() || self.blockers.iter().all(|b| !b.already_blocking) {
-            return self.enumerate(must_add_for);
+        if self.charges.is_empty() || self.blockers.iter().all(|b| !b.already_blocking) {
+            return self.enumerate(s, t, defender, must_add_for);
         }
         let mut start = s.clone();
         combat::withdraw_blocks(&mut start, defender);
@@ -329,22 +341,80 @@ impl<L: Layout> BlockEnv<L> {
                     .fold(0, |mask, (i, _)| mask | 1 << i)
             })
             .collect();
-        let additions = whole.enumerate(None)?.into_iter().filter_map(|blocks| {
-            let mut added = Vec::new();
-            for (blocker, have) in self.blockers.iter().zip(&have) {
-                let at = whole.blockers.iter().position(|b| b.slot == blocker.slot);
-                let all = at.map_or(0, |at| blocks[at]);
-                if have & !all != 0 || (must_add_for == Some(blocker.slot) && all == *have) {
-                    return None;
+        let additions =
+            (whole.enumerate(&start, t, defender, None)?.into_iter()).filter_map(|blocks| {
+                let mut added = Vec::new();
+                for (blocker, have) in self.blockers.iter().zip(&have) {
+                    let at = whole.blockers.iter().position(|b| b.slot == blocker.slot);
+                    let all = at.map_or(0, |at| blocks[at]);
+                    if have & !all != 0 || (must_add_for == Some(blocker.slot) && all == *have) {
+                        return None;
+                    }
+                    added.push(all & !have);
                 }
-                added.push(all & !have);
-            }
-            Some(added)
-        });
+                Some(added)
+            });
         Some(additions.collect())
     }
 
-    fn enumerate(&self, must_add_for: Option<L::Slot>) -> Option<Vec<Vec<u8>>> {
+    /// Whether `defender` can pay the charges marked in `owed` with `count` creatures blocking. `None` if
+    /// that can't be said.
+    fn payable(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        defender: crate::ids::Seat,
+        owed: u64,
+        count: usize,
+    ) -> Option<bool> {
+        let mut total = BlockPrice::NONE;
+        for _ in 0..count {
+            total = total.plus(BlockPrice::of_mana(self.per)).ok()?;
+        }
+        for (i, charge) in self.charges.iter().enumerate() {
+            if owed & (1 << i) != 0 {
+                total = total.plus(charge.price).ok()?;
+            }
+        }
+        if total.is_zero() {
+            return Some(true);
+        }
+        if !combat::block_cost::below_refusal(s, total.mana, total.life.into()) {
+            return Some(false);
+        }
+        let life = ManaCost::generic(u8::try_from(total.life).ok()?);
+        let nothing = crate::bitboard::Bitboard::EMPTY;
+        super::combat_payment(s, t, defender, total.mana, life, nothing)
+    }
+
+    fn enumerate(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        defender: crate::ids::Seat,
+        must_add_for: Option<L::Slot>,
+    ) -> Option<Vec<Vec<u8>>> {
+        let asked: RefCell<BTreeMap<(u64, usize), bool>> = RefCell::default();
+        let known = Cell::new(true);
+        let pays = |owed, count| {
+            if let Some(&pays) = asked.borrow().get(&(owed, count)) {
+                return pays;
+            }
+            let pays = self.payable(s, t, defender, owed, count);
+            known.set(known.get() && pays.is_some());
+            let pays = pays.unwrap_or(false);
+            asked.borrow_mut().insert((owed, count), pays);
+            pays
+        };
+        let found = self.enumerate_paying(must_add_for, &pays)?;
+        known.get().then_some(found)
+    }
+
+    fn enumerate_paying(
+        &self,
+        must_add_for: Option<L::Slot>,
+        pays: Pays<'_>,
+    ) -> Option<Vec<Vec<u8>>> {
         let mut total_combos = 1usize;
         for b in &self.blockers {
             // Combination budget for the debug enumerator; saturating triggers the cap below.
@@ -357,46 +427,59 @@ impl<L: Layout> BlockEnv<L> {
             must_add_for.and_then(|slot| self.blockers.iter().position(|b| b.slot == slot));
         let mut current = vec![0u8; self.blockers.len()];
         let mut maximal: Vec<Vec<u8>> = Vec::new();
-        if self.payable.is_none() {
+        if self.charges.is_empty() {
             let mut best: Option<usize> = None;
-            self.recurse(0, must_idx, &mut current, &mut |current, _, obeyed| {
-                if Some(obeyed) > best {
-                    best = Some(obeyed);
-                    maximal.clear();
-                }
-                if Some(obeyed) == best {
-                    maximal.push(current.to_vec());
-                }
-            });
+            self.recurse(
+                0,
+                must_idx,
+                &mut current,
+                pays,
+                &mut |current, _, obeyed| {
+                    if Some(obeyed) > best {
+                        best = Some(obeyed);
+                        maximal.clear();
+                    }
+                    if Some(obeyed) == best {
+                        maximal.push(current.to_vec());
+                    }
+                },
+            );
             return Some(maximal);
         }
         // "That player is not required to pay that cost, even if blocking with that creature would
         // increase the number of requirements being obeyed" (see CR 509.1c): a declaration is
         // measured against those that pay for no creature it doesn't pay for.
-        let mut most: Vec<Option<usize>> = vec![None; 1 << self.blockers.len()];
-        self.recurse(0, None, &mut current, &mut |_, paid, obeyed| {
-            most[paid] = most[paid].max(Some(obeyed));
+        let mut most: BTreeMap<u64, usize> = BTreeMap::new();
+        self.recurse(0, None, &mut current, pays, &mut |_, paid, obeyed| {
+            let most = most.entry(paid).or_default();
+            *most = obeyed.max(*most);
         });
-        self.recurse(0, must_idx, &mut current, &mut |current, paid, obeyed| {
-            let dearer = |other: usize| other & !paid != 0;
-            if (most.iter().enumerate()).all(|(other, &n)| dearer(other) || n <= Some(obeyed)) {
-                maximal.push(current.to_vec());
-            }
-        });
+        self.recurse(
+            0,
+            must_idx,
+            &mut current,
+            pays,
+            &mut |current, paid, obeyed| {
+                if (most.iter()).all(|(&other, &n)| other & !paid != 0 || n <= obeyed) {
+                    maximal.push(current.to_vec());
+                }
+            },
+        );
         Some(maximal)
     }
 
-    /// Calls `visit` with each legal declaration, the set of its blockers with a cost of their own
+    /// Calls `visit` with each legal declaration, the set of the charges it owes
     /// and how many requirements it obeys.
     fn recurse(
         &self,
         idx: usize,
         must_idx: Option<usize>,
         current: &mut [u8],
-        visit: &mut dyn FnMut(&[u8], usize, usize),
+        pays: Pays<'_>,
+        visit: &mut dyn FnMut(&[u8], u64, usize),
     ) {
         if idx == self.blockers.len() {
-            if let Some((paid, obeyed)) = self.score(current) {
+            if let Some((paid, obeyed)) = self.score(current, pays) {
                 visit(current, paid, obeyed);
             }
             return;
@@ -406,22 +489,19 @@ impl<L: Layout> BlockEnv<L> {
                 continue;
             }
             current[idx] = mask;
-            self.recurse(idx + 1, must_idx, current, visit);
+            self.recurse(idx + 1, must_idx, current, pays, visit);
         }
     }
 
-    /// The blockers of `current` with a cost of their own and the requirements it obeys. `None` if it
+    /// The charges that `current` owes and the requirements it obeys. `None` if it
     /// is illegal.
-    fn score(&self, current: &[u8]) -> Option<(usize, usize)> {
+    fn score(&self, current: &[u8], pays: Pays<'_>) -> Option<(u64, usize)> {
         let mut total_blockers = 0usize;
-        let (mut blocker_mask, mut paid) = (0usize, 0usize);
         let mut others_needed = 0;
         let (mut max_power, mut max_need): (Option<i64>, Option<i64>) = (None, None);
         for (i, b) in self.blockers.iter().enumerate() {
             if b.already_blocking || current[i] != 0 {
                 total_blockers += 1;
-                blocker_mask |= 1 << i;
-                paid |= usize::from(!b.cost.is_zero()) << i;
                 others_needed = others_needed.max(b.others_needed);
                 max_power = Some(max_power.map_or(b.power, |m| m.max(b.power)));
                 if b.needs_greater {
@@ -435,9 +515,10 @@ impl<L: Layout> BlockEnv<L> {
         {
             return None;
         }
-        if let Some(payable) = &self.payable
-            && !payable[blocker_mask]
-        {
+        let paid = (self.charges.iter().enumerate())
+            .filter(|(_, charge)| current[charge.blocker] & charge.attackers != 0)
+            .fold(0, |paid, (i, _)| paid | 1 << i);
+        if !self.charges.is_empty() && !pays(paid, total_blockers) {
             return None;
         }
         // "That player is not required to pay that cost" (see CR 509.1c), so while blocking

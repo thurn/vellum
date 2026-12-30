@@ -2,10 +2,12 @@
 
 from vellum_tools.card_facts import Json
 from vellum_tools.xmage_combat_costs import (
+    ATTACK_COST_ON,
     RETURN_COST,
     attached_combat_costs,
     attack_costs,
     block_costs,
+    costs_against,
     granted_combat_costs,
     lasting_attack_costs,
     next_return,
@@ -175,3 +177,32 @@ def test_a_cost_for_counters_is_asked_of_an_attacker_with_counters() -> None:
     ]
     assert starts_with_counters(players, 0, "Bear")
     assert not starts_with_counters(players, 0, "Elk")
+
+
+def test_an_aura_can_tax_attacking_alone() -> None:
+    oracle = {
+        "Wash": "Enchant creature\nEnchanted creature can't attack unless its controller pays {3}.",
+        "Rays": "Enchanted creature can't attack or block unless its controller pays {3}.",
+    }
+    for aura, both, alone in [("Wash", 0, 1), ("Rays", 1, 0)]:
+        actions: list[Json] = [{"action": "Cast", "card": aura}]
+        target: Json = {"kind": "Target", "pick": {"card": "Bear"}}
+        forced: list[list[Json]] = [[], [target]]
+        assert attached_combat_costs(oracle, actions, forced, "Bear") == both
+        assert (
+            attached_combat_costs(oracle, actions, forced, "Bear", ATTACK_COST_ON)
+            == alone
+        )
+
+
+def test_blocking_costs_for_each_such_permanent_of_an_opponent() -> None:
+    oracle = {
+        "Wave": "Nonblue creatures can't block creatures you control unless their controller pays 1 "
+        "life for each blocking creature they control.",
+    }
+    wave: Json = {"card": "Wave"}
+    players: list[Json] = [{"battlefield": [wave]}, {"battlefield": [wave, wave]}]
+    actions: list[Json] = [{"action": "Cast", "player": 0, "card": "Wave"}]
+    assert costs_against(oracle, players, actions, 1) == 2
+    assert costs_against(oracle, players, actions, 0) == 2
+    assert costs_against(oracle, players, [], 1) == 1

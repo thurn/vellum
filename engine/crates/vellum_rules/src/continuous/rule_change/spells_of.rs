@@ -193,7 +193,9 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackHighestLifeOpponent
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
+        | Governed::BlockCostAgainst { .. }
         | Governed::CombatCostOn(_, _)
+        | Governed::AttackCostOn(_, _)
         | Governed::CombatCostOnBy(..)
         | Governed::ChooseBlocks(_)
         | Governed::ChooseAttackers(_)

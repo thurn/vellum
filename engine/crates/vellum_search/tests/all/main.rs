@@ -16,6 +16,7 @@ mod casting_and_combat;
 mod chance;
 mod chosen_combat;
 mod commander;
+mod costs_everything;
 mod crowded;
 mod deadguy_ale;
 mod deadline;

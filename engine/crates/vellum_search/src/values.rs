@@ -6,9 +6,10 @@
 //! index (§6.4), so a decision reads it with one load.
 
 use vellum_engine::card::{
-    Ability, AbilityKind, Behavior, CardDef, CardShape, Condition, Duration, Effect, Face,
-    Keywords, Modification, Objects, Players, Quantities, SpecIx, TriggerEvent, Types,
+    Ability, AbilityKind, Behavior, CardDef, CardShape, Condition, CostPart, Duration, Effect,
+    Face, Keywords, Modification, Objects, Players, Quantities, SpecIx, TriggerEvent, Types,
 };
+use vellum_engine::filter::Filter;
 use vellum_engine::query::DefinitionKey;
 use vellum_engine::{CardId, CardIx, GameTable, LargeCardIx, Zone};
 
@@ -63,6 +64,9 @@ pub struct CardInfo {
     /// Whether the front face has an enters trigger that checks its controller's
     /// library for a win. Casting it early spends the trigger.
     pub library_win_on_entry: bool,
+    /// Whether casting its front face costs all of its caster's permanents and their hand, as
+    /// Kaervek's Spite does. The policy casts it only to win.
+    pub costs_everything: bool,
 }
 
 impl CardInfo {
@@ -261,6 +265,9 @@ fn derive(def: &CardDef) -> CardInfo {
         empties_own: abilities().any(|a| effect(a).is_some_and(Effect::empties_own_library)),
         wins: abilities().any(|a| effect(a).is_some_and(Effect::wins_game)),
         library_win_on_entry: library_win_on_entry(front),
+        costs_everything: [CostPart::DiscardHand, CostPart::sacrifice_all(Filter::Any)]
+            .iter()
+            .all(|part| front.additional_cost.contains(part)),
     }
 }
 

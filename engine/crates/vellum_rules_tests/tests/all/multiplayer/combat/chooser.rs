@@ -7,7 +7,7 @@ use super::*;
 use crate::facade::card::ManaCost;
 use crate::facade::reference::verify_all_paths;
 use crate::facade::state::{Pending, RuleKind};
-use vellum_card::Condition;
+use vellum_card::{Condition, CostPart, Purpose};
 
 /// "Creatures your opponents control block this turn if able, ..."
 static THEY_BLOCK: RuleChange = RuleChange {
@@ -48,6 +48,32 @@ pub(super) static USHER: CardDef = vellum_card::card(
         .abilities(&[Ability::rule_change(&ONE_EACH)
             .only_if(&Condition::Is(Objects::This, Filter::Attacking))])
         .power_toughness(0, 5)],
+);
+
+const fn owed_for_the_strong(cost: &'static CostPart) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::BlockCostAgainst {
+            blockers: Objects::This,
+            attackers: &const { vellum_card::filter::stat::power_at_least(1) },
+            cost,
+        },
+        when: When::AsUsual,
+    }
+}
+/// "This creature can't block creatures with power 1 or greater unless you pay {1}.", and the same of 2
+/// life.
+pub(super) static FAINT: CardDef = vellum_card::card(
+    "Test Faint",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .abilities(&[
+            Ability::rule_change(
+                &const { owed_for_the_strong(&CostPart::GenericFor(&Amount::Fixed(1))) },
+            ),
+            Ability::rule_change(&const { owed_for_the_strong(&CostPart::Life(2)) }),
+        ])
+        .power_toughness(1, 1)],
 );
 
 /// "As long as this creature is attacking, defending player can't cast spells."
@@ -368,4 +394,39 @@ fn a_refusal_is_kept_as_another_player_leaves() {
     g.pick(&d, Opt::Block(raider));
     let d = g.decide();
     assert_eq!(d.kind, DecisionKind::YesNo, "one creature was the most");
+}
+
+/// CR 509.1: refusing to pay for a block takes the declaration back, and the creature may still be
+/// chosen to block an attacker that costs nothing. The question names the mana and the life.
+#[test]
+fn a_creature_whose_costly_block_is_refused_still_blocks_another_for_free() {
+    let mut g = pod(3);
+    let chief = g.put(Seat::P0, "Test Chief");
+    let bear = g.put(Seat::P0, "Test Bear");
+    let raider = g.put(Seat::P0, "Test Raider");
+    let faint = g.put(Seat::P1, "Test Faint");
+    let land = g.put(Seat::P1, "Test Land");
+    g.resolve(chief, &COMMAND, None);
+    g.attack(&[(bear, Seat::P1), (raider, Seat::P1)]);
+    // The creature must block, since one attacker is free, so only what it blocks is asked.
+    let aim = g.pass_until(DecisionKind::BlockTarget);
+    let life = g.s.player(Seat::P1).life();
+    let i = (0..2).find(|&i| aim.candidates.object(Choice(i)) == Some(bear));
+    apply(
+        &mut g.s,
+        &g.t,
+        &mut g.x,
+        &mut Replay,
+        Choice(i.expect("the strong attacker is offered")),
+    );
+    let d = g.decide();
+    assert_eq!(who(&d), (DecisionKind::YesNo, Seat::P1, Seat::P1));
+    assert_eq!(d.prompt.purpose, Purpose::UnlessPays);
+    assert_eq!((d.prompt.cost, d.prompt.count), (ManaCost::generic(1), 2));
+    g.pick(&d, Opt::No);
+    // The one legal declaration left is made without asking.
+    g.decide();
+    assert!(g.s.object(faint).blocks(raider) && !g.s.object(bear).is_blocked());
+    assert!(!g.s.object(land).is_tapped());
+    assert_eq!(g.s.player(Seat::P1).life(), life);
 }

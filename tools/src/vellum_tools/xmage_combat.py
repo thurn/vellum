@@ -254,7 +254,10 @@ class Combat:
             export.emit(
                 f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
             )
-        for _ in range(costs_to_block(export, self.faces.oracle, attackers, card)):
+        seat = cast(int, action["player"])
+        for _ in range(
+            costs_to_block(export, self.faces.oracle, attackers, card, seat)
+        ):
             export.emit(f"setChoice({who}, true);")
         later = export.trace[export.index + 1 :]
         amount = queued_amount(self.faces, attacker, card, p, later)

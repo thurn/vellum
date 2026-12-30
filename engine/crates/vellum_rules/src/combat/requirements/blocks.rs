@@ -173,9 +173,13 @@ pub(super) struct BlockBoard<L: Layout> {
     /// The undeclared creatures that cost mana of their own to block with, which no completion
     /// adds ([`paid`]).
     unpaid: Bitboard<L::Slot>,
-    /// Those that this board pays for, a stack being listed once for each of its tokens that is paid
-    /// for: no more of its tokens can block.
-    paid: Vec<L::Slot>,
+    /// The attackers that a creature can block only by paying more than this board does, by blocker
+    /// ([`paid`]).
+    barred: Vec<(L::Slot, Bitboard<L::Slot>)>,
+    /// The creatures that this board pays for, each with the attackers it could not block otherwise. A
+    /// stack is listed once for each of its tokens that is paid for: no more of its tokens can
+    /// block those.
+    paid: Vec<(L::Slot, Bitboard<L::Slot>)>,
     pub(super) attackers: Bitboard<L::Slot>,
     tracked: Vec<(L::Slot, TrackedAttacker)>,
     /// Each requirement of a creature to block one attacker, as (blocker, attacker): the
@@ -221,6 +225,7 @@ impl<L: Layout> BlockBoard<L> {
         let mut board = Self {
             player,
             unpaid: paid::costing(s, t, player),
+            barred: Vec::new(),
             paid: Vec::new(),
             attackers: Bitboard::EMPTY,
             tracked: Vec::new(),
@@ -461,6 +466,14 @@ impl<L: Layout> BlockBoard<L> {
         (self.any.iter())
             .find(|&&(slot, _)| slot == blocker)
             .map_or(0, |&(_, count)| count)
+    }
+
+    /// Whether `blocker` can block `attacker` in a completion of this board: one pair of the restrictions
+    /// ([`can_block_restricted`]) that costs nothing the board does not pay.
+    fn may_block(&self, s: &State<L>, t: &GameTable, blocker: L::Slot, attacker: L::Slot) -> bool {
+        can_block_restricted(s, t, blocker, attacker)
+            && !(self.barred.iter())
+                .any(|(slot, attackers)| *slot == blocker && attackers.contains(attacker))
     }
 
     fn within_limit(&self, able: Bitboard<L::Slot>) -> Bitboard<L::Slot> {

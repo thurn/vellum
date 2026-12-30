@@ -375,6 +375,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             // An Aura's ban on the creature it enchants needs the Aura cast on one.
             Governed::Block(Objects::AttachedTo)
             | Governed::Attack(Objects::AttachedTo)
+            | Governed::AttackCostOn(Objects::AttachedTo, _)
             | Governed::AttackOrBlock(Objects::AttachedTo) => {
                 recipes.extend([Recipe::EnchantThenAttack(P0), Recipe::EnchantThenAttack(P1)]);
             }
@@ -387,7 +388,11 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             | Governed::ReachAgainst(..)
             | Governed::BlocksShadow(_)
             | Governed::BlockDespiteLandwalk(_)
-            | Governed::BlocksOnly { .. } => {
+            | Governed::BlocksOnly { .. }
+            | Governed::BlockCostAgainst {
+                blockers: Objects::This,
+                ..
+            } => {
                 recipes.push(Recipe::Attack(P1));
             }
             Governed::BlockSameSector => recipes.push(Recipe::Attack(P0)),
@@ -401,6 +406,8 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 recipes.extend([Recipe::Attack(P0), Recipe::Attack(P1)]);
             }
             Governed::Attack(_)
+            | Governed::AttackCostOn(..)
+            | Governed::BlockCostAgainst { .. }
             | Governed::BlockedBy { .. }
             | Governed::RequireBlock { .. }
             | Governed::MustBlockBy { .. }
@@ -417,19 +424,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             | Governed::AbilityCostsBy {
                 cost: AbilityCost { sources, .. },
                 ..
-            } => match sources {
-                AbilitySources::AttachedTo => {
-                    recipes.push(Recipe::ActivateReduced { attach: true });
-                }
-                AbilitySources::Any => recipes.push(Recipe::ActivateReduced { attach: false }),
-                AbilitySources::Matching(_)
-                | AbilitySources::Others(_)
-                | AbilitySources::ChosenPermanent
-                | AbilitySources::GraveyardMatching(_)
-                | AbilitySources::InZone(_)
-                | AbilitySources::Named(_)
-                | AbilitySources::PowerUp => {}
-            },
+            } => recipes.extend(activates_reduced(sources)),
             Governed::CastSpells(spells)
                 if matches!(place, Place::Battlefield(_)) && rule.limits_cast_mana_value() =>
             {
@@ -470,6 +465,21 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 .chain(ability.layer().and_then(|layer| layer.condition.as_ref()))
                 .filter_map(graveyard_recipe),
         );
+    }
+}
+
+/// The activation that shows a changed cost of the abilities of `sources`.
+fn activates_reduced(sources: AbilitySources) -> Option<Recipe> {
+    match sources {
+        AbilitySources::AttachedTo => Some(Recipe::ActivateReduced { attach: true }),
+        AbilitySources::Any => Some(Recipe::ActivateReduced { attach: false }),
+        AbilitySources::Matching(_)
+        | AbilitySources::Others(_)
+        | AbilitySources::ChosenPermanent
+        | AbilitySources::GraveyardMatching(_)
+        | AbilitySources::InZone(_)
+        | AbilitySources::Named(_)
+        | AbilitySources::PowerUp => None,
     }
 }
 

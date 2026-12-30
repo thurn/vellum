@@ -81,6 +81,17 @@ impl RolloutPolicy {
             // for a creature of theirs that it would kill (`Purpose::MayTakeDamage`).
             DecisionKind::YesNo => {
                 let yes = match d.prompt.purpose {
+                    // What another player chose for our creatures helps that player, so none of
+                    // it is paid for, in mana or in life.
+                    Purpose::MayPay | Purpose::UnlessPays | Purpose::UnlessPaysLife
+                        if matches!(
+                            obs.shown().pending(),
+                            vellum_engine::state::Pending::AgreeToBlock { .. }
+                                | vellum_engine::state::Pending::AgreeToAttack
+                        ) =>
+                    {
+                        false
+                    }
                     Purpose::PayLife | Purpose::Repeat => {
                         obs.player(p.me).life() > L::Life::from(10u8)
                     }
@@ -106,13 +117,6 @@ impl RolloutPolicy {
                     {
                         p.discards_hand_for(spell)
                     }
-                    // What another player chose for our creatures helps that player, so none of
-                    // it is paid for.
-                    Purpose::MayPay => !matches!(
-                        obs.shown().pending(),
-                        vellum_engine::state::Pending::AgreeToBlock { .. }
-                            | vellum_engine::state::Pending::AgreeToAttack
-                    ),
                     // Poison paid for ward is taken only while it leaves the player in the game.
                     Purpose::PayCounters
                         if d.prompt.most == vellum_engine::state::CounterKind::Poison as u16 =>

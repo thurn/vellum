@@ -6,6 +6,7 @@ use super::super::filters::Kind;
 use super::super::words::number;
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Governed, Group, RuleChange, When};
+use crate::cost::CostPart;
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -58,6 +59,34 @@ pub(super) fn unless_others(subject: &str, (attack, block): (bool, bool), others
 }
 
 impl Ctx {
+    /// "This creature can't block creatures with power 3 or greater unless you pay {1}." and "Nonblue
+    /// creatures can't block creatures you control unless their controller pays 1 life for each
+    /// blocking creature they control." ([`Governed::BlockCostAgainst`]).
+    pub(super) fn cost_to_block(
+        &mut self,
+        blockers: Objects,
+        attackers: Filter,
+        cost: CostPart,
+    ) -> String {
+        let attackers = self.creatures_matching(attackers);
+        let pay = self.cost_part(cost).unwrap_or_default();
+        let paid = pay.strip_prefix("pay ").unwrap_or(&pay);
+        if let Objects::All { zone, filter } = blockers {
+            let blockers = self.every_object(zone, filter, true);
+            return format!(
+                "{blockers} can't block {attackers} unless their controller pays {paid} for each \
+                 blocking creature they control"
+            );
+        }
+        let pays = if blockers == Objects::This {
+            "you pay"
+        } else {
+            "its controller pays"
+        };
+        let blocker = self.objects(blockers);
+        format!("{blocker} can't block {attackers} unless {pays} {paid}")
+    }
+
     /// "Choose up to two target attacking creatures. For each of them, you may reselect which
     /// player or permanent that creature is attacking" (see CR 508.7).
     pub(in crate::render) fn reselects(&mut self, attackers: Objects, optional: bool) -> String {

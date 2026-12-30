@@ -232,7 +232,8 @@ pub enum RuleKind {
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
     BlockCost,
     /// The creature this is about can't attack or block unless its controller pays a cost
-    /// ([`vellum_card::Governed::CombatCostOn`], [`vellum_card::Governed::CombatCostOnBy`], see [CR 508.1h], see [CR 509.1d]).
+    /// ([`vellum_card::Governed::CombatCostOn`], [`vellum_card::Governed::CombatCostOnBy`]), or
+    /// can't attack unless its controller does ([`vellum_card::Governed::AttackCostOn`], see [CR 508.1h], see [CR 509.1d]).
     ///
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
@@ -823,6 +824,10 @@ pub enum RuleKind {
     /// The player this applies to chooses the result of every vote (see CR 701.38a). Only a resolving
     /// effect starts it. Asked as the players vote ([`crate::State::chooser_of_votes`]).
     ChoosesVotes,
+    /// Some creatures can't block the attackers a filter accepts unless their controller pays a cost
+    /// for each of them ([`vellum_card::Governed::BlockCostAgainst`], see CR 509.1d). Only a static
+    /// ability makes it. Asked of the permanents that say it as blockers are declared.
+    BlockCostAgainst,
 }
 
 impl RuleKind {
@@ -830,5 +835,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ChoosesVotes as usize + 1;
+    pub(super) const COUNT: usize = Self::BlockCostAgainst as usize + 1;
 }

@@ -399,7 +399,7 @@ pub(super) fn can_declare_blockers<L: Layout>(s: &State<L>, t: &GameTable, playe
         .collect();
     block_cost::most(s, t, player) > 0
         && blockers_against(s, t, player, attackers)
-            .any(|slot| block_cost::pays_for_its_own(s, t, player, slot))
+            .any(|slot| block_cost::pays_for_a_block(s, t, player, slot, attackers))
 }
 
 fn is_blockable<L: Layout>(target: Option<AttackTarget<L>>) -> bool {
@@ -463,7 +463,6 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
         .min()
         .unwrap_or(u8::MAX)
         .min(block_cost::most(s, t, player))
-        .min(super::defenders::most(s))
 }
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements and those
