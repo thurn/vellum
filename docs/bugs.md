@@ -61,6 +61,7 @@ was not found and fixed in the same session. Newest first.
   counters when its creature damaged two blockers. Guard:
   `Trigger::deals_damage` makes `DealtTo::Anything` count the total once, so no
   card can be written the per-recipient way.
+
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that
