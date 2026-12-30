@@ -7,6 +7,7 @@ pub mod bundle;
 pub mod changed;
 mod cmd;
 pub mod commit;
+mod additions;
 pub mod committed;
 pub mod fastforward;
 pub mod file_counts;
@@ -155,6 +156,16 @@ impl Git for GitCli {
 
     fn replay(&self, repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
         replay::replay(repo, head, tip)
+    }
+
+    fn replay_additions(
+        &self,
+        repo: &Path,
+        head: &Commit,
+        tip: &Commit,
+        resolves: &dyn Fn(&str) -> bool,
+    ) -> Result<Rebase> {
+        replay::replay_additions(repo, head, tip, resolves)
     }
 
     fn repatched(

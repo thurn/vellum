@@ -584,8 +584,11 @@ impl Landing {
             // The gate never compiled the change together with the commits landed since its
             // base, so a build family it judged runs again on the replay, where both touch it.
             // So do the checks the change names for its replay.
+            // Text merged from both sides' additions is linted whatever the settings say.
+            let merged = source.merged(ctx, &tip).map_err(io)?;
+            let linted = Self::with_lint(ctx, &replay_families, merged.is_some());
             let (families, sides) = self
-                .replayed_builds(ctx, &replay_families, &gated_on, &at, (&onto, &replayed))
+                .replayed_builds(ctx, &linted, &gated_on, &at, (&onto, &replayed))
                 .map_err(io)?;
             // The gate passed the held checks on its own base only (see `held`).
             let rechecks_held = gated_on != onto;
@@ -599,8 +602,15 @@ impl Landing {
                 tree_families: &families,
                 sides: &sides,
                 known: &[],
+                merged: merged.as_deref(),
                 gated_on: &gated_on,
             };
+            // With no family to run, nothing would look at merged text.
+            if families.is_empty()
+                && let Some(refusal) = recheck.unlinted(ctx, &onto, &[])
+            {
+                return Err(refusal);
+            }
             if !recheck.is_empty() {
                 let candidate = Rebased {
                     onto: onto.clone(),
@@ -634,6 +644,7 @@ impl Landing {
                     }
                 }
             }
+            replay_lines.extend(merged.as_deref().map(lines::merged_line));
             let commit = (&*held.path, &replayed, &tip);
             let taken = self.push_lease(ctx, &holder, &ticket, commit, &mut turns);
             let lease = match taken.map_err(io)? {

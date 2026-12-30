@@ -147,6 +147,7 @@ impl Landing {
             repairs: &early_repairs,
             families: &[],
             held: &[],
+            merged: None,
             ..*recheck
         };
         let first = self.check_replay_part(
@@ -308,6 +309,10 @@ impl Landing {
         let mut ran_and_passed = cleared::passed(&replay);
         ran_and_passed.retain(|check| !reused.contains_key(check));
         let recheck = &full_recheck;
+        if let Some(refusal) = recheck.unlinted(ctx, &candidate.onto, &replay) {
+            turns.end();
+            return Err(refusal);
+        }
         // What such a check does on `staging` decides nothing, so it is not compared.
         let unproven = held::unproven(&owed, &held);
         if !unproven.is_empty() {

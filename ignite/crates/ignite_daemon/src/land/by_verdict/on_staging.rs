@@ -309,6 +309,7 @@ impl Landing {
             sides: &Sides::default(),
             known: &[],
             held: &[],
+            merged: None,
             gated_on: recheck.gated_on,
         };
         let empty = std::collections::HashSet::new();

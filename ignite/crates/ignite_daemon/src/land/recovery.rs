@@ -233,6 +233,16 @@ impl Landing {
             .collect()
     }
 
+    /// `families`, with those of `[land.merge_additions] lint` when the replay `merged` any.
+    pub(super) fn with_lint(ctx: &Context, families: &[String], merged: bool) -> Vec<String> {
+        let mut all = families.to_vec();
+        if let Some(rule) = ctx.config.land.merge_additions.as_ref().filter(|_| merged) {
+            let missing = rule.lint.iter().filter(|family| !families.contains(family));
+            all.extend(missing.cloned());
+        }
+        all
+    }
+
     /// The `builds = true` families that `[land] recheck_shared_packages` names.
     fn shared_package_families(&self, ctx: &Context) -> Vec<String> {
         let named = &ctx.config.land.recheck_shared_packages;

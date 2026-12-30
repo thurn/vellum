@@ -15,7 +15,7 @@ use ignite_core::traits::{Error, Rebase, Result, RevertOutcome};
 
 use crate::committed::{IGNITE_EMAIL, IGNITE_NAME};
 use crate::objects::{self, Merged};
-use crate::{cmd, refs};
+use crate::{additions, cmd, refs};
 
 /// Rebases the commits of `head` that `tip` does not hold onto `tip`, keeping each commit's
 /// author, author date and message, and dropping a commit whose change `tip` already has.
@@ -24,6 +24,17 @@ use crate::{cmd, refs};
 /// are replayed one by one. The committer is whoever git's configuration names, as for
 /// `git rebase`.
 pub fn replay(repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
+    replay_additions(repo, head, tip, &|_| false)
+}
+
+/// [`replay`], resolving the conflicts that [`ignite_core::traits::Git::replay_additions`]
+/// allows in the files `resolves` accepts.
+pub fn replay_additions(
+    repo: &Path,
+    head: &Commit,
+    tip: &Commit,
+    resolves: &dyn Fn(&str) -> bool,
+) -> Result<Rebase> {
     objects::require_merge_tree(repo)?;
     let base = objects::merge_base(repo, head, tip)?;
     let landed_since = count(repo, &base, tip)?;
@@ -45,6 +56,7 @@ pub fn replay(repo: &Path, head: &Commit, tip: &Commit) -> Result<Rebase> {
         commits.lines().map(cmd::commit),
         landed_since,
         None,
+        resolves,
     )
 }
 
@@ -85,7 +97,14 @@ pub fn repatched(
 /// Replays only the specified patches, in caller order. No other ancestor is included.
 pub fn replay_selected(repo: &Path, tip: &Commit, commits: &[Commit]) -> Result<Rebase> {
     objects::require_merge_tree(repo)?;
-    apply(repo, tip, commits.iter().cloned().map(Ok), 0, None)
+    apply(
+        repo,
+        tip,
+        commits.iter().cloned().map(Ok),
+        0,
+        None,
+        &|_| false,
+    )
 }
 
 /// A repair may edit a line twice. Replaying its intermediate versions
@@ -106,7 +125,14 @@ pub fn replay_range(
             "the repair range differs from the recorded commits".into(),
         ));
     }
-    apply(repo, tip, std::iter::once(Ok(end.clone())), 0, Some(base))
+    apply(
+        repo,
+        tip,
+        std::iter::once(Ok(end.clone())),
+        0,
+        Some(base),
+        &|_| false,
+    )
 }
 
 fn apply(
@@ -115,6 +141,7 @@ fn apply(
     commits: impl Iterator<Item = Result<Commit>>,
     landed_since: u32,
     base: Option<&Commit>,
+    resolves: &dyn Fn(&str) -> bool,
 ) -> Result<Rebase> {
     let mut parent = tip.clone();
     let mut parent_tree = objects::tree_of(repo, tip)?;
@@ -124,7 +151,7 @@ fn apply(
             Some(base) => base.clone(),
             None => objects::parent_of(repo, &commit)?,
         };
-        let tree = match objects::merge(repo, &original_parent, &parent, &commit)? {
+        let tree = match additions::merge(repo, &original_parent, &parent, &commit, resolves)? {
             Merged::Clean(tree) => tree,
             Merged::Conflict(files) => return Ok(Rebase::Conflict { files }),
         };

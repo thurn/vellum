@@ -4149,6 +4149,27 @@ The steps, in order:
    71 minutes) between 10:19 PM and 11:24 PM Pacific while `staging` advanced
    every few minutes. Strict mode, a change to Ignite's own source and one that
    the express lane takes still gate on the exact tip.
+
+   With `[land] merge_additions` set, a replay that conflicts only where both
+   sides added lines is merged instead of refused. A conflicting file qualifies
+   when it matches `paths`, the base, the tip and the commit all hold it with one
+   mode, and no conflicting hunk has a line of the base: neither side removed or
+   changed one there. The result keeps the lines of `staging` and then the
+   ticket's. One hunk or file that does not qualify refuses the landing with its
+   conflict. Nobody has compiled the merged text, so the replay runs the checks
+   of the `lint` families whose inputs both sides touch, whatever
+   `recheck_builds` and `recheck_shared_packages` say. Unless each family has a
+   check that runs and every one that runs passes, the landing is refused with
+   the original conflict rather than the lint failure. A lint check that already fails on
+   `staging` does not count as passing. A real rebase, as for an aged base, still
+   stops at the conflict. This repository merges `.rs` files under
+   `engine/crates/` and lints with Clippy and `rust-format`, because two `mod`
+   lines can each be in order alone and out of order together. Before the rule was added, 859
+   landings of the day to December 30, 2026 gave 539 pairs that edited one file
+   within two hours at adjacent lines. Both sides only added lines in 202 of
+   them (37%), and the merged text of 195 of those compiled or was what
+   `staging` already held.
+
 5. Tell the hub, record the commits and the files they touch on the ticket with
    the agent's note, close the ticket, and release the ticket tree parked at its
    own `HEAD`, which is what its builds match: the pushed commit exists only in

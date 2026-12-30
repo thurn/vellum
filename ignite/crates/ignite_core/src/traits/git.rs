@@ -174,6 +174,21 @@ pub trait Git: Send + Sync {
         Err(git_not_supported("replay commits"))
     }
 
+    /// [`Git::replay`], except that a file `resolves` accepts is merged when every conflicting
+    /// hunk in it only adds lines on both sides: the result keeps `tip`'s lines and then the
+    /// replayed commit's. One hunk or file that does not qualify leaves the whole replay
+    /// conflicting. The result may not compile, so the caller has to check it.
+    fn replay_additions(
+        &self,
+        repo: &Path,
+        head: &Commit,
+        tip: &Commit,
+        resolves: &dyn Fn(&str) -> bool,
+    ) -> Result<Rebase> {
+        let _ = resolves;
+        self.replay(repo, head, tip)
+    }
+
     /// The files whose patch differs between two versions of one change, each given as its base
     /// and its head: every file in which `after.1` differs from the change `before` merged onto
     /// `after.0`, and every file where that merge conflicts, whatever the resolution. A file the

@@ -1,11 +1,12 @@
 //! What a landing by verdict runs again on its replayed commit.
 
 use ignite_core::ids::{CheckName, Commit};
+use ignite_core::protocol::Outcome;
 use ignite_core::traits::Rebase;
 
 use super::super::both_sides::Sides;
 use super::super::env::CheckVerdict;
-use super::super::replies::{nothing_to_land, stopped};
+use super::super::replies::{conflict, nothing_to_land, stopped};
 use super::super::watch::{Replay, Settled};
 use super::{Landing, Rebased, Stop, short};
 use crate::server::{Context, error_reply};
@@ -39,6 +40,10 @@ pub(super) struct Recheck<'a> {
     /// another commit than the gate's base. Each has to pass on the replayed commit (see
     /// [`super::held`]).
     pub held: &'a [CheckName],
+    /// The files whose conflicts the replay resolved (`[land.merge_additions]`). The checks of
+    /// its `lint` families among `families` then all have to pass, and the landing is refused
+    /// with the conflict in these files when they do not.
+    pub merged: Option<&'a [String]>,
     /// The base of the gate, which did not fail these checks or found them failing there.
     pub gated_on: &'a Commit,
 }
@@ -68,6 +73,29 @@ impl Recheck<'_> {
     /// Whether only the held checks run.
     pub(super) fn judges_nothing(&self) -> bool {
         self.checks.is_empty() && self.families.is_empty()
+    }
+
+    /// The reply that refuses a replay of merged text which `verdicts` do not show to pass lint:
+    /// the conflict, as if it had not been resolved. A check that did not run proves nothing,
+    /// and one that fails on `staging` too may hide a fault of the merge, so neither passes.
+    pub(super) fn unlinted(
+        &self,
+        ctx: &Context,
+        onto: &Commit,
+        verdicts: &[CheckVerdict],
+    ) -> Option<Stop> {
+        let files = self.merged?;
+        let rule = ctx.config.land.merge_additions.as_ref()?;
+        let passed = rule.lint.iter().all(|family| {
+            let mut ran = verdicts
+                .iter()
+                .filter(|v| v.check.family() == family)
+                .peekable();
+            !self.known.iter().any(|check| check.family() == family)
+                && ran.peek().is_some()
+                && ran.all(|v| matches!(v.outcome, Outcome::Pass | Outcome::Flaky))
+        });
+        (!passed).then(|| conflict(ctx, onto, files))
     }
 
     /// Whether this recheck runs `check`, either by name or as part of a build family.

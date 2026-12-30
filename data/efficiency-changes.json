@@ -6130,5 +6130,10 @@
     "label": "A landing's replay now runs only the module boundary check, unless the landing itself edits a module or a file that decides how modules are checked. Before, it also ran Clippy and tests for the modules affected by core changes that other landings had made, 82 to 84 seconds a landing.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose replay conflicts only where both sides added lines in an engine source file keeps both, and lands when Clippy and the format check pass. On December 30, 2026, 251 landings were refused for a conflict; of 539 replayed pairs of landings that met at adjacent lines, 202 were additions on both sides.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

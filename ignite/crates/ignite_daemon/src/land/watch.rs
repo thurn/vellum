@@ -111,7 +111,7 @@ impl Settled {
 pub(super) struct Replay {
     repo: PathBuf,
     head: Commit,
-    last: Mutex<Option<(Commit, Rebase)>>,
+    last: Mutex<Option<(Commit, Rebase, Option<Vec<String>>)>>,
 }
 
 impl Replay {
@@ -124,17 +124,50 @@ impl Replay {
     }
 
     pub(super) fn onto(&self, ctx: &Context, tip: &Commit) -> ignite_core::traits::Result<Rebase> {
+        Ok(self.resolved(ctx, tip)?.0)
+    }
+
+    /// The files whose conflicts with `tip` the replay onto it resolved by keeping both sides'
+    /// added lines (`[land.merge_additions]`), which nobody has compiled; `None` when the
+    /// replay needed none of that.
+    pub(super) fn merged(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+    ) -> ignite_core::traits::Result<Option<Vec<String>>> {
+        Ok(self.resolved(ctx, tip)?.1)
+    }
+
+    fn resolved(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+    ) -> ignite_core::traits::Result<(Rebase, Option<Vec<String>>)> {
         // Only probes for this landing serialize. A failed probe leaves the push path
         // free to try again.
         let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((seen, result)) = &*last
+        if let Some((seen, result, merged)) = &*last
             && seen == tip
         {
-            return Ok(result.clone());
+            return Ok((result.clone(), merged.clone()));
         }
-        let result = ctx.git.replay(&self.repo, &self.head, tip)?;
-        *last = Some((tip.clone(), result.clone()));
-        Ok(result)
+        let mut result = ctx.git.replay(&self.repo, &self.head, tip)?;
+        let mut merged = None;
+        if let Rebase::Conflict { files } = &result
+            && let Some(rule) = &ctx.config.land.merge_additions
+            && files.iter().all(|file| rule.matches(file))
+        {
+            let resolves = |path: &str| rule.matches(path);
+            let resolved = ctx
+                .git
+                .replay_additions(&self.repo, &self.head, tip, &resolves)?;
+            if matches!(resolved, Rebase::Clean { .. }) {
+                merged = Some(files.clone());
+                result = resolved;
+            }
+        }
+        *last = Some((tip.clone(), result.clone(), merged.clone()));
+        Ok((result, merged))
     }
 }
 

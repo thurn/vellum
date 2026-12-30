@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use super::{Config, Os};
 use crate::fleet::FleetSettings;
 use crate::ids::CheckName;
+use crate::inputs::path_matches;
 
 /// How `ignite land` lands a change that touches none of Ignite's own source.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,6 +54,10 @@ pub struct Land {
     /// package builds nothing and takes no landing tree.
     #[serde(default)]
     pub recheck_shared_packages: Vec<String>,
+    /// In verdict mode, resolve a replay's conflicts in which both sides only added lines at one
+    /// place; unset refuses every conflict.
+    #[serde(default)]
+    pub merge_additions: Option<MergeAdditions>,
     /// In verdict mode, a base older than `max_base_age_hours` is kept when the ticket tree
     /// already holds a fresh verdict for it, so that the tree is not rebased and rebuilt for
     /// age alone. `false` rebases every aged base, as before.
@@ -80,10 +85,33 @@ impl Default for Land {
             recheck_on_overlap: Vec::new(),
             recheck_builds: false,
             recheck_shared_packages: Vec::new(),
+            merge_additions: None,
             keep_aged_base_with_verdict: false,
             keep_base_on_sync: false,
             recheck_failures_first: default_recheck_failures_first(),
         }
+    }
+}
+
+/// `[land.merge_additions]`. A replay that conflicts only in files matching `paths`, where
+/// neither side removed or changed a line of the base, keeps both sides' lines, those of the
+/// integration branch first. Nobody has compiled that text, so the landing runs the checks of
+/// the `lint` families on it and refuses it with the conflict unless each family has one that
+/// runs and every one that runs passes.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MergeAdditions {
+    /// Path patterns, relative to the checkout's root, as in a family's `inputs`.
+    pub paths: Vec<String>,
+    /// The families, such as a linter and a formatter check. With none, no conflict is
+    /// resolved.
+    pub lint: Vec<String>,
+}
+
+impl MergeAdditions {
+    /// Whether a conflict in `path` may be resolved.
+    #[must_use]
+    pub fn matches(&self, path: &str) -> bool {
+        !self.lint.is_empty() && self.paths.iter().any(|p| path_matches(p, path))
     }
 }
 

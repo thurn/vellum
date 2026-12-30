@@ -365,6 +365,31 @@ impl Git for TestGit {
         Ok(self.conflicted(replayed))
     }
 
+    fn replay_additions(
+        &self,
+        repo: &Path,
+        head: &Commit,
+        tip: &Commit,
+        resolves: &dyn Fn(&str) -> bool,
+    ) -> Result<Rebase> {
+        {
+            let mut held = self.repo.lock().unwrap();
+            if held.only_additions && held.overlaps(head, tip).iter().all(|f| resolves(f)) {
+                let base = held.merge_base(head, tip);
+                let mut changes = held.files[head].clone();
+                changes.retain(|path, oid| held.files[&base].get(path) != Some(oid));
+                let commit = held.commit(Some(tip), &changes);
+                let landed_since = u32::from(base != *tip);
+                return Ok(Rebase::Clean {
+                    onto: tip.clone(),
+                    head: commit,
+                    landed_since,
+                });
+            }
+        }
+        self.replay(repo, head, tip)
+    }
+
     fn repatched(
         &self,
         _repo: &Path,

@@ -55,6 +55,9 @@ pub struct Repo {
     pub replays: Vec<(Commit, Commit)>,
     /// Merged blobs supplied by a test for paths both sides edited, one set per replay.
     pub replay_merges: VecDeque<BTreeMap<String, Oid>>,
+    /// Whether every path both sides edited holds only added lines, so that
+    /// `Git::replay_additions` merges it.
+    pub only_additions: bool,
     pub tree_id_reads: usize,
     pub pushes: Vec<(PathBuf, Commit)>,
     /// Commits pushed to a branch other than the integration branch, by branch.

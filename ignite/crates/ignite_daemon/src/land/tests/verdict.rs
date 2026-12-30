@@ -22,6 +22,7 @@ use crate::land::attribution::AttributionVerb;
 use crate::land::records::RecordState;
 use crate::server::Verb;
 
+mod additions;
 mod builds;
 mod comparison;
 mod ended_passes;

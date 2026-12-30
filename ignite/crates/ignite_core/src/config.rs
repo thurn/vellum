@@ -30,7 +30,7 @@ pub use cloud::{
 };
 pub use delegate::Delegate;
 pub use gate::Gate;
-pub use land::{Candidate, Land, LandMode, Revert, Train};
+pub use land::{Candidate, Land, LandMode, MergeAdditions, Revert, Train};
 pub use tip::{CheckOutputs, DEFAULT_FREEZE_AFTER_HOURS, MAX_FREEZE_AFTER_HOURS, Rules, Tip};
 
 /// An operating system a machine runs or a check must pass on.

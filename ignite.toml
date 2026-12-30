@@ -220,6 +220,14 @@ rules = [
   # landing after a gate that refused the change for its own failures runs those checks alone
   # first, and refuses at once if one still fails.
   recheck_failures_first = true
+# Two tickets that each add an arm to one long `match` conflict although neither touched the
+# other's lines. In the 24 hours to 12:35 PM Pacific on December 30, 2026, 251 landings were
+# refused for a conflict, and repairing them took about 17 agent-hours. So a replay keeps both
+# additions, and lands only when Clippy and the format check pass on the result: two `mod` or
+# `use` lines can each be in order alone and out of order together.
+[land.merge_additions]
+paths = ["engine/crates/**/*.rs"]
+lint = ["clippy", "rust-format"]
 
 # Landing by verdict can leave a tip that does not compile: two changes that each build alone.
 # Until it is fixed new tickets start on it and later landings pile onto it, and a fix written by

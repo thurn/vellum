@@ -34,6 +34,14 @@ pub(super) fn judged_lines(judged: &Judged, base: &Commit) -> Vec<(String, Strin
     }
 }
 
+/// The reply line of a replay that resolved the conflicts in `files`.
+pub(super) fn merged_line(files: &[String]) -> (String, String) {
+    line(
+        "merged",
+        format!("kept both sides' added lines in {}", files.join(", ")),
+    )
+}
+
 /// The reply line of a check whose failure on `staging` has a ticket of its own.
 pub(super) fn already_fails(check: &CheckName, ticket: &TicketId) -> (String, String) {
     line(
