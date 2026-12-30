@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::RushingRiver
         ])
         .effect(&sequence(&[
             return_to_hand(target()),
-            if_then(Condition::Paid(CastingKind::Kicker), &return_to_hand(nth_target(1))),
+            if_then(
+                Condition::Paid(CastingKind::Kicker),
+                &return_to_hand(nth_target(1)),
+            ),
         ]))])
     .casting(&[CastingOption::Kicker {
         cost: ManaCost::NONE,

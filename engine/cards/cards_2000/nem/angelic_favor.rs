@@ -20,7 +20,10 @@ pub static CARD: CardDef = Printed::AngelicFavor
         point: TurnPoint::Phase(TurnPhase::Combat),
     })
     .abilities(&[
-        Ability::spell().effect(&sequence(&[create_tokens(you(), &ANGEL, 1), delay_with(1, those())])),
+        Ability::spell().effect(&sequence(&[
+            create_tokens(you(), &ANGEL, 1),
+            delay_with(1, those()),
+        ])),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&exile(carried_object())),
     ])

@@ -21,7 +21,10 @@ pub static CARD: CardDef = Printed::RealityScramble
             reveal_until_then(
                 you(),
                 Filter::SharesCardTypeWith(&target()),
-                &Revealed::new(PutTo::Battlefield { tapped: false }, LibraryRest::Bottom(LibraryOrder::Random)),
+                &Revealed::new(
+                    PutTo::Battlefield { tapped: false },
+                    LibraryRest::Bottom(LibraryOrder::Random),
+                ),
             ),
         ]))])
     .card();

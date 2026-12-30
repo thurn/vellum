@@ -20,6 +20,10 @@ pub static CARD: CardDef = Printed::ReverentMantra
     ]))])
     .casting(&[CastingOption::alternative(
         ManaCost::NONE,
-        &[CostPart::exile(1, Zone::Hand, Filter::Colors(Colors::WHITE))],
+        &[CostPart::exile(
+            1,
+            Zone::Hand,
+            Filter::Colors(Colors::WHITE),
+        )],
     )])
     .card();

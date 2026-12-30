@@ -11,7 +11,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DarkTriumph
     .abilities(&[Ability::spell().effect(&modify(
-        permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])),
+        permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])),
         &[Modification::ModifyPt(2, 0)],
         Duration::EndOfTurn,
     ))])

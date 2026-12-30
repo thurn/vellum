@@ -12,7 +12,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RamosianRally
     .abilities(&[Ability::spell().effect(&modify(
-        permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])),
+        permanents(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])),
         &[Modification::ModifyPt(1, 1)],
         Duration::EndOfTurn,
     ))])

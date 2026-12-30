@@ -13,7 +13,10 @@ pub static CARD: CardDef = Printed::Abolish
     .abilities(&[Ability::spell()
         .target(&TargetSpec::one(
             TargetKind::Permanent,
-            Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::ENCHANTMENT)]),
+            Filter::AnyOf(&[
+                Filter::Types(Types::ARTIFACT),
+                Filter::Types(Types::ENCHANTMENT),
+            ]),
         ))
         .effect(&destroy(target()))])
     .casting(&[CastingOption::alternative(

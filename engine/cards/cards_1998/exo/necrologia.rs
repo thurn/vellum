@@ -26,27 +26,31 @@ pub static CARD: CardDef = Printed::Necrologia
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Necrologia pays X life and draws X cards in your end step",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-        ],
-    )
-    .hand(P0, &[Card::Necrologia])
-    .library(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
-    .actions(&[
-        advance_to(1, TurnStep::End),
-        ME.casts(Card::Necrologia),
-        ME.x(3),
-        Resolve,
-        ME.life(17),
-        ME.has_cards(Zone::Hand, 3),
-    ])];
+            Scenario::new("Necrologia pays X life and draws X cards in your end step")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .hand(P0, &[Card::Necrologia])
+                .library(
+                    P0,
+                    &[Card::Island, Card::Island, Card::Island, Card::Island],
+                )
+                .actions(&[
+                    advance_to(1, TurnStep::End),
+                    ME.casts(Card::Necrologia),
+                    ME.x(3),
+                    Resolve,
+                    ME.life(17),
+                    ME.has_cards(Zone::Hand, 3),
+                ]),
+        ];
 }
