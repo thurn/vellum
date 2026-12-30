@@ -279,9 +279,7 @@ pub(super) fn combat_casts(face: &vellum_card::Face) -> impl Iterator<Item = sup
 
 /// A spell that targets "a player who attacked this turn" has no legal target until someone
 /// attacks, so let the opponent declare attackers before trying it.
-fn cast_at_an_attacking_player(
-    abilities: &[vellum_card::Ability],
-) -> Option<super::Recipe> {
+fn cast_at_an_attacking_player(abilities: &[vellum_card::Ability]) -> Option<super::Recipe> {
     use vellum_card::{Filter, Players};
     abilities
         .iter()
