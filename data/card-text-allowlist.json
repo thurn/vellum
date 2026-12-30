@@ -24767,5 +24767,88 @@
       "battle",
       "planeswalker"
     ]
+  },
+  "Avatar of Growth": {
+    "reason": "wording",
+    "note": "The reduction counts each opponent once, as \"for each opponent you have\" does; the renderer only repeats \"each\".",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Azra Bladeseeker": {
+    "reason": "wording",
+    "note": "Vellum has no teams, so each player on your team is you, and you draw only if you discarded.",
+    "missing": [
+      "discarded",
+      "player",
+      "team",
+      "your"
+    ],
+    "extra": [
+      "if-done",
+      "you"
+    ]
+  },
+  "Borderland Explorer": {
+    "reason": "wording",
+    "note": "Each player discards up to one card, which is \"may discard a card\", and only a player who discarded at least one may then search.",
+    "missing": [],
+    "extra": [
+      "1",
+      "1",
+      "least",
+      "up"
+    ]
+  },
+  "Council Guardian": {
+    "reason": "wording",
+    "note": "Each color is tested against the other three, so every color with the most votes or tied for most gets protection. The renderer spells out those comparisons and calls a named vote council's dilemma.",
+    "missing": [
+      "color",
+      "most",
+      "tied"
+    ],
+    "extra": [
+      "least"
+    ],
+    "order": "vote, vote, vote -> vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote, vote"
+  },
+  "Doomsday Specter": {
+    "reason": "wording",
+    "note": "Both look at the damaged player's hand, have you choose one card from it, and have that player discard it.",
+    "missing": [],
+    "extra": [
+      "you"
+    ]
+  },
+  "Messenger Jays": {
+    "reason": "wording",
+    "note": "Discarding as many cards as the draw drew is \"for each card drawn this way, discard a card\".",
+    "missing": [
+      "drawn"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Noble Benefactor": {
+    "reason": "wording",
+    "note": "Each player who chooses to search shuffles as that search ends. The card shuffles after all searches, which changes nothing a player can see or respond to, so both give the same instructions.",
+    "missing": [
+      "searched"
+    ],
+    "extra": []
+  },
+  "Trench Gorger": {
+    "reason": "wording",
+    "note": "The option covers the search and the new base size together, which is what \"If you do\" says, and \"that many\" is the number of cards the search exiled, zero included.",
+    "missing": [
+      "exiled",
+      "if-done"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }
