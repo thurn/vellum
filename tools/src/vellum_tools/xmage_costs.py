@@ -456,6 +456,22 @@ def life_in_resolution(exporter: Exporter, action: Json) -> None:
         exporter.emit(f"setChoice({who}, true);")
 
 
+def mana_spent(floating_before: int, mana: list[Json], floating_after: int) -> int:
+    """The mana a payment put toward its cost: what floated and what the sources in `mana`
+    made, less what still floats and what the sources' own costs took, as a filter's does."""
+    made = sum(cast(int, m.get("amount", 1)) for m in mana)
+    taken = sum(sum(price) for price in xmage_pool.tap_prices(mana))
+    return floating_before + made - floating_after - taken
+
+
+def life_for_unpaid(symbols: list[str], x: int, paid: int) -> int:
+    """How many Phyrexian symbols among a cost's `symbols` were paid with life, when `paid`
+    mana went toward the cost and its {X} was `x`."""
+    total = sum(int(s) if s.isdigit() else x if s == "X" else 1 for s in symbols)
+    phyrexian = sum(symbol.endswith("/P") for symbol in symbols)
+    return min(phyrexian, max(0, total - paid))
+
+
 def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     """A yes for each mana symbol Vellum paid with life (CR 107.4f: "a cost that
     can be paid either with one mana of its color or by paying 2 life"): as many as the player
@@ -473,16 +489,13 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
         return
     if with_life is None:
         x = announced_x(exporter.actions, exporter.index) if "X" in symbols else 0
-        total = sum(int(s) if s.isdigit() else x if s == "X" else 1 for s in symbols)
         paid_at = exporter.payment()
         seat = cast(int, exporter.actions[exporter.index]["player"])
         paid = sum(exporter.trace[exporter.index].pools.get(seat, []))
         if paid_at is not None:
-            paid += sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
-            paid -= sum(paid_at.pools.get(seat, []))
-            for price in xmage_pool.tap_prices(paid_at.mana):
-                paid -= sum(price)
-        with_life = min(phyrexian, max(0, total - paid))
+            floating_after = sum(paid_at.pools.get(seat, []))
+            paid = mana_spent(paid, paid_at.mana, floating_after)
+        with_life = life_for_unpaid(symbols, x, paid)
     colors = {symbol for symbol in symbols if symbol.endswith("/P")}
     if len(colors) > 1 and 0 < with_life < phyrexian:
         raise Unsupported("a choice of which Phyrexian mana symbols to pay with life")
