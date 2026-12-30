@@ -598,7 +598,8 @@ const fn mills(cost: &Cost) -> bool {
 }
 
 /// Whether a spec that targets only abilities may have this filter: whose they are, what card
-/// types their source has ("from an enchantment source"), or both.
+/// types their source has ("from an enchantment source"), that it is colorless ("from a colorless
+/// source"), or several of these.
 const fn of_abilities(filter: Filter) -> bool {
     if let Filter::All(parts) = filter {
         let mut i = 0;
@@ -614,10 +615,10 @@ const fn of_abilities(filter: Filter) -> bool {
     }
 }
 
-/// Whose an ability is, or what card types its source has.
+/// Whose an ability is, or what card types its source has, or that its source is colorless.
 const fn of_one_ability_quality(filter: Filter) -> bool {
     matches!(
         filter,
-        Filter::Whose(Players::You | Players::EachOpponent) | Filter::Types(_)
+        Filter::Whose(Players::You | Players::EachOpponent) | Filter::Types(_) | Filter::Colorless
     )
 }

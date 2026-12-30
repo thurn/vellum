@@ -439,9 +439,10 @@ pub(super) const fn entered_or_cast(ability: &Ability) -> Checked {
 
 /// What a delayed trigger may say of a value chosen by the resolution that made it. "With the
 /// chosen name" ([`crate::Trigger::with_the_chosen_name`]) is said only of a granted trigger on
-/// dealing damage. "Of that type" ([`crate::Trigger::of_the_chosen_type`]) is said only of a delayed trigger on casting a
-/// spell: the matcher asks the type of the spell cast, and the number that the delayed ability
-/// carries says which type.
+/// dealing damage. "Of that type" ([`crate::Trigger::of_the_chosen_type`]) is said only of a
+/// delayed trigger on casting a spell, whose creature type the matcher asks, or of one that lasts
+/// until end of turn on activating an ability, whose permanent's planeswalker type it asks. The
+/// number that the delayed ability carries says which type.
 const fn chosen_value(trigger: &crate::Trigger) -> Checked {
     // `vellum_rules`' matcher of delayed triggers reads the name of the event's object, which is
     // the trigger's subject only where the event names no other object.
@@ -463,15 +464,27 @@ const fn chosen_value(trigger: &crate::Trigger) -> Checked {
             "\"with the chosen name\" of a trigger other than a granted one on dealing damage",
         ));
     }
+    let of_a_type = match (trigger.event, trigger.until) {
+        (TriggerEvent::Casts, None) => true,
+        (TriggerEvent::Acts(acts), Some(Duration::EndOfTurn)) => {
+            // Only a permanent has a planeswalker type to ask.
+            acts.is_only(crate::Act::ActivatesAbility)
+                && matches!(
+                    trigger.subject,
+                    Subject::A(Filter::Types(crate::Types::PLANESWALKER))
+                )
+        }
+        _ => false,
+    };
     if trigger.chosen_type
         && !(trigger.delayed
-            && trigger.until.is_none()
+            && of_a_type
             && trigger.alternative.is_none()
-            && matches!(trigger.subject, Subject::A(_))
-            && matches!(trigger.event, TriggerEvent::Casts))
+            && matches!(trigger.subject, Subject::A(_)))
     {
         return Err(Malformed::NotYet(
-            "\"of that type\" of a trigger other than a delayed one on casting a spell",
+            "\"of that type\" of a trigger other than a delayed one on casting a spell or activating \
+             an ability",
         ));
     }
     Ok(())

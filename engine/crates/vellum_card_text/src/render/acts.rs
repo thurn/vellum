@@ -56,7 +56,12 @@ impl Ctx {
                     }
                     Subject::A(filter) if filter != Filter::Any => {
                         let of = self.noun(filter, Kind::Permanent);
-                        format!(" of {}", of.indefinite(Kind::Permanent))
+                        let of_type = if trigger.chosen_type {
+                            " of that type"
+                        } else {
+                            ""
+                        };
+                        format!(" of {}{of_type}", of.indefinite(Kind::Permanent))
                     }
                     // "Whenever a player activates an ability of enchanted creature".
                     Subject::AttachedTo => format!(" of {}", self.objects(Objects::AttachedTo)),
@@ -67,7 +72,8 @@ impl Ctx {
                         "{of} that isn't a mana ability, if one or more permanents were \
                          sacrificed to activate it"
                     )
-                } else if acts.has(Act::ActivatesMana) {
+                // Leori's "an ability of a planeswalker of that type" says nothing of mana.
+                } else if acts.has(Act::ActivatesMana) || trigger.chosen_type {
                     of
                 } else {
                     format!("{of} that isn't a mana ability")

@@ -11,6 +11,20 @@ was not found and fixed in the same session. Newest first.
   named what an instruction put counters on, so both cards asked what had a
   counter put on it this turn. `Objects::GotCounters` names it. Guard: the
   "can't get" scenario in each card file.
+- Abstruse Archaic could copy the ability of a blue source, though it says "from
+  a colorless source". Targeting an ability on the stack read only whose it was
+  and its source's card types, and took every other part of the filter as met.
+  It now reads the source's colors. Review found it before the card landed.
+  Guard: the definition check (`of_abilities` in `vellum_card`'s
+  `check/scope.rs`) refuses any part that this targeting does not read, and the
+  scenario "Abstruse Archaic can't copy an ability from a blue source" in
+  `vellum_cards::library::loyalty_copies`.
+
+- Leori would not have copied the ability of a planeswalker whose cost removed
+  it, where its planeswalker type came from an effect or a copy: the type was
+  read of the card where it had gone. It is now read as the permanent last was.
+  Review found it before the card landed. Guard: none, because no two cards in
+  the pool give a planeswalker such a type and remove it as a cost.
 
 - Synthesis Pod counted the X of the spell exiled to pay for it as 0, so Blaze
   with an X of 2 found a card with mana value 2 rather than 4. The last-known

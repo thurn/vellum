@@ -22,7 +22,7 @@ fn facts_of(targets: &[TargetSpec]) -> Capabilities {
         targets.iter().any(compares_kept_targets),
         Capability::SharingTargets,
     );
-    // "From an enchantment source" reads the card types of the source of an ability on the
+    // "From an enchantment source" and "from a colorless source" read the source of an ability on the
     // stack, which may have left since (see CR 608.2h).
     sharing
         | Capabilities::when(
@@ -52,12 +52,15 @@ fn compares_kept_targets(spec: &TargetSpec) -> bool {
         || spec.follows().is_some()
 }
 
-/// Whether `spec` targets an ability by the card types of its source.
+/// Whether `spec` targets an ability by the card types or colors of its source.
 fn reads_source_types(spec: &TargetSpec) -> bool {
     let parts = if let Filter::All(parts) = spec.filter {
         parts
     } else {
         core::slice::from_ref(&spec.filter)
     };
-    spec.kind.abilities().is_some() && parts.iter().any(|part| matches!(part, Filter::Types(_)))
+    spec.kind.abilities().is_some()
+        && parts
+            .iter()
+            .any(|part| matches!(part, Filter::Types(_) | Filter::Colorless))
 }

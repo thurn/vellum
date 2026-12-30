@@ -65,7 +65,7 @@ impl Malformed {
                 "the faces are out of order: list the card's generated printed faces front first, then any `Face::prototyped()`, `Face::bestowed()` or `Face::fused(...)` face"
             }
             Malformed::Target => {
-                "an `Objects::Target(n)` or `Players::Target(n)` has no matching target: give the ability a `TargetSpec` at index n in `.targeting(...)`, of a player kind for `Players::Target` and an object kind for `Objects::Target`, with `count` at least the number required; an ability target's filter is `Filter::Any`, and divided damage needs a `TargetSpec` ranging from zero or one to the fixed damage total"
+                "an `Objects::Target(n)` or `Players::Target(n)` has no matching target: give the ability a `TargetSpec` at index n in `.targeting(...)`, of a player kind for `Players::Target` and an object kind for `Objects::Target`, with `count` at least the number required; an ability target's filter says only whose it is, its source's card types or that its source is colorless, and divided damage needs a `TargetSpec` ranging from zero or one to the fixed damage total"
             }
             Malformed::ThatPlayer => {
                 "`Players::ThatPlayer` names no player here: use it only inside `for_each_player(...)`, in the effect of a replacement of draws or in a trigger whose event names a player (a cast, discard, damage to a player, step, draw or player-attack trigger), and otherwise name the player (`you()`, `Players::Target(n)`, `Players::ControllerOf(...)`)"

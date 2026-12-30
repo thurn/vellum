@@ -21553,5 +21553,12 @@
     "extra": [
       "card"
     ]
+  },
+  "Jaya's Phoenix": {
+    "reason": "wording",
+    "note": "\"Copy the next loyalty ability you activate this turn when you activate it\" and \"when you next activate a loyalty ability this turn, copy it\" make the same delayed triggered ability.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, activate, activate -> deal, activate"
   }
 }
