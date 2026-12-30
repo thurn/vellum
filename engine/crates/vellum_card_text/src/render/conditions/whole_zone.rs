@@ -55,6 +55,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Each
         | Objects::VoteLeaders
         | Objects::LastOfThose
+        | Objects::GotCounters
         | Objects::LookedAt
         | Objects::Sacrificed
         | Objects::DestroyedBySpell

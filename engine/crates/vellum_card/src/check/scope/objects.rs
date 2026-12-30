@@ -51,6 +51,7 @@ impl Scope<'_> {
             | Objects::Those
             | Objects::VoteLeaders
             | Objects::LastOfThose
+            | Objects::GotCounters
             | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell

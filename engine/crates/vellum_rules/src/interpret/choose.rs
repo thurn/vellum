@@ -207,6 +207,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::VoteLeaders
         | Objects::Each
         | Objects::LastOfThose
+        | Objects::GotCounters
         | Objects::LookedAt
         | Objects::Sacrificed
         | Objects::DestroyedBySpell

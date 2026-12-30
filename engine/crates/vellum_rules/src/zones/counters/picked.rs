@@ -133,11 +133,16 @@ pub(super) fn add_of_each<L: Layout>(
     let before = super::counters_on(run, permanents, Some(kind));
     let by = Putter::effect(run.you());
     let mut together = listened(run.game().table).then(|| Together::new(by));
+    let mut got = Bitboard::EMPTY;
     for (object, count) in counts {
+        let had = run.state().counters_of(object.slot(), kind);
         let game = run.game();
         match &mut together {
             Some(together) => together.add(game, object, kind, count, CounterAction::Plain)?,
             None => add(game, object, kind, count, by)?,
+        }
+        if run.state().counters_of(object.slot(), kind) > had {
+            got.insert(object.slot());
         }
     }
     if let Some(together) = together {
@@ -145,8 +150,10 @@ pub(super) fn add_of_each<L: Layout>(
         together.finish(game.state, game.table)?;
     }
     let put = super::counters_on(run, permanents, Some(kind)).saturating_sub(before);
-    Ok(Outcome::of_count(
+    let mut outcome = Outcome::of_count(
         permanents.slots(),
         L::Count::try_from_u64(put).ok_or_else(Full::here)?,
-    ))
+    );
+    outcome.got_counters = got;
+    Ok(outcome)
 }

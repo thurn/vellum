@@ -80,7 +80,7 @@ impl Those {
 )]
 const fn names_those(objects: &Objects) -> bool {
     match objects {
-        Objects::Those | Objects::LastOfThose => true,
+        Objects::Those | Objects::LastOfThose | Objects::GotCounters => true,
         Objects::Matching(objects, _) => names_those(objects),
         Objects::And(one, other) => names_those(one) || names_those(other),
         _ => false,

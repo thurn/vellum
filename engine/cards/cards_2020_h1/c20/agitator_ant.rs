@@ -24,10 +24,7 @@ pub static CARD: CardDef = Printed::AgitatorAnt
                 ),
             ),
             add_counters(those(), CounterKind::PlusOne, 2),
-            goad(Objects::Matching(
-                &Objects::Those,
-                Filter::PutPlusOneCounterOnThisTurn,
-            )),
+            goad(Objects::Matching(&Objects::GotCounters, creature())),
         ])),
     ])
     .card();
@@ -36,5 +33,36 @@ pub static CARD: CardDef = Printed::AgitatorAnt
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const ANT: &str = Card::AgitatorAnt;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The creature got a +1/+1 counter from this player earlier in the turn, but none
+        // this way.
+        Scenario::new("a chosen creature that can't get the counters is not goaded")
+            .interaction(&[Card::Solemnity, Card::Battlegrowth])
+            .battlefield(
+                P0,
+                &[ANT, Card::Forest, Card::Plains, Card::Plains, Card::Plains],
+            )
+            .hand(P0, &[Card::Battlegrowth, Card::Solemnity])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.casts(Card::Battlegrowth),
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                ME.casts(Card::Solemnity),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.no(),
+                // Their one creature is chosen for them.
+                THEM.yes(),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.deciding(DecisionKind::Attacker, 2),
+            ]),
+    ];
 }

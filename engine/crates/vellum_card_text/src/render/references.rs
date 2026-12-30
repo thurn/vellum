@@ -94,6 +94,12 @@ impl Ctx {
             .to_owned(),
             Objects::LastOfThose | Objects::CarriedPart(CarriedPart::First) => "that card".into(),
             Objects::LookedAt => "the rest".to_owned(),
+            Objects::GotCounters => "each permanent that had counters put on it this way".into(),
+            Objects::Matching(&Objects::GotCounters, filter) => {
+                let kind = Kind::Permanent;
+                let permanent = self.noun(filter, kind).singular(kind);
+                format!("each {permanent} that had counters put on it this way")
+            }
             Objects::Sacrificed if self.sacrificed_this => self.objects_named(Objects::This),
             Objects::Sacrificed => self.sacrificed_noun(),
             Objects::DestroyedBySpell => "the cards put into a graveyard this way".to_owned(),
@@ -359,6 +365,7 @@ impl Ctx {
             | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::GotCounters
             | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell

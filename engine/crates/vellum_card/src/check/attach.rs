@@ -17,6 +17,7 @@ pub(super) const fn attaches_each(put: &PutOnto, _ability: &crate::Ability) -> b
             | Objects::Those
             | Objects::VoteLeaders
             | Objects::LastOfThose
+            | Objects::GotCounters
             | Objects::LookedAt
             | Objects::CarriedPart(_)
             | Objects::InZoneOf { .. }

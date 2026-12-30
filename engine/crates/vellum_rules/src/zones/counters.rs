@@ -295,7 +295,8 @@ fn add_divided<L: Layout>(
     };
     let targets = allocated.as_slice().iter().map(|&(object, _)| object);
     let before = per_counter::before(run, kind, targets);
-    let mut affected = crate::bitboard::Bitboard::EMPTY;
+    let mut affected = Bitboard::EMPTY;
+    let mut got = Bitboard::EMPTY;
     let mut added = 0_u32;
     let by = Putter::effect(run.you());
     if together::listened(run.game().table) {
@@ -306,7 +307,11 @@ fn add_divided<L: Layout>(
                 added = added
                     .checked_add(u32::try_from(share.to_u64()).map_err(|_| Full::here())?)
                     .ok_or(Full::here())?;
+                let had = run.state().counters_of(object.slot, kind);
                 together.add(run.game(), permanent, kind, share, CounterAction::Plain)?;
+                if run.state().counters_of(object.slot, kind) > had {
+                    got.insert(object.slot);
+                }
             }
         }
         let game = run.game();
@@ -318,14 +323,20 @@ fn add_divided<L: Layout>(
                 added = added
                     .checked_add(u32::try_from(share.to_u64()).map_err(|_| Full::here())?)
                     .ok_or(Full::here())?;
+                let had = run.state().counters_of(object.slot, kind);
                 add(run.game(), permanent, kind, share, by)?;
+                if run.state().counters_of(object.slot, kind) > had {
+                    got.insert(object.slot);
+                }
             }
         }
     }
     if let Some(before) = before {
         per_counter::note(run, kind, before);
     }
-    Outcome::of(affected, added)
+    let mut outcome = Outcome::of(affected, added)?;
+    outcome.got_counters = got;
+    Ok(outcome)
 }
 
 /// [`Effect::DoubleCounters`](vellum_card::Effect::DoubleCounters): "Double the number of
@@ -578,6 +589,7 @@ fn off_the_battlefield<L: Layout>(
     let count = run.scene().amount(count)?;
     let total = |s: &State<L>| cards.sum(|slot| s.counters_of(slot, kind).to_i64().unsigned_abs());
     let before = total(run.state());
+    let mut got = Bitboard::EMPTY;
     let by = run.you();
     for &slot in run.in_game_order(cards)?.iter() {
         let object = run.state().object_ref(slot);
@@ -588,15 +600,20 @@ fn off_the_battlefield<L: Layout>(
             };
             let e = game.state.add_counters(current, kind, count, false)?;
             game.settle(e)?;
+            if !count.is_zero() {
+                got.insert(slot);
+            }
         } else {
             remove_from_object(game, object, kind, count, Some(by))?;
         }
     }
     let after = total(run.state());
-    Ok(Outcome::of_count(
+    let mut outcome = Outcome::of_count(
         cards,
         L::Count::try_from_u64(after.abs_diff(before)).ok_or(Full::here())?,
-    ))
+    );
+    outcome.got_counters = got;
+    Ok(outcome)
 }
 
 /// Puts counters on each permanent `objects` names, or removes them, with `change`, in the
@@ -612,14 +629,21 @@ fn change<L: Layout>(
     let permanents = run.permanents(objects);
     let before = counters_on(run, permanents, Some(kind));
     let mut left = permanents;
+    let mut got = Bitboard::EMPTY;
     while let Some(object) = run.state().next_permanent(&mut left) {
+        let had = run.state().counters_of(object.slot(), kind);
         change(run.game(), object, kind, count)?;
+        if run.state().counters_of(object.slot(), kind) > had {
+            got.insert(object.slot());
+        }
     }
     let after = counters_on(run, permanents, Some(kind));
-    Ok(Outcome::of_count(
+    let mut outcome = Outcome::of_count(
         permanents.slots(),
         L::Count::try_from_u64(after.abs_diff(before)).ok_or(Full::here())?,
-    ))
+    );
+    outcome.got_counters = got;
+    Ok(outcome)
 }
 
 /// The counters of `kind` on `permanents`, or of every kind with none.

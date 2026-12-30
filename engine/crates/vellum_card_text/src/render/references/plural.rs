@@ -78,7 +78,7 @@ impl Ctx {
             | Objects::Each
             | Objects::This
             | Objects::AttachedTo
-            | Objects::LastOfThose
+            | Objects::LastOfThose | Objects::GotCounters
             | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
