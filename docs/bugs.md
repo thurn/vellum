@@ -15066,3 +15066,9 @@ was not found and fixed in the same session. Newest first.
   chosen card was never offered. It now reads them for each type and keeps
   chosen ones apart, as "choose one of each" does. Guard: the Grenzo's Rebuttal
   twin scenario in `vellum_cards`' `around_the_table` library.
+
+- Auto-pay tapped Gold Myr or Llanowar Elves for a generic cost and left an
+  untapped land, so the creature could no longer attack or block. A mana creature
+  had the same rank as a basic land, and the tie went to whichever card name came
+  first. A source that is a creature now ranks after one that is not. Guard:
+  `automatic_payment_taps_lands_before_mana_creatures_in_either_seat`.

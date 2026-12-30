@@ -33,6 +33,7 @@ pub(crate) use supply::colors_available;
 pub(super) use untap::{can_untap, has_untap_ability};
 
 use crate::bitboard::Bitboard;
+use crate::card::Types;
 #[cfg(doc)]
 use crate::card::ManaColor;
 use crate::fixed::Full;
@@ -57,8 +58,8 @@ pub(super) struct Class<L: Layout = Small> {
     /// The kinds of mana each makes, a bit per [`ManaColor`].
     pub(super) kinds: u8,
     pub(super) amount: u8,
-    /// The flexibility rank (§10): fewer kinds first, then sources with no other ability,
-    /// and sources a plan consumes last. Lower ranks are tapped first.
+    /// The flexibility rank (§10): fewer kinds first, then sources with no other ability, then
+    /// sources that are not creatures, and sources a plan consumes last. Lower ranks are tapped first.
     pub(super) rank: u8,
     /// How many members are in `members`, kept beside it so `count()` is a byte load.
     pub(super) count: u8,
@@ -250,12 +251,15 @@ pub(super) fn may_make_two_amounts<L: Layout>(
 }
 
 /// The rank (§10) of a class of sources that make `kinds`, that have another ability if `other`,
-/// and whose mana ability does more than add mana if `costly`.
-fn source_rank(kinds: u8, other: bool, costly: bool) -> u8 {
+/// that are creatures if `creature`, and whose mana ability does more than add mana if `costly`.
+/// Of sources alike otherwise, a land is tapped before a creature, which could still attack or
+/// block.
+fn source_rank(kinds: u8, other: bool, creature: bool, costly: bool) -> u8 {
     if costly {
         COSTLY_RANK
     } else {
-        u8::try_from(kinds.count_ones()).expect("number of bits in a byte") * 2 + u8::from(other)
+        let kinds = u8::try_from(kinds.count_ones()).expect("number of bits in a byte");
+        kinds * 4 + u8::from(other) * 2 + u8::from(creature)
     }
 }
 
@@ -269,11 +273,12 @@ fn push_amounts<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     amounts: [(u8, u8, bool); 2],
+    creature: bool,
     stack: u64,
 ) -> Result<(), Full> {
     let mut rank = 0;
     for (i, (kinds, amount, costly)) in amounts.into_iter().enumerate() {
-        rank = rank.max(source_rank(kinds, true, costly));
+        rank = rank.max(source_rank(kinds, true, creature, costly));
         let flags =
             if costly { CLASS_COSTLY } else { 0 } | if i == 1 { CLASS_ALTERNATIVE } else { 0 };
         classes.push(Class {
@@ -291,8 +296,8 @@ fn push_amounts<L: Layout>(
 }
 
 /// The rank of every class whose mana ability does more than add mana, above any other source
-/// a plan only taps: kinds count for at most five colors and {C}, two ranks each.
-const COSTLY_RANK: u8 = 14;
+/// a plan only taps: kinds count for at most five colors and {C}, four ranks each.
+const COSTLY_RANK: u8 = 28;
 // Two ranks per kind, followed by the rank reserved for costly sources.
 const _: () = assert!(2 * KINDS + 2 == COSTLY_RANK as usize);
 
@@ -535,6 +540,7 @@ impl<L: Layout> Sources<L> {
                 push_stack(classes, class, stack, !alt.taps)?;
                 twins |= alt.taps;
             }
+            let creature = d.types.contains(Types::CREATURE);
             // Read only of a source with another ability, which a costly one is, and which one
             // whose mana abilities make two amounts is.
             let facts = other.then(|| s.definition(slot).facts(t));
@@ -543,7 +549,7 @@ impl<L: Layout> Sources<L> {
                 && facts.is_some_and(|facts| may_make_two_amounts(s, t, slot, facts))
                 && let Some(amounts) = amount_alternatives(s, t, player, slot)
             {
-                push_amounts(classes, s, slot, amounts, stack)?;
+                push_amounts(classes, s, slot, amounts, creature, stack)?;
                 out.has_several = true;
                 any_costly |= amounts.iter().any(|&(.., costly)| costly);
                 twins = true;
@@ -552,7 +558,7 @@ impl<L: Layout> Sources<L> {
             let costly = facts.is_some_and(FaceFacts::has_costly_mana);
             // A mandatory tap can use a mana creature but not a land making the same mana.
             let other = other || apart.is_some_and(|apart| apart.contains(slot));
-            let rank = source_rank(kinds, other, costly);
+            let rank = source_rank(kinds, other, creature, costly);
             // A source with another ability is a class of its own: tapping it for mana
             // costs that ability, so it is never interchangeable.
             if let Some(i) = classes.iter().position(|c| {

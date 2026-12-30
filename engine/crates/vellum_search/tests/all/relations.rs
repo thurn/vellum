@@ -52,6 +52,35 @@ fn swapping_seats_preserves_the_payment_decision() {
 }
 
 #[test]
+fn automatic_payment_taps_lands_before_mana_creatures_in_either_seat() {
+    use vellum_scenario::prelude::*;
+
+    // Both creatures sort before the lands by name, the order of otherwise equal sources.
+    const SCENARIO: Scenario = Scenario::new("pay a generic cost beside mana creatures")
+        .at(3, P0, vellum_engine::TurnStep::PrecombatMain)
+        .hand(P0, &[names::CURSED_TOTEM])
+        .battlefield(
+            P0,
+            &[
+                names::GOLD_MYR,
+                names::LLANOWAR_ELVES,
+                names::ISLAND,
+                names::PLAINS,
+            ],
+        )
+        .library(P0, &[names::ISLAND; 8])
+        .library(P1, &[names::ISLAND; 8])
+        .actions(&[
+            ME.casts(names::CURSED_TOTEM),
+            Resolve,
+            ME.tapped(names::GOLD_MYR, 0),
+            ME.tapped(names::LLANOWAR_ELVES, 0),
+        ]);
+    vellum_scenario::run(&CARDS, &SCENARIO).unwrap();
+    assert!(compare(Relation::Seats, &SCENARIO).unwrap());
+}
+
+#[test]
 fn enabling_unused_rules_preserves_the_outcome() {
     compare_generated(Relation::UnusedRules);
 }
