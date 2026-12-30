@@ -21098,5 +21098,24 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Activated Sleeper",
+    "scenario": "generated 4: cast from hand after your own creature died",
+    "reason": [
+      "The effect adds a CopyEffect with a CopyApplier that CopyEffect never ",
+      "calls, so the copy is not a Phyrexian."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/ActivatedSleeper.java#ActivatedSleeperEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 707.9b (https://yawgatog.com/resources/magic-rules/#R7079b): \"Some ",
+      "copy effects modify a characteristic as part of the copying process. ",
+      "The final set of values for that characteristic becomes part of the ",
+      "copiable values of the copy.\""
+    ]
   }
 ]

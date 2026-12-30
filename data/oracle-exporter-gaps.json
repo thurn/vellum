@@ -806,6 +806,13 @@
   },
   {
     "oracle": "xmage",
+    "card": "Tomb Blade",
+    "scenario": "generated 39: pay exactly for ability 1 from the graveyard",
+    "failure": "(Choices of PlayerB) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "XMage asks the damaged player nothing where the script queued a refusal to sacrifice, so the choice is left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Umbilicus",
     "scenario": "generated 10: to Upkeep of turn 4 on the battlefield",
     "gap": "XMage's Umbilicus asks the player who does not pay to target the permanent to return, and the exporter does not supply that target."

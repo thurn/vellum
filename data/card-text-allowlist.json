@@ -22401,5 +22401,13 @@
     "extra": [
       "not"
     ]
+  },
+  "Helbrute": {
+    "reason": "wording",
+    "note": "Sarcophagus is a flavor word with no rules meaning. A flavor word can only label an ability, and this permission is a casting option, so the text leaves the word out.",
+    "missing": [
+      "sarcophagu"
+    ],
+    "extra": []
   }
 }
