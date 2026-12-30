@@ -112,6 +112,7 @@ pub mod scenarios {
             .actions(&[
                 TO_COMBAT,
                 Resolve,
+                ME.passes(),
                 ME.done_attacking(),
                 advance_to(1, TurnStep::PostcombatMain),
                 ME.casts(ASSAULT),
@@ -120,6 +121,7 @@ pub mod scenarios {
                 ME.casts(MELEE),
                 Resolve,
                 Resolve,
+                ME.passes(),
                 ME.attacks_with(Prop::GreenWhiteCreature),
                 ME.attacks_with(Prop::Vanilla),
                 ME.chooses(DecisionKind::Blocker, Prop::GreenCreature),
