@@ -98,6 +98,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Crime { .. }
         | MatchedEvent::RingTempted { .. }
         | MatchedEvent::DieRolled { .. }
+        | MatchedEvent::DiceKept { .. }
         | MatchedEvent::CoinFlip { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::MillsBatch { .. }
@@ -638,6 +639,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Crime { .. }
         | MatchedEvent::RingTempted { .. }
         | MatchedEvent::DieRolled { .. }
+        | MatchedEvent::DiceKept { .. }
         | MatchedEvent::CoinFlip { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::MillsBatch { .. }

@@ -503,7 +503,9 @@ impl Ctx {
                 let not = if third { "doesn't" } else { "don't" };
                 format!("when {who} {not} pay {}'s cumulative upkeep", self.this)
             }
-            TriggerEvent::RolledDice => super::dice::rolled(&player_verb("roll"), None),
+            TriggerEvent::RolledDice | TriggerEvent::DiceKept => {
+                super::dice::rolled(&player_verb("roll"), None)
+            }
             TriggerEvent::RolledNatural(n) => super::dice::rolled(&player_verb("roll"), Some(n)),
             TriggerEvent::RolledAtLeast(n) => {
                 format!("whenever {} a {n} or higher", player_verb("roll"))
@@ -660,6 +662,7 @@ impl Ctx {
             | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
+            | TriggerEvent::DiceKept
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid

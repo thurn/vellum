@@ -815,6 +815,18 @@ pub const fn reflexive_always(ability: u8) -> Effect {
     }
 }
 
+/// [`reflexive_always`] that carries a number settled as this instruction is reached, as
+/// [`reflexive_carrying`] does: Ancient Bronze Dragon's "Roll a d20. When you do, ..., where X is
+/// the result" carries [`Amount::ThatMany`].
+pub const fn reflexive_always_carrying(ability: u8, carrying: &'static Amount) -> Effect {
+    Effect::Reflexive {
+        condition: None,
+        ability: AbilityIx::new(ability),
+        carrying: Some(carrying),
+        object: None,
+    }
+}
+
 /// [`Effect::MayPayUpTo`]: "[player] may pay [cost] up to [most] times" as it resolves
 /// ([CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)). Follow it with
 /// [`reflexive_carrying`] on [`Condition::Did`] and [`Amount::ThatMany`] for "When you pay this

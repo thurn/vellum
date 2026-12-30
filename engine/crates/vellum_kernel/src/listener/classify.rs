@@ -351,6 +351,8 @@ pub enum ClassifiedTrigger {
     RingTempted,
     /// A player rolls one or more dice ([`TriggerEvent::RolledDice`]).
     RolledDice,
+    /// The same, for the total of the dice kept ([`TriggerEvent::DiceKept`]).
+    DiceKept,
     /// A player rolls a natural `n` ([`TriggerEvent::RolledNatural`]).
     RolledNatural(u8),
     /// A player rolls a result of `n` or higher ([`TriggerEvent::RolledAtLeast`]).
@@ -554,6 +556,7 @@ impl ClassifiedTrigger {
             | TriggerEvent::PermanentOrCardPutIntoExile { from } => Self::PutIntoExile { from },
             TriggerEvent::Draws(draws) => Self::Draw(draws),
             TriggerEvent::RolledDice => Self::RolledDice,
+            TriggerEvent::DiceKept => Self::DiceKept,
             TriggerEvent::WinsCoinFlip => Self::FlipWon,
             TriggerEvent::LosesCoinFlip => Self::FlipLost,
             TriggerEvent::RolledNatural(n) => Self::RolledNatural(n),
@@ -783,7 +786,7 @@ impl ClassifiedTrigger {
             Self::UntappedInStep => EventKind::UntappedInStep,
             Self::Crime => EventKind::Crime,
             Self::RingTempted | Self::RingBearerChosen => EventKind::RingTempted,
-            Self::RolledDice | Self::RolledNatural(_) | Self::RolledAtLeast(_) => {
+            Self::RolledDice | Self::DiceKept | Self::RolledNatural(_) | Self::RolledAtLeast(_) => {
                 EventKind::DieRolled
             }
             Self::FlipWon | Self::FlipLost => EventKind::FlipWon,

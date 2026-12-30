@@ -5,7 +5,7 @@
 
 use std::cell::RefCell;
 
-use vellum_card::{Behavior, CardDef, Condition, Effect, TriggerEvent};
+use vellum_card::{Behavior, CardDef, ChoiceEffect, Condition, Effect, TriggerEvent};
 use vellum_scenario::Scenario;
 
 /// The most die rolls one scenario fixes: more than any generated scenario makes.
@@ -69,6 +69,22 @@ fn results(def: &CardDef) -> Vec<u8> {
             {
                 for end in rows.iter().flat_map(|row| [row.low, row.high.min(sides)]) {
                     add(end);
+                }
+            }
+            // The bonus of a group is not known here, so its dice come up as the ends of the rows
+            // do. The lowest result and the die's highest reach the rows beside those.
+            if let Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+                sides,
+                then,
+                ..
+            })) = *instruction
+            {
+                let tables = then.iter().filter_map(|step| match *step {
+                    Effect::Choice(ChoiceEffect::ResultTable(rows)) => Some(rows),
+                    _ => None,
+                });
+                for end in tables.flatten().flat_map(|row| [row.low, row.high]) {
+                    add(end.min(sides));
                 }
             }
             if let Effect::If {

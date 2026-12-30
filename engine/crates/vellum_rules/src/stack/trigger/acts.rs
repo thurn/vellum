@@ -62,6 +62,23 @@ pub(crate) fn randomized<L: Layout>(
     Ok(())
 }
 
+/// `player` has rolled one or more dice at one time, each settled as an event of its own, and those
+/// they kept came to `total` ([`vellum_card::TriggerEvent::DiceKept`]). A game without a card that
+/// listens for a roll or for acts pays two tests.
+#[inline]
+pub(crate) fn rolled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    total: i64,
+) -> Result<(), Full> {
+    if t.listens_anywhere().hears(EventKind::DieRolled) {
+        let total = L::Count::try_from_i64(total.max(0)).ok_or_else(Full::here)?;
+        match_built(s, t, &MatchedEvent::DiceKept { player, total })?;
+    }
+    randomized(s, t, player)
+}
+
 /// [`player_acted`] of an act that leaves an object for its triggers to name
 /// ([`vellum_card::Objects::TriggeredOn`]), as manifesting dread leaves a card in the graveyard.
 #[cold]

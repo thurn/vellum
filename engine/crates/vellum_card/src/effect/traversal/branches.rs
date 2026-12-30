@@ -29,7 +29,8 @@ pub(crate) enum Branches<'a> {
     },
     /// The body of [`Effect::ExileUntil`] or [`Effect::ForEachColor`], or after a discover.
     Within(&'static Effect),
-    /// The `zero_or_less` branch and rows of an [`Effect::RollDie`].
+    /// The `zero_or_less` branch and rows of an [`Effect::RollDie`], or the rows of a
+    /// [`crate::effect::ChoiceEffect::ResultTable`].
     Table(&'static [Effect], &'static [crate::effect::DieResult]),
     /// What a [`crate::effect::CoinFlips`] does for the flips won, for those lost, and if all were won,
     /// or what [`crate::effect::ChoiceEffect::FlipPair`] does for two heads and two tails, then nothing.

@@ -6,8 +6,10 @@
 use vellum_card::prelude::*;
 
 mod groups;
+mod tables;
 
 use self::groups::{EVERYONE, HIGHEST, NO_DICE, SUMMED, TOP_ROLLERS};
+use self::tables::{ADDED, EMPTY_POOL, KEEPER, ROLLS_THEN_DRAWS};
 use super::LAND;
 use super::cast::Game;
 use crate::facade::card::ObjectAbility;
@@ -253,6 +255,10 @@ static CARDS: CardTable = CardTable::new(&[
     &NO_DICE,
     &EVERYONE,
     &TOP_ROLLERS,
+    &ADDED,
+    &EMPTY_POOL,
+    &KEEPER,
+    &ROLLS_THEN_DRAWS,
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
@@ -273,6 +279,10 @@ const DECK: &[(u8, &str)] = &[
     (1, NO_DICE.name),
     (1, EVERYONE.name),
     (1, TOP_ROLLERS.name),
+    (1, ADDED.name),
+    (1, EMPTY_POOL.name),
+    (1, KEEPER.name),
+    (1, ROLLS_THEN_DRAWS.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next die rolls

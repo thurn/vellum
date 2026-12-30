@@ -590,6 +590,9 @@ pub enum TriggerEvent {
     BecomesUnattached,
     /// "Whenever [whose] roll one or more dice" (CR 706.1): carries the highest non-ignored result.
     RolledDice,
+    /// [`TriggerEvent::RolledDice`] whose [`crate::Amount::Carried`] is the whole result of the
+    /// roll: the total of the dice one instruction had the player keep, with its modifiers.
+    DiceKept,
     /// "When [whose] roll a natural [n]" (CR 706.2): a natural result, not ignored, is `n`.
     RolledNatural(u8),
     /// "Whenever [whose] roll a [n] or higher" (CR 706.2): once for each final result kept.

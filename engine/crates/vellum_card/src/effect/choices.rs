@@ -331,6 +331,8 @@ pub enum ChoiceEffect {
     FlipCoinEachPlayer { players: Players },
     /// Roll as one group for each player and run the continuation. [Rules](super::dice#rollgroup).
     RollGroup(super::GroupRoll),
+    /// The results table of the last such roll of the resolution. [Rules](super::dice#resulttable).
+    ResultTable(&'static [super::DieResult]),
     /// "Flip two coins. If both coins come up heads, [do this]. If both coins come up tails, [do
     /// that]", with no winner of either flip (see CR 705.2), so nothing triggers on one. Nothing
     /// is done when the coins differ. Two-Headed Giant.

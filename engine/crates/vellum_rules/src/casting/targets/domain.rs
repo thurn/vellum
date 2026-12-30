@@ -39,13 +39,13 @@ pub(super) fn domain<L: Layout>(
     source: Option<ObjectRef<L>>,
 ) -> TargetSet<L> {
     let set = domain_of_kind(s, t, spec, you, itself, source);
-    if spec.single_target {
-        return change::with_a_single_target(s, set);
+    if spec.single_target | spec.targeted {
+        return change::with_its_targets(s, spec, set);
     }
     set
 }
 
-/// [`domain`] by the spec's kind, before "with a single target" is asked.
+/// [`domain`] by the spec's kind, before how many targets a spell or ability has is asked.
 #[allow(
     clippy::inline_always,
     clippy::too_many_lines,

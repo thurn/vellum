@@ -37,6 +37,9 @@ pub(super) fn prevention_filter(
             .iter()
             .chain(results.iter().flat_map(|row| row.effect))
             .find_map(find),
+        Effect::Choice(vellum_card::ChoiceEffect::ResultTable(results)) => {
+            (results.iter().flat_map(|row| row.effect)).find_map(find)
+        }
         Effect::Choice(vellum_card::ChoiceEffect::FlipCoinsRange(flips)) => {
             flips.outcomes().into_iter().find_map(find)
         }

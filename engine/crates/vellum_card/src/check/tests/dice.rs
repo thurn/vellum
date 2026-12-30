@@ -6,7 +6,7 @@ use crate::check::Malformed;
 use crate::cost::Cost;
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{draw, may, sequence, you};
-use crate::effect::{Amount, ChoiceEffect, DieResult, Effect, Players, row, row_up};
+use crate::effect::{Amount, ChoiceEffect, DieResult, Effect, Players, each_odd, row, row_up};
 
 fn check(sides: u8, results: &[DieResult]) -> Result<(), Malformed> {
     let results: &'static [DieResult] = Box::leak(results.to_vec().into_boxed_slice());
@@ -48,6 +48,7 @@ fn a_table_with_a_gap_an_overlap_or_a_result_off_the_die_is_refused() {
         (20, &[row(1, 21, DRAW)]),
         (20, &[row(10, 20, DRAW), row(1, 9, DRAW)]),
         (20, &[row_up(1, DRAW), row(10, 20, DRAW)]),
+        (20, &[row(1, 25, DRAW), row_up(26, DRAW)]),
         (0, &[]),
     ] {
         assert_eq!(
@@ -98,4 +99,42 @@ fn a_group_of_dice_that_cannot_be_kept_is_refused() {
     // "Roll again" is for a results table alone.
     let again = Effect::each_rolls_d(Players::EachPlayer, 20, &[Effect::RollAgain]);
     assert_eq!(check_effect(again), Err(Malformed::RollAgain));
+}
+
+/// A group's table covers every total the group can come to, which a bonus or the sum of several
+/// dice carries past the die, and has no "roll again".
+#[test]
+fn a_groups_table_covers_each_total() {
+    const ROWS: &[DieResult] = &[row_up(1, DRAW)];
+    const ALONE: Effect = sequence(&[Effect::roll_d(20, &[]), Effect::result_table(ROWS)]);
+    const INSIDE: Effect = Effect::roll_d_plus(
+        20,
+        Amount::Fixed(3),
+        &[may(you(), &Effect::result_table(ROWS))],
+    );
+    let table = |bonus, results: &[DieResult]| {
+        let results: &'static [DieResult] = Box::leak(results.to_vec().into_boxed_slice());
+        let then: &'static [Effect] = Box::leak(Box::new([Effect::result_table(results)]));
+        check_effect(Effect::roll_d_plus(20, Amount::Fixed(bonus), then))
+    };
+    assert_eq!(table(0, &[row(1, 9, DRAW), row(10, 20, DRAW)]), Ok(()));
+    assert_eq!(table(3, &[row(1, 14, DRAW), row_up(15, DRAW)]), Ok(()));
+    for (bonus, results) in [
+        (3, &[row(1, 14, DRAW), row(15, 20, DRAW)][..]),
+        (0, &[row(1, 9, DRAW)]),
+        (3, &[row(1, 9, DRAW), row_up(11, DRAW)]),
+        (3, &[each_odd(DRAW)]),
+        (3, &[]),
+    ] {
+        assert_eq!(
+            table(bonus, results),
+            Err(Malformed::DieTable),
+            "{results:?}"
+        );
+    }
+    let again = table(3, &[row_up(1, &[Effect::RollAgain])]);
+    assert_eq!(again, Err(Malformed::RollAgain));
+    // A table elsewhere would have no roll to read, or a total that is in none of its rows.
+    assert_eq!(check_effect(ALONE), Err(Malformed::DieTable));
+    assert_eq!(check_effect(INSIDE), Err(Malformed::DieTable));
 }

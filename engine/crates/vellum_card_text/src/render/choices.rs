@@ -488,6 +488,7 @@ impl Ctx {
                 highest_only,
                 then,
             }) => self.roll_group(players, (count, sides, highest_only), bonus, then),
+            &ChoiceEffect::ResultTable(results) => self.result_rows(results),
             ChoiceEffect::FlipPair {
                 both_heads,
                 both_tails,

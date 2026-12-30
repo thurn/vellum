@@ -59,17 +59,11 @@ impl Effect {
                 results,
                 ..
             }) => {
-                if Effect::Sequence(zero_or_less).takes(target, how) {
-                    return true;
-                }
-                let mut row = 0;
-                while row < results.len() {
-                    if Effect::Sequence(results[row].effect).takes(target, how) {
-                        return true;
-                    }
-                    row += 1;
-                }
-                false
+                Effect::Sequence(zero_or_less).takes(target, how)
+                    || a_row_takes(results, target, how)
+            }
+            Effect::Choice(super::ChoiceEffect::ResultTable(results)) => {
+                a_row_takes(results, target, how)
             }
             Effect::Choice(super::ChoiceEffect::FlipCoinsRange(flips)) => {
                 let [won, lost, all] = flips.outcomes();
@@ -325,4 +319,16 @@ impl Effect {
 /// Whether `objects` is what was chosen for the `target`th instance of the word "target".
 const fn is_target(objects: Objects, target: SpecIx) -> bool {
     matches!(objects, Objects::Target(n) if n.get() == target.get())
+}
+
+/// Whether a row of a results table takes the target ([`Effect::takes`]).
+const fn a_row_takes(results: &'static [super::DieResult], target: SpecIx, how: Takes) -> bool {
+    let mut row = 0;
+    while row < results.len() {
+        if Effect::Sequence(results[row].effect).takes(target, how) {
+            return true;
+        }
+        row += 1;
+    }
+    false
 }

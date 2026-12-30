@@ -251,10 +251,6 @@ impl Ctx {
                 ""
             };
             let number = super::words::number(most.spells);
-            let Some(total) = most.total_mana_value else {
-                let cards = c.objects(cards);
-                return format!("up to {number} spells from among {cards}{free}");
-            };
             // "Up to two instant and/or sorcery spells with total mana value 6 or less from
             // your graveyard and/or hand".
             let spells = terms.spell.map_or_else(
@@ -264,6 +260,10 @@ impl Ctx {
                     noun.replace(" or ", " and/or ")
                 },
             );
+            let Some(total) = most.total_mana_value else {
+                let cards = c.objects(cards);
+                return format!("up to {number} {spells} from among {cards}{free}");
+            };
             let from = if let Objects::CardsIn { players, zones } = cards {
                 let zones: Vec<&str> = zones.iter().map(|&zone| zone_name(zone)).collect();
                 format!("{} {}", c.zone_owner(*players), zones.join(" and/or "))

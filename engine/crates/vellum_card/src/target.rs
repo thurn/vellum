@@ -77,6 +77,9 @@ pub struct TargetSpec {
     ///
     /// [CR 115.9a]: https://yawgatog.com/resources/magic-rules/#R1159a
     pub single_target: bool,
+    /// "With one or more targets": only a spell or ability on the stack that was given a target as
+    /// it was put there, legal now or not ([`TargetSpec::with_one_or_more_targets`]).
+    pub targeted: bool,
     /// "[Target permanent] that player controls": only one the player its triggered ability
     /// carries controls ([`TargetSpec::that_player_controls`]).
     pub whose_carried: bool,
@@ -166,6 +169,7 @@ impl TargetSpec {
             x_times: 1,
             up_to_carried: false,
             single_target: false,
+            targeted: false,
             whose_carried: false,
             attacking_carried: false,
             chosen_by_carried: None,
@@ -651,6 +655,15 @@ impl TargetSpec {
     pub const fn with_a_single_target(self) -> TargetSpec {
         TargetSpec {
             single_target: true,
+            ..self
+        }
+    }
+
+    /// The same spec for "[spell or ability] with one or more targets" ([`TargetSpec::targeted`]).
+    #[must_use]
+    pub const fn with_one_or_more_targets(self) -> TargetSpec {
+        TargetSpec {
+            targeted: true,
             ..self
         }
     }

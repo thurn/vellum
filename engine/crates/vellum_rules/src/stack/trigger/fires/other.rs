@@ -66,6 +66,13 @@ pub(super) fn fires_other<L: Layout>(
                 || matches!(classified, ClassifiedTrigger::RolledAtLeast(n) if result >= n);
             (heard && whose(player)).then(|| info(source, player, L::Count::from(result)))
         }
+        // Once for all the dice one instruction had a player roll (see CR 603.2c).
+        MatchedEvent::DiceKept { player, total } => {
+            let ClassifiedTrigger::DiceKept = classified else {
+                return Ok(None);
+            };
+            whose(player).then(|| info(None, player, total))
+        }
         // Once for each flip won or lost (see CR 705.2).
         MatchedEvent::CoinFlip {
             player: p,

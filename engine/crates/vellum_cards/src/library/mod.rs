@@ -404,6 +404,7 @@ mod revealed_names;
 mod revealed_power;
 pub mod ring_triggers;
 pub mod roles;
+mod rolled_results;
 pub mod rooms;
 pub mod rulings;
 pub mod sacrificed_modified;
