@@ -30,6 +30,7 @@ from . import (
     xmage_rooms,
     xmage_waterbend,
 )
+from .additional_costs import replicate_taps
 from .xmage_choices import (
     named_choice,
     top_or_bottom_answered,
@@ -184,6 +185,9 @@ def queue_answer(
         for _ in range(n):
             exporter.emit(f"setChoice({who}, true);")
         exporter.emit(f"setChoice({who}, false);")
+        spell = cast(str, p.stack[-1]["name"]) if p.stack else ""
+        # Each payment of a replicate cost that taps permanents asks which, as conspire's does.
+        exporter.conspire_taps_pending += n * replicate_taps(exporter.cards, spell)
         return
     purpose = action.get("purpose", p.purpose)
     if (

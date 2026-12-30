@@ -63,6 +63,16 @@ pub(super) fn free_once_neighbours(spells: Filter, from: ZoneSet) -> Neighbours<
     out
 }
 
+/// Other spells given conspire from the same zones, and the same spells given it from anywhere.
+pub(super) fn zoned_conspire_neighbours(spells: Filter, from: ZoneSet) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::GrantConspireFrom { spells, from }))
+        .collect();
+    out.push(("cast from anywhere".to_owned(), G::GrantConspire(spells)));
+    out
+}
+
 /// Other spells cast for life equal to mana value once each turn, or cast free once each turn.
 pub(super) fn life_once_neighbours(spells: Filter, from: ZoneSet) -> Neighbours<Governed> {
     let mut out: Neighbours<Governed> = filters(spells)

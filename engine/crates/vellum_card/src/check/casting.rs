@@ -265,15 +265,17 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         {
             return Err(Malformed::Cost);
         }
-        // A replicate cost is mana, or one payment of counters and no mana: the casting steps
-        // bound how often it is paid by one or the other, and nothing else is paid by the
-        // time. A choice of costs could spend the same counters after the count is
+        // A replicate cost is mana, or no mana and either one payment of counters or a number of
+        // chosen objects: the casting steps bound how often it is paid by one of these, and
+        // nothing else is paid by the time. A choice of costs could spend the same counters after the count is
         // announced, so no face has both.
         if let CastingOption::Replicate { cost, parts } = face.casting[i] {
             let free = super::costs::no_mana(&Cost::mana(cost));
             match parts {
                 [] if !free => {}
                 [CostPart::PayCounters(_, 1..)] if free && !has_choice(face.additional_cost) => {}
+                [CostPart::Chosen(_, chosen)]
+                    if free && matches!(chosen.measure, crate::Measure::Count(1..)) => {}
                 _ => return Err(Malformed::Cost),
             }
         }

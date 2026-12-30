@@ -341,6 +341,21 @@ impl CastingOption {
         CastingOption::SquadCost(cost)
     }
 
+    /// Replicate whose cost is one part and no mana ([CR 702.56a]): "“Replicate [cost]” means “As
+    /// an additional cost to cast this spell, you may pay [cost] any number of times”". As a card
+    /// file writes "Replicate—Tap an untapped Dalek you control.":
+    /// `CastingOption::replicate_paying(&[CostPart::tap_n(Filter::Subtype(Subtype::Dalek), 1)])`,
+    /// beside [`crate::Ability::replicate`]. Each payment takes objects of its own, all of them
+    /// chosen together.
+    ///
+    /// [CR 702.56a]: https://yawgatog.com/resources/magic-rules/#R70256a
+    pub const fn replicate_paying(part: &'static [CostPart; 1]) -> CastingOption {
+        CastingOption::Replicate {
+            cost: ManaCost::NONE,
+            parts: part,
+        }
+    }
+
     /// A way to cast the spell whose keyword names an action and no mana
     /// ([`CastingOption::KeyedParts`]), as a card file writes it: "Freerunning—Return a blue
     /// creature you control to its owner's hand." is `CastingOption::keyed_parts` of

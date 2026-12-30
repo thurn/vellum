@@ -671,6 +671,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::GrantRebound(_)
         | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
+        | Governed::GrantConspireFrom { .. }
         | Governed::GrantCasualty { .. }
         | Governed::GrantOffspring { .. }
         | Governed::PayMoreForCounters { .. }

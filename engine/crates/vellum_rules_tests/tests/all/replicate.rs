@@ -9,7 +9,9 @@
 use vellum_card::effect::build::{
     counter, deal_damage_to_any_target, draw, gain_life, target, you,
 };
-use vellum_card::{CastingOption, Colors, ManaCost, TargetKind, TargetSpec, Trigger, mana};
+use vellum_card::{
+    CastingOption, Colors, CostPart, ManaCost, TargetKind, TargetSpec, Trigger, mana,
+};
 
 use super::cast::{Game, ISLAND, cast};
 use crate::facade::card::{
@@ -190,6 +192,37 @@ static HYBRID_REPLICATE: CardDef = vellum_card::card(
     }],
 );
 
+/// {R} Instant: "Replicate—Tap an untapped artifact you control." Deals 1 damage to any target.
+static TAPPER: CardDef = vellum_card::card(
+    "Test Tap Replicate",
+    &[Face {
+        cost: mana("{R}"),
+        types: Types::INSTANT,
+        casting: &[CastingOption::replicate_paying(&[CostPart::tap_n(
+            Filter::Types(Types::ARTIFACT),
+            1,
+        )])],
+        abilities: &[
+            Ability::replicate(),
+            Ability::spell()
+                .targeting(&[TargetSpec::any_target()])
+                .effect(&deal_damage_to_any_target(1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// An artifact with "{T}: Add {R}."
+static MANA_ROCK: CardDef = vellum_card::card(
+    "Test Mana Rock",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::tap_for_mana(ManaSet::one(ManaColor::Red))],
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &ISLAND,
     &MOUNTAIN,
@@ -204,6 +237,9 @@ static CARDS: CardTable = CardTable::new(&[
     &HYBRID_REPLICATE,
 ]);
 
+static TAPPING_CARDS: CardTable =
+    CardTable::new(&[&ISLAND, &MOUNTAIN, &RELIC, &CONSTRUCT, &TAPPER, &MANA_ROCK]);
+
 const DECK: &Decklist = &[
     (5, "Test Island"),
     (5, "Test Mountain"),
@@ -216,6 +252,15 @@ const DECK: &Decklist = &[
     (2, "Test Construct"),
     (1, RED_REPLICATE.name),
     (1, HYBRID_REPLICATE.name),
+];
+
+const TAPPING_DECK: &Decklist = &[
+    (20, ISLAND.name),
+    (2, MOUNTAIN.name),
+    (3, RELIC.name),
+    (3, CONSTRUCT.name),
+    (1, TAPPER.name),
+    (3, MANA_ROCK.name),
 ];
 
 fn offered_numbers(d: &Decision) -> Vec<u8> {
@@ -485,4 +530,76 @@ fn spell_or_triggered_ability_targets_colored_trigger_and_colorless_spell_only()
     g.pick(cast(consign));
     let _ = g.decide();
     assert_eq!(g.s.object(relic).zone(), Zone::Graveyard);
+}
+
+/// Casts [`TAPPER`] with `lands` Mountains, one untapped relic of mine for each of `mine`, and one
+/// that is tapped and one of the opponent's, neither of which can pay.
+fn cast_tapper(mine: &[&str], lands: usize) -> Game {
+    let mut g = Game::with(&TAPPING_CARDS, TAPPING_DECK, Profile::EXACT);
+    for _ in 0..lands {
+        g.give(g.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    for name in mine {
+        g.give(g.me, name, Zone::Battlefield);
+    }
+    let tapped = g.give(g.me, CONSTRUCT.name, Zone::Battlefield);
+    g.s.board().set_tapped(tapped, true);
+    g.give(g.them, CONSTRUCT.name, Zone::Battlefield);
+    let spell = g.give(g.me, TAPPER.name, Zone::Hand);
+    g.pick(cast(spell));
+    g
+}
+
+#[test]
+fn each_payment_of_a_tapping_replicate_cost_taps_a_permanent_of_its_own() {
+    for times in 0..=2_u8 {
+        let mut g = cast_tapper(&[RELIC.name, RELIC.name], 1);
+        // The tapped artifact and the opponent's can't pay.
+        assert_eq!(offered_numbers(&g.decide()), vec![0, 1, 2]);
+        let before = tapped_count(&g);
+        g.pick(Opt::Number(times));
+        assert_eq!(g.decide().kind, DecisionKind::Target);
+        g.pick(Opt::Player(g.them));
+        while g.s.player(g.them).life() == 20 || !g.s.stack().is_empty() {
+            let d = g.decide();
+            if d.kind == DecisionKind::ChooseObject {
+                assert_eq!(d.prompt.purpose, Purpose::TapCost);
+            }
+            if d.kind == DecisionKind::Priority {
+                g.pick(Opt::Pass);
+            } else {
+                g.choose(Choice(0));
+            }
+        }
+        assert_eq!(g.s.player(g.them).life(), 19 - i16::from(times));
+        // The Mountain, and one relic for each payment.
+        assert_eq!(tapped_count(&g), before + 1 + usize::from(times));
+    }
+}
+
+#[test]
+fn a_tapping_replicate_cost_that_nothing_can_pay_is_not_asked_about() {
+    let mut g = cast_tapper(&[], 1);
+    assert_eq!(g.decide().kind, DecisionKind::Target);
+}
+
+/// A permanent tapped for the spell's mana can't be tapped for its replicate cost too (see CR
+/// 118.3): with no land, one of two mana artifacts has to pay {R}.
+#[test]
+fn a_permanent_is_not_tapped_for_mana_and_for_replicate() {
+    let mut g = cast_tapper(&[MANA_ROCK.name, MANA_ROCK.name], 0);
+    assert_eq!(offered_numbers(&g.decide()), vec![0, 1]);
+    let before = tapped_count(&g);
+    g.pick(Opt::Number(1));
+    g.pick(Opt::Player(g.them));
+    while g.s.player(g.them).life() == 20 || !g.s.stack().is_empty() {
+        let d = g.decide();
+        if d.kind == DecisionKind::Priority {
+            g.pick(Opt::Pass);
+        } else {
+            g.choose(Choice(0));
+        }
+    }
+    assert_eq!(g.s.player(g.them).life(), 18);
+    assert_eq!(tapped_count(&g), before + 2);
 }

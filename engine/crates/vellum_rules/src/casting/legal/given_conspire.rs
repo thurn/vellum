@@ -1,5 +1,6 @@
 //! The conspire and the casualty that rule changes in force give the spells a player casts
-//! ([`Governed::GrantConspire`], [`Governed::GrantCasualty`], [`Governed::GrantFirstCastKeyword`]), as "Each red or green instant or
+//! ([`Governed::GrantConspire`], [`Governed::GrantConspireFrom`], [`Governed::GrantCasualty`],
+//! [`Governed::GrantFirstCastKeyword`]), as "Each red or green instant or
 //! sorcery spell you cast has conspire." does: the casts that pay for them, and how many instances
 //! the spell has (see CR 702.78a, see CR 702.153a).
 //!
@@ -137,7 +138,8 @@ fn push_copied<L: Layout, const TARGETS: bool>(
         None
     };
     let spell = half.as_deref().unwrap_or(proposed);
-    let count = instances(spell, t, now.player, slot, keyword, false);
+    let zone = Some(s.object(slot).zone());
+    let count = instances(spell, t, now.player, slot, keyword, zone, false);
     if count == 0 {
         return Ok(());
     }
@@ -201,7 +203,8 @@ const fn kind(keyword: AddedKeyword) -> RuleKind {
 /// in `slot`, which `player`
 /// casts or has cast: one for each permanent or emblem that says so, and one for each other rule in
 /// force, which a resolved spell or ability started. A rule about only the first such spell of a turn
-/// asks whether the spell `is_cast`, and so is counted, or only offered. The filter reads the object in `slot` as it is in `s`, with the
+/// asks whether the spell `is_cast`, and so is counted, or only offered. A rule about spells cast
+/// from some zones reads `zone`, where the spell is cast from. The filter reads the object in `slot` as it is in `s`, with the
 /// colors that an effect gives it. The derived state must be up to date.
 pub(in crate::casting) fn instances<L: Layout>(
     s: &State<L>,
@@ -209,6 +212,7 @@ pub(in crate::casting) fn instances<L: Layout>(
     player: Seat,
     slot: L::Slot,
     keyword: AddedKeyword,
+    zone: Option<Zone>,
     is_cast: bool,
 ) -> usize {
     let kind = kind(keyword);
@@ -218,7 +222,13 @@ pub(in crate::casting) fn instances<L: Layout>(
     }
     let accepts = |&id: &RuleId| {
         let what = t.rule(id).what;
+        if let Governed::GrantConspireFrom { from, .. } = what
+            && !zone.is_some_and(|zone| from.takes_cast_from(zone))
+        {
+            return false;
+        }
         let (Governed::GrantConspire(spells)
+        | Governed::GrantConspireFrom { spells, .. }
         | Governed::GrantCasualty { spells, .. }
         | Governed::GrantFirstCastKeyword { spells, .. }) = what
         else {
@@ -260,7 +270,7 @@ pub(in crate::casting) fn lapsed<L: Layout>(
         if matches!(keyword, AddedKeyword::Offspring(_)) {
             continue;
         }
-        let given = instances(s, t, player, slot, keyword, true);
+        let given = instances(s, t, player, slot, keyword, s.cast_from(slot), true);
         let paid = (costs.granted(face))
             .filter(|&index| face.casting_option_with(index, grants) == keyword.option());
         for index in paid.skip(given) {

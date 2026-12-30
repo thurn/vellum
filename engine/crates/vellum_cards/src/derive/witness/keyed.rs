@@ -141,6 +141,19 @@ const CREATURE_TO_TAP: Witness = Witness {
     prelude: &[],
 };
 
+/// A replicate cost that taps a permanent, with two creatures of every type to tap (CR 702.56a),
+/// whatever quality the card asks for: they pay up to two times.
+const REPLICATE_TAPS: Witness = Witness {
+    words: "with two changelings to tap",
+    mine: &[Permanent::new(names::GHOSTLY_CHANGELING); 2],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// Offering with a creature of every type to sacrifice (CR 702.48a), whatever quality the card
 /// asks for. Its mana cost reduces the spell's.
 const CREATURE_TO_OFFER: Witness = Witness {
@@ -253,6 +266,18 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         .any(|option| matches!(option, CastingOption::Squad(_)))
     {
         found.push(&SQUAD_MANA);
+    }
+    let mut options = def.faces.iter().flat_map(|face| face.casting);
+    if options.any(|option| {
+        matches!(
+            option,
+            CastingOption::Replicate {
+                parts: [CostPart::Chosen(CostAction::Tap, _)],
+                ..
+            }
+        )
+    }) {
+        found.push(&REPLICATE_TAPS);
     }
     for option in def.faces.iter().flat_map(|face| face.casting) {
         let CastingOption::SquadCost(cost) = option else {

@@ -147,7 +147,8 @@ class Exporter:
         # The printed index of the last modal spell's one mode, or None if it had several.
         self.mode_picked: int | None = None
         self.announced_x: int | None = None  # The last X, which a target may count.
-        # Conspire's taps use XMage's choice queue after the optional cost answer.
+        # Conspire's taps, and those of a replicate cost, use XMage's choice queue after the answer
+        # that pays the cost.
         self.conspire_taps_pending = 0
         self.division: tuple[list[Json], int] | None = None
         # After retargeting a copy, queue asserts and Resolves for the player who retargeted it.

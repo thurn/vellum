@@ -404,6 +404,8 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     seasons::BY_CARD,
     replacement::BY_CARD,
     replicate_counters::BY_CARD,
+    replicate_tapping::BY_CARD,
+    conspire_from_exile::BY_CARD,
     resolving_choices::BY_CARD,
     retarget::BY_CARD,
     roles::BY_CARD,
