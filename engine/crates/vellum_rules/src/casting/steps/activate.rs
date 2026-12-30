@@ -122,7 +122,7 @@ pub(crate) fn begin_activate<L: Layout>(
         && chosen_opponent::is_named_by(t, a)
         && !chosen_opponent::settled_alone(s, t, player, slot, a);
     let step = if pays_nothing {
-        CastStep::TargetCount
+        crate::casting::modal::first(s, t, top(s))
     } else if asks_opponent
         || (t.can(Capability::XTargets) && a.takes_x_from_cost())
         || (t.can(Capability::GivesCardAbilities) && a.cost().is_paid_card_mana_cost())
@@ -132,7 +132,8 @@ pub(crate) fn begin_activate<L: Layout>(
         // attached permanent is unattached before division reads its mana value.
         CastStep::Reduced
     } else if a.cost().announces_x() || mana.x > 0 {
-        CastStep::X
+        // A modal ability's modes are chosen before its X (see CR 602.2b).
+        crate::casting::modal::before_x(t, top(s))
     } else if t.can(Capability::Phyrexian) && phyrexian::symbols(s, t, top(s), false) > 0 {
         CastStep::Phyrexian
     } else if a.modes().is_some() {

@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Supplies inputs to the enumerating reference.
 
+use crate::continuous::combat_rules::partners_needed;
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -153,7 +154,9 @@ pub(super) fn others_needed<L: Layout>(
     let mut most = 0;
     for id in crate::continuous::combat_rules::combat_rules_on(s, t, slot).iter() {
         let (says, others) = match t.rule(id).what {
-            Governed::Alone { attack, block, .. } => (if attacks { attack } else { block }, 1),
+            Governed::Alone { attack, block, .. } | Governed::UnlessAlso { attack, block, .. } => {
+                (if attacks { attack } else { block }, 1)
+            }
             Governed::UnlessOthers {
                 attack,
                 block,
@@ -167,6 +170,25 @@ pub(super) fn others_needed<L: Layout>(
         }
     }
     most
+}
+
+/// For each creature that the one at `at` in `creatures` can't attack without, or with `attacks` false
+/// block without (see CR 508.1c and see CR 509.1b), those of the others that are one, a bit for each.
+/// Tokens of a stack are listed one by one.
+pub(super) fn partners_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    creatures: &[L::Slot],
+    at: usize,
+    attacks: bool,
+) -> Vec<usize> {
+    (partners_needed(s, t, creatures[at], attacks).iter())
+        .map(|partner| {
+            (creatures.iter().enumerate())
+                .filter(|&(other, &slot)| other != at && partner.is(s, t, slot))
+                .fold(0, |mask, (other, _)| mask | 1 << other)
+        })
+        .collect()
 }
 
 /// How many requirements the creature in `slot` has to attack that ask nothing until some creature

@@ -263,6 +263,7 @@ impl<L: Layout> State<L> {
                 | Payload::Rule(_)
                 | Payload::RuleBy(..)
                 | Payload::RuleWith(..)
+                | Payload::RuleAmong(..)
                 | Payload::RuleWords(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)

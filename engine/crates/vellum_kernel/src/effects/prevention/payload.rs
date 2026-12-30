@@ -50,6 +50,7 @@ impl<L: Layout> Payload<L> {
             | Payload::Control(..)
             | Payload::ExtraTurn(..)
             | Payload::RuleWith(..)
+            | Payload::RuleAmong(..)
             | Payload::InPhase(..)
             | Payload::EntersWith(..)
             | Payload::EntersWithBy(_)
@@ -102,6 +103,9 @@ impl<L: Layout> Relayout for Payload<L> {
                     incarnation: other.incarnation,
                 },
             ),
+            Payload::RuleAmong(rule, set) => {
+                Payload::RuleAmong(rule, set.map(super::super::LockedIn::relayout))
+            }
             Payload::ExtraTurn(trigger, rule) => {
                 Payload::ExtraTurn(trigger.map(|of| of.relayout()), rule)
             }

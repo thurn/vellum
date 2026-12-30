@@ -1,6 +1,7 @@
 //! Wording for combat rules, including requirements to attack or block.
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use super::super::words::{mana_text, plural};
 use super::clauses::{combat_limit, creatures_numbering, limit_of};
 use super::requirements;
@@ -192,6 +193,23 @@ impl Ctx {
             } => {
                 let subject = self.objects(creatures);
                 requirements::unless_others(&subject, (attack, block), others)
+            }
+            Governed::UnlessAlso {
+                attack,
+                block,
+                creatures,
+                with,
+            } => {
+                let subject = self.objects(creatures);
+                let kind = Kind::Permanent;
+                let other = self.noun(with, kind).indefinite(kind);
+                requirements::unless_also(&subject, (attack, block), &other)
+            }
+            Governed::OnlyTheseAttack(creatures) => {
+                format!("only {} can attack", self.objects(creatures))
+            }
+            Governed::OnlyTheseBlock(creatures) => {
+                format!("only {} can block", self.objects(creatures))
             }
             Governed::OnlyAttacksAlone(creatures) => {
                 format!("{} can only attack alone", self.objects(creatures))

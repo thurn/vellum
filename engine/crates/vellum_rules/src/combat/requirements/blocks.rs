@@ -7,7 +7,10 @@
 //!
 //! Implements: none. Blocker search helper for `combat::requirements`.
 
-use super::{block_limit, company_to_block, is_blockable, needs_greater_power_to_block};
+use super::{
+    Also, Partners, block_limit, company_to_block, is_blockable, needs_greater_power_to_block,
+    unless_also,
+};
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Types};
 use crate::combat::block_cost;
@@ -340,6 +343,9 @@ impl<L: Layout> BlockBoard<L> {
                 }
             }
             if max_need.is_some_and(|n| max_power.is_none_or(|m| m <= n)) {
+                return false;
+            }
+            if unless_also::unmet(s, t, self.declared, false) {
                 return false;
             }
         }

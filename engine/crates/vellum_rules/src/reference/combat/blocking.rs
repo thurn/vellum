@@ -45,6 +45,8 @@ pub(super) struct RefBlocker<L: Layout> {
     /// How many other creatures must block for it to.
     others_needed: usize,
     needs_greater: bool,
+    /// For each creature that it can't block without, the blockers that are one, by number.
+    partners: Vec<usize>,
     power: i64,
     /// Its requirements to block one attacker: the attacker's index, and whether it already
     /// blocks that attacker.
@@ -288,6 +290,7 @@ impl<L: Layout> BlockEnv<L> {
                     already_blocking,
                     others_needed,
                     needs_greater,
+                    partners: Vec::new(),
                     power,
                     pairs: pairs.clone(),
                     any,
@@ -302,6 +305,10 @@ impl<L: Layout> BlockEnv<L> {
         }
         if charges.len() > MAX_CHARGES {
             return None;
+        }
+        let slots: Vec<L::Slot> = blockers.iter().map(|blocker| blocker.slot).collect();
+        for (at, blocker) in blockers.iter_mut().enumerate() {
+            blocker.partners = super::requirements::partners_among(s, t, &slots, at, false);
         }
         Some(Self {
             attackers,
@@ -504,6 +511,14 @@ impl<L: Layout> BlockEnv<L> {
         }
     }
 
+    /// Whether a blocker marked in `blocking` can't block without a creature that is not one of them
+    /// (see CR 509.1b).
+    fn lacks_partner(&self, blocking: usize) -> bool {
+        (self.blockers.iter().enumerate())
+            .filter(|&(at, _)| blocking & (1 << at) != 0)
+            .any(|(_, blocker)| blocker.partners.iter().any(|others| others & blocking == 0))
+    }
+
     /// The charges that `current` owes and the requirements it obeys. `None` if it
     /// is illegal.
     fn score(&self, current: &[u8], pays: Pays<'_>) -> Option<(u64, usize)> {
@@ -522,6 +537,7 @@ impl<L: Layout> BlockEnv<L> {
             }
         }
         if total_blockers > self.limit.min(self.paid_for)
+            || self.lacks_partner(blocking)
             || (total_blockers > 0 && others_needed > total_blockers - 1)
             || max_need.is_some_and(|n| max_power.is_none_or(|m| m <= n))
         {

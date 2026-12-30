@@ -571,6 +571,33 @@
 //! defending player don't count (see CR 802.4b). Made with [`When::AsUsual`] for "you" by a static
 //! ability of the creature, or of a permanent attached to it. Orcish Conscripts.
 //!
+//! # `UnlessAlso`
+//!
+//! "This creature can't attack unless a black or green creature also attacks.", and the same of
+//! blocking: restrictions ([CR 508.1c], [CR 509.1b]) that ask for another creature that `with`
+//! accepts in the same declaration, whatever it attacks or blocks. A creature is no company for
+//! itself, but two creatures with the restriction that `with` accepts are for each other. No
+//! requirement overrides a restriction, so the most requirements that attackers can obey are counted
+//! with it ([CR 508.1d]). Only the declaration is checked, so the creature stays in combat if the
+//! other leaves it. `with` is read for the controller and in the words of the permanent that says
+//! it. Made with [`When::AsUsual`] for "you" by a static ability of the creature, or of a permanent
+//! attached to it. Scarred Puma.
+//!
+//! # `OnlyTheseAttack`
+//!
+//! "Only creatures in the pile of their choice can attack this turn.": no creature of the players
+//! it is for can attack, but those that the instruction before acted on ([`Objects::Those`]). It
+//! says so of the creatures that arrive later or become creatures later too, since they are in no
+//! pile, and with none chosen no creature of those players can attack. Of two such effects, a
+//! creature must be among those of both. It is about no other player's creatures. Made with
+//! [`When::AsUsual`] by a resolved effect alone, for [`Players::ThatPlayer`] or each player whose
+//! creatures were separated ([`crate::ChoiceEffect::SeparatePermanents`]). Fight or Flight.
+//!
+//! # `OnlyTheseBlock`
+//!
+//! "Only creatures in the chosen piles can block this turn.": [`Governed::OnlyTheseAttack`] of
+//! blocking ([CR 509.1b]), for each player whose creatures were separated. Stand or Fall.
+//!
 //! # `BeBlocked`
 //!
 //! Blocking these attacking creatures, as "This creature can't be blocked." and Kappa

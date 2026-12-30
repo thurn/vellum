@@ -5,6 +5,7 @@
 use vellum_card::Governed;
 use vellum_kernel::Number as _;
 
+use super::unless_also::{Also, Partners, best_with_partners};
 use crate::bitboard::Bitboard;
 use crate::continuous::combat_rules::combat_rules_on;
 use crate::layout::Layout;
@@ -21,27 +22,25 @@ pub(super) struct Chosen {
     pub(super) obeyed: u32,
     pub(super) max_power: Option<i64>,
     pub(super) max_need: Option<i64>,
+    /// The creatures that they need beside them, and which of those they are.
+    pub(super) partners: Partners,
 }
 
 impl Chosen {
-    /// The same with one more creature, which obeys `required` requirements by attacking.
-    pub(super) fn with(
-        self,
-        required: u32,
-        company: u16,
-        power: i64,
-        needs_greater: bool,
-    ) -> Chosen {
+    /// The same with one more creature.
+    pub(super) fn with(self, pick: OptionalPick) -> Chosen {
+        let power = pick.power;
         Chosen {
             count: self.count + 1,
-            company: self.company.max(company),
-            obeyed: self.obeyed + required,
+            company: self.company.max(pick.company),
+            obeyed: self.obeyed + pick.required,
             max_power: Some(self.max_power.map_or(power, |m| m.max(power))),
-            max_need: if needs_greater {
+            max_need: if pick.needs_greater {
                 Some(self.max_need.map_or(power, |m| m.max(power)))
             } else {
                 self.max_need
             },
+            partners: self.partners.with(pick.also, 1),
         }
     }
 
@@ -112,18 +111,41 @@ pub(super) fn attack_greater_power_unmet<L: Layout>(
     max_need.is_some_and(|n| max_power.is_none_or(|m| m <= n))
 }
 
-/// One optional attacker: `(required, company, power, needs_greater)`, where `company` is the fewest
-/// attackers that a declaration with it has ([`super::company_to_attack`]).
-pub(super) type OptionalPick = (u32, u16, i64, bool);
+/// One optional attacker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct OptionalPick {
+    /// How many requirements it obeys by attacking.
+    pub(super) required: u32,
+    /// The fewest attackers that a declaration with it has ([`super::company_to_attack`]).
+    pub(super) company: u16,
+    pub(super) power: i64,
+    pub(super) needs_greater: bool,
+    pub(super) also: Also,
+}
 
 /// The most requirements a legal declaration of `chosen` and some of `optional` obeys, no more
 /// than `limit` attacking: `None` if there is none.
-pub(super) fn best_of(limit: usize, chosen: Chosen, optional: Vec<OptionalPick>) -> Option<u32> {
+pub(super) fn best_of(limit: usize, chosen: Chosen, optional: &[OptionalPick]) -> Option<u32> {
+    let wanted = chosen.partners.wanted(optional);
+    if wanted == 0 {
+        best_of_powers(limit, chosen, optional)
+    } else {
+        best_with_partners(limit, chosen, optional, wanted)
+    }
+}
+
+/// [`best_of`] when each creature has the kinds of creature it needs beside it.
+pub(super) fn best_of_powers(
+    limit: usize,
+    chosen: Chosen,
+    optional: &[OptionalPick],
+) -> Option<u32> {
     if chosen.count > limit {
         return None;
     }
-    if chosen.max_need.is_none() && !optional.iter().any(|&(_, _, _, ng)| ng) {
-        let plain = optional.into_iter().map(|(r, a, _, _)| (r, a)).collect();
+    let plain = |pick: &OptionalPick| (pick.required, pick.company);
+    if chosen.max_need.is_none() && !optional.iter().any(|pick| pick.needs_greater) {
+        let plain = optional.iter().map(plain).collect();
         return best_of_plain(limit, chosen, plain);
     }
     let mut best: Option<u32> = None;
@@ -136,8 +158,8 @@ pub(super) fn best_of(limit: usize, chosen: Chosen, optional: Vec<OptionalPick>)
     if chosen.max_need.is_none() {
         let plain: Vec<(u32, u16)> = optional
             .iter()
-            .filter(|&&(_, _, _, ng)| !ng)
-            .map(|&(r, a, _, _)| (r, a))
+            .filter(|pick| !pick.needs_greater)
+            .map(plain)
             .collect();
         consider(best_of_plain(limit, chosen, plain));
     }
@@ -147,23 +169,24 @@ pub(super) fn best_of(limit: usize, chosen: Chosen, optional: Vec<OptionalPick>)
     {
         let kept: Vec<(u32, u16)> = optional
             .iter()
-            .filter(|&&(_, _, p, ng)| !ng || p < m)
-            .map(|&(r, a, _, _)| (r, a))
+            .filter(|pick| !pick.needs_greater || pick.power < m)
+            .map(plain)
             .collect();
         consider(best_of_plain(limit, chosen, kept));
     }
     // Case 3: pick one optional creature without `needs_greater` as the greatest-power anchor.
     if chosen.count < limit {
-        for (i, &(req, company, power, ng)) in optional.iter().enumerate() {
-            if ng || chosen.max_need.is_some_and(|n| power <= n) {
+        for (i, &pick) in optional.iter().enumerate() {
+            let power = pick.power;
+            if pick.needs_greater || chosen.max_need.is_some_and(|n| power <= n) {
                 continue;
             }
-            let with_anchor = chosen.with(req, company, power, false);
+            let with_anchor = chosen.with(pick);
             let kept: Vec<(u32, u16)> = optional
                 .iter()
                 .enumerate()
-                .filter(|&(j, &(_, _, p, ng_j))| j != i && (!ng_j || p < power))
-                .map(|(_, &(r, a, _, _))| (r, a))
+                .filter(|&(j, other)| j != i && (!other.needs_greater || other.power < power))
+                .map(|(_, other)| plain(other))
                 .collect();
             consider(best_of_plain(limit, with_anchor, kept));
         }

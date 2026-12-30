@@ -47,6 +47,7 @@ mod if_others;
 mod places;
 mod solitary;
 mod toll;
+mod unless_also;
 
 pub(super) use attack_scores::needs_greater_power_to_attack;
 use attack_scores::{
@@ -62,6 +63,7 @@ pub(super) use places::leaves_a_requirement;
 pub use solitary::only_attacks_alone;
 use solitary::{Solitary, company_to_block};
 pub(super) use solitary::{company_to_attack, may_join};
+pub(super) use unless_also::{Also, Partners, has_partners};
 
 /// Populates the legal attacker picks (including `Opt::Done` and banding options) when
 /// [`Capability::CombatRequirements`] is set ([CR 508.1c], [CR 508.1d]).
@@ -172,7 +174,7 @@ pub(super) fn attack_options<L: Layout>(
             .filter(|&&slot| declared.contains(slot))
         {
             let pick = rules(slot)?;
-            chosen = chosen.with(pick.required, pick.company, pick.power, pick.needs_greater);
+            chosen = chosen.with(pick.counted());
         }
         let free = if (costs.is_some() && limits_possible(t)) || limits::possible(t) {
             free_places(s, t)?
@@ -203,6 +205,7 @@ pub(super) fn attack_options<L: Layout>(
         let done = chosen.count <= limit
             && !chosen.short_of_company()
             && !chosen.needs_greater_unmet()
+            && !chosen.partners.unmet()
             && (chosen.obeyed >= goal
                 || (conditional
                     && chosen.count == 0
@@ -270,7 +273,9 @@ pub(super) fn attack_options<L: Layout>(
         }
         // With no attack left to pay for, what is declared obeys as many requirements as it can.
         let short = has_alone && declared_short(s, t, declared, count);
-        let greater_unmet = has_alone && attack_greater_power_unmet(s, t, declared);
+        let greater_unmet = has_alone
+            && (attack_greater_power_unmet(s, t, declared)
+                || unless_also::unmet(s, t, declared, true));
         (
             done || (payable.is_empty() && count <= limit && !short && !greater_unmet),
             payable,
@@ -573,6 +578,7 @@ struct AttackPick<S> {
     company: u16,
     power: i64,
     needs_greater: bool,
+    also: Also,
 }
 
 impl<S: SlotId> AttackPick<S> {
@@ -602,12 +608,19 @@ impl<S: SlotId> AttackPick<S> {
             company,
             power,
             needs_greater,
+            also: Also::of(s, t, slot, true),
         })
     }
 
     /// What [`best_of`] counts of it.
     fn counted(self) -> OptionalPick {
-        (self.required, self.company, self.power, self.needs_greater)
+        OptionalPick {
+            required: self.required,
+            company: self.company,
+            power: self.power,
+            needs_greater: self.needs_greater,
+            also: self.also,
+        }
     }
 }
 
@@ -638,7 +651,7 @@ impl<S: SlotId> AttackBoard<S> {
         let mut chosen = self.chosen;
         let mut attackers = self.declared;
         if let Some(pick) = extra {
-            chosen = chosen.with(pick.required, pick.company, pick.power, pick.needs_greater);
+            chosen = chosen.with(pick.counted());
             attackers.insert(pick.slot);
         }
         // Of a stack listed more than once, one token is the extra attacker.
@@ -649,13 +662,13 @@ impl<S: SlotId> AttackBoard<S> {
             .map(|(_, &pick)| pick);
         let best = match costs {
             None => {
-                let optional = match self.free {
+                let optional: Vec<_> = match self.free {
                     None => remaining.map(AttackPick::counted).collect(),
                     Some(free) => (within(free, remaining.collect()).into_iter())
                         .map(AttackPick::counted)
                         .collect(),
                 };
-                best_of(self.limit, chosen, optional)
+                best_of(self.limit, chosen, &optional)
             }
             Some(costs) => {
                 let paying = self.paying + u64::from(extra.is_some() && costs.new_attackers_pay());
@@ -720,8 +733,8 @@ fn best_paid_attack<L: Layout>(
         return Ok(complete.then_some(0));
     }
     if paying == 0 {
-        let optional = eligible.map(AttackPick::counted).collect();
-        return Ok(best_of(limit, chosen, optional));
+        let optional: Vec<_> = eligible.map(AttackPick::counted).collect();
+        return Ok(best_of(limit, chosen, &optional));
     }
     if !costs.pays(s, t, paying, attackers)? {
         return Ok(None);
@@ -731,7 +744,7 @@ fn best_paid_attack<L: Layout>(
     let mut free = Vec::new();
     let mut most_company = chosen.company;
     for pick in eligible {
-        let (slot, needs) = (pick.slot, (pick.company, pick.needs_greater));
+        let (slot, needs) = (pick.slot, (pick.company, pick.needs_greater, pick.also));
         most_company = most_company.max(pick.company);
         let Some(source) = costs.tapped_source(s, t, slot) else {
             free.push(pick.counted());
@@ -770,8 +783,9 @@ fn best_paid_attack<L: Layout>(
 
 struct SourceClass<S> {
     source: AttackSource,
-    /// The company each member needs, and whether it needs greater power beside it.
-    needs: (u16, bool),
+    /// The company each member needs, whether it needs greater power beside it, and the kinds of
+    /// creature that it needs and is.
+    needs: (u16, bool, Also),
     members: Vec<AttackPick<S>>,
 }
 
@@ -797,7 +811,7 @@ impl<P> PaidAttackSearch<'_, P> {
     where
         P: Fn(Bitboard<S>) -> Result<bool, Full>,
     {
-        *best = (*best).max(best_of(self.limit, chosen, self.free.to_vec()));
+        *best = (*best).max(best_of(self.limit, chosen, self.free));
         if classes.is_empty() || chosen.count == self.limit {
             return Ok(());
         }
@@ -807,14 +821,16 @@ impl<P> PaidAttackSearch<'_, P> {
                 .iter()
                 .flat_map(|class| class.members.iter().map(|&pick| pick.counted())),
         );
-        let upper = best_of(self.limit, chosen, all);
+        let upper = best_of(self.limit, chosen, &all);
         for (i, class) in classes.iter().enumerate() {
             let mut chosen = chosen;
             let mut attackers = attackers;
             for &pick in class.members.iter().take(self.limit - chosen.count) {
-                // An optional attacker can only help if some attacker needs company or greater power.
+                // An optional attacker can only help if some attacker needs company, greater power
+                // or a creature of its kind.
                 if pick.required == 0
                     && !chosen.needs_greater_unmet()
+                    && pick.also.useful(chosen.partners) == 0
                     && chosen.count + self.free.len() >= self.most_company
                 {
                     break;
@@ -826,7 +842,7 @@ impl<P> PaidAttackSearch<'_, P> {
                 if !(self.pays)(attackers)? {
                     break;
                 }
-                chosen = chosen.with(pick.required, pick.company, pick.power, pick.needs_greater);
+                chosen = chosen.with(pick.counted());
                 self.visit(&classes[i + 1..], chosen, attackers, best)?;
             }
         }

@@ -23,6 +23,21 @@ static NEEDS_TWO: RuleChange = rule(Governed::UnlessOthers {
     creatures: Objects::This,
     others: 2,
 });
+static NEEDS_A_FLIER: RuleChange = rule(Governed::UnlessAlso {
+    attack: true,
+    block: true,
+    creatures: Objects::This,
+    with: Filter::Keywords(Keywords::FLYING),
+});
+/// It has flying itself, so another token of the stack is what it needs.
+static WING: CardDef = vellum_card::card(
+    "Wing Token",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .keywords(Keywords::FLYING)
+        .abilities(&[Ability::rule_change(&NEEDS_A_FLIER)])],
+);
 static SHY: CardDef = vellum_card::card(
     "Shy Token",
     &[Face::EMPTY
@@ -42,7 +57,7 @@ static BARRACKS: CardDef = CardDef {
     name: "Barracks",
     shape: Shape::Single,
     faces: &[Face::EMPTY.types(Types::LAND)],
-    tokens: &[&SHY, &SQUAD],
+    tokens: &[&SHY, &SQUAD, &WING],
 };
 static BARRACKS_TABLE: CardTable = CardTable::new(&[&BARRACKS]);
 
@@ -53,7 +68,7 @@ fn game() -> LargeGame {
 /// Once one token is declared, as many more as it needs must be, and are declared unasked.
 #[test]
 fn tokens_of_a_stack_attack_together() {
-    for (token, enough) in [(&SHY, 2), (&SQUAD, 3)] {
+    for (token, enough) in [(&SHY, 2), (&SQUAD, 3), (&WING, 2)] {
         let mut g = game();
         let stack = g.put_token_stack(g.attacker, token, enough);
         g.pass_to_attackers();

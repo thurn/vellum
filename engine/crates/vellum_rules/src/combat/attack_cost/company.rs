@@ -7,7 +7,9 @@
 //! Implements: none. Prices the declaration of attackers (CR 508.1).
 
 use super::super::attack_parts;
-use super::super::requirements::{company_to_attack, may_join, needs_greater_power_to_attack};
+use super::super::requirements::{
+    Also, Partners, company_to_attack, may_join, needs_greater_power_to_attack,
+};
 use super::{
     AttackTarget, Bitboard, Full, Funds, GameTable, Layout, ManaCost, Queue as _, RuleKind, State,
     Summed, attack_cost_of, attack_life_of, combat_cost_on, pays_total, plus, room_at, tapping,
@@ -26,6 +28,8 @@ pub(super) struct Needed {
     most_power: i64,
     /// The greatest power among those that need a creature with greater power beside them.
     needs_over: Option<i64>,
+    /// The kinds of creature that some of them need beside them.
+    partners: Partners,
 }
 
 /// The creatures counted so far, what each of those added attacks and what they all cost.
@@ -55,12 +59,19 @@ impl Needed {
             company: 0,
             most_power: i64::MIN,
             needs_over: None,
+            partners: Partners::default(),
         };
         for &slot in s.battlefield() {
             if attackers.contains(slot) {
                 let power = s.power(t, slot).to_i64();
                 needed.most_power = needed.most_power.max(power);
                 needed.company = needed.company.max(company_to_attack(s, t, slot));
+                let tokens = if slot == chosen {
+                    1
+                } else {
+                    s.multiplicity(slot)
+                };
+                needed.partners = (needed.partners).with(Also::of(s, t, slot, true), tokens);
                 if needs_greater_power_to_attack(s, t, slot) {
                     needed.needs_over = needed.needs_over.max(Some(power));
                 }
@@ -75,7 +86,7 @@ impl Needed {
     }
 
     fn is_met(self) -> bool {
-        self.count >= u64::from(self.company) && self.exceed().is_none()
+        self.count >= u64::from(self.company) && self.exceed().is_none() && !self.partners.unmet()
     }
 
     /// The same with the creature in `slot` beside the others.
@@ -90,6 +101,7 @@ impl Needed {
             } else {
                 self.needs_over
             },
+            partners: (self.partners).with(Also::of(s, t, slot, true), 1),
         }
     }
 
@@ -143,6 +155,10 @@ impl Needed {
             {
                 continue;
             }
+            // Then one of a kind that some creature needs beside it.
+            if exceed.is_none() && !Also::of(s, t, other, true).helps(self.partners) {
+                continue;
+            }
             // Of tokens alike, the first is tried.
             if others[..at].contains(&other) {
                 continue;
@@ -152,7 +168,7 @@ impl Needed {
             attackers.insert(other);
             let mut rest = others.to_vec();
             rest.remove(at);
-            if exceed.is_none() {
+            if exceed.is_none() && !self.partners.unmet() {
                 rest.drain(..at);
             }
             for &opt in super::super::attackable::targets(s, t, other)?.as_slice() {

@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
+mod blocks;
 mod counter;
 mod exiled;
 mod plays;
@@ -13,8 +14,8 @@ use vellum_card::{
 };
 
 use super::{
-    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount, of_a_spells_characteristics,
-    of_ability_cost, of_casting, of_combat, of_cost, of_more_blocks, of_permanents, of_targeting,
+    RuleKind, Unchecked, of_a_permanent, of_a_spells_characteristics, of_ability_cost, of_casting,
+    of_combat, of_cost, of_more_blocks, of_permanents, of_targeting,
 };
 
 impl RuleKind {
@@ -187,22 +188,7 @@ impl RuleKind {
             (what @ Governed::Block(_), When::Never)
                 if let Some(Group { filter, .. }) = what.group() =>
             {
-                if !of_a_permanent_or_an_amount(filter)
-                    && !super::filters::of_a_permanent_beside_a_target(filter)
-                    && !super::filters::of_a_permanent_or_the_chosen_parity(filter)
-                {
-                    return Err(Unchecked::Filter);
-                }
-                // "Creatures controlled by that player": read for the target or for its controller,
-                // or for the player a trigger is about, as a reflexive ability of an attack
-                // trigger says it of the defending player.
-                if let Players::Target(_)
-                | Players::ControllerOf(Objects::Target(_))
-                | Players::ThatPlayer = rule.players
-                {
-                    return Ok(RuleKind::CantBlock);
-                }
-                for_controller(RuleKind::CantBlock)
+                blocks::of_group(rule, filter)
             }
             // Which permanents untap in an untap step.
             (
@@ -662,6 +648,9 @@ impl RuleKind {
                 | Governed::Alone { .. }
                 | Governed::UnlessGreaterPower { .. }
                 | Governed::UnlessOthers { .. }
+                | Governed::UnlessAlso { .. }
+                | Governed::OnlyTheseAttack(_)
+                | Governed::OnlyTheseBlock(_)
                 | Governed::OnlyAttacksAlone(_)
                 | Governed::CombatLimit { .. }
                 | Governed::AttackLimitAgainst(..)

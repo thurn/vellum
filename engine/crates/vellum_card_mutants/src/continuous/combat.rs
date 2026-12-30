@@ -804,3 +804,45 @@ pub(super) fn prevention(combat_only: bool, source: Option<Filter>) -> Neighbour
     }
     out
 }
+
+/// "Unless [a matching creature] also does" of the other declarations, of another creature and with
+/// any creature beside it.
+pub(super) fn other_partner(
+    (attack, block): (bool, bool),
+    creatures: Objects,
+    with: Filter,
+) -> Neighbours<Governed> {
+    let of = |attack, block, creatures, with| Governed::UnlessAlso {
+        attack,
+        block,
+        creatures,
+        with,
+    };
+    let sides = [(true, false), (false, true), (true, true)]
+        .into_iter()
+        .filter(|&sides| sides != (attack, block))
+        .map(|(attack, block)| {
+            (
+                format!("partner attack {attack} block {block}"),
+                of(attack, block, creatures, with),
+            )
+        });
+    sides
+        .chain(self_or_attached(creatures, |creatures| {
+            of(attack, block, creatures, with)
+        }))
+        .chain(std::iter::once((
+            "alone instead of a partner".to_owned(),
+            Governed::Alone {
+                attack,
+                block,
+                creatures,
+            },
+        )))
+        .chain(
+            super::filters(with)
+                .into_iter()
+                .map(|(name, with)| (name, of(attack, block, creatures, with))),
+        )
+        .collect()
+}

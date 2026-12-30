@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- After Stand or Fall, two Grizzly Bears of which only one was in the chosen
+  pile would have counted as interchangeable, so a removal spell would have
+  offered only one of them. The pile is kept on an entry for the player, and
+  `EffectsOn::iter`, which `State::signature` compares two objects by, read no
+  entry for a player. It now reads the piles too. Review found it before the
+  cards landed. Guard:
+  `a_rule_change_goes_on_without_the_permanents_it_leaves_alone` in
+  `vellum_kernel`'s `effects/rule_among.rs`.
+
+- Atalya, Samite Master would have asked for X before the mode. An activated
+  ability with {X} always began with X, since the card table refused a modal
+  one. It now asks for the mode first (see CR 602.2b). Review found it before
+  the card landed. Guard: the scenario "The mode is chosen, then an X that only
+  white mana pays for" in the card file.
+
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference
   named what an instruction put counters on, so both cards asked what had a
@@ -14020,10 +14035,9 @@ was not found and fixed in the same session. Newest first.
   `Filter::SameNameAs` of the ability's source, although no check refused such a
   trigger. It now compares the two names as the event happens. Guard: the
   scenarios of Pirated Copy, in one of which an opponent's creature draws a
-  card.
-  `Duration` variant the number 22 in `Duration::variant`. Each variant has its
-  own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
-  arms with one number.
+  card. `Duration` variant the number 22 in `Duration::variant`. Each variant
+  has its own number again. Guard: Clippy's `match_same_arms` lint, which
+  refuses two arms with one number.
 
 - A spell with "Replicate—Tap an untapped Dalek you control" offered one payment
   too many when a Dalek also had to be tapped for the spell's mana. A cast

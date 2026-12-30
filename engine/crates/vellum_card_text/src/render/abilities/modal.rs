@@ -32,7 +32,15 @@ impl Ctx {
     pub(super) fn modal_paragraph(&mut self, ability: &Ability, modal: &crate::Modal) -> String {
         if ability.kind() == AbilityKind::Activated {
             let cost = self.cost_text(ability.cost());
-            let modes = self.modal(modal, modal.modes.iter());
+            let mut modes = self.modal(modal, modal.modes.iter());
+            // "Spend only white mana on X." is said in each mode, of the X that the mode reads.
+            if let Some(color) = ability.cost().spend_only_on_x() {
+                let only = super::super::words::x_spending_restriction(color);
+                modes = modes.replace("\n•", &format!(" {only}\n•"));
+                modes = modes.replacen(&format!(" {only}"), "", 1);
+                modes.push(' ');
+                modes.push_str(&only);
+            }
             // "Choose one. Activate only as a sorcery." is said before the modes.
             let mut when = String::new();
             self.activation_instructions(ability, &mut when);

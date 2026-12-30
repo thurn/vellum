@@ -84,6 +84,11 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::UnlessGreaterPower { .. } => {
             "with creatures that can't attack or block without greater power".to_owned()
         }
+        Governed::UnlessAlso { with, .. } => {
+            format!("with creatures that can't attack or block unless one of {with:?} also does")
+        }
+        Governed::OnlyTheseAttack(_) => "of whose creatures only some can attack".to_owned(),
+        Governed::OnlyTheseBlock(_) => "of whose creatures only some can block".to_owned(),
         Governed::OnlyAttacksAlone(_) => "with creatures that can only attack alone".to_owned(),
         Governed::CombatLimit {
             attackers,

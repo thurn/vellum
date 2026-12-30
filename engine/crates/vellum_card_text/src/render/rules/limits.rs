@@ -28,7 +28,16 @@ impl Ctx {
     /// "[Objects] don't untap during their controllers' untap steps".
     pub(super) fn stays_tapped(&mut self, what: Governed, objects: Objects) -> String {
         // "Islands don't untap during their controllers' untap steps."
-        if what.group().is_some() {
+        if let Some(group) = what.group() {
+            // "Each permanent with an hourglass counter on it doesn't untap during its controller's
+            // untap step."
+            if self.says_each() {
+                let kind = Kind::Permanent;
+                let permanent = self.noun(group.filter, kind).singular(kind);
+                return format!(
+                    "each {permanent} doesn't untap during its controller's untap step"
+                );
+            }
             let permanents = self.banned_creatures(objects);
             return format!("{permanents} don't untap during their controllers' untap steps");
         }

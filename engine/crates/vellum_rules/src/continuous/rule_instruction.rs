@@ -13,7 +13,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::state::{Continuous, Duration, Subject};
 
-use super::rule_change::named;
+use super::rule_change::{among, named};
 use super::{
     bound, change_rule_about, change_rule_by, chosen, combat_rules, lasting, settled_protection,
     spell_cost, start, that_combat,
@@ -89,6 +89,10 @@ fn started<L: Layout>(
     if let Governed::CastOncePerType(objects) = rule.what {
         let players = players_of(run, rule);
         return crate::casting::start_cast_once_per_type(run, objects, players, duration);
+    }
+    if let Some(creatures) = among::creatures(&rule.what) {
+        let players = players_of(run, rule);
+        return among::begin(run, rule, creatures, players, duration);
     }
     if rule.what.is_about_what_the_target_damages() {
         return on_what_the_target_damages(run, rule, duration);

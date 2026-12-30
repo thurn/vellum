@@ -351,6 +351,18 @@ pub enum Governed {
         creatures: Objects,
         others: u8,
     },
+    /// "[Creatures] can't attack or block unless a matching creature also does."
+    /// [Rules](combat_docs#unlessalso).
+    UnlessAlso {
+        attack: bool,
+        block: bool,
+        creatures: Objects,
+        with: Filter,
+    },
+    /// "Only those creatures can attack this turn." [Rules](combat_docs#onlytheseattack).
+    OnlyTheseAttack(Objects),
+    /// "Only creatures in the chosen piles can block this turn." [Rules](combat_docs#onlytheseblock).
+    OnlyTheseBlock(Objects),
     /// "[Creatures] can only attack alone." [Rules](combat_docs#onlyattacksalone).
     OnlyAttacksAlone(Objects),
     /// "No more than [n] creatures can attack each combat." [Rules](combat_docs#combatlimit).

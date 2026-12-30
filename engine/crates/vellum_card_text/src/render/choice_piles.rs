@@ -128,6 +128,55 @@ impl Ctx {
         ])
     }
 
+    /// "Separate all creatures that player controls into two piles. Only creatures in the pile of
+    /// their choice can attack this turn." and "for each defending player, separate all creatures
+    /// that player controls into two piles and that player chooses one. Only creatures in the chosen
+    /// piles can block this turn."
+    pub(super) fn only_piles_in_combat(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(
+                choice @ ChoiceEffect::SeparatePermanents {
+                    whose,
+                    among,
+                    chooser,
+                    ..
+                },
+            ),
+            Effect::ChangeRule {
+                rule,
+                duration: Duration::EndOfTurn,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let verb = if let Governed::OnlyTheseAttack(Objects::Those) = rule.what {
+            "attack"
+        } else if let Governed::OnlyTheseBlock(Objects::Those) = rule.what {
+            "block"
+        } else {
+            return None;
+        };
+        if chooser != whose || rule.players != *whose {
+            return None;
+        }
+        let creatures = self.noun(*among, Kind::Permanent).plural(Kind::Permanent);
+        Some(if *whose == Players::EachOpponent {
+            vec![
+                format!(
+                    "for each defending player, separate all {creatures} that player controls into \
+                     two piles and that player chooses one"
+                ),
+                format!("only {creatures} in the chosen piles can {verb} this turn"),
+            ]
+        } else {
+            vec![
+                self.choice(choice),
+                format!("only {creatures} in the pile of their choice can {verb} this turn"),
+            ]
+        })
+    }
+
     /// "An opponent separates those cards into two piles. Put all cards from the pile of your
     /// choice onto the battlefield under your control and the rest into their owners' graveyards."
     pub(super) fn separate_objects(
