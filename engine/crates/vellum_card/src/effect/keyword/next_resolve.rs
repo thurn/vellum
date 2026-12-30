@@ -64,11 +64,17 @@ impl Ability {
         )
     }
 
-    /// The spells of the [`KeywordEffect::NextSpellCascade`] at `part`
-    /// ([`Ability::next_cascade_part`]), or none if another lasting replacement is there.
+    /// The spells of the [`KeywordEffect::NextSpellCascade`] or
+    /// [`KeywordEffect::NextCascadeFor`] at `part` ([`Ability::next_cascade_part`]), or none if
+    /// another lasting replacement is there.
     pub fn next_cascade_at(&self, part: u8) -> Option<&'static Filter> {
-        if let Effect::Keyword(KeywordEffect::NextSpellCascade(spells)) = self.lasting_at(part)? {
+        let Effect::Keyword(keyword) = self.lasting_at(part)? else {
+            return None;
+        };
+        if let KeywordEffect::NextSpellCascade(spells) = keyword {
             Some(spells)
+        } else if let KeywordEffect::NextCascadeFor(_) = keyword {
+            Some(&Filter::Any)
         } else {
             None
         }

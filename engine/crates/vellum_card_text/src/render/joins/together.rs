@@ -37,6 +37,18 @@ impl Ctx {
                 2,
             ));
         }
+        if let [
+            Effect::Keyword(KeywordEffect::NextSpellCascade(spells)),
+            Effect::Keyword(KeywordEffect::MayPlaneswalk(Players::You)),
+            ..,
+        ] = effects
+        {
+            let spell = self.noun(*spells, Kind::Spell).singular(Kind::Spell);
+            return Some((
+                format!("the next {spell} you cast this turn has cascade and you may planeswalk"),
+                2,
+            ));
+        }
         let (first, rest, join) = match effects {
             [
                 sacrifice @ Effect::SacrificeChosen {

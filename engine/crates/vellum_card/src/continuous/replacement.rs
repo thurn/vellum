@@ -74,6 +74,13 @@ impl Replacement {
     /// effect.
     pub const IF_REGENERATED: Replacement = Replacement::IF_PREVENTED;
 
+    /// "If you would planeswalk, instead look at the top two cards of your planar deck, put one
+    /// on the bottom of your planar deck and the other on top, then planeswalk."
+    pub const ORDER_PLANAR_TOP_TWO: Replacement = Replacement {
+        replaces: Replaced::Planeswalk,
+        rewrite: Rewrite::OrderPlanarTopTwo,
+    };
+
     /// A replacement of how the permanent with the ability enters.
     pub const fn this_enters(rewrite: Rewrite) -> Replacement {
         Replacement {

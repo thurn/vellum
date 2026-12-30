@@ -49,6 +49,7 @@ mod opponent_top;
 mod pair;
 pub(crate) mod paradigm;
 mod pay_life_in_turns;
+mod planechase;
 mod populate;
 mod random_number;
 mod recruit;
@@ -274,7 +275,12 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::NextSpellHasStorm(players, mark) => next_spell::storm(run, players, mark),
         KeywordEffect::NextSpellReduction(amount) => next_spell::reduction(run, amount),
         KeywordEffect::NextSpellLifeCost => next_spell::life_cost(run),
-        KeywordEffect::NextSpellCascade(_) => Ok(next_spell::cascade(run, effect)?),
+        KeywordEffect::NextSpellCascade(_) => Ok(next_spell::cascade(run, effect, Players::You)?),
+        KeywordEffect::NextCascadeFor(players) => Ok(next_spell::cascade(run, effect, players)?),
+        // No format supplies a planar deck or an active plane.
+        KeywordEffect::MayPlaneswalk(_) | KeywordEffect::ChaosEnsues => {
+            Ok(planechase::nothing_happens(run))
+        }
         KeywordEffect::ExileOnResolve(spells) => {
             crate::casting::exile_linked_as_resolves(run, spells)?;
             Ok(Outcome::NOTHING)

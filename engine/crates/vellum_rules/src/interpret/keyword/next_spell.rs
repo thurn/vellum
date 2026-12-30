@@ -162,29 +162,32 @@ pub(super) fn life_cost<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L
     })
 }
 
-/// [`KeywordEffect::NextSpellCascade`]: gives the controller's next matching spell this turn
-/// cascade (see CR 702.85a, see CR 611.2a). Kept in the turn store until a matching spell is cast
-/// or the turn ends.
+/// [`KeywordEffect::NextSpellCascade`] and [`KeywordEffect::NextCascadeFor`]: gives the next
+/// matching spell each player `players` names casts this turn cascade (see CR 702.85a, see
+/// CR 611.2a). Kept in the turn store until a matching spell is cast or the turn ends.
 #[cold]
 #[inline(never)]
 pub(super) fn cascade<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &KeywordEffect,
+    players: Players,
 ) -> Result<Outcome<L>, Full> {
     let (card, face, ability) = run.resolution().text();
     let part = ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.next_cascade_part(effect))
         .expect("the instruction is in the ability it came from");
+    let named = run.scene().players(players);
     let (game, resolution) = run.resolving();
-    let player = resolution.entry.controller();
     let replacement = LastingReplacement {
         face,
         ability,
         part,
         words: resolution.kept_words(game)?,
     };
-    let waits = Continuous::Replacing(player, replacement);
-    (game.state).start_effect(card, waits, Duration::EndOfTurn)?;
+    for player in named.in_seat_order() {
+        let waits = Continuous::Replacing(player, replacement);
+        (game.state).start_effect(card, waits, Duration::EndOfTurn)?;
+    }
     Ok(run.outcome())
 }
 

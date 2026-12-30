@@ -713,6 +713,9 @@ pub enum Rewrite {
     /// Enter with one of each counter kind present on the specified source
     /// ([`Replacement::others_enter_with_each_counter_kind_on`]).
     WithEachCounterKindOn(Objects),
+    /// Before you planeswalk, put one of the top two planar cards on the bottom and keep one on
+    /// top (CR 701.31a, CR 901.3).
+    OrderPlanarTopTwo,
 }
 
 /// How much damage a [`Rewrite::RedirectNext`] redirects.

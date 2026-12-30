@@ -489,7 +489,12 @@ impl Ctx {
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextSpellReduction(_)
             | KeywordEffect::NextSpellLifeCost
-            | KeywordEffect::NextSpellCascade(_) => self.next_spell_effect(effect),
+            | KeywordEffect::NextSpellCascade(_)
+            | KeywordEffect::NextCascadeFor(_) => self.next_spell_effect(effect),
+            KeywordEffect::MayPlaneswalk(player) => {
+                vec![format!("{} may planeswalk", self.player(player))]
+            }
+            KeywordEffect::ChaosEnsues => vec!["chaos ensues".to_owned()],
             KeywordEffect::ExileOnResolve(spells) => vec![format!(
                 "exile {} instead of putting it into a graveyard as it resolves",
                 self.objects(spells)

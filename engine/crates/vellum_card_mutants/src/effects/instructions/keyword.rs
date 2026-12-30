@@ -85,6 +85,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Pair { .. }
         | KeywordEffect::Exploit
         | KeywordEffect::LookAgainForLife { .. }
+        // Neither does anything outside a Planechase game, so no change to it can be seen.
+        | KeywordEffect::MayPlaneswalk(_)
+        | KeywordEffect::ChaosEnsues
         // Its instructions have neighbours of their own.
         | KeywordEffect::NextTime(NextTime::LoseGame { .. }) => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
@@ -290,7 +293,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::NextSpellReduction(amount) => {
             super::next_spell::reduction(amount, add);
         }
-        KeywordEffect::NextSpellLifeCost => {
+        KeywordEffect::NextSpellLifeCost | KeywordEffect::NextCascadeFor(_) => {
             add(
                 Kind::Keyword,
                 "next spell is as any other".to_owned(),

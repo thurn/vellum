@@ -28,6 +28,8 @@ impl KeywordEffect {
             | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::DiscardSharingNames { player, .. }
             | KeywordEffect::ManaOfMilledSymbols(player)
+            | KeywordEffect::NextCascadeFor(player)
+            | KeywordEffect::MayPlaneswalk(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Recruit { player, .. }
             | KeywordEffect::Populate { player } => Operands {
@@ -191,6 +193,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::NextSpellLifeCost
             | KeywordEffect::GoadNamedHere
+            | KeywordEffect::ChaosEnsues
             // Its instructions hold their own.
             | KeywordEffect::NextTime(NextTime::LoseGame { .. }) => Operands::NONE,
             KeywordEffect::FightPairedTokens { against, .. } => Operands::of_objects(against),

@@ -64,6 +64,7 @@ impl Scope<'_> {
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
                 | Rewrite::Compleated
+                | Rewrite::OrderPlanarTopTwo
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersTappedUnlessPayLife(_)

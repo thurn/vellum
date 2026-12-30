@@ -177,6 +177,8 @@ pub enum Replaced {
     /// One of these players surveiling, "you" being the permanent's controller
     /// ([`Replacement::surveils_more`]).
     Surveil(Players),
+    /// "You" planeswalking, "you" being the permanent's controller (CR 701.31a).
+    Planeswalk,
     /// One of these players scrying one or more cards ([`Replacement::scries_plus`]), "you" being
     /// the permanent's controller.
     Scry(Players),

@@ -563,7 +563,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::FirstTokensAsChosenCopies(_)
-            | Rewrite::MayCreateCopiesOf(_) => continue,
+            | Rewrite::MayCreateCopiesOf(_)
+            | Rewrite::OrderPlanarTopTwo => continue,
         }
         crate::coverage::hit(ability);
     }

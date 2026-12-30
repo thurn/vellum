@@ -269,6 +269,7 @@ impl Ability {
                 Replaced::None
                 | Replaced::ThisEnters
                 | Replaced::Learn
+                | Replaced::Planeswalk
                 | Replaced::GainLifeByOwnSpellOrAbility
                 | Replaced::LifeReducedToZeroOrLess
                 | Replaced::RadiationLoss
@@ -449,6 +450,7 @@ impl Ability {
                 | Rewrite::EntersUnder(_)
                 | Rewrite::BecomesDay
                 | Rewrite::Compleated
+                | Rewrite::OrderPlanarTopTwo
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }

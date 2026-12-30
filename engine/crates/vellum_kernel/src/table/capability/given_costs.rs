@@ -235,7 +235,10 @@ pub(super) fn next_spell_storm(keyword: &KeywordEffect) -> Capabilities {
 /// cast, and the spell's ability is that of a printed cascade (see CR 702.85a).
 pub(super) fn next_spell_cascade(keyword: &KeywordEffect) -> Capabilities {
     const CASCADE: Ability = Ability::cascade();
-    if !matches!(keyword, KeywordEffect::NextSpellCascade(_)) {
+    if !matches!(
+        keyword,
+        KeywordEffect::NextSpellCascade(_) | KeywordEffect::NextCascadeFor(_)
+    ) {
         return Capabilities::NONE;
     }
     Capability::ProtectsNextSpell.bit()

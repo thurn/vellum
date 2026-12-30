@@ -70,6 +70,7 @@ impl Count {
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::Compleated
+            | Rewrite::OrderPlanarTopTwo
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)
             | Rewrite::EntersTappedUnlessPayLife(_)
@@ -217,6 +218,7 @@ impl Ctx {
             | Replaced::ThisPutInto(_)
             | Replaced::ThisDies
             | Replaced::Learn
+            | Replaced::Planeswalk
             | Replaced::Destroyed(_)
             | Replaced::DestroyedMatching(_)
             | Replaced::NextEnter(_)
