@@ -58,6 +58,20 @@ struct PlayedMatch {
     frame_ns: u64,
 }
 
+fn automatic_tier() -> crate::tier::Pending {
+    let tier = crate::tier::Pending::default();
+    *tier.borrow_mut() = Some(Tiered {
+        setting: "automatic".to_owned(),
+        slowest_ms: Some(5.0),
+        median_ms: Some(4.0),
+        took_ms: 25.0,
+        probe_frames: Some(5),
+        interval_ms: 1000.0 / 60.0,
+        tier: "baseline".to_owned(),
+    });
+    tier
+}
+
 impl PlayedMatch {
     fn new(data: &Path, urls: Urls) -> Self {
         let dirs = vellum_shell::Dirs {
@@ -112,16 +126,6 @@ impl PlayedMatch {
             },
             inbox,
         );
-        let tier = crate::tier::Pending::default();
-        *tier.borrow_mut() = Some(Tiered {
-            setting: "automatic".to_owned(),
-            slowest_ms: Some(5.0),
-            median_ms: Some(4.0),
-            took_ms: 25.0,
-            probe_frames: Some(5),
-            interval_ms: 1000.0 / 60.0,
-            tier: "baseline".to_owned(),
-        });
         let feed = surface_app_feed(
             Source::Live(commands),
             None,
@@ -134,7 +138,7 @@ impl PlayedMatch {
                 telemetry: hooks,
                 audio: None,
                 saver: Some(saver),
-                tier,
+                tier: automatic_tier(),
                 swap: None,
                 quit_marker: None,
                 console: None,
