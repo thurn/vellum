@@ -37,6 +37,9 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::ReselectAttackTarget {
             attackers: objects, ..
         }
+        | KeywordEffect::MoveAttackers {
+            attackers: objects, ..
+        }
         | KeywordEffect::BecomeRenowned(objects) => {
             if is_target_obj(objects, target) {
                 ToneAcc::One(TargetTone::Beneficial)

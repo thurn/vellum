@@ -32,6 +32,21 @@ impl TargetSpec {
         }
     }
 
+    /// The same spec for "target [permanent] their opponents control" after "target player":
+    /// only permanents that an opponent of the player chosen for the earlier spec at `spec`
+    /// controls ([CR 102.3]): "In a multiplayer game between teams, a player's teammates are
+    /// the other players on their team, and the player's opponents are all players not on
+    /// their team." It is checked again as the ability resolves. Portal Manipulator.
+    ///
+    /// [CR 102.3]: https://yawgatog.com/resources/magic-rules/#R1023
+    #[must_use]
+    pub const fn controlled_by_opponent_of_target(self, spec: u8) -> TargetSpec {
+        TargetSpec {
+            controlled_by_opponent_of_target: Some(spec),
+            ..self
+        }
+    }
+
     /// The same spec for "[target] that player or that planeswalker's controller controls" after
     /// "target player or planeswalker": only permanents controlled by the player chosen for the
     /// earlier spec at `spec`, or by the controller of the permanent chosen for it. Unlike

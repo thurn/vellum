@@ -112,6 +112,12 @@ pub(super) fn stands<L: Layout>(
             .controlled_by_target
             .and_then(of)
             .is_none_or(|other| controller_of(other) == controller_of(target))
+        && spec.controlled_by_opponent_of_target.is_none_or(|n| {
+            let player = of(n).and_then(Target::as_player);
+            player
+                .zip(controller_of(target))
+                .is_none_or(|(player, theirs)| s.opponents_of(player).contains(theirs))
+        })
         && spec.shares_card_type_with.is_none_or(|n| {
             let types = |target: Target<L>| target.as_object().map(|r| s.types(t, r.slot));
             (of(n).and_then(types).zip(types(target))).is_some_and(|(a, b)| a.intersects(b))

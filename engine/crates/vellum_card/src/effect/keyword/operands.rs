@@ -146,7 +146,11 @@ impl KeywordEffect {
                 amount: Some(count),
                 ..Operands::NONE
             },
-            KeywordEffect::DestroyThenDamageByPower { objects, player } => Operands {
+            KeywordEffect::DestroyThenDamageByPower { objects, player }
+            | KeywordEffect::MoveAttackers {
+                attackers: objects,
+                player,
+            } => Operands {
                 players: Some(player),
                 objects: Some(objects),
                 ..Operands::NONE

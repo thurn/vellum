@@ -113,6 +113,7 @@ impl Ctx {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::ReselectAttackTarget { .. }
+            | KeywordEffect::MoveAttackers { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::SwapWhatTheyBlock(_)

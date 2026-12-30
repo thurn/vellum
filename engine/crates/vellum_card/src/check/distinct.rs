@@ -54,6 +54,14 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
                 }
                 // The specs of all the chosen modes are numbered in one list, and this names a
                 // spec by its place in its own mode.
+                if modal.modes[i].targets[j]
+                    .controlled_by_opponent_of_target
+                    .is_some()
+                {
+                    return Err(Malformed::NotYet(
+                        "a target that another player's opponents control in a mode",
+                    ));
+                }
                 if modal.modes[i].targets[j].shares_card_type_with.is_some() {
                     return Err(Malformed::NotYet(
                         "a target that shares a card type with another in a mode",
@@ -255,6 +263,15 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
                 && (one_permanent(&targets[i])
                     || up_to_one_permanent(&targets[i])
                     || up_to_several_permanents(&targets[i]))
+                && names_one_player(&targets[of as usize]))
+        {
+            return Err(Malformed::TargetsTogether);
+        }
+        // "Their opponents control" names the one player an earlier target chose.
+        if let Some(of) = targets[i].controlled_by_opponent_of_target
+            && !((of as usize) < i
+                && matches!(targets[i].kind, TargetKind::Permanent)
+                && matches!(targets[of as usize].kind, TargetKind::Player)
                 && names_one_player(&targets[of as usize]))
         {
             return Err(Malformed::TargetsTogether);

@@ -127,6 +127,9 @@ pub struct TargetSpec {
     /// controlled by that player, or by the controller of the object chosen for the spec at this
     /// index ([`TargetSpec::controlled_by_target`], [`TargetSpec::controlled_with_target`]).
     pub controlled_by_target: Option<u8>,
+    /// "Their opponents control", after an earlier target player
+    /// ([`TargetSpec::controlled_by_opponent_of_target`]): the index of that spec.
+    pub controlled_by_opponent_of_target: Option<u8>,
     /// "That shares a card type with it" ([`TargetSpec::sharing_card_type_with`]).
     pub shares_card_type_with: Option<u8>,
     /// "That shares a card type with it", of what the ability triggered on
@@ -180,6 +183,7 @@ impl TargetSpec {
             owned_by_target: None,
             attached_to_target: None,
             controlled_by_target: None,
+            controlled_by_opponent_of_target: None,
             shares_card_type_with: None,
             shares_card_type_with_that: false,
             at_most_target: None,
