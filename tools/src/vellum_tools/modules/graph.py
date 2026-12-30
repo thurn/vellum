@@ -461,6 +461,27 @@ def compare_builds(
         raise ValueError(f"{target}: changed build unit: {differences[0]}")
 
 
+def check_lock(old: Row, new: Row, module_id: str) -> tuple[Lock, Lock]:
+    left, right = lock_packages(old), lock_packages(new)
+    core = protected(left, module_id)
+    other = protected(right, module_id)
+    if "version" not in old or "version" not in new:
+        raise ValueError("missing Cargo.lock version")
+    old_metadata = {key: value for key, value in old.items() if key != "package"}
+    new_metadata = {key: value for key, value in new.items() if key != "package"}
+    if old_metadata != new_metadata or core != other:
+        changed = sorted(
+            k[0] for k in core.keys() | other.keys() if core.get(k) != other.get(k)
+        )
+        raise ValueError(
+            f"unrelated Cargo.lock changes: {', '.join(changed) or 'metadata'}"
+        )
+    for key in left.keys() & right.keys():
+        if left[key].get("checksum") != right[key].get("checksum"):
+            raise ValueError(f"unrelated Cargo.lock checksum change for {key[0]}")
+    return left, right
+
+
 def check(
     base: Path,
     proposed: Path,
@@ -479,24 +500,10 @@ def check(
         cache = paths.cache_root() / "module-graph"
     old = manifest.table(base / "Cargo.lock")
     new = manifest.table(proposed / "Cargo.lock")
-    left, right = lock_packages(old), lock_packages(new)
-    core = protected(left, module_id)
-    other = protected(right, module_id)
-    if "version" not in old or "version" not in new:
-        raise ValueError("missing Cargo.lock version")
-    old.pop("package")
-    new.pop("package")
-    if old != new or core != other:
-        changed = sorted(
-            k[0] for k in core.keys() | other.keys() if core.get(k) != other.get(k)
-        )
-        raise ValueError(
-            f"unrelated Cargo.lock changes: {', '.join(changed) or 'metadata'}"
-        )
-    for key in left.keys() & right.keys():
-        if left[key].get("checksum") != right[key].get("checksum"):
-            raise ValueError(f"unrelated Cargo.lock checksum change for {key[0]}")
+    left, right = check_lock(old, new, module_id)
     before = builds(base, left, policy, cache, reader)
     after = builds(proposed, right, policy, cache, reader)
     for target in policy.targets:
-        compare_builds(before[target], after[target], set(core), target)
+        compare_builds(
+            before[target], after[target], set(protected(left, module_id)), target
+        )

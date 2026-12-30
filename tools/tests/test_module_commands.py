@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import subprocess
 import sys
+import tarfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -14,6 +16,7 @@ from vellum_tools.ignite import modules as module_checks
 from vellum_tools.ignite import rust
 from vellum_tools.modules import (
     commands,
+    contribution,
     manifest,
     policy,
     regressions,
@@ -476,3 +479,134 @@ def test_pending_outside_regression_schedules_one_checked_policy_edit() -> None:
     assert len(plan(54)) == 1
     ticket["status"] = "closed"
     assert plan(54) == []
+
+
+def test_module_workflow_runs_the_contributor_command() -> None:
+    workflow = Path(__file__).resolve().parents[2] / ".github/workflows/module.yml"
+    text = workflow.read_text(encoding="utf-8")
+    assert "\non: pull_request\n" in text
+    assert "\npermissions:\n  contents: read\n" in text
+    assert "persist-credentials: false" in text
+    assert "secrets." not in text
+    assert "pull_request_target" not in text
+    assert "github.event.pull_request.head.sha" in text
+    assert "github.event.pull_request.base.sha" in text
+    assert 'run: just module check --pull-request --base "$BASE_COMMIT"' in text
+
+
+REVIEWED = "a" * 40
+MOVED_HEAD = "b" * 40
+PARENT = "c" * 40
+LANDED = "d" * 40
+
+
+class AdoptionRunner:
+    def __init__(self, root: Path, paths: list[str], approved: str = REVIEWED) -> None:
+        self.calls: list[tuple[str, ...]] = []
+        self.root = root
+        self.paths = paths
+        self.approved = approved
+
+    def api(self, *args: str) -> bytes:
+        self.calls.append(args)
+        if args[0] == "--paginate":
+            assert args == (
+                "--paginate",
+                "--slurp",
+                "repos/example/vellum/pulls/17/reviews",
+            )
+            return json.dumps(
+                [
+                    [
+                        {
+                            "user": {"login": "maintainer"},
+                            "state": "APPROVED",
+                            "commit_id": self.approved,
+                        }
+                    ]
+                ]
+            ).encode()
+        assert args == ("repos/example/vellum/collaborators/maintainer/permission",)
+        return b'{"permission":"write"}'
+
+    def git(self, root: Path, *args: str) -> bytes:
+        assert root == self.root
+        self.calls.append(args)
+        if args == ("merge-base", PARENT, "HEAD"):
+            return f"{PARENT}\n".encode()
+        if args[0] in {"status", "merge-base", "merge-tree", "cherry-pick", "fetch"}:
+            return b""
+        if args[0] == "remote":
+            return b"https://github.com/example/vellum.git\n"
+        if args[0] == "rev-list":
+            return f"{REVIEWED} {PARENT}\n".encode()
+        if args[0] == "diff":
+            return "".join(
+                f":100644 100644 0000000 1111111 M\0{path}\0" for path in self.paths
+            ).encode()
+        if args[0] == "archive":
+            data = io.BytesIO()
+            with tarfile.open(fileobj=data, mode="w") as archive:
+                for path in args[2:]:
+                    archive.add(root / path, arcname=path)
+            return data.getvalue()
+        if args == ("show", "-s", "--format=%B", LANDED):
+            return f"Module update\n\n(cherry picked from commit {REVIEWED})\n".encode()
+        raise AssertionError(args)
+
+
+def test_adopt_applies_the_exact_approved_commit_and_produces_a_landed_link(
+    module_root: Path,
+) -> None:
+    sync.write(sync.wanted(module_root / "modules"))
+    runner = AdoptionRunner(module_root, ["modules/sample/rules/src/lib.rs"])
+    message = contribution.adopt(module_root, 17, REVIEWED, runner.git, runner.api)
+    assert runner.calls[2][0] == "--paginate"
+    assert next(call for call in runner.calls if call[0] == "fetch")[-1] == REVIEWED
+    assert (
+        "diff",
+        "--raw",
+        "--no-renames",
+        "-z",
+        PARENT,
+        REVIEWED,
+        "--",
+    ) in runner.calls
+    assert runner.calls[-1] == ("cherry-pick", "-x", REVIEWED)
+    assert "https://github.com/example/vellum/pull/17" in message
+    assert contribution.adoption_link(module_root, REVIEWED, LANDED, runner.git) == (
+        f"Landed in https://github.com/example/vellum/commit/{LANDED}"
+    )
+
+
+def test_adopt_does_not_fetch_a_moved_head_without_its_own_approval(
+    module_root: Path,
+) -> None:
+    runner = AdoptionRunner(module_root, ["modules/sample/rules/src/lib.rs"])
+    with pytest.raises(ValueError, match="no maintainer approval"):
+        contribution.adopt(module_root, 17, MOVED_HEAD, runner.git, runner.api)
+    assert not any(
+        call[0] in {"fetch", "archive", "cherry-pick"} for call in runner.calls
+    )
+
+
+def test_adopt_rejects_edits_outside_the_reviewed_module(module_root: Path) -> None:
+    sync.write(sync.wanted(module_root / "modules"))
+    runner = AdoptionRunner(
+        module_root, ["modules/sample/rules/src/lib.rs", "justfile"]
+    )
+    with pytest.raises(ValueError, match="justfile: unrelated change"):
+        contribution.adopt(module_root, 17, REVIEWED, runner.git, runner.api)
+    assert not any(call[0] == "cherry-pick" for call in runner.calls)
+
+
+def test_pull_request_scope_selects_one_module_before_running_checks(
+    module_root: Path,
+) -> None:
+    sync.write(sync.wanted(module_root / "modules"))
+    path = "modules/sample/rules/src/lib.rs"
+    runner = AdoptionRunner(module_root, [path])
+    assert contribution.pull_request_scope(module_root, PARENT, runner.git) == "sample"
+    runner.paths.append("modules/unrelated/rules/src/lib.rs")
+    with pytest.raises(ValueError, match="exactly one module"):
+        contribution.pull_request_scope(module_root, PARENT, runner.git)

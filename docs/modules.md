@@ -1057,11 +1057,17 @@ repository: `ignite start`, a build tree, and `ignite land`. They use
 3. Someone on the project reviews the module. `modules/AGENTS.md` lists what to
    look for. A request for anything outside `modules/<id>/` is a separate
    change, made by the project and landed first.
-4. `just module adopt <pull request>` brings the reviewed commit into a build
-   tree under a ticket, keeping its author. It takes the exact commit that was
-   reviewed, so a later push to the pull request is not picked up. From there it
-   is checked and landed like any other change, and the pull request is closed
-   with a link to the landed commit.
+4. In a clean Ignite ticket checkout, run
+   `just module adopt <pull request number> <reviewed commit ID>` with an
+   authenticated GitHub CLI. Adoption requires one commit on a base already in
+   the checkout and a current maintainer approval for that exact commit. It
+   preserves the author's attribution when applying the commit. If the pull
+   request needs another change, ask the contributor to update the commit and
+   approve the new ID before adopting it.
+5. Land through Ignite. With origin's staging ref current, run
+   `just module adoption-link <reviewed commit ID> <landed commit ID>` to get
+   the link the reviewer can use when closing the pull request.
+
 
 ## Coverage
 

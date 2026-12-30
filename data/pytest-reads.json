@@ -696,6 +696,7 @@
       "tools/src/vellum_tools/model_trial/reviewer_prompt.txt"
     ],
     "tools/tests/test_module_commands.py": [
+      ".github/workflows/module.yml",
       "Cargo.lock"
     ],
     "tools/tests/test_module_graph.py": [

@@ -1,0 +1,26 @@
+name: Module contribution
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install module check tools
+        run: |
+          pipx install uv==0.9.26
+          cargo install just --locked --version 1.59.0
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev
+      - name: Check the module
+        env:
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+        run: just module check --pull-request --base "$BASE_COMMIT"

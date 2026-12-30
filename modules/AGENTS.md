@@ -110,6 +110,15 @@ to you. For any module, check that:
   clause that can be reached;
 - it names a contributor, and its text in the menus says plainly what it is.
 
+A fork pull request runs `just module check --pull-request --base <base commit>`
+on GitHub with read-only access. The command selects the module from the diff
+and checks its generated outputs before compiling it. After reviewing and
+approving the exact commit on GitHub, run
+`just module adopt <pull request number> <reviewed commit ID>` in a clean Ignite
+ticket checkout. After landing, `just module adoption-link <reviewed commit ID>
+<landed commit ID>` prints the link to pass to the reviewer. See
+[the contribution workflow](../docs/modules.md#building-and-landing-a-module).
+
 ## Core modules
 
 `data/modules.json` names the core modules, Dandân and Commander. The project
