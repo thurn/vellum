@@ -240,6 +240,36 @@ impl Ctx {
         })
     }
 
+    /// Whether this ability's search leaves the one card it finds in the library for the
+    /// instructions after it ([`Found::KeepWithoutShuffle`]).
+    pub(in crate::render) fn holds_searched_card(&self) -> bool {
+        let holds = |instruction: &Effect| {
+            matches!(
+                instruction,
+                Effect::Search {
+                    found: Found::KeepWithoutShuffle,
+                    count: Amount::Fixed(1),
+                    ..
+                }
+            )
+        };
+        self.ability.is_some_and(|ability| {
+            matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&holds))
+        })
+    }
+
+    /// Whether this ability chooses at random among the cards that a search of the face
+    /// exiled with this object.
+    pub(in crate::render) fn chooses_searched_exile_at_random(&self) -> bool {
+        let chooses = |instruction: &Effect| {
+            matches!(instruction, Effect::ChooseAtRandom(Objects::ExiledWithThis))
+        };
+        self.searches_into_exile()
+            && self.ability.is_some_and(|ability| {
+                matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&chooses))
+            })
+    }
+
     /// Whether an additional cost of the face exiles an object, which is exiled with the permanent
     /// its spell becomes (see CR 607.2q).
     fn cost_exiles(&self) -> bool {

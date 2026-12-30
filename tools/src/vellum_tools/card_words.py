@@ -51,6 +51,50 @@ EVERY_OPPONENT: str = card_phrases.EVERY_OPPONENT
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # "Reveal the top three cards and put one of them into your hand ... Put all other cards
+    # revealed this way into your graveyard" is a choice among the revealed cards, the move of
+    # that card, and then a move of whatever is still revealed.
+    (
+        r"\bchoose the card you revealed ?\. put it into your hand\b",
+        "put one of them into your hand",
+    ),
+    (
+        r"(\bput one of them into your hand ?\. you gain life [^.]*\. )put the card you "
+        r"revealed into (?:your graveyard\b|their owners' graveyards)",
+        r"\1put all other cards revealed this way into your graveyard",
+    ),
+    # "If you do" after "you may reveal cards until you reveal a creature card" means "if you
+    # chose to reveal", which the rest of the instruction already depends on.
+    (
+        r"(\byou may reveal cards from the top of your library until you reveal an? [\w ]+? "
+        r"card ?\. )if you do ?, ",
+        r"\1",
+    ),
+    (
+        r"\bshuffle all other cards revealed this way into your library\b",
+        "the rest back into your library",
+    ),
+    (r"\bif you reveal a card named ([^.,]+?) this way ?,", r"if it's a card named \1 ,"),
+    # A card found in your own library is yours, so your hand is its owner's.
+    (
+        r"(\bsearch your library for .*?\botherwise ?, )put that card into your hand\b",
+        r"\1return it to its owner's hand",
+    ),
+    (
+        r"\bplay lands and cast spells from among cards exiled this way\b",
+        "play those cards",
+    ),
+    # The player who was just chosen is "that player", and chooses the color of the mana
+    # they add.
+    (
+        r"(\bchoose a player ?\. )that player adds (\w+) mana of any one color they choose\b",
+        r"\1the chosen player adds \2 mana of any one color",
+    ),
+    # "Lesser power" in this creature's own attack trigger is less than its power.
+    (
+        r"(\bwhenever ~ attacks ?,[^.]*?) with lesser power\b",
+        r"\1 with power less than ~'s power",
+    ),
     # "If a creature dealt damage this way would die this turn" is said of what the damage
     # just before was dealt to, which the renderer calls "it".
     (r"\bif a creature dealt damage this way would die\b", "if it would die"),

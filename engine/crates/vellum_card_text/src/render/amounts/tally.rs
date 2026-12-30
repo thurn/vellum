@@ -50,6 +50,10 @@ impl Ctx {
         let you = players == Players::You;
         let who = self.player(players);
         match tally {
+            // "The number of spells cast this turn": every player's, naming none.
+            Tally::SpellsCast if every && span == Span::ThisTurn => {
+                format!("the number of spells cast {when}")
+            }
             Tally::SpellsCast => {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("the number of spells {who}{cast} {when}")
