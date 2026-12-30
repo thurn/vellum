@@ -514,6 +514,20 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Devotion { players, colors } => self.devotion(players, colors),
             Amount::ManaSymbols { objects, colors } => self.mana_symbols(objects, colors),
             Amount::If { .. } => self.value_if(amount)?,
+            // See CR 603.10a: a "put into a graveyard from the battlefield" trigger looks back.
+            Amount::Power(Objects::TriggeredOn)
+            | Amount::Toughness(Objects::TriggeredOn)
+            | Amount::BasePower(Objects::TriggeredOn)
+            | Amount::ManaValue(Objects::TriggeredOn)
+            | Amount::ColorsOf(Objects::TriggeredOn)
+            | Amount::Counters(Objects::TriggeredOn, _)
+            | Amount::AllCounters(Objects::TriggeredOn)
+                if self
+                    .of_what_left_for_the_graveyard(Objects::TriggeredOn)
+                    .is_some() =>
+            {
+                self.left_for_the_graveyard_number(amount)
+            }
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s
             // last known information." The object an ability triggered on or carries that
             // has left, as evolve's entering creature, is read from the row kept as it left.

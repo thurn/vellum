@@ -316,6 +316,22 @@ impl<L: Layout> State<L> {
         self.last_known.iter().find(|row| row.object() == object)
     }
 
+    /// The row of the permanent that became `card` as it was put into a graveyard. A "put into a
+    /// graveyard from the battlefield" trigger carries the card (see [CR 400.7e]), and asks about
+    /// the permanent as it last was (see [CR 603.10a]): "Some zone-change triggers look back in
+    /// time. These are leaves-the-battlefield abilities".
+    ///
+    /// [CR 400.7e]: https://yawgatog.com/resources/magic-rules/#R4007e
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    #[cold]
+    #[inline(never)]
+    pub fn last_known_before(&self, card: ObjectRef<L>) -> Option<&LastKnown<L>> {
+        self.last_known(ObjectRef {
+            incarnation: card.incarnation.wrapping_sub(1),
+            ..card
+        })
+    }
+
     /// The kept row of what `source` was attached to, if that has left the battlefield (see
     /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
     /// information." A source still on the battlefield and attached to nothing now remembers the
@@ -483,6 +499,12 @@ impl<L: Layout> State<L> {
             || (self.last_known.iter()).any(|row| row.attached_to().is_some());
         let named = |r: ObjectRef<L>| {
             let names = |source, object| source == Some(r) || object == Some(r);
+            // A trigger that carries the card a permanent became reads the permanent's row
+            // ([`State::last_known_before`]).
+            let card = Some(ObjectRef {
+                incarnation: r.incarnation.wrapping_add(1),
+                ..r
+            });
             let was_host = |source: Option<ObjectRef<L>>| {
                 source
                     .filter(|_| hosts)
@@ -491,7 +513,11 @@ impl<L: Layout> State<L> {
             };
             self.triggers
                 .iter()
-                .any(|tr| names(tr.of.source, tr.info.object) || was_host(tr.of.source))
+                .any(|tr| {
+                    names(tr.of.source, tr.info.object)
+                        || tr.info.object == card
+                        || was_host(tr.of.source)
+                })
                 || self
                     .delayed
                     .iter()
@@ -499,7 +525,9 @@ impl<L: Layout> State<L> {
                 || self.stack.iter().any(|entry| {
                     entry.source() == Some(r)
                         || was_host(entry.source())
-                        || entry.info().is_some_and(|i| i.object == Some(r))
+                        || entry
+                            .info()
+                            .is_some_and(|i| i.object == Some(r) || i.object == card)
                         || entry.paid() == Some(r)
                         || entry
                             .targets

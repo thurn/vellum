@@ -20,6 +20,15 @@ was not found and fixed in the same session. Newest first.
   life total does. Guard: the scenario "A creature with negative power tapped
   for Nihiloor takes one no stronger" in
   `engine/crates/vellum_cards/src/library/attack_causes.rs`.
+- A "put into a graveyard from the battlefield" trigger read the card in the
+  graveyard for "that permanent's" power, toughness, mana value, colors and
+  counters. Grim Feast gained 2 life, not 3, for a creature that an anthem made
+  3/3, and Joven and Chandler would have read a Sculpting Steel's own mana value
+  and not the copied one. The trigger carries the card (CR 400.7e), and the
+  permanent's last-known row was also forgotten at the next priority because
+  nothing named it. `of_what_left_for_the_graveyard` now reads the row, and the
+  kernel keeps it while the trigger waits. Guard: the scenarios for Joven and
+  Chandler and Grim Feast in `zone_moves`.
 
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A

@@ -536,15 +536,6 @@ impl Scope<'_> {
             Amount::TotalToxic(objects @ Objects::Those) if matches!(self.those, Those::Chosen) => {
                 both(self.kept(objects), self.objects(objects))
             }
-            // Such a trigger carries the card in the graveyard, which has no base power of its own.
-            Amount::BasePower(Objects::TriggeredOn)
-                if let Some(trigger) = self.ability.trigger()
-                    && trigger.event.to_graveyard_from_battlefield() =>
-            {
-                Err(Malformed::NotYet(
-                    "Amount::BasePower of the card that Trigger::PutIntoGraveyard carries",
-                ))
-            }
             Amount::BasePower(objects @ (Objects::Each | Objects::This | Objects::TriggeredOn))
             | Amount::TimesMutated(objects @ Objects::This)
             | Amount::DamageBySourceThisTurn(objects @ Objects::This)
