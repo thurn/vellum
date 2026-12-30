@@ -142,6 +142,11 @@ was not found and fixed in the same session. Newest first.
   replaced the listed player with "you". Found while writing Fealty to the Realm,
   whose creature stayed put when the crown moved to a third player. Guard: the
   three-player Fealty to the Realm scenario in `library/monarch.rs`.
+- A static ability that gave control to anyone but its own controller would have
+  left the creature with that controller: as layer 2 applied, `apply::settle`
+  replaced the listed player with "you". Found while writing Fealty to the
+  Realm, whose creature stayed put when the crown moved to a third player.
+  Guard: the three-player Fealty to the Realm scenario in `library/monarch.rs`.
 
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference

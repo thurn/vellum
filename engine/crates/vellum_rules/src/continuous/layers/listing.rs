@@ -4,8 +4,8 @@
 
 use crate::card::{Ability, AbilityIx, Layer, LayerSpec, Objects};
 use crate::fixed::Full;
-use crate::layout::Layout;
 use crate::ids::Seat;
+use crate::layout::Layout;
 use crate::state::LayerChange;
 use crate::table::{Capability, GameTable};
 use vellum_card::MODIFY_PARTS;

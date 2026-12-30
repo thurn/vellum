@@ -234,10 +234,11 @@ impl Capability {
             found |= Capability::SacrificeAlternative.bit();
         }
         if face.abilities.iter().chain(face.grants).any(|a| {
-            a.layer()
-                .is_some_and(|spec| {
+            a.layer().is_some_and(|spec| {
                 spec.modifications.contains(&Modification::Control)
-                    || spec.modifications.contains(&Modification::ControlledByMonarch)
+                    || spec
+                        .modifications
+                        .contains(&Modification::ControlledByMonarch)
             })
         }) {
             found |= Capability::StaticControl.bit();

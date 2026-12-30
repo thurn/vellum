@@ -12,9 +12,10 @@ use super::state_condition;
 /// for it, so the card table keeps the answer for the whole game.
 pub(crate) fn reads_monarch(ability: &Ability) -> bool {
     // "The monarch controls enchanted creature" reads it with no condition (see CR 613.1b).
-    if (ability.layer())
-        .is_some_and(|spec| spec.modifications.contains(&Modification::ControlledByMonarch))
-    {
+    if (ability.layer()).is_some_and(|spec| {
+        spec.modifications
+            .contains(&Modification::ControlledByMonarch)
+    }) {
         return true;
     }
     let of_layer = ability.layer().and_then(|spec| spec.condition.as_ref());
