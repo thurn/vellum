@@ -5995,5 +5995,10 @@
     "label": "After a play run of `just set check` crashes, only halves of the cards without a verdict run again, not halves of the whole batch: a fake five-card batch that dies on its third card starts the scenario binary three times instead of four.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`ignite/AGENTS.md` and the `bugfix` skill no longer tell workers to run `cargo clippy` before `ignite land`, which runs clippy itself, so `tier:high` tickets run it only to check a fix for a reported failure",
+    "metric": "repeated-command agent-hours a week for run cargo clippy in tier:high",
+    "expect": "down"
   }
 ]

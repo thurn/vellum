@@ -25,11 +25,14 @@ does. These are the rules for its code.
   failed, and `ignite test ignite:` builds that workspace again (minutes of CPU)
   each time an edit follows it. Run it only when a failed `ignite check` or
   `ignite land` tells you to.
-- After changing Ignite's Rust code, run
-  `cargo clippy -p <crate> --all-targets -- -D warnings` in `ignite/` in your
-  tree before `ignite land`; it takes seconds, and a clippy failure found by
-  Ignite costs a whole round trip. Formatting needs no step: `ignite land` runs
-  the formatters of `[format]` and commits what they change.
+- Do not run `cargo clippy` as a step before `ignite land`, directly or through
+  `ignite run`. `cargo nextest run` already reports compile errors, and
+  `ignite land` runs clippy itself, ahead of the tests, so a run of your own
+  checks the same code twice. Run
+  `cargo clippy -p <crate> --all-targets -- -D warnings` in `ignite/` only when
+  a failed `ignite check` or `ignite land` reports a clippy failure, to check
+  the fix. Formatting needs no step either: `ignite land` runs the formatters of
+  `[format]` and commits what they change.
 
 ## Rules
 
