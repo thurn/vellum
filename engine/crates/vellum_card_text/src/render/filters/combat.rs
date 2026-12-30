@@ -83,6 +83,16 @@ pub(in crate::render) fn attacked(players: Players) -> &'static str {
     }
 }
 
+/// Whom or whose planeswalkers a creature attacks, after its noun: Roar of Resistance's
+/// "creatures attacking your opponents and/or planeswalkers they control"
+/// ([`Filter::AttackingPlayerOrPlaneswalkers`]).
+pub(super) fn attacked_or_planeswalkers(players: Players) -> &'static str {
+    match players {
+        Players::EachOpponent => "attacking your opponents and/or planeswalkers they control",
+        _ => "attacking a player or planeswalker",
+    }
+}
+
 /// "That's attacking [players]" of one creature, and of several "attacking them" or "attacking
 /// that player", as Within Range says of each opponent.
 pub(super) fn add_attacked(noun: &mut Noun, players: Players) {

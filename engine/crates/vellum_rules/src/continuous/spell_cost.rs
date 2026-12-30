@@ -600,6 +600,7 @@ fn last_drop_in_filter(
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)

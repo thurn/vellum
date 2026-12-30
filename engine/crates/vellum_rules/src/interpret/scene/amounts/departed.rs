@@ -75,21 +75,59 @@ impl<L: Layout> Scene<'_, L> {
             .fold(current, |n, _| n.saturating_add(1))
     }
 
+    /// [`vellum_card::Amount::Power`]: the total power of `objects`. Of the attackers that a
+    /// "whenever one or more creatures attack" ability carries ("their total power"), one that has
+    /// left the battlefield counts with the power it last had there ([CR 608.2h]): "if it's no
+    /// longer in that zone ... the effect uses the object's last known information." One still
+    /// there counts whether or not it is attacking.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    pub(super) fn total_power(&self, objects: Objects) -> i64 {
+        let here = self.total(
+            objects,
+            |scene, slot| scene.s.power(scene.t, slot).to_i64(),
+            |known| known.power.to_i64(),
+        );
+        if objects == Objects::Carried && self.t.can(Capability::CarriesEntrants) {
+            here.saturating_add(self.gone_attackers_power())
+        } else {
+            here
+        }
+    }
+
+    /// The total power that the attackers of [`Scene::gone_attackers`] last had.
+    #[cold]
+    #[inline(never)]
+    fn gone_attackers_power(&self) -> i64 {
+        self.gone_attackers().fold(0, |sum: i64, (row, _, n)| {
+            let each = row.derived.power.to_i64();
+            sum.saturating_add(each.saturating_mul(i64::try_from(n).unwrap_or(i64::MAX)))
+        })
+    }
+
+    /// The attackers that a "whenever one or more creatures attack" ability carries and that have
+    /// left the battlefield since, each as it last existed there, its X and how many tokens it was.
+    /// None for an ability that asks nothing of them that a row keeps ([`asks_of_attackers`]).
+    fn gone_attackers(
+        &self,
+    ) -> impl Iterator<Item = (&vellum_kernel::state::LastKnown<L>, L::Count, u64)> {
+        let kept = self.subject.info.carries_group()
+            && asks_of_attackers(crate::stack::trigger::ability(self.t, &self.subject.of));
+        (kept.then(|| self.s.departed_entrants(self.subject.info)))
+            .into_iter()
+            .flatten()
+    }
+
     /// How many of the attackers that a "whenever one or more creatures attack" ability carries have
     /// left the battlefield since and passed `filter` as they last existed there ([CR 608.2h]): "if
-    /// it's no longer in that zone ... the effect uses the object's last known information." None
-    /// for an ability that asks nothing of them that a row keeps ([`asks_of_attackers`]).
+    /// it's no longer in that zone ... the effect uses the object's last known information."
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
     #[inline(never)]
     fn departed_attackers(&self, filter: &Filter) -> i64 {
-        let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
-        if !self.subject.info.carries_group() || !asks_of_attackers(ability) {
-            return 0;
-        }
         let (words, x) = (self.words(), self.chosen_x(*filter));
-        (self.s.departed_entrants(self.subject.info))
+        self.gone_attackers()
             .filter(|(row, ..)| {
                 let source = (row.object().slot, *row);
                 departed_matches_x(self.s, self.t, *filter, source, self.you(), &words, x)

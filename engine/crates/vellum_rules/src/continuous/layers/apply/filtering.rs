@@ -230,6 +230,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
         | Filter::HasWarp
         | Filter::WasKicked
@@ -436,6 +437,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)

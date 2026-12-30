@@ -66,6 +66,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)

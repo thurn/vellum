@@ -52,6 +52,35 @@ pub(super) fn role_swaps(filter: Filter) -> Neighbours<Filter> {
     }
 }
 
+/// `filter`, which names creatures attacking `who`, with other players that `valid` accepts, or
+/// attacking anyone or anything. One that counts planeswalkers too
+/// ([`Filter::AttackingPlayerOrPlaneswalkers`]) is also tried without them.
+pub(super) fn attacked_swaps(
+    filter: Filter,
+    who: Players,
+    valid: &dyn Fn(Filter) -> bool,
+) -> Neighbours<Filter> {
+    let walkers = matches!(filter, Filter::AttackingPlayerOrPlaneswalkers(_));
+    let of = |players: Players| {
+        if walkers {
+            Filter::AttackingPlayerOrPlaneswalkers(leak(players))
+        } else {
+            Filter::AttackingPlayer(leak(players))
+        }
+    };
+    let mut out: Neighbours<Filter> =
+        super::operands::chooser_matching(who, &|players| valid(of(players)))
+            .into_iter()
+            .map(|(name, players)| (name, of(players)))
+            .collect();
+    if walkers {
+        let alone = Filter::AttackingPlayer(leak(who));
+        out.push(("filter attacking the player".to_owned(), alone));
+    }
+    out.push(("filter attacking anyone".to_owned(), Filter::Attacking));
+    out
+}
+
 /// Trigger sites are recorded before the listener and card
 /// checks can reject a candidate. Count only the surviving changes to these sites.
 pub(super) enum Coverage {

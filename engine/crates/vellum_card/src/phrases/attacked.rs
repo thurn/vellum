@@ -1,7 +1,8 @@
-//! "The number of opponents being attacked", and an opponent who isn't.
+//! "The number of opponents being attacked", a poisoned player being attacked, and an opponent who
+//! isn't.
 
 use crate::effect::build::{exists, permanents};
-use crate::{Amount, Comparison, Condition, Filter, Players};
+use crate::{Amount, Comparison, Condition, CounterKind, Filter, Players};
 
 /// A player is being attacked, read with that player as "you": some creature is attacking them now.
 /// One that attacks only a planeswalker they control or a battle they protect is not attacking them
@@ -20,6 +21,25 @@ pub const OPPONENTS_BEING_ATTACKED: Amount =
 /// White.
 pub const PLAYERS_BEING_ATTACKED: Amount =
     Amount::PlayersWho(Players::EachPlayer, &IS_BEING_ATTACKED);
+
+/// "One or more players being attacked are poisoned": [`IS_BEING_ATTACKED`] of a player who has a
+/// poison counter. A creature that attacks only a poisoned player's planeswalker doesn't count. As
+/// an intervening "if" it is read again as the ability resolves (see CR 603.4). Norn's Decree.
+pub const A_POISONED_PLAYER_IS_ATTACKED: Condition = Condition::Compare(
+    Amount::PlayersWho(
+        Players::EachPlayer,
+        &Condition::All(&[
+            IS_BEING_ATTACKED,
+            Condition::Compare(
+                Amount::PlayerCounters(Players::You, CounterKind::Poison),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ),
+        ]),
+    ),
+    Comparison::AtLeast,
+    Amount::Fixed(1),
+);
 
 /// "If that player has another opponent who isn't being attacked", of a trigger on that player
 /// attacking you: a player other than you and the attacking player whom no creature attacks, though

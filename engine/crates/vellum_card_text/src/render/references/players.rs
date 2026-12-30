@@ -191,7 +191,9 @@ impl Ctx {
                 {
                     "that spell's controller".to_owned()
                 }
-                None if self.opponent_attacks() => "that opponent".to_owned(),
+                None if self.opponent_attacks() || self.opponents_creatures_hit_you() => {
+                    "that opponent".to_owned()
+                }
                 None => self.that_player.unwrap_or("that player").to_owned(),
             },
             Players::EachOther(players) => match *players {
@@ -409,6 +411,18 @@ impl Ctx {
         self.trigger.is_some_and(|trigger| {
             matches!(trigger.event, TriggerEvent::PlayerAttacks(_))
                 && trigger.whose == Players::EachOpponent
+        })
+    }
+
+    /// Whether the trigger is combat damage that an opponent's creatures deal to you together, whose
+    /// player is then "that opponent": "Whenever one or more creatures an opponent controls deal
+    /// combat damage to you, that opponent gets a poison counter."
+    pub(in crate::render) fn opponents_creatures_hit_you(&self) -> bool {
+        self.trigger.is_some_and(|trigger| {
+            matches!(trigger.event, TriggerEvent::CombatDamageBatch)
+                && trigger.whose == Players::You
+                && matches!(trigger.subject, Subject::A(Filter::All(filters))
+                    if filters.contains(&Filter::Whose(&Players::EachOpponent)))
         })
     }
 

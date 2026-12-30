@@ -5,8 +5,8 @@ use crate::{Filter, Zone};
 
 use super::Ctx;
 use crate::phrases::{
-    AN_OPPONENT_IS_BELOW_HALF_LIFE, IS_BEING_ATTACKED, IS_BELOW_HALF_LIFE,
-    THAT_PLAYER_HAS_AN_UNATTACKED_OPPONENT,
+    A_POISONED_PLAYER_IS_ATTACKED, AN_OPPONENT_IS_BELOW_HALF_LIFE, IS_BEING_ATTACKED,
+    IS_BELOW_HALF_LIFE, THAT_PLAYER_HAS_AN_UNATTACKED_OPPONENT,
 };
 use crate::render::filters::Kind;
 use crate::render::words::number;
@@ -93,11 +93,15 @@ impl Ctx {
         )
     }
 
-    /// "That player has another opponent who isn't being attacked" and "an opponent's life total is
+    /// "That player has another opponent who isn't being attacked", "one or more players
+    /// being attacked are poisoned" and "an opponent's life total is
     /// less than half their starting life total".
     pub(in crate::render) fn some_player_said(condition: Condition) -> Option<String> {
         if condition == THAT_PLAYER_HAS_AN_UNATTACKED_OPPONENT {
             return Some("that player has another opponent who isn't being attacked".to_owned());
+        }
+        if condition == A_POISONED_PLAYER_IS_ATTACKED {
+            return Some("one or more players being attacked are poisoned".to_owned());
         }
         if condition == AN_OPPONENT_IS_BELOW_HALF_LIFE {
             return Some(format!("an opponent's {BELOW_HALF}"));

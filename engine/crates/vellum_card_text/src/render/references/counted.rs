@@ -26,6 +26,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::Owned(_)
                 | Filter::Attacking
                 | Filter::AttackingYouOrYourPlaneswalkers
+                | Filter::AttackingPlayerOrPlaneswalkers(_)
                 | Filter::AttackingAlone
                 | Filter::AttackingPlayer(_)
                 | Filter::ProtectedBy(_)

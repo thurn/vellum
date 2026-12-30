@@ -327,6 +327,10 @@ impl Ctx {
             Amount::Toughness(objects @ (Objects::All { .. } | Objects::ExiledWithThis)) => {
                 format!("the total toughness of {}", self.counted_objects(objects))
             }
+            // "Their total power", of the creatures that the trigger saw attack.
+            Amount::Power(Objects::Carried) if self.carries_attackers() => {
+                "their total power".to_owned()
+            }
             Amount::Power(objects) => self.power_of(objects),
             Amount::BasePower(objects) => {
                 format!("{} base power", self.objects_possessive(objects))

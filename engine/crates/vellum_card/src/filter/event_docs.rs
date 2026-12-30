@@ -13,6 +13,16 @@
 //! affects (Curse of Hospitality), or, of what an instruction or a condition names, "that
 //! player" (Within Range) and [`crate::Players::MostLife`] (Scourge of the Throne).
 //!
+//! # `AttackingPlayerOrPlaneswalkers`
+//!
+//! Is attacking one of these players or a planeswalker that one of them controls (see
+//! [CR 508.1b]), never a battle that one of them protects: Roar of Resistance's "creatures
+//! attacking your opponents and/or planeswalkers they control", with
+//! [`crate::Players::EachOpponent`]. [`Filter::AttackingYouOrYourPlaneswalkers`](super::Filter)
+//! is the same of "you". The planeswalker counts for the player who controls it now. The players
+//! are "an opponent" or any player, never "you", which has that variant. No static ability may ask it, because the layers don't
+//! watch who controls the planeswalker.
+//!
 //! # `PutIntoGraveyardThisTurn`
 //!
 //! Is a card that was put into the graveyard it is in this turn, from the zone `from` or from

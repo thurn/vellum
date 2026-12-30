@@ -61,6 +61,7 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayerOrPlaneswalkers(_)
             | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
@@ -232,6 +233,7 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayerOrPlaneswalkers(_)
             | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
@@ -405,6 +407,7 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayerOrPlaneswalkers(_)
             | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
@@ -580,6 +583,7 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayerOrPlaneswalkers(_)
             | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)

@@ -184,6 +184,11 @@ pub(super) fn combined<L: Layout>(
         // See CR 506.5: "A creature is attacking alone if it's attacking but no other creatures are."
         Filter::AttackingAlone => s.is_attacking_alone(slot),
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
+        Filter::AttackingPlayerOrPlaneswalkers(players) => {
+            s.defending_player(slot)
+                .is_some_and(|player| super::is_for_x(players, player, you, x))
+                && !attacks_a_battle(s, slot)
+        }
         // See CR 310.9e: "the player who protects a battle ... means the player who is that
         // battle's protector." The memo ends with its permanent.
         Filter::ProtectedBy(players) => s
@@ -447,11 +452,16 @@ pub fn attacks_one_of<L: Layout>(object: &Object<L>, players: &Players, you: Sea
 #[cold]
 #[inline(never)]
 fn attacks_you_or_yours<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat) -> bool {
-    s.defending_player(slot) == Some(you)
-        && !matches!(
-            s.object(slot).attack_target(),
-            Some(AttackTarget::Battle(_))
-        )
+    s.defending_player(slot) == Some(you) && !attacks_a_battle(s, slot)
+}
+
+/// Whether the creature in `slot` is attacking a battle, whose protector is its defending player
+/// (see CR 508.5) though it attacks neither that player nor a planeswalker.
+fn attacks_a_battle<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
+    matches!(
+        s.object(slot).attack_target(),
+        Some(AttackTarget::Battle(_))
+    )
 }
 
 /// Whether the permanent in `slot` remembers the object in the slot that `x` is one more than,

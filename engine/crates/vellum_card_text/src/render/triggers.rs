@@ -571,6 +571,12 @@ impl Ctx {
                     | Subject::AttackingYouOrYourPlaneswalkers
                     | Subject::ThisOr(_) => "creatures".to_owned(),
                 };
+                // One controller's creatures at a time, whom the effect calls "that opponent".
+                let creatures = if self.opponents_creatures_hit_you() {
+                    creatures.replacen("your opponents control", "an opponent controls", 1)
+                } else {
+                    creatures
+                };
                 if self.is_taken_by_attacker() {
                     return "whenever you're dealt combat damage".to_owned();
                 }
