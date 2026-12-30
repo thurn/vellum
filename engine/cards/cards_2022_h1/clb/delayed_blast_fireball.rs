@@ -16,7 +16,7 @@ const THEIR_CREATURES: Filter = Filter::All(&[
     Filter::Whose(&Players::EachOpponent),
 ]);
 
-const fn blast(amount: i16) -> Effect {
+const fn blast(amount: u8) -> Effect {
     Effect::DealDamage {
         to: Recipients::Both(each_opponent(), permanents(THEIR_CREATURES)),
         amount: Amount::Fixed(amount),

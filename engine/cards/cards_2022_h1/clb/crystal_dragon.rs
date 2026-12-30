@@ -18,7 +18,8 @@ static RETURNABLE: TargetSpec = TargetSpec::one(
     TargetKind::GraveyardCard,
     Filter::All(&[
         Filter::AnyOf(&[
-            Filter::Types(Types::ARTIFACT.union(Types::ENCHANTMENT)),
+            Filter::Types(Types::ARTIFACT),
+            Filter::Types(Types::ENCHANTMENT),
             Filter::Supertypes(Supertypes::LEGENDARY),
         ]),
         yours(),
