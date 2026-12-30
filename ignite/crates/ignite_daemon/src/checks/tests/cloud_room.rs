@@ -537,8 +537,8 @@ fn a_request_for_room_walks_changed_targets_once_before_trimming() {
     let (result, walks) = request(GB);
     assert!(matches!(result, RoomReclaim::Cleaned(0)));
     assert_eq!(walks, 2);
-    // The new record holds these targets, so the next request walks them once and stops.
-    assert_eq!(request(GB).1, 1);
+    // The new record holds this free space, so the next request stops without a walk.
+    assert_eq!(request(GB).1, 0);
 }
 
 #[test]
