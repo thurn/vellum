@@ -497,7 +497,8 @@ impl Ability {
         )
     }
 
-    /// "Whenever one or more ... enter, put that many counters on this creature."
+    /// "Whenever one or more ... enter, put that many counters on this creature", or "this
+    /// creature deals that much damage to each opponent".
     /// The batch carries one number. Keep this form unconditional so it cannot also
     /// ask how much mana was spent on the entrants.
     pub const fn counts_entrants(&self) -> bool {
@@ -508,11 +509,16 @@ impl Ability {
             && self.modes().is_none()
             && matches!(
                 self.body(),
-                Behavior::Data(Effect::AddCounters {
-                    objects: Objects::This,
-                    count: crate::Amount::Carried,
-                    ..
-                })
+                Behavior::Data(
+                    Effect::AddCounters {
+                        objects: Objects::This,
+                        count: crate::Amount::Carried,
+                        ..
+                    } | Effect::DealDamage {
+                        to: crate::Recipients::Players(crate::Players::EachOpponent),
+                        amount: crate::Amount::Carried,
+                    }
+                )
             )
     }
 

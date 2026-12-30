@@ -129,6 +129,12 @@ impl Scope<'_> {
                 ));
             }
         };
+        // "Creatures your opponents control enter tapped" is read for who would control each.
+        if let crate::Rewrite::EntersTapped = replacement.rewrite
+            && about_an_opponents(filter)
+        {
+            return self.filter(filter);
+        }
         if !about_the_object(filter, counters) && (counters || !about_a_permanent(filter)) {
             return Err(Malformed::NotYet(
                 "a lasting replacement of objects told apart by more than what they are",

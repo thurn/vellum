@@ -255,6 +255,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // "An ability that targets a creature or player": the ability has no object, and its
         // targets are read from the stack.
         (About::Nothing, Subject::A(Filter::Targets { .. })) if kind == EventKind::Acted => Ok(()),
+        // "Whenever a player mills one or more creature cards": the cards are read as they are
+        // milled, for each player who milled.
+        (About::Nothing, Subject::A(_)) if trigger.is_of_some_cards_milled() => Ok(()),
         // "For each artifact and creature they controlled": a delayed trigger on a player losing
         // snapshots their matching permanents before they leave the game (see CR 800.4a).
         (About::Nothing, Subject::A(_)) if kind == EventKind::PlayerLost && trigger.delayed => {

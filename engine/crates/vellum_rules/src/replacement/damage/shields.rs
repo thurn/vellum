@@ -15,7 +15,7 @@ use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::{accepts, accepts_source_x};
 use super::{
-    Candidate, Change, Damage, Key, Recipient, accepts_source, affected, body_of, shield_follows,
+    Candidate, Change, Damage, Key, Recipient, ability_of, accepts_source, affected, body_of, shield_follows,
 };
 use crate::continuous::rule_change;
 use crate::departed::departed_matches;
@@ -376,14 +376,19 @@ pub(super) fn dealt_back_to<L: Layout>(
 }
 
 /// The filter of a shield of the card `card`, which `read` finds in the prevention
-/// instruction of the ability that made it.
+/// instruction of the ability that made it, or of one of that ability's modes.
 fn filter_at<L: Layout>(
     t: &GameTable,
     card: L::Card,
     at: FilterAt,
     read: FilterOf,
 ) -> Option<&'static Filter> {
-    prevention_filter(body_of(t, card, at.face, at.ability)?, read)
+    body_of(t, card, at.face, at.ability)
+        .and_then(|body| prevention_filter(body, read))
+        .or_else(|| {
+            let modes = ability_of(t, card, at.face, at.ability)?.modes()?.modes;
+            (modes.iter()).find_map(|mode| prevention_filter(mode.effect, read))
+        })
 }
 
 /// The spell that deals damage because of what `shield` prevents, while its card is in a public

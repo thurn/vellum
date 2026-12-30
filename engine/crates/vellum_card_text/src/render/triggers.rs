@@ -514,7 +514,12 @@ impl Ctx {
             TriggerEvent::PutIntoLibrary => self.put_into_library_text(trigger),
             TriggerEvent::VotingFinished => "whenever players finish voting".to_owned(),
             TriggerEvent::MillsBatch => {
-                format!("whenever {} one or more cards", player_verb("mill"))
+                let cards = trigger
+                    .is_of_some_cards_milled()
+                    .then(|| self.batched_subject(trigger, Kind::Card(None)))
+                    .flatten()
+                    .unwrap_or_else(|| "one or more cards".to_owned());
+                format!("whenever {} {cards}", player_verb("mill"))
             }
             TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::PutIntoGraveyardFrom(_)

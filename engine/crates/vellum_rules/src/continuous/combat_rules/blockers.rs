@@ -147,7 +147,7 @@ pub(crate) fn required_by_filter<L: Layout>(
             for maker in attached_makers(s, t, attacker, id) {
                 add(s.controller(maker), s.words_of(maker), 1);
             }
-        } else if attackers == Objects::TriggeredOn {
+        } else if let Objects::TriggeredOn | Objects::Target(_) = attackers {
             // Each effect that said so of this attacker kept who controlled it.
             for seat in s.object_rule_numbers(s.object_ref(attacker), Rules::NONE.with(id)) {
                 if let Some(&you) = usize::try_from(seat).ok().and_then(|at| Seat::ALL.get(at)) {

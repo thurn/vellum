@@ -82,6 +82,20 @@ impl Trigger {
         if batch { trigger.batched() } else { trigger }
     }
 
+    /// "Whenever [whose] mill one or more [cards]": [`Trigger::mills_batch`] of a mill that put
+    /// at least one card `filter` accepts into that player's graveyard or elsewhere.
+    pub const fn mills_batch_of(whose: Players, filter: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::MillsBatch, Subject::A(filter))
+            .whose(whose)
+            .batched()
+    }
+
+    /// Whether this is a [`Trigger::mills_batch_of`] trigger that names some cards only.
+    pub const fn is_of_some_cards_milled(&self) -> bool {
+        matches!(self.event, TriggerEvent::MillsBatch)
+            && !matches!(self.subject, Subject::A(Filter::Any))
+    }
+
     /// Whether this is a [`Trigger::mills`] trigger.
     pub const fn is_of_milled_cards(&self) -> bool {
         matches!(self.event, TriggerEvent::Acts(acts) if acts.is_only(Act::Milled))
