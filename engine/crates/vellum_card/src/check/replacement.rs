@@ -124,7 +124,19 @@ impl Scope<'_> {
                         | Objects::Other(Objects::All {
                             zone: Zone::Battlefield,
                             ..
-                        }),
+                        })
+                        // "The greatest power among creatures you control and creature cards
+                        // in your graveyard": both are read before the permanent enters.
+                        | Objects::And(
+                            Objects::All {
+                                zone: Zone::Battlefield,
+                                ..
+                            },
+                            Objects::InZoneOf {
+                                zone: Zone::Graveyard,
+                                ..
+                            },
+                        ),
                     )
                     // "For each loyalty counter on planeswalkers you control", or "for each +1/+1
                     // counter among other creatures you control".

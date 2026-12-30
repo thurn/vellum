@@ -62,7 +62,9 @@ impl Ctx {
                 "{{1}} less to {action} for each time you've cast your commander from the command \
                  zone this game"
             ),
-            Amount::Count(objects) if let Some(cards) = self.types_or_adventures(*objects) => {
+            Amount::Count(objects @ Objects::InZoneOf { .. })
+                if let Some(cards) = self.types_or_adventures(*objects) =>
+            {
                 format!("{{X}} less to {action}, where X is the number of {cards}")
             }
             Amount::Count(objects) => {

@@ -9,8 +9,32 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::render::words::{duration_suffix, types};
+use std::fmt::Write as _;
 
 const YOU_OWN: Filter = Filter::Owned(&Players::You);
+
+/// The card types of [`Objects::And`] of the cards you own in exile and the cards in your
+/// graveyard, where each set is the cards of those types or with an Adventure.
+fn owned_in_exile_and_graveyard(objects: Objects) -> Option<crate::Types> {
+    let Objects::And(
+        &Objects::All {
+            zone: Zone::Exile,
+            filter: Filter::All(&[YOU_OWN, exiled]),
+        },
+        &Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: &Players::You,
+            filter: buried,
+        },
+    ) = objects
+    else {
+        return None;
+    };
+    match buried {
+        Filter::AnyOf([Filter::Types(set), Filter::HasAdventure]) if exiled == buried => Some(*set),
+        _ => None,
+    }
+}
 
 /// "Target card you own in exile that has an Adventure" and "target card you don't own in exile
 /// that has an Adventure".
@@ -67,6 +91,15 @@ impl Ctx {
     /// "Cards in your graveyard that are instant cards, sorcery cards, and/or have an Adventure":
     /// cards of some types or with an Adventure, each counted once.
     pub(in crate::render) fn types_or_adventures(&mut self, objects: Objects) -> Option<String> {
+        if let Some(set) = owned_in_exile_and_graveyard(objects) {
+            let cards = types(set).iter().fold(String::new(), |mut said, each| {
+                let _ = write!(said, "are {each} cards, ");
+                said
+            });
+            return Some(format!(
+                "cards you own in exile and in your graveyard that {cards}and/or have an Adventure"
+            ));
+        }
         let Objects::InZoneOf {
             zone,
             players,
@@ -84,6 +117,25 @@ impl Ctx {
         let zone = super::zone_name(zone);
         Some(format!(
             "cards in {owner} {zone} that are {cards}and/or have an Adventure"
+        ))
+    }
+
+    /// "Card you own in exile and in your graveyard that's an instant card, a sorcery card, or
+    /// a card that has an Adventure", one of them as "for each" counts it.
+    pub(in crate::render) fn one_in_exile_or_graveyard(objects: Objects) -> Option<String> {
+        let set = owned_in_exile_and_graveyard(objects)?;
+        let cards = types(set).iter().fold(String::new(), |mut said, each| {
+            let article = if each.starts_with(['a', 'e', 'i']) {
+                "an"
+            } else {
+                "a"
+            };
+            let _ = write!(said, "{article} {each} card, ");
+            said
+        });
+        Some(format!(
+            "card you own in exile and in your graveyard that's {cards}or a card that has an \
+             Adventure"
         ))
     }
 

@@ -473,7 +473,7 @@ impl Ctx {
                 if (choose.count == u8::MAX && matches!(choose.to, PutTo::Battlefield { .. })
                     || !choose.up_to)
                     && top == 0
-                    && !(look == Amount::X && choose.up_to && choose.count == u8::MAX)
+                    && !(said_as_x(look) && choose.up_to && choose.count == u8::MAX)
                     && matches!(rest, LibraryRest::Bottom(_)) =>
             {
                 let takes = self.dig_choose(player, choose);
@@ -657,4 +657,9 @@ impl Ctx {
         };
         vec![looks, takes, rest_clause]
     }
+}
+
+/// Whether the look is of "the top X cards", which "you may" then puts any number of.
+fn said_as_x(look: Amount) -> bool {
+    matches!(look, Amount::X | Amount::Greatest(..))
 }

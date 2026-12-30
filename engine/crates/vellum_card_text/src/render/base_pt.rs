@@ -1,7 +1,7 @@
 //! A base power, a base toughness, or both, that an effect sets.
 
 use super::Ctx;
-use crate::effect::{Amount, Players};
+use crate::effect::{Amount, Objects, Players};
 
 impl Ctx {
     /// "Base power 4", or the amount in words when it is not a number
@@ -38,6 +38,10 @@ impl Ctx {
             (p, t) if p == t && self.where_x && self.says_x(p) => {
                 "base power and toughness X/X".to_owned()
             }
+            (p @ Amount::Count(Objects::And(..)), t) if p == t => format!(
+                "base power and toughness X/X, where X is {}",
+                self.amount(p)
+            ),
             (p, t) if p == t => format!(
                 "base power and base toughness each equal to {}",
                 self.amount(p)
