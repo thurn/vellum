@@ -15174,5 +15174,18 @@
     "scenario": "nothing is exiled once it has left in response",
     "failure": "(Targets of PlayerB) Count are not equal (found [Grizzly Bears]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
     "gap": "XMage doesn't ask which card to exile once Intellect Devourer has left, since none can be exiled. Vellum still asks, so the exporter queues an answer that XMage never uses. The game ends the same."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lord of the Nazgûl",
+    "scenario": "A Ring-bearer that has died is still a Ring-bearer to a Wraith",
+    "failure": "(Battlefield) PlayerB controls Bog Wraith expected:<1> but was:<0>",
+    "gap": "XMage reads whether a damage source is a Ring-bearer only from a permanent on the battlefield (RingBearerPredicate), against the last known information of CR 608.2h, so Magma Phoenix, which died, damages the Wraiths. data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lord of the Nazgûl",
+    "scenario": "A Ring-bearer that has died is still a Ring-bearer to a Wraith",
+    "gap": "Forge does not keep that a departed card was a Ring-bearer (Card.IsRingbearer), against the last known information of CR 608.2h, so Magma Phoenix, which died, damages the Wraiths. data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
   }
 ]

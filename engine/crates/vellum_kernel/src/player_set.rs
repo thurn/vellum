@@ -50,6 +50,28 @@ impl CombatHistory {
     }
 }
 
+/// The players a departed permanent had dealt combat damage, and whether it was its
+/// controller's Ring-bearer, in one byte for the reason [`CombatHistory`] is one.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct DamagedAndBearer(u8);
+
+impl DamagedAndBearer {
+    const RING_BEARER: u8 = 1 << 7;
+
+    pub(crate) fn new(players: PlayerSet, ring_bearer: bool) -> Self {
+        const { assert!(Seat::MAX < 8) }
+        Self(players.0 | if ring_bearer { Self::RING_BEARER } else { 0 })
+    }
+
+    pub(crate) fn players(self) -> PlayerSet {
+        PlayerSet(self.0 & !Self::RING_BEARER)
+    }
+
+    pub(crate) fn ring_bearer(self) -> bool {
+        self.0 & Self::RING_BEARER != 0
+    }
+}
+
 impl PlayerSet {
     pub const NOBODY: PlayerSet = PlayerSet(0);
     /// Every seat there is ([`Seat::ALL`]), whether or not anyone sits in it.

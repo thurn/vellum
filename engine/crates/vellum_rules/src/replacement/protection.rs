@@ -210,13 +210,18 @@ impl<L: Layout> Source<L> {
             && s.counters_of(self.slot, kind) != none
     }
 
-    /// Whether it is a permanent that is its controller's Ring-bearer (see [CR 701.54e]). A
-    /// spell, a card elsewhere and a permanent that has left are none.
+    /// Whether it is a permanent that is its controller's Ring-bearer (see [CR 701.54e]), or was
+    /// one as it left (see [CR 608.2h]). A spell and a card elsewhere are none.
     ///
     /// [CR 701.54e]: https://yawgatog.com/resources/magic-rules/#R70154e
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     fn is_ring_bearer(self, s: &State<L>) -> bool {
-        self.object.is_none_or(|object| s.is_current(object))
-            && !self.casting
+        if let Some(object) = self.object
+            && !s.is_current(object)
+        {
+            return (s.last_known(object)).is_some_and(vellum_kernel::last_known::LastKnown::was_ring_bearer);
+        }
+        !self.casting
             && self.face.is_none()
             && s.permanent_at(self.slot).is_some()
             && s.ring_bearer(s.controller(self.slot)) == Some(self.slot)

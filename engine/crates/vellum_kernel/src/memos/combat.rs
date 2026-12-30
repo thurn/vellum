@@ -76,7 +76,7 @@ impl<L: Layout> State<L> {
             return self.combat_damaged(source.slot);
         }
         self.last_known(source)
-            .map_or(crate::PlayerSet::NOBODY, |row| row.combat_damaged)
+            .map_or(crate::PlayerSet::NOBODY, |row| row.damaged_and_bearer.players())
     }
 
     /// Records a declaration on this incarnation. Removal from combat (see CR 506.4)

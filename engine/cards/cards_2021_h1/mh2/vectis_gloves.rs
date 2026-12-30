@@ -13,18 +13,23 @@ use crate::prelude::*;
 const ARTIFACT_LAND: Filter =
     Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::LAND)]);
 
+/// The landwalk the equipped creature has, an ability of its own that it can lose.
+static ARTIFACT_LANDWALK: [Ability; 1] = [Ability::rule_change(&blocked_by(
+    Objects::This,
+    BlockedBy::DefendingPlayerControls(&ARTIFACT_LAND),
+))];
+
 pub static CARD: CardDef = Printed::VectisGloves
+    .grants(&ARTIFACT_LANDWALK)
     .abilities(&[
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
-            modifications: &[Modification::ModifyPt(2, 0)],
+            modifications: &[
+                Modification::ModifyPt(2, 0),
+                Modification::Grant(GrantIx::new(0)),
+            ],
         }),
-        Ability::rule_change(&blocked_by(
-            Objects::AttachedTo,
-            BlockedBy::DefendingPlayerControls(&ARTIFACT_LAND),
-        ))
-        .in_paragraph_before(),
         Ability::equip(mana("{2}")),
     ])
     .card();

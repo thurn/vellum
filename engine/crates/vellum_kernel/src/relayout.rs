@@ -180,7 +180,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             crewer_kinds: number(self.crewer_kinds),
             damage_taken: number(self.damage_taken),
             standing: self.standing,
-            combat_damaged: self.combat_damaged,
+            damaged_and_bearer: self.damaged_and_bearer,
             combat_history: self.combat_history,
             modes_chosen: self.modes_chosen,
             chosen: self.chosen,

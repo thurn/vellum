@@ -15,12 +15,20 @@ const NONBASIC_LAND: Filter = Filter::All(&[
     Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
 ]);
 
+/// The landwalk the equipped creature has, an ability of its own that it can lose.
+static NONBASIC_LANDWALK: [Ability; 1] = [Ability::rule_change(&blocked_by(
+    Objects::This,
+    BlockedBy::DefendingPlayerControls(&NONBASIC_LAND),
+))];
+
 pub static CARD: CardDef = Printed::TrailblazersBoots
+    .grants(&NONBASIC_LANDWALK)
     .abilities(&[
-        Ability::rule_change(&blocked_by(
-            Objects::AttachedTo,
-            BlockedBy::DefendingPlayerControls(&NONBASIC_LAND),
-        )),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[Modification::Grant(GrantIx::new(0))],
+        }),
         Ability::equip(mana("{2}")),
     ])
     .card();

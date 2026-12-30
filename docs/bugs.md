@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
+  after Hammerheim took all landwalk abilities from it, because the Equipment
+  said the landwalk as its own rule about the creature instead of granting the
+  creature an ability (CR 613.1f). Both now grant it. A Ring-bearer that had left
+  the battlefield also lost its designation, so a Wraith under Lord of the
+  Nazgûl was not protected from it (CR 608.2h). The last-known row now keeps it.
+  Guard: the scenarios of Hammerheim and Lord of the Nazgûl for both cases
+  (commit d9110f6 landed the two cards).
+
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved
   for one that was never chosen. It now also looks for the target's last known
