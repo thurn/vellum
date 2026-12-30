@@ -4786,12 +4786,13 @@ def test_phyrexian_symbols_the_mana_did_not_pay_are_paid_with_life(
     paid: int, with_life: int
 ) -> None:
     lines: list[str] = []
+    payment = replace(at_priority(), mana=[{"amount": 1}] * paid)
     exporter = SimpleNamespace(
-        payment=lambda: SimpleNamespace(mana=[{"amount": 1}] * paid),
+        payment=lambda: payment,
         emit=lines.append,
         index=0,
-        actions=[],
-        trace=[],
+        actions=[{"action": "Cast", "player": 0}],
+        trace=[at_priority()],
     )
     xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{1}{B/P}{B/P}")
     assert lines == ["setChoice(playerA, true);"] * with_life
