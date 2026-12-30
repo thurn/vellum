@@ -36,6 +36,8 @@ struct RestoreInputs {
     fallback: Option<Commit>,
     url: String,
     required: Vec<String>,
+    #[serde(default)]
+    reserve: u64,
     /// The `outside` folders the ticket's checks use, which change what a restore keeps.
     #[serde(default)]
     wanted: Vec<String>,
@@ -89,9 +91,10 @@ impl Trees {
         tree: &TreeId,
         url: &str,
         required: &[String],
+        reserve: u64,
         fallback: Option<&Commit>,
     ) -> Result<Outcome, String> {
-        self.unpack_cloud_pack_with(tree, url, required, fallback, &free_bytes)
+        self.unpack_cloud_pack_with(tree, url, required, reserve, fallback, &free_bytes)
     }
 
     /// [`Trees::unpack_cloud_pack`], measuring free space with `free` ([`Pack::free`]).
@@ -100,6 +103,7 @@ impl Trees {
         tree: &TreeId,
         url: &str,
         required: &[String],
+        reserve: u64,
         fallback: Option<&Commit>,
         free: &dyn Fn(&Path) -> Option<u64>,
     ) -> Result<Outcome, String> {
@@ -113,6 +117,7 @@ impl Trees {
             fallback: fallback.cloned(),
             url: url.trim_end_matches('/').to_owned(),
             required: required.to_vec(),
+            reserve,
             wanted: wanted_outside(&checkout),
             dirs: self.inner.config.keep.get().to_vec(),
             rustc: rustc_version(&checkout)?,
@@ -156,6 +161,7 @@ impl Trees {
                 .as_ref()
                 .filter(|commit| Some(*commit) != recorded_pack.as_ref()),
             required,
+            reserve,
             free,
             fallback,
         };
@@ -164,7 +170,10 @@ impl Trees {
             let Outcome::NoRoom(short) = &outcome else {
                 break;
             };
-            if self.trim_for_pack(tree, short.missing)? == 0 {
+            // A ticket with its own startup floor checks and reclaims space before
+            // building. Keep its existing debug inputs, including incremental caches,
+            // when the optional archive cannot fit beside them.
+            if reserve > 0 || self.trim_for_pack(tree, short.missing)? == 0 {
                 break;
             }
             outcome = super::unpack(&pack)?;

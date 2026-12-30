@@ -25,6 +25,7 @@ fn unpack_wanting_gate(name: &str, free: u64) -> (Fixture, Vec<String>, bool, St
         home: &f.home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &|_| Some(free),
         fallback: None,
     })

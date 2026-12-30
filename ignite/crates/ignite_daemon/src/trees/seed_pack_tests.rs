@@ -159,6 +159,7 @@ impl Fixture {
             home: &self.home,
             built,
             required: &required,
+            reserve: 0,
             free,
             fallback: None,
         })
@@ -467,6 +468,7 @@ fn family_gated_outside_folder_is_deferred_until_its_family_runs_and_checked_for
         home: &f.home,
         built: None,
         required: &[],
+        reserve: 0,
         free,
         fallback: None,
     };
@@ -526,6 +528,7 @@ fn an_evicted_outside_folder_can_be_restored_from_a_pack_without_family_tags() {
             home: &f.home,
             built: None,
             required: &[],
+            reserve: 0,
             free: &|_| Some(10 * GB),
             fallback: None,
         },
@@ -596,6 +599,7 @@ outputs = ["engine/target", "client/target/debug"]
         home: &f.home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &|_| Some(15 * GB),
         fallback: None,
     })

@@ -20,6 +20,7 @@ fn probe_checks_pack_fit_without_extracting() {
             home: &f.home,
             built,
             required: &required,
+            reserve: 0,
             free,
             fallback: None,
         })
@@ -195,6 +196,7 @@ fn stale_saved_branch_oversized_pack_falls_back_to_newer() {
         home: &home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &free,
         fallback: None,
     })
@@ -214,6 +216,7 @@ fn stale_saved_branch_oversized_pack_falls_back_to_newer() {
         home: &home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &free,
         fallback: Some(&newer),
     })
@@ -238,6 +241,7 @@ fn stale_saved_branch_oversized_pack_falls_back_to_newer() {
         home: &home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &free,
         fallback: Some(&newer),
     })
@@ -278,6 +282,7 @@ fn stale_saved_branch_missing_pack_falls_back_to_newer() {
         home: &home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &free,
         fallback: None,
     })
@@ -297,6 +302,7 @@ fn stale_saved_branch_missing_pack_falls_back_to_newer() {
         home: &home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &free,
         fallback: Some(&newer),
     })
@@ -319,6 +325,7 @@ fn stale_saved_branch_missing_pack_falls_back_to_newer() {
         home: &home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &free,
         fallback: Some(&newer),
     })
@@ -366,6 +373,7 @@ fn probe_and_unpack_find_the_compatible_pack_across_a_commit_burst() {
         home: &f.home,
         built: None,
         required: &required,
+        reserve: 0,
         free: &|_| None,
         fallback: None,
     };

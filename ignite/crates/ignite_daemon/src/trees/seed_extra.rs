@@ -298,6 +298,7 @@ impl Trees {
             home: &home,
             built: None,
             required: repack_paths,
+            reserve: 0,
             free,
             fallback: None,
         };

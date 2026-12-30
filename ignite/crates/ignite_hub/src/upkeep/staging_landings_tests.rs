@@ -219,6 +219,7 @@ fn a_cloud_session_release_closes_the_ticket_as_landed_when_staging_has_its_comm
             cores: 4,
             tree_ceiling_gb: None,
             repack_paths: Vec::new(),
+            startup_reserve_gb: BTreeMap::new(),
             reclaim: BTreeMap::new(),
             discard_first: BTreeMap::new(),
             outside_reclaim: BTreeMap::new(),

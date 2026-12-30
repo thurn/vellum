@@ -108,6 +108,42 @@ pub(crate) fn needed_caches(
         .collect()
 }
 
+/// The workspace order and free bytes to keep for the first build after a claim.
+/// Later builds choose their own packs and may use this space.
+#[derive(Default)]
+pub struct Startup {
+    pub paths: Vec<String>,
+    pub reserve: u64,
+}
+
+impl Startup {
+    pub(crate) fn for_ticket(scope: Option<&TicketScope>, cloud: Option<&CloudPool>) -> Self {
+        let Some(cloud) = cloud else {
+            return Self::default();
+        };
+        let mut paths = cloud.repack_paths.clone();
+        let matched = cloud
+            .startup_reserve_gb
+            .iter()
+            .filter(|(pattern, gb)| {
+                **gb > 0
+                    && scope.is_some_and(|scope| {
+                        scope
+                            .named
+                            .iter()
+                            .chain(&scope.saved)
+                            .any(|path| inputs::path_matches(pattern, path))
+                    })
+            })
+            .max_by_key(|(_, gb)| **gb);
+        let reserve = matched.map_or(0, |(pattern, gb)| {
+            paths.insert(0, pattern.clone());
+            u64::from(*gb) * BYTES_PER_GB
+        });
+        Self { paths, reserve }
+    }
+}
+
 /// The free bytes with which a container that holds no build outputs can build without a pack:
 /// the largest `cold_gb` among the products the gate's families need, and at least the free space
 /// below which a build deletes outputs before it starts. Builds after the first reclaim what

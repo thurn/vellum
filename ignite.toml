@@ -839,6 +839,10 @@ repository = "https://github.com/thurn/vellum"
 # daemon can leave out the last pattern's `client/target` and still unpack `engine/target`
 # and the shared units.
 repack_paths = ["engine/crates/**", "client/crates/**"]
+# A client spec checks for 20 GB free before it can run Cargo. Keep that much free
+# when restoring the initial pack and give the client's debug binaries priority.
+# Later gate builds use their own space checks.
+startup_reserve_gb."client/**" = 20
 # Rust tests and other cloud checks may reclaim idle client and release outputs under disk
 # pressure. Keep the shared engine and client Clippy target out of this list: a gate can need
 # it again after Rust tests or on replay. One cloud gate rebuilt 451 units after a warm pass.

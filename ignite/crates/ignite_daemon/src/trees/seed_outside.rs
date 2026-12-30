@@ -240,7 +240,7 @@ fn unpack_outside_in(
     family: &str,
     staging: &Path,
 ) -> Result<Outcome, String> {
-    let space = match download_space(&found.parts, (pack.free)(staging)) {
+    let space = match download_space(&found.parts, (pack.free)(staging), pack.reserve) {
         Ok(space) => space,
         Err(short) => return Ok(Outcome::NoRoom(short)),
     };
@@ -398,6 +398,7 @@ impl Trees {
                 home: &home()?,
                 built: None,
                 required: &[],
+                reserve: 0,
                 free: &free_bytes,
                 fallback: None,
             },
@@ -415,6 +416,7 @@ impl Trees {
         tree: &TreeId,
         url: &str,
         required: &[String],
+        reserve: u64,
         fallback: Option<&Commit>,
     ) -> Result<PackProbe, String> {
         let checkout = self
@@ -435,6 +437,7 @@ impl Trees {
             home: &home()?,
             built: built.as_ref(),
             required,
+            reserve,
             free: &free_bytes,
             fallback,
         })
@@ -489,7 +492,7 @@ fn probe_found(pack: &Pack, found: &Found) -> Result<PackProbe, String> {
     let stage = staging(checkout);
     clear(&stage)?;
     let result = twice(&stage, || {
-        let space = match download_space(&found.parts, (pack.free)(&stage)) {
+        let space = match download_space(&found.parts, (pack.free)(&stage), pack.reserve) {
             Ok(space) => space,
             Err(short) => return Ok(PackProbe::NoRoom(short)),
         };

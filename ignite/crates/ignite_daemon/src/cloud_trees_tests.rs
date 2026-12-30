@@ -237,7 +237,7 @@ fn a_checkout_retry_only_keeps_the_pack_of_the_same_head() {
     let restore = || {
         fixture
             .trees
-            .unpack_cloud_pack(&tree, &url, &["a.txt".to_owned()], None)
+            .unpack_cloud_pack(&tree, &url, &["a.txt".to_owned()], 0, None)
             .unwrap()
     };
     assert!(matches!(restore(), trees::PackOutcome::Unpacked { .. }));

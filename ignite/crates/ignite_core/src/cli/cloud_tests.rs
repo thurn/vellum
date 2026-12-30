@@ -112,6 +112,7 @@ fn a_routine_starts_sessions_on_its_tiers_model_without_the_extra_tools() {
         cores: 4,
         tree_ceiling_gb: None,
         repack_paths: Vec::new(),
+        startup_reserve_gb: std::collections::BTreeMap::new(),
         reclaim: std::collections::BTreeMap::new(),
         discard_first: std::collections::BTreeMap::new(),
         outside_reclaim: std::collections::BTreeMap::new(),

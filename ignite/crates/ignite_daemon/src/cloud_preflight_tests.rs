@@ -79,7 +79,7 @@ impl PackBackend for FakePacks {
         &self,
         _tree: &TreeId,
         _url: &str,
-        _required: &[String],
+        _startup: &Startup,
         fallback: Option<&Commit>,
     ) -> Result<PackProbe, String> {
         *self.probe_calls.lock().unwrap() += 1;
@@ -108,7 +108,7 @@ impl PackBackend for FakePacks {
         &self,
         _tree: &TreeId,
         _url: &str,
-        _required: &[String],
+        _startup: &Startup,
         fallback: Option<&Commit>,
     ) -> Result<PackOutcome, String> {
         *self.unpack_calls.lock().unwrap() += 1;

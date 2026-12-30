@@ -54,7 +54,7 @@ impl Worked {
         let required = [REQUIRED.to_owned()];
         self.fixture
             .trees
-            .unpack_cloud_pack_with(&self.tree, &self.url, &required, None, free)
+            .unpack_cloud_pack_with(&self.tree, &self.url, &required, 0, None, free)
     }
 
     /// The checkout still has its build, says so, and lets the next command use it.
@@ -122,7 +122,7 @@ fn retry_reuses_the_restore_until_its_inputs_change() {
     let changed = worked
         .fixture
         .trees
-        .unpack_cloud_pack_with(&worked.tree, &worked.url, &[], None, &|_| Some(1 << 40))
+        .unpack_cloud_pack_with(&worked.tree, &worked.url, &[], 0, None, &|_| Some(1 << 40))
         .unwrap();
     let Outcome::Unpacked { dirs, .. } = changed else {
         panic!("{changed:?}");
@@ -131,7 +131,7 @@ fn retry_reuses_the_restore_until_its_inputs_change() {
     let missing = worked
         .fixture
         .trees
-        .unpack_cloud_pack_with(&worked.tree, &worked.url, &[], None, &|_| Some(1 << 40))
+        .unpack_cloud_pack_with(&worked.tree, &worked.url, &[], 0, None, &|_| Some(1 << 40))
         .unwrap();
     assert!(matches!(missing, Outcome::Unpacked { .. }), "{missing:?}");
 }
@@ -200,6 +200,31 @@ fn a_disk_without_room_for_the_download_starts_none() {
         panic!("{outcome:?}");
     };
     assert!(short.reason.contains("downloading the pack"), "{short}");
+    worked.assert_keeps_its_build();
+}
+
+#[test]
+fn a_checkout_below_its_startup_floor_keeps_debug_files_without_downloading() {
+    let worked = worked();
+    // Reading this part would fail. The size check must run before the stream starts.
+    fs::write(worked.part(), "").unwrap();
+    let outcome = worked
+        .fixture
+        .trees
+        .unpack_cloud_pack_with(
+            &worked.tree,
+            &worked.url,
+            &[REQUIRED.to_owned()],
+            20_000_000_000,
+            None,
+            &|_| Some(7_600_000_000),
+        )
+        .unwrap();
+    let Outcome::NoRoom(short) = outcome else {
+        panic!("{outcome:?}");
+    };
+    assert_eq!(short.missing, 12_400_000_000);
+    assert_eq!(fs::read(&worked.cache).unwrap(), b"own");
     worked.assert_keeps_its_build();
 }
 

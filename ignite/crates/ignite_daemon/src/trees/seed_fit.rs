@@ -100,9 +100,22 @@ pub(super) struct Space {
 
 /// The disk must hold a window of compressed parts alongside the extracted files. The feeder
 /// deletes the parts as it reads them, so Cargo can use that same space after extraction.
-pub(super) fn download_space(parts: &[(String, u64)], free: Option<u64>) -> Result<Space, NoRoom> {
+pub(super) fn download_space(
+    parts: &[(String, u64)],
+    free: Option<u64>,
+    reserve: u64,
+) -> Result<Space, NoRoom> {
     let bytes = super::stream::download_bytes(parts);
     match free {
+        Some(free) if free < reserve => Err(NoRoom {
+            reason: format!(
+                "the first build needs {} free before restoring any outputs, and the disk has {} free",
+                gb(reserve),
+                gb(free)
+            ),
+            missing: reserve - free,
+            free,
+        }),
         Some(free) if free < bytes => Err(NoRoom {
             reason: format!(
                 "downloading the pack needs {}, and the disk has {} free",
@@ -114,7 +127,7 @@ pub(super) fn download_space(parts: &[(String, u64)], free: Option<u64>) -> Resu
         }),
         _ => Ok(Space {
             free,
-            reserve: bytes.max(MARGIN),
+            reserve: bytes.max(MARGIN).max(reserve),
             full_download: parts.iter().map(|(_, bytes)| *bytes).sum(),
         }),
     }
@@ -345,14 +358,14 @@ mod tests {
     }
 
     fn space(gb: u64) -> Space {
-        download_space(&[], Some(gb * 1_000_000_000)).unwrap()
+        download_space(&[], Some(gb * 1_000_000_000), 0).unwrap()
     }
 
     #[test]
     fn the_download_and_cargo_share_the_larger_reservation() {
         let files = sizes(&[("target", 18)]);
         let parts = sizes(&[("part-00", 3), ("part-01", 3)]);
-        let available = |gb: u64| download_space(&parts, Some(gb * 1_000_000_000)).unwrap();
+        let available = |gb: u64| download_space(&parts, Some(gb * 1_000_000_000), 0).unwrap();
         assert_eq!(fit(&files, &[], available(24)), Fit::All);
         let Fit::Nothing(short) = fit(&files, &[], available(23)) else {
             panic!("the files and the download need 24 GB");

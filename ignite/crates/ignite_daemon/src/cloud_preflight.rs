@@ -57,7 +57,7 @@ use serde_json::{Value, json};
 
 use crate::checks::adapters;
 use crate::claim::{Claims, HeldInfo, StartVerb};
-use crate::cloud_preflight_scope::{TicketScope, cold_build_room, needed_caches};
+use crate::cloud_preflight_scope::{Startup, TicketScope, cold_build_room, needed_caches};
 use crate::cloud_trees;
 use crate::manifests::{LiveManifest, cloud_tip_config, in_tree};
 use crate::server::{Context, Verb};
@@ -172,7 +172,7 @@ pub trait PackBackend: Send + Sync {
         &self,
         tree: &TreeId,
         url: &str,
-        required: &[String],
+        startup: &Startup,
         fallback: Option<&Commit>,
     ) -> Result<PackProbe, String>;
 
@@ -182,7 +182,7 @@ pub trait PackBackend: Send + Sync {
         &self,
         tree: &TreeId,
         url: &str,
-        required: &[String],
+        startup: &Startup,
         fallback: Option<&Commit>,
     ) -> Result<PackOutcome, String>;
 
@@ -198,21 +198,24 @@ impl PackBackend for TreesPackBackend {
         &self,
         tree: &TreeId,
         url: &str,
-        required: &[String],
+        startup: &Startup,
         fallback: Option<&Commit>,
     ) -> Result<PackProbe, String> {
-        self.0.probe_cloud_pack(tree, url, required, fallback)
+        self.0
+            .probe_cloud_pack(tree, url, &startup.paths, startup.reserve, fallback)
     }
 
     fn unpack(
         &self,
         tree: &TreeId,
         url: &str,
-        required: &[String],
+        startup: &Startup,
         fallback: Option<&Commit>,
     ) -> Result<PackOutcome, String> {
         let started = Instant::now();
-        let result = self.0.unpack_cloud_pack(tree, url, required, fallback);
+        let result = self
+            .0
+            .unpack_cloud_pack(tree, url, &startup.paths, startup.reserve, fallback);
         cloud_trees::report(tree, &result, started, "starts from", false);
         result
     }
@@ -237,7 +240,7 @@ pub(crate) fn run(
         TicketScope::of(ticket, &tracked)
     });
     let cloud = policy.1.clone();
-    let (gate, manifest, gate_families, required_paths) =
+    let (gate, manifest, gate_families) =
         check_gate(ctx, held, scope.as_ref(), fallback_manifest, policy);
     // The listing runs against the leased tree's sources, which may be a saved branch from
     // before `staging`, so it uses the tree's own declaration of each family.
@@ -260,7 +263,8 @@ pub(crate) fn run(
     keep_outside(&held.path, &caches);
     drop(step);
     let _step = crate::steps::during("checking the cloud build pack");
-    let pack = check_pack(ctx, &held.tree, &required_paths, room, fast_ok, packs);
+    let startup = Startup::for_ticket(scope.as_ref(), cloud.as_ref());
+    let pack = check_pack(ctx, &held.tree, &startup, room, fast_ok, packs);
     Ok(Verdict {
         pack,
         gate,
@@ -276,14 +280,13 @@ fn check_gate(
     scope: Option<&TicketScope>,
     fallback_manifest: &LiveManifest,
     (source, cloud): (&str, Option<CloudPool>),
-) -> (CheckVerdict, Manifest, Vec<String>, Vec<String>) {
+) -> (CheckVerdict, Manifest, Vec<String>) {
     let manifest = post_rebase_manifest(ctx, &held.path, fallback_manifest);
     let Some(cloud) = cloud else {
         let msg = "ignite.toml has no [pool.cloud]".to_owned();
         return (
             CheckVerdict::fail(msg.clone(), vec![msg]),
             manifest,
-            Vec::new(),
             Vec::new(),
         );
     };
@@ -325,7 +328,7 @@ fn check_gate(
     } else {
         CheckVerdict::fail(summary, problems)
     };
-    (verdict, manifest, gate_families, cloud.repack_paths)
+    (verdict, manifest, gate_families)
 }
 
 /// Picks `[pool.cloud]` from `cloud_tip_config` (staging) or `ctx.config`, and labels which
@@ -610,7 +613,7 @@ fn fallback_pack_commit(ctx: &Context) -> Option<Commit> {
 fn check_pack(
     ctx: &Context,
     tree: &TreeId,
-    required: &[String],
+    startup: &Startup,
     room: u64,
     fast_ok: bool,
     packs: &dyn PackBackend,
@@ -631,7 +634,7 @@ fn check_pack(
         if fast_ok {
             crate::steps::waited::observe_startup_pack(None);
         }
-        if packs.has_outputs(tree, required) {
+        if packs.has_outputs(tree, &startup.paths) {
             CheckVerdict::ok(format!("keeps the checkout's build outputs: {reason}"))
         } else if has_room {
             CheckVerdict::ok(format!("none, so the first build is a full one: {reason}"))
@@ -640,11 +643,11 @@ fn check_pack(
         }
     };
     let no_room = |short: NoRoom| {
-        let has_room = short.free >= room;
+        let has_room = short.free >= room.max(startup.reserve);
         without(short.reason, has_room)
     };
     if fast_ok {
-        match packs.unpack(tree, &mirror.url, required, fallback.as_ref()) {
+        match packs.unpack(tree, &mirror.url, startup, fallback.as_ref()) {
             Ok(PackOutcome::Unpacked {
                 commit,
                 behind,
@@ -665,7 +668,7 @@ fn check_pack(
             }
         }
     } else {
-        match packs.probe(tree, &mirror.url, required, fallback.as_ref()) {
+        match packs.probe(tree, &mirror.url, startup, fallback.as_ref()) {
             Ok(PackProbe::UpToDate { built, pack }) => CheckVerdict::ok(format!(
                 "already built at {} (pack {})",
                 short(&built),

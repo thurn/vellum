@@ -161,6 +161,10 @@ pub struct CloudPool {
     /// and a change elsewhere costs the build little. None takes a newer pack after any change.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repack_paths: Vec<String>,
+    /// Free GB to leave after the initial restore for tickets naming a matching file.
+    /// The largest matching reserve wins and its workspace takes precedence.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub startup_reserve_gb: BTreeMap<String, u32>,
     /// Compiler output directories that may be discarded to admit a specific product if
     /// the idle tree still lacks room after trimming replaced files and incremental caches.
     /// A cloud check close to running out of disk may also discard idle outputs from these lists.

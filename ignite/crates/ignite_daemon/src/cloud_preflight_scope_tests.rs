@@ -31,7 +31,7 @@ impl PackBackend for NoPacks {
         &self,
         _: &TreeId,
         _: &str,
-        _: &[String],
+        _: &super::Startup,
         _: Option<&Commit>,
     ) -> Result<PackProbe, String> {
         unreachable!("no mirror is configured")
@@ -41,7 +41,7 @@ impl PackBackend for NoPacks {
         &self,
         _: &TreeId,
         _: &str,
-        _: &[String],
+        _: &super::Startup,
         _: Option<&Commit>,
     ) -> Result<PackOutcome, String> {
         unreachable!("no mirror is configured")
@@ -226,4 +226,30 @@ fn a_ticket_naming_a_familys_files_records_its_outside_cache() {
     run(&world.ctx, &other, &manifest(), &NoPacks).unwrap();
     assert!(!record.exists());
     let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn startup_prioritizes_the_largest_reserve_among_named_and_saved_files() {
+    let config = format!(
+        r#"{CONFIG}
+repack_paths = ["core/**", "app/crates/**"]
+startup_reserve_gb."app/**" = 20
+startup_reserve_gb."core/**" = 5
+"#
+    );
+    let config = Config::parse("ignite.toml", &config).unwrap();
+    let startup = |scope: Option<&super::TicketScope>| {
+        super::Startup::for_ticket(scope, config.pool.cloud.as_ref())
+    };
+    let mut ticket = super::TicketScope::default();
+    assert_eq!(startup(None).reserve, 0);
+    ticket.named.push("docs/readme.md".into());
+    assert_eq!(startup(Some(&ticket)).paths, ["core/**", "app/crates/**"]);
+    ticket.named.push("app/crates/view.rs".into());
+    assert_eq!(startup(Some(&ticket)).reserve, 20_000_000_000);
+    ticket.saved = std::mem::take(&mut ticket.named);
+    ticket.named.push("core/lib.rs".into());
+    let policy = startup(Some(&ticket));
+    assert_eq!(policy.paths[0], "app/**");
+    assert_eq!(policy.reserve, 20_000_000_000);
 }

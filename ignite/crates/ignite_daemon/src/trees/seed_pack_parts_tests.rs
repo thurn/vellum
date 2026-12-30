@@ -30,7 +30,14 @@ fn oversized(name: &str, parts: &[(&str, u64)], with_client: bool) -> Fixture {
     let mut dirs = DIRS.to_vec();
     if with_client {
         write(&donor.join("client/target/debug/app"), "client");
-        sizes.push(("client/target", 60));
+        let size = parts
+            .iter()
+            .find(|(dir, _)| *dir == "client/target/boundary")
+            .map_or(60, |(_, bytes)| {
+                write(&donor.join("client/target/boundary/check"), "boundary");
+                bytes + 2
+            });
+        sizes.push(("client/target", size));
         dirs.push("client/target");
     }
     let bytes = |sizes: &[(&str, u64)]| -> Vec<(String, u64)> {
@@ -86,6 +93,7 @@ fn unpack_with_free(f: &Fixture, free: &dyn Fn(&Path) -> Option<u64>) -> Outcome
         home: &f.home,
         built: None,
         required: &REQUIRED.map(str::to_owned),
+        reserve: 0,
         free,
         fallback: None,
     })
@@ -176,7 +184,7 @@ fn the_download_window_leaves_room_for_clippy_on_a_short_disk() {
     let parts: Vec<_> = (0..24)
         .map(|n| (format!("part-{n:02}"), 256 * 1024 * 1024))
         .collect();
-    let space = fit::download_space(&parts, Some(21 * GB)).unwrap();
+    let space = fit::download_space(&parts, Some(21 * GB), 0).unwrap();
     let plan = outside::plan_fit(
         &manifest,
         &["target", "engine/target", "client/target"].map(str::to_owned),
@@ -198,4 +206,88 @@ fn the_download_window_leaves_room_for_clippy_on_a_short_disk() {
     );
     assert!(!new.join("client/target").exists());
     assert_eq!(fs::read_dir(&stage).unwrap().count(), 1);
+}
+
+#[test]
+fn startup_leaves_room_for_debug_and_a_later_gate_can_restore_clippy() {
+    let mut parts = PARTS.to_vec();
+    parts.push(("client/target/boundary", 72));
+    let f = oversized("startup-reserve", &parts, true);
+    let url = format!("file://{}", f.mirror.display());
+    let dirs = ["target", "engine/target", "client/target"].map(str::to_owned);
+    let required = ["client/**", "engine/crates/**", "client/crates/**"].map(str::to_owned);
+    let mut pack = Pack {
+        url: &url,
+        checkout: &f.clone,
+        dirs: &dirs,
+        rustc: RUSTC,
+        cargo_home: &f.cargo_home,
+        home: &f.home,
+        built: None,
+        required: &required,
+        reserve: 0,
+        free: &|_| Some(31 * GB),
+        fallback: None,
+    };
+    // The default restore takes 11 GB of debug files, 5.2 GB of Clippy and
+    // 7.2 GB of boundary checks. Only 7.6 GB remains for the first command.
+    let probe = |pack: &Pack| {
+        let PackProbe::Fits {
+            shortfall: Some(short),
+            ..
+        } = outside::probe(pack).unwrap()
+        else {
+            panic!("expected a partial restore");
+        };
+        short
+    };
+    let remaining = |short: &Shortfall, margin| {
+        short.free + margin + short.left_out.iter().map(|(_, bytes)| bytes).sum::<u64>()
+            - short.needed
+    };
+    assert_eq!(remaining(&probe(&pack), fit::MARGIN), 7_600_000_000);
+    pack.reserve = 20 * GB;
+    let planned = probe(&pack);
+    let Outcome::Unpacked {
+        shortfall: Some(short),
+        ..
+    } = unpack(&pack).unwrap()
+    else {
+        panic!("expected a partial restore");
+    };
+    assert_eq!(short, planned);
+    assert_eq!(remaining(&short, pack.reserve), 20 * GB);
+    for path in [
+        "target/debug/libkept.rlib",
+        "client/target/debug/app",
+        "engine/target/debug/app",
+    ] {
+        assert!(f.clone.join(path).is_file(), "{path}");
+    }
+    let clippy = "engine/target/clippy";
+    assert!(!f.clone.join(clippy).exists());
+    assert!(!f.clone.join("client/target/boundary").exists());
+
+    // A refresh before a gate build uses the ordinary reserve and checks
+    // that the requested product is present before replacing the tree.
+    let found = lookup::find(&url, &f.clone, &f.packed, None, &fetch)
+        .unwrap()
+        .unwrap();
+    pack.reserve = 0;
+    pack.required = &required[1..];
+    pack.free = &|_| Some(20 * GB);
+    let stage = staging(&f.clone);
+    clear(&stage).unwrap();
+    // Staging 11 GB of debug files and 5.2 GB of Clippy with the normal
+    // 4 GB margin needs 20.2 GB. Below that, leave the checkout for Cargo.
+    let result = unpack_in(&pack, &found, Some(clippy), &stage, || Ok(())).unwrap();
+    assert!(matches!(result, Outcome::NotUseful(_)), "{result:?}");
+    assert!(f.clone.join("client/target/debug/app").is_file());
+    assert!(!f.clone.join(clippy).exists());
+
+    pack.free = &|_| Some(20_200_000_000);
+    clear(&stage).unwrap();
+    let result = unpack_in(&pack, &found, Some(clippy), &stage, || Ok(())).unwrap();
+    assert!(matches!(result, Outcome::Unpacked { .. }), "{result:?}");
+    assert!(f.clone.join(clippy).join("debug/kept.rmeta").is_file());
 }

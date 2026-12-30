@@ -33,6 +33,7 @@ fn a_deferred_folder_is_older_than_the_edited_files() {
         home: &f.home,
         built: None,
         required: &[],
+        reserve: 0,
         free: &|_| Some(10 * GB),
         fallback: None,
     };

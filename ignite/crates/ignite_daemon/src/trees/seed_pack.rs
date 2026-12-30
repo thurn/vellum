@@ -187,6 +187,8 @@ pub struct Pack<'a> {
     /// Path patterns whose workspace's target directory is never left out for lack of space
     /// (`seed_fit.rs`): `[pool.cloud] repack_paths`.
     pub required: &'a [String],
+    /// Additional startup policy, in bytes. Zero uses the normal download and build margin.
+    pub reserve: u64,
     /// The free bytes of the volume holding a path, `None` when unknown: [`free_bytes`] in the
     /// daemon, a fixed number in a test.
     pub free: &'a dyn Fn(&Path) -> Option<u64>,
@@ -367,7 +369,7 @@ fn open(
     targets: &[String],
     wanted: Option<&str>,
 ) -> Result<Result<(Stream, Manifest, outside::FitPlan), Outcome>, String> {
-    let space = match fit::download_space(&found.parts, (pack.free)(staging)) {
+    let space = match fit::download_space(&found.parts, (pack.free)(staging), pack.reserve) {
         Ok(space) => space,
         Err(short) => return Ok(Err(Outcome::NoRoom(short))),
     };

@@ -204,6 +204,7 @@ impl Trees {
             home: &home,
             built: None,
             required: paths,
+            reserve: 0,
             free,
             fallback: None,
         };

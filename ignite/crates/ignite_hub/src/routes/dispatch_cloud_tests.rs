@@ -85,6 +85,7 @@ inputs = ["bench/**"]
             cores: 4,
             tree_ceiling_gb: None,
             repack_paths: Vec::new(),
+            startup_reserve_gb: BTreeMap::new(),
             reclaim: BTreeMap::new(),
             discard_first: BTreeMap::new(),
             outside_reclaim: BTreeMap::new(),
