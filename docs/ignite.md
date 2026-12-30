@@ -10390,7 +10390,13 @@ command printed and each file the command printed the path of, if that file is
 inside the folder and of a listed kind, up to 32 files and 24 MiB.
 `ignite delegate` saves those files at the same place under the folder in the
 container, prints the output with each path replaced by where it saved the file,
-and exits with the command's exit code. The hub keeps requests and results in
+and exits with the command's exit code.
+
+The hub waits 5 minutes for a taken command's result. When the program ends, the
+daemon says so before it uploads the result, so a timeout says how long the
+request was queued and whether the command had stopped. The hub fails a command
+at once when its machine asks for another without having sent its result, and a
+daemon whose upload fails sends a short result saying why. The hub keeps requests and results in
 memory: a session may have 2 that it has not read, a request no machine takes
 within 90 seconds fails with that reason, and a result is read once. A machine
 that offers no delegate's capability starts no loop for them. The hub notes when

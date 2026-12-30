@@ -108,11 +108,19 @@ struct Job {
     stage: Stage,
     /// Set for a fleet run.
     run: Option<FleetRun>,
-    /// A fleet run's last progress line.
+    /// The last progress line its machine sent. A delegate's says that the command stopped.
     progress: Option<String>,
 }
 
 impl Job {
+    /// Ends it with a result that says why it has none of its own.
+    fn fail(&mut self, error: String, now: Timestamp) {
+        self.stage = Stage::Done {
+            body: encode(&DelegationResult::failed(error), &[]),
+        };
+        self.since = now;
+    }
+
     /// How long it may wait for a machine, go without word from its machine, and keep its result.
     fn limits(&self) -> (f64, f64, f64) {
         if self.run.is_some() {
@@ -125,8 +133,14 @@ impl Job {
 
 enum Stage {
     Queued,
-    Running { machine: String },
-    Done { body: Vec<u8> },
+    Running {
+        machine: String,
+        /// How long it was queued before this machine took it.
+        queued_s: f64,
+    },
+    Done {
+        body: Vec<u8>,
+    },
 }
 
 /// Why the hub would not take a request.
@@ -306,6 +320,9 @@ impl Delegations {
     pub fn take(&self, names: &[String], machine: &str, now: Timestamp) -> Option<DelegationJob> {
         let mut state = lock(&self.state);
         state.expire(now);
+        if !names.iter().any(|name| name == RUN_DELEGATE) && state.stop_abandoned(machine, now) {
+            self.finished.notify_all();
+        }
         let (id, job) = state
             .jobs
             .iter_mut()
@@ -314,6 +331,7 @@ impl Delegations {
             .min_by_key(|(_, job)| job.since)?;
         job.stage = Stage::Running {
             machine: machine.to_owned(),
+            queued_s: now.seconds_since(job.since),
         };
         job.since = now;
         Some(DelegationJob {
@@ -326,8 +344,9 @@ impl Delegations {
         })
     }
 
-    /// Records `line` as the progress of the fleet run `id` that `machine` runs, which also
-    /// tells the hub the machine is still running it.
+    /// Records `line` as the progress of the command `id` that `machine` runs. A fleet run's
+    /// also tells the hub the machine is still running it. A delegate's does not restart its
+    /// [`RUNNING_FOR_S`]: it only says how far the command got if no result follows.
     pub fn progress(
         &self,
         id: &str,
@@ -338,8 +357,7 @@ impl Delegations {
         let mut state = lock(&self.state);
         state.expire(now);
         let job = state.jobs.get_mut(id).ok_or(NotTaken::Unknown)?;
-        if job.run.is_none() || !matches!(&job.stage, Stage::Running { machine: m } if m == machine)
-        {
+        if !matches!(&job.stage, Stage::Running { machine: m, .. } if m == machine) {
             return Err(NotTaken::Unknown);
         }
         let line = line.lines().next().unwrap_or_default().trim();
@@ -350,7 +368,9 @@ impl Delegations {
             }
             job.progress = Some(line[..end].to_owned());
         }
-        job.since = now;
+        if job.run.is_some() {
+            job.since = now;
+        }
         self.finished.notify_all();
         Ok(())
     }
@@ -367,7 +387,7 @@ impl Delegations {
         state.expire(now);
         let stored = state.stored_bytes();
         let job = state.jobs.get_mut(id).ok_or(NotTaken::Unknown)?;
-        if !matches!(&job.stage, Stage::Running { machine: m } if m == machine) {
+        if !matches!(&job.stage, Stage::Running { machine: m, .. } if m == machine) {
             return Err(NotTaken::Unknown);
         }
         if stored + body.len() as u64 > MAX_STORED_BYTES {
@@ -407,7 +427,7 @@ impl Delegations {
                     machine: None,
                     progress: None,
                 },
-                Stage::Running { machine } => DelegationPending {
+                Stage::Running { machine, .. } => DelegationPending {
                     state: DelegationState::Running,
                     machine: Some(machine.clone()),
                     progress: job.progress.clone(),
@@ -518,18 +538,54 @@ impl State {
                      seconds: none that offers its capability is free now",
                     job.name
                 ),
-                Stage::Running { machine } if age >= running_for => format!(
-                    "{machine} took the command but sent no result or progress within \
-                     {running_for} seconds"
-                ),
+                Stage::Running { machine, .. } if age >= running_for && job.run.is_some() => {
+                    format!(
+                        "{machine} took the command but sent no result or progress within \
+                         {running_for} seconds"
+                    )
+                }
+                Stage::Running { machine, queued_s } if age >= running_for => {
+                    let reached = job.progress.as_deref().unwrap_or(
+                        "it never said the command stopped, so the command was still running \
+                         or the machine could not reach the hub",
+                    );
+                    format!(
+                        "{machine} took the command after {queued_s:.0} seconds in the queue \
+                         but sent no result within {running_for} seconds: {reached}"
+                    )
+                }
                 _ => return true,
             };
-            job.stage = Stage::Done {
-                body: encode(&DelegationResult::failed(error), &[]),
-            };
-            job.since = now;
+            job.fail(error, now);
             true
         });
+    }
+
+    /// Fails the delegate commands `machine` took and never answered. A machine runs one at a
+    /// time and asks again only after it, so its next ask says they stopped: its daemon
+    /// restarted, or the command or its result was lost on the way. Returns whether any did.
+    fn stop_abandoned(&mut self, machine: &str, now: Timestamp) -> bool {
+        let mut stopped = false;
+        for job in self.jobs.values_mut().filter(|job| job.run.is_none()) {
+            let Stage::Running { machine: m, .. } = &job.stage else {
+                continue;
+            };
+            if m == machine {
+                let reached = job
+                    .progress
+                    .as_ref()
+                    .map_or_else(String::new, |line| format!(": {line}"));
+                job.fail(
+                    format!(
+                        "{machine} asked for another command without sending this one's \
+                         result, so it stopped; run it again{reached}"
+                    ),
+                    now,
+                );
+                stopped = true;
+            }
+        }
+        stopped
     }
 }
 

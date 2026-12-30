@@ -30,6 +30,10 @@ impl DelegateHub for HubClient {
         self.post(NEXT_ROUTE, ask)
     }
 
+    fn stopped(&self, id: &str, line: &str) -> Result<()> {
+        FleetRunHub::progress(self, id, line)
+    }
+
     fn finish(&self, id: &str, body: &[u8]) -> Result<()> {
         let path = format!("{DELEGATIONS_ROUTE}/{id}");
         let url = format!("{}{path}", self.base);

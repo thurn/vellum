@@ -144,6 +144,63 @@ fn a_command_nobody_takes_or_finishes_fails_with_the_reason() {
 }
 
 #[test]
+fn a_video_request_that_times_out_says_where_it_got_to() {
+    let hub = Delegations::default();
+    let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
+    let submit = |when| {
+        hub.note_ask(&names(&["video"]), at(when));
+        hub.submit(&ticket(), &a, &request("video"), &[], None, at(when))
+            .unwrap()
+    };
+    let error = |id: &str, when| {
+        result_of(hub.read(id, &a, Duration::ZERO, at(when)))
+            .error
+            .unwrap()
+    };
+
+    let running = submit(0.0);
+    hub.take(&names(&["video"]), "mac", at(40.0)).unwrap();
+    let why = error(&running, 40.0 + RUNNING_FOR_S);
+    assert!(why.contains("after 40 seconds in the queue"), "{why}");
+    assert!(why.contains("never said the command stopped"), "{why}");
+
+    let uploading = submit(1000.0);
+    hub.take(&names(&["video"]), "mac", at(1000.0)).unwrap();
+    hub.progress(&uploading, "mac", "stopped after 9 seconds", at(1200.0))
+        .unwrap();
+    // The report does not restart the wait for the result.
+    let why = error(&uploading, 1000.0 + RUNNING_FOR_S);
+    assert!(why.ends_with("stopped after 9 seconds"), "{why}");
+}
+
+#[test]
+fn a_machine_that_asks_again_without_a_result_stopped_the_command() {
+    let hub = Delegations::default();
+    let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
+    let id = hub
+        .submit(&ticket(), &a, &request("video"), &[], None, at(0.0))
+        .unwrap();
+    hub.take(&names(&["video"]), "mac", at(1.0)).unwrap();
+    // Neither another machine's ask nor this machine's fleet run loop says it stopped.
+    hub.take(&names(&["video"]), "mac2", at(2.0));
+    hub.take(&names(&[RUN_DELEGATE]), "mac", at(2.0));
+    assert!(matches!(
+        hub.read(&id, &a, Duration::ZERO, at(2.0)),
+        Read::Pending(_)
+    ));
+    hub.take(&names(&["video"]), "mac", at(3.0));
+    let why = result_of(hub.read(&id, &a, Duration::ZERO, at(3.0)))
+        .error
+        .unwrap();
+    assert!(why.starts_with("mac asked for another command"), "{why}");
+    assert_eq!(
+        hub.finish(&id, "mac", b"late".to_vec(), at(4.0)),
+        Err(NotTaken::Unknown),
+        "exactly one result"
+    );
+}
+
+#[test]
 fn requests_past_a_sessions_limit_or_malformed_are_refused() {
     let hub = Delegations::default();
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");

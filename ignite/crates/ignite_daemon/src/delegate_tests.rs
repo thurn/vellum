@@ -199,6 +199,43 @@ fn a_round_takes_one_command_and_sends_its_result() {
     assert!(result(&sent[0].1).error.is_some());
 }
 
+#[test]
+fn a_result_that_cannot_be_sent_is_replaced_by_one_that_says_so() {
+    #[derive(Default)]
+    struct Fake {
+        calls: RefCell<Vec<String>>,
+    }
+    impl DelegateHub for Fake {
+        fn next(&self, _: &DelegationAsk) -> Result<Option<DelegationJob>> {
+            Ok(Some(job(&["index", "abc"])))
+        }
+        fn stopped(&self, _: &str, line: &str) -> Result<()> {
+            self.calls.borrow_mut().push(line.to_owned());
+            Ok(())
+        }
+        fn finish(&self, _: &str, body: &[u8]) -> Result<()> {
+            let first = self.calls.borrow().len() == 1;
+            let error = result(body).error.unwrap();
+            self.calls.borrow_mut().push(error);
+            if first {
+                return Err(ignite_core::traits::Error::Unreachable(
+                    "cut off".to_owned(),
+                ));
+            }
+            Ok(())
+        }
+    }
+    let dir = tempdir("unsent");
+    let runner = runner(config(&["true".to_owned()], &dir), &dir);
+    let hub = Fake::default();
+    assert!(runner.round(&hub).is_err());
+    let calls = hub.calls.borrow();
+    assert_eq!(calls.len(), 3, "{calls:?}");
+    assert!(calls[0].contains("its result was being sent"), "{calls:?}");
+    assert!(calls[2].contains("its result was not sent"), "{calls:?}");
+    assert!(calls[2].contains("cut off"), "{calls:?}");
+}
+
 #[cfg(unix)]
 #[test]
 fn timing_out_ends_descendants_that_hold_output_pipes() {
