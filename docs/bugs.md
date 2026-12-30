@@ -13478,6 +13478,8 @@ was not found and fixed in the same session. Newest first.
 
 - An attacker whose planeswalker or battle had left combat could not be
   blocked: `can_block` returned false for `AttackTarget::Removed` and
+- An attacker whose planeswalker or battle had left combat could not be blocked:
+  `can_block` returned false for `AttackTarget::Removed` and
   `AttackTarget::RemovedPlaneswalker`, although CR 506.4c says it "may be
   blocked". `defenders::attacks` and the landwalk check in `evasion` did the
   same. They now name the player who controlled the planeswalker, or the one
