@@ -296,6 +296,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         // The face's own words are listed instead ([`anchors`]).
         ChosenKind::Anchor => "an anchor word".to_owned(),
         ChosenKind::WordOfEach => "a word for each player".to_owned(),
+        ChosenKind::Keywords => "abilities".to_owned(),
         // The most a number can be is no limit.
         ChosenKind::A_NUMBER
         | ChosenKind::Number {
@@ -334,6 +335,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         ChosenKind::Parity => "with mana value of the chosen quality",
         ChosenKind::Anchor | ChosenKind::WordOfEach => "of the chosen word",
         ChosenKind::Number { .. } => "of the chosen number",
+        ChosenKind::Keywords => "with the chosen abilities",
     }
 }
 
@@ -341,6 +343,11 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
 /// to its other colors", "is the chosen color", "is the chosen type in addition to its other
 /// types", or "is the chosen type".
 pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool) -> String {
+    // "Humans you control have each of the chosen abilities."
+    if kind == ChosenKind::Keywords {
+        let have = if plural { "have" } else { "has" };
+        return format!("{have} each of the chosen abilities");
+    }
     let (noun, others) = match kind {
         ChosenKind::Color
         | ChosenKind::ColorOrColorless
@@ -357,6 +364,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         ChosenKind::Player | ChosenKind::Opponent | ChosenKind::TwoPlayers => ("player", "players"),
         ChosenKind::Parity => ("quality", "qualities"),
         ChosenKind::Number { .. } => ("number", "numbers"),
+        ChosenKind::Keywords => ("ability", "abilities"),
     };
     if set {
         format!("{verb} the chosen {noun}")

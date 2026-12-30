@@ -23136,5 +23136,13 @@
     "extra": [
       "attacking"
     ]
+  },
+  "In Too Deep": {
+    "reason": "wording",
+    "note": "Becoming only a Clue artifact already takes away the other card types, which Oracle says in its reminder text (\"It's no longer a creature or planeswalker.\"); the renderer says it in the sentence.",
+    "missing": [],
+    "extra": [
+      "type"
+    ]
   }
 }

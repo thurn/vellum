@@ -442,6 +442,7 @@ impl Ability {
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChooseSharedCardType(_)
+                | Rewrite::ChooseKeywords { .. }
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::OneThenChangeRule

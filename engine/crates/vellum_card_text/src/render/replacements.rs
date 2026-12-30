@@ -305,6 +305,16 @@ impl Ctx {
             (Replaced::ThisAttaches(_), rewrite) | (_, rewrite @ Rewrite::ChooseCard(_)) => {
                 vec![self.chooses_as_attached(&this, replaces, rewrite)]
             }
+            (_, Rewrite::ChooseKeywords { among, count }) => {
+                let words: Vec<String> = (among.iter())
+                    .flat_map(|&keyword| super::words::keywords(keyword))
+                    .collect();
+                vec![format!(
+                    "as {this} enters, choose {} abilities from among {}",
+                    number(count),
+                    super::words::list(&words, "and")
+                )]
+            }
             (_, Rewrite::ChooseSharedCardType(n)) => {
                 vec![super::chosen::shared_type_as_enters(&this, n)]
             }

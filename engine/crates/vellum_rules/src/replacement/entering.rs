@@ -422,6 +422,9 @@ pub(super) fn entering<L: Layout>(
             Rewrite::Choose(kind, among) => {
                 choose(s, t, sink, slot, controller, (kind, among))?;
             }
+            Rewrite::ChooseKeywords { among, count } => {
+                choose::keywords(s, sink, slot, controller, (among, count))?;
+            }
             Rewrite::ChooseSharedCardType(cards) => {
                 choose::shared_card_type(s, t, sink, slot, controller, cards)?;
             }

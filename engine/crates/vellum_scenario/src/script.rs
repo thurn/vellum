@@ -232,6 +232,7 @@ pub(crate) fn value_name<L: Layout>(
         | ChosenValue::Player(_)
         | ChosenValue::TwoPlayers(_)
         | ChosenValue::WordOf { .. }
+        | ChosenValue::Keywords { .. }
         | ChosenValue::Number(_) => return None,
         ChosenValue::Artifacts => "Artifacts",
         ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)],

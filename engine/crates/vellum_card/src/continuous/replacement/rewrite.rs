@@ -748,6 +748,16 @@ pub enum Rewrite {
     /// "As this enters, choose a card type shared among [this many] exiled cards used to craft it"
     /// ([`Replacement::choose_shared_card_type_as_enters`]).
     ChooseSharedCardType(u8),
+    /// "Choose that many distinct keywords as this enters": "As Rick enters, choose two
+    /// abilities from among first strike, vigilance, and lifelink."
+    /// ([`Replacement::choose_keywords_as_enters`], see [CR 614.12a]). Each of `among` is one
+    /// keyword, and `count`, one or two, is fewer than they are.
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    ChooseKeywords {
+        among: &'static [Keywords],
+        count: u8,
+    },
     /// Creates that many of this token beside the tokens an effect would create
     /// ([`Replacement::plus_token_each`]).
     PlusTokenEach(AddedToken),

@@ -13,9 +13,10 @@ use super::when_granted::goads_a_group;
 /// ([`crate::State::abilities`]). They keep one that is activated, one whose continuous effect
 /// they apply, toxic, which combat damage reads among a creature's abilities, one that has
 /// the copy enter with counters ([`enters_with_fixed_counters`]), one that goads a group of
-/// creatures ([`crate::State::goaders_of`]), and one that changes what
-/// activating abilities costs (see [CR 707.9a]): "This ability becomes part of the
-/// copiable values for the copy, along with any other abilities that were copied."
+/// creatures ([`crate::State::goaders_of`]), one that changes what activating abilities costs,
+/// and a rule about the copy itself, such as "This creature can't be blocked." (see
+/// [CR 707.9a]): "This ability becomes part of the copiable values for the copy, along with any
+/// other abilities that were copied."
 ///
 /// A triggered ability is matched apart, from the copiable values
 /// ([`crate::query::Copiable::given_abilities`]). An ability of any other kind would do nothing,
@@ -32,6 +33,7 @@ pub fn kept_with_grants(ability: &Ability) -> bool {
         || enters_with_fixed_counters(ability)
         || goads_a_group(ability)
         || ability.commander_keyword_of().is_some()
+        || super::when_granted::rule_of_its_own(ability)
 }
 
 /// Whether `ability` is a static ability that changes what activating abilities costs, as

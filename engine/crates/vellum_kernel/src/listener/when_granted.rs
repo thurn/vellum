@@ -192,7 +192,7 @@ pub fn changes_player_rules(ability: &Ability) -> bool {
 /// it during each other player's untap step, or keeps it tapped in its controller's. The declarations of attackers and blockers, the untap
 /// step, and whatever sacrifices or destroys a permanent, read such a rule from the abilities the permanent has, granted ones among them (the rules'
 /// `object_rules`).
-fn rule_of_its_own(ability: &Ability) -> bool {
+pub(super) fn rule_of_its_own(ability: &Ability) -> bool {
     let of_this = ability.rule().is_some_and(|rule| {
         rule.what.about() == Some(Objects::This)
             && RuleKind::of(rule).is_ok_and(|kind| {

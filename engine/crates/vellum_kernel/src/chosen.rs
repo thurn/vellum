@@ -184,6 +184,9 @@ pub enum ChosenValue<L: Layout = Small> {
     /// the players who chose it ([`ChosenKind::WordOfEach`]). A permanent has one for each word that
     /// somebody chose. Its number ([`ChosenValue::number`]) is the word's alone.
     WordOf { word: u8, players: PlayerSet },
+    /// The keywords a permanent chose ([`ChosenKind::Keywords`]), each by its bit among
+    /// [`vellum_card::Keywords`]. One that chose a single keyword holds it twice.
+    Keywords { first: u8, second: u8 },
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -221,6 +224,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::Parity
         | ChosenKind::Anchor
         | ChosenKind::WordOfEach
+        | ChosenKind::Keywords
         | ChosenKind::Number { .. } => None,
     };
     let words = match kind {
@@ -242,6 +246,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::Opponent
         | ChosenKind::TwoPlayers
         | ChosenKind::WordOfEach
+        | ChosenKind::Keywords
         | ChosenKind::Number { .. } => None,
     };
     let range = if let ChosenKind::Number { min, max } = kind {
@@ -318,6 +323,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Anchor(_) => ChosenKind::Anchor,
             ChosenValue::WordOf { .. } => ChosenKind::WordOfEach,
             ChosenValue::Number(_) => ChosenKind::ANY_NUMBER,
+            ChosenValue::Keywords { .. } => ChosenKind::Keywords,
         }
     }
 
@@ -355,6 +361,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::Parity
             | ChosenKind::Anchor
             | ChosenKind::WordOfEach
+            | ChosenKind::Keywords
             | ChosenKind::Number { .. } => PlayerSet::NOBODY,
         };
         s.players_in_turn_order_from(chooser, players)
@@ -378,7 +385,9 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::TwoColors => ChosenValue::Color(*Colors::EACH.get(usize::from(n))?),
             // Two questions, of a color and of a creature type, have its candidates. And the number
             // of a word says nothing of who chose it.
-            ChosenKind::ColorAndCreatureType | ChosenKind::WordOfEach => return None,
+            ChosenKind::ColorAndCreatureType
+            | ChosenKind::WordOfEach
+            | ChosenKind::Keywords => return None,
             ChosenKind::Word => {
                 TextWord::of_number(n)?;
                 ChosenValue::Word(n)
@@ -437,6 +446,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::CreatureType(n) | ChosenValue::PlaneswalkerType(n) => n.unwrap_or(ANOTHER),
             ChosenValue::ColorAndCreatureType { creature_type, .. } => creature_type,
             ChosenValue::WordOf { word, .. } => word,
+            ChosenValue::Keywords { first, .. } => first,
             ChosenValue::Name(card) => card.map_or(ANOTHER, |c| byte(c.index())),
             ChosenValue::Word(n)
             | ChosenValue::BasicLandType(n)
@@ -519,6 +529,21 @@ impl<L: Layout> ChosenValue<L> {
                 format!("{word}: {}", names.join(" and "))
             }
             ChosenValue::Number(n) => n.to_string(),
+            ChosenValue::Keywords { first, second } => {
+                let name = |bit: u8| {
+                    let keyword = vellum_card::Keywords(1 << bit);
+                    (vellum_card::Keywords::NAMED.iter())
+                        .find(|(member, _)| *member == keyword)
+                        .map_or_else(String::new, |(_, name)| {
+                            name.to_ascii_lowercase().replace('_', " ")
+                        })
+                };
+                if first == second {
+                    name(first)
+                } else {
+                    format!("{} and {}", name(first), name(second))
+                }
+            }
         }
     }
 
@@ -574,6 +599,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::WordOf { .. }
+            | ChosenValue::Keywords { .. }
             | ChosenValue::Number(_) => false,
         }
     }
@@ -621,6 +647,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::WordOf { .. }
+            | ChosenValue::Keywords { .. }
             | ChosenValue::Number(_) => None,
         }
     }
@@ -644,6 +671,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::WordOf { .. }
+            | ChosenValue::Keywords { .. }
             | ChosenValue::Number(_) => None,
         }
     }
@@ -677,6 +705,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Parity(_)
             | ChosenValue::Anchor(_)
             | ChosenValue::WordOf { .. }
+            | ChosenValue::Keywords { .. }
             | ChosenValue::Number(_) => true,
         }
     }
@@ -707,6 +736,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Anchor(n) => ChosenValue::Anchor(n),
             ChosenValue::WordOf { word, players } => ChosenValue::WordOf { word, players },
             ChosenValue::Number(n) => ChosenValue::Number(n),
+            ChosenValue::Keywords { first, second } => ChosenValue::Keywords { first, second },
         }
     }
 }

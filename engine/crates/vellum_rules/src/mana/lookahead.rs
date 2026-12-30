@@ -375,6 +375,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::ChooseCard(_)
             | Rewrite::ChooseSharedCardType(_)
+            | Rewrite::ChooseKeywords { .. }
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
             | Rewrite::SplitOpponentDraw

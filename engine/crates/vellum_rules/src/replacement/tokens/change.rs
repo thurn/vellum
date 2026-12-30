@@ -180,6 +180,7 @@ impl Change {
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::ChooseCard(_)
             | Rewrite::ChooseSharedCardType(_)
+            | Rewrite::ChooseKeywords { .. }
             | Rewrite::Madness
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary

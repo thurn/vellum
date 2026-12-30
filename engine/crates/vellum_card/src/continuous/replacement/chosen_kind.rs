@@ -107,6 +107,11 @@ pub enum ChosenKind {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     Number { min: u8, max: u8 },
+    /// One or two keyword abilities, as "As Rick enters, choose two abilities from among first
+    /// strike, vigilance, and lifelink." asks ([`crate::Rewrite::ChooseKeywords`]). The
+    /// permanent keeps them as one value, which a static ability gives with
+    /// [`crate::Modification::Chosen`].
+    Keywords,
 }
 
 impl ChosenKind {
@@ -144,6 +149,7 @@ impl ChosenKind {
             ChosenKind::Parity => Purpose::Parity,
             ChosenKind::Anchor | ChosenKind::WordOfEach => Purpose::Anchor,
             ChosenKind::Number { .. } => Purpose::ChooseNumber,
+            ChosenKind::Keywords => Purpose::ChooseKeyword,
         }
     }
 

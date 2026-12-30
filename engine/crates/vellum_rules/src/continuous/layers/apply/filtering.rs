@@ -582,6 +582,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::ColorAndCreatureType
             | ChosenKind::Anchor
             | ChosenKind::WordOfEach
+            | ChosenKind::Keywords
             | ChosenKind::Number { .. },
         )
         | Filter::ChosenNumberIs(_)

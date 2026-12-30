@@ -52,7 +52,7 @@ pub(super) fn keyword_capabilities(keywords: Keywords) -> Capabilities {
     found | granted_keyword_capabilities(keywords)
 }
 
-fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
+pub(super) fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     let mut found = Capabilities::NONE;
     if keywords.contains(Keywords::ASCEND) {
         found |= Capability::Ascend.bit() | Capability::PlayerMarks.bit();
