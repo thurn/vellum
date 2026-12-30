@@ -89,14 +89,15 @@ fn carries_source(ability: &Ability, siblings: &[Ability]) -> bool {
 }
 
 /// `ability` with another amount of generic mana, or another condition, in what its cost is
-/// reduced by on a condition ([`Ability::costs_less_mana_if`]).
-fn mana_reduction_neighbours(
+/// reduced by on a condition ([`Ability::costs_less_mana_if`]), or with another amount in what its
+/// targets reduce it by, since no ability has both.
+fn reduction_neighbours(
     ability: &Ability,
     at: &str,
     valid: &Placed,
 ) -> Vec<(Kind, String, Ability)> {
     let Some(&reduction) = ability.mana_reduction() else {
-        return Vec::new();
+        return target_reduction_neighbours(ability);
     };
     let changed = |mana, condition| {
         ability.costs_less_mana_if(leak(vellum_card::ActivationReduction { mana, condition }))
@@ -115,6 +116,20 @@ fn mana_reduction_neighbours(
     let conditions = (conditions.into_iter())
         .map(|(name, condition)| (Kind::AbilityCondition, name, changed(mana, condition)));
     amounts.chain(conditions).collect()
+}
+
+/// `ability` with another amount of generic mana in what its cost is reduced by for its targets
+/// ([`Ability::costs_less_if_targets`], [`Ability::costs_less_if_all_targets`]).
+fn target_reduction_neighbours(ability: &Ability) -> Vec<(Kind, String, Ability)> {
+    let Some((generic, _)) = ability.target_reduction() else {
+        return Vec::new();
+    };
+    (super::costs::unsigned(generic).filter(|&n| n > 0))
+        .map(|n| {
+            let changed = ability.with_target_reduction(n);
+            (Kind::Amount, format!("generic {n}"), changed)
+        })
+        .collect()
 }
 
 /// [`ability_neighbours`], with the ability's targets known to the code that names them.
@@ -207,7 +222,7 @@ fn own_neighbours(
             );
         }
     }
-    for (kind, name, changed) in mana_reduction_neighbours(ability, at_ability, valid) {
+    for (kind, name, changed) in reduction_neighbours(ability, at_ability, valid) {
         add("cost reduction", kind, name, changed);
     }
     super::targets::target_neighbours(

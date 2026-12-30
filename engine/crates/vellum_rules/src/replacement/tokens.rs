@@ -19,13 +19,15 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{ReplacementKind, Sink};
-use crate::state::{Count, State, Zone};
+use crate::state::{Count, State};
 use crate::table::GameTable;
 use crate::zones::tokens::ReadToken;
 
 mod change;
+mod chosen_copies;
 mod creator;
 pub(super) use change::Change;
+use chosen_copies::Source;
 pub(crate) use creator::creator;
 
 /// Token creation proposed before the tokens are made: the proposal that replacement effects
@@ -764,7 +766,8 @@ pub(super) fn choose_ordered<L: Layout>(
 /// "Effects that use the word 'instead' are replacement effects." Each applicable one is asked
 /// in battlefield order, so the last accepted is what is made. One for "the first time you
 /// would create one or more tokens each turn" applies only then, and declining it uses that
-/// time up. None keeps the tokens the effect describes. Also notes that `controller` would have created tokens this turn.
+/// time up. Another kind has its controller choose the permanent ([`chosen_copies::choose`]).
+/// None keeps the tokens the effect describes. Also notes that `controller` would have created tokens this turn.
 ///
 /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
 #[inline]
@@ -810,12 +813,14 @@ fn offered_copies<L: Layout>(
                     first_each_turn,
                     ..
                 },
-            rewrite: Rewrite::MayCreateCopiesOf(vellum_card::Objects::AttachedTo),
-        } if a.kind() == AbilityKind::Replacement => Some((players, first_each_turn)),
+            rewrite,
+        } if a.kind() == AbilityKind::Replacement => {
+            Source::of(rewrite).map(|source| (players, first_each_turn, source))
+        }
         _ => None,
     };
-    let mut enchanted = <L::Queue<Option<L::Slot>, MOST>>::default();
-    for (slot, _, a, (players, first_each_turn)) in
+    let mut offers = <L::Queue<Option<(L::Slot, Source)>, MOST>>::default();
+    for (slot, _, a, (players, first_each_turn, source)) in
         super::replacements(s, t, ReplacementKind::Tokens, pick)
     {
         if (first_each_turn && !first)
@@ -824,14 +829,16 @@ fn offered_copies<L: Layout>(
         {
             continue;
         }
-        if let Some(host) = s.object(slot).attached_to()
-            && s.object(host).zone() == Zone::Battlefield
-        {
+        if let Some(offered) = source.offered(s, slot) {
             crate::coverage::hit(a);
-            enchanted.push(Some(host))?;
+            offers.push(Some((offered, source)))?;
         }
     }
-    for &host in enchanted.as_slice().iter().flatten() {
+    for &(host, source) in offers.as_slice().iter().flatten() {
+        if let Source::Chosen(among) = source {
+            copied = chosen_copies::choose(game, controller, host, among)?.or(copied);
+            continue;
+        }
         let mut prompt = Prompt::new(Purpose::May);
         prompt.places = [Place::Battlefield, Place::Battlefield];
         let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();

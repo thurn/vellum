@@ -221,6 +221,7 @@ impl Change {
             | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::CopyOneExilePair { .. }
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }
+            | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::MayCreateCopiesOf(_) => None,
         }
     }

@@ -489,7 +489,8 @@ pub(super) fn triggers_again(
         | TriggerCause::CreatureAttacking
         | TriggerCause::YouGainLife
         | TriggerCause::CardDrawn
-        | TriggerCause::YourCreatureHitsPlayer => TriggerCause::Any,
+        | TriggerCause::YourCreatureHitsPlayer
+        | TriggerCause::DamageToYourCreature => TriggerCause::Any,
     };
     add(format!("cause {other:?}"), sources, other);
     if spells || another {

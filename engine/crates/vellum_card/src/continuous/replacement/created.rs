@@ -4,6 +4,7 @@ use super::{AddedToken, Replaced, Replacement, Rewrite};
 use crate::characteristics::Types;
 use crate::definition::CardDef;
 use crate::effect::Players;
+use crate::filter::Filter;
 
 impl Replacement {
     /// "If one or more [types] tokens would be created under [players'] control, that many
@@ -39,6 +40,20 @@ impl Replacement {
     /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
     pub const fn tokens_created_under(players: Players, creator: Players) -> Replacement {
         Replacement::tokens_created(players, Rewrite::CreateUnder(creator))
+    }
+
+    /// "The first time you would create one or more tokens during each of your turns, you may
+    /// instead choose [a permanent `among` accepts] other than [this] and create that many tokens
+    /// that are copies of [it]." (Esix, Fractal Bloom) On your own turn, optionally use a different
+    /// creature as the copy source for the whole first creation event. Declining uses that time
+    /// up, and so does an event with nothing to choose. How many there are stays ([CR 614.1a]):
+    /// "Effects that use the word “instead” are replacement effects." The permanent may be any
+    /// player's and is no target.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn first_tokens_as_chosen_copies(among: &'static Filter) -> Replacement {
+        Replacement::tokens_created(Players::You, Rewrite::FirstTokensAsChosenCopies(among))
+            .first_each_turn()
     }
 
     /// "You may look at an additional [n] cards each time you surveil." (Enhanced

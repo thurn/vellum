@@ -41,8 +41,12 @@ pub(in super::super) enum Caused<L: Layout> {
     Spell { spell: L::Slot, by: Seat },
     /// A player moved their venture marker into a room of their dungeon (see CR 309.4c).
     Room,
-    /// These sources dealt combat damage to a player (see CR 510.2).
-    CombatDamageToPlayer(Bitboard<L::Slot>),
+    /// Damage was dealt: the sources in `hitting` dealt combat damage to a player (see CR 510.2),
+    /// and the permanents in `dealt` were dealt damage by any source.
+    Damage {
+        hitting: Bitboard<L::Slot>,
+        dealt: Bitboard<L::Slot>,
+    },
 }
 
 impl<L: Layout> Caused<L> {
@@ -87,26 +91,41 @@ impl<L: Layout> Caused<L> {
                 object,
                 player.unwrap_or_else(|| s.controller(object.slot)),
             )
-        } else if let MatchedEvent::Damage {
-            source,
-            to: Recipient::Player(_),
-            combat: true,
-            ..
+        } else if let Some(caused) = Caused::damage(e) {
+            caused
+        } else {
+            Caused::Otherwise
+        }
+    }
+
+    /// The damage of `e`, if it is damage that was dealt: one source's to one recipient, what a
+    /// recipient was dealt or a source dealt in all, or the combat damage of several sources to
+    /// players.
+    fn damage(e: &MatchedEvent<L>) -> Option<Self> {
+        let none = Bitboard::EMPTY;
+        let single = Bitboard::single;
+        let (hitting, dealt) = if let MatchedEvent::Damage {
+            source, to, combat, ..
         }
         | MatchedEvent::DealtDamage {
+            source, to, combat, ..
+        } = *e
+        {
+            match to {
+                Recipient::Player(_) if combat => (single(source.slot), none),
+                Recipient::Player(_) => return None,
+                Recipient::Permanent(object) => (none, single(object.slot)),
+            }
+        } else if let MatchedEvent::DealtTotal {
             source,
-            to: Recipient::Player(_),
-            combat: true,
-            ..
-        }
-        | MatchedEvent::DealtTotal {
-            source,
-            combat: true,
-            hit_player: true,
+            combat,
+            hit_player,
+            permanents,
             ..
         } = *e
         {
-            Caused::CombatDamageToPlayer(Bitboard::single(source.slot))
+            let hits = combat && hit_player;
+            (if hits { single(source.slot) } else { none }, permanents)
         } else if let MatchedEvent::CombatDamageBatch {
             battle: false,
             sources,
@@ -114,10 +133,13 @@ impl<L: Layout> Caused<L> {
         }
         | MatchedEvent::CombatDamageToPlayersTogether { sources } = *e
         {
-            Caused::CombatDamageToPlayer(sources)
+            (sources, none)
+        } else if let MatchedEvent::ExcessDamage { object, .. } = *e {
+            (none, single(object.slot))
         } else {
-            Caused::Otherwise
-        }
+            return None;
+        };
+        Some(Caused::Damage { hitting, dealt })
     }
 
     /// The player `by` casting or copying `spell`, or if it is no spell on the stack, such as a
@@ -206,7 +228,7 @@ impl<L: Layout> Caused<L> {
             | Caused::Drew
             | Caused::Spell { .. }
             | Caused::Room
-            | Caused::CombatDamageToPlayer(_)
+            | Caused::Damage { .. }
             | Caused::Otherwise => false,
         }
     }
@@ -238,7 +260,7 @@ impl<L: Layout> Caused<L> {
             | Caused::Drew
             | Caused::Spell { .. }
             | Caused::Room
-            | Caused::CombatDamageToPlayer(_)
+            | Caused::Damage { .. }
             | Caused::Otherwise => false,
         }
     }
@@ -278,10 +300,13 @@ impl<L: Layout> Caused<L> {
             (TriggerCause::CastOrCopySpell(filter), Caused::Spell { spell, by }) => {
                 by == you && filter.matches(s, t, spell, you, &s.words_of(maker))
             }
-            (TriggerCause::YourCreatureHitsPlayer, Caused::CombatDamageToPlayer(sources)) => {
-                sources.any(|slot| {
-                    s.controller(slot) == you && s.types(t, slot).contains(Types::CREATURE)
-                })
+            (TriggerCause::YourCreatureHitsPlayer, Caused::Damage { hitting, .. }) => {
+                hitting.any(|slot| is_creature_of(s, t, slot, you))
+            }
+            // State-based actions come after the triggers, so a creature dealt lethal damage is
+            // still there (see CR 704.3).
+            (TriggerCause::DamageToYourCreature, Caused::Damage { dealt, .. }) => {
+                dealt.any(|slot| s.object(slot).on_battlefield() && is_creature_of(s, t, slot, you))
             }
             (
                 TriggerCause::PermanentEntering(_)
@@ -289,9 +314,15 @@ impl<L: Layout> Caused<L> {
                 | TriggerCause::YouGainLife
                 | TriggerCause::CardDrawn
                 | TriggerCause::CastOrCopySpell(_)
-                | TriggerCause::YourCreatureHitsPlayer,
+                | TriggerCause::YourCreatureHitsPlayer
+                | TriggerCause::DamageToYourCreature,
                 _,
             ) => false,
         }
     }
+}
+
+/// Whether the permanent in `slot` is a creature that `you` control.
+fn is_creature_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, you: Seat) -> bool {
+    s.controller(slot) == you && s.types(t, slot).contains(Types::CREATURE)
 }

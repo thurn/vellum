@@ -67,6 +67,7 @@ pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
 mod chosen_blocks;
+mod chosen_copies_and_fights;
 mod chosen_counters_and_x_sacrifices;
 pub mod chosen_on_return;
 mod chosen_player_and_target_power;

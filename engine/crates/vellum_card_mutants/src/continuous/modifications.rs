@@ -731,20 +731,22 @@ pub(super) fn chosen_permanents(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
-    let (among, rewrite): (_, &dyn Fn(&'static vellum_card::Filter) -> Rewrite) =
-        match replacement.rewrite {
-            Rewrite::ChoosePermanent { among, optional } => (among, &move |among| {
-                Rewrite::ChoosePermanent { among, optional }
-            }),
-            Rewrite::EntersAttachedToChosen(among) => (among, &Rewrite::EntersAttachedToChosen),
-            Rewrite::PutCounterOnControlled { among, kind } => (among, &move |among| {
-                Rewrite::PutCounterOnControlled { among, kind }
-            }),
-            Rewrite::NameFromHands(players, among) => {
-                (among, &move |among| Rewrite::NameFromHands(players, among))
-            }
-            _ => return,
-        };
+    let (among, rewrite): (_, &dyn Fn(&'static vellum_card::Filter) -> Rewrite) = match replacement
+        .rewrite
+    {
+        Rewrite::ChoosePermanent { among, optional } => (among, &move |among| {
+            Rewrite::ChoosePermanent { among, optional }
+        }),
+        Rewrite::EntersAttachedToChosen(among) => (among, &Rewrite::EntersAttachedToChosen),
+        Rewrite::PutCounterOnControlled { among, kind } => (among, &move |among| {
+            Rewrite::PutCounterOnControlled { among, kind }
+        }),
+        Rewrite::FirstTokensAsChosenCopies(among) => (among, &Rewrite::FirstTokensAsChosenCopies),
+        Rewrite::NameFromHands(players, among) => {
+            (among, &move |among| Rewrite::NameFromHands(players, among))
+        }
+        _ => return,
+    };
     let scope = if let Rewrite::NameFromHands(..) = replacement.rewrite {
         targets::Scope::Card
     } else {

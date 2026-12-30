@@ -122,6 +122,14 @@ pub(super) fn with_objects(
             },
             Rewrite::MayCreateInstead([_, ..]),
         )
+        | (
+            Replaced::Tokens {
+                players: Players::You,
+                of: None,
+                first_each_turn: true,
+            },
+            Rewrite::FirstTokensAsChosenCopies(_),
+        )
         | (Replaced::TokensOfSubtypes(_), Rewrite::ReplaceWithTokens([_, ..])) => {
             mask = mask | ReplacementKind::Tokens;
         }
@@ -396,6 +404,7 @@ pub(super) fn with_objects(
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_)
+            | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. },
         ) => return Err(Unreplaced::Rewrite),

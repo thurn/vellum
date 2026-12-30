@@ -174,7 +174,22 @@ impl Ctx {
             );
             return;
         }
-        if let Some((generic, filter)) = ability.target_reduction() {
+        if let Some((generic, filter)) = ability.target_reduction()
+            && ability.reduces_for_all_targets()
+        {
+            let count = ability.targets().iter().map(|spec| spec.count).sum();
+            let kind = Kind::Permanent;
+            let noun = self.noun(*filter, kind);
+            let targeted = if count == 1 {
+                noun.indefinite(kind)
+            } else {
+                format!("{} {}", number(count), noun.plural(kind))
+            };
+            let _ = write!(
+                text,
+                " This ability costs {{{generic}}} less to activate if it targets {targeted}."
+            );
+        } else if let Some((generic, filter)) = ability.target_reduction() {
             let creature = Recipients::Permanents(Objects::All {
                 zone: Zone::Battlefield,
                 filter: *filter,

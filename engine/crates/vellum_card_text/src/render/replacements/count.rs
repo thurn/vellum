@@ -160,6 +160,7 @@ impl Count {
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
         }
     }

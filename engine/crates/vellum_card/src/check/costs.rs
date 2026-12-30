@@ -663,3 +663,29 @@ impl Scope<'_> {
             || self.ability.takes_x_from_cost()
     }
 }
+
+/// Whether `ability`, no modal one, has targets and each instance of "target" takes a fixed number
+/// of permanents, as a reduction for all of them counts on
+/// ([`crate::Ability::costs_less_if_all_targets`]).
+pub(super) const fn takes_fixed_permanents(ability: &crate::Ability) -> bool {
+    let specs = ability.targets();
+    let mut i = 0;
+    while i < specs.len() {
+        let spec = &specs[i];
+        if !matches!(spec.kind, crate::TargetKind::Permanent)
+            || spec.optional
+            || spec.count == 0
+            || spec.up_to_x
+            || spec.up_to_carried
+            || spec.up_to_amount.is_some()
+            || spec.exactly_x
+            || spec.if_paid.is_some()
+            || spec.unless_paid.is_some()
+            || !matches!(spec.per, crate::target::PerPlayer::No)
+        {
+            return false;
+        }
+        i += 1;
+    }
+    !specs.is_empty() && ability.modes().is_none()
+}

@@ -300,6 +300,21 @@ impl Scope<'_> {
                 }
                 Rewrite::EnterAsCopyOf(of) => super::next_enter::static_copies(replacement.replaces, of),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
+                // The one who would create the tokens chooses, for the first of their own turn.
+                Rewrite::FirstTokensAsChosenCopies(among) => {
+                    if matches!(
+                        replacement.replaces,
+                        Replaced::Tokens {
+                            players: Players::You,
+                            first_each_turn: true,
+                            of: None,
+                        }
+                    ) {
+                        self.filter(among)
+                    } else {
+                        Err(Malformed::Copy)
+                    }
+                }
                 Rewrite::ExileSourceAndSetLife(amount)
                 | Rewrite::PlusAmount(amount)
                 | Rewrite::PreventCounted(amount)

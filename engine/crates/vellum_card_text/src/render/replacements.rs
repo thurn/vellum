@@ -74,6 +74,7 @@ impl Ctx {
                 Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::MayCreateInstead(_)
+                | Rewrite::FirstTokensAsChosenCopies(_)
                 | Rewrite::CreateInstead(_),
             )
             | (Replaced::TokensOfSubtype { .. }, Rewrite::PlusToken(_))
@@ -769,6 +770,7 @@ impl Ctx {
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)
+                | Rewrite::FirstTokensAsChosenCopies(_)
                 | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf

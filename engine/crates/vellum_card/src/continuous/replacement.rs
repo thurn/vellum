@@ -714,6 +714,8 @@ pub enum Rewrite {
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use the
     /// word 'instead' are replacement effects."
     MayCreateCopiesOf(Objects),
+    /// The same, of a permanent chosen then ([`Replacement::first_tokens_as_chosen_copies`]).
+    FirstTokensAsChosenCopies(&'static Filter),
     /// The object is revealed and shuffled into its owner's library instead
     /// ([`Replacement::this_shuffled_instead`]). It is revealed only from a zone where its
     /// owner alone could see it ([CR 701.20a]): "To reveal a card, show that card to all

@@ -68,7 +68,7 @@ from .xmage_take import (
 )
 from .xmage_payment import Payments
 from .xmage_meld import meld_partner
-from . import xmage_trace
+from . import xmage_token_copies, xmage_trace
 from .random_choices import activation_target
 from .xmage_trace import (
     Combat,
@@ -615,6 +615,10 @@ class Exporter:
             return
         if xmage_time_travel.queue(self, action, p):
             return
+        if id(action) not in self.taken and not enter_as_copy:
+            xmage_token_copies.order_first(
+                self, action, cast("str | None", action.get("purpose", p.purpose))
+            )
         xmage_answer.queue_answer(self, action, p, of, enter_as_copy=enter_as_copy)
 
     def stop(self) -> None:
