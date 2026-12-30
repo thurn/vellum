@@ -8,13 +8,19 @@
 
 use crate::prelude::*;
 
+// Neither player may choose a land with indestructible, which could not be destroyed.
+const DESTRUCTIBLE_LAND: Filter = Filter::All(&[
+    land(),
+    Filter::Not(&Filter::Keywords(Keywords::INDESTRUCTIBLE)),
+]);
+
 pub static CARD: CardDef = Printed::BurningOfXinye
     .abilities(&[Ability::spell()
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
             Effect::ChooseCards {
                 player: you(),
-                among: permanents_controlled_by(&Players::You, land()),
+                among: permanents_controlled_by(&Players::You, DESTRUCTIBLE_LAND),
                 count: Amount::Fixed(4),
                 limit: PickLimit::Exactly,
                 prompt: Prompt::new(Purpose::Choose),
@@ -22,7 +28,7 @@ pub static CARD: CardDef = Printed::BurningOfXinye
             destroy(those()),
             Effect::ChooseCards {
                 player: target_player(),
-                among: permanents_controlled_by(&target_player(), land()),
+                among: permanents_controlled_by(&target_player(), DESTRUCTIBLE_LAND),
                 count: Amount::Fixed(4),
                 limit: PickLimit::Exactly,
                 prompt: Prompt::new(Purpose::Choose),
