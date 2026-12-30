@@ -16515,5 +16515,17 @@
     "card": "Orcish Librarian",
     "scenario": "generated 10: take the last of 4 cards looked at on the battlefield",
     "gap": "Forge exiles its own four cards at random, which the harness cannot set, so the cards Vellum's answers then order are not the ones Forge has left."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bounty of the Hunt",
+    "scenario": "generated 11: cast with options 1 from hand with another green card in hand",
+    "gap": "The exporter finds a division only in a spell's own instructions, not inside an instruction done for each target, so it queues no amount for XMage's TargetCreaturePermanentAmount. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bounty of the Hunt",
+    "scenario": "Bounty of the Hunt divides its counters between two creatures",
+    "gap": "The exporter finds a division only in a spell's own instructions, not inside an instruction done for each target, so it queues no amount for XMage's TargetCreaturePermanentAmount. Forge plays it."
   }
 ]
