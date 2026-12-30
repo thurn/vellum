@@ -5,7 +5,7 @@
 
 use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::game::{cancel_delayed, companion, end_effect, ignoring, plot_top};
+use crate::game::{cancel_delayed, companion, end_effect, ignoring, paid_action, plot_top};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::objects::{face_down, room};
@@ -44,6 +44,7 @@ pub(super) fn options<L: Layout>(
 /// legal (see [CR 602.2](https://yawgatog.com/resources/magic-rules/#R6022)), but no reason to stop.
 /// Neither is a sacrifice to ignore a ban when the player couldn't then do what the ban stops
 /// ([`ignoring::frees_nothing_now`]).
+/// An action that prevents damage is one only while such damage is on the way.
 pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
     let floats = s.profile().floats_for(d.player);
     let quiet = s.profile().quiet_pointless.contains(d.player);
@@ -70,6 +71,7 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                     && (casting::pointless(s, t, slot, ability)
                         || ignoring::frees_nothing_now(s, t, d.player, slot, ability))
             }
+            Opt::CancelDelayed(at) => quiet && !paid_action::worth_stopping_for(s, t, at),
             Opt::PlayLand(_)
             | Opt::PlayLandFace { .. }
             | Opt::Play
@@ -99,7 +101,6 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             | Opt::Unlock { .. }
             | Opt::PlotTop(_)
             | Opt::Lock { .. }
-            | Opt::CancelDelayed(_)
             | Opt::EndEffect(_)
             | Opt::Companion => false,
         }),

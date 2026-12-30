@@ -189,6 +189,9 @@ impl Ctx {
                 )
             });
         let clauses = match (ability.trigger(), ability.body()) {
+            (Some(trigger), Behavior::Data(_)) if trigger.is_paid_action() => {
+                self.paid_action(ability, trigger)
+            }
             (Some(trigger), Behavior::Data(_)) if let Some(cost) = trigger.cancel_cost => {
                 self.cancelable_delay(ability, trigger, cost)
             }

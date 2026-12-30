@@ -324,10 +324,14 @@ impl Ctx {
             Recipients::Both(Players::Target(a), Objects::Target(b)) if a == b => {
                 self.objects(Objects::Target(b))
             }
-            Recipients::Both(Players::ThatPlayer, Objects::Carried) => {
+            Recipients::CARRIED_TARGET
+                if !self.trigger.is_some_and(crate::Trigger::is_paid_action) =>
+            {
                 "that player or planeswalker".to_owned()
             }
-            Recipients::DAMAGED => "that permanent or player".to_owned(),
+            Recipients::CARRIED_TARGET | Recipients::DAMAGED => {
+                "that permanent or player".to_owned()
+            }
             // "That player and each creature that player controls".
             Recipients::Both(
                 Players::ThatPlayer,

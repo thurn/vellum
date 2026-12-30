@@ -240,6 +240,7 @@ impl ClassifiedTrigger {
             TriggerEvent::CumulativeUpkeepPaid | TriggerEvent::CumulativeUpkeepUnpaid => {
                 return Err(EventlessTrigger::CumulativeUpkeep);
             }
+            TriggerEvent::PaidAction => return Err(EventlessTrigger::PaidAction),
             TriggerEvent::Room(_) => return Err(EventlessTrigger::Room),
             TriggerEvent::BecomesBlocked { by } => {
                 Self::Blocked(BlockedTrigger::BecomesBlocked { by })

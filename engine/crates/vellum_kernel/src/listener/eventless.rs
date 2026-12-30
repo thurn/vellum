@@ -50,7 +50,10 @@ pub(super) fn check(
         // trigger (see CR 603.12), so no object listens for it.
         // Nor does one that waits for what was exiled until a permanent leaves the battlefield:
         // the return makes it trigger (see CR 610.3).
-        EventlessTrigger::Reflexive | EventlessTrigger::ReturnedByThis => {
+        // Nor does what a player may pay for until a time: paying carries it out (see CR 116.2c).
+        EventlessTrigger::Reflexive
+        | EventlessTrigger::ReturnedByThis
+        | EventlessTrigger::PaidAction => {
             if trigger.delayed {
                 Ok(())
             } else {

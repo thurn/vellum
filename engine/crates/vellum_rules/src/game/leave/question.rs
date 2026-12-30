@@ -378,8 +378,8 @@ pub(super) fn settle<L: Layout>(
         }
         Pending::CompanionPayment { .. } => close_unless(s, t, sink, before.kept && !asked_left),
         Pending::CancelDelayedPayment { .. } => {
-            let waits =
-                (before.stopped).is_some_and(|stopped| game::cancel_delayed::follow(s, &stopped));
+            let waits = (before.stopped)
+                .is_some_and(|stopped| game::cancel_delayed::follow(s, t, &stopped));
             close_unless(s, t, sink, before.kept && !asked_left && waits)
         }
         Pending::EndEffectPayment { .. } => {

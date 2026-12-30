@@ -121,6 +121,8 @@ pub enum LinkKind {
     PutOntoBattlefieldWith,
     /// A permanent the source assimilated ([`Memo::AssimilatedWith`]).
     AssimilatedWith,
+    /// See [`Memo::CounterPutBy`].
+    CounterPutBy,
     /// A creature tapped to convoke the spell, or the permanent it became ([`Memo::Convoked`]).
     Convoked,
     /// The card in exile last chosen for the source ([`Memo::LastChosenBy`]).
@@ -169,7 +171,9 @@ impl LinkKind {
             | LinkKind::ExiledCombatCast
             | LinkKind::Haunts => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
-            LinkKind::PutOntoBattlefieldWith | LinkKind::AssimilatedWith => Kinds::PUT_WITH,
+            LinkKind::PutOntoBattlefieldWith
+            | LinkKind::AssimilatedWith
+            | LinkKind::CounterPutBy => Kinds::PUT_WITH,
             LinkKind::Convoked
             | LinkKind::Crewed
             | LinkKind::Mounted
@@ -332,6 +336,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Haunts(link)
             | Memo::PutOntoBattlefieldWith(link)
             | Memo::AssimilatedWith(link)
+            | Memo::CounterPutBy(link)
             | Memo::CreatedBy(link)
             | Memo::ExiledUntil(link)
             | Memo::PhasedOutUntil(link)
@@ -371,6 +376,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::ExiledUntil => Memo::ExiledUntil(link),
             LinkKind::PutOntoBattlefieldWith => Memo::PutOntoBattlefieldWith(link),
             LinkKind::AssimilatedWith => Memo::AssimilatedWith(link),
+            LinkKind::CounterPutBy => Memo::CounterPutBy(link),
             LinkKind::Convoked => Memo::Convoked(link),
             LinkKind::Crewed => Memo::CrewedBy(link),
             LinkKind::Buried => Memo::BuriedWith(link),
@@ -414,8 +420,15 @@ impl<L: Layout> crate::state::State<L> {
     #[cold]
     #[inline(never)]
     pub fn forget_exiled_with(&mut self, cards: Bitboard<L::Slot>, source: ObjectRef<L>) {
-        let link = Memo::linked(LinkKind::ExiledWith, source);
-        let done = (self.memos).end(|e| e.memo != link || !cards.contains(e.slot));
+        self.unlink(LinkKind::ExiledWith, cards, source);
+    }
+
+    /// Ends every link of `kind` from one of `objects` to `source`.
+    #[cold]
+    #[inline(never)]
+    pub fn unlink(&mut self, kind: LinkKind, objects: Bitboard<L::Slot>, source: ObjectRef<L>) {
+        let link = Memo::linked(kind, source);
+        let done = (self.memos).end(|e| e.memo != link || !objects.contains(e.slot));
         self.settle_ended(done);
     }
 

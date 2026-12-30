@@ -213,6 +213,15 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             "card": action["card"],
             "ability": "End Effect",
         }
+    if kind == "CancelDelayed" and cards.grants_paid_action(cast(str, action["card"])):
+        # Forge gives an effect in the command zone the ability "[cost]: You may pay ...".
+        return {
+            "op": "activate",
+            "player": action["player"],
+            "card": action["card"],
+            "ability": "You may pay",
+            "of_effect": True,
+        }
     if kind == "PayLifeForMana":
         return pay_life_step(action)
     if kind == "PlotTop":
@@ -714,6 +723,9 @@ def export(
                         if declined:
                             continue
                     steps.append(converted)
+                    if converted.get("of_effect"):
+                        # Vellum carries it out at once, where Forge puts it on the stack.
+                        steps.append({"op": "resolve"})
                     if (target := activation_target(actions, trace, i)) is not None:
                         steps.append(
                             {

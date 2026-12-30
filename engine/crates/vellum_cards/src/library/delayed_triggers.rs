@@ -733,6 +733,36 @@ pub const SACRIFICED_WHILE_CASTING: &[Scenario] = &[
         ]),
 ];
 
+const ANGEL: &str = names::GUARDIAN_ANGEL;
+const BOLT: &str = names::LIGHTNING_BOLT;
+
+/// "Until end of turn, you may pay {1} any time you could cast an instant. If you do, ..." is
+/// carried out at once, without the stack
+/// ([CR 116.1](https://yawgatog.com/resources/magic-rules/#R1161)), so it is in time for a spell
+/// that waits to resolve.
+const PAID_ACTION: &[Scenario] =
+    &[
+        Scenario::new("Guardian Angel's payment prevents damage of a spell on the stack")
+            .interaction(&[BOLT])
+            .hand(P0, &[ANGEL])
+            .battlefield(P0, &[names::PLAINS, names::PLAINS])
+            .hand(P1, &[BOLT])
+            .battlefield(P1, &[MOUNTAIN])
+            .actions(&[
+                ME.casts(ANGEL),
+                ME.x(0),
+                ME.targets_player(ME),
+                Resolve,
+                ME.passes(),
+                THEM.casts(BOLT),
+                THEM.targets_player(ME),
+                ME.pays_again(ANGEL),
+                stack(1),
+                Resolve,
+                ME.life(18),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -743,5 +773,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CLONE_SAGA, CHOSEN_NAME),
     (CONDUIT, NEXT_MAIN_PHASE_THIS_TURN),
     (AXE, NO_COMBAT_DAMAGE_TO_A_CREATURE),
+    (ANGEL, PAID_ACTION),
     (EMISSARY, SACRIFICED_WHILE_CASTING),
 ];

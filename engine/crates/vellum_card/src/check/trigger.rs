@@ -88,6 +88,15 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if let Err(malformed) = chosen_value(trigger) {
         return Err(malformed);
     }
+    if trigger.is_paid_action() {
+        return if is_whole_paid_action(ability, trigger) {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(
+                "`Trigger::paid_action` for longer than the turn, or whose effect asks a question",
+            ))
+        };
+    }
     if trigger.cancel_cost.is_some() && !waits_for_a_step(trigger) {
         return Err(Malformed::NotYet(
             "`Trigger::cancelable_by` of a trigger other than a delayed one on the next such step",
@@ -500,6 +509,17 @@ const fn chosen_value(trigger: &crate::Trigger) -> Checked {
         ));
     }
     Ok(())
+}
+
+/// Whether `ability`, a [`crate::Trigger::paid_action`], is one that the rules carry out: it has a
+/// cost, ends with the turn, and its effect names no target and asks nothing.
+const fn is_whole_paid_action(ability: &Ability, trigger: &crate::Trigger) -> bool {
+    trigger.delayed
+        && trigger.cancel_cost.is_some()
+        && trigger.alternative.is_none()
+        && matches!(trigger.until, Some(Duration::EndOfTurn))
+        && ability.targets().is_empty()
+        && !ability.asks()
 }
 
 /// Whether `trigger` is a delayed one that happens once, at the beginning of a step.

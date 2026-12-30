@@ -777,4 +777,9 @@ pub enum Memo<L: Layout = Small> {
     /// The player who put this permanent onto the battlefield, where that is not the player it
     /// entered under the control of. Written only with [`crate::Capability::NotesPutters`].
     PutOntoBattlefieldBy(Seat),
+    /// An ability of this object put a counter on the permanent, and has removed none of that kind
+    /// since ([`vellum_card::Objects::NotedByThisStill`]). A permanent remembers each object that
+    /// did. It outlives that object, and ends as the permanent leaves the battlefield. Written only
+    /// in a game with [`crate::Capability::LinksCountersPut`].
+    CounterPutBy(Link<L>),
 }

@@ -170,6 +170,12 @@ impl Player {
         }
     }
 
+    /// Pays for the action that `card` lets its controller take until end of turn
+    /// ([`Action::CancelDelayed`]).
+    pub const fn pays_again(self, card: &'static str) -> Action {
+        self.pays_to_stop(card)
+    }
+
     /// Pays to end the effect that `card` started ([`Action::EndEffect`]).
     pub const fn pays_to_end(self, card: &'static str) -> Action {
         Action::EndEffect {

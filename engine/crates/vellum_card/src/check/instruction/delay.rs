@@ -41,6 +41,7 @@ impl Scope<'_> {
                         // Nobody is remembered for it: `delay_about` does that.
                         && !matches!(trigger.whose, Players::ThatPlayer)
                         && (trigger.until.is_none()
+                            || (trigger.is_paid_action() && object.is_some())
                             || ((trigger_checks::watches_carried(trigger)
                                 // About the attack: what is carried is for the effect.
                                 || matches!(

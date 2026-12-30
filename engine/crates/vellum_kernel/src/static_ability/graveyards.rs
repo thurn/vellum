@@ -106,6 +106,7 @@ impl GraveyardScope {
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::AssimilatedWithThis
+            | Objects::NotedByThisStill(_)
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::WasAttachedToTarget(..)

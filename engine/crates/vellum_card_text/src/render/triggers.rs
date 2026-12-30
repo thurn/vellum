@@ -569,6 +569,8 @@ impl Ctx {
             )) => format!("when a player other than {}'s owner controls it", self.this),
             TriggerEvent::State(&condition) => format!("when {}", self.condition(condition)),
             // Its condition is the instruction's that makes it trigger (`Ctx::reflexive`).
+            // Said by `Ctx::paid_action`, which has no event.
+            TriggerEvent::PaidAction => String::new(),
             TriggerEvent::Reflexive => (self.triggering_mana()).map_or_else(
                 || "when you do".to_owned(),
                 |rider| self.mana_spent_on(rider),

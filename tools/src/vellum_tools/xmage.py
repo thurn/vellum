@@ -552,7 +552,11 @@ class Exporter:
         elif kind == "PlotTop":
             xmage_exile.plot_top(self, action, p)
         elif kind == "EndEffect":
-            self.end_effect(action, p)
+            self.special_action(action, p, f": End {action['card']} ")
+        elif kind == "CancelDelayed" and self.cards.grants_paid_action(
+            cast(str, action["card"])
+        ):
+            self.special_action(action, p, "Prevent the next ")
         else:
             raise Unsupported(f"action {kind}")
 
@@ -581,23 +585,28 @@ class Exporter:
         text = f"{self.faces.mana_cost[door]}: Unlock the {side} half"
         self.emit(activate_on_stack(self.at(p), who, text, p.topmost_spell()))
 
-    def end_effect(self, action: Json, p: Position) -> None:
-        """Pays to end an effect of a card, a special action of the game's state. XMage's test
-        player looks for its commands among the abilities of objects and so can't take it, so
-        the player takes it in code, where XMage checks and pays its cost."""
+    def special_action(self, action: Json, p: Position, rule: str) -> None:
+        """Takes the special action of the game's state that an effect of a card created, whose
+        text contains `rule`: one that ends the effect, or one that can be paid for again and
+        again. XMage's test player looks for its commands among the abilities of objects and so
+        can't take it, so the player takes it in code, where XMage checks and pays its cost.
+        """
         who = self.player(action["player"])
         self.prepare(who, p)
         self.pay(who, p, None)
         if p.stack:
             self.emit(p.stack_wait(self.at(p), who))
-        ends = java_string(f": End {action['card']} ")
+        source, text = java_string(cast(str, action["card"])), java_string(rule)
         self.emit(
-            f'runCode("end an effect", {self.at(p)}, {who}, (info, player, game) -> {{ '
-            "mage.abilities.SpecialAction ends = game.getState().getSpecialActions()"
+            f'runCode("take a special action", {self.at(p)}, {who}, (info, player, game) -> {{ '
+            "mage.abilities.SpecialAction taken = game.getState().getSpecialActions()"
             ".getControlledBy(player.getId(), false).values().stream()"
-            f".filter(a -> a.getRule().contains({ends})).findFirst().orElseThrow(); "
-            'org.junit.Assert.assertTrue("XMage does not end the effect", '
-            "player.activateAbility(ends, game)); });"
+            f".filter(a -> a.getRule().contains({text}))"
+            ".filter(a -> game.getObject(a.getSourceId()) == null"
+            f" || game.getObject(a.getSourceId()).getName().equals({source}))"
+            ".findFirst().orElseThrow(); "
+            'org.junit.Assert.assertTrue("XMage does not take the special action", '
+            "player.activateAbility(taken, game)); });"
         )
 
     def cast(self, action: Json, p: Position) -> None:

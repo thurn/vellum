@@ -6,7 +6,7 @@ use vellum_engine::card::ManaCost;
 use vellum_engine::{GameTable, Layout, Observation};
 use vellum_messages::Msg;
 
-use super::super::{Candidate, ObjectId, name};
+use super::super::{Candidate, ObjectId, Side, name, side};
 use super::{card_arg, card_label, mana_text};
 
 /// Putting the waiting trigger at `index` on the stack.
@@ -38,6 +38,9 @@ pub(in crate::protocol) fn trigger<L: Layout>(
 /// Quenchable Fire". Where another ability of the same card is about something else, one about a
 /// permanent names it, so that the player can tell which damage they stop. Delayed abilities are
 /// public, so any player may be told of one.
+///
+/// Or paying for the action that a card offers until end of turn, "{1}: Guardian Angel", which names
+/// what it is about where the same card offers one about something else.
 pub(super) fn cancel_delayed<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -50,6 +53,28 @@ pub(super) fn cancel_delayed<L: Layout>(
         .and_then(|trigger| trigger.cancel_cost)
         .unwrap_or(ManaCost::NONE);
     let mistakable = (delayed.iter()).any(|d| d.of.card == of.card && d.info.object != info.object);
+    let index = index.into();
+    if (of.ability.of_face(face).trigger())
+        .is_some_and(vellum_engine::card::Trigger::is_paid_action)
+    {
+        let about = |info: &vellum_engine::state::TriggerInfo<L>| match info.object {
+            Some(object) => Err(object),
+            None => Ok(info.player()),
+        };
+        let mistakable =
+            (delayed.iter()).any(|d| d.of.card == of.card && about(&d.info) != about(&info));
+        let label = if mistakable {
+            let target = match about(&info) {
+                Err(object) => card_arg(name(t, obs, object.slot)),
+                Ok(player) if side(obs, player) == Side::YOU => Msg::prompt_candidate_you().into(),
+                Ok(_) => Msg::prompt_candidate_your_opponent().into(),
+            };
+            Msg::prompt_candidate_paid_action_on(mana_text(cost), face.name, target)
+        } else {
+            Msg::prompt_candidate_paid_action(mana_text(cost), face.name)
+        };
+        return (label, Candidate::CancelDelayed { index });
+    }
     let label = match info.object.filter(|_| mistakable) {
         Some(object) => Msg::prompt_candidate_cancel_delayed_on(
             mana_text(cost),
@@ -58,7 +83,6 @@ pub(super) fn cancel_delayed<L: Layout>(
         ),
         None => Msg::prompt_candidate_cancel_delayed(mana_text(cost), face.name),
     };
-    let index = index.into();
     (label, Candidate::CancelDelayed { index })
 }
 

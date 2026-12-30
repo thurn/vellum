@@ -27,6 +27,7 @@ mod gift;
 mod limits;
 mod mana;
 mod mounts;
+mod paid_action;
 mod sacrifice;
 mod special;
 pub(super) mod untap;
@@ -227,9 +228,7 @@ impl<L: Layout> Policy<'_, L> {
             Opt::Unlock { slot, door } => self.cast(slot, door.face(), Castings::NONE),
             // Worth what plotting a card from a hand is ([`Self::activate`]).
             Opt::PlotTop(_) => 3,
-            // Stops something that is about to happen to this player, once nothing better can use
-            // the mana.
-            Opt::CancelDelayed(_) => 2,
+            Opt::CancelDelayed(at) => self.paid_for(at),
             _ => 0,
         }
     }

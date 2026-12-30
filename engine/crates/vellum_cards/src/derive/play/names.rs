@@ -72,7 +72,9 @@ pub(super) fn label(action: Action, def: &CardDef, top: Option<&str>) -> Option<
             ObjectAbility::Lent(row, k) => format!("activate lent ability {k} of row {row}"),
         },
         Action::TurnFaceUp { card: c, .. } if card(c) => "turn face up".to_owned(),
-        Action::CancelDelayed { card: c, .. } if card(c) => "pay to stop its trigger".to_owned(),
+        Action::CancelDelayed { card: c, .. } if card(c) => {
+            "pay for its delayed ability".to_owned()
+        }
         Action::EndEffect { card: c, .. } if card(c) => "pay to end its effect".to_owned(),
         Action::PlotTop { card: c, .. } if card(c) => "plot from the library".to_owned(),
         Action::Unlock { card: c, door, .. } if card(c) => format!("unlock {door}"),

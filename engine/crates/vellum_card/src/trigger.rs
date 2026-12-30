@@ -609,6 +609,9 @@ pub enum TriggerEvent {
     /// "When a player doesn't pay [this]'s cumulative upkeep": raised as the player declines or can't
     /// pay, before the sacrifice (see CR 702.24a). Heart of Bogardan.
     CumulativeUpkeepUnpaid,
+    /// "You may pay [cost] any time you could cast an instant. If you do, [effect]"
+    /// ([`Trigger::paid_action`]): no event triggers it, and paying carries out its effect at once.
+    PaidAction,
     /// "When a spell or ability an opponent controls causes you to discard this card"
     /// ([`Trigger::DISCARDED_BY_OPPONENT`]). [`Trigger::batched`], it is "whenever a spell or
     /// ability an opponent controls causes you to discard cards": once for all the cards of one

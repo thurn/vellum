@@ -164,4 +164,6 @@ pub enum EventlessTrigger {
     ReturnedByThis,
     /// Its cumulative upkeep is paid or isn't.
     CumulativeUpkeep,
+    /// A player pays for it ([`TriggerEvent::PaidAction`]).
+    PaidAction,
 }

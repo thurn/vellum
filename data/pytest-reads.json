@@ -791,6 +791,9 @@
       "client/crates/vellum_client/macos/icon.icns",
       "tools/src/vellum_tools/publish/macos_dmg_background.tiff"
     ],
+    "tools/tests/test_paid_actions.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_phase_bridge_another_other.py": [
       "tools/tests/fixtures/phase-bridge-another-other.json"
     ],

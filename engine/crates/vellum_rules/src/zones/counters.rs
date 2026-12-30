@@ -32,6 +32,7 @@ pub(crate) mod each_kind;
 pub(crate) mod moved;
 mod noted;
 mod picked;
+pub(crate) mod put_with;
 mod putter;
 pub(crate) mod random;
 mod removal;
@@ -226,6 +227,7 @@ pub(crate) fn add_instruction<L: Layout>(
             add(game, object, kind, n, by)
         })?
     };
+    put_with::put(run, kind, outcome.got_counters)?;
     if !outcome.objects.is_empty() && !matches!(objects, Objects::And(..)) {
         return Ok(outcome);
     }
@@ -662,12 +664,19 @@ fn change<L: Layout>(
     let before = counters_on(run, permanents, Some(kind));
     let mut left = permanents;
     let mut got = Bitboard::EMPTY;
+    let mut lost = Bitboard::EMPTY;
     while let Some(object) = run.state().next_permanent(&mut left) {
         let had = run.state().counters_of(object.slot(), kind);
         change(run.game(), object, kind, count)?;
-        if run.state().counters_of(object.slot(), kind) > had {
+        let has = run.state().counters_of(object.slot(), kind);
+        if has > had {
             got.insert(object.slot());
+        } else if has < had {
+            lost.insert(object.slot());
         }
+    }
+    if !lost.is_empty() {
+        put_with::removed(run, kind, lost);
     }
     let after = counters_on(run, permanents, Some(kind));
     let mut outcome = Outcome::of_count(

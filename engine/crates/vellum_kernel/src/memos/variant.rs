@@ -67,6 +67,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Haunts(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::AssimilatedWith(_)
+            | Memo::CounterPutBy(_)
             | Memo::Convoked(_)
             | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)
@@ -272,6 +273,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::ExiledWith(a), Memo::ExiledWith(b))
             // Two objects may each assimilate one permanent.
             | (Memo::AssimilatedWith(a), Memo::AssimilatedWith(b))
+            // Two objects may each put a counter on one permanent.
+            | (Memo::CounterPutBy(a), Memo::CounterPutBy(b))
             // Two objects may each have one spell exiled as it resolves.
             | (Memo::ExilesAsResolves(a), Memo::ExilesAsResolves(b))
             | (Memo::Convoked(a), Memo::Convoked(b))
@@ -369,6 +372,7 @@ impl<L: Layout> Memo<L> {
             Memo::Really(card) => Memo::Really(crate::relayout::card(card)),
             Memo::PutOntoBattlefieldWith(link) => Memo::PutOntoBattlefieldWith(link.relayout()),
             Memo::AssimilatedWith(link) => Memo::AssimilatedWith(link.relayout()),
+            Memo::CounterPutBy(link) => Memo::CounterPutBy(link.relayout()),
             Memo::PhasedOutUnder(player) => Memo::PhasedOutUnder(player),
             Memo::ControlledBy(player) => Memo::ControlledBy(player),
             Memo::PutOntoBattlefieldBy(player) => Memo::PutOntoBattlefieldBy(player),
@@ -546,6 +550,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::AssimilatedWith(_)
+            | Memo::CounterPutBy(_)
             | Memo::CreatedBy(_)
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)

@@ -22453,5 +22453,32 @@
       "it once it's on the battlefield, and continuous effects that already ",
       "exist and would apply to the permanent.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cyclopean Tomb",
+    "scenario": [
+      "Cyclopean Tomb floods two lands and drains one each upkeep once ",
+      "destroyed"
+    ],
+    "reason": [
+      "XMage's watcher files each land that got a mire counter under the land ",
+      "itself, as the permanent the counter was put on, and the upkeep ",
+      "ability looks for the lands filed under Cyclopean Tomb. It finds none, ",
+      "so it removes no mire counter."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/c/CyclopeanTomb.java",
+      "#CyclopeanTombCounterWatcher.watch"
+    ],
+    "cr": [
+      "CR 607.2a (https://yawgatog.com/resources/magic-rules/#R6072a): \"If ",
+      "an object has an activated or triggered ability printed on it that ",
+      "instructs a player to exile one or more cards and an ability printed ",
+      "on it that refers either to 'the exiled cards' or to cards 'exiled ",
+      "with [this object],' these abilities are linked. The second ability ",
+      "refers only to cards in the exile zone that were put there as a result ",
+      "of an instruction to exile them in the first ability.\""
+    ]
   }
 ]

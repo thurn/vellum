@@ -169,6 +169,29 @@ impl Trigger {
         }
     }
 
+    /// "Until end of turn, you may pay [cost] any time you could cast an instant. If you do,
+    /// [effect]" ([CR 116.2c]): what a resolving spell or ability leaves its controller, who may take
+    /// the action any number of times until `duration` ends. It is a special action, so it doesn't
+    /// use the stack and nothing can respond to it. It is no triggered ability, though it is
+    /// written and kept as a delayed one: [`crate::effect::build::delay_with`] makes it, and it
+    /// is about that permanent or player ([`crate::effect::build::carried_target`]). Once the
+    /// permanent has left, the action would do nothing and is no longer offered. Its effect asks
+    /// no question. Guardian Angel.
+    ///
+    /// [CR 116.2c]: https://yawgatog.com/resources/magic-rules/#R1162c
+    pub const fn paid_action(cost: ManaCost, duration: Duration) -> Trigger {
+        Trigger {
+            cancel_cost: Some(cost),
+            ..Trigger::of(TriggerEvent::PaidAction, Subject::A(Filter::Any)).until(duration)
+        }
+    }
+
+    /// Whether this is a [`Trigger::paid_action`].
+    #[must_use]
+    pub const fn is_paid_action(&self) -> bool {
+        matches!(self.event, TriggerEvent::PaidAction)
+    }
+
     /// "At the beginning of the next turn's [step]", even if this turn has another such step.
     pub const fn next_turn_step(step: TurnStep) -> Trigger {
         Trigger {

@@ -61,6 +61,7 @@ pub use vellum_rules::buyback_price;
 pub use vellum_rules::cant_be_attacked;
 pub use vellum_rules::graveyard_top_cost_cards;
 pub use vellum_rules::offered_costs;
+pub use vellum_rules::paid_action_threatened_by_stack;
 pub use vellum_rules::tapped_bars_block;
 pub use vellum_rules::zones::put_onto_battlefield;
 pub use vellum_rules::{

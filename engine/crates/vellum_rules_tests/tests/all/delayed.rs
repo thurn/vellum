@@ -8,19 +8,19 @@
 //! [CR 603.7c]: https://yawgatog.com/resources/magic-rules/#R6037c
 
 use vellum_card::effect::build::{
-    cards_in, carried_object, carried_objects_you_control, create_copy, create_copy_except,
-    delay_with, draw, exile, modify, permit_cast, return_to_battlefield, return_to_hand, sacrifice,
-    sequence, target, target_player, those, you,
+    add_counters, cards_in, carried_object, carried_objects_you_control, choose, create_copy,
+    create_copy_except, delay_with, draw, exile, grant_trigger, modify, permit_cast,
+    return_to_battlefield, return_to_hand, sacrifice, sequence, target, target_player, those, you,
 };
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CastTerms, CopyChange, CopyException, Cost, Duration, ExceptIx, Keywords, Modification,
-    Objects, Replacement, Rewrite,
+    Amount, CastTerms, CopyChange, CopyException, Cost, CounterKind, Duration, Effect, ExceptIx,
+    Keywords, Modification, Objects, Prompt, Purpose, Replacement, Rewrite,
 };
 
 use super::LAND;
-use super::cast::{BEAR, Game};
+use super::cast::{BEAR, Game, object_index};
 use super::effects::resolve;
 use super::events::with_game;
 use crate::facade::card::{
@@ -592,4 +592,197 @@ fn twinflame_cast_in_end_step_lasts_until_next_turns_end_step() {
     to_next_turn(&mut g);
     assert!(g.s.delayed().is_empty());
     assert!(g.s.permanent_at(token).is_none());
+}
+
+/// "When this artifact is put into a graveyard from the battlefield, at the beginning of each of
+/// your upkeeps for the rest of the game, remove all mire counters from a land that a mire counter
+/// was put onto with this artifact but that a mire counter has not been removed from with this
+/// artifact."
+static TOMB: CardDef = CardDef {
+    name: "Test Tomb",
+    shape: Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::triggered(&Trigger::DIES).effect(&grant_trigger(1)),
+            Ability::triggered(
+                &Trigger::step(TurnStep::Upkeep, Players::You).until(Duration::Indefinite),
+            )
+            .effect(&sequence(&[
+                choose(
+                    you(),
+                    Objects::Matching(
+                        &Objects::NotedByThisStill(CounterKind::Mire),
+                        Filter::All(&[
+                            Filter::Types(Types::LAND),
+                            Filter::WithCounter(Some(CounterKind::Mire)),
+                        ]),
+                    ),
+                    Prompt::new(Purpose::Choose).most(1),
+                ),
+                Effect::RemoveCounters {
+                    objects: Objects::Those,
+                    kind: Some(CounterKind::Mire),
+                    count: Amount::AllCounters(&Objects::Those),
+                    up_to: false,
+                },
+            ])),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+/// "Put a mire counter on target land", as an ability of the permanent it is resolved for.
+static MARK: Ability = Ability::spell()
+    .targeting(&[TargetSpec::permanent(Filter::Types(Types::LAND))])
+    .effect(&add_counters(target(), CounterKind::Mire, 1));
+
+static TOMB_CARDS: CardTable = CardTable::new(&[&LAND, &TOMB]);
+
+/// A game with `tombs` Tombs and `lands` lands, all of the starting player's.
+fn tomb_game(tombs: usize, lands: usize) -> (Game, Vec<Slot>, Vec<Slot>) {
+    let mut g = Game::with(
+        &TOMB_CARDS,
+        &[(30, "Test Land"), (4, "Test Tomb")],
+        Profile::EXACT,
+    );
+    let me = g.me;
+    let tombs = (0..tombs)
+        .map(|_| g.give(me, "Test Tomb", Zone::Battlefield))
+        .collect();
+    let lands = (0..lands)
+        .map(|_| g.give(me, "Test Land", Zone::Battlefield))
+        .collect();
+    (g, tombs, lands)
+}
+
+/// Brings the layers up to date.
+fn refresh(g: &mut Game) {
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+}
+
+/// `source` puts a mire counter on `land`.
+fn mark(g: &mut Game, source: Slot, land: Slot) {
+    refresh(g);
+    let source = g.s.object_ref(source);
+    let targets = [Target::object(SpecIx::new(0), g.s.object_ref(land))];
+    assert!(resolve(&g.t, &mut g.s, &mut g.x, source, &MARK, &targets, &[]).is_none());
+}
+
+fn mires(g: &Game, land: Slot) -> u64 {
+    vellum_kernel::UnsignedNumber::to_u64(g.s.counters(land).get(CounterKind::Mire))
+}
+
+/// Puts `slot` into its owner's graveyard and resolves what that triggers.
+fn to_graveyard(g: &mut Game, slot: Slot) {
+    refresh(g);
+    let sink = &mut g.x.events;
+    event::move_one(&mut g.s, &g.t, sink, slot, Zone::Graveyard, Reason::Effect).unwrap();
+    g.decide();
+    while !g.s.stack().is_empty() || !g.s.triggers().is_empty() {
+        g.choose(Choice(0));
+        g.decide();
+    }
+}
+
+/// Goes from the other player's end step through the next upkeep of the starting player, and
+/// returns the lands of each choice asked for, which `pick` answers.
+fn my_upkeep(g: &mut Game, pick: Slot) -> Vec<Vec<Slot>> {
+    let mut asked = Vec::new();
+    g.at(g.them, TurnStep::End);
+    loop {
+        let d = g.decide();
+        if g.s.turn().active() == g.me && g.s.turn().step() > TurnStep::Upkeep {
+            return asked;
+        }
+        if d.kind != DecisionKind::ChooseObject {
+            g.choose(Choice(0));
+            continue;
+        }
+        let offered = |slot: &Slot| object_index(&d, *slot).is_some();
+        let mut lands: Vec<Slot> = g.s.battlefield().iter().copied().filter(offered).collect();
+        lands.sort();
+        asked.push(lands);
+        g.pick_object(pick);
+    }
+}
+
+#[test]
+fn a_tomb_that_died_clears_one_land_each_upkeep_until_none_is_left() {
+    let (mut g, tombs, lands) = tomb_game(1, 3);
+    mark(&mut g, tombs[0], lands[0]);
+    mark(&mut g, tombs[0], lands[1]);
+    mark(&mut g, tombs[0], lands[1]);
+    to_graveyard(&mut g, tombs[0]);
+    assert_eq!(g.s.delayed().len(), 1);
+    // The land that never had a counter is not offered.
+    let asked = my_upkeep(&mut g, lands[1]);
+    let mut both = vec![lands[0], lands[1]];
+    both.sort();
+    assert_eq!(asked, [both]);
+    assert_eq!((mires(&g, lands[0]), mires(&g, lands[1])), (1, 0));
+    // The only land left is not asked about.
+    assert!(my_upkeep(&mut g, lands[0]).is_empty());
+    assert_eq!(mires(&g, lands[0]), 0);
+    // Nothing is left that it could ever name, so it no longer triggers.
+    assert!(my_upkeep(&mut g, lands[0]).is_empty());
+    assert!(g.s.delayed().is_empty());
+    assert_eq!(g.s.check_invariants(&g.t), Ok(()));
+}
+
+#[test]
+fn two_tombs_keep_separate_lands() {
+    let (mut g, tombs, lands) = tomb_game(2, 2);
+    mark(&mut g, tombs[0], lands[0]);
+    mark(&mut g, tombs[1], lands[1]);
+    to_graveyard(&mut g, tombs[0]);
+    assert!(my_upkeep(&mut g, lands[0]).is_empty());
+    assert_eq!((mires(&g, lands[0]), mires(&g, lands[1])), (0, 1));
+}
+
+#[test]
+fn a_tomb_removes_the_counters_another_source_put_on_its_land_but_only_once() {
+    let (mut g, tombs, lands) = tomb_game(2, 2);
+    mark(&mut g, tombs[0], lands[0]);
+    mark(&mut g, tombs[0], lands[1]);
+    mark(&mut g, tombs[1], lands[0]);
+    to_graveyard(&mut g, tombs[0]);
+    my_upkeep(&mut g, lands[0]);
+    assert_eq!((mires(&g, lands[0]), mires(&g, lands[1])), (0, 1));
+    // The other artifact puts a new counter on it. The first one has already removed one from it.
+    mark(&mut g, tombs[1], lands[0]);
+    assert!(my_upkeep(&mut g, lands[1]).is_empty());
+    assert_eq!((mires(&g, lands[0]), mires(&g, lands[1])), (1, 0));
+}
+
+#[test]
+fn a_land_that_left_and_came_back_is_not_the_tombs_land() {
+    let (mut g, tombs, lands) = tomb_game(1, 2);
+    mark(&mut g, tombs[0], lands[0]);
+    mark(&mut g, tombs[0], lands[1]);
+    to_graveyard(&mut g, tombs[0]);
+    for zone in [Zone::Graveyard, Zone::Battlefield] {
+        refresh(&mut g);
+        let sink = &mut g.x.events;
+        event::move_one(&mut g.s, &g.t, sink, lands[0], zone, Reason::Effect).unwrap();
+    }
+    assert!(my_upkeep(&mut g, lands[1]).is_empty());
+    assert_eq!(mires(&g, lands[1]), 0);
+}
+
+#[test]
+fn a_land_without_a_mire_counter_cannot_be_chosen_but_is_still_the_tombs_land() {
+    let (mut g, tombs, lands) = tomb_game(2, 2);
+    mark(&mut g, tombs[0], lands[0]);
+    mark(&mut g, tombs[0], lands[1]);
+    let mut board = g.s.board();
+    board.set_counters(lands[0], CounterKind::Mire, 0).unwrap();
+    to_graveyard(&mut g, tombs[0]);
+    assert!(my_upkeep(&mut g, lands[1]).is_empty());
+    assert_eq!(mires(&g, lands[1]), 0);
+    mark(&mut g, tombs[1], lands[0]);
+    my_upkeep(&mut g, lands[0]);
+    assert_eq!(mires(&g, lands[0]), 0);
 }

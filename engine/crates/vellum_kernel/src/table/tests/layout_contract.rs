@@ -343,6 +343,7 @@ fn numbers() {
         (Memo::AddedParts(1), 149),
         (Memo::TimesPaid(0, 1), 150),
         (Memo::PutOntoBattlefieldBy(Seat::P0), 151),
+        (Memo::CounterPutBy(link), 152),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

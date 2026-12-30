@@ -1,5 +1,5 @@
 //! A delayed triggered ability that a player may pay to stop before it triggers
-//! ([`Trigger::cancelable_by`]).
+//! ([`Trigger::cancelable_by`]), and an action that a player may pay for ([`Trigger::paid_action`]).
 
 use super::super::Ctx;
 use super::super::words::{mana_text, uncapitalized};
@@ -71,5 +71,24 @@ impl Ctx {
                     && effect.any(&|e| matches!(e, Effect::Delay { .. }))
             })
         })
+    }
+
+    /// "Until end of turn, you may pay {1} any time you could cast an instant. If you do, prevent
+    /// the next 1 damage that would be dealt to that permanent or player this turn."
+    pub(in crate::render) fn paid_action(
+        &mut self,
+        ability: &'static crate::Ability,
+        trigger: &'static Trigger,
+    ) -> Vec<String> {
+        let mut clauses = self.body(ability.body());
+        if let Some(first) = clauses.first_mut() {
+            *first = format!("if you do, {}", uncapitalized(first));
+        }
+        let cost = trigger.cancel_cost.map_or_else(String::new, mana_text);
+        clauses.insert(
+            0,
+            format!("until end of turn, you may pay {cost} any time you could cast an instant"),
+        );
+        clauses
     }
 }

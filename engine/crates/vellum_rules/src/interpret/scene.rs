@@ -419,6 +419,11 @@ impl<L: Layout> Scene<'_, L> {
                 .map_or(Bitboard::EMPTY, |s0| {
                     s.linked(LinkKind::AssimilatedWith, s0) & s.permanents().slots()
                 }),
+            // See CR 607.2a. A phased-out one is treated as though it does not exist (see CR 702.26b).
+            Objects::NotedByThisStill(_) => (self.subject.of.source)
+                .map_or(Bitboard::EMPTY, |s0| {
+                    s.linked(LinkKind::CounterPutBy, s0) & s.permanents().slots()
+                }),
             Objects::Convoked => (self.subject.of.source).map_or(Bitboard::EMPTY, |s0| {
                 linked::convoked(s, self.t, s0, self.you())
             }),

@@ -213,7 +213,7 @@ impl Names {
     /// Follows the stack through `events`, and says of each what it came from.
     ///
     /// The engine keeps a special action (plot, foretell or suspend) on its stack while the
-    /// cost is paid, but such an action doesn't use the stack
+    /// cost is paid, and one that a spell lets a player pay for while it is carried out, but such an action doesn't use the stack
     /// ([CR 116.1](https://yawgatog.com/resources/magic-rules/#R1161)): "Special actions are
     /// actions a player may take when they have priority that don't use the stack." So neither
     /// its arrival nor its departure is said, and what it does is its player's own act.
@@ -224,10 +224,10 @@ impl Names {
                 Event::StackArrival { entry } => {
                     let name = self.name(entry);
                     self.stack.push(name);
-                    if entry
-                        .ability_in(t)
-                        .is_some_and(vellum_card::Ability::is_special_action)
-                    {
+                    if entry.ability_in(t).is_some_and(|ability| {
+                        ability.is_special_action()
+                            || (ability.trigger()).is_some_and(vellum_card::Trigger::is_paid_action)
+                    }) {
                         self.actions.push((name, entry.controller()));
                     }
                     if let Some((source, stats)) = source_stats(t, entry) {

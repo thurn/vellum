@@ -261,8 +261,8 @@ impl Recipients {
     /// [`crate::Effect::Delay`] making it carries ([`super::delay_with`] of
     /// [`Objects::Target`]), which may be a player or a permanent. Only one of the two is there: an
     /// ability that carries a permanent is about no player, and one that carries a player carries
-    /// no object. Only an [`crate::Effect::DealDamage`] of an amount that is not divided reads it.
-    /// Quenchable Fire.
+    /// no object. An [`crate::Effect::DealDamage`] of an amount that is not divided and a prevention of
+    /// damage to it read it. Quenchable Fire, Guardian Angel.
     pub const CARRIED_TARGET: Recipients = Recipients::Both(Players::ThatPlayer, Objects::Carried);
     /// "That permanent or player", said by an ability of [`crate::Trigger::deals_exactly_to_each`] of
     /// what was dealt the damage. Only one of the two is there, as for

@@ -274,6 +274,7 @@ pub mod reference;
 pub mod replacement;
 pub mod resolution;
 pub mod saga;
+pub use game::paid_action::threatened_by_stack as paid_action_threatened_by_stack;
 pub use saga::saga_chapters;
 pub mod sba;
 pub mod scratch;

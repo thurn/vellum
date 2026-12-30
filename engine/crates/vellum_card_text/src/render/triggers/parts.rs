@@ -379,6 +379,12 @@ impl Ctx {
         if trigger.until == Some(Duration::EndOfTurn) && trigger.whose == Players::EachPlayer {
             return format!("at the beginning of each {} this turn", step_name(step));
         }
+        if trigger.until == Some(Duration::Indefinite) && trigger.whose == Players::You {
+            return format!(
+                "at the beginning of each of your {}s for the rest of the game",
+                step_name(step)
+            );
+        }
         // Every such step while it lasts, not the next one alone.
         if trigger.until == Some(Duration::WhileAnyCarriedExiled) {
             return format!(

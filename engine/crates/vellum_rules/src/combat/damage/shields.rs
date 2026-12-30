@@ -75,6 +75,12 @@ pub(crate) fn prevent_instruction<L: Layout>(
     side: PreventSide,
     combat_only: bool,
 ) -> Result<Outcome<L>, Stop> {
+    // An ability about a permanent is about no player, even once that permanent has left.
+    let to = if to == Recipients::CARRIED_TARGET && super::carries_an_object(run) {
+        Recipients::Permanents(Objects::Carried)
+    } else {
+        to
+    };
     if prevention == Prevention::AllFromOthersToYouAndYours {
         return linked_shield(run, then.expect("checked prevention rider"));
     }

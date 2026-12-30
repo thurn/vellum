@@ -268,6 +268,13 @@ prompt-candidate-cancel-delayed = Pay { $cost }: stop { $card }
 # Composed: as `prompt-candidate-cancel-delayed`, where the same card made another such ability that is
 # about something else. `$target` is the permanent this one is about.
 prompt-candidate-cancel-delayed-on = Pay { $cost }: stop { $card } on { $target }
+# Composed: from the shape of an activated ability. Paying for the action that a spell lets its
+# controller take until end of turn (Guardian Angel). `$cost` is the mana cost and `$card` the spell's
+# name, as "{1}: Guardian Angel".
+prompt-candidate-paid-action = { $cost }: { $card }
+# Composed: as `prompt-candidate-paid-action`, where the same card offers another such action that is
+# about something else. `$target` is the permanent or player this one is about.
+prompt-candidate-paid-action-on = { $cost }: { $card } ({ $target })
 # Composed: as `prompt-candidate-cancel-delayed`. Paying to end the effect that made a creature an
 # Aura (Calming Licid). `$cost` is the mana cost and `$card` the card whose ability started the
 # effect, as "{W} End this effect (Calming Licid)".

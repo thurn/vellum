@@ -103,6 +103,7 @@ impl<L: Layout> State<L> {
                 | Memo::Really(_)
                 | Memo::PutOntoBattlefieldWith(_)
                 | Memo::AssimilatedWith(_)
+                | Memo::CounterPutBy(_)
                 | Memo::PhasedOutUnder(_)
                 | Memo::PhasedOutUntil(_)
                 | Memo::PhasesInTapped

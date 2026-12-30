@@ -6,6 +6,11 @@
 //! which removes it from the list. Nothing goes on the stack, and a delayed ability that has
 //! triggered is no longer in the list, so it can't be stopped any more.
 //!
+//! "Until end of turn, you may pay {1} any time you could cast an instant. If you do, ..."
+//! ([`vellum_card::Trigger::paid_action`]) waits in the same list, and is offered and paid for in the
+//! same way. Paying carries out its effect at once and leaves it in the list, so its controller may
+//! pay again until its duration ends.
+//!
 //! Implements: CR 116.2c
 
 use vellum_card::ManaCost;
@@ -13,6 +18,7 @@ use vellum_card::ManaCost;
 use crate::bitboard::Bitboard;
 use crate::decision::{Decision, OPTIONS, Opt};
 use crate::fixed::Full;
+use crate::game::paid_action;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, index};
 use crate::mana as payment;
@@ -24,7 +30,7 @@ use crate::stack::trigger;
 use crate::state::{DelayedTrigger, Pending, State, TurnStep};
 use crate::table::{Capability, GameTable};
 
-/// What stopping `d` costs, if it can be stopped.
+/// What paying for `d` costs, if it can be paid for.
 fn cost<L: Layout>(t: &GameTable, d: &DelayedTrigger<L>) -> Option<ManaCost> {
     trigger::ability(t, &d.of).trigger()?.cancel_cost
 }
@@ -35,7 +41,16 @@ fn cost<L: Layout>(t: &GameTable, d: &DelayedTrigger<L>) -> Option<ManaCost> {
 /// in at the time the delayed triggered ability resolves, the ability won't affect it."
 ///
 /// [CR 603.7c]: https://yawgatog.com/resources/magic-rules/#R6037c
-fn payer<L: Layout>(s: &State<L>, d: &DelayedTrigger<L>) -> Option<Seat> {
+///
+/// A paid action is its controller's, for as long as what it is about is still there.
+fn payer<L: Layout>(s: &State<L>, t: &GameTable, d: &DelayedTrigger<L>) -> Option<Seat> {
+    if paid_action::is_one(t, d) {
+        let there = match d.info.object {
+            Some(object) => s.is_current(object),
+            None => s.players().contains(d.info.player()),
+        };
+        return there.then(|| d.of.controller.seat());
+    }
     match d.info.object {
         Some(object) => s.is_current(object).then(|| s.controller(object.slot)),
         None => (!d.info.carries_group()).then(|| d.info.player()),
@@ -50,7 +65,7 @@ fn may_stop<L: Layout>(
     d: &DelayedTrigger<L>,
 ) -> Result<bool, Full> {
     match cost(t, d) {
-        Some(cost) if payer(s, d) == Some(player) => payable(s, t, player, cost),
+        Some(cost) if payer(s, t, d) == Some(player) => payable(s, t, player, cost),
         _ => Ok(false),
     }
 }
@@ -126,6 +141,7 @@ pub(crate) fn ends_with_a_chance<L: Layout>(s: &State<L>, t: &GameTable, player:
     t.can(Capability::CancelableDelayed) && !s.delayed().is_empty() && {
         let next = next_turn_player(s, t);
         (s.delayed().iter())
+            .filter(|d| !paid_action::is_one(t, d))
             .any(|d| d.of.controller.seat() == next && may_stop(s, t, player, d).unwrap_or(true))
     }
 }
@@ -146,8 +162,7 @@ pub(crate) fn begin<L: Layout>(
     let stopped = s.delayed()[Into::<usize>::into(at)];
     let cost = cost(t, &stopped).expect("the action is offered only for one that has a cost");
     let remaining = pay_at_once(s, t, sink, player, cost)?;
-    go_on(s, player, &stopped, remaining);
-    Ok(())
+    go_on(s, t, sink, player, &stopped, remaining)
 }
 
 /// Pays the `cost` of a special action by the one payment plan there is, and returns what is still
@@ -201,20 +216,24 @@ pub(crate) fn pay<L: Layout>(
     let stopped = s.delayed()[Into::<usize>::into(at)];
     let paying = payment::Paying::NOTHING;
     let remaining = face_down::pay_mana(s, t, sink, player, remaining, option, paying)?;
-    go_on(s, player, &stopped, remaining);
-    Ok(())
+    go_on(s, t, sink, player, &stopped, remaining)
 }
 
 /// Goes on once some mana was paid: asks for the `remaining` cost, or removes the ability
 /// `stopped`. A permanent sacrificed for the mana may have made an ability before it in the list
 /// trigger, which moves it up, so its place is looked up again. Two abilities that are equal are
 /// interchangeable. If it is gone itself there is nothing left to stop.
+///
+/// A paid action is carried out instead, and stays. What it is about may have been sacrificed for
+/// the mana, and its effect then does nothing.
 fn go_on<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
     player: Seat,
     stopped: &DelayedTrigger<L>,
     remaining: ManaCost,
-) {
+) -> Result<(), Full> {
     let at = place(s, stopped);
     match at {
         Some(at) if !remaining.is_zero() => s.ask(Pending::CancelDelayedPayment {
@@ -224,12 +243,15 @@ fn go_on<L: Layout>(
         }),
         _ => {
             s.settle_question();
-            if let Some(at) = at {
+            if paid_action::is_one(t, stopped) {
+                paid_action::carry_out(s, t, sink, stopped)?;
+            } else if let Some(at) = at {
                 s.remove_delayed(at);
             }
             s.give_priority(player);
         }
     }
+    Ok(())
 }
 
 /// Where `d` is in the list of delayed abilities now.
@@ -248,14 +270,18 @@ pub(super) fn being_stopped<L: Layout>(s: &State<L>) -> Option<DelayedTrigger<L>
 /// Points the open payment at `stopped` again after a player left the game with their own delayed
 /// abilities, and returns whether its player can still stop it: it is still waiting, and the
 /// permanent it is about, if any, is still theirs.
-pub(super) fn follow<L: Layout>(s: &mut State<L>, stopped: &DelayedTrigger<L>) -> bool {
+pub(super) fn follow<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    stopped: &DelayedTrigger<L>,
+) -> bool {
     let &Pending::CancelDelayedPayment {
         player, remaining, ..
     } = s.pending()
     else {
         return false;
     };
-    let Some(at) = place(s, stopped).filter(|_| payer(s, stopped) == Some(player)) else {
+    let Some(at) = place(s, stopped).filter(|_| payer(s, t, stopped) == Some(player)) else {
         return false;
     };
     s.ask(Pending::CancelDelayedPayment {

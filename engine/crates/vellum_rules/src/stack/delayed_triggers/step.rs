@@ -13,6 +13,7 @@ use crate::layout::Layout;
 use crate::stack::trigger;
 use crate::state::{DelayedTrigger, State, TriggerInfo, TurnStep};
 use crate::table::{Capability, GameTable};
+use crate::zones::counters::put_with;
 
 use super::{end_with_none_exiled, lasts_while_exiled, waits_for_your_turn};
 
@@ -59,6 +60,14 @@ pub(crate) fn fire_step<L: Layout>(
     let turn = s.turn().number();
     if t.can(Capability::DelaysWhileExiled) {
         end_with_none_exiled(s, t);
+    }
+    // "For the rest of the game" is over once nothing is left that the ability could ever name.
+    if t.can(Capability::LinksCountersPut) {
+        let over: Vec<_> = (s.delayed().iter())
+            .filter(|d| put_with::names_none_left(s, t, &d.of))
+            .copied()
+            .collect();
+        s.retain_delayed(|d| !over.contains(d));
     }
     // "At the beginning of that player's next end step", said of the owner of the card an ability
     // carries: the others wait. A token has ceased to exist and has no owner, so its ability waits

@@ -128,6 +128,11 @@ class ScenarioCardData:
             for a in cast(list[Json], f.get("abilities", []))
         ]
 
+    def grants_paid_action(self, name: str) -> bool:
+        """Whether `name` lets its controller pay for an effect any number of times while the
+        permission lasts, as Guardian Angel does."""
+        return any(ability.get("paid_action") for ability in self.abilities(name))
+
     def combination_colors(self, name: str) -> list[int]:
         """The colors `name`'s "mana in any combination of" offers, where not all five."""
         found = (

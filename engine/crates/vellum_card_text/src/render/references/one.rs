@@ -240,6 +240,7 @@ impl Ctx {
             | Objects::Pair
             | Objects::And(..)
             | Objects::AssimilatedWithThis
+            | Objects::NotedByThisStill(_)
             | Objects::Paid(_) => self.objects(objects),
         }
     }

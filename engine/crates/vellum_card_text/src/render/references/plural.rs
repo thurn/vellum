@@ -77,6 +77,7 @@ impl Ctx {
             // "Each other creature is" and "each of those creatures gets": one at a time.
             Objects::PutOntoBattlefieldWithThis
             | Objects::AssimilatedWithThis
+            | Objects::NotedByThisStill(_)
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::Convoked

@@ -70,6 +70,7 @@ pub struct Trigger {
     /// of them triggers it once ([`Trigger::or_you`]). Leyline of Combustion.
     pub or_you: bool,
     /// What the player this delayed ability is about may pay, any time they have priority before it
-    /// triggers, to stop it from triggering ([`Trigger::cancelable_by`]).
+    /// triggers, to stop it from triggering ([`Trigger::cancelable_by`]). Of a
+    /// [`Trigger::paid_action`], what its controller may pay to carry out its effect.
     pub cancel_cost: Option<ManaCost>,
 }

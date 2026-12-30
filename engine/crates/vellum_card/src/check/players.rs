@@ -216,6 +216,8 @@ impl Scope<'_> {
                 // player controls" after "when you do", and "that source's controller" in
                 // "when damage is prevented this way".
                 Some(trigger) if matches!(trigger.event, crate::TriggerEvent::Reflexive) => Ok(()),
+                // "That permanent or player": the target of the spell that offers the action.
+                Some(trigger) if trigger.is_paid_action() => Ok(()),
                 _ => Err(Malformed::ThatPlayer),
             },
             Players::DefendingPlayer => match (self.ability.trigger(), self.ability.rule()) {

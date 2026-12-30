@@ -41,6 +41,7 @@ impl<L: Layout> Memo<L> {
             Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_)
             | Memo::AssimilatedWith(_)
+            | Memo::CounterPutBy(_)
             | Memo::PairedWith(_)
             | Memo::LastExiled(_)
             | Memo::PairedUnder(_)

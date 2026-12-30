@@ -261,6 +261,12 @@ impl Ctx {
             | Objects::AttachedToOf(_)
             | Objects::HostOfTarget(_) => "that creature".to_owned(),
             Objects::AssimilatedWithThis => format!("the Borg assimilated with {}", self.this),
+            Objects::NotedByThisStill(kind) => format!(
+                "the permanents that {} counter was put onto with {this} but that none has been \
+                 removed from with {this}",
+                super::words::with_article(kind.name()),
+                this = self.this
+            ),
             Objects::Convoked => "each creature that convoked it".to_owned(),
             Objects::BlockedEarlierBy(&blockers) => self.blocked_earlier(blockers),
             Objects::BlockedOrWasBlockedByThisTurn(&of) => self.in_block_this_turn(of),
@@ -433,6 +439,7 @@ impl Ctx {
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::AssimilatedWithThis
+            | Objects::NotedByThisStill(_)
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::WasAttachedToTarget(..)

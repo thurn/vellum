@@ -269,6 +269,7 @@ impl Ctx {
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid
             | TriggerEvent::CumulativeUpkeepUnpaid
+            | TriggerEvent::PaidAction
             | TriggerEvent::RolledNatural(_)
             | TriggerEvent::RolledAtLeast(_)
             | TriggerEvent::ClassLevel(_)

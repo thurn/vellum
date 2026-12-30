@@ -6,11 +6,12 @@
 //! [CR 116.2c]: https://yawgatog.com/resources/magic-rules/#R1162c
 
 use vellum_card::effect::build::{
-    carried_target, deal_damage_to_any_target, delay_with, gain_life, sequence, target, you,
+    carried_target, deal_damage_to_any_target, delay_with, gain_life, prevent_next_damage,
+    sequence, target, you,
 };
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, CostPart, Effect, Face, ManaColor, ManaCost, ManaSet, Players,
-    TargetKind, TargetSpec, Trigger, Types, card,
+    Ability, Amount, CardDef, Cost, CostPart, Duration, Effect, Face, ManaColor, ManaCost, ManaSet,
+    Players, TargetKind, TargetSpec, Trigger, Types, card,
 };
 
 use super::LAND;
@@ -21,6 +22,7 @@ use crate::facade::ids::{Seat, Slot};
 use crate::facade::profile::Payment;
 use crate::facade::state::{CounterKind, TurnStep, Zone};
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+use vellum_kernel::PlayerSet;
 
 pub(crate) static FIRE: CardDef = card(
     "Test Fire",
@@ -83,6 +85,24 @@ pub(crate) static SPIRIT: CardDef = card(
             ManaSet::one(ManaColor::Blue),
         )])],
 );
+/// "Until end of turn, you may pay {1} any time you could cast an instant. If you do, prevent the
+/// next 1 damage that would be dealt to any target this turn."
+static GUARD: CardDef = card(
+    "Test Guard",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(0))
+        .types(Types::INSTANT)
+        .abilities(&[
+            Ability::spell()
+                .target(&TargetSpec::any_target())
+                .effect(&delay_with(1, target())),
+            Ability::triggered(&Trigger::paid_action(
+                vellum_card::mana("{1}"),
+                Duration::EndOfTurn,
+            ))
+            .effect(&prevent_next_damage(carried_target(), 1)),
+        ])],
+);
 static WALKER: CardDef = card(
     "Test Walker",
     &[Face {
@@ -92,8 +112,9 @@ static WALKER: CardDef = card(
     }],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &ISLAND, &FIRE, &VIGIL, &SPLIT, &SPIRIT, &WALKER]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &ISLAND, &FIRE, &VIGIL, &SPLIT, &SPIRIT, &GUARD, &WALKER,
+]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
     (6, "Test Island"),
@@ -362,4 +383,145 @@ fn the_player_who_can_pay_is_asked_in_the_last_end_step_before_the_upkeep() {
         let asked = g.s.turn().active() == them && g.s.turn().step() == TurnStep::End;
         assert_eq!(asked && d.player == them, island, "{d:?}");
     }
+}
+
+/// A game with Test Guards. The decks of the other tests have none.
+fn guard_game() -> Game {
+    let deck: &Decklist = &[
+        (20, "Test Land"),
+        (6, "Test Island"),
+        (4, "Test Fire"),
+        (4, "Test Guard"),
+        (4, "Test Walker"),
+    ];
+    Game::with(&CARDS, deck, Profile::EXACT)
+}
+
+/// Moves `slot` from the battlefield to its owner's graveyard.
+fn dies(g: &mut Game, slot: Slot) {
+    g.s.move_object(
+        &mut crate::facade::replacement::event::Sink::off(),
+        slot,
+        Zone::Graveyard,
+        crate::facade::zone::Place::Top,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_paid_action_is_carried_out_off_the_stack_each_time_it_is_paid_for() {
+    let mut g = guard_game();
+    let (me, them) = (g.me, g.them);
+    for _ in 0..2 {
+        g.give(me, "Test Island", Zone::Battlefield);
+    }
+    casts_at(&mut g, "Test Guard", at_player(them));
+    for left in [1, 0] {
+        let pay = payments(&mut g)[0];
+        g.pick(pay);
+        assert!(g.s.stack().is_empty(), "CR 116.1: it doesn't use the stack");
+        assert_eq!(g.current().player, me, "the payer keeps priority");
+        assert_eq!(g.s.delayed().len(), 1, "it can be paid for again");
+        assert_eq!(payments(&mut g).len(), left);
+    }
+    assert_eq!(g.s.check_invariants(&g.t), Ok(()));
+    casts_at(&mut g, "Test Fire", at_player(them));
+    assert_eq!((life(&g, me), life(&g, them)), (20, 19));
+}
+
+#[test]
+fn a_paid_action_protects_the_permanent_the_spell_targeted() {
+    let mut g = guard_game();
+    let (me, them) = (g.me, g.them);
+    let walker = g.give(them, "Test Walker", Zone::Battlefield);
+    let other = g.give(them, "Test Walker", Zone::Battlefield);
+    g.give(me, "Test Island", Zone::Battlefield);
+    casts_at(&mut g, "Test Guard", at_object(walker));
+    let pay = payments(&mut g)[0];
+    g.pick(pay);
+    casts_at(&mut g, "Test Fire", at_object(walker));
+    casts_at(&mut g, "Test Fire", at_object(other));
+    assert_eq!((loyalty(&g, walker), loyalty(&g, other)), (5, 4));
+}
+
+#[test]
+fn only_the_spells_controller_may_take_its_paid_action() {
+    let mut g = guard_game();
+    let (me, them) = (g.me, g.them);
+    for player in [me, them] {
+        g.give(player, "Test Island", Zone::Battlefield);
+    }
+    casts_at(&mut g, "Test Guard", at_player(them));
+    assert_eq!(payments(&mut g).len(), 1);
+    g.s.board().set_priority(them);
+    assert!(payments(&mut g).is_empty());
+}
+
+#[test]
+fn a_paid_action_is_not_offered_without_mana_or_for_a_permanent_that_left() {
+    let mut g = guard_game();
+    let (me, them) = (g.me, g.them);
+    let walker = g.give(them, "Test Walker", Zone::Battlefield);
+    casts_at(&mut g, "Test Guard", at_object(walker));
+    assert!(payments(&mut g).is_empty(), "there is no mana for it");
+    g.give(me, "Test Island", Zone::Battlefield);
+    assert_eq!(payments(&mut g).len(), 1);
+    dies(&mut g, walker);
+    assert!(payments(&mut g).is_empty(), "there is nothing to protect");
+}
+
+#[test]
+fn a_paid_action_ends_with_the_turn_and_stops_nobody_on_the_way() {
+    let mut g = guard_game();
+    let (me, them) = (g.me, g.them);
+    g.s.set_profile(Profile {
+        quiet_pointless: PlayerSet::only(me),
+        ..Profile::EXACT
+    });
+    g.give(me, "Test Island", Zone::Battlefield);
+    casts_at(&mut g, "Test Guard", at_player(me));
+    assert_eq!(payments(&mut g).len(), 1);
+    // A land in the other player's hand makes their main phase the next decision there is.
+    g.give(them, "Test Land", Zone::Hand);
+    // Whatever they do with the rest of their turn, only the action is there to be paid for.
+    let d = g.decide();
+    assert_eq!(
+        g.s.turn().active(),
+        them,
+        "asked for the action alone: {d:?}"
+    );
+    assert!(g.s.delayed().is_empty());
+    g.s.board().set_priority(me);
+    assert!(payments(&mut g).is_empty());
+}
+
+#[test]
+fn a_paid_action_is_a_reason_to_stop_while_damage_is_on_the_stack() {
+    let mut g = guard_game();
+    let (me, them) = (g.me, g.them);
+    g.s.set_profile(Profile {
+        quiet_pointless: PlayerSet::only(me),
+        ..Profile::EXACT
+    });
+    g.give(me, "Test Island", Zone::Battlefield);
+    let walker = g.give(me, "Test Walker", Zone::Battlefield);
+    let safe = g.give(them, "Test Walker", Zone::Battlefield);
+    casts_at(&mut g, "Test Guard", at_object(walker));
+    // The second sorcery keeps the main phase open once the first has resolved. They are one cast to
+    // choose, as two copies of a card are.
+    for _ in 0..2 {
+        g.give(me, "Test Fire", Zone::Hand);
+    }
+    for (aim, asked) in [(safe, false), (walker, true)] {
+        let d = g.decide();
+        let cast = (0..d.len())
+            .map(Choice::at)
+            .find(|&c| matches!(d.candidates.option(c), Some(Opt::Cast { .. })));
+        g.choose(cast.expect("the sorcery is offered"));
+        let d = g.current();
+        g.choose(at_object(aim)(&d).expect("a legal target"));
+        g.decide();
+        assert_eq!(!g.s.stack().is_empty(), asked);
+    }
+    assert_eq!(payments(&mut g).len(), 1);
 }

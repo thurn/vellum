@@ -94,9 +94,27 @@ fn used<L: Layout>(table: &Table<'_, L>, option: &Candidate) -> Option<(ObjectId
             .affected
             .as_object()
             .map(|on| (ObjectId::of(on.slot), true)),
+        Candidate::CancelDelayed { index } => offering_card(table, index).map(|slot| (slot, true)),
         Candidate::Mana { slot, .. } => Some((slot, false)),
         _ => None,
     }
+}
+
+/// The card in a graveyard that a paid action is offered on, as an ability of a card there is: the
+/// spell that made it. A copy of the spell, or a card that went somewhere else, has none, and a
+/// button offers the action.
+fn offering_card<L: Layout>(table: &Table<'_, L>, index: u16) -> Option<ObjectId> {
+    let of = table.shown.delayed().get(usize::from(index))?.of;
+    let face = table.t.def(of.card).face(of.face);
+    if !(of.ability.of_face(face).trigger())
+        .is_some_and(vellum_engine::card::Trigger::is_paid_action)
+    {
+        return None;
+    }
+    let slot = of.source?.slot;
+    let there = table.shown.object(slot).zone() == Zone::Graveyard
+        && table.shown.copiable(slot).record(table.t).0 == of.card;
+    there.then(|| ObjectId::of(slot))
 }
 
 /// The ways without a cast that pays the mana cost where a free cast of the same face,
@@ -147,6 +165,7 @@ impl Priority {
             match candidate.option {
                 Candidate::Pass => pass = Some(i),
                 Candidate::Companion => companion = Some(i),
+                Candidate::CancelDelayed { index } if offering_card(table, index).is_some() => {}
                 Candidate::CancelDelayed { .. }
                 | Candidate::EndEffect { .. }
                 | Candidate::PayLifeForMana { .. } => {

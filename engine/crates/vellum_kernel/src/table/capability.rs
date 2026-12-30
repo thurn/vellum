@@ -569,4 +569,8 @@ with_first_capabilities! {
     /// A card grants a replacement effect about something other than the permanent that gains it
     /// ([`crate::listener::replaces_another_event`]).
     GrantsOtherReplacement = 446,
+    /// A card names the permanents that an object put a counter on
+    /// ([`vellum_card::Objects::NotedByThisStill`]), so each permanent that got one from such an
+    /// object remembers it ([`crate::Memo::CounterPutBy`]).
+    LinksCountersPut = 401,
 }

@@ -192,6 +192,10 @@ pub struct AbilityFacts {
     /// Whether it has a spell become plotted as it resolves, which the next cast says.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub plots_spells: bool,
+    /// Whether it is an action its controller may pay for while it lasts, any number of times
+    /// ([`vellum_card::Trigger::paid_action`]), and not an ability that a payment stops.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub paid_action: bool,
     /// Whether it is craft's ability (CR 702.167a), which an oracle names by its keyword line.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub craft: bool,
@@ -589,6 +593,9 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
             (false, _) => None,
         },
         plots_spells: plots_spells(ability),
+        paid_action: ability
+            .trigger()
+            .is_some_and(vellum_card::Trigger::is_paid_action),
         craft: ability.is_craft(),
         mana_keyword: mana_keyword(ability),
     }

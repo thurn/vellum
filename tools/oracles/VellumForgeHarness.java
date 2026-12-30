@@ -3361,6 +3361,20 @@ public final class VellumForgeHarness {
             throw new StepFailed("Forge offers no effect's mana ability matching " + selector + "; it offers " + seen);
         }
 
+        /**
+         * The effect of a card called `name` that gives `player` an ability to activate, which Forge
+         * keeps in the command zone as a card called "[name]'s Effect". Forge makes one for each time
+         * the card resolved, and the first that can be paid for is taken.
+         */
+        Card effectOf(Player player, String name, JsonObject step) {
+            for (Card effect : player.getCardsIn(ZoneType.Command)) {
+                if (effect.getName().startsWith(name) && !offeredBy(player, effect, step).isEmpty()) {
+                    return effect;
+                }
+            }
+            throw new StepFailed("Forge keeps no effect of " + name + " that p" + seat(player) + " can pay for");
+        }
+
         /** The activated abilities other than mana abilities that `card` offers `player` now. */
         List<SpellAbility> offeredBy(Player player, Card card, JsonObject step) {
             List<SpellAbility> offered = new ArrayList<>();
@@ -3403,8 +3417,9 @@ public final class VellumForgeHarness {
             String selector = step.get("ability").getAsString();
             // An effect may let the player plot the top card of their library (CR 702.170f).
             Card theirs = permanentOfAnother(player, name, step);
-            Card card = theirs != null ? theirs : find(player, name, ZoneType.Battlefield, ZoneType.Hand,
-                    ZoneType.Graveyard, ZoneType.Exile, ZoneType.Library);
+            Card card = step.has("of_effect") ? effectOf(player, name, step)
+                    : theirs != null ? theirs : find(player, name, ZoneType.Battlefield, ZoneType.Hand,
+                            ZoneType.Graveyard, ZoneType.Exile, ZoneType.Library);
             List<SpellAbility> offered = offeredBy(player, card, step);
             // The first of two permanents with one name can be tapped or used up, so the other
             // is the one that can activate.

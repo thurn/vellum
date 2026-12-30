@@ -274,6 +274,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Reflexive
         | TriggerEvent::ReturnedByThis | TriggerEvent::CumulativeUpkeepPaid
         | TriggerEvent::CumulativeUpkeepUnpaid
+        | TriggerEvent::PaidAction
         | TriggerEvent::Exploits
         | TriggerEvent::ExploitsMatching(_)
         | TriggerEvent::PlaysExiledWithThis

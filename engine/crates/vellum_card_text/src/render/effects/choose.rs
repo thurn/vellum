@@ -166,6 +166,50 @@ impl Ctx {
         }
     }
 
+    /// "Remove all mire counters from a land that a mire counter was put onto with this artifact but
+    /// that a mire counter has not been removed from with this artifact": the choice of one, said
+    /// with what is done to it. Only one that has such a counter can be chosen (CR 608.2d), which
+    /// the text leaves out.
+    pub(in crate::render) fn all_counters_from_one_noted(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let &[
+            Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::Matching(
+                        &Objects::NotedByThisStill(noted),
+                        Filter::All([filter, Filter::WithCounter(Some(has))]),
+                    ),
+                optional: false,
+                hidden: false,
+                ..
+            },
+            Effect::RemoveCounters {
+                objects: Objects::Those,
+                kind: Some(kind),
+                count: crate::Amount::AllCounters(Objects::Those),
+                up_to: false,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if noted != kind || *has != kind {
+            return None;
+        }
+        let one = self
+            .noun(*filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let (kind, this) = (kind.name(), &self.this);
+        let counter = format!("{} counter", crate::render::words::with_article(kind));
+        Some(vec![format!(
+            "remove all {kind} counters from {one} that {counter} was put onto with {this} but \
+             that {counter} has not been removed from with {this}"
+        )])
+    }
+
     /// "Search your library and graveyard for five cards" (a pick for a search), or "choose two
     /// cards from among the cards in your hand", which later instructions name as "them".
     #[allow(clippy::too_many_lines, reason = "one block for each shape of choice")]

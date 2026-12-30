@@ -46,8 +46,8 @@ pub enum Action {
     /// follow as decisions. A plot ability the card has itself is [`Action::Activate`].
     PlotTop { player: Seat, card: &'static str },
     /// `player` pays the cost of the delayed triggered ability made by `card` that stops it from
-    /// triggering, at a priority decision, a special action (CR 116.2c). Its payment's questions
-    /// follow as decisions.
+    /// triggering, at a priority decision, a special action (CR 116.2c), or that carries out its
+    /// effect ([`vellum_card::Trigger::paid_action`]). Its payment's questions follow as decisions.
     CancelDelayed { player: Seat, card: &'static str },
     /// `player` pays to end the effect that a spell or ability of `card` started, at a priority
     /// decision, a special action (CR 116.2c). Its payment's questions follow as decisions.

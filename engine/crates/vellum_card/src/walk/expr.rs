@@ -283,6 +283,7 @@ impl Objects {
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::AssimilatedWithThis
+            | Objects::NotedByThisStill(_)
             | Objects::RevealedAsNamed
             | Objects::HostOfTarget(_)
             | Objects::OtherExiledWithThis
