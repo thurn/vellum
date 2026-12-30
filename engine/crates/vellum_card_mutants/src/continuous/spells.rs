@@ -79,6 +79,7 @@ pub(super) fn spell_cost_neighbours(
 ) -> Neighbours<Governed> {
     let mut out: Neighbours<_> = match change {
         SpellCost::LessBy(amount)
+        | SpellCost::LessByForKind(_, amount)
         | SpellCost::NextLessBy(amount)
         | SpellCost::MoreBy(amount)
         | SpellCost::LessManaForEach((_, amount)) => operands::amounts(*amount)
@@ -267,6 +268,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::LessForKind(..)
                 | SpellCost::MoreForKind(..)
                 | SpellCost::LessBy(_)
+                | SpellCost::LessByForKind(..)
                 | SpellCost::NextLessBy(_)
                 | SpellCost::NextUndaunted
                 | SpellCost::NextAffinity(_)
@@ -624,6 +626,8 @@ fn by_another(change: SpellCost, amount: &'static vellum_card::Amount) -> SpellC
         SpellCost::MoreBy(amount)
     } else if let SpellCost::NextLessBy(_) = change {
         SpellCost::NextLessBy(amount)
+    } else if let SpellCost::LessByForKind(kind, _) = change {
+        SpellCost::LessByForKind(kind, amount)
     } else if let SpellCost::LessManaForEach((mana, _)) = change {
         SpellCost::LessManaForEach(leak((*mana, *amount)))
     } else {

@@ -269,6 +269,7 @@ impl Ctx {
             .or_else(|| self.return_several_to_hand(objects))
             .or_else(|| self.returns_to_your_hand(objects))
             .or_else(|| self.all_creatures_except(objects))
+            .or_else(|| super::commanders::recovered(objects))
             .or_else(|| self.put_milled_into_hand(objects))
             .or_else(|| self.returns_those_discarded(objects))
             .or_else(|| self.each_player_returns_all(objects, "their hand"))

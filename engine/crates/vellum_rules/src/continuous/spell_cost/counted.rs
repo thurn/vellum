@@ -46,6 +46,7 @@ pub(super) fn count_of<L: Layout>(
 ) -> Result<u32, Full> {
     match change {
         SpellCost::LessBy(amount)
+        | SpellCost::LessByForKind(_, amount)
         | SpellCost::NextLessBy(amount)
         | SpellCost::LessManaForEach((_, amount)) => {
             interpret::amount_for(s, t, slot, controller, *amount)

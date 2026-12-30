@@ -191,7 +191,7 @@ def _flashback_prefix(oracle: str) -> str | None:
     constructs flashback with a variable sacrifice from the sacrifice cost first."""
     if re.search(r"(?m)^Flashback—(?:\{[^}]+\})+, Sacrifice X\b", oracle):
         return "Flashback Sacrifice X "
-    mana = re.search(r"(?m)^Flashback(?: |—)(\{[^\s(,]*)", oracle)
+    mana = re.search(r"(?m)^Flashback(?: |—)(\{[^\s(,.]*)", oracle)
     if mana is not None:
         return f"Flashback {mana.group(1)}"
     if re.search(r"(?m)^Flashback—", oracle) is not None:

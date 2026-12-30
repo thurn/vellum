@@ -214,6 +214,7 @@ impl<L: Layout> SpellCosts<L> {
                         SpellCost::LessForKind(..)
                             | SpellCost::MoreForKind(..)
                             | SpellCost::LessBy(_)
+                            | SpellCost::LessByForKind(..)
                             | SpellCost::NextLessBy(_)
                             | SpellCost::MoreBy(_)
                             | SpellCost::LessManaForEach(_)
@@ -345,6 +346,7 @@ impl<L: Layout> SpellCosts<L> {
             if applies && changes::for_cast(change, t, face, costs) {
                 let by = match change {
                     SpellCost::LessBy(_)
+                    | SpellCost::LessByForKind(..)
                     | SpellCost::NextLessBy(_)
                     | SpellCost::NextAffinity(_)
                     | SpellCost::MoreBy(_)
@@ -387,6 +389,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         SpellCost::Less(_)
         | SpellCost::LessForKind(..)
         | SpellCost::LessBy(_)
+        | SpellCost::LessByForKind(..)
         | SpellCost::NextLessBy(_)
         | SpellCost::NextUndaunted
         | SpellCost::NextAffinity(_)

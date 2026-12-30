@@ -65,6 +65,7 @@ mod chosen_put;
 mod clauses;
 mod combat_triggers;
 mod combined;
+mod commanders;
 mod condition_last;
 mod conditions;
 mod copies;

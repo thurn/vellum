@@ -84,7 +84,10 @@ const MOST_SYMBOLS: u128 = (1 << SYMBOL_BITS) - 1;
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 pub(super) fn for_cast(change: SpellCost, t: &GameTable, face: &Face, costs: Castings) -> bool {
-    if let SpellCost::LessForKind(kind, _) | SpellCost::MoreForKind(kind, _) = change {
+    if let SpellCost::LessForKind(kind, _)
+    | SpellCost::MoreForKind(kind, _)
+    | SpellCost::LessByForKind(kind, _) = change
+    {
         costs.kinds(face, t.keyed_grants()).contains(kind)
     } else {
         true
@@ -114,6 +117,7 @@ impl CostChanges {
                 self.less += u64::from(n);
             }
             SpellCost::LessBy(_)
+            | SpellCost::LessByForKind(..)
             | SpellCost::NextLessBy(_)
             | SpellCost::NextUndaunted
             | SpellCost::NextAffinity(_)
