@@ -203,6 +203,7 @@ pub(super) fn last_drop_in_filter(
         | Filter::Modal
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn

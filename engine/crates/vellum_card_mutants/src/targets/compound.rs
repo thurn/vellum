@@ -141,6 +141,7 @@ pub(super) fn not_parts(
                 | Filter::Prepared
                 | Filter::Saddled
                 | Filter::CrewedByThisThisTurn
+                | Filter::BandedWithThis
                 | Filter::CrewedOrSaddledThisThisTurn
                 | Filter::CrewedThisThisTurn
                 | Filter::DealtDamageByThisThisTurn

@@ -266,6 +266,9 @@ pub enum Modification {
     ///
     /// [CR 702.14a]: https://yawgatog.com/resources/magic-rules/#R70214a
     LoseLandwalk,
+    /// Layer 6: "Target creature loses all 'bands with other' abilities until end of turn", printed
+    /// or granted, in timestamp order as [`Modification::LoseWard`]. It never takes banding away.
+    LoseBandsWithOther,
     /// Layer 6: "[objects] can't have or gain [keywords]" ([CR 101.2]): "When a rule or effect
     /// allows or directs something to happen, and another effect states that it can't happen,
     /// the 'can't' effect takes precedence." It removes the keywords after every grant in
@@ -701,6 +704,7 @@ impl Modification {
             | Modification::LoseKeywords(_)
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
+            | Modification::LoseBandsWithOther
             | Modification::LoseWard
             | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)
@@ -776,6 +780,7 @@ impl Modification {
             | Modification::LoseKeywords(_)
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
+            | Modification::LoseBandsWithOther
             | Modification::LoseWard
             | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)

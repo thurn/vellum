@@ -154,6 +154,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Unpaired
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn

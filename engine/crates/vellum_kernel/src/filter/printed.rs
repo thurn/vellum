@@ -303,6 +303,7 @@ fn matches_printed(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn

@@ -1,7 +1,7 @@
 //! Changes to a continuous effect that leave every game the same, for which no mutant is made.
 
 use vellum_card::{
-    Filter, Governed, Modification, Objects, Players, RuleChange, Types, When, Zone,
+    Filter, Governed, Keywords, Modification, Objects, Players, RuleChange, Types, When, Zone,
 };
 
 /// Whether `modification` takes away only keywords that another of `beside` says the same
@@ -10,8 +10,18 @@ use vellum_card::{
 /// ([CR 101.2]: "When a rule or effect allows or directs something to happen, and another
 /// effect states that it can't happen, the “can't” effect takes precedence").
 ///
+/// Nor does "loses banding and all 'bands with other' abilities" change without its second half
+/// ([CR 702.22b]: "If an effect causes a permanent to lose banding, the permanent loses all “bands
+/// with other” abilities as well").
+///
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+/// [CR 702.22b]: https://yawgatog.com/resources/magic-rules/#R70222b
 pub(super) fn loses_what_it_cant_have(modification: Modification, beside: &[Modification]) -> bool {
+    if modification == Modification::LoseBandsWithOther {
+        return (beside.iter()).any(
+            |m| matches!(m, Modification::LoseKeywords(lost) if lost.contains(Keywords::BANDING)),
+        );
+    }
     let Modification::LoseKeywords(lost) = modification else {
         return false;
     };

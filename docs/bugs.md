@@ -11,6 +11,14 @@ was not found and fixed in the same session. Newest first.
   engine now checks cast triggers while the grant still applies, then removes
   it. Kasla's Wand scenario checks that the granted spell triggers her and the
   following spell casts without triggering her.
+- An effect that took banding from a creature left it its "bands with other"
+  abilities, so it could still attack in such a band and its controller still
+  divided the damage dealt to it. Losing a keyword cleared only the keyword's
+  bit, while "bands with other" is an ability of its own (CR 702.22b). The first
+  fix marked a printed one as lost, but `LayerChange::removes_abilities` didn't
+  count the loss of banding, so nothing read the mark. Guard:
+  `losing_bands_with_other_leaves_banding_and_losing_banding_takes_both` in
+  `vellum_rules_tests`, with a printed and a granted ability.
 
 - `Kwain, Itinerant Meddler` and `Temporary Truce` asked a player who couldn't
   draw another card this turn whether to draw one, although CR 121.3 says that

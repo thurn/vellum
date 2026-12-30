@@ -942,6 +942,7 @@ mod assignments;
 mod attached_rules;
 mod attack_cost;
 mod attacked_damage;
+mod bands;
 mod block_cost;
 mod block_partners;
 mod block_tolls;

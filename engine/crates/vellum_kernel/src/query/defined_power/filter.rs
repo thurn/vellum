@@ -136,6 +136,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::Modal
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn

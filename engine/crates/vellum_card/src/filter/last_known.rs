@@ -151,6 +151,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
+            | Filter::BandedWithThis
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn

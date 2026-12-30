@@ -163,6 +163,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Modal
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn

@@ -30,6 +30,8 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
         M::LoseProtection => add(M::LoseWard),
         M::LoseWard => add(M::LoseProtection),
         M::LoseLandwalk => add(M::LoseKeywords(Keywords::ANY_LANDWALK)),
+        // Plain banding too.
+        M::LoseBandsWithOther => add(M::LoseKeywords(Keywords::BANDING)),
         M::LoseProtectionFrom(words) => {
             let colors = words.read(&vellum_card::Words::NONE);
             add(M::lose_protection_from(if colors == Colors::WHITE {

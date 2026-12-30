@@ -51,6 +51,11 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         // poison counters equal to that creature's total toxic value, in addition to the
         // damage's other results."
         AbilityKind::Static if ability.toxic_value().is_some() => true,
+        // "Bands with other" is read from the abilities a creature has as attackers are declared
+        // and as combat damage is assigned. See CR 702.22c: "They may also declare that one or more
+        // attacking [quality] creatures with “bands with other [quality]” and any number of other
+        // attacking [quality] creatures are all in a band."
+        AbilityKind::Static if ability.bands_with().is_some() => true,
         // Casting finds a permission for one spell each turn from its controller's graveyard among
         // the abilities the permanent has, too.
         AbilityKind::Static

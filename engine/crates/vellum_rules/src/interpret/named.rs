@@ -568,6 +568,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Modal
             | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
+            | Filter::BandedWithThis
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped

@@ -203,6 +203,10 @@ pub(super) fn modify_neighbours(
         dropped.remove(index);
         let changes = modifications_of(modification);
         noted("Modification", &modification, 1 + changes.len());
+        // "Loses banding and all 'bands with other' abilities": its second half says nothing more.
+        if loses_what_it_cant_have(modification, modifications) {
+            continue;
+        }
         out.push((
             Kind::ModifyModification,
             format!("{index} drop"),

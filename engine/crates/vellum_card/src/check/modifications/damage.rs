@@ -47,6 +47,10 @@ impl Scope<'_> {
         ) {
             return Err(Malformed::WhileSource);
         }
+        // A resolved effect has no permanent whose band it could ask about.
+        if super::super::banded::matching(matching) {
+            return Err(super::super::scope::BANDED_ELSEWHERE);
+        }
         // "All damage that would be dealt to creatures you control is dealt to that creature
         // instead": the creature chosen earlier in the resolution.
         // "All damage that would be dealt this turn to you and permanents you control is dealt

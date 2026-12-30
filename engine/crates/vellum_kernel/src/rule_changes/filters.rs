@@ -135,6 +135,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Modal
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
@@ -377,6 +378,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Modal
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn

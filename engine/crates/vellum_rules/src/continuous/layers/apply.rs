@@ -5,6 +5,7 @@
 //! Implements: CR 205.1a, CR 305.7, CR 613.4
 
 mod amounts;
+mod bands;
 mod borrowed;
 mod counters;
 mod filtering;
@@ -247,6 +248,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::LoseKeywords(_)
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::LoseProtection
+        | LayerChange::LoseBandsWithOther
         | LayerChange::LoseWard
         | LayerChange::LoseLandwalk
         | LayerChange::ForbidKeywords(_)
@@ -405,6 +407,7 @@ fn read<L: Layout>(
         | Modification::LoseKeywords(_)
         | Modification::LoseProtectionFrom(_)
         | Modification::LoseProtection
+        | Modification::LoseBandsWithOther
         | Modification::LoseWard
         | Modification::LoseLandwalk
         | Modification::CantHaveKeywords(_)
@@ -471,6 +474,12 @@ pub(super) fn apply<L: Layout>(
         LayerChange::LoseProtection => return lose_protection(s, t, i),
         LayerChange::LoseWard => return lose_ward(s, t, i),
         LayerChange::LoseLandwalk => return landwalk::lose(s, t, i),
+        LayerChange::LoseBandsWithOther => return bands::lose(s, t, i),
+        LayerChange::LoseKeywords(k) | LayerChange::ForbidKeywords(k)
+            if k.contains(Keywords::BANDING) && t.can(Capability::Banding) =>
+        {
+            bands::lose(s, t, i)?;
+        }
         LayerChange::Control(_)
         | LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
@@ -802,6 +811,7 @@ fn modify<L: Layout>(
         LayerChange::LoseAbility(_)
         | LayerChange::LoseNonManaAbilities
         | LayerChange::LoseProtection
+        | LayerChange::LoseBandsWithOther
         | LayerChange::LoseWard
         | LayerChange::LoseLandwalk => unreachable!("applied by `apply`"),
         // CR 613.1f: "Layer 6: ... ability-removing effects, and effects that say an object

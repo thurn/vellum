@@ -1,8 +1,32 @@
-//! Which filters ask what an ability's source crewed, or what crewed or saddled it.
+//! Which filters ask what an ability's source crewed, what crewed or saddled it, or what is in its
+//! band.
 
 use crate::filter::Filter;
 
 impl Filter {
+    /// Whether it asks what is banded with the ability's source ([`Filter::BandedWithThis`]).
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other filter asks nothing about bands"
+    )]
+    pub const fn reads_banded_with(&self) -> bool {
+        match self {
+            Filter::BandedWithThis => true,
+            Filter::Not(filter) => filter.reads_banded_with(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_banded_with() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+
     /// Whether it asks what the ability's source crewed ([`Filter::CrewedByThisThisTurn`]).
     #[expect(
         clippy::wildcard_enum_match_arm,

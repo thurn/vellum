@@ -190,6 +190,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn

@@ -269,6 +269,10 @@ pub(super) fn accepts<L: Layout>(
         if let Objects::Other(&Objects::All { filter, .. }) = objects {
             r != slot && passes(filter, r)
         } else if let Objects::All { filter, .. } = objects {
+            // A filter isn't told whose band it asks about.
+            if filter == Filter::BandedWithThis {
+                return s.is_banded_with(r, slot);
+            }
             passes(filter, r)
         } else {
             // "Dealt to enchanted creature": the permanent this one is attached to.

@@ -3,6 +3,8 @@
 use super::super::Ctx;
 use crate::ability::Ability;
 use crate::continuous::{Replaced, Replacement, Rewrite};
+use crate::effect::{Condition, Objects};
+use crate::filter::Filter;
 
 impl Ctx {
     /// Adds the condition of `ability`, a replacement effect, to its `clauses`, where it has one: "if
@@ -35,9 +37,14 @@ impl Ctx {
             // you control would deal noncombat damage": revolt's condition stands before the "if".
             // "As long as you control a creature, if damage dealt to a planeswalker" does too.
             // "As long as this Equipment is attached to a creature, the first time you would create
-            // one or more tokens each turn" does too.
+            // one or more tokens each turn" does too, and "as long as this creature is attacking,
+            // prevent all damage".
             if matches!(replaces, Replaced::AllLoyaltyFromDamage(_))
                 || matches!(rewrite, Rewrite::MayCreateCopiesOf(_))
+                || matches!(
+                    (replaces, rewrite),
+                    (Replaced::Damage(_), Rewrite::PreventAll)
+                ) && matches!(condition, Condition::Is(Objects::This, Filter::Attacking))
                 || matches!(replaces, Replaced::Damage(_))
                     && ability.designation() == crate::ability::Designation::Revolt
             {

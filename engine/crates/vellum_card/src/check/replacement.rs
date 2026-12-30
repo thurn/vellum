@@ -16,7 +16,10 @@ impl Scope<'_> {
     )]
     pub(super) const fn rewrite(self) -> Checked {
         if let Some(replacement) = self.ability.replacement()
-            && let Err(malformed) = damaged_by_this(replacement.replaces)
+            && let Err(malformed) = super::both(
+                damaged_by_this(replacement.replaces),
+                super::banded::replacement(replacement),
+            )
         {
             return Err(malformed);
         }
@@ -698,6 +701,9 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
         | Replaced::NextEnter(filter) => (filter, false),
         _ => return Ok(()),
     };
+    if filter.reads_banded_with() {
+        return Err(super::scope::BANDED_ELSEWHERE);
+    }
     if (filter.reads_damaged_by() || filter.reads_damaged_by_host())
         && (!dies
             || filter.chosen_values() > 0

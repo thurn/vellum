@@ -146,6 +146,7 @@ impl Scope<'_> {
                 | Modification::LoseKeywords(_)
                 | Modification::LoseProtectionFrom(_)
                 | Modification::LoseProtection
+                | Modification::LoseBandsWithOther
                 | Modification::LoseWard
                 | Modification::LoseLandwalk
                 | Modification::CantHaveKeywords(_)
@@ -340,6 +341,7 @@ impl Scope<'_> {
             | Modification::LoseKeywords(_)
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
+            | Modification::LoseBandsWithOther
             | Modification::LoseWard
             | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)

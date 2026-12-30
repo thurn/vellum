@@ -6,7 +6,7 @@ mod filters;
 mod objects;
 mod permitted;
 
-pub(in crate::check) use filters::FOUND_BY_A_RESOLUTION;
+pub(in crate::check) use filters::{BANDED_ELSEWHERE, FOUND_BY_A_RESOLUTION};
 
 use super::{
     Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,

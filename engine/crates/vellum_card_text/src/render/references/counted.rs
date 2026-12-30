@@ -57,6 +57,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::CreatedWithThis
                 | Filter::RingBearer(_)
                 | Filter::CrewedByThisThisTurn
+                | Filter::BandedWithThis
                 | Filter::CrewedOrSaddledThisThisTurn
                 | Filter::CrewedThisThisTurn
                 | Filter::Targets { .. }

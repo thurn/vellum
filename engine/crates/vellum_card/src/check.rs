@@ -31,6 +31,7 @@ mod ante;
 mod attach;
 mod attack_costs;
 mod attacked_opponents;
+mod banded;
 mod blocked_by;
 mod casting;
 mod choices;

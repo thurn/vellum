@@ -137,6 +137,7 @@ impl Filter {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
+            | Filter::BandedWithThis
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn

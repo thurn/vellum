@@ -245,6 +245,7 @@ impl Ctx {
     /// | `During { None, BeforeStep(DeclareAttackers) }` | "before attackers are declared" |
     /// | `During { None, Phase(Combat) }` | "during combat" |
     /// | `During { None, InPhaseBefore(DeclareBlockers) }` | "during combat before blockers are declared" |
+    /// | `During { None, Step(Upkeep) }` | "during any upkeep step" |
     /// | `During { None, Step(DeclareAttackers) }` | "during the declare attackers step" |
     /// | `During { Some(EachOpponent), Step(Upkeep) }` | "during an opponent's upkeep" |
     /// | `During { Some(You), Step(End) }` | "during your end step" |
@@ -384,6 +385,8 @@ impl Ctx {
                 format!("during the {} on {whose} turn", step_noun(step))
             }
             (Some(whose), TurnPoint::Step(step)) => format!("during {whose} {}", own_step(step)),
+            // Every turn has one.
+            (None, TurnPoint::Step(TurnStep::Upkeep)) => "during any upkeep step".to_owned(),
             (None, TurnPoint::Step(step)) => format!("during the {}", step_noun(step)),
             (None, TurnPoint::Phase(TurnPhase::Combat)) => "during combat".to_owned(),
             (Some(whose), TurnPoint::Phase(TurnPhase::Combat)) => {

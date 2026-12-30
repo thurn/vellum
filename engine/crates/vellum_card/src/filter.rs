@@ -367,6 +367,9 @@ pub enum Filter {
     ///
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     CrewedByThisThisTurn,
+    /// "This creature and creatures banded with this creature": the ability's own source, and each
+    /// attacker in its band now. [Rules](event_docs#bandedwiththis).
+    BandedWithThis,
     /// "That crewed it this turn" or "that saddled it this turn".
     /// [Rules](event_docs#crewedorsaddledthisthisturn).
     CrewedOrSaddledThisThisTurn,

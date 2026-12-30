@@ -29,6 +29,17 @@ impl<L: Layout> State<L> {
             .find_map(|(slot, band)| (slot == member).then_some(band))
     }
 
+    /// Whether `slot` is `member` or an attacker in the band `member` is in now: "this creature and
+    /// creatures banded with this creature". Its band outlasts banding, and a creature removed
+    /// from combat is in none (see [CR 702.22e], see [CR 702.22f]).
+    ///
+    /// [CR 702.22e]: https://yawgatog.com/resources/magic-rules/#R70222e
+    /// [CR 702.22f]: https://yawgatog.com/resources/magic-rules/#R70222f
+    pub fn is_banded_with(&self, slot: L::Slot, member: L::Slot) -> bool {
+        slot == member
+            || (self.combat_band(member)).is_some_and(|band| self.combat_band(slot) == Some(band))
+    }
+
     /// Removes a member from its band, or ends all bands when combat ends, with the labels of the
     /// "left" and "right" piles ([`Memo::LeftRight`]), which last "this combat".
     /// Under [CR 702.22e], "Once an attacking band has been announced, it lasts for the

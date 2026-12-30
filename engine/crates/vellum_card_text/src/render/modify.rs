@@ -27,6 +27,7 @@ mod gained;
 use animated::animated_artifact_phrase;
 use becoming::{becomes_a_subtype, becomes_one_thing, grants_only, part_of_becoming};
 use each::becomes_a_frog;
+pub(super) use gained::BANDS_WITH_OTHER;
 use gained::{add_card_types, gained, gained_words};
 pub(super) use gained::{hexproof_from_color, join_loss};
 
@@ -395,6 +396,7 @@ impl Ctx {
                 | Modification::LoseKeywords(_)
                 | Modification::LoseProtectionFrom(_)
                 | Modification::LoseProtection
+                | Modification::LoseBandsWithOther
                 | Modification::LoseWard
                 | Modification::LoseLandwalk
                 | Modification::CantHaveKeywords(_)
@@ -639,6 +641,9 @@ impl Ctx {
             Modification::LoseWard => format!("{} ward", verb("loses", "lose")),
             Modification::LoseLandwalk => {
                 format!("{} all landwalk abilities", verb("loses", "lose"))
+            }
+            Modification::LoseBandsWithOther => {
+                format!("{} {BANDS_WITH_OTHER}", verb("loses", "lose"))
             }
             // "Creatures your opponents control lose first strike and can't have or gain first
             // strike", as Archetype of Courage says.

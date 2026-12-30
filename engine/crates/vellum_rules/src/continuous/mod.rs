@@ -377,6 +377,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::LoseKeywords(_)
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
+            | Modification::LoseBandsWithOther
             | Modification::LoseWard
             | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)

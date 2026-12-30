@@ -5,6 +5,7 @@
 use super::Ctx;
 use super::designations::roman;
 use super::filters::Kind;
+use super::modify::BANDS_WITH_OTHER;
 use super::words::{
     a_types, capitalized, colors, keywords, land_types, list, mana_text, other_types, plural_types,
     possessive, pt_change, sentence, supertypes, types, with_article,
@@ -520,6 +521,9 @@ impl Ctx {
             Modification::LoseWard => format!("{} ward", verb("loses", "lose")),
             Modification::LoseLandwalk => {
                 format!("{} all landwalk abilities", verb("loses", "lose"))
+            }
+            Modification::LoseBandsWithOther => {
+                format!("{} {BANDS_WITH_OTHER}", verb("loses", "lose"))
             }
             // "... and can't have or gain first strike", as Archetype of Courage says.
             Modification::CantHaveKeywords(set) => {

@@ -361,6 +361,7 @@ impl Evaluate for Filter {
             | Filter::CastFrom(_)
             | Filter::Historic
             | Filter::CrewedByThisThisTurn
+            | Filter::BandedWithThis
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::InCombatWith(..)

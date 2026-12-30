@@ -439,6 +439,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Modal
             | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
+            | Filter::BandedWithThis
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn

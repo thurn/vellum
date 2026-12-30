@@ -186,6 +186,7 @@ impl Scope<'_> {
             | Filter::Modal
             | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
+            | Filter::BandedWithThis
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -323,6 +324,9 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if let Err(malformed) = casts_remembered(&filter) {
         return Err(malformed);
     }
+    if filter.reads_banded_with() {
+        return Err(super::scope::BANDED_ELSEWHERE);
+    }
     if filter.reads_mounted_by() {
         return Err(Malformed::NotYet(
             "what crewed or saddled this in a trigger's subject",
@@ -413,6 +417,7 @@ const fn whats_read(filter: &Filter) -> Checked {
             }
             Ok(())
         }
+        Filter::BandedWithThis => Err(super::scope::BANDED_ELSEWHERE),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)

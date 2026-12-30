@@ -440,6 +440,7 @@ impl Ctx {
             | Filter::CommanderKeyword(_)
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::BandedWithThis
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::DealtDamageByThisThisTurn

@@ -202,6 +202,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::BandedWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::CrewedThisThisTurn
         | Filter::DealtDamageByThisThisTurn

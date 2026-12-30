@@ -33,6 +33,14 @@
 //! that moves from one zone to another becomes a new object with no memory of, or relation to,
 //! its previous existence." An object anywhere else never passes.
 //!
+//! # `BandedWithThis`
+//!
+//! "This creature and creatures banded with this creature": Camel. A creature is in the band as
+//! long as it stays in combat ([CR 702.22e], [CR 702.22f]), with banding or without, so it is read
+//! as the damage would be dealt. Only the recipients of a static prevention of all damage ask it
+//! ([`crate::Replacement::prevents_damage_matching`]), whose reader knows which permanent is
+//! "this". The definition check refuses it anywhere else.
+//!
 //! # `CrewedOrSaddledThisThisTurn`
 //!
 //! "That crewed it this turn" or "that saddled it this turn": a creature tapped this turn to
@@ -146,6 +154,8 @@
 //! [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
 //! [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
 //! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+//! [CR 702.22e]: https://yawgatog.com/resources/magic-rules/#R70222e
+//! [CR 702.22f]: https://yawgatog.com/resources/magic-rules/#R70222f
 //! [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
 //! [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
 

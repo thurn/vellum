@@ -378,6 +378,8 @@ pub(super) fn combined<L: Layout>(
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
+        // Only a prevention knows whose band it is, and reads that itself.
+        | Filter::BandedWithThis
         | Filter::Past(PastFact::DealtDamageByThis | PastFact::DealtDamageToThisThisTurn) => false,
         Filter::WithToxic => s.has_toxic(t, slot),
         Filter::NoAbilities => s.has_no_abilities(t, slot),

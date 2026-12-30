@@ -34,6 +34,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::LoseKeywords(_)
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
+            | Modification::LoseBandsWithOther
             | Modification::LoseWard
             | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_) => ToneAcc::One(TargetTone::Harmful),

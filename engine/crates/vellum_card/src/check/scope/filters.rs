@@ -5,6 +5,11 @@ use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::trigger::CastNumber;
 
+/// [`Filter::BandedWithThis`] anywhere but as the recipients of a static prevention of damage.
+pub(in crate::check) const BANDED_ELSEWHERE: Malformed = Malformed::NotYet(
+    "creatures banded with this outside the recipients of a prevention of all damage",
+);
+
 /// Why a filter outside a resolving instruction's set can't ask whom the source damaged.
 const DAMAGED_PLAYERS: Malformed =
     Malformed::NotYet("the players dealt combat damage by this outside an instruction's set");
@@ -420,6 +425,8 @@ impl Scope<'_> {
             Filter::CrewedByThisThisTurn => Err(Malformed::NotYet(
                 "a Vehicle crewed by this outside a trigger's subject",
             )),
+            // Only the reader of a prevention passes the source whose band it is.
+            Filter::BandedWithThis => Err(BANDED_ELSEWHERE),
             // Only the readers of a "dies" trigger and of a replacement of dying pass the source that
             // dealt the damage, and neither checks its filter here.
             Filter::DealtDamageByThisThisTurn => Err(Malformed::NotYet(

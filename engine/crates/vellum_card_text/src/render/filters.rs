@@ -523,6 +523,7 @@ impl Ctx {
             Filter::CrewedByThisThisTurn => {
                 noun.suffix(format!("crewed by {} this turn", self.this_word()));
             }
+            Filter::BandedWithThis => noun.suffix(format!("banded with {}", self.this_word())),
             Filter::DealtDamageByThisThisTurn => {
                 noun.suffix(format!("dealt damage by {} this turn", self.this_word()));
             }

@@ -55,6 +55,7 @@ impl Modification {
             | Modification::LoseKeywords(_)
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
+            | Modification::LoseBandsWithOther
             | Modification::LoseWard
             | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)

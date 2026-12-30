@@ -27,6 +27,21 @@ impl Ctx {
                 self.one_damaged(*one)
             );
         }
+        // "Prevent all damage Deserts would deal to this creature and to creatures banded with this
+        // creature."
+        if let Some(Recipients::Permanents(Objects::All {
+            filter: Filter::BandedWithThis,
+            ..
+        })) = matching.to
+        {
+            let this = self.this_word();
+            let sources = self
+                .noun(matching.source, Kind::Permanent)
+                .plural(Kind::Permanent);
+            return format!(
+                "prevent all {damage} {sources} would deal to {this} and to creatures banded with {this}"
+            );
+        }
         let to = match matching.to {
             None => "a permanent or player".to_owned(),
             // "Prevent all damage that would be dealt to creatures you control."
