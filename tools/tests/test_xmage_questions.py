@@ -23,6 +23,7 @@ from vellum_tools.xmage_assert import leave_pending_target
 from vellum_tools.xmage_guards import refuse_payment_taken_unasked
 from vellum_tools.xmage_java import Export, Faces, Json
 from vellum_tools.xmage_mana_choice import combination_amounts
+from vellum_tools.xmage_optional import decline_offered_cast
 from vellum_tools.xmage_cast_choices import cast_choices
 from vellum_tools.xmage_trace import Position
 
@@ -922,3 +923,32 @@ def test_a_gift_vellum_asks_the_recipient_of_is_left_to_its_answer() -> None:
     exporter.trace = [exporter.trace[0], asks]
     xmage_gift.promise(exporter, "playerA", source, 1, 0)
     assert len(exporter.lines) == 1
+
+
+@pytest.mark.parametrize(
+    ("from_cards_util", "queued"),
+    [
+        # XMage asks which card to cast with two or more, and whether to with one.
+        (
+            True,
+            [
+                "setOptionalChoice(playerA, 1, TestPlayer.CHOICE_SKIP);",
+                'setOptionalChoice(playerA, 1, "No");',
+            ],
+        ),
+        (False, ["setChoice(playerA, false);"]),
+    ],
+)
+def test_declining_an_offered_cast_answers_what_xmage_asks(
+    monkeypatch: pytest.MonkeyPatch, from_cards_util: bool, queued: list[str]
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda *_: from_cards_util)
+    lines: list[str] = []
+    exporter = SimpleNamespace(emit=lines.append, at=lambda _: "1")
+    decline_offered_cast(
+        cast(Exporter, exporter),
+        "playerA",
+        cast(Position, None),
+        "Silent-Blade Oni",
+    )
+    assert lines == queued

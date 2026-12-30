@@ -621,7 +621,9 @@ class Exporter:
         xmage_assert.leave_stack_unscripted(self)
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
-        if ORDER[step] == "EndOfCombat" or (
+        # A game still declaring blocks has dealt no combat damage. A stop after combat
+        # would deal it, changing life totals and asking what its triggers ask.
+        if ORDER[step] in ("DeclareBlockers", "EndOfCombat") or (
             ORDER[step] != "Untap"
             and later
             and xmage_guards.targeted_trigger_at(

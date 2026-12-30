@@ -465,6 +465,20 @@ def offered_card(
     return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(card)});"
 
 
+def decline_offered_cast(
+    exporter: Exporter, who: str, p: Position, source: str | None
+) -> None:
+    """Declines a cast that a resolving effect offers. XMage's `CardUtil` asks which card to
+    cast first when two or more of those offered can be cast, and whether to cast it when one
+    can, so both answers are optional."""
+    if source and xmage_classes.uses(source, "castSpellWithAttributesForFree("):
+        at = exporter.at(p)
+        exporter.emit(f"setOptionalChoice({who}, {at}, TestPlayer.CHOICE_SKIP);")
+        exporter.emit(f'setOptionalChoice({who}, {at}, "No");')
+    else:
+        exporter.emit(f"setChoice({who}, false);")
+
+
 def emit_move_any_counters(
     exporter: Exporter, who: str, p: Position, of: str | None, n: int
 ) -> bool:
