@@ -9,14 +9,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AbyssalHunter
-    .abilities(&[Ability::activated(Cost::of(mana("{B}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            Effect::Tap(target()),
-            Effect::DealDamageFrom {
-                from: this(),
-                to: &Recipients::Permanents(target()),
-                amount: Amount::Power(this()),
-            },
-        ]))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{B}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                Effect::Tap(target()),
+                Effect::DealDamageFrom {
+                    from: this(),
+                    to: &Recipients::Permanents(target()),
+                    amount: Amount::Power(this()),
+                },
+            ]))],
+    )
     .card();

@@ -15,10 +15,7 @@ pub static CARD: CardDef = Printed::UnyaroGriffin
         .target(&TargetSpec::one(
             TargetKind::Spell,
             Filter::All(&[
-                Filter::AnyOf(&[
-                    Filter::Types(Types::INSTANT),
-                    Filter::Types(Types::SORCERY),
-                ]),
+                Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
                 Filter::Colors(Colors::RED),
             ]),
         ))
