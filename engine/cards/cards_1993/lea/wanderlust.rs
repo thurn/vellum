@@ -10,7 +10,14 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Wanderlust
-    .abilities(&[Ability::spell().target(&TargetSpec::creature())])
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::creature()),
+        Ability::triggered(&Trigger::step(
+            TurnStep::Upkeep,
+            controller_of(Objects::AttachedTo),
+        ))
+        .effect(&deal_damage_to(that_player(), 1)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

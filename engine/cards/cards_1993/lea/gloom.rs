@@ -9,11 +9,28 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Gloom
-    .abilities(&[Ability::rule_change(&RuleChange::spell_costs(
-        Players::EachPlayer,
-        Filter::Colors(Colors::WHITE),
-        SpellCost::More(3),
-    ))])
+    .abilities(&[
+        Ability::rule_change(&RuleChange::spell_costs(
+            Players::EachPlayer,
+            Filter::Colors(Colors::WHITE),
+            SpellCost::More(3),
+        )),
+        Ability::rule_change(&RuleChange::ability_costs(
+            Players::EachPlayer,
+            AbilityCost {
+                sources: AbilitySources::Matching(Filter::All(&[
+                    Filter::Types(Types::ENCHANTMENT),
+                    Filter::Colors(Colors::WHITE),
+                ])),
+                mana_abilities: true,
+                less: 0,
+                min_mana: 0,
+                more: 3,
+                only: CostedAbilities::Any,
+                targeting: None,
+            },
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -10,9 +10,14 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Feedback
-    .abilities(
-        &[Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT)))],
-    )
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT))),
+        Ability::triggered(&Trigger::step(
+            TurnStep::Upkeep,
+            controller_of(Objects::AttachedTo),
+        ))
+        .effect(&deal_damage_to(that_player(), 1)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

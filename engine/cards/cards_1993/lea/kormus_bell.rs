@@ -7,7 +7,17 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::KormusBell.card();
+pub static CARD: CardDef = Printed::KormusBell
+    .abilities(&[Ability::static_ability(&LayerSpec {
+        affected: permanents(Filter::Subtype(Subtype::Swamp)),
+        condition: None,
+        modifications: &[
+            Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1)),
+            Modification::SetColors(Colors::BLACK),
+            Modification::AddTypes(Types::CREATURE),
+        ],
+    })])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

@@ -10,6 +10,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TwoHeadedGiantOfForiys
     .keywords(Keywords::TRAMPLE)
+    .abilities(&[Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::BlockAdditional(this(), 1),
+        when: When::AsUsual,
+    })])
     .card();
 
 #[cfg(feature = "scenarios")]

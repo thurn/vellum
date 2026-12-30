@@ -8,7 +8,22 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::NaturalSelection.card();
+pub static CARD: CardDef = Printed::NaturalSelection
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::player())
+        .effect(&sequence(&[
+            Effect::Dig {
+                player: you(),
+                library: Some(&target_player()),
+                look: Amount::Fixed(3),
+                take: Taken::None,
+                top: 0,
+                top_optional: false,
+                rest: LibraryRest::Top,
+            },
+            may(you(), &shuffle(target_player())),
+        ]))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

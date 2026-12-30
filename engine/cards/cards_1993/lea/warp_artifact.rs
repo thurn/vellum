@@ -10,7 +10,14 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WarpArtifact
-    .abilities(&[Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::ARTIFACT)))])
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::ARTIFACT))),
+        Ability::triggered(&Trigger::step(
+            TurnStep::Upkeep,
+            controller_of(Objects::AttachedTo),
+        ))
+        .effect(&deal_damage_to(that_player(), 1)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

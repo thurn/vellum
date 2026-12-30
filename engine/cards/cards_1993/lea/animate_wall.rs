@@ -8,7 +8,12 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::AnimateWall.card();
+pub static CARD: CardDef = Printed::AnimateWall
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::permanent(Filter::Subtype(Subtype::Wall))),
+        Ability::rule_change(&attack_despite_defender(Objects::AttachedTo)),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

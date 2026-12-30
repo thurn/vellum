@@ -9,7 +9,15 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SleightOfMind.card();
+pub static CARD: CardDef = Printed::SleightOfMind
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::one(TargetKind::SpellOrPermanent, Filter::Any))
+        .effect(&change_text(
+            target(),
+            TextWords::Colors,
+            Duration::Indefinite,
+        ))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

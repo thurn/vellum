@@ -8,13 +8,17 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef =
-    Printed::Conversion
-        .abilities(&[
-            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-                .effect(&unless_pays(&sacrifice(this()), you(), mana("{W}{W}"))),
-        ])
-        .card();
+pub static CARD: CardDef = Printed::Conversion
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+            .effect(&unless_pays(&sacrifice(this()), you(), mana("{W}{W}"))),
+        Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::Subtype(Subtype::Mountain)),
+            condition: None,
+            modifications: &[Modification::SetLandTypes(BasicLandTypes::PLAINS)],
+        }),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

@@ -8,7 +8,20 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::VolcanicEruption.card();
+pub static CARD: CardDef = Printed::VolcanicEruption
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::exactly_x(
+            TargetKind::Permanent,
+            Filter::Subtype(Subtype::Mountain),
+        ))
+        .effect(&sequence(&[
+            destroy(target()),
+            Effect::DealDamage {
+                to: Recipients::Both(each_player(), permanents(Filter::Types(Types::CREATURE))),
+                amount: Amount::Count(&matching(&those(), Filter::InZone(Zone::Graveyard))),
+            },
+        ]))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

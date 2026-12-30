@@ -9,8 +9,31 @@
 
 use crate::prelude::*;
 
+/// "The number of Forests you control".
+static FORESTS: Amount = Amount::Count(&permanents(Filter::All(&[
+    Filter::Subtype(Subtype::Forest),
+    Filter::Whose(&Players::You),
+])));
+
 pub static CARD: CardDef = Printed::AspectOfWolf
-    .abilities(&[Ability::spell().target(&TargetSpec::creature())])
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::creature()),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[Modification::ModifyPtBy {
+                power: &Amount::Half {
+                    of: &FORESTS,
+                    round_up: false,
+                },
+                toughness: &Amount::Half {
+                    of: &FORESTS,
+                    round_up: true,
+                },
+                signs: PtSigns::Plus,
+            }],
+        }),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

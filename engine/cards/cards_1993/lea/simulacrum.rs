@@ -8,7 +8,23 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Simulacrum.card();
+/// "The damage dealt to you this turn".
+const DAMAGE: Amount = Amount::Tally(Players::You, Tally::DamageTaken, Span::ThisTurn);
+
+pub static CARD: CardDef = Printed::Simulacrum
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::permanent(creature_you_control()))
+        .effect(&sequence(&[
+            Effect::GainLife {
+                player: you(),
+                amount: DAMAGE,
+            },
+            Effect::DealDamage {
+                to: Recipients::Permanents(target()),
+                amount: DAMAGE,
+            },
+        ]))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

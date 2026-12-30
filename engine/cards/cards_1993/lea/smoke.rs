@@ -7,7 +7,16 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Smoke.card();
+pub static CARD: CardDef = Printed::Smoke
+    .abilities(&[Ability::rule_change(&RuleChange {
+        players: Players::EachPlayer,
+        what: Governed::UntapAtMost {
+            permanents: Filter::Types(Types::CREATURE),
+            limit: 1,
+        },
+        when: When::Never,
+    })])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

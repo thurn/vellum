@@ -16,6 +16,23 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DanceOfTheDead
     .abilities(&[
+        Ability::spell().target(&TargetSpec::graveyard_card(creature())),
+        when_enters(&sequence(&[
+            modify(
+                this(),
+                &[Modification::lose(0), Modification::grant(0)],
+                Duration::Indefinite,
+            ),
+            put_onto_battlefield(&PutOnto {
+                tapped: true,
+                linked: true,
+                attacking: None,
+                ..onto_battlefield_under(Objects::AttachedTo, Players::You)
+            }),
+            attach(this(), Objects::Those),
+            delay_with(5, Objects::PutOntoBattlefieldWithThis),
+        ]))
+        .only_if(&Condition::OnBattlefield(Objects::This)),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
@@ -27,8 +44,18 @@ pub static CARD: CardDef = Printed::DanceOfTheDead
             when: When::Never,
         })
         .in_paragraph_before(),
+        Ability::triggered(&Trigger::step(
+            TurnStep::Upkeep,
+            controller_of(Objects::AttachedTo),
+        ))
+        .effect(&sequence(&[
+            may_pay(that_player(), mana("{1}{B}")),
+            if_then(Condition::Did, &Effect::Untap(Objects::AttachedTo)),
+        ])),
+        Ability::triggered(&Trigger::LEAVES.next()).effect(&sacrifice(carried_object())),
     ])
-    .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
+    .grants(&[Ability::spell().target(&TargetSpec::creature().put_with_this())])
+    .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])])
     .card();
 
 #[cfg(feature = "scenarios")]
