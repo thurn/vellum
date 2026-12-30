@@ -37,12 +37,13 @@ fn corpus_never_changes() {
             states = fold(states, &reached.canonical_hash().to_le_bytes());
         }
     }
-    // The turn-11 Dimir Hogaak mirror reply now keeps the Orc Army token tapped.
-    // Replaying the untap step preserves a checkpoint's tapped status for the active player's
-    // permanents. Without that checkpoint change, the states hash to the previous pin.
+    // Regenerating `data/catalogs.json` to include Commander cards added four counter kinds
+    // (`contract`, `midway`, `odor`, `ticket`) in alphabetical order, shifting later
+    // `CounterKind` discriminants hashed in `State::counters`. Without that catalog change,
+    // the states hash to the previous pin.
     assert_eq!(
         (files, states),
-        (0x0c4e_123b_158b_c624, 0xbc6b_b5fa_8f42_b0a2),
+        (0x0c4e_123b_158b_c624, 0x7935_16bf_0d68_3238),
         "the corpus moved: got files {files:#018x}, states {states:#018x}. Repin only after \
          reverting the change on this commit restores the old pins, and name that change here"
     );
