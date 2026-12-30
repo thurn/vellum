@@ -28,7 +28,7 @@ fn tens_and_units(n: u8) -> String {
 }
 
 /// "Three or more", and "thirty or more" where [`how_many`] writes digits.
-fn how_many_counters(comparison: Comparison, n: u8) -> String {
+pub(super) fn how_many_counters(comparison: Comparison, n: u8) -> String {
     match (comparison, n) {
         (Comparison::AtLeast, 21..=99) => format!("{} or more", tens_and_units(n)),
         _ => how_many(comparison, n),

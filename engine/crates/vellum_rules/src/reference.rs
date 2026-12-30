@@ -572,6 +572,13 @@ fn reference_spends_to_activate<L: Layout>(
             } else if let vellum_card::Governed::SpendColorAsColor { from, to } = rule.what {
                 SpendsToActivate::ColorAs { from, to }
             } else if matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
+                || source == maker
+                    && matches!(
+                        rule.what,
+                        vellum_card::Governed::SpendAsAnyColor(vellum_card::Filter::OneOf(
+                            &vellum_card::Objects::This
+                        ))
+                    )
                 || matches!(rule.what, vellum_card::Governed::SpendAsAnyColor(filter)
                     if filter.matches(s, t, source, controller, &words))
             {

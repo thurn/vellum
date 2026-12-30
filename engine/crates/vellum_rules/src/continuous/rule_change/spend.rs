@@ -4,7 +4,7 @@
 //! Implements: none. It reads the rule changes in force.
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Governed, LentSpending, ManaColor, ManaCost, Objects};
+use vellum_card::{Filter, Governed, LentSpending, ManaColor, ManaCost, Objects};
 
 use super::{color_as, maker_of, player_rules_of};
 use crate::filter::{self, Evaluate};
@@ -385,7 +385,13 @@ fn spends_under<L: Layout>(
             {
                 continue;
             }
-            let spends = if let Governed::SpendAsAnyColor(filter) = rule.what
+            // "This artifact's abilities" is the maker's own (see CR 609.4b), which a filter can't
+            // tell without it.
+            let spends = if let Governed::SpendAsAnyColor(Filter::OneOf(&Objects::This)) = rule.what
+                && source == maker
+            {
+                SpendsToActivate::AnyColor
+            } else if let Governed::SpendAsAnyColor(filter) = rule.what
                 && filter.matches(s, t, source, d.controller, &s.words_of(maker))
             {
                 SpendsToActivate::AnyColor

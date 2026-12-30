@@ -110,6 +110,9 @@ impl Ctx {
                 let permanents = self.permanents_but_its_namesakes(filter);
                 if lent.which == crate::Lends::Loyalty {
                     format!("{which} of all other {permanents} on the battlefield")
+                } else if matches!(filter, Filter::Types(_)) {
+                    // "All activated abilities of all lands on the battlefield": nobody's alone.
+                    format!("{which} of all {permanents} on the battlefield")
                 } else {
                     let all = if self.says_each() { "all " } else { "" };
                     format!("{which} of {all}{permanents}")

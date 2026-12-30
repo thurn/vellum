@@ -118,6 +118,8 @@ impl Ctx {
                 Some(format!("{} is enchanted by {many} {auras}", self.this))
             }
             Amount::Count(objects) => {
+                // "If you control thirty or more artifacts".
+                let many = super::counters::how_many_counters(comparison, n);
                 if let Some((players, zone)) = whole_zone(*objects)
                     && n <= 1
                     && how_many(comparison, n) == "no"

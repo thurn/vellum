@@ -3,6 +3,8 @@
 use super::super::Ctx;
 use crate::continuous::Governed;
 use crate::continuous::RuleChange;
+use crate::effect::Objects;
+use crate::filter::Filter;
 use crate::render::filters::Kind;
 
 impl Ctx {
@@ -49,6 +51,12 @@ impl Ctx {
             Governed::PlayFromYourExile { cards, spells } => {
                 self.play_from_your_exile(who, cards, spells)
             }
+            // "To pay the activation costs of this artifact's abilities": its own alone.
+            Governed::SpendAsAnyColor(Filter::OneOf(&Objects::This)) => format!(
+                "{who} may spend mana as though it were mana of any color to pay the activation \
+                 costs of {}'s abilities",
+                self.this
+            ),
             Governed::SpendAsAnyColor(filter) => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 format!(

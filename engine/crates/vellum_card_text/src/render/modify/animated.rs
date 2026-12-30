@@ -142,6 +142,26 @@ impl Ctx {
         objects: Objects,
         modifications: &[Modification],
     ) -> Option<(String, bool)> {
+        // "Becomes an X/X Elemental creature": one amount for both, which "where X is" says.
+        if self.where_x
+            && self.still_land_follows
+            && let Some(at) = modifications.iter().position(|&modification| {
+                matches!(modification, Modification::SetBasePt(power, toughness)
+                    if power == toughness && !matches!(power, Amount::Fixed(_)))
+            })
+        {
+            let Modification::SetBasePt(amount, _) = modifications[at] else {
+                return None;
+            };
+            let mut sized = modifications.to_vec();
+            sized[at] = Modification::SetBasePt(&Amount::Fixed(0), &Amount::Fixed(0));
+            let (text, still_land) = self.animate(objects, &sized)?;
+            if self.says_x(*amount) {
+                let text = text.replacen("a 0/0", "an X/X", 1);
+                return Some((text.replacen("0/0", "X/X", 1), still_land));
+            }
+            return None;
+        }
         let said_after = self.still_land_follows;
         let is_land = said_after
             || objects == Objects::This

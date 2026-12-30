@@ -250,6 +250,27 @@ impl Ctx {
         if results.is_empty() {
             return text;
         }
+        // A lone result is no table: "Roll a four-sided die. If the result is 1, ...".
+        // The rows with nothing to do are the results the card says nothing of.
+        let mut said = results.iter().filter(|row| !row.effect.is_empty());
+        if let (Some(row), None) = (said.next(), said.next())
+            && row.low == row.high
+            && row.each.is_none()
+            && row.times.is_none()
+            && subtract.is_none()
+            && zero_or_less.is_empty()
+        {
+            let die = format!("{}-sided die", super::words::number(sides));
+            let rolled = self.clause(*player, ("roll", "rolls"), |_| {
+                super::words::with_article(&die)
+            });
+            let effect = super::abilities::sentences(&self.effect(&Effect::Sequence(row.effect)));
+            return format!(
+                "{rolled}. If the result is {}, {}",
+                row.low,
+                super::words::uncapitalized(&effect)
+            );
+        }
         if !text.ends_with('.') {
             text.push('.');
         }

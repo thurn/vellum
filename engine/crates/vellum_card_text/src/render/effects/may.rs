@@ -390,6 +390,25 @@ impl Ctx {
             .then(|| format!("{who} may tap or untap {}", self.objects(objects)))
     }
 
+    /// "That player may put a doom counter on this artifact or remove one from it": their one
+    /// choice between two instructions is what they may do.
+    fn may_do_either(&mut self, player: Players, effect: &Effect) -> Option<String> {
+        let Effect::Choice(crate::ChoiceEffect::OneOfBy {
+            player: chooser,
+            effects,
+            villainous: false,
+        }) = *effect
+        else {
+            return None;
+        };
+        if chooser != player || player == Players::You {
+            return None;
+        }
+        let who = self.player(player);
+        let either = self.either_instruction(effects).join(", ");
+        Some(format!("{who} may {either}"))
+    }
+
     /// "You may draw a card", or "you may have target player draw a card" where the
     /// instruction's own clause did not take the "may".
     pub(in crate::render) fn may(&mut self, player: Players, effect: &Effect) -> Vec<String> {
@@ -403,6 +422,7 @@ impl Ctx {
         }
         if let Some(clause) = (self.may_gain_cant_attack(player, effect))
             .or_else(|| self.may_tap_or_untap(player, effect))
+            .or_else(|| self.may_do_either(player, effect))
         {
             return vec![clause];
         }

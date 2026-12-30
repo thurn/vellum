@@ -583,6 +583,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Lavabrink Floodgates",
+    "scenario": "generated 25: tap ability 0 for mana on the battlefield with filter partners",
+    "gap": "XMage asks \"you may put a doom counter or remove one\" as one choice of three, with no yes-or-no question before it. The exporter's yes-or-no answer is read as the name of a choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lavabrink Floodgates",
+    "scenario": "generated 43: wait for a step twice on the battlefield",
+    "gap": "XMage asks \"you may put a doom counter or remove one\" as one choice of three, with no yes-or-no question before it. The exporter's yes-or-no answer is read as the name of a choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lavabrink Floodgates",
+    "scenario": "generated 43: wait for a step twice on the battlefield",
+    "gap": "Forge asks one question for \"may put a doom counter or remove one\", where Vellum asks whether to and then which. The harness has no answer for Vellum's second question that Forge never asks."
+  },
+  {
+    "oracle": "xmage",
     "card": "Liberated Livestock",
     "scenario": "Liberated Livestock may skip a token and use the Aura on a later one",
     "gap": "XMage's LiberatedLivestockEffect walks its tokens' ids in no fixed order, so a queued card choice can go to another token than in Vellum, and the exporter cannot name the token a choice is for. Forge plays the scenario."
