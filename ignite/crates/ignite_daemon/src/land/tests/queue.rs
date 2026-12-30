@@ -241,7 +241,14 @@ fn gate_past_the_limit(world: &Arc<World>, then: impl FnOnce(&World) + Send + 's
     world.queue_hook(move || {
         // Stands for the renewals, which run by real time: only a release frees the lease.
         let kept = during.clock.now().plus_seconds(24.0 * 3600.0);
-        during.hub.leases.lock().unwrap().get_mut(RELEASE_QUEUE).unwrap().1 = kept;
+        during
+            .hub
+            .leases
+            .lock()
+            .unwrap()
+            .get_mut(RELEASE_QUEUE)
+            .unwrap()
+            .1 = kept;
         during.clock.advance(30.0 * 60.0);
         // A hang guard only.
         let lease = releases.recv_timeout(std::time::Duration::from_secs(120));

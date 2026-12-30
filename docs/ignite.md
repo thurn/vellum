@@ -4681,11 +4681,11 @@ carries over.
 
 Landings that change Ignite's own source go one after another. Each holds the
 hub's lease `release-queue` from its first pass until it lands, is refused or
-stops, within the limit below, and the others wait for it before a pass, in the order in which they
-asked. In the 6 hours to 8:45 AM Pacific on December 28, 2026, 82 passes of such
-landings, 930 minutes of gate time, were lost because another change to Ignite
-had landed meanwhile, and one landing needed nine passes. Whichever finished
-first threw away the work of the others.
+stops, within the limit below, and the others wait for it before a pass, in the
+order in which they asked. In the 6 hours to 8:45 AM Pacific on December 28,
+2026, 82 passes of such landings, 930 minutes of gate time, were lost because
+another change to Ignite had landed meanwhile, and one landing needed nine
+passes. Whichever finished first threw away the work of the others.
 
 - The lease is separate from the `staging` lease, so no other landing waits for
   it. It covers fleet and cloud landings alike. A cloud session takes it through
