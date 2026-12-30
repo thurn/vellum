@@ -5,12 +5,12 @@
 //! [`Effect::Modify`]: crate::Effect::Modify
 
 use super::Ctx;
-use crate::Behavior;
 use super::filters::Kind;
 use super::words::{
     a_types, color_words, colors, keywords, land_types, list, other_types, possessive, pt_change,
     types, with_article,
 };
+use crate::Behavior;
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Modification};
 use crate::effect::{Amount, Effect};

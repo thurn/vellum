@@ -73,8 +73,18 @@ pub mod scenarios {
         Scenario::new("a token that Chaos Mutation exiles is replaced")
             .interaction(&[Card::DragonFodder])
             .hand(P0, &[Card::DragonFodder, MUTATION])
-            .battlefield(P0, &[Card::Island, Card::Mountain, Card::Mountain, Card::Mountain,
-                Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .library(P0, &[Card::Forest, Prop::Vanilla])
             .actions(&[
                 ME.casts(Card::DragonFodder),

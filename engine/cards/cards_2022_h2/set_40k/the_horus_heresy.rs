@@ -22,22 +22,23 @@ const CONTROLLED_NOT_OWNED: Objects = permanents(Filter::All(&[
 const ALL_CREATURES: Objects = permanents(Filter::Types(Types::CREATURE));
 
 pub static CARD: CardDef = Printed::TheHorusHeresy
-    .abilities(&[Ability::chapter(1)
-        .target(
-            &TargetSpec::one(
-                TargetKind::Permanent,
-                Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Not(&Filter::Supertypes(Supertypes::LEGENDARY)),
-                ]),
+    .abilities(&[
+        Ability::chapter(1)
+            .target(
+                &TargetSpec::one(
+                    TargetKind::Permanent,
+                    Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Not(&Filter::Supertypes(Supertypes::LEGENDARY)),
+                    ]),
+                )
+                .for_each_opponent(),
             )
-            .for_each_opponent(),
-        )
-        .effect(&modify(
-            target(),
-            &[Modification::Control],
-            Duration::WhileSource(SourceBound::REMAINS),
-        )),
+            .effect(&modify(
+                target(),
+                &[Modification::Control],
+                Duration::WhileSource(SourceBound::REMAINS),
+            )),
         Ability::chapter(2).effect(&Effect::Draw {
             player: Players::You,
             count: Amount::Count(&CONTROLLED_NOT_OWNED),

@@ -33,10 +33,7 @@ pub static CARD: CardDef = Printed::AspiringChampion
                     reveal_until_then(
                         you(),
                         creature(),
-                        &Revealed::new(
-                            PutTo::Battlefield { tapped: false },
-                            LibraryRest::Shuffled,
-                        ),
+                        &Revealed::new(PutTo::Battlefield { tapped: false }, LibraryRest::Shuffled),
                     ),
                     if_then(
                         Condition::Is(THAT_CREATURE, DEMON_THAT_ENTERED),
