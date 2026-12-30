@@ -845,6 +845,9 @@ pub enum Condition {
     /// players cast a spell this turn, whatever became of it, that has a name in common with one of
     /// the objects. A copy that was not cast does not count (see CR 707.10). Grim Reminder.
     PlayerCastSameNameThisTurn(Players, &'static Objects),
+    /// "That color is the most common color among all permanents or is tied for most common": a
+    /// permanent counts once for each of its colors (see CR 105.2). No color is, with none colored.
+    MostCommonColor(Colors),
 }
 
 impl Condition {

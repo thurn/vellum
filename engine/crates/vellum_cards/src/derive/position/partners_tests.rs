@@ -228,6 +228,9 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)

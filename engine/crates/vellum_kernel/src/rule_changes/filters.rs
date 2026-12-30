@@ -100,6 +100,9 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -264,6 +267,9 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Keywords(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::Colored
         | Filter::OwnedByController
         | Filter::Tapped

@@ -17,7 +17,8 @@ use crate::table::GameTable;
 mod counts;
 pub(super) use counts::{
     count_attached, count_counters, count_kin, count_named_as_exiled, count_namesakes,
-    count_others, count_others_counters, count_permanents, devotion, greatest_mana_value, party,
+    count_others, count_others_counters, count_permanents, devotion, greatest_mana_value,
+    most_common_colors, party,
 };
 
 /// The player the permanent with the ability chose, if it has chosen one.
@@ -55,6 +56,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::CastFrom(_) => false,
         // Every change of the top card makes the layers' results stale.
         Filter::SharesColorWithLibraryTop => s.shares_color_with_library_top(t, d.colors, by.you),
+        Filter::SharesMostCommonColor => d.colors.intersects(counts::most_common_colors(s)),
         Filter::Colored => !d.colors.is_empty(),
         Filter::SharesColorWithObjects(vellum_card::Objects::AttachedTo)
         | Filter::SharesCreatureTypeWithObjects(vellum_card::Objects::AttachedTo) => {
@@ -249,6 +251,8 @@ pub(super) fn passes<L: Layout>(
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::Saddled
@@ -501,6 +505,8 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::FaceDown
@@ -591,6 +597,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::SharesColorWithObjects(_)
+        | Filter::SharesMostCommonColor
         | Filter::Colored
         | Filter::Multicolored
         | Filter::ColorCount(_)

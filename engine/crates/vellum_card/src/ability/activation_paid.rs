@@ -56,12 +56,17 @@ impl Ability {
         }
     }
 
-    /// Whether it reads how many colors of mana were spent to activate it
-    /// ([`Amount::ActivationColorsSpent`]).
+    /// Whether it reads which colors of mana were spent to activate it: how many
+    /// ([`Amount::ActivationColorsSpent`]), or whether a source shares one of them
+    /// ([`Filter::SharesColorWithActivationMana`]).
     pub fn reads_activation_colors(&self) -> bool {
         let mut reads = false;
         self.walk(&mut |node| {
-            reads |= matches!(node, Node::Amount(Amount::ActivationColorsSpent));
+            reads |= matches!(
+                node,
+                Node::Amount(Amount::ActivationColorsSpent)
+                    | Node::Filter(Filter::SharesColorWithActivationMana)
+            );
         });
         reads
     }

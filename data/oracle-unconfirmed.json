@@ -3570,5 +3570,25 @@
       "spent to pay that cost. The same is true for effects that say 'mana of ",
       "any type can be spent.'\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Protective Sphere",
+    "scenario": [
+      "Protective Sphere finds no source of a color that was not spent"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge prevents the damage of a red Lightning Bolt although only white ",
+      "mana was spent on the activation. Its ActivationColor filter should ",
+      "leave no source to choose, and the code that lets the Bolt through has ",
+      "not been found."
+    ],
+    "cr": [
+      "CR 609.7 (https://yawgatog.com/resources/magic-rules/#R6097): \"Some ",
+      "effects apply to damage from a source--for example, 'The next time a ",
+      "red source of your choice would deal damage to you this turn, prevent ",
+      "that damage.'\""
+    ]
   }
 ]

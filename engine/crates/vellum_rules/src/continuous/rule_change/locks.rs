@@ -508,6 +508,9 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Keywords(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::Colored
         | Filter::Tapped
         | Filter::EnteredThisTurn

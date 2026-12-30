@@ -288,6 +288,9 @@ pub(crate) fn printed(
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
             | Filter::SharesColorWithLibraryTop
+            | Filter::SharesMostCommonColor
+            | Filter::SharesColorWithLastSpellCast
+            | Filter::SharesColorWithActivationMana
             | Filter::SharesLandTypeWith(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)

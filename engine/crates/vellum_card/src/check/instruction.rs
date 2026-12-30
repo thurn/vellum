@@ -762,6 +762,10 @@ impl Scope<'_> {
             } | Effect::PreventDamage {
                 prevention: crate::Prevention::NextAmount(Amount::Divided { .. }),
                 ..
+            } | Effect::PreventDamage {
+                // `prevention::rider` has checked the whole instruction.
+                from: Some(Filter::SharesColorWithActivationMana),
+                ..
             }
         ) {
             Ok(())

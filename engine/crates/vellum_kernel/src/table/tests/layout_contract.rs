@@ -600,6 +600,7 @@ const COUNTS: &[Count] = &[
     Count::GreatestDamage,
     Count::GuessesAndPiles,
     Count::SacrificedTypes,
+    Count::LastSpellColors,
 ];
 
 /// The bits of the turn flags, and the places of the turn counts.

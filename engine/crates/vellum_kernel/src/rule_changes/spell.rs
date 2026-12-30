@@ -138,6 +138,8 @@ pub(super) fn of_casting(
         of_chosen_mana_value(filter)
     } else if when == When::Never && filter.is_of_chosen_color() {
         of_chosen_color(filter)
+    } else if when == When::Never && filter.is_of_last_spells_color() {
+        of_last_spells_color(filter)
     } else if when == When::Never && filter.has_mana_value_parity() {
         of_mana_value_parity(filter)
     } else if when == When::Never && filter.has_cast_mana_value_limit() {
@@ -181,6 +183,17 @@ fn of_chosen_color(filter: Filter) -> bool {
         filters.iter().copied().all(of_chosen_color)
     } else {
         filter.is_of_chosen_color() || of_spell_characteristics(filter, ManaValues::None)
+    }
+}
+
+/// "Spells that share a color with the spell most recently cast this turn": the colors, which the
+/// game keeps ([`crate::state::State::last_spell_colors`]), and otherwise only what a spell is by
+/// its own characteristics (the rules' `rule_change::cast_limit`).
+fn of_last_spells_color(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.iter().copied().all(of_last_spells_color)
+    } else {
+        filter.is_of_last_spells_color() || of_spell_characteristics(filter, ManaValues::None)
     }
 }
 
@@ -490,6 +503,9 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -713,6 +729,9 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)

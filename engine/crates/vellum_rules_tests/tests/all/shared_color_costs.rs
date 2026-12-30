@@ -1,19 +1,23 @@
 //! "Reveal two cards from your hand that share a color"
 //! ([`vellum_card::CostPart::reveal_sharing_color`]): when it can be paid, what each pick is
 //! offered, and that the revealed cards stay in the hand. One color must be common to all of
-//! the cards ([CR 105.2]).
+//! the cards ([CR 105.2]). Then the other readers of a shared color: the most common color among all
+//! permanents, the colors of the last spell cast, and "Sacrifice enchanted creature"
+//! ([`vellum_card::CostPart::SACRIFICE_ENCHANTED`]) of an Aura.
 //!
 //! [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
 
 use vellum_card::definition::card;
 use vellum_card::effect::build::{draw, you};
 use vellum_card::{
-    Ability, CardDef, Colors, Cost, CostPart, Face, Filter, ObjectAbility, Types, mana,
+    Ability, CardDef, Colors, Cost, CostPart, Face, Filter, Governed, ObjectAbility, Players,
+    RuleChange, Span, Subtype, SubtypeWords, Subtypes, TargetSpec, Types, When, mana,
 };
+use vellum_kernel::query::most_common_among;
 
 use super::cast::{Game, ISLAND, cast, index_of};
 use crate::facade::ids::Slot;
-use crate::facade::state::Zone;
+use crate::facade::state::{Count, Zone};
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 /// Artifact. "{1}, {T}, Reveal two cards from your hand that share a color: Draw a card."
@@ -219,4 +223,136 @@ fn the_revealed_cards_stay_in_the_hand_and_may_be_played() {
     g.pass_both();
     g.pass_both();
     assert_eq!(g.s.library(g.me).len(), before - 1);
+}
+
+/// Ties, permanents of several colors and stacks of tokens. Colorless permanents have no color to
+/// count, and nothing is most common among them alone.
+#[test]
+fn each_permanent_counts_once_for_each_of_its_colors() {
+    let common = |permanents: &[(Colors, u64)]| most_common_among(&mut permanents.iter().copied());
+    assert_eq!(common(&[]), Colors::NONE);
+    assert_eq!(common(&[(Colors::NONE, 9)]), Colors::NONE);
+    let azorius = Colors::WHITE.union(Colors::BLUE);
+    assert_eq!(common(&[(azorius, 1), (Colors::NONE, 5)]), azorius);
+    assert_eq!(
+        common(&[(azorius, 1), (Colors::BLUE, 1), (Colors::RED, 1)]),
+        Colors::BLUE
+    );
+    assert_eq!(common(&[(azorius, 1), (Colors::RED, 3)]), Colors::RED);
+}
+
+/// Players can't cast spells that share a color with the spell most recently cast this turn.
+pub(crate) static LABYRINTH: CardDef = card(
+    "Test Labyrinth",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::EachPlayer,
+            what: Governed::CastSpells(Filter::SharesColorWithLastSpellCast),
+            when: When::Never,
+        })],
+        ..Face::EMPTY
+    }],
+);
+static LAST_SPELL: CardTable = CardTable::new(&[&ISLAND, &LABYRINTH, &WHITE, &AZORIUS, &ROCK]);
+
+/// One color of several is enough, the opponent's spell takes the place of one's own, and a
+/// colorless one stops nothing.
+#[test]
+fn only_the_last_spell_cast_stops_a_color() {
+    let deck = [
+        (20, ISLAND.name),
+        (2, LABYRINTH.name),
+        (4, WHITE.name),
+        (4, AZORIUS.name),
+        (4, ROCK.name),
+    ];
+    let mut g = Game::with(&LAST_SPELL, &deck, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let white = g.give(me, WHITE.name, Zone::Hand);
+    let azorius = g.give(me, AZORIUS.name, Zone::Hand);
+    let rock = g.give(me, ROCK.name, Zone::Hand);
+    g.give(them, LABYRINTH.name, Zone::Battlefield);
+    assert!(g.offers_cast(white) && g.offers_cast(azorius) && g.offers_cast(rock));
+    g.pick(cast(white));
+    assert!(!g.offers_cast(azorius));
+    assert!(g.offers_cast(rock));
+    g.s.note_last_spell_colors(&g.t, them, Colors::BLACK)
+        .expect("a byte holds five colors");
+    assert_eq!(g.s.last_spell_colors(&g.t), Colors::BLACK);
+    assert!(g.offers_cast(azorius));
+    g.s.note_last_spell_colors(&g.t, me, Colors::BLUE)
+        .expect("a byte holds five colors");
+    assert!(!g.offers_cast(azorius));
+    g.pick(cast(rock));
+    assert_eq!(g.s.last_spell_colors(&g.t), Colors::NONE);
+    assert!(g.offers_cast(azorius));
+}
+
+#[test]
+fn a_game_that_never_asks_keeps_no_last_spell() {
+    let (mut g, _, hand) = game(&FOLIO, &[&WHITE]);
+    let kept = g.t.tally_place(Count::LastSpellColors, Span::ThisTurn);
+    assert_eq!(kept, None);
+    g.pick(cast(hand[0]));
+    assert_eq!(g.s.last_spell_colors(&g.t), Colors::NONE);
+}
+
+/// Aura. "Enchant creature" and "Sacrifice enchanted creature: Draw a card."
+static PYRE: CardDef = card(
+    "Test Pyre",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Aura])),
+        has_mana_cost: true,
+        abilities: &[
+            Ability::spell().target(&TargetSpec::creature()),
+            Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE_ENCHANTED]))
+                .effect(&draw(you(), 1)),
+        ],
+        ..Face::EMPTY
+    }],
+);
+static OGRE: CardDef = card(
+    "Test Ogre",
+    &[Face {
+        types: Types::CREATURE,
+        colors: Colors::RED,
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static AURAS: CardTable = CardTable::new(&[&ISLAND, &PYRE, &ARBOR, &OGRE]);
+
+/// Only the enchanted creature pays, not another the player controls, and only while they control
+/// it. The Aura still enchants a creature that another player takes.
+#[test]
+fn only_a_creature_its_player_controls_pays_for_its_aura() {
+    let deck = [
+        (20, ISLAND.name),
+        (4, PYRE.name),
+        (4, ARBOR.name),
+        (4, OGRE.name),
+    ];
+    let mut g = Game::with(&AURAS, &deck, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let host = g.give(me, ARBOR.name, Zone::Battlefield);
+    let other = g.give(me, OGRE.name, Zone::Battlefield);
+    let pyre = g.give(me, PYRE.name, Zone::Hand);
+    g.pick(cast(pyre));
+    g.pick_object(host);
+    g.pass_both();
+    assert_eq!(g.s.object(pyre).attached_to(), Some(host));
+    let activate = Opt::Activate {
+        slot: pyre,
+        ability: ObjectAbility::own(1),
+    };
+    g.s.board().set_controller(host, them);
+    assert!(index_of(&g.current(), activate).is_none());
+    g.s.board().set_controller(host, me);
+    g.pick(activate);
+    assert_eq!(g.s.object(host).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(other).zone(), Zone::Battlefield);
 }

@@ -302,9 +302,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::PlayersLost) => Capability::PlayersLost.bit(),
         Node::Amount(Amount::PlayersAttacked) => Capability::CountsPlayersAttacked.bit(),
-        Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
-            Capability::ColorsSpent.bit()
-        }
+        Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent)
+        | Node::Filter(Filter::SharesColorWithActivationMana) => Capability::ColorsSpent.bit(),
         // What was spent on a spell countered in response is kept as it leaves (see CR 608.2h).
         Node::Amount(Amount::ColorsSpentOf(Objects::TriggeredOn)) => {
             Capability::ColorsSpent.bit()
@@ -400,6 +399,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::SpellCastOrdinalThisTurn(_)) => {
             Capability::SpellsCast.bit() | Capability::RemembersCastOrdinal.bit()
         }
+        // Its colors are noted as each spell becomes cast.
+        Node::Filter(Filter::SharesColorWithLastSpellCast) => Capability::TracksSpellCasts.bit(),
         Node::Filter(Filter::SameNameAsSpellCastThisTurn) => {
             Capability::TracksSpellNamesCastThisTurn.bit()
         }

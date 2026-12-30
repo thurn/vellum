@@ -54,6 +54,13 @@ pub trait LayerResults {
         unreachable!("opponents' permanents are counted as the layer applies")
     }
 
+    /// The colors that no other color is more common than among all permanents
+    /// ([`vellum_card::Condition::MostCommonColor`]). Only the layers' own results, which have
+    /// every permanent's colors so far, read it.
+    fn most_common_colors(&self) -> vellum_card::Colors {
+        unreachable!("the permanents' colors are counted as the layer applies")
+    }
+
     /// The number of cards in the hand of the controller of the permanent with the ability.
     fn own_hand(&self) -> u32;
 

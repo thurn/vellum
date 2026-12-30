@@ -138,6 +138,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::MostCommonColor(_)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithAtLeast(..)
@@ -274,6 +275,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::MostCommonColor(_)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithAtLeast(..)
@@ -511,6 +513,7 @@ pub fn holds<L: Layout>(
         Condition::Any(conditions) => conditions.iter().any(|c| holds(s, at, c, results)),
         Condition::TurnOf(players) => is_turn_of(s, *players, results),
         Condition::IsExtraTurn => s.turn().is_extra_turn(),
+        Condition::MostCommonColor(color) => results.most_common_colors().intersects(*color),
         Condition::CastSpellThisTurn(players, filter) => results.cast_spell_kind(*players, filter),
         Condition::AttackedWithAtLeast(players, filter, n) => {
             results.attacked_with_at_least(*players, filter, *n)

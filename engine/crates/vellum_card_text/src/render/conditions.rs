@@ -2,7 +2,7 @@
 
 use super::Ctx;
 use super::filters::{Kind, zone_name};
-use super::words::{be, how_many, list, number, starting};
+use super::words::{be, color_words, how_many, list, number, starting};
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -354,6 +354,10 @@ impl Ctx {
             Condition::CompletedDungeonNamed(players, name) => {
                 self.completed_dungeon(players, name, false)
             }
+            Condition::MostCommonColor(color) => format!(
+                "{} is the most common color among all permanents or is tied for most common",
+                color_words(color)
+            ),
             Condition::CastSpellOfColor(players, colors) => {
                 self.cast_spell_of_color(players, colors, true)
             }

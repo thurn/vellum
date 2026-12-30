@@ -21394,5 +21394,13 @@
       "defending"
     ],
     "extra": []
+  },
+  "Tsabo's Assassin": {
+    "reason": "wording",
+    "note": "The renderer puts the condition before the instruction and calls the creature \"it\" when it says it can't be regenerated. Only the target creature can be destroyed, so both say the same.",
+    "missing": [
+      "destroyed"
+    ],
+    "extra": []
   }
 }

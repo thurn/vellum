@@ -8,7 +8,7 @@ use crate::{
 
 use super::Ctx;
 use super::conditions::own_reduction_condition;
-use super::filters::Kind;
+use super::filters::{Kind, MOST_COMMON_COLOR};
 use super::words::{how_many, with_article};
 
 impl Ctx {
@@ -448,6 +448,18 @@ impl Ctx {
             // "During turns other than yours, Midnight Mangler is an artifact creature."
             Some(Condition::Not(&Condition::TurnOf(Players::You))) if ability.layer().is_some() => {
                 vec![format!("during turns other than yours, {text}")]
+            }
+            // "This creature gets -2/-2 as long as black is the most common color ...".
+            Some(condition @ Condition::MostCommonColor(_)) if ability.layer().is_some() => {
+                vec![format!("{text} as long as {}", self.condition(condition))]
+            }
+            // "Enchanted creature gets +3/+3 unless it shares a color with the most common ...".
+            Some(Condition::Not(&Condition::Is(objects, Filter::SharesMostCommonColor)))
+                if (ability.layer()).is_some_and(|layer| layer.affected == objects) =>
+            {
+                vec![format!(
+                    "{text} unless it shares a color with {MOST_COMMON_COLOR}"
+                )]
             }
             // "During your turn, this creature has first strike and deathtouch." and "During your
             // turn, you may play cards ... from exile."

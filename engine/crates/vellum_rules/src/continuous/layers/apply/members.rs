@@ -399,6 +399,9 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
             | Filter::SharesColorWithLibraryTop
+            | Filter::SharesMostCommonColor
+            | Filter::SharesColorWithLastSpellCast
+            | Filter::SharesColorWithActivationMana
             | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
@@ -603,6 +606,10 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
             }
             again || once && !self.s.first_to_enter(self.t, slot, span, player, filter)
         })
+    }
+
+    fn most_common_colors(&self) -> vellum_card::Colors {
+        filtering::most_common_colors(self.s)
     }
 
     fn own_hand(&self) -> u32 {

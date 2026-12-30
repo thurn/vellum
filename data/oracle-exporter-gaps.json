@@ -14673,6 +14673,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Protective Sphere",
+    "scenario": "colorless mana spent on Protective Sphere prevents nothing, even colorless damage",
+    "gap": "XMage's ProtectiveSphereEffect asks for a source with TargetSource whatever mana was spent, and compares colors only as damage would be dealt. The answer changes nothing after colorless mana, so Vellum asks no question and the exporter has no answer to supply. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Protective Sphere",
+    "scenario": "no mana was spent on a copy of Protective Sphere's ability",
+    "gap": "XMage's ProtectiveSphereEffect asks for a source as the copy resolves too. Vellum asks nothing for the copy, because no mana was spent on it, so the exporter has no answer to supply. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "V.A.T.S.",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "Vellum chooses zero targets, and the exporter queues TestPlayer.TARGET_SKIP for V.A.T.S.'s target, which XMage leaves unused, so its test player reports one queued target too many. Forge plays the scenario."

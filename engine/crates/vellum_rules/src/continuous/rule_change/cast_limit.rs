@@ -193,6 +193,11 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
                 && accepts_but_for_the_color(spells_of(rule), face, words)
                 && colors_chosen(s, t, player, Rules::NONE.with(id))
                     .any(|(_, chosen)| colors.intersects(chosen))
+        } else if spells_of(rule).is_of_last_spells_color() {
+            // See CR 601.3: the spell is judged before it is announced, so the last one is still
+            // the one cast before it.
+            face.defined_colors().intersects(s.last_spell_colors(t))
+                && accepts_but_for_the_color(spells_of(rule), face, words)
         } else {
             prohibits_face(spells_of(rule), face, valued, x, &lands, words)
         }
@@ -239,12 +244,14 @@ fn colors_chosen<'a, L: Layout>(
 }
 
 /// Whether the spell `face` would be passes what `filter` asks beside the chosen color
-/// ([`Filter::is_of_chosen_color`]).
+/// ([`Filter::is_of_chosen_color`]) or the last spell's ([`Filter::is_of_last_spells_color`]).
 fn accepts_but_for_the_color(filter: Filter, face: &Face, words: &Words) -> bool {
     if let Filter::All(filters) = filter {
         (filters.iter()).all(|&filter| accepts_but_for_the_color(filter, face, words))
     } else {
-        filter.is_of_chosen_color() || accepts_through(filter, face, None, 0, words)
+        filter.is_of_chosen_color()
+            || filter.is_of_last_spells_color()
+            || accepts_through(filter, face, None, 0, words)
     }
 }
 

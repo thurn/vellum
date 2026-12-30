@@ -86,6 +86,8 @@ impl Filter {
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
             | Filter::SharesColorWithLibraryTop
+            | Filter::SharesMostCommonColor
+            | Filter::SharesColorWithLastSpellCast
             | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::FaceDown
@@ -142,7 +144,9 @@ impl Filter {
             | Filter::CrewedThisThisTurn
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
-            | Filter::AttachedToPlayer(_) => true,
+            | Filter::AttachedToPlayer(_)
+            // The record of the ability that resolves says what was spent on it.
+            | Filter::SharesColorWithActivationMana => true,
             // A chosen name is offered and compared only by a resolution; every other chosen
             // value is remembered by the permanent too, and read where the filter is.
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),

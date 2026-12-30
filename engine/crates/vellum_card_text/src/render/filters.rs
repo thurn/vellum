@@ -37,6 +37,8 @@ mod target;
 mod targets;
 mod zone;
 pub(super) use card_types::{is_bare_subject, names_noncreatures, need_not_be_creature};
+pub(in crate::render) use colored::MOST_COMMON_COLOR;
+use colored::shares_a_color;
 use noun::Suffix;
 pub(super) use noun::{ATTACKING_YOU, Kind, Noun};
 pub(super) use target::{enters_counting, on_battlefield_or_exiled};
@@ -198,6 +200,13 @@ impl Ctx {
             Filter::Whose(players @ Players::WhoChose(_)) => {
                 let who = self.player(*players);
                 noun.suffix(format!("controlled by {who}"));
+            }
+            Filter::SharesMostCommonColor => shares_a_color(noun, MOST_COMMON_COLOR),
+            Filter::SharesColorWithLastSpellCast => {
+                shares_a_color(noun, "the spell most recently cast this turn");
+            }
+            Filter::SharesColorWithActivationMana => {
+                shares_a_color(noun, "the mana spent on this activation cost");
             }
             Filter::Whose(players) => self.add_whose(noun, *players, kind),
             // "Spells your opponents cast from graveyards": whose zone it is belongs to the words

@@ -21,6 +21,8 @@ use crate::state::{StackEntry, State};
 use crate::table::{Capability, GameTable};
 
 mod base_power;
+mod common_colors;
+pub use common_colors::most_common_among;
 pub mod beam_me_up;
 pub(crate) mod defined_power;
 mod miracle;

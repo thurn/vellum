@@ -538,6 +538,10 @@ impl<L: Layout> Scene<'_, L> {
             Condition::StartingDeckAtLeast(n) => {
                 self.s.starting_deck_len(self.t, self.you()) >= usize::from(n)
             }
+            // See CR 105.2: a permanent of several colors counts for each.
+            Condition::MostCommonColor(color) => {
+                self.s.most_common_colors(self.t).intersects(color)
+            }
             // See CR 500.7: whether an effect gave the active player this turn.
             Condition::IsExtraTurn => self.s.turn().is_extra_turn(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked_this_step(players),

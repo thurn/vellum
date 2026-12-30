@@ -96,6 +96,9 @@ pub(super) fn count_spell<L: Layout>(
     if t.can(Capability::SpellColorsCast) {
         s.note_colors_cast(t, controller, s.colors(t, object.slot));
     }
+    if (t.tally_place(Count::LastSpellColors, vellum_card::Span::ThisTurn)).is_some() {
+        s.note_last_spell_colors(t, controller, s.colors(t, object.slot))?;
+    }
     let (first, second) = s.note_spell_kinds(t, controller, object.slot)?;
     // The spell remembers what it was the first and second of, for "if it's the first instant
     // spell ... you've cast this turn".

@@ -5,7 +5,7 @@
 use vellum_card::mana::devotion_symbols;
 use vellum_card::{Colors, Types};
 use vellum_kernel::derive::Rederive;
-use vellum_kernel::query::{party_among, party_roles};
+use vellum_kernel::query::{most_common_among, party_among, party_roles};
 use vellum_kernel::static_ability;
 
 use super::super::Reader;
@@ -51,6 +51,15 @@ pub(in crate::continuous::layers::apply) fn devotion<L: Layout>(
         }
     }
     total
+}
+
+/// The most common color among all permanents by the colors the layers so far left each, with every
+/// color tied for it (see CR 105.2). Each token of a stack counts.
+pub(in crate::continuous::layers::apply) fn most_common_colors<L: Layout>(
+    s: &Rederive<'_, L>,
+) -> Colors {
+    let permanents = s.battlefield().iter().zip(s.rows());
+    most_common_among(&mut permanents.map(|(&slot, row)| (row.colors, s.multiplicity(slot))))
 }
 
 /// The number of creatures in the party of `you`, the controller after layer 2 of the permanent

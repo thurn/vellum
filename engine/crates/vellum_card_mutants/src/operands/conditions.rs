@@ -1,6 +1,6 @@
 //! Neighbouring values of [`Condition`]s: negation and inner operand mutations.
 
-use vellum_card::{CastingKind, Condition, Players, Subtype, Zone};
+use vellum_card::{CastingKind, Colors, Condition, Players, Subtype, Zone};
 
 use super::super::targets::{self, Scope};
 use super::super::{Neighbours, here, leak, leak_slice, noted};
@@ -445,6 +445,17 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        // The next of the five colors.
+        Condition::MostCommonColor(color) => {
+            let at = Colors::EACH.iter().position(|&each| each == color);
+            let next = Colors::EACH[at.map_or(0, |at| (at + 1) % Colors::EACH.len())];
+            let other = Condition::MostCommonColor(next);
+            if valid(rebuild(other)) {
+                vec![(format!("most common color {next:?}"), other)]
+            } else {
+                Vec::new()
+            }
+        }
         Condition::CastSpellOfColor(who, colors) => player_condition(
             who,
             |p| Condition::CastSpellOfColor(p, colors),

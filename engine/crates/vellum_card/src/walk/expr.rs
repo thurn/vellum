@@ -153,6 +153,9 @@ impl Filter {
             | Filter::HasNonManaActivatedAbility
             | Filter::HasTapAbility
             | Filter::SharesColorWithLibraryTop
+            | Filter::SharesMostCommonColor
+            | Filter::SharesColorWithLastSpellCast
+            | Filter::SharesColorWithActivationMana
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic
@@ -574,6 +577,7 @@ impl Condition {
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
             | Condition::IsExtraTurn
+            | Condition::MostCommonColor(_)
             | Condition::ItIs(_)
             | Condition::Paid(_)
             | Condition::SpentMana(_)

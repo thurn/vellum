@@ -34,7 +34,7 @@ mod shared_color;
 
 pub(crate) use choose::choose_source;
 
-use shared_color::source_sharing_color;
+use shared_color::{source_of_spent_color, source_sharing_color};
 
 use super::parts;
 
@@ -94,6 +94,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
     }
     if let Some(Filter::SharesColorWithObjects(of)) = from {
         return source_sharing_color(run, **of, to);
+    }
+    if let Some(Filter::SharesColorWithActivationMana) = from {
+        return source_of_spent_color(run);
     }
     let from_all = prevention.covers_each_source();
     let chosen = match from {
