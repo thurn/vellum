@@ -3,8 +3,8 @@
 mod rule_conditions;
 
 use crate::{
-    Ability, Amount, Comparison, Condition, Filter, Governed, LayerSpec, Modification, Objects,
-    PlayerDesignation, Players, RuleChange, Types, Zone, ZoneSet,
+    Ability, Amount, CastingKind, Comparison, Condition, Filter, Governed, LayerSpec, Modification,
+    Objects, PlayerDesignation, Players, RuleChange, Types, Zone, ZoneSet,
 };
 
 use super::Ctx;
@@ -70,6 +70,10 @@ impl Ctx {
             }
             if let Some(text) = self.whole_layer(layer) {
                 return vec![text];
+            }
+            if grants_if_escaped(layer) {
+                let said = self.layered_of(layer);
+                return vec![said.replacen(" has ", " escapes with ", 1)];
             }
             let text = self.creature_with_base_pt(layer);
             let mut text = text.unwrap_or_else(|| self.layered_of(layer));
@@ -663,4 +667,15 @@ fn creature_description(layer: &LayerSpec, words: &crate::Words) -> Option<Strin
     }
     description.push_str("creature");
     Some(description)
+}
+
+/// Whether a static ability says "this creature escapes with [ability]" ([CR 702.138d]): "An ability
+/// that reads “[This permanent] escapes with [ability]” means “If this permanent escaped, it has
+/// [ability].”"
+///
+/// [CR 702.138d]: https://yawgatog.com/resources/magic-rules/#R702138d
+pub(super) fn grants_if_escaped(layer: &LayerSpec) -> bool {
+    layer.affected == Objects::This
+        && layer.condition == Some(Condition::Paid(CastingKind::Escape))
+        && matches!(layer.modifications, [Modification::Grant(_)])
 }

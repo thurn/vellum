@@ -32,6 +32,7 @@ pub use single::{
 use super::Ctx;
 use super::abilities::{part_of_keyword, permissions_using};
 use super::effects::says_nothing;
+use super::statics::grants_if_escaped;
 use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
 use crate::ability::{Ability, AbilityKind};
@@ -705,9 +706,11 @@ fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<Ma
 /// "This creature escapes with a +1/+1 counter on it"
 /// ([CR 702.138c](https://yawgatog.com/resources/magic-rules/#R702138c)): "An ability that
 /// reads '[This permanent] escapes with [one or more of a kind of counter]' means 'If this
-/// permanent escaped, it enters with [those counters]'" It is printed after the escape line.
+/// permanent escaped, it enters with [those counters]'" It is printed after the escape line, as
+/// "this creature escapes with [ability]" is ([`grants_if_escaped`]).
 fn escapes_with(ability: &Ability) -> bool {
     enters_with_counters_if_paid(ability, CastingKind::Escape)
+        || ability.layer().is_some_and(grants_if_escaped)
 }
 
 /// "If you do, it enters with two +1/+1 counters on it", printed after the line that lets its

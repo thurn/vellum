@@ -274,3 +274,91 @@ fn a_dying_creature_is_exiled_instead_for_a_turn() {
         "If a creature an opponent controls would die this turn, exile it instead."
     );
 }
+
+#[test]
+fn a_creature_escapes_with_an_ability() {
+    static ROBBER: CardDef = one_face(
+        "Test Robber",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(3, 3)
+            .abilities(&[
+                Ability::escape(),
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::This,
+                    condition: Some(Condition::Paid(crate::CastingKind::Escape)),
+                    modifications: &[Modification::grant(0)],
+                }),
+            ])
+            .grants(&[
+                Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+                    .effect(&draw(Players::You, 1)),
+            ])
+            .casting(&[CastingOption::Escape {
+                cost: mana("{3}{U}"),
+                parts: &[CostPart::exile_other(
+                    5,
+                    crate::Zone::Graveyard,
+                    Filter::Any,
+                )],
+            }])],
+    );
+    assert_eq!(
+        render(&ROBBER),
+        "Escape—{3}{U}, Exile five other cards from your graveyard. (You may cast this card from \
+         your graveyard for its escape cost.)\nThis creature escapes with \"Whenever this \
+         creature deals combat damage to a player, draw a card.\""
+    );
+}
+
+#[test]
+fn spells_among_one_card_of_each_opponent_cost_life() {
+    static PACT: CardDef = one_face(
+        "Test Pact",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().effect(&sequence(&[
+                exile(top_of_library(&Players::EachOpponent, 1)),
+                permit_cast(
+                    Players::You,
+                    those(),
+                    Duration::EndOfTurn,
+                    CastTerms::PLAIN.pay_life_mana_value().worded_this_turn(),
+                ),
+            ]))])],
+    );
+    assert_eq!(
+        render(&PACT),
+        "Each opponent exiles the top card of their library. You may cast spells from among those \
+         cards this turn. If you cast a spell this way, pay life equal to that spell's mana value \
+         rather than pay its mana cost."
+    );
+}
+
+#[test]
+fn copies_of_each_exiled_card_with_a_counter() {
+    static KICKS: CardDef = one_face(
+        "Test Kicks",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(3, 3)
+            .abilities(&[Ability::triggered(&Trigger::ATTACKS).effect(
+                &may_cast_any_number_of_copies(
+                    Players::You,
+                    Objects::All {
+                        zone: crate::Zone::Exile,
+                        filter: Filter::All(&[
+                            Filter::Owned(&Players::You),
+                            with_counter(CounterKind::Kick),
+                        ]),
+                    },
+                    &CastTerms::PLAIN,
+                ),
+            )])],
+    );
+    assert_eq!(
+        render(&KICKS),
+        "Whenever this creature attacks, copy each exiled card you own with a kick counter on it. \
+         You may cast the copies."
+    );
+}

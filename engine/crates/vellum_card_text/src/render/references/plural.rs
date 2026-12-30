@@ -2,7 +2,7 @@
 
 use super::super::Ctx;
 use super::zone_of;
-use crate::effect::{Amount, CarriedPart, Objects};
+use crate::effect::{Amount, CarriedPart, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -60,7 +60,12 @@ impl Ctx {
             | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
-            | Objects::WasAttachedToTarget(..) => true,
+            | Objects::WasAttachedToTarget(..)
+            // "Each opponent exiles the top card of their library": one card of each.
+            | Objects::LibraryTop {
+                players: Players::EachOpponent | Players::EachPlayer,
+                ..
+            } => true,
             Objects::TopOfYourGraveyard(count) => count != 1,
             Objects::LibraryTop { count, .. } | Objects::LibraryBottom { count, .. } => {
                 *count != Amount::Fixed(1)

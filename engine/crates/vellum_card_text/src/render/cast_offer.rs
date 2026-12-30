@@ -326,27 +326,6 @@ impl Ctx {
         Some(clauses)
     }
 
-    /// "Copy them. You may cast any number of the copies": copies of several cards, offered one
-    /// after another.
-    pub(super) fn cast_copies(
-        &mut self,
-        player: Players,
-        cards: Objects,
-        terms: CastTerms,
-    ) -> Vec<String> {
-        let them = self.objects(cards);
-        self.may = true;
-        let free = if terms.free {
-            " without paying their mana costs"
-        } else {
-            ""
-        };
-        let cast = self.clause(player, ("cast", "casts"), |_| {
-            format!("any number of the copies{free}")
-        });
-        vec![format!("copy {them}"), cast]
-    }
-
     /// "You may cast [card] by discarding a card rather than paying its mana cost."
     pub(super) fn cast_by(
         &mut self,

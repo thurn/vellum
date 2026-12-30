@@ -75,6 +75,21 @@ impl Ctx {
                     .to_owned(),
             ]);
         }
+        // "You may cast spells from among those cards this turn", of one card from each player.
+        if player == Players::You
+            && cards == Objects::Those
+            && self.is_plural(cards)
+            && duration == Duration::EndOfTurn
+            && terms == CastTerms::PLAIN.pay_life_mana_value().worded_this_turn()
+        {
+            self.may = true;
+            let cast = self.clause(player, ("cast", "casts"), |_| {
+                "spells from among those cards this turn".to_owned()
+            });
+            let pay = "if you cast a spell this way, pay life equal to that spell's mana value \
+                       rather than pay its mana cost";
+            return Some(vec![cast, pay.to_owned()]);
+        }
         if cards == Objects::Milled
             && duration == Duration::EndOfTurn
             && terms == CastTerms::PLAIN.played().worded_this_turn()
@@ -100,6 +115,51 @@ impl Ctx {
             ]);
         }
         None
+    }
+
+    /// "Copy them. You may cast any number of the copies": copies of several cards, offered one
+    /// after another.
+    pub(super) fn cast_copies(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+    ) -> Vec<String> {
+        let them = self.objects(cards);
+        self.may = true;
+        if let (true, Some(each)) = (terms == CastTerms::PLAIN, Self::each_marked_card(cards)) {
+            let cast = self.clause(player, ("cast", "casts"), |_| "the copies".to_owned());
+            return vec![format!("copy {each}"), cast];
+        }
+        let free = if terms.free {
+            " without paying their mana costs"
+        } else {
+            ""
+        };
+        let cast = self.clause(player, ("cast", "casts"), |_| {
+            format!("any number of the copies{free}")
+        });
+        vec![format!("copy {them}"), cast]
+    }
+
+    /// "Each exiled card you own with a kick counter on it", of the cards in exile that `cards` finds
+    /// by their owner and one kind of counter alone.
+    fn each_marked_card(cards: Objects) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Exile,
+            filter:
+                Filter::All(
+                    &[
+                        Filter::Owned(&Players::You),
+                        Filter::WithCounter(Some(kind)),
+                    ],
+                ),
+        } = cards
+        else {
+            return None;
+        };
+        let counter = super::words::with_article(&format!("{} counter", kind.name()));
+        Some(format!("each exiled card you own with {counter} on it"))
     }
 
     /// "You may cast an artifact spell from among them this turn. If you do, it has affinity for

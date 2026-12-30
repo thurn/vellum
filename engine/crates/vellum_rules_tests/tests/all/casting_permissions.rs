@@ -2,18 +2,20 @@
 //! top of a library (`Governed::CastFromLibraryTop` with `pay_life`), mana of any type
 //! (`CastTerms::any_mana`), a permission that lasts until its source exiles another card
 //! (`Duration::UntilAnotherExiledWithThis`), an additional cost from a graveyard
-//! (`CastingOption::FromGraveyard`) and mana for spells from one zone
-//! (`ManaRestriction::from`), with test-only cards.
+//! (`CastingOption::FromGraveyard`), mana for spells from one zone (`ManaRestriction::from`), the
+//! cards that a permanent's escape cost exiled and those with a kind of counter in exile, with
+//! test-only cards.
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    dig_face_down, exile, exile_linked, permit_cast, permit_play_free_for, sequence, those,
-    top_of_library, you,
+    dig_face_down, exile, exile_linked, exiled_with_this, may_cast_any_number_of_copies,
+    may_cast_free, permit_cast, permit_play_free_for, sequence, those, top_of_library, you,
 };
 use vellum_card::prelude::{
-    Ability, AlsoPays, CardDef, CastTerms, CastingOption, Castings, Cost, CostPart, Duration, Face,
-    FaceIx, Filter, Governed, ManaRestriction, Players, RuleChange, Term, Types, When, ZoneSet,
-    card, card_with_shape, instant_or_sorcery, mana,
+    Ability, AlsoPays, CardDef, CastTerms, CastingKind, CastingOption, Castings, Condition, Cost,
+    CostPart, CounterKind, Duration, Face, FaceIx, Filter, Governed, LayerSpec, ManaRestriction,
+    Modification, Objects, Players, RuleChange, Term, Types, When, ZoneSet, card, card_with_shape,
+    instant_or_sorcery, mana, with_counter,
 };
 
 use super::cast::{Game, index_of};
@@ -233,7 +235,78 @@ static ONE_OF_TWO: CardDef = card(
         ]))])],
 );
 
+/// "{0}: Each opponent exiles the top two cards of their library. You may cast spells from among
+/// those cards this turn. If you cast a spell this way, pay life equal to that spell's mana value
+/// rather than pay its mana cost."
+static PACT: CardDef = card(
+    "Test Pact",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            exile(top_of_library(&Players::EachOpponent, 2)),
+            permit_cast(
+                you(),
+                those(),
+                Duration::EndOfTurn,
+                CastTerms::PLAIN.pay_life_mana_value().worded_this_turn(),
+            ),
+        ]))])],
+);
+
+/// "Escape—{0}, Exile two other cards from your graveyard. This creature escapes with "{0}: You may
+/// cast a spell from among cards exiled with this creature without paying its mana cost.""
+static ESCAPED: CardDef = card(
+    "Test Escaped",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::CREATURE)
+        .power_toughness(3, 3)
+        .abilities(&[
+            Ability::escape(),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::Paid(CastingKind::Escape)),
+                modifications: &[Modification::grant(0)],
+            }),
+        ])
+        .grants(&[Ability::activated(Cost::NONE).effect(&may_cast_free(you(), exiled_with_this()))])
+        .casting(&[CastingOption::Escape {
+            cost: mana("{0}"),
+            parts: &[CostPart::exile_other(2, Zone::Graveyard, Filter::Any)],
+        }])],
+);
+
+/// "{0}: Copy each exiled card you own with a kick counter on it. You may cast the copies."
+static KICKER: CardDef = card(
+    "Test Kicker",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&may_cast_any_number_of_copies(
+                you(),
+                Objects::All {
+                    zone: Zone::Exile,
+                    filter: Filter::All(&[
+                        Filter::Owned(&Players::You),
+                        with_counter(CounterKind::Kick),
+                    ]),
+                },
+                &CastTerms::PLAIN,
+            )),
+        ])],
+);
+
+/// An artifact for {0}.
+static TRINKET: CardDef = card(
+    "Test Trinket",
+    &[Face::EMPTY.cost(mana("{0}")).types(Types::ARTIFACT)],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &PACT,
+    &ESCAPED,
+    &KICKER,
+    &TRINKET,
     &ONE_OF_TWO,
     &EXILED,
     &ARMORER,
@@ -255,7 +328,11 @@ const DECK: &Decklist = &[
     (4, X_ARTIFACT.name),
     (2, EXILED.name),
     (2, ONE_OF_TWO.name),
-    (26, "Test Land"),
+    (1, PACT.name),
+    (1, ESCAPED.name),
+    (1, KICKER.name),
+    (6, TRINKET.name),
+    (17, "Test Land"),
     (2, "Test Life Rule"),
     (2, "Test Mana Rule"),
     (4, "Test Dear Creature"),
@@ -564,4 +641,126 @@ fn a_card_with_its_own_permission_leaves_the_one_play_of_another_effect() {
     g.pass_both();
     assert_eq!(g.s.object(own).zone(), Zone::Battlefield);
     assert!(offered(&mut g, Opt::PlayLand(land)));
+}
+
+/// A permission is about each card on its own ([CR 400.7]): "An object that moves from one zone to
+/// another becomes a new object with no memory of, or relation to, its previous existence." So
+/// casting one card leaves the other permitted, and a card that has left exile and come back is not.
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+#[test]
+fn each_card_exiled_together_is_cast_for_its_own_life() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let pact = g.give(me, PACT.name, Zone::Battlefield);
+    for _ in 0..4 {
+        g.give(me, LAND.name, Zone::Battlefield);
+    }
+    let dear = g.on_top(them, DEAR.name);
+    let trinket = g.on_top(them, TRINKET.name);
+    activate(&mut g, pact, 0);
+    // The life is the only cost that replaces the mana cost, though the lands could pay it.
+    assert!(!offered(&mut g, cast_with(dear, Castings::NONE)));
+    g.pick(cast_with(dear, Castings::FREE));
+    assert_eq!(g.s.player(me).life(), 15, "three for its mana, and two");
+    // A creature spell on the stack leaves no time for an artifact.
+    assert!(!offered(&mut g, cast_with(trinket, Castings::FREE)));
+    g.pass_both();
+    assert_eq!(g.s.controller(dear), me);
+    assert!(offered(&mut g, cast_with(trinket, Castings::FREE)));
+
+    dies(&mut g, trinket);
+    g.s.move_object(&mut Sink::off(), trinket, Zone::Exile, Place::Top)
+        .unwrap();
+    assert!(!offered(&mut g, cast_with(trinket, Castings::FREE)));
+}
+
+/// "The ability Skyway Robber escapes with only allows you to cast cards exiled with its escape
+/// ability the last time it escaped."
+#[test]
+fn a_creature_casts_only_what_its_last_escape_exiled() {
+    let mut g = game();
+    let me = g.me;
+    let escaped = g.give(me, ESCAPED.name, Zone::Graveyard);
+    let ability = Opt::Activate {
+        slot: escaped,
+        ability: vellum_card::ObjectAbility::Granted(0),
+    };
+    let first: Vec<Slot> = (0..2)
+        .map(|_| g.give(me, TRINKET.name, Zone::Graveyard))
+        .collect();
+    g.pick(cast_with(escaped, Castings::only(0)));
+    g.pass_both();
+    assert!(offered(&mut g, ability));
+
+    dies(&mut g, escaped);
+    let second: Vec<Slot> = (0..2)
+        .map(|_| g.give(me, TRINKET.name, Zone::Graveyard))
+        .collect();
+    g.pick(cast_with(escaped, Castings::only(0)));
+    g.pass_both();
+    // One of the two cards leaves exile before the ability resolves.
+    dies(&mut g, second[0]);
+    g.pick(ability);
+    g.pass_both();
+    for (slot, castable) in [
+        (first[0], false),
+        (first[1], false),
+        (second[0], false),
+        (second[1], true),
+    ] {
+        assert_eq!(offered(&mut g, cast_with(slot, Castings::NONE)), castable);
+    }
+}
+
+#[test]
+fn a_creature_that_did_not_escape_has_no_such_ability() {
+    let mut g = game();
+    let me = g.me;
+    let creature = g.give(me, ESCAPED.name, Zone::Hand);
+    g.pick(cast_with(creature, Castings::NONE));
+    g.pass_both();
+    assert_eq!(g.s.object(creature).zone(), Zone::Battlefield);
+    let ability = vellum_card::ObjectAbility::Granted(0);
+    assert!(!offered(
+        &mut g,
+        Opt::Activate {
+            slot: creature,
+            ability
+        }
+    ));
+}
+
+/// The cards are found by their owner and their counters, whichever permanent exiled them.
+#[test]
+fn copies_are_offered_of_every_card_you_own_with_the_counter() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let kicker = g.give(me, KICKER.name, Zone::Battlefield);
+    let mine = [
+        g.give(me, TRINKET.name, Zone::Exile),
+        g.give(me, TRINKET.name, Zone::Exile),
+    ];
+    let unmarked = g.give(me, TRINKET.name, Zone::Exile);
+    let theirs = g.give(them, TRINKET.name, Zone::Exile);
+    for slot in [mine[0], mine[1], theirs] {
+        let card = g.s.current(g.s.object_ref(slot)).unwrap();
+        let _added = (g.s)
+            .add_counters(card, CounterKind::Kick, 1, false)
+            .unwrap();
+    }
+    activate(&mut g, kicker, 0);
+    // Two cards that are alike are offered as one of them.
+    for slot in [unmarked, theirs] {
+        assert!(!offered(&mut g, cast_with(slot, Castings::NONE)));
+    }
+    g.pick(cast_with(mine[0], Castings::NONE));
+    assert!(!offered(&mut g, cast_with(mine[0], Castings::NONE)));
+    assert!(offered(&mut g, cast_with(mine[1], Castings::NONE)));
+    g.pick(Opt::Pass);
+    assert_eq!(
+        g.s.object(mine[0]).zone(),
+        Zone::Exile,
+        "only a copy was cast"
+    );
 }

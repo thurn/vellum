@@ -30,12 +30,19 @@ impl Ctx {
     }
 
     /// Whether one card at most is exiled with the object, which its abilities call "the exiled
-    /// card": one a search or a cost of it exiles, or one it exiles as it enters.
+    /// card": one a search, hideaway or a cost of it exiles, or one it exiles as it enters.
     pub(in crate::render) fn exiles_one_card(&self) -> bool {
         self.searches_into_exile()
             || self.costs_exiled_card()
             || self.exiles_one_as_it_enters()
+            || self.hides_a_card()
             || self.imprints_one_chosen_card()
+    }
+
+    /// Whether the face has hideaway, which exiles one of the cards looked at (see CR 702.75a).
+    fn hides_a_card(&self) -> bool {
+        let mut abilities = self.face.into_iter().flat_map(|face| face.abilities);
+        abilities.any(|ability| ability.hideaway_count().is_some())
     }
 
     /// Whether an imprint ability of the face exiles one card that its player chooses: "Imprint —

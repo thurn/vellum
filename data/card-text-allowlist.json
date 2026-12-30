@@ -4406,7 +4406,9 @@
     "note": "Choosing a card with Uvilda exiles it and grants abilities that work only in exile, and Nassari's casting permission applies to each card exiled by its upkeep ability until end of turn.",
     "missing": [
       "among",
-      "spell"
+      "end",
+      "spell",
+      "until"
     ],
     "extra": [
       "if-done",
@@ -18108,11 +18110,9 @@
   "Extract Power": {
     "reason": "wording",
     "note": "The controller is shown each card as it is exiled face down, which is what looking at it and then exiling it does, and may keep looking at it.",
-    "missing": [
-      "look"
-    ],
+    "missing": [],
     "extra": [],
-    "order": "look, exile, play -> exile, play"
+    "order": "look, exile, play -> exile, look, play"
   },
   "Advanced Reconstruction": {
     "reason": "wording",
@@ -20697,8 +20697,10 @@
     "note": "Exiling the top card of each opponent's library moves the same cards whether the text names your instruction or each opponent's library, and the permission covers every card exiled this way.",
     "missing": [
       "among",
+      "end",
       "exiled",
-      "spell"
+      "spell",
+      "until"
     ],
     "extra": []
   },
