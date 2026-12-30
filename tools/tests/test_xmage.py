@@ -5461,7 +5461,13 @@ def test_cast_replays_scripted_and_forced_cost_picks(exile: bool) -> None:
         if exile
         else {"additional_cost": [{"action": "Sacrifice", "of": "Chosen"}]}
     )
-    action: card_facts.Json = {"action": "Cast", "card": name, "face": 0, "player": 0}
+    action: card_facts.Json = {
+        "action": "Cast",
+        "card": name,
+        "face": 0,
+        "player": 0,
+        "costs": int(exile),
+    }
     pick: card_facts.Json = {
         "action": "Answer",
         "kind": kind,
