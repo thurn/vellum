@@ -12,7 +12,13 @@ compiles_in_adapter = true
 # Clippy writes engine/target/clippy on Unix. Cargo test and Windows Clippy write target.
 adapter_outputs = ["engine/target/clippy", "target"]
 always = true
-gate_inputs = { "module:" = ["**"] }
+# On a replay Ignite runs only the checks whose prefix below matches a file that the landing
+# itself edits, and then only if the commits landed since also touch the check's inputs. So a
+# landing that edits no module replays the boundary alone, and leaves the Clippy and tests of the
+# modules it affects to the verdict of its gate and to `module-outside`. Those cost 82 to 84
+# seconds a landing on December 30, 2026, to judge core changes that other landings had made.
+# The `module:` patterns are `modules/**`, this file and `inputs`, which `test_module_replay.py`
+# compares.
 gate_inputs_run_on_replay = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.modules list module {stage}"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.modules run module {checks}"
@@ -20,6 +26,38 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.modules run 
 # commit that landed in between touches any of these, so an edit to an unrelated tool made it
 # list and run every module again. `test_ignite_inputs.py` compares this list with the imports.
 inputs = [
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/card_crates.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/cargo_units.py",
+  "tools/src/vellum_tools/git_changes.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/modules.py",
+  "tools/src/vellum_tools/ignite/rule_files.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/modules/**",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/rustc_host.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/store_cards.py",
+  "tools/src/vellum_tools/workspace.py",
+  "tools/src/vellum_tools/workspace_hack.py",
+  "tools/pyproject.toml",
+  "tools/uv.lock",
+  "modules/clippy.toml",
+  "data/module-rules-dependencies.toml",
+  "Cargo.toml",
+  ".cargo/**",
+  "engine/.cargo/**",
+  "rust-toolchain.toml",
+]
+
+[family.module.gate_inputs]
+"module:boundary" = ["**"]
+"module:" = [
+  "modules/**",
+  "ignite/checks/modules.toml",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/card_crates.py",
   "tools/src/vellum_tools/card_files.py",

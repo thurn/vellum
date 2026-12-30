@@ -3039,7 +3039,12 @@ The fields:
   `build-skipped`. It uses that listing only when the checks' own files were the
   same at the gated commit, no edit since can add a check, and neither side
   touches what the listing or its programs are made from, apart from
-  `digest_inputs`. Otherwise it builds and lists as before.
+  `digest_inputs`. Otherwise it builds and lists as before. Because a replay
+  picks checks by what the change itself edits, a narrower prefix can spare some
+  of an `always = true` family's checks. Vellum's `module` family gives
+  `module:boundary` every file and its module roles only `modules/**`,
+  `ignite/checks/modules.toml` and the family's `inputs`: a replay of a landing
+  that edits none of those runs no module's Clippy or tests.
 - `gate_inputs_direct_nextest = true` lets a gate batch containing only tests
   named by `gate_inputs` run with `list_needs` alone. Use it only when those
   tests need none of the data the wrapper prepares. Ignite starts the command at

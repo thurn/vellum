@@ -6125,5 +6125,10 @@
     "label": "A landing pass that ends early, because `staging` moved or its turn was over, keeps the replay checks that had passed in it instead of building and running them again. In the six hours to 12:30 PM Pacific on December 30, 2026, 30 landings with a failing card scenario built `engine-scenario` 98 times, for 323 minutes.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's replay now runs only the module boundary check, unless the landing itself edits a module or a file that decides how modules are checked. Before, it also ran Clippy and tests for the modules affected by core changes that other landings had made, 82 to 84 seconds a landing.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

@@ -1,5 +1,5 @@
-"""A landing's replay runs the `module` check again when a commit that landed in between touches
-what it reads, and must fail when that commit breaks a module."""
+"""A landing's replay runs the `module` boundary again, and a module's Clippy and tests only when
+the landing edits that module or a file that decides how modules are checked."""
 
 from __future__ import annotations
 
@@ -7,8 +7,9 @@ import json
 import os
 import subprocess
 import sys
+import tomllib
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -163,6 +164,96 @@ def module_workspace(root: Path, ids: tuple[str, ...]) -> str:
     )
     modules.git(root, "init", "-q")
     return committed(root, "test: base")
+
+
+def module_family() -> dict[str, object]:
+    path = paths.REPO / "ignite/checks/modules.toml"
+    return tomllib.loads(path.read_text())["family"]["module"]
+
+
+def replayed(changed: set[str], checks: list[str]) -> list[str]:
+    """The `checks` that Ignite runs on a replay of a landing that edits `changed`: those whose
+    name starts with a `gate_inputs` prefix that one of the edited files matches."""
+    family = module_family()
+    assert family["gate_inputs_run_on_replay"]
+    prefixes = tuple(
+        prefix
+        for prefix, patterns in family["gate_inputs"].items()
+        if any(PurePosixPath(p).full_match(x) for p in changed for x in patterns)
+    )
+    return [check for check in checks if check.startswith(prefixes)]
+
+
+def test_a_replay_picks_roles_by_the_files_that_decide_how_modules_are_checked() -> (
+    None
+):
+    family = module_family()
+    assert set(family["gate_inputs"]["module:"]) == {
+        "modules/**",
+        "ignite/checks/modules.toml",
+        *family["inputs"],
+    }
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
+@pytest.mark.parametrize(
+    ("edited", "commands"),
+    [
+        # A card, like this file, is in a crate that the module builds against.
+        (API, []),
+        ("modules/demo/rules/src/lib.rs", ["check", "test"]),
+    ],
+)
+def test_a_replay_over_a_core_change_runs_cargo_only_for_an_edited_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, edited: str, commands: list[str]
+) -> None:
+    base = module_workspace(tmp_path, ("demo",))
+    (tmp_path / "engine/crates/vellum_module/src/kernel.rs").write_text("// Moved.\n")
+    staging = committed(tmp_path, "test: change the core")
+    modules.git(tmp_path, "checkout", "-q", "--detach", base)
+    source = tmp_path / edited
+    source.write_text(source.read_text() + "// Edited.\n")
+    committed(tmp_path, "test: land")
+    modules.git(tmp_path, *AUTHOR, "rebase", "-q", staging)
+    monkeypatch.setenv("IGNITE_BASE", staging)
+
+    listed = [check.check for check in modules.listing(tmp_path, "gate")]
+    # The gate still lists the role either way.
+    assert any(check.startswith("module:demo:rules:") for check in listed)
+    selected = replayed({edited}, listed)
+    assert "module:boundary" in selected
+
+    real: Callable[..., object] = subprocess.run
+    cargo: list[str] = []
+
+    def recording(command: list[str], *args: object, **options: object) -> object:
+        if command[0] == "cargo":
+            cargo.append(command[1])
+        return real(command, *args, **options)
+
+    monkeypatch.setattr(subprocess, "run", recording)
+    results = modules.run_checks(tmp_path, selected)
+    assert all(result.outcome == "pass" for result in results), results
+    assert cargo == commands
+
+
+def test_a_replay_refuses_a_module_registered_without_its_trailer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = module_workspace(tmp_path, ("demo",))
+    (tmp_path / API).write_text("pub fn players() -> u8 { 3 - 1 }\n")
+    staging = committed(tmp_path, "test: change the core")
+    modules.git(tmp_path, "checkout", "-q", "--detach", base)
+    sync.scaffold(tmp_path / "modules", "other", ("rules",))
+    (tmp_path / "engine/crates/vellum_module/src/mode.rs").write_text("// Mode.\n")
+    committed(tmp_path, "test: register a module")
+    modules.git(tmp_path, *AUTHOR, "rebase", "-q", staging)
+    monkeypatch.setenv("IGNITE_BASE", staging)
+
+    # The boundary is picked whatever the landing edits, so the replay lists the family.
+    assert replayed({"engine/crates/vellum_module/src/mode.rs"}, ["module:boundary"])
+    with pytest.raises(ValueError, match="Adapts-Modules"):
+        modules.listing(tmp_path, "gate")
 
 
 @pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
