@@ -37,7 +37,7 @@ mod shortcuts;
 mod status;
 
 pub use control::{AbandonOutcome, PauseError, PauseGuard};
-pub use deck_choice::{RoomMode, start_commander, start_game, start_match};
+pub use deck_choice::{RoomMode, start_game, start_match};
 pub use inspect::{InspectSnapshot, InspectState, SnapshotPhase, inspect_replay_file};
 pub use resume::{Resumed, check_resume, newest_save};
 pub use rewind::Rewound;
@@ -363,7 +363,7 @@ impl Sessions {
         self
     }
 
-    /// Starts the game the UI asked for, replacing any game in progress.
+    /// Starts a Constructed game. Other modes require [`Self::start_mode`].
     /// A fair deal is searched for before the game in progress is replaced, which takes up to
     /// about 6 s on the Mac.
     pub fn start(&self, request: &StartRequest) -> Result<SessionId, SessionError> {

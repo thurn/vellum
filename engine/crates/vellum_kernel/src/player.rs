@@ -526,7 +526,7 @@ impl<L: Layout> State<L> {
     }
 
     /// A player declares that they will take a free mulligan this round, which redraws without
-    /// counting against their opening hand size (`Format::SHARED_DECK`).
+    /// counting against their opening hand size (`Format::shared_deck()`).
     #[inline]
     pub fn declare_free_mulligan(&mut self, player: Seat) {
         self.player_mut(player).mulligan = MulliganStatus::WillFreeMulligan;
@@ -578,7 +578,7 @@ impl<L: Layout> State<L> {
     }
 
     /// A player has taken the free mulligan they declared, and is to declare again without
-    /// incrementing their mulligan count (`Format::SHARED_DECK`).
+    /// incrementing their mulligan count (`Format::shared_deck()`).
     #[inline]
     pub fn finish_free_mulligan(&mut self, player: Seat) {
         self.player_mut(player).mulligan = MulliganStatus::Undeclared;

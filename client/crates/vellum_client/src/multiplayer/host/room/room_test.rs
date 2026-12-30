@@ -5,6 +5,106 @@ use vellum_protocol::{COMMANDER_FORMAT, RANDOM_DECK};
 
 const DECK: &str = "dimir-hogaak";
 
+fn installed_modes() -> ModeFactory {
+    use crate::session::Selection;
+    use vellum_cards::decks;
+    use vellum_module::{
+        AssignedDeck, Assignment, BuiltList, Deck, DeckList, DeckRole, Format, Mode, Modes,
+    };
+
+    const SHARED: Mode = Mode::new(
+        DANDAN,
+        Format::shared_deck(),
+        &[Deck {
+            key: "forgetful-fish",
+            lists: &[DeckList {
+                role: DeckRole::SharedLibrary,
+                cards: decks::FORGETFUL_FISH,
+            }],
+        }],
+    );
+    const POD: Mode = Mode {
+        assign: Some(|input, _| {
+            let host = input.seats[0].deck.unwrap();
+            let mut others = input
+                .decks
+                .iter()
+                .map(|deck| deck.key)
+                .cycle()
+                .skip_while(|&key| key != host)
+                .skip(1);
+            Ok(input
+                .seats
+                .iter()
+                .map(|choice| {
+                    let key = choice.deck.unwrap_or_else(|| others.next().unwrap());
+                    let deck = decks::named(key).unwrap();
+                    Assignment {
+                        seat: choice.seat,
+                        deck: AssignedDeck::Built(vec![
+                            BuiltList {
+                                role: DeckRole::Commander,
+                                cards: vec![(1, deck.commanders[0].to_owned())],
+                            },
+                            BuiltList {
+                                role: DeckRole::Library,
+                                cards: decks::owned(deck.list),
+                            },
+                        ]),
+                    }
+                })
+                .collect())
+        }),
+        ..Mode::new(
+            COMMANDER_FORMAT,
+            Format::commander(),
+            &[
+                Deck {
+                    key: "commander-adeline",
+                    lists: &[],
+                },
+                Deck {
+                    key: "commander-urza",
+                    lists: &[],
+                },
+                Deck {
+                    key: "commander-reki",
+                    lists: &[],
+                },
+                Deck {
+                    key: "commander-griselbrand",
+                    lists: &[],
+                },
+            ],
+        )
+    };
+    ModeFactory::new(
+        |id| Selection::find(id, &Modes::new(&[SHARED, POD]).unwrap(), &[]),
+        &[(DANDAN, "shared-v1"), (COMMANDER_FORMAT, "pod-v1")],
+    )
+}
+
+#[test]
+fn a_room_requires_its_mode_to_be_installed() {
+    for (id, key) in [
+        (DANDAN, "forgetful-fish"),
+        (COMMANDER_FORMAT, "commander-urza"),
+    ] {
+        assert!(
+            Room::open(
+                ModeFactory::default(),
+                Some(id),
+                2,
+                MatchOptions::default(),
+                key,
+                "Ada",
+                "k".into()
+            )
+            .is_err()
+        );
+    }
+}
+
 #[test]
 fn explicit_room_modes_require_their_own_decks() {
     for (id, deck) in [
@@ -14,7 +114,7 @@ fn explicit_room_modes_require_their_own_decks() {
     ] {
         let open = |key| {
             Room::open(
-                ModeFactory::default(),
+                installed_modes(),
                 Some(id),
                 2,
                 MatchOptions::default(),
@@ -124,7 +224,7 @@ fn a_room_opened_with_a_random_deck_starts_with_a_deck_of_its_format() {
     }
     assert!(
         Room::open(
-            ModeFactory::default(),
+            installed_modes(),
             Some(COMMANDER_FORMAT),
             4,
             MatchOptions::default(),
@@ -192,7 +292,7 @@ fn best_of_three_room_refuses_an_incompatible_seat_count_or_format() {
     ] {
         assert!(
             Room::open(
-                ModeFactory::default(),
+                installed_modes(),
                 format,
                 seats,
                 BEST_OF_THREE,
@@ -252,7 +352,7 @@ fn best_of_three_room_options_default_to_one_game_for_older_saves() {
 
 fn open(format: Option<&str>, seats: u8, deck: &str) -> Result<Room, String> {
     Room::open(
-        ModeFactory::default(),
+        installed_modes(),
         format,
         seats,
         MatchOptions::default(),
@@ -265,16 +365,16 @@ fn open(format: Option<&str>, seats: u8, deck: &str) -> Result<Room, String> {
 #[test]
 fn shared_room_readies_without_a_guest_pick_and_deals_one_library() {
     let mut room = open(None, 2, "forgetful-fish").unwrap();
-    assert_eq!(room.view(0).mode.unwrap().id, DANDAN);
+    let view = room.view(0);
+    assert!(view.format.is_empty());
+    assert_eq!(view.requested_mode_id(), Ok(DANDAN));
     assert!(!room.add_seat(false));
-    assert_eq!(
-        room.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
-        Ok(1)
-    );
+    let modules = BTreeMap::from([(DANDAN.to_owned(), "shared-v1".to_owned())]);
+    assert_eq!(room.admit(Key([1; 32]), "Bo", &modules, None), Ok(1));
     assert!(!room.pick_deck(1, "forgetful-fish"));
     assert!(room.ready(1, true));
     let (game, _) = room.start(3).unwrap();
-    assert_eq!(game.format, vellum_session::Format::SHARED_DECK);
+    assert_eq!(game.format, vellum_session::Format::shared_deck());
     assert_eq!(
         game.decks,
         [
@@ -295,10 +395,8 @@ fn commander_room_rotates_only_the_ai_seats_after_the_host() {
     }
     assert!(!room.add_seat(false));
     assert!(room.set_agent(1, true));
-    assert_eq!(
-        room.admit(Key([1; 32]), "Bo", &BTreeMap::new(), None),
-        Ok(2)
-    );
+    let modules = BTreeMap::from([(COMMANDER_FORMAT.to_owned(), "pod-v1".to_owned())]);
+    assert_eq!(room.admit(Key([1; 32]), "Bo", &modules, None), Ok(2));
     assert!(!room.pick_deck(1, "commander-adeline"));
     assert!(!room.pick_deck(2, DECK));
     assert!(!room.ready(2, true));

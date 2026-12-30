@@ -496,7 +496,7 @@ fn historical_deals() -> [(&'static [u8], StartGame); 3] {
             include_bytes!("../../../../modules/dandan/saves/shared_deck_before_mode_ids.json"),
             StartGame {
                 seed: 5,
-                format: Format::SHARED_DECK,
+                format: Format::shared_deck(),
                 decks: vec![
                     owned(&[(10, "Dandân"), (10, "Memory Lapse"), (60, "Island")]),
                     vec![],
@@ -514,7 +514,7 @@ fn historical_deals() -> [(&'static [u8], StartGame); 3] {
             ),
             StartGame {
                 seed: 17,
-                format: Format::COMMANDER,
+                format: Format::commander(),
                 decks: vec![owned(&[(99, "Island")]), owned(&[(99, "Mountain")])],
                 humans: vec![Seat::P0],
                 agents: vec![(Seat::P1, "greedy".to_owned())],
@@ -535,7 +535,7 @@ fn historical_deals() -> [(&'static [u8], StartGame); 3] {
             ),
             StartGame {
                 seed: 41,
-                format: Format::COMMANDER,
+                format: Format::commander(),
                 decks: vec![
                     owned(&[(99, "Swamp")]),
                     owned(&[(99, "Island")]),
@@ -565,13 +565,13 @@ fn historical_deals() -> [(&'static [u8], StartGame); 3] {
 
 #[test]
 fn pre_migration_mode_saves_capture_the_original_setup() {
-    use vellum_session::Format;
+    use vellum_module::DeckRole;
 
     for (bytes, expected) in historical_deals() {
         let old: serde_json::Value = serde_json::from_slice(bytes).unwrap();
         assert_eq!(old["formatVersion"], 22);
         let file = migrate::to_current(old, &CARDS).unwrap();
-        let id = if expected.format == Format::SHARED_DECK {
+        let id = if expected.format.decks().contains(&DeckRole::SharedLibrary) {
             "dandan"
         } else {
             "commander"
@@ -654,7 +654,7 @@ fn mode_saves_reject_unknown_or_newer_data_before_writing() {
 #[test]
 fn a_shared_deck_save_replays_a_free_mulligan() {
     let start = StartGame {
-        format: vellum_session::Format::SHARED_DECK,
+        format: vellum_session::Format::shared_deck(),
         seed: 5,
         decks: vec![vec![(80, "Island".to_owned())], Vec::new()],
         humans: vec![Seat::P0],

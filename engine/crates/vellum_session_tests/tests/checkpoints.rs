@@ -232,7 +232,7 @@ fn a_deck_with_an_unmarked_cryptic_spires_starts_no_game() {
 #[test]
 fn every_shared_deck_board_rebuilds_as_it_was() {
     let start = StartGame {
-        format: vellum_session::Format::SHARED_DECK,
+        format: vellum_session::Format::shared_deck(),
         decks: vec![owned(FORGETFUL_FISH), Vec::new()],
         ..control(8)
     };

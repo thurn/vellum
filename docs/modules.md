@@ -236,18 +236,17 @@ module hands the game to the engine, the setup procedure is gone. Choose `Small`
 whenever the position fits and the game needs no hooks. Changing a starting hand
 this way leaves the ordinary opening hand rule unchanged.
 
-A game is requested by the mode's id. Today a format has a different name in
-each layer: `Format::SHARED_DECK` in the kernel, `"sharedDeck"` in a replay,
-`"dandan"` in a multiplayer room, `DeckChoice::shared` in the protocol and
-`FormatPick::Dandan` in the start screen. All of them become the id, and a
-replay migration (`vellum_session/src/migrate.rs`) translates the old names in
-saved games.
+A request identifies a mode by its stable ID. The app resolves that ID against
+the installed registry. Only Constructed can start without a descriptor.
+Compatibility readers translate old spellings such as `"sharedDeck"` and infer
+the shared mode from a historical request that supplied only a deck key.
+Replays preserve the recorded lists and assignments.
 
 ### The kernel's `Format`
 
-`Format` is one private byte today, with a constant for each of three formats.
-It becomes a value that a mode builds from a closed set of choices the kernel
-offers. `Format::SHARED_DECK` and `Format::COMMANDER` are deleted.
+A mode builds its `Format` from the choices in `FormatRules`. The engine reads
+the relevant capability, such as the zone rule or deck roles. The original
+three sets of rules retain their hash bytes for existing games.
 
 A mode may choose:
 
@@ -284,7 +283,7 @@ read only in a layout that has a command zone.
 | The format's definition                                        | `vellum_kernel/src/format.rs`                                                          | The module's `rules` crate                                     |
 | The decks a player is offered                                  | `vellum_card_names` (`FORGETFUL_FISH`, `commander_decks.rs`), `vellum_protocol::DECKS` | The module's `rules` crate. The lists that core tests use stay |
 | Deck validation                                                | `vellum_card_names/src/commander.rs`                                                   | `modules/commander/rules`                                      |
-| Building a game from a start request                           | `vellum_session/src/sessions/deck_choice.rs` (`start_commander`, the shared branch)    | One path for every mode                                        |
+| Building a game from a start request                           | `vellum_session/src/sessions/deck_choice.rs`                                           | One path for every mode                                        |
 | Which formats a room offers and which decks suit them          | `vellum_client/src/multiplayer/host/room.rs`                                           | Read from the mode                                             |
 | The format list, setup page and subtitles                      | `app_screens/src/screens/start/` (`FormatPick`, `Page::Format`)                        | Read from the mode and the module                              |
 | Commander's plates of damage and the tax label                 | `game_hud/src/hud/badges.rs`, `counts/players.rs`, `game_table/src/table/badges/`      | `modules/commander/client`                                     |
@@ -1137,10 +1136,9 @@ author decides how to combine the operations and what progress to save.
    and load module bundles on demand in `Words`. Check the typed messages and
    the view data supplied to badges and labels.
 6. **`modules/dandan`.** Check its shared deck, free redraw and `Small`
-   selection. Keep its save example in `saves/`. Remove `Format::SHARED_DECK`.
+   selection. Keep its save example in `saves/`.
 7. **`modules/commander`.** Check deck legality, seat counts from two to six,
    commander damage badges and tax labels. Keep its save examples in `saves/`.
-   Remove `Format::COMMANDER`.
 8. **Menus and activation.** Add `data/modules.json` and `module-idle`. Check
    that the main list still offers both modes and that the More pages and
    Settings section stay hidden while empty.

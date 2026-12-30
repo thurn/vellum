@@ -348,24 +348,15 @@ fn check_lists(
     Ok(())
 }
 
-/// The game the UI's request starts: the decks it names against the agent it names, in each
-/// of the opponents' seats, the human in seat 0 under the smart stops.
-///
-/// A standalone legacy Commander request seats the human with their selected deck and uses
-/// the other test decks for the AI seats ([`start_commander`]). A deck must fit the
-/// requested format.
+/// Only Constructed can start without an installed mode descriptor.
 pub(super) fn requested_game(request: &StartRequest) -> Result<StartGame, SessionError> {
     let opponent = crate::ai::opponent(request);
     let selected = request
         .normalized_mode(&DECKS)
         .map_err(|error| invalid(error.to_string()))?;
-    // A legacy request without a format never opted into Commander. Requests that
-    // require a module must go through start_mode with its descriptor.
-    if selected.module.is_some()
+    if selected.id != vellum_protocol::CONSTRUCTED_MODE
+        || selected.module.is_some()
         || !selected.options.is_empty()
-        || (selected.id == vellum_protocol::COMMANDER_FORMAT
-            && request.mode.is_none()
-            && request.format.is_none())
     {
         return Err(SessionError::Deck {
             reason: Msg::error_cause(format!("missing mode descriptor for {}", selected.id)),
@@ -374,23 +365,13 @@ pub(super) fn requested_game(request: &StartRequest) -> Result<StartGame, Sessio
     let seed = request
         .seed
         .map_or_else(super::control::clock_seed, u64::from);
-    let start = if selected.id == vellum_protocol::COMMANDER_FORMAT {
-        // The default of 3 opponents is the start screen's; a request naming none is a duel.
-        start_commander(
-            &request.deck,
-            request.opponents.unwrap_or(1),
-            &opponent,
-            seed,
-        )
-    } else {
-        start_table(
-            &request.deck,
-            request.opponent_deck.as_deref(),
-            request.opponents.unwrap_or(1),
-            &opponent,
-            seed,
-        )
-    }?;
+    let start = start_table(
+        &request.deck,
+        request.opponent_deck.as_deref(),
+        request.opponents.unwrap_or(1),
+        &opponent,
+        seed,
+    )?;
     for_ante(start, request.ante)
 }
 
@@ -471,61 +452,6 @@ pub fn start_table(
     Ok(start)
 }
 
-/// Builds a standalone test deal for Commander: the human in seat 0 playing `deck` (a key of a
-/// `vellum_protocol::DECKS` entry whose format is Commander) and `opponents` AI seats after
-/// them, playing the other Commander decks in the frozen test catalog's order, starting over
-/// when there are more opponents than other decks. Each seat's commanders are its
-/// sideboard, which `ReplayFile::setup` puts into the command zone (a Commander game has no
-/// sideboard, CR 903.5f).
-///
-/// # Errors
-///
-/// When `deck` is no Commander deck, or the format does not seat `opponents` + 1 players.
-pub fn start_commander(
-    deck: &str,
-    opponents: u8,
-    opponent: &str,
-    seed: u64,
-) -> Result<StartGame, SessionError> {
-    let commander_decks: Vec<&'static str> = (vellum_protocol::DECKS.iter())
-        .filter(|choice| choice.format == Some(vellum_protocol::COMMANDER_FORMAT))
-        .map(|choice| choice.key)
-        .collect();
-    if !commander_decks.contains(&deck) {
-        return Err(unknown_deck(deck, false));
-    }
-    let seats = 1 + usize::from(opponents);
-    check_seats(Format::COMMANDER, seats)?;
-    let mut start = StartGame::table(Format::COMMANDER, seed, seats, vec![Seat::P0], opponent);
-    let others = commander_decks
-        .into_iter()
-        .filter(|&key| key != deck)
-        .cycle();
-    for (index, key) in std::iter::once(deck)
-        .chain(others)
-        .chain(std::iter::repeat(deck))
-        .take(seats)
-        .enumerate()
-    {
-        let named = decks::named(key).ok_or_else(|| unknown_deck(key, false))?;
-        if named.commanders.is_empty() {
-            return Err(unknown_deck(key, false));
-        }
-        start.decks[index] = owned(named.list);
-        start.sideboards[index] = named
-            .commanders
-            .iter()
-            .map(|&name| (1, name.to_owned()))
-            .collect();
-    }
-    Ok(start)
-}
-
-/// `start`, played for ante if `ante`.
-///
-/// # Errors
-///
-/// When `ante` and the game shares a deck, whose cards have no owner to ante them.
 fn for_ante(mut start: StartGame, ante: bool) -> Result<StartGame, SessionError> {
     if ante && !start.format.allows_ante() {
         return Err(SessionError::Deck {
@@ -544,7 +470,7 @@ const OPPONENT_STREAM: u64 = 0x9E37_79B9_7F4A_7C15;
 fn chosen_deck(key: &str, seed: u64) -> Result<decks::NamedDeck, SessionError> {
     let key = if key == vellum_protocol::RANDOM_DECK {
         let constructed: Vec<&str> = (vellum_protocol::DECKS.iter())
-            .filter(|choice| !choice.shared && choice.format.is_none())
+            .filter(|choice| choice.mode_id == vellum_protocol::CONSTRUCTED_MODE)
             .map(|choice| choice.key)
             .collect();
         let mixed = SplitMix64::new(seed).next_u64();

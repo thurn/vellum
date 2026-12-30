@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use vellum_module::ModuleId;
-use vellum_protocol::{COMMANDER_FORMAT, CONSTRUCTED_MODE, DANDAN_MODE, SelectedMode};
+use vellum_protocol::{CONSTRUCTED_MODE, SelectedMode};
 
 use super::{FORMAT_VERSION, Msg, ReplayFile, SessionError, format_name};
 
@@ -63,7 +63,7 @@ impl ReplayFile {
                 if module.id == id && module.save_version == 1)
                     && ModuleId::parse(id).is_ok()
                     && rules.is_some()
-                    && (!matches!(id, COMMANDER_FORMAT | DANDAN_MODE) || rules == Some(id))
+                    && (!format_name::known(id) || rules == Some(id))
             }
         };
         if !supported {

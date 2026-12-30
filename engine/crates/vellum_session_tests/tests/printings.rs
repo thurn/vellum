@@ -44,7 +44,7 @@ fn new_game(seed: u64, format: Format, decks: [Vec<(u8, String)>; 2]) -> Game {
 fn shared_game(seed: u64) -> Game {
     new_game(
         seed,
-        Format::SHARED_DECK,
+        Format::shared_deck(),
         [owned(FORGETFUL_FISH), Vec::new()],
     )
 }
