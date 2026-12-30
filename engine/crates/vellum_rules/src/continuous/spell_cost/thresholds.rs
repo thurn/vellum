@@ -241,6 +241,7 @@ pub(super) fn last_drop_in_filter(
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked

@@ -540,7 +540,10 @@ impl Ctx {
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],
             KeywordEffect::ChooseSector => vec!["choose a sector".to_owned()],
             KeywordEffect::EmpowerJace(count) => vec![self.empower_jace(count)],
-            KeywordEffect::Populate { player } => vec![self.populate(player)],
+            KeywordEffect::Populate { player } => vec![self.populate(player, None)],
+            KeywordEffect::PopulateArriving { player, arrival } => {
+                vec![self.populate(player, Some(arrival))]
+            }
             KeywordEffect::Incubate { player, count, .. } => vec![self.incubate(player, count)],
             KeywordEffect::Investigate { player, count, .. } => {
                 vec![self.investigate(player, count)]
@@ -684,10 +687,19 @@ impl Ctx {
     }
 
     /// "Populate. (Create a token that's a copy of a creature token you control.)", and the
-    /// bare verb for another player.
-    fn populate(&mut self, player: Players) -> String {
+    /// bare verb for another player. "Populate. The token enters tapped and attacking" where
+    /// `arrival` says how it enters.
+    fn populate(&mut self, player: Players, arrival: Option<&vellum_card::Arrival>) -> String {
         let clause = self.clause(player, ("populate", "populates"), |_| String::new());
         let clause = clause.trim_end().to_owned();
+        if let Some(arrival) = arrival {
+            let how = match (arrival.tapped, arrival.attacking) {
+                (true, Some(_)) => "tapped and attacking",
+                (false, Some(_)) => "attacking",
+                (_, None) => "tapped",
+            };
+            return format!("{clause}. The token enters {how}");
+        }
         if player != Players::You {
             return clause;
         }

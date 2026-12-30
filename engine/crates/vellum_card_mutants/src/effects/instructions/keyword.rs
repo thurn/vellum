@@ -643,6 +643,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Populate { player } => {
             other_players(player, |player| KeywordEffect::Populate { player }, add);
         }
+        KeywordEffect::PopulateArriving { player, arrival } => other_players(
+            player,
+            |player| KeywordEffect::PopulateArriving { player, arrival },
+            add,
+        ),
         KeywordEffect::Incubate {
             player,
             count,

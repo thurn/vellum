@@ -490,6 +490,24 @@ pub enum Objects {
 }
 
 impl Objects {
+    /// Whether these are permanents that each are attacking, as "each attacking creature" is.
+    /// A modification of them may read [`Players::DefendingPlayer`] for each (CR 508.5).
+    pub const fn are_all_attacking(&self) -> bool {
+        let Objects::All { filter, .. } = self else {
+            return false;
+        };
+        if let Filter::All(filters) = filter {
+            let mut i = 0;
+            while i < filters.len() {
+                if matches!(filters[i], Filter::Attacking) {
+                    return true;
+                }
+                i += 1;
+            }
+        }
+        matches!(filter, Filter::Attacking)
+    }
+
     /// Whether it is every card in the hand of the players it names, as "exile your hand" says. A
     /// player may choose to do something to their hand that holds no card, and has then done it.
     pub const fn is_whole_hand(&self) -> bool {

@@ -108,6 +108,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked
@@ -335,6 +336,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

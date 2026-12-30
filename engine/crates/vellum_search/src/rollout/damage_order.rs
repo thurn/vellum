@@ -88,6 +88,8 @@ impl<L: Layout> Policy<'_, L> {
                     // Or it has the source's controller, most often an opponent, draw what a shield
                     // did not prevent, before a multiplier would make it more.
                     | Rewrite::PreventAndSourceControllerDraws
+                    // Or it takes some off, which leaves less before a multiplier than after.
+                    | Rewrite::Minus(_)
                     // Or it gives the permanent to an opponent, which a shield would spare.
                     | Rewrite::PreventAndGiveToOpponent
                     // Or it gives the opponent tokens for what a shield left.
@@ -140,6 +142,7 @@ impl<L: Layout> Policy<'_, L> {
                     rewrite @ (Rewrite::Multiply(_)
                     | Rewrite::PlusAmount(_)
                     | Rewrite::Plus(_)
+                    | Rewrite::Minus(_)
                     | Rewrite::OneThenChangeRule
                     | Rewrite::AtLeast(_)
                     | Rewrite::AsCounters(_)

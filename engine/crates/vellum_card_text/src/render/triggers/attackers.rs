@@ -299,6 +299,10 @@ impl Ctx {
     /// The verb of [`crate::TriggerEvent::AttacksWithOther`] after its subject: "and at least
     /// one other creature [filter] attack".
     pub(super) fn attacks_with_other_verb(&mut self, filter: &crate::Filter) -> String {
+        // "Whenever this creature and another creature attack different players".
+        if let crate::Filter::AttackingAnotherPlayerThan(_) = filter {
+            return "and another creature attack different players".to_owned();
+        }
         let other = self
             .noun(*filter, Kind::Permanent)
             .singular(Kind::Permanent);

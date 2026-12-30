@@ -56,19 +56,20 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
             })
 }
 
-/// Adds the static abilities that change how much damage `p` deals: "it deals double that
-/// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
-/// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), put counters
-/// instead of it ([`Rewrite::AsCounters`]), or prevent it
-/// ("prevent all combat damage that would be dealt to this",
-/// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`], or an amount counted now of it,
-/// [`Rewrite::PreventCounted`], or of all that its source deals at one time,
-/// [`Rewrite::PreventCountedPerSource`], or all but N of what each source among its tokens deals, [`Rewrite::PreventAllBut`], where that is less) if it is `preventable`, or prevent it and put one
-/// counter on its permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
-/// ([`Rewrite::PreventAndMill`], [`Rewrite::InsteadDamagedPlayerMills`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
-/// each where its [`DamageMatch`] accepts the
-/// source, the recipient and whether it is combat damage (see CR 614.1a). Out of line: only a
-/// game with such a card or one that prevents damage to players comes here.
+/// Adds the static abilities that change how much damage `p` deals: "it deals double that damage
+/// instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
+/// ([`Rewrite::Plus`]) or "minus N instead" ([`Rewrite::Minus`]), raise it to an amount it is below
+/// ([`Rewrite::AtLeast`]), put counters instead of it ([`Rewrite::AsCounters`]), or prevent it
+/// ("prevent all combat damage that would be dealt to this", [`Rewrite::PreventAll`], or N of it,
+/// [`Rewrite::Prevent`], or an amount counted now of it, [`Rewrite::PreventCounted`], or of all
+/// that its source deals at one time, [`Rewrite::PreventCountedPerSource`], or all but N of what
+/// each source among its tokens deals, [`Rewrite::PreventAllBut`], where that is less) if it is
+/// `preventable`, or prevent it and put one counter on its permanent
+/// ([`Rewrite::PreventAndPutCounter`]), have players mill cards ([`Rewrite::PreventAndMill`],
+/// [`Rewrite::InsteadDamagedPlayerMills`]) or two players draw them
+/// ([`Rewrite::PreventAndBothDrawHalf`]), each where its [`DamageMatch`] accepts the source, the
+/// recipient and whether it is combat damage (see CR 614.1a). Out of line: only a game with such a
+/// card or one that prevents damage to players comes here.
 #[cold]
 #[inline(never)]
 pub(super) fn changed<L: Layout>(
@@ -85,6 +86,7 @@ pub(super) fn changed<L: Layout>(
                 change @ (Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusAmount(_)
+                | Rewrite::Minus(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::AsCounters(_)
                 | Rewrite::AsCountersOnThis(_)
@@ -593,31 +595,31 @@ fn shown_by_its_card<L: Layout>(
 /// no order matters. A shield that gives something for what it prevents
 /// ([`Change::PreventByShieldAndThen`]) is offered as an ability that does the same.
 ///
-/// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
-/// and redirections. Effects of one of those kinds give the same damage in any order, so shields
-/// are applied in the order they began, after an ability that prevents some of each damage
-/// ([`Change::PreventEach`]), which leaves the shields more, and multipliers, additions and minimums in the order found.
-/// Effects of two kinds give different
-/// damage in different orders (Furnace of Rath's ruling: "That player can either (a) prevent 4
-/// damage first and then let Furnace of Rath double the remaining 1 damage, taking 2 damage,
-/// or (b) double the damage to 10 and then prevent 4 damage, taking 6 damage."; Torbran,
-/// Thane of Red Fell's: "If another effect modifies how much damage your red source would
-/// deal, including preventing some of it, the player being dealt damage or the controller of
-/// the permanent being dealt damage chooses an order in which to apply those effects."). So
-/// the affected player chooses which applies next (see CR 616.1), offered the first of each
-/// kind: a shield, a multiplier, an addition, a minimum, a redirection, the first offered by
-/// default. 1 damage that one effect doubles and another raises to 4 is 4 if it is doubled first
-/// and 8 if it is raised first. A
-/// shield whose card is in no public zone cannot be shown, and is applied first without asking,
-/// as is protection that no permanent or public card gives.
+/// What is left are shields of an amount, multipliers, additions, subtractions ([`Change::Less`]),
+/// minimums ([`Change::AtLeast`]) and redirections. Effects of one of those kinds give the same
+/// damage in any order, so shields are applied in the order they began, after an ability that
+/// prevents some of each damage ([`Change::PreventEach`]), which leaves the shields more, and
+/// multipliers, additions, subtractions and minimums in the order found. Effects of two kinds give
+/// different damage in different orders (Furnace of Rath's ruling: "That player can either (a)
+/// prevent 4 damage first and then let Furnace of Rath double the remaining 1 damage, taking 2
+/// damage, or (b) double the damage to 10 and then prevent 4 damage, taking 6 damage."; Torbran,
+/// Thane of Red Fell's: "If another effect modifies how much damage your red source would deal,
+/// including preventing some of it, the player being dealt damage or the controller of the
+/// permanent being dealt damage chooses an order in which to apply those effects."). So the
+/// affected player chooses which applies next (see CR 616.1), offered the first of each kind: a
+/// shield, a subtraction, a multiplier, an addition, a minimum, a redirection, the first offered by
+/// default. A subtraction comes before a multiplier or an addition, as taking it first leaves no
+/// more damage. 1 damage that one effect doubles and another raises to 4 is 4 if it is doubled
+/// first and 8 if it is raised first. A shield whose card is in no public zone cannot be shown, and
+/// is applied first without asking, as is protection that no permanent or public card gives.
 ///
 /// An ability of the permanent that prevents the damage and puts that many counters on it
-/// ([`Change::PreventForCounters`]), or triggers for that amount
-/// ([`Change::PreventForTrigger`]), or one of another permanent that gives the affected player life
-/// or counters ([`followed::wanted`]), is chosen over every effect that only prevents, which would
-/// leave it less or nothing to count. Against a multiplier or an addition the order changes how
-/// many counters it puts, or how much the trigger carries, so the player chooses, offered the ability last.
-/// Two that do different things are both offered.
+/// ([`Change::PreventForCounters`]), or triggers for that amount ([`Change::PreventForTrigger`]),
+/// or one of another permanent that gives the affected player life or counters
+/// ([`followed::wanted`]), is chosen over every effect that only prevents, which would leave it
+/// less or nothing to count. Against a multiplier or an addition the order changes how many
+/// counters it puts, or how much the trigger carries, so the player chooses, offered the ability
+/// last. Two that do different things are both offered.
 ///
 /// An ability that puts counters instead of the damage ([`Change::AsCounters`]) leaves no damage
 /// for another to change. An effect that prevents all of the damage and is not used up by it is
@@ -662,17 +664,17 @@ fn shown_by_its_card<L: Layout>(
 /// ([`Change::PreventForDraw`]), or its source's controller ([`Change::PreventForSourceDraw`]), is
 /// offered beside an effect that prevents all of it, since the player may want the cards, or that
 /// no one draws them, and beside every other kind. Against a shield counter or a protection of the
-/// same permanent no second object can be shown, so that is used without asking. A shield that prevents all the damage
-/// is then shown by its card, and a player's protection by what gives it
+/// same permanent no second object can be shown, so that is used without asking. A shield that
+/// prevents all the damage is then shown by its card, and a player's protection by what gives it
 /// ([`shown_by_its_card`]).
 ///
 /// An ability of the permanent that prevents the damage and removes that many counters from it
 /// ([`Change::PreventForRemoval`]) is offered after every other kind, an effect that prevents all
-/// of the damage among them: that effect spares the counters, and the player may want what
-/// triggers as they are removed. One of the permanent's own shield counters is shown by the same
-/// permanent, so it is used without asking. One that prevents the damage and gives the permanent to
-/// an opponent ([`Change::PreventForControl`]) is offered the same way, as the player may want to
-/// keep the permanent or to lose it. It doesn't count the damage, so an effect that only changes how
+/// of the damage among them: that effect spares the counters, and the player may want what triggers
+/// as they are removed. One of the permanent's own shield counters is shown by the same permanent,
+/// so it is used without asking. One that prevents the damage and gives the permanent to an
+/// opponent ([`Change::PreventForControl`]) is offered the same way, as the player may want to keep
+/// the permanent or to lose it. It doesn't count the damage, so an effect that only changes how
 /// much there is doesn't matter to it.
 ///
 /// Two redirections send the damage to different permanents, and the one applied last decides
@@ -768,6 +770,7 @@ pub(super) fn choose<L: Layout>(
     let multiplier =
         found().find(|c| matches!(c.change, Change::Multiply(_) | Change::MultiplyNext(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
+    let less = found().find(|c| matches!(c.change, Change::Less(_)));
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
     let exact = found().find(|c| matches!(c.change, Change::Exactly(_)));
     let mut kinds = [
@@ -785,6 +788,7 @@ pub(super) fn choose<L: Layout>(
         for_draw,
         for_counter,
         other_counter,
+        less,
         multiplier,
         plus,
         least,

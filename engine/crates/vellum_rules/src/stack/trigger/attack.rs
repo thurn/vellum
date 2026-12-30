@@ -790,6 +790,31 @@ fn matching_attackers<L: Layout>(
     s.count_objects(attackers.filter(|it| filter.matches(s, subject.table, it, you, &words)))
 }
 
+/// Whether `host` is attacking a player and one of `others` is attacking a different one, each
+/// as it was declared (see [CR 508.1b]): the active player "announces which player,
+/// planeswalker, or battle each of the chosen creatures is attacking." An attacker of a
+/// planeswalker or a battle attacks no player (see CR 508.3a), and with one opponent the two
+/// players never differ.
+///
+/// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+#[cold]
+#[inline(never)]
+fn attacks_another_player<L: Layout>(
+    s: &State<L>,
+    host: L::Slot,
+    others: Bitboard<L::Slot>,
+) -> bool {
+    let Some(AttackTarget::Player(mine)) = s.object(host).attack_target() else {
+        return false;
+    };
+    others.any(|other| {
+        matches!(
+            s.object(other).attack_target(),
+            Some(AttackTarget::Player(theirs)) if theirs != mine
+        )
+    })
+}
+
 /// Whether at least one declared attacker other than `host` passes `filter`, with `host`'s
 /// power as [`StatValue::SourcePower`] when `filter` reads it.
 #[cold]
@@ -809,6 +834,11 @@ fn has_other_attacker<L: Layout>(
     }
     if others.is_empty() {
         return false;
+    }
+    // "Attack different players" compares two attackers, so only this matcher, which knows
+    // both, answers it.
+    if let Filter::AttackingAnotherPlayerThan(Objects::This) = filter {
+        return attacks_another_player(s, host, others);
     }
     let words = words();
     if filter.reads_source_power() {

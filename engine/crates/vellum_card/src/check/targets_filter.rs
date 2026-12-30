@@ -92,6 +92,7 @@ impl Scope<'_> {
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayerOrPlaneswalkers(_)
             | Filter::AttackingAlone
+            | Filter::AttackingAnotherPlayerThan(_)
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
             | Filter::Unblocked
@@ -468,6 +469,9 @@ const fn targets_name_source(filter: &Filter) -> bool {
 )]
 const fn whats_read(filter: &Filter) -> Checked {
     match filter {
+        Filter::AttackingAnotherPlayerThan(_) => Err(Malformed::NotYet(
+            "attacking a different player outside \"and another creature attack different players\"",
+        )),
         Filter::Targets { what, .. } => what_read(what),
         Filter::Not(inner) => whats_read(inner),
         Filter::All(filters) | Filter::AnyOf(filters) => {

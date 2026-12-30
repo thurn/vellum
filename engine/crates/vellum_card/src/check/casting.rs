@@ -15,6 +15,7 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         ability: &Ability::spell(),
         for_a_player: false,
         for_an_object: false,
+        of_each_attacker: false,
         in_saved_count: false,
         vote_options: 0,
         voted_for: crate::effect::VotedFor::Nothing,

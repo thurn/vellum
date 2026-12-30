@@ -9,13 +9,15 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use vellum_kernel::UnsignedNumber as _;
 
-/// What `rewrite` does to the damage, if it prevents all of it, puts counters instead of it or halves
-/// it: what depends on nothing but the rewrite.
+/// What `rewrite` does to the damage, if it prevents all of it, puts counters instead of it, halves
+/// it or takes from it: what depends on nothing but the rewrite.
 pub(super) fn change(rewrite: Rewrite) -> Option<Change> {
     if let Rewrite::AsCounters(kind) = rewrite {
         Some(Change::AsCounters { kind })
     } else if let Rewrite::AsCountersOnThis(kind) = rewrite {
         Some(Change::AsCountersOnThis { kind })
+    } else if let Rewrite::Minus(n) = rewrite {
+        Some(Change::Less(n.into()))
     } else if matches!(
         rewrite,
         Rewrite::PreventHalfRoundedUp | Rewrite::HalveRoundedDown
@@ -48,7 +50,8 @@ pub(super) fn prevention<L: Layout>(
 
 /// The effect of `found` that leaves none of `p` without using up a shield, and that `affected`,
 /// the player who chooses the order, may want only to keep one: counters or a destruction instead of
-/// the damage, a prevention that gives another player life, or half of 1 damage, which is none.
+/// the damage, a prevention that gives another player life, or half of 1 damage or a subtraction of
+/// all of it, which is none.
 pub(super) fn instead<L: Layout>(
     found: &(impl Iterator<Item = Candidate<L::Slot>> + Clone),
     p: &Damage<L>,
@@ -66,6 +69,7 @@ pub(super) fn instead<L: Layout>(
     .or_else(|| first(&|c| c == Change::DestroyInstead))
     .or_else(|| first(&|c| shield_follows::gives_another(c, affected)))
     .or_else(|| first(&|c| matches!(c, Change::Half { .. }) && p.amount.to_u64() == 1))
+    .or_else(|| first(&|c| matches!(c, Change::Less(n) if p.amount.to_u64() <= n.into())))
 }
 
 /// The effect of `found` that has the permanent shuffled into a library

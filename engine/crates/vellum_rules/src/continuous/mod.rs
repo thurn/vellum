@@ -23,6 +23,7 @@ pub mod combat_rules;
 pub(crate) mod control;
 pub(crate) mod control_changes;
 pub(crate) mod copy_values;
+mod each_attacker;
 pub(crate) mod grants;
 pub(crate) mod land_plays;
 pub mod layers;
@@ -242,6 +243,9 @@ pub(crate) fn instruction<L: Layout>(
     modifications: &[Modification],
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Stop> {
+    if objects.are_all_attacking() && modifications.iter().any(each_attacker::counts) {
+        return each_attacker::instruction(run, objects, modifications, duration);
+    }
     if objects == Objects::This && run.game().table.can(Capability::AsksPowerBefore) {
         run.keep_power_before();
     }

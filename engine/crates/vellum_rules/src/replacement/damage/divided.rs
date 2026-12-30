@@ -49,8 +49,10 @@ fn divided<L: Layout>(dealing: Dealers<L>, change: Change, before: u64, left: u6
             | Change::DestroyInstead
     ) {
         had
-    } else if let Change::PreventEach(n) | Change::MayPreventEach(n) | Change::PreventOfSource(n) =
-        change
+    } else if let Change::PreventEach(n)
+    | Change::MayPreventEach(n)
+    | Change::PreventOfSource(n)
+    | Change::Less(n) = change
     {
         had.saturating_sub(n.into())
     } else if let Change::PreventAllBut(n) = change {

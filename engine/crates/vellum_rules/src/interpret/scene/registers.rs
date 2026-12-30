@@ -39,6 +39,10 @@ pub(crate) enum Putter {
 
 /// What a resolution keeps between its instructions.
 #[derive(Clone, Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each says independently what an instruction did or is doing"
+)]
 pub(crate) struct Registers<L: Layout> {
     /// The targets that were legal as the resolution began, by their places in the entry's
     /// list (see [CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)): "If the spell or
@@ -77,6 +81,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) each: Option<L::Slot>,
     /// Whether that object is read as one token where it is a stack of them ([`vellum_card::Amount::OfEach`]).
     pub(crate) each_is_one: bool,
+    /// Whether that object is an attacking creature that a modification applies to, whose
+    /// defending player is [`vellum_card::Players::DefendingPlayer`] (see CR 508.5).
+    pub(crate) each_attacks: bool,
     /// Who puts the cards that enter the battlefield.
     pub(crate) putter: Putter,
     /// The objects the last instruction to move any set out to move, by the player who
@@ -253,6 +260,7 @@ impl<L: Layout> Default for Registers<L> {
             looked: Vec::new(),
             each: None,
             each_is_one: false,
+            each_attacks: false,
             putter: Putter::Performer,
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,

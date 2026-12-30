@@ -788,7 +788,8 @@ pub enum Rewrite {
     /// It enters with one counter of the kind its controller chooses among these
     /// ([`Replacement::enters_with_choice_of_counters`]).
     EntersWithChoiceOfCounters(&'static [CounterKind]),
-    /// Takes N from the counters put, to none at the least ("that many minus one").
+    /// Takes N from the counters put or the damage dealt, to none at the least ("that many minus
+    /// one", "that much damage minus 1": [`Replacement::deals_less`]).
     Minus(u8),
     /// Puts that many of these counters on it instead ([`Replacement::damage_as_counters`]).
     AsCounters(CounterKind),

@@ -341,6 +341,8 @@ pub(in crate::render) enum Dealt {
     /// "That much damage plus N."
     Plus(u8),
     PlusAmount(Amount),
+    /// "That much damage minus N."
+    Less(u8),
     /// "Damage equal to" the amount, of damage that would be less.
     AtLeast(Amount),
     /// "N damage", of any damage that would be dealt.
@@ -363,6 +365,10 @@ impl Ctx {
     /// it deals double that damage to that permanent or player instead" (Furnace of Rath), "if
     /// a red source you control would deal damage to an opponent or a permanent an opponent
     /// controls, it deals that much damage plus 2 instead" (Torbran, Thane of Red Fell).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per way of saying the damage"
+    )]
     pub(in crate::render) fn replaced_damage(
         &mut self,
         matching: DamageMatch,
@@ -406,6 +412,12 @@ impl Ctx {
         let host = Recipients::Permanents(Objects::AttachedTo);
         let that = match matching.to {
             None if hosts_own => "",
+            // "It deals that much damage minus 1 to that creature instead."
+            Some(Recipients::Permanents(_))
+                if matches!(dealt, Dealt::Less(_)) && to.starts_with("a creature") =>
+            {
+                " to that creature"
+            }
             Some(to) if to == host && matching.source != Filter::Any => {
                 &format!(" to {}", self.attached_to())
             }
@@ -462,6 +474,7 @@ impl Ctx {
                 self.amount(amount)
             ),
             Dealt::Plus(n) => format!("that much damage plus {n}"),
+            Dealt::Less(n) => format!("that much damage minus {n}"),
             Dealt::Half => "half that damage, rounded down,".to_owned(),
             Dealt::Times(2) => "double that damage".to_owned(),
             Dealt::Times(3) => "triple that damage".to_owned(),

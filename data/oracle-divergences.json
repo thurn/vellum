@@ -23148,5 +23148,32 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mercadia's Downfall",
+    "scenario": [
+      "Each attacker counts the nonbasic lands of the player it attacks"
+    ],
+    "reason": [
+      "XMage counts every nonbasic land within the defending player's range ",
+      "of influence, not those that player controls, so a creature attacking ",
+      "a player with no nonbasic land still gets the bonus"
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/MercadiasDownfall.java#apply",
+    "cr": [
+      "CR 508.5 (https://yawgatog.com/resources/magic-rules/#R5085): \"If an ",
+      "ability of an attacking creature refers to a defending player, or a ",
+      "spell or ability refers to both an attacking creature and a defending ",
+      "player, then unless otherwise specified, the defending player it's ",
+      "referring to is the player that creature is attacking, the controller ",
+      "of the planeswalker that creature is attacking, or the protector of ",
+      "the battle that creature is attacking. If that creature is no longer ",
+      "attacking, the defending player it's referring to is the player that ",
+      "creature was attacking before it was removed from combat, the ",
+      "controller of the planeswalker that creature was attacking before it ",
+      "was removed from combat, or the protector of the battle that creature ",
+      "was attacking before it was removed from combat.\""
+    ]
   }
 ]

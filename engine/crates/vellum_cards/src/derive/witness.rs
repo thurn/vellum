@@ -608,7 +608,9 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
             out.extend([&TIED_CREATURES, &CHANGED_TOUGHNESS]);
         }
         Effect::ForEachPlayer { .. } => out.extend(keywords::player_choice(effect)),
-        Effect::Keyword(KeywordEffect::Populate { .. }) => {
+        Effect::Keyword(
+            KeywordEffect::Populate { .. } | KeywordEffect::PopulateArriving { .. },
+        ) => {
             out.extend([&ONE_CREATURE_TOKEN, &TWO_CREATURE_TOKENS]);
         }
         Effect::Keyword(KeywordEffect::EmpowerJace(_)) => {

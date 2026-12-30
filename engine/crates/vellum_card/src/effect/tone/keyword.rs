@@ -108,6 +108,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Fabricate { .. }
         | KeywordEffect::Exploit
         | KeywordEffect::Populate { .. }
+        | KeywordEffect::PopulateArriving { .. }
         | KeywordEffect::EmpowerJace(_)
         | KeywordEffect::RememberSacrificedOnSpell
         | KeywordEffect::NoteNumberOnSpell(_)

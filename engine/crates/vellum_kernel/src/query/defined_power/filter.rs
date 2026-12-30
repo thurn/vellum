@@ -58,6 +58,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

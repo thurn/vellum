@@ -108,6 +108,12 @@ impl Ctx {
             Filter::Tapped => noun.adjectives.push("untapped".to_owned()),
             Filter::Attacking => noun.adjectives.push("nonattacking".to_owned()),
             Filter::AttackingAlone => noun.suffix("that isn't attacking alone".to_owned()),
+            Filter::AttackingAnotherPlayerThan(objects) => {
+                let other = self.objects(*objects);
+                noun.suffix(format!(
+                    "that isn't attacking a different player than {other}"
+                ));
+            }
             Filter::AttackingYouOrYourPlaneswalkers => {
                 noun.suffix("not attacking you or a planeswalker you control".to_owned());
             }

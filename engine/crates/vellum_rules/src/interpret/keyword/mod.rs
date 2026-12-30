@@ -104,7 +104,12 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::RememberSacrificedOnSpell => Ok(remember_sacrificed::instruction(run)?),
         KeywordEffect::NoteNumberOnSpell(amount) => Ok(remember_sacrificed::note(run, *amount)?),
         KeywordEffect::EmpowerJace(count) => empower_jace::instruction(run, count),
-        KeywordEffect::Populate { player } => populate::instruction(run, player),
+        KeywordEffect::Populate { player } => {
+            populate::instruction(run, player, vellum_card::Arrival::NONE)
+        }
+        KeywordEffect::PopulateArriving { player, arrival } => {
+            populate::instruction(run, player, *arrival)
+        }
         KeywordEffect::Incubate {
             player,
             count,

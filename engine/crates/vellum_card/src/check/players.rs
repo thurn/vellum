@@ -218,6 +218,7 @@ impl Scope<'_> {
                 Some(trigger) if trigger.is_paid_action() => Ok(()),
                 _ => Err(Malformed::ThatPlayer),
             },
+            Players::DefendingPlayer if self.of_each_attacker => Ok(()),
             Players::DefendingPlayer => match (self.ability.trigger(), self.ability.rule()) {
                 (Some(trigger), _)
                     if trigger.records_defending_player()

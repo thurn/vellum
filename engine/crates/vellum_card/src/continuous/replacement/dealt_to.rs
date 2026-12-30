@@ -29,6 +29,21 @@ impl Replacement {
         }
     }
 
+    /// "If [a source] would deal damage to [a recipient], it deals that much damage minus N to
+    /// that [recipient] instead." (Lashknife Barrier), of the damage `matching` accepts: a
+    /// replacement ([CR 614.1a]), "Effects that use the word 'instead' are replacement
+    /// effects.", and no prevention. So it also lessens damage that can't be prevented, nothing
+    /// that triggers on damage being prevented sees it, and it applies once to each source and
+    /// recipient, leaving none of damage no greater than N.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn deals_less(matching: &'static DamageMatch, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::Minus(n),
+        }
+    }
+
     /// "Prevent all damage that would be dealt to [players]" (Glacial Chasm, Solitary
     /// Confinement), "you" being the permanent's controller.
     pub const fn prevents_damage_to(players: Players) -> Replacement {

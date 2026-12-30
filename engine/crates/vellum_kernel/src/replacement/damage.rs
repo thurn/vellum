@@ -32,6 +32,7 @@ pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
     match rewrite {
         Rewrite::Multiply(2..)
         | Rewrite::Plus(1..)
+        | Rewrite::Minus(1..)
         | Rewrite::Prevent(1..)
         | Rewrite::PreventAllBut(1..)
         | Rewrite::PlusAmount(_)

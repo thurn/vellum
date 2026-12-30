@@ -59,6 +59,7 @@ impl KeywordEffect {
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::PopulateArriving { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
             | KeywordEffect::CumulativeUpkeepAction(_)

@@ -423,6 +423,10 @@ impl Ctx {
         {
             return vec![self.blocking_restriction(attackers, by, " this turn")];
         }
+        // "This creature can't be blocked this combat."
+        if let (Governed::BeBlocked(_), Duration::EndOfCombat) = (rule.what, duration) {
+            return vec![format!("{} this combat", self.rule_change(rule))];
+        }
         // "This creature assigns no combat damage this turn", or "this combat".
         if let Governed::AssignsCombatDamage { creatures, by } = rule.what
             && let Some(when) = match duration {

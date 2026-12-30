@@ -27,7 +27,7 @@ use crate::characteristics::{Keywords, Subtype};
 use crate::counter::CounterKind;
 #[cfg(doc)]
 use crate::effect::Effect;
-use crate::effect::{Amount, AnteEffect, FaceDownWay, NextTime, Objects, Players};
+use crate::effect::{Amount, AnteEffect, Arrival, FaceDownWay, NextTime, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -272,11 +272,13 @@ pub enum KeywordEffect {
     /// [CR 702.110a]: https://yawgatog.com/resources/magic-rules/#R702110a
     /// [CR 702.110b]: https://yawgatog.com/resources/magic-rules/#R702110b
     Exploit,
-    /// "[Player] populates" (CR 701.36a): the player chooses a creature token they control as
-    /// the instruction resolves, which is no target, and creates a token that is a copy of
-    /// it. A player who controls no creature token creates nothing (CR 701.36b). Rootborn
-    /// Defenses, Vitu-Ghazi Guildmage, Sundering Growth.
+    /// "[Player] populates" (CR 701.36a, 701.36b): they copy a creature token they control.
     Populate { player: Players },
+    /// "Populate. The token enters tapped and attacking": it arrives as `arrival` says. Ghired.
+    PopulateArriving {
+        player: Players,
+        arrival: &'static Arrival,
+    },
     /// "[Player] incubates [count]" (CR 701.53a): the player creates `token`, the predefined
     /// double-faced Incubator token, which enters with `count` +1/+1 counters on it. A count
     /// of 0 still creates the token. Sunfall, Blighted Burgeoning, Assimilate Essence.

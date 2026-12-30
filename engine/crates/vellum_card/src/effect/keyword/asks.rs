@@ -40,6 +40,7 @@ impl KeywordEffect {
             | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::PopulateArriving { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
             | KeywordEffect::CumulativeUpkeepAction(_)

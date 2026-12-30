@@ -284,7 +284,9 @@ fn rewritten<L: Layout>(
             Change::PreventNextTime | Change::PreventSome | Change::PreventLinked => {
                 p.amount - prevented_by_shield(game, &p, c.at, counters)?
             }
-            Change::PreventEach(n) => remaining::less_each::<L>(p.amount, n, sources)?,
+            Change::PreventEach(n) | Change::Less(n) => {
+                remaining::less_each::<L>(p.amount, n, sources)?
+            }
             Change::MayPreventEach(n) => {
                 let rest = remaining::less_each::<L>(p.amount, n, sources)?;
                 if may_prevent::chosen(game, &p, c.key, (rest, counters.tokens()))? {

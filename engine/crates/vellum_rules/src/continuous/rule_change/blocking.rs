@@ -4,6 +4,7 @@
 
 use super::{groups, maker_of, object_rules, own_condition_holds, restricted_by_an_effect};
 use crate::continuous::combat_rules;
+use crate::continuous::combat_rules::attached_makers;
 use crate::layout::Layout;
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
@@ -36,15 +37,23 @@ pub(crate) fn cant_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
         || groups::includes(s, t, slot, RuleKind::CantBlock)
 }
 
-/// Whether the creature's static ability lets it block more than one attacker (see CR 509.1a).
+/// Whether a static ability of the creature, or of a permanent attached to it, lets it block any
+/// number of attackers (see CR 509.1a).
 #[cold]
 pub(crate) fn can_block_any_number<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::BlockAnyNumber);
     if of_kind.is_empty() {
         return false;
     }
-    object_rules(s, t, slot).common(of_kind).iter().any(|id| {
-        (!s.abilities_may_be_lost() || maker_of(s, t, slot, id).is_some())
+    let own = object_rules(s, t, slot).common(of_kind);
+    own.iter().any(|id| {
+        t.rule(id).what.about() == Some(vellum_card::Objects::This)
+            && (!s.abilities_may_be_lost() || maker_of(s, t, slot, id).is_some())
             && own_condition_holds(s, t, slot, id)
+    }) || of_kind.iter().any(|id| {
+        // "Enchanted creature can block any number of creatures." is the Aura's ability, so
+        // the creature losing its abilities doesn't end it (see CR 613.1f).
+        t.rule(id).what.about() == Some(vellum_card::Objects::AttachedTo)
+            && attached_makers(s, t, slot, id).next().is_some()
     })
 }

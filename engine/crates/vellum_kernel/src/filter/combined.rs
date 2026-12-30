@@ -385,6 +385,8 @@ pub(super) fn combined<L: Layout>(
         }
         Filter::InCombatWith(..)
         | Filter::AttackingSameAs(_)
+        // Only the attack trigger that compares two attackers answers it (see CR 508.1b).
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)

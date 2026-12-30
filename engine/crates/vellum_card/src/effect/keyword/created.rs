@@ -44,6 +44,7 @@ impl KeywordEffect {
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::PopulateArriving { .. }
             | KeywordEffect::Echo
             | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
