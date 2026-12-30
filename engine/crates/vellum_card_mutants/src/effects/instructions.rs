@@ -535,7 +535,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             objects,
             kind,
             count,
-        } => counters::distributed(objects, kind, count, &mut add),
+            some,
+        } => counters::distributed(objects, kind, count, some, &mut add),
         Effect::DistributeCountersBy { .. } => counters::distributed_by(*effect, &mut add),
         Effect::MayCastUpTo { .. } => casting::may_cast_up_to(*effect, &mut add),
         Effect::AdditionalStep(_) | Effect::RestartGame { .. } | Effect::EndTurn => {

@@ -76,12 +76,14 @@ pub(super) fn distributed(
     which: Objects,
     kind: CounterKind,
     count: u8,
+    some: bool,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
     let build = |objects, kind, count| Effect::DistributeCounters {
         objects,
         kind,
         count,
+        some,
     };
     objects_of(which, |objects| build(objects, kind, count), add);
     for count in [count + 1, count - 1] {
@@ -109,6 +111,7 @@ pub(super) fn distributed_by(effect: Effect, add: &mut impl FnMut(Kind, String, 
         objects: which,
         kind,
         count,
+        some,
     } = effect
     else {
         return;
@@ -117,6 +120,7 @@ pub(super) fn distributed_by(effect: Effect, add: &mut impl FnMut(Kind, String, 
         objects,
         kind,
         count,
+        some,
     };
     objects_of(which, |objects| build(objects, kind), add);
     for (name, kind) in object_counters(kind) {
@@ -129,6 +133,7 @@ pub(super) fn distributed_by(effect: Effect, add: &mut impl FnMut(Kind, String, 
             objects: which,
             kind,
             count: 1,
+            some,
         },
     );
 }

@@ -47,12 +47,14 @@ impl Ctx {
                 objects,
                 kind,
                 count,
-            } => self.distribute_among(objects, kind, Amount::Fixed(count)),
+                some,
+            } => self.distribute_among(objects, kind, Amount::Fixed(count), some),
             Effect::DistributeCountersBy {
                 objects,
                 kind,
                 count,
-            } => self.distribute_among(objects, kind, count),
+                some,
+            } => self.distribute_among(objects, kind, count, some),
             Effect::AddPlayerCounters {
                 player,
                 kind,

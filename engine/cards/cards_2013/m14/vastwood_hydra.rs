@@ -18,13 +18,16 @@ pub static CARD: CardDef = Printed::VastwoodHydra
         )),
         Ability::triggered(&Trigger::DIES).effect(&may(
             you(),
-            &Effect::DistributeCountersBy {
-                objects: permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Whose(&Players::You),
-                ])),
-                kind: CounterKind::PlusOne,
-                count: Amount::Counters(Objects::This, CounterKind::PlusOne),
+            // The "you may" asks whether to choose any creature.
+            &const {
+                choosing_some(distribute_among_by(
+                    permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ])),
+                    CounterKind::PlusOne,
+                    Amount::Counters(Objects::This, CounterKind::PlusOne),
+                ))
             },
         )),
     ])

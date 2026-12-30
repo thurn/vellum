@@ -25,6 +25,13 @@ was not found and fixed in the same session. Newest first.
   order changes nothing. Only counters alone counted as alike in any order.
   Guard: "Bounty of the Hunt divides its counters between two creatures", a
   scenario that fails on any decision it does not script.
+- `Crashing Wave` with one tapped creature of an opponent gave it all three stun
+  counters without a question, and `Blessing of Frost`, `Invoke Justice` and
+  `Feast of the Victorious Dead` could not choose none either, though "any
+  number" includes zero (CR 107.1c). Only the "among it and any number of"
+  wording asked. Guard: a distribution now asks unless its card says
+  `choosing_some`, which the card text check compares with the Oracle wording,
+  and a `Crashing Wave` scenario chooses none.
 
 - Eight-and-a-Half-Tails's "target spell or permanent becomes white until end of
   turn" did nothing to a spell. A change until a time started on a spell only

@@ -439,8 +439,7 @@ pub enum Effect {
     },
     /// Create several kinds of token in one event.
     CreateTokensTogether(Players, &'static [(&'static CardDef, u8)]),
-    /// "Create [count] [first] tokens and [count] [second] tokens", all in one event
-    /// (`build::create_tokens_of_each`).
+    /// "Create [count] [first] and [count] [second] tokens" at once (`build::create_tokens_of_each`).
     CreateTokensOfEach {
         player: Players,
         tokens: &'static [&'static CardDef],
@@ -509,11 +508,13 @@ pub enum Effect {
         objects: Objects,
         kind: CounterKind,
         count: u8,
+        some: bool,
     },
     DistributeCountersBy {
         objects: Objects,
         kind: CounterKind,
         count: Amount,
+        some: bool,
     },
     /// "Remove [count or all] [kind, or any] counters from [objects]", `up_to` that many (CR 122.1).
     RemoveCounters {
@@ -826,8 +827,7 @@ pub enum Effect {
     Unattach(Objects),
     /// "Attach [aura] to another permanent it can enchant" (see CR 701.3a). Aura Graft.
     ReattachAura { aura: Objects },
-    /// "For each [Aura], attach it to an opponent of your choice"
-    /// ([`super::build::reattach_each_to_chosen_opponent`]).
+    /// [`super::build::reattach_each_to_chosen_opponent`]: each Aura to a chosen opponent.
     ReattachEachToChosenOpponent(Objects),
     /// "It becomes night", "it becomes day" (see CR 732.2). The Celestus and Brimstone Vandal.
     ItBecomes(super::TimeOfDay),

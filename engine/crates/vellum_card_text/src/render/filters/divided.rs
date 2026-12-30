@@ -171,8 +171,15 @@ impl Ctx {
         objects: crate::Objects,
         kind: crate::CounterKind,
         count: crate::Amount,
+        some: bool,
     ) -> Vec<String> {
         let name = kind.name();
+        // A required choice among few counters says how many objects may share them.
+        let number = match count {
+            crate::Amount::Fixed(2) if some => "one or two",
+            crate::Amount::Fixed(3) if some => "one, two, or three",
+            _ => "any number of",
+        };
         let counters = self.count_of(
             count,
             &format!("{name} counter"),
@@ -191,7 +198,7 @@ impl Ctx {
         } else {
             let among = self.objects(objects);
             let among = among.strip_prefix("all ").unwrap_or(&among);
-            format!("{counters} among any number of {among}")
+            format!("{counters} among {number} {among}")
         };
         vec![
             self.clause(crate::Players::You, ("distribute", "distributes"), |_| {

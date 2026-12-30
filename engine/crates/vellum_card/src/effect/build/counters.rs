@@ -122,6 +122,7 @@ pub const fn distribute_among(objects: Objects, kind: CounterKind, count: u8) ->
         objects,
         kind,
         count,
+        some: false,
     }
 }
 
@@ -132,6 +133,40 @@ pub const fn distribute_among_by(objects: Objects, kind: CounterKind, count: Amo
         objects,
         kind,
         count,
+        some: false,
+    }
+}
+
+/// `distribution` with at least one of its objects chosen: Awaken the Maelstrom's "among one, two,
+/// or three creatures you control", or Vastwood Hydra's "you may distribute", whose "you may" has
+/// already asked whether to choose any. Without this, "any number" includes none ([CR 107.1c]).
+///
+/// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
+pub const fn choosing_some(distribution: Effect) -> Effect {
+    match distribution {
+        Effect::DistributeCounters {
+            objects,
+            kind,
+            count,
+            some: _,
+        } => Effect::DistributeCounters {
+            objects,
+            kind,
+            count,
+            some: true,
+        },
+        Effect::DistributeCountersBy {
+            objects,
+            kind,
+            count,
+            some: _,
+        } => Effect::DistributeCountersBy {
+            objects,
+            kind,
+            count,
+            some: true,
+        },
+        _ => panic!("only a distribution of counters chooses some of its objects"),
     }
 }
 

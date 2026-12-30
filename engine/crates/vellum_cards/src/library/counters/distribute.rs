@@ -45,6 +45,7 @@ pub const DISTRIBUTE: &[Scenario] = &[
             ME.target_count(1),
             ME.targets(BEARS),
             Resolve,
+            ME.yes(),
             // The last creature gets the counter left without a question.
             share(1),
             share(1),
@@ -63,6 +64,7 @@ pub const DISTRIBUTE: &[Scenario] = &[
             // Two Islands leave nothing for X, so it is 0 without a question.
             ME.casts(WAVE),
             Resolve,
+            ME.yes(),
             THEM.counters(WOLF, CounterKind::Stun, 3),
             THEM.counters(BEARS, CounterKind::Stun, 0),
         ]),

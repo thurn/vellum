@@ -53,6 +53,7 @@ pub mod scenarios {
                     ME.casts(JUSTICE),
                     ME.targets_player(ME),
                     Resolve,
+                    ME.yes(),
                     ME.controls(Prop::GreenCreature, 1),
                     ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 4),
                 ]),

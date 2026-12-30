@@ -8025,12 +8025,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Blessing of Frost",
-    "scenario": "A creature that reaches power 4 from the counters draws a card",
-    "gap": "XMage asks for the creature to receive counters as a target choice made while the spell resolves, which the exporter's script does not answer (\"Missing TARGET def\")."
-  },
-  {
-    "oracle": "xmage",
     "card": "Nihiloor",
     "scenario": "The creature tapped for Nihiloor may leave before the target is taken",
     "gap": "XMage's script waits only until no spell is on the stack, so it casts Unsummon in response to Nihiloor's enters ability, before a creature is tapped, where the scenario casts it in response to the reflexive ability. The exporter has no condition for that. Forge plays the scenario."
@@ -16464,15 +16458,27 @@
   },
   {
     "oracle": "xmage",
-    "card": "Stumpsquall Hydra",
-    "scenario": "generated 10: cast from hand",
-    "gap": "XMage asks for the targets of the distribution even when Stumpsquall Hydra is the only possible recipient, and the exporter gives no answer to that question. Forge plays the scenario."
+    "card": "Crashing Wave",
+    "scenario": "No stun counter need be put on any creature",
+    "gap": "XMage's effect asks for at least one permanent (TargetPermanentAmount with a minimum of 1), so it cannot choose none, though \"any number\" includes zero (CR 107.1c)."
   },
   {
     "oracle": "xmage",
-    "card": "Stumpsquall Hydra",
-    "scenario": "with the Hydra gone, a commander may still get all its counters",
-    "gap": "XMage asks for the targets of the distribution, and the exporter gives no answer to that question. Forge plays the scenario."
+    "card": "Crashing Wave",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage's effect asks for at least one permanent (TargetPermanentAmount with a minimum of 1), so it cannot choose none, though \"any number\" includes zero (CR 107.1c)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crashing Wave",
+    "scenario": "No stun counter need be put on any creature",
+    "gap": "Forge's card script sets no MinChoiceAmount$, so it requires a creature and cannot choose none, though \"any number\" includes zero (CR 107.1c), and it never asks the yes or no that the scenario answers."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crashing Wave",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge's card script sets no MinChoiceAmount$, so it requires a creature and cannot choose none, though \"any number\" includes zero (CR 107.1c), and it never asks the yes or no that the scenario answers."
   },
   {
     "oracle": "xmage",

@@ -51,6 +51,7 @@ pub mod scenarios {
                 .actions(&[
                     ME.casts(BLESSING),
                     Resolve,
+                    ME.yes(),
                     ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 3),
                     ME.has(Zone::Hand, Card::Forest, 1),
                 ]),
