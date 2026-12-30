@@ -381,7 +381,9 @@ def record_payment_pick(
         return False
     if purpose == "tap-cost":
         options = str(paying.get("cost", "")).split(",")
-        if "Conspire" not in options:
+        # A cast that lists its replicate cost's taps ("Replicate—Tap an untapped Dalek you control")
+        # takes them as conspire's.
+        if "Conspire" not in options and "tap-cost" not in paying:
             if "tap-chosen" not in paying:
                 return False
             purpose = "tap-chosen"

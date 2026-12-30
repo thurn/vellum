@@ -617,7 +617,10 @@ impl Ctx {
             Governed::GrantSplitSecond(spells) => {
                 return self.granted_keyword(spells, "split second");
             }
-            Governed::GrantConspire(spells) => return self.granted_conspire(spells),
+            Governed::GrantConspire(spells) => return self.granted_conspire(spells, None),
+            Governed::GrantConspireFrom { spells, from } => {
+                return self.granted_conspire(spells, Some(from));
+            }
             Governed::GrantCasualty { spells, minimum } => {
                 return self.granted_casualty(spells, minimum);
             }

@@ -3003,6 +3003,31 @@ public final class VellumForgeHarness {
             }
         }
 
+        /**
+         * Replays the permanents Vellum chose when the AI pays a replicate cost that taps them,
+         * "Replicate—Tap an untapped Dalek you control". Forge adds the cost once for each payment and
+         * merges equal parts into a new one, which would lose the picks. It merges only an amount of
+         * digits alone, so "+1", which it still counts as 1, keeps each payment apart with its own picks.
+         */
+        private final class ScriptedReplicateTap extends CostTapType {
+            ScriptedReplicateTap(CostTapType cost) {
+                super("+" + cost.getAmount(), cost.getType(), cost.getTypeDescription(), cost.canTapSource);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                candidates = CardLists.filter(candidates, CardPredicates.UNTAPPED);
+                // Vellum asks nothing once every permanent left must pay, so any of them does.
+                PaymentDecision scripted = conspirePayment.isEmpty()
+                        ? PaymentDecision.card(new CardCollection(
+                                candidates.subList(0, Math.min(getAbilityAmount(ability), candidates.size()))))
+                        : scriptedCostCards(this, ability, candidates, conspirePayment);
+                return super.payAsDecided(payer, scripted, ability, effect);
+            }
+        }
+
         /** Replays the creatures Vellum chose when the AI pays an activated ability's tap cost. */
         private final class ScriptedTapType extends CostTapType {
             private final ArrayDeque<JsonObject> picks;
@@ -8235,6 +8260,10 @@ public final class VellumForgeHarness {
         @Override
         public int chooseNumberForKeywordCost(SpellAbility sa, Cost cost,
                 forge.game.keyword.KeywordInterface keyword, String prompt, int max) {
+            if (run.conspirePayment != null && keyword.getOriginal().startsWith("Replicate")) {
+                cost.getCostParts().replaceAll(part -> part instanceof CostTapType tap
+                        ? run.new ScriptedReplicateTap(tap) : part);
+            }
             if (run.pendingReplicate != null) {
                 int times = run.pendingReplicate;
                 run.pendingReplicate = null;

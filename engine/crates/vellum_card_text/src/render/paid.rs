@@ -406,10 +406,31 @@ impl super::Ctx {
 
     /// "each red or green instant or sorcery spell you cast has conspire"
     /// ([`crate::Governed::GrantConspire`]).
-    pub(super) fn granted_conspire(&mut self, spells: Filter) -> String {
+    /// or "each noncreature spell you cast from exile has conspire"
+    /// ([`crate::Governed::GrantConspireFrom`]).
+    pub(super) fn granted_conspire(
+        &mut self,
+        spells: Filter,
+        from: Option<crate::ZoneSet>,
+    ) -> String {
         let kind = super::filters::Kind::Spell;
         let spell = self.noun(spells, kind).singular(kind);
-        format!("each {spell} you cast has conspire")
+        let zones: Vec<String> = (from.into_iter().flat_map(crate::ZoneSet::iter))
+            .map(|zone| {
+                let name = super::filters::zone_name(zone);
+                if zone == crate::Zone::Exile {
+                    format!("from {name}")
+                } else {
+                    format!("from your {name}")
+                }
+            })
+            .collect();
+        let from = if zones.is_empty() {
+            String::new()
+        } else {
+            format!(" {}", zones.join(" or "))
+        };
+        format!("each {spell} you cast{from} has conspire")
     }
 
     /// "each instant and sorcery spell you cast has casualty 1"

@@ -175,7 +175,7 @@ pub(super) fn energy_of<L: Layout>(t: &GameTable, entry: &StackEntry<L>, times: 
         && let Some((_, option)) = repeated(t.def(card).face(face))
     {
         if let CastingOption::SquadCost(cost) = option {
-            return super::parts::squad::toll_of(cost, times);
+            return super::parts::squad::toll_of(cost.parts(), times);
         }
         if let &[CostPart::PayCounters(CounterKind::Energy, each)] = option.parts() {
             let energy = u16::try_from(times.saturating_mul(each.into())).unwrap_or(u16::MAX);

@@ -174,9 +174,11 @@ pub enum CastingOption {
     /// the spell has any targets, you may choose new targets for any of the copies.'" The face
     /// lists [`crate::Ability::replicate`] for the cast trigger.
     ///
-    /// The cost is mana, `cost`, with no `parts`, or one payment of the caster's counters in
-    /// `parts` with no mana: "Replicate—Pay {E}{E}{E}". Either is what one payment costs, so
-    /// casting pays it as many times as the caster announced, never once for the option.
+    /// The cost is mana, `cost`, with no `parts`, or no mana and one part in `parts`: a payment of
+    /// the caster's counters, "Replicate—Pay {E}{E}{E}", or a number of chosen objects,
+    /// "Replicate—Tap an untapped Dalek you control" ([`CastingOption::replicate_paying`]). Either
+    /// is what one payment costs, so casting pays it as many times as the caster announced, never
+    /// once for the option.
     ///
     /// [CR 702.56a]: https://yawgatog.com/resources/magic-rules/#R70256a
     Replicate {

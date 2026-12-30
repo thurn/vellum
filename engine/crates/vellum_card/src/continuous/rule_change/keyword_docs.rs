@@ -35,6 +35,12 @@
 //! prints: one instance for each such rule in force, paid for separately (see CR 702.78b). For
 //! "you", asked as the cast is offered and again as the spell becomes cast. Wort, the Raidmother.
 //!
+//! # `GrantConspireFrom`
+//!
+//! What `GrantConspire` gives, to a spell that you cast from one of the zones `from` (see CR 601.2a).
+//! The zone is that of the card as the cast is offered, and the one the spell remembers as it becomes
+//! cast. Which effect let you cast it from there makes no difference. Rassilon, the War President.
+//!
 //! # `GrantCasualty`
 //!
 //! Each spell that you cast and a filter accepts has casualty N ([CR 702.153a]), beside any it

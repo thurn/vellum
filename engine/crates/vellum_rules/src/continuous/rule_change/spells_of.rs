@@ -109,6 +109,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantRebound(_)
         | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
+        | Governed::GrantConspireFrom { .. }
         | Governed::GrantCasualty { .. }
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)

@@ -186,6 +186,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::GrantRebound(_)
         | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
+        | Governed::GrantConspireFrom { .. }
         | Governed::GrantCasualty { .. }
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)

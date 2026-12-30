@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from vellum_tools import forge, forge_casting, xmage_cast_choices, xmage_java
+from vellum_tools.additional_costs import add_cost_picks, replicate_taps
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.casting_facts import (
     GIVEN_COST,
@@ -171,3 +172,23 @@ def test_a_given_casualty_is_paid_past_the_options_the_card_lists() -> None:
     both = Cards({"Giver": casualty, "Other": conspire, "Spell": spell}, {})
     assert forge.casting_option(both, "Spell", 0b01) == "Conspire"
     assert forge.casting_option(both, "Spell", 0b10) == "Casualty"
+
+
+def test_a_replicate_cost_that_taps_permanents_lists_its_picks() -> None:
+    def spell(part: dict[str, object]) -> dict[str, object]:
+        option = {"bit": 0, "keyword": "Replicate", "cost": {"parts": [part]}}
+        return {"faces": [{"name": "Spell", "casting": [option]}]}
+
+    tap: dict[str, object] = {
+        "action": "Tap",
+        "of": "Chosen",
+        "zone": "Battlefield",
+        "count": 1,
+    }
+    tapping = Cards({"Spell": spell(tap)}, {})
+    assert replicate_taps(tapping, "Spell") == 1
+    step: dict[str, object] = {}
+    add_cost_picks(step, tapping, "Spell", 0, 0)
+    assert step == {"tap-cost": []}
+    energy = Cards({"Spell": spell({"action": "PayCounters", "count": 3})}, {})
+    assert replicate_taps(energy, "Spell") == 0

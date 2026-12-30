@@ -240,6 +240,9 @@ pub enum Governed {
     GrantSplitSecond(Filter),
     /// "Each red instant spell you cast has conspire." [Rules](keyword_docs#grantconspire).
     GrantConspire(Filter),
+    /// "Each noncreature spell you cast from exile has conspire." Grant conspire only when a
+    /// matching spell was cast from a listed zone. [Rules](keyword_docs#grantconspirefrom).
+    GrantConspireFrom { spells: Filter, from: ZoneSet },
     /// "Each instant spell you cast has casualty 1." [Rules](keyword_docs#grantcasualty).
     GrantCasualty { spells: Filter, minimum: u8 },
     /// "Elemental spells you cast gain evoke {4}." [Rules](keyword_docs#grantevoke).

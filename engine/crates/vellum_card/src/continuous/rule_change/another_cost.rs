@@ -193,7 +193,7 @@ impl Governed {
     pub const fn added_keyword(&self) -> Option<crate::AddedKeyword> {
         if let Governed::GrantOffspring { cost, .. } = *self {
             Some(crate::AddedKeyword::Offspring(cost))
-        } else if let Governed::GrantConspire(_) = *self {
+        } else if let Governed::GrantConspire(_) | Governed::GrantConspireFrom { .. } = *self {
             Some(crate::AddedKeyword::Conspire)
         } else if let Some((_, minimum)) = self.given_casualty() {
             Some(crate::AddedKeyword::Casualty(minimum))
@@ -512,6 +512,19 @@ impl RuleChange {
         RuleChange {
             players: Players::You,
             what: Governed::GrantConspire(spells),
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Each [spell] you cast from [zones] has conspire" ([`Governed::GrantConspireFrom`]), as "Each
+    /// noncreature spell you cast from exile has conspire."
+    pub const fn spells_cast_from_have_conspire(
+        spells: Filter,
+        from: crate::ids::ZoneSet,
+    ) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantConspireFrom { spells, from },
             when: When::AsUsual,
         }
     }

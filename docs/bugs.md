@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   named what an instruction put counters on, so both cards asked what had a
   counter put on it this turn. `Objects::GotCounters` names it. Guard: the
   "can't get" scenario in each card file.
+
 - Abstruse Archaic could copy the ability of a blue source, though it says "from
   a colorless source". Targeting an ability on the stack read only whose it was
   and its source's card types, and took every other part of the filter as met.
@@ -13987,3 +13988,12 @@ was not found and fixed in the same session. Newest first.
   `Duration` variant the number 22 in `Duration::variant`. Each variant has its
   own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
   arms with one number.
+
+- A spell with "Replicate—Tap an untapped Dalek you control" offered one payment
+  too many when a Dalek also had to be tapped for the spell's mana. A cast
+  checks what a mana payment leaves for the other costs, but skipped payments
+  that only tap their sources, because no cost paid any number of times tapped
+  permanents before. `parts::squad::taps` in `vellum_rules` now has every
+  payment of such a spell checked. Guard:
+  `a_permanent_is_not_tapped_for_mana_and_for_replicate` in
+  `vellum_rules_tests`.

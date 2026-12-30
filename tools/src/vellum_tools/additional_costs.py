@@ -48,6 +48,21 @@ def taps_as_cost(cards: Cards, card: str, face: int = 0) -> bool:
     )
 
 
+def replicate_taps(cards: Cards, card: str, face: int = 0) -> int:
+    """How many permanents its caster taps for one payment of the face's replicate cost
+    ("Replicate—Tap an untapped Dalek you control"), or 0 where replicate costs something else.
+    """
+    return sum(
+        cast(int, part.get("count", 1))
+        for option in cards.casting(card, face)
+        if option["keyword"] == "Replicate"
+        for part in cast(
+            list[Json], cast(Json, option.get("cost") or {}).get("parts", [])
+        )
+        if part.get("action") == "Tap" and part.get("of") == "Chosen"
+    )
+
+
 def exiles_any_number_from_graveyard(cards: Cards, card: str) -> bool:
     """Whether the front face's caster may exile as many cards from their graveyard as they like for
     a lower cost (`CastingOption::ReducingExileFromGraveyard`)."""
@@ -107,6 +122,8 @@ def add_cost_picks(step: Json, cards: Cards, card: str, face: int, costs: int) -
     nothing."""
     if taps_as_cost(cards, card, face):
         step["tap-chosen"] = []
+    if replicate_taps(cards, card, face):
+        step["tap-cost"] = []
     if beholds_and_exiles(cards, card, face):
         step["behold"] = []
     if escape_exiles_permanent(cards, card, face, costs):

@@ -1,7 +1,12 @@
-//! Nonmana squad additional costs ([`vellum_card::CastingOption::SquadCost`]): "Squad—Exile four
-//! cards from your graveyard." and "Squad—{1}, Discard a card." The caster pays the nonmana parts
-//! once for each announced squad payment (see CR 702.157a, CR 601.2h), all of them together, so
-//! paying twice exiles eight cards at once or discards two cards at once.
+//! Nonmana additional costs paid any number of times: squad's
+//! ([`vellum_card::CastingOption::SquadCost`]), "Squad—Exile four cards from your graveyard." and
+//! "Squad—{1}, Discard a card.", and replicate's of chosen objects
+//! ([`vellum_card::CastingOption::replicate_paying`]), "Replicate—Tap an untapped Dalek you
+//! control." The caster pays the nonmana parts once for each announced payment (see CR 702.157a,
+//! see CR 702.56a, see CR 601.2h), all of them together, so paying twice exiles eight cards at
+//! once, discards two cards at once or taps two Daleks at once. "Squad" below stands for either
+//! keyword.
+//! `casting::replicate` pays a replicate cost of counters itself.
 //!
 //! Implements: none. Pays the repeated additional cost that `casting::replicate` announces.
 //!
@@ -10,7 +15,7 @@
 //! mana and escalate, before the spell's other parts.
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingOption, Castings, Chosen, Cost, CostAction, CostPart, Face, Measure};
+use crate::card::{CastingOption, Castings, Chosen, CostAction, CostPart, Face, Measure};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::game::{Game, life};
@@ -39,11 +44,18 @@ pub(super) const fn is(index: u8) -> bool {
     index == PART
 }
 
-/// The nonmana squad cost printed on `face`, if it has one.
-pub(in crate::casting) fn cost_of(face: &Face) -> Option<&'static Cost> {
+/// The parts of the nonmana squad cost printed on `face`, or of its replicate cost of chosen
+/// objects, if it has either.
+fn parts_of(face: &Face) -> Option<&'static [CostPart]> {
     face.casting.iter().find_map(|option| {
         if let CastingOption::SquadCost(cost) = option {
-            Some(*cost)
+            Some(cost.parts())
+        } else if let CastingOption::Replicate {
+            parts: parts @ [CostPart::Chosen(..)],
+            ..
+        } = *option
+        {
+            Some(parts)
         } else {
             None
         }
@@ -52,8 +64,7 @@ pub(in crate::casting) fn cost_of(face: &Face) -> Option<&'static Cost> {
 
 /// The object-choosing part of `face`'s nonmana squad cost, if it has one.
 fn chosen_part(face: &Face) -> Option<&'static CostPart> {
-    cost_of(face)?
-        .parts()
+    parts_of(face)?
         .iter()
         .find(|part| matches!(part, CostPart::Chosen(..)))
 }
@@ -70,13 +81,23 @@ pub(super) fn listed<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<
 /// Whether `face` has a nonmana squad cost whose objects a mana ability could consume.
 pub(in crate::casting) fn shares_permanent_or_cards(t: &GameTable, face: &Face) -> bool {
     t.can(Capability::Replicate)
-        && cost_of(face).is_some_and(|cost| {
-            cost.parts().iter().any(|part| {
+        && parts_of(face).is_some_and(|parts| {
+            parts.iter().any(|part| {
                 part.requires_permanent()
                     || part.takes_from(Zone::Hand)
                     || part.takes_from(Zone::Graveyard)
             })
         })
+}
+
+/// Whether `face` has a replicate or nonmana squad cost that taps chosen permanents, which a mana
+/// ability could tap first.
+pub(in crate::casting) fn taps(t: &GameTable, face: &Face) -> bool {
+    t.can(Capability::Replicate)
+        && matches!(
+            chosen_part(face),
+            Some(CostPart::Chosen(CostAction::Tap, _))
+        )
 }
 
 /// The graveyard cards reserved for `entry`'s announced nonmana squad cost while delve runs, so
@@ -107,10 +128,10 @@ pub(in crate::casting) fn graveyard_held<L: Layout>(
     u8::try_from(c.replicates.to_u64().saturating_mul(u64::from(*each))).unwrap_or(u8::MAX)
 }
 
-/// The life and energy that paying `cost`'s nonmana squad parts `times` times takes.
-pub(in crate::casting) fn toll_of(cost: &Cost, times: u64) -> Toll {
+/// The life and energy that paying `parts`, those of a squad cost, `times` times takes.
+pub(in crate::casting) fn toll_of(parts: &[CostPart], times: u64) -> Toll {
     let mut toll = Toll::NONE;
-    for part in cost.parts() {
+    for part in parts {
         if let CostPart::Life(each) = *part {
             let life = u16::try_from(times.saturating_mul(u64::from(each))).unwrap_or(u16::MAX);
             toll = toll.and_life(life);
@@ -206,9 +227,16 @@ impl<'a, L: Layout> SquadPay<'a, L> {
     }
 
     /// Whether `left` more objects can be picked beside `picked`, leaving the spell's other parts
-    /// payable once all of them have paid.
-    fn completes(&self, s: &State<L>, picked: Bitboard<L::Slot>, left: u8) -> Result<bool, Full> {
-        let able = self.able(s) & !picked;
+    /// payable once all of them have paid. None of `failed` is picked, since every set with one of
+    /// them was tried: the order of the picks changes nothing, so no set is tried twice.
+    fn completes(
+        &self,
+        s: &State<L>,
+        picked: Bitboard<L::Slot>,
+        mut failed: Bitboard<L::Slot>,
+        left: u8,
+    ) -> Result<bool, Full> {
+        let able = self.able(s) & !picked & !failed;
         if s.count_objects(able) < u64::from(left) {
             return Ok(false);
         }
@@ -239,9 +267,10 @@ impl<'a, L: Layout> SquadPay<'a, L> {
             );
         }
         for &slot in s.in_game_order(self.t, collapse(s, able))?.as_slice() {
-            if self.completes_with(s, picked, left, slot)? {
+            if self.completes_with(s, picked, failed, left, slot)? {
                 return Ok(true);
             }
+            failed.insert(slot);
         }
         Ok(false)
     }
@@ -250,6 +279,7 @@ impl<'a, L: Layout> SquadPay<'a, L> {
         &self,
         s: &State<L>,
         mut picked: Bitboard<L::Slot>,
+        failed: Bitboard<L::Slot>,
         left: u8,
         slot: L::Slot,
     ) -> Result<bool, Full> {
@@ -257,12 +287,12 @@ impl<'a, L: Layout> SquadPay<'a, L> {
         let one =
             crate::coverage::without_recording(|| split_one(&mut after, &mut Sink::off(), slot))?;
         picked.insert(one);
-        self.completes(&after, picked, left - 1)
+        self.completes(&after, picked, failed, left - 1)
     }
 }
 
 /// The greatest number of times `entry`'s nonmana squad parts can be paid (see CR 702.157a and
-/// CR 118.3), or `None` if `entry` has no [`CastingOption::SquadCost`].
+/// CR 118.3), or `None` if `entry` has no such cost ([`parts_of`]).
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 #[cold]
 #[inline(never)]
@@ -282,7 +312,7 @@ pub(in crate::casting) fn max_repetitions<L: Layout>(
         return Ok(None);
     };
     let face = t.def(card).face(face);
-    let Some(cost) = cost_of(face) else {
+    let Some(parts) = parts_of(face) else {
         return Ok(None);
     };
     let player = entry.controller();
@@ -290,7 +320,7 @@ pub(in crate::casting) fn max_repetitions<L: Layout>(
     let mut cap = |bound: u64| {
         limit = Some(limit.map_or(bound, |cur| cur.min(bound)));
     };
-    for part in cost.parts() {
+    for part in parts {
         if let CostPart::Chosen(action, ref chosen) = *part {
             let Measure::Count(each) = chosen.measure else {
                 unreachable!("the card table refuses any other squad chosen measure");
@@ -315,7 +345,7 @@ pub(in crate::casting) fn max_repetitions<L: Layout>(
                 };
                 while most > 0 {
                     let total = u8::try_from(most * u64::from(each)).unwrap_or(u8::MAX);
-                    if squad.completes(s, Bitboard::EMPTY, total)? {
+                    if squad.completes(s, Bitboard::EMPTY, Bitboard::EMPTY, total)? {
                         break;
                     }
                     most -= 1;
@@ -368,15 +398,15 @@ pub(in crate::casting) fn payable<L: Layout>(
     if times == 0 || !t.can(Capability::Replicate) {
         return Ok(true);
     }
-    let Some(cost) = cost_of(face) else {
+    let Some(parts) = parts_of(face) else {
         return Ok(true);
     };
-    for part in cost.parts() {
+    for part in parts {
         if let CostPart::Chosen(..) = *part {
             let Some((squad, total)) = SquadPay::of(t, player, slot, face, costs, times)? else {
                 continue;
             };
-            if !squad.completes(s, Bitboard::EMPTY, total)? {
+            if !squad.completes(s, Bitboard::EMPTY, Bitboard::EMPTY, total)? {
                 return Ok(false);
             }
         } else if let CostPart::Life(each) = *part {
@@ -433,12 +463,12 @@ pub(in crate::casting) fn pay_spell<L: Layout>(
         return pay(s, t, sink, c, 0);
     };
     let face = t.def(card).face(face);
-    let Some(cost) = cost_of(face) else {
+    let Some(parts) = parts_of(face) else {
         return pay(s, t, sink, c, 0);
     };
     let times = c.replicates.to_u64();
     let player = c.player;
-    for part in cost.parts() {
+    for part in parts {
         if let CostPart::Life(each) = *part {
             let total = times
                 .checked_mul(u64::from(each))
@@ -480,7 +510,7 @@ pub(super) fn completable<L: Layout>(
     }
     let mut completable = Bitboard::EMPTY;
     for &slot in s.in_game_order(t, able)?.as_slice() {
-        if squad.completes_with(s, paying.chosen, paying.left, slot)? {
+        if squad.completes_with(s, paying.chosen, Bitboard::EMPTY, paying.left, slot)? {
             completable.insert(slot);
         }
     }

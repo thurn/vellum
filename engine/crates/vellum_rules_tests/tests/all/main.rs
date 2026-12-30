@@ -130,6 +130,7 @@ mod conditional_alternative_cost;
 mod conditional_mana;
 mod conditional_player_rules;
 mod conniving;
+mod conspire_by_zone;
 mod consumed_price_mana;
 mod control_changes;
 mod controlled_apart;

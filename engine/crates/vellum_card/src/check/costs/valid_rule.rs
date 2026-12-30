@@ -40,6 +40,13 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
         // its caster pays for conspire or replicate, or extra mana for counters.
         matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
     } else if let Some(rule) = rule
+        && let crate::Governed::GrantConspireFrom { from, .. } = rule.what
+    {
+        // As conspire from anywhere, but of spells cast from some zone.
+        matches!(rule.when, crate::When::AsUsual)
+            && matches!(rule.players, crate::Players::You)
+            && !from.is_empty()
+    } else if let Some(rule) = rule
         && let Some((_, minimum)) = rule.what.given_casualty()
     {
         // Its caster sacrifices the creature. The parts say which numbers a cost is written for.

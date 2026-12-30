@@ -350,7 +350,10 @@ impl RuleChange {
             (Governed::GrantSplitSecond(cards), _) => {
                 format!("casting {} with split second", spells(cards))
             }
-            (Governed::GrantConspire(what), _) => format!("casting {} with conspire", spells(what)),
+            (
+                Governed::GrantConspire(what) | Governed::GrantConspireFrom { spells: what, .. },
+                _,
+            ) => format!("casting {} with conspire", spells(what)),
             (Governed::GrantCasualty { spells: what, .. }, _) => {
                 format!("casting {} with casualty", spells(what))
             }

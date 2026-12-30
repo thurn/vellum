@@ -229,13 +229,13 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
                     Capability::Miracle.bit() | Capability::CardsDrawn.bit()
                 }
                 // Multikicker and squad are paid any number of times, counted as replicate's is.
-                CastingOption::Replicate { .. }
-                | CastingOption::Multikicker(_)
-                | CastingOption::Squad(_) => Capability::Replicate.bit(),
-                CastingOption::SquadCost(cost) => {
+                CastingOption::Multikicker(_) | CastingOption::Squad(_) => {
+                    Capability::Replicate.bit()
+                }
+                CastingOption::Replicate { .. } | CastingOption::SquadCost(_) => {
                     Capability::Replicate.bit()
                         | Capabilities::when(
-                            cost.parts().iter().any(CostPart::requires_permanent),
+                            option.parts().iter().any(CostPart::requires_permanent),
                             Capability::UsesPermanentToCast,
                         )
                 }

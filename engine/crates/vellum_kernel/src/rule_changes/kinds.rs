@@ -15,7 +15,10 @@ impl RuleKind {
             RuleKind::GrantRebound
         } else if matches!(what, Governed::GrantSplitSecond(_)) {
             RuleKind::GrantSplitSecond
-        } else if matches!(what, Governed::GrantConspire(_)) {
+        } else if matches!(
+            what,
+            Governed::GrantConspire(_) | Governed::GrantConspireFrom { .. }
+        ) {
             RuleKind::GrantConspire
         } else if matches!(what, Governed::GrantCasualty { .. }) {
             RuleKind::GrantCasualty

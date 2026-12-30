@@ -91,6 +91,11 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
         found |= Capability::StackStatics.bit();
     }
     found |= copied_on_cast(rule);
+    // Where the spell was cast from is asked again as it becomes cast (see CR 601.2i).
+    found |= Capabilities::when(
+        matches!(rule.what, Governed::GrantConspireFrom { .. }),
+        Capability::RemembersCastZone,
+    );
     // Its replicate cost is its mana cost or one of mana, and its copy triggers on the cast (see
     // CR 702.56a).
     if let Governed::GrantReplicate(_) | Governed::GrantReplicateCost { .. } = rule.what {
@@ -131,7 +136,7 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
 /// casualty sacrifices one with enough power, and the copy of either triggers on the cast, as that
 /// of the printed keyword does (see CR 702.78a, see CR 702.153a).
 fn copied_on_cast(rule: &RuleChange) -> Capabilities {
-    let parts = if let Governed::GrantConspire(_) = rule.what {
+    let parts = if let Governed::GrantConspire(_) | Governed::GrantConspireFrom { .. } = rule.what {
         Some(&CONSPIRE_PARTS[..])
     } else if let Some((_, minimum)) = rule.what.given_casualty() {
         usize::from(minimum)

@@ -299,6 +299,8 @@ impl<L: Layout> PermanentCost<L> {
             || (self.squad_times > 0
                 && t.can_either(Capability::HandMana, Capability::CardOutlet)
                 && parts::squad::shares_permanent_or_cards(t, self.face))
+            // A permanent tapped for mana can't be tapped for the replicate cost too.
+            || (self.squad_times > 0 && parts::squad::taps(t, self.face))
         {
             self.plans_checking::<true>(s, t, sink, cost, exclude, greedy, paying)
         } else {
