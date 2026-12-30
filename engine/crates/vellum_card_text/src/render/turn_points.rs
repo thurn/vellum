@@ -198,6 +198,7 @@ impl Ctx {
     /// | `During { Some(You), BeforeStep(DeclareAttackers) }` | "during your turn, before attackers are declared" |
     /// | `During { None, BeforeStep(DeclareAttackers) }` | "before attackers are declared" |
     /// | `During { None, Phase(Combat) }` | "during combat" |
+    /// | `During { None, InPhaseBefore(DeclareBlockers) }` | "during combat before blockers are declared" |
     /// | `During { None, Step(DeclareAttackers) }` | "during the declare attackers step" |
     /// | `During { Some(EachOpponent), Step(Upkeep) }` | "during an opponent's upkeep" |
     /// | `During { Some(You), Step(End) }` | "during your end step" |
@@ -351,6 +352,14 @@ impl Ctx {
                 format!("during {whose} turn, {}", before(step))
             }
             (None, TurnPoint::BeforeStep(step)) => before(step),
+            (whose, TurnPoint::InPhaseBefore(step)) => {
+                let turn = whose.map_or_else(String::new, |whose| format!(" on {whose} turn"));
+                format!(
+                    "during {}{turn} {}",
+                    phase_name(TurnPhase::of(step)),
+                    before(step)
+                )
+            }
             (Some(whose), TurnPoint::AfterStep(step)) if turn == Some(Players::EachOpponent) => {
                 format!("during {whose} turn after their {}", step_noun(step))
             }

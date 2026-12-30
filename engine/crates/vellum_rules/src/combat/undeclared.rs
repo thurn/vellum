@@ -74,6 +74,29 @@ pub(crate) fn block_undeclared<L: Layout>(
     Ok(())
 }
 
+/// Has `blocker` stop blocking `from` and block `to` instead, which is blocked already, and with it
+/// each other creature of its band (see [CR 702.22h]). It goes on blocking the rest of the band of
+/// `from`, whose blocks nothing has ended (see [CR 702.22g]). The two creatures only changed places
+/// with others, so no ability triggers.
+///
+/// [CR 702.22g]: https://yawgatog.com/resources/magic-rules/#R70222g
+/// [CR 702.22h]: https://yawgatog.com/resources/magic-rules/#R70222h
+#[cold]
+#[inline(never)]
+pub(crate) fn block_instead<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    blocker: Permanent<L>,
+    from: Permanent<L>,
+    to: Permanent<L>,
+) -> Result<(), Full> {
+    s.block_instead(blocker, from, to)?;
+    if t.can(Capability::Banding) {
+        banding::spread_block(s, blocker, to)?;
+    }
+    Ok(())
+}
+
 /// [`vellum_card::Effect::BecomeBlocked`]: each unblocked attacking creature named becomes a
 /// blocked creature with no creature blocking it (see [CR 509.1h]). Abilities that trigger as it
 /// becomes blocked do, but not those of "becomes blocked by a creature" (see [CR 509.3c]). The

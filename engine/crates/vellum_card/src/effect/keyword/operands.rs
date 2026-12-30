@@ -98,6 +98,7 @@ impl KeywordEffect {
                 attackers: objects, ..
             }
             | KeywordEffect::MoveBlocker { blocker: objects }
+            | KeywordEffect::ExchangeBlockers(objects)
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::GainInExile(super::super::CardGrant { cards: objects, .. })
             | KeywordEffect::GrantSpellAbility(super::super::CardGrant {

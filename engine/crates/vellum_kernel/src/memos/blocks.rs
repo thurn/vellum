@@ -9,8 +9,9 @@ use vellum_card::{CombatSide, TurnStep};
 
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::object::ObjectRef;
+use crate::object::{CombatRole, ObjectRef};
 use crate::pending::{ManaActionStart, Pending};
+use crate::reference::Permanent;
 use crate::stack::TriggerInfo;
 use crate::state::State;
 
@@ -45,6 +46,28 @@ impl<L: Layout> State<L> {
             return Ok(());
         }
         self.remember(attacker.slot(), memo)
+    }
+
+    /// Has the blocking creature `blocker` stop blocking `from` and block `to`, a blocked attacking
+    /// creature, instead ([`vellum_card::KeywordEffect::ExchangeBlockers`]). It blocks whatever else
+    /// it did. `from` stays blocked, even with no creature left that blocks it (see CR 509.1h).
+    #[cold]
+    #[inline(never)]
+    pub fn block_instead(
+        &mut self,
+        blocker: Permanent<L>,
+        from: Permanent<L>,
+        to: Permanent<L>,
+    ) -> Result<(), Full> {
+        debug_assert!(self.object(to.slot()).is_blocked());
+        let CombatRole::Blocking { attackers, .. } = &mut self.object_mut(blocker.slot()).combat
+        else {
+            unreachable!("a creature that stops blocking another is blocking");
+        };
+        attackers.remove(from.slot());
+        attackers.insert(to.slot())?;
+        self.blocks_changed();
+        Ok(())
     }
 
     /// Whether any creature other than `blocker` has blocked `attacker` in this combat, even one

@@ -191,6 +191,18 @@ pub(crate) fn number<L: Layout>(
     numbers: impl IntoIterator<Item = L::Count>,
     prompt: Prompt,
 ) -> Result<L::Count, Stop> {
+    number_about(game, resolution, player, numbers, prompt, Bitboard::EMPTY)
+}
+
+/// [`number`], of a question about the objects `about`, which the interface points out.
+pub(crate) fn number_about<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    numbers: impl IntoIterator<Item = L::Count>,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+) -> Result<L::Count, Stop> {
     debug_assert_eq!(prompt.purpose.shape(), Shape::Number);
     let list = option_list::<L>(numbers.into_iter().map(Opt::Number))?;
     let kind = if prompt.purpose == Purpose::X {
@@ -198,7 +210,10 @@ pub(crate) fn number<L: Layout>(
     } else {
         DecisionKind::Mode
     };
-    let d = Decision::options(player, kind, list, prompt);
+    let d = Decision {
+        about,
+        ..Decision::options(player, kind, list, prompt)
+    };
     let c = resolution.answer_with_ability(game, &d)?;
     let Some(Opt::Number(number)) = d.candidates.option(c) else {
         unreachable!("a number is answered with one of its numbers")

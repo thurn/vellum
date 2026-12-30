@@ -484,6 +484,27 @@ fn can_block_restricted<L: Layout>(
     can_block(s, t, blocker, attacker) && blocks_only_allows(s, t, blocker, attacker)
 }
 
+/// Whether all of `blockers` together could block `attacker` under the restrictions that a
+/// declaration of blockers checks, each blocker's own and those on how many block it (see
+/// CR 509.1b). No requirement, cost or tapped blocker matters. None of them could always.
+#[cold]
+#[inline(never)]
+pub(crate) fn could_be_blocked_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    blockers: Bitboard<L::Slot>,
+) -> bool {
+    let (least, most) = blocker_counts(s, t, attacker);
+    let count = s.count_objects(blockers);
+    count == 0
+        || (u64::from(least)..=u64::from(most)).contains(&count)
+            && blockers.all(|blocker| {
+                !crate::continuous::rule_change::cant_block(s, t, blocker)
+                    && can_block_restricted(s, t, blocker, attacker)
+            })
+}
+
 /// An attacker with a blocking requirement or a restriction on its number of blockers.
 #[derive(Clone, Copy)]
 struct TrackedAttacker {

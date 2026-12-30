@@ -672,7 +672,6 @@ pub(super) const fn granted(
                     Some(
                         Duration::WhileAttached
                             | Duration::WhileSource(_)
-                            | Duration::EndOfCombat
                             | Duration::ControllersNextCombat
                             | Duration::UntilAnotherExiledWithThis
                             | Duration::UntilThisCardCastFromExile

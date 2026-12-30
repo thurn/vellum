@@ -49,6 +49,7 @@ mod toll;
 pub(super) use attack_scores::needs_greater_power_to_attack;
 use attack_scores::{Chosen, attack_greater_power_unmet, best_of, needs_greater_power_to_block};
 use blocks::BlockBoard;
+pub(crate) use blocks::could_be_blocked_by;
 pub(super) use hosts::keep_targets;
 use hosts::{Hosts, Joining};
 use places::free_places;

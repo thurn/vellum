@@ -147,17 +147,18 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     let cast_on_the_stack = trigger.event.is_cast() && zones.contains(Zone::Stack);
     let subject = match (about, trigger.subject) {
         // The delayed-trigger store compares the carried object with the source or the recipient
-        // of each damage event, or each attacker, for the stated duration (see CR 603.7b).
+        // of each damage event, each attacker, or each attacker no creature blocks, for the
+        // stated duration (see CR 603.7b).
         (About::This | About::Either, Subject::Carried(_))
             if trigger.delayed
                 && trigger.until.is_some()
-                && matches!(
+                && (matches!(
                     kind,
                     EventKind::Damage
                         | EventKind::DealtDamage
                         | EventKind::DealtTotal
                         | EventKind::Attack
-                ) =>
+                ) || delayed::watches_one_unblocked(trigger)) =>
         {
             Ok(())
         }

@@ -52,7 +52,8 @@ impl KeywordEffect {
             // Whether to pay for another look, and the order of the cards.
             | KeywordEffect::LookAgainForLife { .. } => true,
             KeywordEffect::Players(effect) => effect.asks(),
-            KeywordEffect::ExileFaceDown(_)
+            KeywordEffect::ExchangeBlockers(_)
+            | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }

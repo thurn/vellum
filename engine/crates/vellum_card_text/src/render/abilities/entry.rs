@@ -108,6 +108,7 @@ impl Ctx {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::MoveBlocker { .. }
+            | KeywordEffect::ExchangeBlockers(_)
             | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent

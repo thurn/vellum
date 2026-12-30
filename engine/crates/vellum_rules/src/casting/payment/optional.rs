@@ -757,7 +757,8 @@ fn repeated_mana_cost(cost: vellum_card::ManaCost, times: u8) -> Option<vellum_c
 /// cost without having the necessary resources to pay it fully." Otherwise they choose a count
 /// from 0 to the most they can afford (at most `most`) via [`Purpose::PayUpTo`], pay `cost`
 /// that many times, and the outcome records both the count paid (for [`Amount::ThatMany`]) and
-/// whether they paid one or more times (`did: times > 0`).
+/// whether they paid one or more times (`did: times > 0`). "Its controller may pay" is a question
+/// about that object, which tells it from the same question about the next one.
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 #[cold]
@@ -773,6 +774,11 @@ pub(crate) fn may_pay_up_to<L: Layout>(
     }
     let Some(player) = run.one(who) else {
         return Ok(Outcome::NOTHING);
+    };
+    let about = if let Players::ControllerOf(of) = who {
+        run.scene().objects(of)
+    } else {
+        Bitboard::EMPTY
     };
     let (game, resolution) = run.resolving();
     if has_left(game.state, player) {
@@ -796,12 +802,13 @@ pub(crate) fn may_pay_up_to<L: Layout>(
     let prompt = Prompt::new(Purpose::PayUpTo)
         .cost(cost)
         .count(u16::from(most));
-    let times = choices::number(
+    let times = choices::number_about(
         game,
         resolution,
         player,
         (0..=max_affordable).map(L::Count::from),
         prompt,
+        about,
     )?;
     if times > L::Count::ZERO {
         let n = u8::try_from(times.to_u64()).map_err(|_| Full::here())?;

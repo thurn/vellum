@@ -3,7 +3,7 @@
 
 use super::Ctx;
 use crate::render::words::capitalized;
-use crate::{Condition, CounterKind, Effect, Players};
+use crate::{Amount, Comparison, Condition, CounterKind, Effect, Players};
 
 impl Ctx {
     /// "You may pay any amount of {E}", or "any number of [kind] counters".
@@ -88,6 +88,12 @@ impl Ctx {
         most: u8,
     ) -> Vec<String> {
         self.may = true;
+        // "May pay {1} or {2}": once or twice.
+        if most == 2 && cost.is_same_as(&crate::ManaCost::generic(cost.generic)) {
+            let twice = crate::render::words::mana_text(crate::ManaCost::generic(cost.generic * 2));
+            let once = crate::render::words::mana_text(cost);
+            return vec![self.clause(player, ("pay", "pays"), |_| format!("{once} or {twice}"))];
+        }
         let cost = crate::render::words::mana_text(cost);
         let times = if most == 1 {
             "once".to_owned()
@@ -95,6 +101,43 @@ impl Ctx {
             format!("{} times", crate::render::words::number(most))
         };
         vec![self.clause(player, ("pay", "pays"), |_| format!("{cost} up to {times}"))]
+    }
+
+    /// What follows "[that player] may pay {1} or {2}" ([`Self::pay_up_to`]): "If that player
+    /// doesn't, [effect]. If that player pays only {1}, [effect]." None where `then` is not such a
+    /// pair of instructions.
+    pub(in crate::render) fn paid_once_or_not(
+        &mut self,
+        cost: crate::ManaCost,
+        then: &Effect,
+    ) -> Option<Vec<String>> {
+        let Effect::If {
+            condition: Condition::Compare(Amount::ThatMany, Comparison::Equal, Amount::Fixed(0)),
+            then: unpaid,
+            otherwise:
+                Some(Effect::If {
+                    condition:
+                        Condition::Compare(Amount::ThatMany, Comparison::Equal, Amount::Fixed(1)),
+                    then: paid_once,
+                    otherwise: None,
+                }),
+        } = then
+        else {
+            return None;
+        };
+        let cost = crate::render::words::mana_text(cost);
+        let mut clauses = self.effect(unpaid);
+        let mut after = self.effect(paid_once);
+        for (lead, clauses) in [
+            ("if that player doesn't".to_owned(), &mut clauses),
+            (format!("if that player pays only {cost}"), &mut after),
+        ] {
+            if let Some(first) = clauses.first_mut() {
+                *first = format!("{lead}, {}", crate::render::words::uncapitalized(first));
+            }
+        }
+        clauses.append(&mut after);
+        Some(clauses)
     }
 
     /// "You may pay {1}{W} any number of times."

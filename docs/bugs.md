@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Disharmony could not be cast in a turn's second combat phase, though it may be
+  cast "during combat before blockers are declared" in each. Its definition
+  joined "during combat" to `TurnPoint::BeforeStep`, which is over for the turn
+  once its first declare blockers step begins. `TurnPoint::InPhaseBefore` now
+  says it of the current phase. Guard: the scenario "Melee is cast in a second
+  combat and lasts for one", for the same words.
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The

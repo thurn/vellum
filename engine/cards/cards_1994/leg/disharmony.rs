@@ -6,22 +6,16 @@
 //! Untap target attacking creature and remove it from combat. Gain control of that creature until
 //! end of turn.
 // End of the generated card header.
-// Provisional (unread 1ac89387b839, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;
 
 pub static CARD: CardDef = Printed::Disharmony
-    .cast_only_if(&Condition::All(&[
-        Condition::During {
-            turn: None,
-            point: TurnPoint::Phase(TurnPhase::Combat),
-        },
-        Condition::During {
-            turn: None,
-            point: TurnPoint::BeforeStep(TurnStep::DeclareBlockers),
-        },
-    ]))
+    .cast_only_if(&Condition::During {
+        turn: None,
+        point: TurnPoint::InPhaseBefore(TurnStep::DeclareBlockers),
+    })
     .abilities(&[Ability::spell()
         .target(&TargetSpec::one(
             TargetKind::Permanent,

@@ -678,6 +678,7 @@ impl<L: Layout> Scene<'_, L> {
                         TurnPoint::BeforeStep(step) => {
                             self.s.compare_named_step(now.number(), step) == Ordering::Less
                         }
+                        TurnPoint::InPhaseBefore(step) => now.step().is_in_phase_before(step),
                         TurnPoint::AfterStep(step) => {
                             self.s.compare_named_step(now.number(), step) == Ordering::Greater
                         }
