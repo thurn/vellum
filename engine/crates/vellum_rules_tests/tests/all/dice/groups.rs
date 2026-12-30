@@ -8,7 +8,7 @@ use vellum_card::ChoiceEffect;
 use vellum_card::prelude::*;
 
 use super::{
-    ADVANTAGE, DecisionKind, Game, Opt, WATCHER, game, life, roll, rolled, settle_triggers,
+    ADVANTAGE, DecisionKind, Event, Game, Opt, WATCHER, game, life, roll, rolled, settle_triggers,
 };
 
 /// A creature that rolls `count` six-sided dice for each of `players` as one group, adds 3 and
@@ -180,13 +180,41 @@ fn the_result_left_is_read_whatever_the_first_instruction_did() {
             let before = lives(&game);
             roll(&mut game, roller);
             let options: Vec<_> = game.current().candidates.options().collect();
-            assert_eq!(options, [Opt::Number(5), Opt::Number(2)]);
+            assert_eq!(options, [Opt::Number(2), Opt::Number(5)]);
+            assert!(
+                !game
+                    .x
+                    .events
+                    .events()
+                    .iter()
+                    .any(|event| { matches!(event, Event::DiceAssigned { .. }) })
+            );
             game.pick(Opt::Number(chosen));
             game.pick(accept);
-            assert_eq!(lives(&game), [before[0] + gained, before[1] - left]);
-            assert_eq!(rolled(&mut game), [(6, 5), (6, 2)]);
+            assert!(game.x.events.events().iter().any(|event| {
+                matches!(event, Event::DiceAssigned { player, first, other }
+                    if (*player, *first, *other) == (game.me, chosen, left))
+            }));
+            assert_eq!(
+                lives(&game),
+                [before[0] + gained, before[1] - i64::from(left)]
+            );
+            assert_eq!(rolled(&mut game), [(6, 2), (6, 5)]);
         }
     }
+}
+
+/// Ignoring a replacement die preserves both remaining rolls and their original order.
+#[test]
+fn an_ignored_die_does_not_reorder_the_retained_choices() {
+    let (mut game, roller) = game(ASSIGNER.name, &[1, 3, 5]);
+    game.give(game.me, ADVANTAGE.name, Zone::Battlefield);
+    roll(&mut game, roller);
+    let options: Vec<_> = game.current().candidates.options().collect();
+    assert_eq!(options, [Opt::Number(3), Opt::Number(5)]);
+    game.pick(Opt::Number(5));
+    game.pick(Opt::No);
+    assert_eq!(rolled(&mut game), [(6, 3), (6, 5)]);
 }
 
 /// Two equal results leave nothing to choose.
@@ -195,4 +223,6 @@ fn equal_results_are_assigned_without_a_question() {
     let (mut game, roller) = game(ASSIGNER.name, &[3, 3]);
     roll(&mut game, roller);
     assert_eq!(game.current().kind, DecisionKind::YesNo);
+    game.pick(Opt::No);
+    assert_eq!(rolled(&mut game), [(6, 3), (6, 3)]);
 }

@@ -398,6 +398,9 @@ prompt-act =
     .title = Choose One
     .subtitle = Click an option below to select it.
 
+# Composed: the resolving card's instruction that uses the chosen die result.
+prompt-dice-assignment = { $instruction }
+
 # Arena: UrGalw_f35w 45:18.5 ("Choose Color", under "Choose One"). Arena takes a color at a
 # click.
 prompt-color =

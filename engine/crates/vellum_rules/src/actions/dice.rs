@@ -2,8 +2,7 @@
 //!
 //! Implements: CR 706.1, CR 706.2, CR 706.3, CR 706.6
 
-use vellum_card::{Amount, DieResult, Effect, Players, Prompt, Purpose, Roll};
-use vellum_kernel::chosen::ChosenValue;
+use vellum_card::{Amount, ChoiceEffect, DieResult, Effect, Players, Prompt, Purpose, Roll};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -201,10 +200,20 @@ pub(crate) fn group<L: Layout>(
     let source = run.resolution().source();
     let count = run.scene().value(count)?.clamp(0, MOST_DICE);
     let bonus = run.scene().value(bonus)?;
+    let ordered_pair = matches!(
+        then.first(),
+        Some(Effect::Choice(ChoiceEffect::AssignPair { .. }))
+    );
     let mut groups = Vec::new();
     if count > 0 {
         for player in run.in_turn_order(players) {
-            let kept = retained(run.game(), player, (count, sides), highest_only)?;
+            let kept = retained(
+                run.game(),
+                player,
+                (count, sides),
+                highest_only,
+                ordered_pair,
+            )?;
             groups.push((player, kept));
         }
     }
@@ -219,6 +228,7 @@ pub(crate) fn group<L: Layout>(
         let sum = kept.iter().map(|&natural| i64::from(natural)).sum::<i64>() + bonus;
         total = total.max(sum);
         let modified = if kept.len() == 1 { bonus } else { 0 };
+        let lead = usize::from(ordered_pair && kept[0] < kept[1]);
         for (place, &natural) in kept.iter().enumerate() {
             let result = i64::from(natural) + modified;
             run.game().settle(Event::DieRolled {
@@ -228,13 +238,13 @@ pub(crate) fn group<L: Layout>(
                 natural,
                 result_row: None,
                 source,
-                // The highest comes first: "if any of those results was 10 or higher" reads it.
-                leads: place == 0,
+                // "If any of those results was 10 or higher" reads the highest retained die.
+                leads: place == lead,
             })?;
         }
         rolled_dice(run, player, sum)?;
         // The bonus is the same for every player, so the natural results rank them.
-        let best = kept.first().copied().unwrap_or(0);
+        let best = kept.get(lead).copied().unwrap_or(0);
         if best > highest {
             highest = best;
             rollers = PlayerSet::NOBODY;
@@ -287,21 +297,24 @@ pub(crate) fn assign_pair<L: Layout>(
     let Some(pair) = run.take_rolled_pair() else {
         return Ok(Outcome::NOTHING);
     };
-    let [high, low] = pair;
-    let chosen = if high == low {
-        high
+    let [left, right] = pair;
+    let (chosen, rest) = if left == right {
+        (left, right)
     } else {
         let Some(player) = run.chooser(Players::You) else {
             return Ok(Outcome::NOTHING);
         };
         let (game, resolution) = run.resolving();
         let prompt = Prompt::new(Purpose::OneOf);
-        let number = choices::number_among(game, resolution, player, pair, prompt)?;
-        let value = ChosenValue::Number(number);
-        run.game().sink.note(Event::ValueChosen { player, value });
-        number
+        let chosen = choices::number_among(game, resolution, player, pair, prompt)?;
+        let rest = if chosen == left { right } else { left };
+        run.game().sink.note(Event::DiceAssigned {
+            player,
+            first: chosen,
+            other: rest,
+        });
+        (chosen, rest)
     };
-    let rest = if chosen == high { low } else { high };
     for (result, effect) in [(chosen, first), (rest, other)] {
         run.carry_out_after(Outcome::of(Bitboard::EMPTY, u32::from(result))?, effect)?;
     }
@@ -309,8 +322,8 @@ pub(crate) fn assign_pair<L: Layout>(
 }
 
 /// The natural results `player` retains of `count` dice with `sides` faces rolled at one time, the
-/// highest first: all but those that an effect has them ignore ([CR 706.6]), or with
-/// `highest_only` the highest alone, of no more dice than a `u8` counts.
+/// highest first, except when the next instruction assigns the two results in draw order.
+/// An effect may have the player ignore the lowest dice ([CR 706.6]).
 ///
 /// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
 fn retained<L: Layout>(
@@ -318,8 +331,12 @@ fn retained<L: Layout>(
     player: Seat,
     (count, sides): (i64, u8),
     highest_only: bool,
+    ordered_pair: bool,
 ) -> Result<Vec<u8>, Full> {
     let extra = extra_dice_ignore_lowest(game, player)?;
+    if ordered_pair {
+        return Ok(chance::roll_pair(game.state, game.sink, player, sides, extra)?.into());
+    }
     if highest_only || count == 1 {
         let ignored = u8::try_from(count - 1 + i64::from(extra)).unwrap_or(u8::MAX);
         return Ok(vec![chance::roll(
