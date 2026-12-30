@@ -223,8 +223,9 @@ def test_gate_checks_new_registration(
 
     check: Callable[..., None] = commands.check
 
-    def record(root: Path, module_id: str, *, role_only: str, run_tests: bool) -> None:
-        check(root, module_id, spy, role_only=role_only, run_tests=run_tests)
+    # Forwards every option, so an argument added to `commands.check` reaches the real one.
+    def record(root: Path, module_id: str, **options: object) -> None:
+        check(root, module_id, spy, **options)
 
     monkeypatch.setattr(commands, "check", record)
     status = modules.main(["list", "module", "gate"])
