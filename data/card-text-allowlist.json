@@ -22607,5 +22607,57 @@
       "least"
     ],
     "order": "vote, vote, shuffle, vote, exile -> vote, vote, vote, shuffle, vote, exile"
+  },
+  "Elspeth's Talent": {
+    "reason": "wording",
+    "note": "The renderer says \"a permanent among enchanted planeswalker\" of the one permanent the Aura is attached to.",
+    "missing": [],
+    "extra": [
+      "among",
+      "permanent"
+    ]
+  },
+  "Rowan's Talent": {
+    "reason": "wording",
+    "note": "The renderer says \"a permanent among enchanted planeswalker\" of the one permanent the Aura is attached to, and \"it\" for that ability.",
+    "missing": [],
+    "extra": [
+      "among",
+      "permanent"
+    ]
+  },
+  "Neyali, Suns' Vanguard": {
+    "reason": "wording",
+    "note": "\"You attack a player with one or more tokens\" is one or more tokens you control attacking a player.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Path of the Pyromancer": {
+    "reason": "wording",
+    "note": "The whole hand is discarded and \"that many\" is the number of cards discarded this way.",
+    "missing": [
+      "discarded",
+      "thi"
+    ],
+    "extra": []
+  },
+  "Path of the Schemer": {
+    "reason": "wording",
+    "note": "The renderer says the card is chosen in a graveyard and returned to the battlefield, which is putting it onto the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Sidar Jabari of Zhalfir": {
+    "reason": "wording",
+    "note": "The renderer writes the card's own name as ~ where the card says \"Sidar Jabari\".",
+    "missing": [
+      "jabari",
+      "sidar"
+    ],
+    "extra": []
   }
 }
