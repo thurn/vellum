@@ -8,6 +8,7 @@ use super::super::zones::either_search;
 use crate::continuous::ChosenKind;
 use crate::effect::{Amount, ByType, Condition, Found, Objects, Players, PutTo};
 use crate::filter::Filter;
+use crate::Subtype;
 use crate::ids::Zone;
 
 /// One kind for each basic land type (see CR 305.6), as rules text orders them.

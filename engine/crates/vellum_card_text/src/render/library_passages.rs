@@ -38,14 +38,14 @@ impl Ctx {
                     Objects::InZoneOf {
                         zone: Zone::Hand,
                         players: from,
-                        filter: Filter::Not(&left_out),
+                        filter: Filter::Not(left_out),
                     },
                 prompt,
                 optional: false,
                 ..
             },
             search @ Effect::SearchZones {
-                filter: Filter::SameNameAs(&Objects::Those),
+                filter: Filter::SameNameAs(Objects::Those),
                 found: Found::ExileAll,
                 ..
             },
@@ -58,7 +58,7 @@ impl Ctx {
         }
         let shown = self.effect(reveal).join(", ");
         let card = Kind::Card(None);
-        let left_out = self.noun(left_out, card).indefinite(card);
+        let left_out = self.noun(**left_out, card).indefinite(card);
         let mut clauses = vec![format!(
             "{shown}, then you choose a card other than {left_out} from it"
         )];
@@ -77,7 +77,7 @@ impl Ctx {
             Effect::ChooseValue {
                 player: Players::You,
                 kind: ChosenKind::CardName,
-                among: Some(&Filter::Not(&left_out)),
+                among: Some(Filter::Not(left_out)),
             },
             reveal @ Effect::Reveal(shown),
             Effect::ReturnToHand(Objects::Matching(taken, taken_filter)),
@@ -87,14 +87,14 @@ impl Ctx {
             return None;
         };
         let revealed = Objects::RevealedBy(&Players::You);
-        if !matches!(shown, Objects::TopOfLibrary { .. })
+        if !matches!(shown, Objects::LibraryTop { .. })
             || (**taken, **rest) != (revealed, revealed)
             || (*taken_filter, rest_filter) != (NAMED, NAMED)
         {
             return None;
         }
         let card = Kind::Card(None);
-        let left_out = self.noun(left_out, card).singular(card);
+        let left_out = self.noun(**left_out, card).singular(card);
         let shown = self.effect(reveal).join(", ");
         Some(vec![
             format!("choose a card name other than a {left_out} name"),
