@@ -65,23 +65,7 @@ pub fn validate_commander_with_color(
     let one_extra_instant_sorcery_color =
         rulebreakers.contains(&Rulebreaker::InstantSorceryOneExtraColorAndBasicLands);
 
-    // CR 903.5a: "Each deck must contain exactly 100 cards, including its commander. In other
-    // words, the minimum deck size and the maximum deck size are both 100."
-    // CR 702.124b: "Your deck must contain exactly 100 cards, including its two commanders."
-    // CR 101.1: a Rulebreaker ability may remove the maximum deck size.
-    let size: usize = deck.commanders.len()
-        + deck
-            .list
-            .iter()
-            .map(|&(n, _)| usize::from(n))
-            .sum::<usize>();
-    if no_max_deck_size {
-        if size < 100 {
-            errors.push(format!("903.5a: the deck has {size} cards, fewer than 100"));
-        }
-    } else if size != 100 {
-        errors.push(format!("903.5a: the deck has {size} cards, not 100"));
-    }
+    check_deck_size(deck, no_max_deck_size, &mut errors);
 
     // CR 702.124c: "A rule or effect that refers to your commander’s color identity refers to
     // the combined color identities of your two commanders."
@@ -164,6 +148,27 @@ pub fn validate_commander_with_color(
         Ok(())
     } else {
         Err(errors)
+    }
+}
+
+/// Checks how many cards the deck holds, its commanders included.
+fn check_deck_size(deck: &Deck<'_>, no_max_deck_size: bool, errors: &mut Vec<String>) {
+    // CR 903.5a: "Each deck must contain exactly 100 cards, including its commander. In other
+    // words, the minimum deck size and the maximum deck size are both 100."
+    // CR 702.124b: "Your deck must contain exactly 100 cards, including its two commanders."
+    // CR 101.1: a Rulebreaker ability may remove the maximum deck size.
+    let size: usize = deck.commanders.len()
+        + deck
+            .list
+            .iter()
+            .map(|&(n, _)| usize::from(n))
+            .sum::<usize>();
+    if no_max_deck_size {
+        if size < 100 {
+            errors.push(format!("903.5a: the deck has {size} cards, fewer than 100"));
+        }
+    } else if size != 100 {
+        errors.push(format!("903.5a: the deck has {size} cards, not 100"));
     }
 }
 
