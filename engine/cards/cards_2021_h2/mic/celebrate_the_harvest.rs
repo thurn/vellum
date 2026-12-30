@@ -5,6 +5,7 @@
 //! Search your library for up to X basic land cards, where X is the number of different powers
 //! among creatures you control. Put those cards onto the battlefield tapped, then shuffle.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

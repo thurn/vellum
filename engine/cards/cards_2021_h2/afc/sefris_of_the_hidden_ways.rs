@@ -8,6 +8,7 @@
 //! Create Undead — Whenever you complete a dungeon, return target creature card from your graveyard
 //! to the battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

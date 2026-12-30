@@ -7,6 +7,7 @@
 //! Whenever Millicent or another nontoken Spirit you control dies or deals combat damage to a
 //! player, create a 1/1 white Spirit creature token with flying.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{DealtTo, Dealing, Subject, TriggerEvent};

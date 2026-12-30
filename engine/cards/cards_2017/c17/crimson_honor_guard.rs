@@ -6,6 +6,7 @@
 //! At the beginning of each player's end step, this creature deals 4 damage to that player unless
 //! they control a commander.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! When this creature enters, destroy up to X target artifacts without mana abilities, where X is
 //! the number of Vampires you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! Whenever another Human you control enters, put a +1/+1 counter on Kyler.
 //! Other Humans you control get +1/+1 for each counter on Kyler.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -51,12 +51,16 @@ pub mod scenarios {
         .library(P0, &[Card::Island; 4])
         .library(P1, &[Card::Island; 4])
         .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.done_attacking(),
             advance_to(1, TurnStep::End),
             Resolve,
             ME.yes(),
             ME.picks(CORPSE),
             Resolve,
             ME.controls("Zombie Token", 1),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.done_attacking(),
             advance_to(3, TurnStep::End),
             Resolve,
             ME.yes(),

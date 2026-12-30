@@ -7,6 +7,7 @@
 //! opponent controls dies, create a 2/2 black Zombie creature token.
 //! {5}{B}: Return this card from your graveyard to the battlefield tapped.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;

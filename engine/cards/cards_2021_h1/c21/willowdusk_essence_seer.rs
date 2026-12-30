@@ -6,6 +6,7 @@
 //! amount of life you gained this turn or the amount of life you lost this turn, whichever is
 //! greater. Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

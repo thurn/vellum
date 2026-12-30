@@ -8,6 +8,7 @@
 //! Coven — At the beginning of your end step, if you control three or more creatures with different
 //! powers, put a card exiled with this creature into its owner's hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
