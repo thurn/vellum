@@ -79,6 +79,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Borderland Explorer",
+    "scenario": "cast from hand",
+    "gap": "XMage asks each player for the optional discard in a different way from the one the exporter answers, so the queued card is not used or a choice is missing."
+  },
+  {
+    "oracle": "xmage",
     "card": "Cabaretti Confluence",
     "scenario": "generated 6: cast and on to the next upkeep from hand",
     "gap": "The exporter's target player choice for the repeated modes is left unused by XMage, which asks for the player as a mode target. Forge plays the scenario."
@@ -202,6 +208,12 @@
     "card": "Divergent Transformations",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage takes the exiled creatures in its own order and never asks their controller which is first, so the script's pick has no question to answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Doomsday Specter",
+    "scenario": "deal combat damage with a different creature on the battlefield",
+    "gap": "XMage asks for the card to discard during combat damage, and the exporter has no answer for that choice."
   },
   {
     "oracle": "xmage",
@@ -364,6 +376,12 @@
     "card": "Guided Passage",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks the opponent to target a card for each of the three kinds, even a kind with one candidate. Vellum takes a forced pick without asking, so the exporter has no answer to queue. XMage plays the hand-written scenario, where each kind has two candidates."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Highcliff Felidar",
+    "scenario": "cast from hand with regeneration shields",
+    "gap": "XMage pays for the spells with other lands than Vellum does, so Dryad Arbor, a land creature, is left untapped there."
   },
   {
     "oracle": "xmage",
