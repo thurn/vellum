@@ -216,6 +216,7 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
             | TriggerEvent::BecomeTargetOfActivatedAbility
+            | TriggerEvent::AbilityTargetingOnly
             | TriggerEvent::EntersTransformed
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
@@ -637,7 +638,8 @@ impl Ctx {
                 "it"
             }
             TriggerEvent::AbilityTriggers { .. }
-            | TriggerEvent::BecomesTargetOfBackupAbility => "that ability",
+            | TriggerEvent::BecomesTargetOfBackupAbility
+            | TriggerEvent::AbilityTargetingOnly => "that ability",
             TriggerEvent::Enters if self.names_equipment(trigger.subject) => "that Equipment",
             TriggerEvent::Casts if trigger.this_turn && !self.names_that_spell() => "it",
             TriggerEvent::Discards

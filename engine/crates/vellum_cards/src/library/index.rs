@@ -13,6 +13,7 @@ use vellum_scenario::Scenario;
 /// `dead_code` lint.
 static MODULES: &[&[(&str, &[Scenario])]] = &[
     abilities_asked_for::BY_CARD,
+    ability_copies::BY_CARD,
     unattach_from_source::BY_CARD,
     borrowed_loyalty::BY_CARD,
     die_and_loyalty::BY_CARD,

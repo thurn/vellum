@@ -29,6 +29,10 @@ static HASTE: [Modification; 1] = [Modification::AddKeywords(Keywords::HASTE)];
 /// Encore's cost after its mana: "Exile this card from your graveyard".
 static EXILE_THIS: [CostPart; 1] = [CostPart::This(CostAction::Exile)];
 
+/// The cost of an encore ability whose cost is equal to its card's mana cost.
+static ITS_MANA_AND_EXILE_THIS: [CostPart; 2] =
+    [CostPart::ItsManaCost, CostPart::This(CostAction::Exile)];
+
 /// Synthetic grant index for [`GRANTED_ENCORE_FOR_MANA_VALUE`], distinct from any face's own grants.
 pub const GRANTED_ENCORE_IX: crate::index::GrantIx = crate::index::GrantIx::new(127);
 
@@ -75,7 +79,22 @@ impl Ability {
     ///
     /// [CR 702.141a]: https://yawgatog.com/resources/magic-rules/#R702141a
     pub const fn encore(mana: ManaCost, effect: &'static Effect) -> Ability {
-        Ability::activated(Cost::of(mana, &EXILE_THIS))
+        Ability::encore_at(Cost::of(mana, &EXILE_THIS), effect)
+    }
+
+    /// Encore whose cost is equal to its card's mana cost ([`CostPart::ItsManaCost`]), which a
+    /// static ability gives cards ([`crate::Modification::GrantToCards`]) as "Its encore cost is
+    /// equal to its mana cost" says. The colored symbols are paid as they are, and a card with no
+    /// mana cost can't be paid for (see CR 118.6), unlike one that costs {0}. The face that gives
+    /// it lists [`Ability::encore_sacrifice`] among its own abilities, at the index that `effect`
+    /// names as [`Ability::encore`] says. Wire Surgeons.
+    pub const fn encore_for_its_mana_cost(effect: &'static Effect) -> Ability {
+        Ability::encore_at(Cost::of(ManaCost::NONE, &ITS_MANA_AND_EXILE_THIS), effect)
+    }
+
+    /// The ability that every encore cost shares.
+    const fn encore_at(cost: Cost, effect: &'static Effect) -> Ability {
+        Ability::activated(cost)
             .in_zones(ZoneSet::GRAVEYARD)
             .as_a_sorcery()
             .effect(effect)
@@ -109,7 +128,8 @@ impl Ability {
         Ability::mobilize_sacrifice()
     }
 
-    /// Encore's mana cost, if this is encore's activated ability ([`Ability::encore`]): an
+    /// Encore's printed mana cost, none where it is the card's own
+    /// ([`Ability::encore_for_its_mana_cost`]), if this is encore's activated ability: an
     /// activated ability of a graveyard card, at sorcery timing, that exiles its card and
     /// follows [`Ability::encore_steps`] for each opponent.
     pub fn encore_mana(&self) -> Option<ManaCost> {
@@ -117,7 +137,8 @@ impl Ability {
         if self.kind() != AbilityKind::Activated
             || self.zones() != ZoneSet::GRAVEYARD
             || self.timing() != Timing::Sorcery
-            || self.cost().parts() != EXILE_THIS.as_slice()
+            || (self.cost().parts() != EXILE_THIS.as_slice()
+                && self.cost().parts() != ITS_MANA_AND_EXILE_THIS.as_slice())
         {
             return None;
         }

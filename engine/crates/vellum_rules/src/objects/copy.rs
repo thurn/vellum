@@ -95,7 +95,7 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let count = run.scene().amount(count)?;
-    let chosen = run.scene().objects(spells);
+    let chosen = targeting::spells_named(&run.scene(), spells);
     let abilities = run.scene().abilities(spells);
     let table = run.game().table;
     let entry = &run.resolution().entry;
@@ -215,9 +215,11 @@ fn departed_original<L: Layout>(
         Objects::TriggeredOn => {
             let info = *entry.info()?;
             let state = run.state();
+            if info.stack_entry().is_some() {
+                return state.departed_ability(info).cloned();
+            }
             (info.object.filter(|&spell| state.spell(spell).is_none()))
                 .and_then(|spell| state.departed_spell(spell))
-                .or_else(|| state.departed_ability(info))
                 .cloned()
         }
         // The spell a reflexive ability carries from the trigger that made it.
@@ -289,6 +291,17 @@ fn departed_original<L: Layout>(
     }
 }
 
+/// Has `copy`, an ability's entry not yet on the stack, be controlled by `controller`, who copies it.
+/// False for a spell's, which is changed nothing.
+fn hand_to<L: Layout>(copy: &mut StackEntry<L>, controller: Seat) -> bool {
+    match &mut copy.item {
+        StackItem::Triggered { of, .. } => of.controller = controller.into(),
+        StackItem::Activated { of, .. } => of.controller.hand_to_copier(controller),
+        StackItem::Spell { .. } => return false,
+    }
+    true
+}
+
 /// How an [`instruction`] makes the copies of each spell it copies.
 struct Copies<L: Layout> {
     count: L::Count,
@@ -317,10 +330,8 @@ impl<L: Layout> Copies<L> {
         for _ in 0..self.count.to_u64() {
             let (game, resolution) = run.resolving();
             let mut copy = original.clone();
-            match &mut copy.item {
-                StackItem::Triggered { of, .. } => of.controller = self.controller.into(),
-                StackItem::Activated { of, .. } => of.controller.hand_to_copier(self.controller),
-                StackItem::Spell { .. } => return Ok(()),
+            if !hand_to(&mut copy, self.controller) {
+                return Ok(());
             }
             // A copy of an ability is put on the stack, not activated, so no mana was spent on it.
             if game
@@ -344,6 +355,23 @@ impl<L: Layout> Copies<L> {
             }
         }
         Ok(())
+    }
+
+    /// [`Copies::make`] of a spell, or [`Copies::make_ability`] of an ability.
+    fn make_either(
+        &self,
+        run: &mut Run<'_, '_, L>,
+        original: &StackEntry<L>,
+        what: Copiable<L>,
+        modes: ModePicks,
+        shares: &Shares<L>,
+        made: &mut Bitboard<L::Slot>,
+    ) -> Result<(), Stop> {
+        if original.spell().is_some() {
+            self.make(run, original, what, modes, shares, made)
+        } else {
+            self.make_ability(run, original, modes, shares)
+        }
     }
 
     /// Puts `count` copies of the spell whose entry is `original` and whose copiable values

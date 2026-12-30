@@ -41,7 +41,7 @@ impl Ctx {
             // "Whenever you activate an ability that targets a creature or player".
             let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {
                 format!(" that targets {}", self.targeted_by_spell(*what, only))
-            } else if acts.has(Act::ActivatesAbility) {
+            } else if acts.has(Act::ActivatesAbility) || acts.has(Act::ActivatesBySacrifice) {
                 // "Whenever an opponent activates an ability of an artifact, creature, or land
                 // that isn't a mana ability", which a trigger that hears mana abilities leaves out.
                 let of = match trigger.subject {
@@ -62,7 +62,12 @@ impl Ctx {
                     Subject::AttachedTo => format!(" of {}", self.objects(Objects::AttachedTo)),
                     _ => String::new(),
                 };
-                if acts.has(Act::ActivatesMana) {
+                if acts.has(Act::ActivatesBySacrifice) {
+                    format!(
+                        "{of} that isn't a mana ability, if one or more permanents were \
+                         sacrificed to activate it"
+                    )
+                } else if acts.has(Act::ActivatesMana) {
                     of
                 } else {
                     format!("{of} that isn't a mana ability")
@@ -231,6 +236,7 @@ pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
         (false, true) => "that Mount",
         (true, true) => "that permanent",
         (false, false) if aimed && acts.has(Act::ActivatesAbility) => "that ability",
+        (false, false) if acts.has(Act::ActivatesBySacrifice) => "that ability",
         (false, false) if acts.has(Act::Milled) => "that card",
         (false, false) if acts.has(Act::Enlists) || acts.has(Act::Connives) => "that creature",
         (false, false) => "it",
@@ -392,7 +398,7 @@ fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
             "activate a loyalty ability"
         });
     }
-    if acts.has(Act::ActivatesAbility) {
+    if acts.has(Act::ActivatesAbility) || acts.has(Act::ActivatesBySacrifice) {
         verbs.push(if third {
             "activates an ability"
         } else {

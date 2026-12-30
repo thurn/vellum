@@ -74,6 +74,15 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests::spend_only_as`, which tries the costs that such a rule
   forbids as well as those it allows.
 
+- An instruction to copy the ability that a trigger is about ("copy that
+  ability") could copy a spell instead. The trigger records the ability's source
+  beside its place on the stack, and the source of "When you cast this spell" is
+  itself a spell on the stack, which `objects/copy/targeting.rs` found first.
+  With Agrus Kos, Eternal Soldier targeted by Elder Deep-Fiend's trigger,
+  nothing was copied. `spells_named` now names no spell where the trigger
+  recorded an ability. Review found it in new code. Guard: the rules library's
+  scenario "Agrus Kos copies an ability of a spell still on the stack".
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The

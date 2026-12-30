@@ -571,7 +571,7 @@ pub enum Filter {
     SharesColorWithObjects(&'static crate::Objects),
     /// Has one of these qualities in common with one of these objects ([`SharedQuality`]).
     SharesOneOf(&'static &'static [SharedQuality], &'static crate::Objects),
-    /// Could be every target of this spell: "that spell could target" (see CR 707.10c).
+    /// Could be every target of this spell or ability: "that spell could target" (see CR 707.10c).
     CouldBeTargetedBy(&'static crate::Objects),
     /// Is an Aura that could enchant one of these: "that could enchant it" ([`could_enchant`]).
     CouldEnchant(&'static crate::Objects),

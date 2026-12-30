@@ -41,7 +41,7 @@ use super::waterbend;
 mod acts;
 mod attacked;
 pub(crate) use acts::raise_foraged;
-pub(super) use acts::{foraged, waterbent};
+pub(super) use acts::{foraged, sacrificed, waterbent};
 mod among;
 pub(in crate::casting) use among::{most_x, x_covers as among_counters_x_covers};
 mod beam_up;

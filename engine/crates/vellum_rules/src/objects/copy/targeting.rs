@@ -50,10 +50,13 @@ pub(crate) enum AimedAt {
     EveryOther,
 }
 
-/// `original` as a spell that `controller` controls and that is not the one on the stack, which
+/// `original` as a spell or ability that `controller` controls and that is not the one on the stack, which
 /// the legality of a copy's targets is asked of.
 fn probe_of<L: Layout>(original: &StackEntry<L>, controller: Seat) -> StackEntry<L> {
     let mut probe = original.clone();
+    if super::hand_to(&mut probe, controller) {
+        return probe;
+    }
     probe.item = StackItem::Spell {
         object: crate::state::ObjectRef::default(),
         controller,
@@ -65,7 +68,79 @@ fn probe_of<L: Layout>(original: &StackEntry<L>, controller: Seat) -> StackEntry
     probe
 }
 
-/// The copy of the spell `of` names for each permanent that `to` names, every target of which is
+/// The spell or ability that is copied: its entry, as it is on the stack at `place` or else as it
+/// last was there (see CR 608.2h), and what was announced for it.
+struct Original<L: Layout> {
+    place: Option<usize>,
+    entry: StackEntry<L>,
+    /// A spell's copiable values, which an ability has none of.
+    what: Copiable<L>,
+    modes: ModePicks,
+    shares: Shares<L>,
+}
+
+impl<L: Layout> Original<L> {
+    /// What `of` names, if it is a spell or an ability on the stack or one that has left it.
+    fn find(run: &mut Run<'_, '_, L>, of: Objects) -> Option<Self> {
+        let Some(place) = place_of(&run.scene(), of) else {
+            return departed_original(run, of).map(|row| Original {
+                place: None,
+                entry: row.entry,
+                what: row.copiable,
+                modes: row.announced.modes(),
+                shares: row.damage_shares,
+            });
+        };
+        let t = run.game().table;
+        let s = run.state();
+        let entry = s.stack()[place].clone();
+        let (what, modes) = match entry.spell() {
+            Some(spell) if t.can(Capability::ModalSpells) => {
+                (s.copiable(spell.slot), s.spell_modes(spell.slot))
+            }
+            Some(spell) => (s.copiable(spell.slot), ModePicks::default()),
+            None => (Copiable::default(), s.entry_modes(&entry)),
+        };
+        let shares = if t.can(Capability::DividesDamage) {
+            s.stack_shares(place)
+        } else {
+            Shares::default()
+        };
+        Some(Original {
+            place: Some(place),
+            entry,
+            what,
+            modes,
+            shares,
+        })
+    }
+}
+
+/// The spells that `of` names, for an instruction to copy. A trigger on an ability records that
+/// ability's source beside its place, and the source may be a spell still on the stack, as that of
+/// "When you cast this spell" is: "copy that ability" doesn't name it.
+pub(super) fn spells_named<L: Layout>(scene: &Scene<'_, L>, of: Objects) -> Bitboard<L::Slot> {
+    if of == Objects::TriggeredOn && scene.subject.info.stack_entry().is_some() {
+        return Bitboard::EMPTY;
+    }
+    scene.objects(of)
+}
+
+/// The place on the stack of the first spell or ability that `of` names there.
+fn place_of<L: Layout>(scene: &Scene<'_, L>, of: Objects) -> Option<usize> {
+    if of == Objects::TriggeredOn
+        && let Some(place) = scene.triggered_on_ability()
+    {
+        return Some(place);
+    }
+    let (spells, abilities) = (spells_named(scene, of), scene.abilities(of));
+    (scene.s.stack().iter().enumerate()).position(|(place, entry)| match entry.spell() {
+        Some(spell) => spells.contains(spell.slot),
+        None => place < 64 && abilities & (1 << place) != 0,
+    })
+}
+
+/// The copy of the spell or ability `of` names for each permanent that `to` names, every target of which is
 /// that permanent, put on the stack by the player `by` says. It is the spell that made the
 /// ability trigger, as it is on the stack or else as it last was there (see CR 608.2h). The new
 /// targets must be legal ([CR 707.10c]): "If the player chooses to change some or all of the
@@ -106,34 +181,16 @@ pub(crate) fn instruction<L: Layout>(
         ),
         AimedAt::EveryOther => (run.state().permanents_in(Bitboard::EMPTY), true),
     };
-    let spells = run.scene().objects(of);
-    let on_stack = (run.state().stack().iter().enumerate())
-        .find(|(_, entry)| (entry.spell()).is_some_and(|spell| spells.contains(spell.slot)))
-        .map(|(place, entry)| (place, entry.clone()));
-    let place = on_stack.as_ref().map(|&(place, _)| place);
-    let (original, what, modes, shares) = if let Some((place, entry)) = on_stack {
-        let slot = entry.spell().expect("a spell's entry").slot;
-        let modes = if run.game().table.can(Capability::ModalSpells) {
-            run.state().spell_modes(slot)
-        } else {
-            ModePicks::default()
-        };
-        let shares = if run.game().table.can(Capability::DividesDamage) {
-            run.state().stack_shares(place)
-        } else {
-            Shares::default()
-        };
-        (entry, run.state().copiable(slot), modes, shares)
-    } else if let Some(row) = departed_original(run, of).filter(|row| row.entry.spell().is_some()) {
-        (
-            row.entry,
-            row.copiable,
-            row.announced.modes(),
-            row.damage_shares,
-        )
-    } else {
+    let Some(found) = Original::find(run, of) else {
         return Ok(Outcome::NOTHING);
     };
+    let Original {
+        place,
+        entry: original,
+        what,
+        modes,
+        shares,
+    } = found;
     if refuses_copies(run.game().table, &original) || original.targets.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -147,11 +204,14 @@ pub(crate) fn instruction<L: Layout>(
         controller
     };
     let probe = probe_of(&original, judge);
-    let qualities = rule_change::asks_what_targets(t).then(|| (what.colors(t), what.types(t)));
+    // An ability's targets are asked of its source, which its copies keep (see CR 707.10b).
+    let is_spell = original.spell().is_some();
+    let qualities =
+        (is_spell && rule_change::asks_what_targets(t)).then(|| (what.colors(t), what.types(t)));
     let left_out = targeted_already(run.state(), &probe, to, by);
     let mut players = PlayerSet::NOBODY;
     let chosen = casting::chosen_type::of_spell(run.state(), t, original.spell());
-    let itself = casting::Itself::copy(true, qualities)
+    let itself = casting::Itself::copy(is_spell, qualities)
         .naming_triggered_on(&probe)
         .choosing(chosen);
     if matches!(to, AimedAt::EveryOther)
@@ -223,7 +283,7 @@ fn put_each<L: Layout>(
                 for target in entry.targets.as_mut_slice() {
                     *target = Target::player(target.spec(), player);
                 }
-                copies.make(run, &entry, what, modes, shares, &mut made)?;
+                copies.make_either(run, &entry, what, modes, shares, &mut made)?;
                 continue;
             }
         };
@@ -239,7 +299,7 @@ fn put_each<L: Layout>(
             for target in entry.targets.as_mut_slice() {
                 *target = Target::object(target.spec(), becomes);
             }
-            copies.make(run, &entry, what, modes, shares, &mut made)?;
+            copies.make_either(run, &entry, what, modes, shares, &mut made)?;
         }
     }
     Ok(made)
@@ -293,7 +353,7 @@ fn targeted_already<L: Layout>(
 }
 
 /// Whether the object in `slot` is a legal choice for each target of the spell `entry`, whose
-/// modes are `modes`, in place of the one it has. `itself` says what the spell is: one on the
+/// modes are `modes`, in place of the one it has. `itself` says what the entry is: one on the
 /// stack, or a copy not yet there. A target of a card spliced onto the spell is none that its
 /// own ability declares, so nothing is legal for it.
 fn legal_as_every_target<L: Layout>(
@@ -365,7 +425,7 @@ fn every_target<L: Layout>(
         .unwrap_or(nothing)
 }
 
-/// Whether the spell `spells` names, on the stack or as it last was there (see CR 608.2h), has
+/// Whether the spell or ability `spells` names, on the stack or as it last was there (see CR 608.2h), has
 /// targets and the object in `slot` could be each of them ([`vellum_card::Filter::CouldBeTargetedBy`]).
 /// The spell itself is asked, with the characteristics it has: its copy may still be unable to
 /// target the object, and [`instruction`] then makes none.
@@ -377,21 +437,26 @@ pub(crate) fn could_target<L: Layout>(
     slot: L::Slot,
 ) -> bool {
     let (s, t) = (scene.s, scene.t);
-    let named = scene.objects(spells);
-    let on_stack = (s.stack().iter().enumerate())
-        .find(|(_, entry)| (entry.spell()).is_some_and(|spell| named.contains(spell.slot)));
-    if let Some((place, entry)) = on_stack {
+    if let Some(place) = place_of(scene, spells) {
+        let entry = &s.stack()[place];
         let itself = casting::Itself::changing(entry, place);
         return !entry.targets.is_empty()
             && legal_as_every_target(s, t, entry, s.entry_modes(entry), itself, slot);
     }
+    let info = scene.subject.info;
     let departed = (spells == Objects::TriggeredOn)
-        .then_some(scene.subject.info.object)
-        .flatten()
-        .and_then(|spell| s.departed_spell(spell));
+        .then(|| {
+            if info.stack_entry().is_some() {
+                s.departed_ability(info)
+            } else {
+                info.object.and_then(|spell| s.departed_spell(spell))
+            }
+        })
+        .flatten();
     departed.is_some_and(|row| {
-        let qualities = Some((row.colors_and_gift.colors(), row.types));
-        let itself = casting::Itself::copy(true, qualities)
+        let is_spell = row.entry.spell().is_some();
+        let qualities = is_spell.then(|| (row.colors_and_gift.colors(), row.types));
+        let itself = casting::Itself::copy(is_spell, qualities)
             .naming_triggered_on(&row.entry)
             .choosing(casting::chosen_type::of_spell(s, t, row.entry.spell()));
         !row.entry.targets.is_empty()

@@ -332,6 +332,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
             | TriggerEvent::BecomeTargetOfActivatedAbility
+            | TriggerEvent::AbilityTargetingOnly
             | TriggerEvent::Mutates
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }

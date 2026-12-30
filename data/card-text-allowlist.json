@@ -20998,5 +20998,13 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Wreck Hunter": {
+    "reason": "wording",
+    "note": "\"Choose target player\" and \"that player's graveyard\" name the one player that \"target player's graveyard\" names. \"You create\" is the same as \"create\", since the ability's controller follows its instructions.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

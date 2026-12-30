@@ -669,7 +669,11 @@ fn sacrifice_created_token(
             place_of(a) == Place::Hand
                 && a.trigger().is_some()
                 && has_effect(a, &|e| {
-                    matches!(e.creates_named_token(token), Some((Players::You, _)))
+                    // A number that is counted, such as cards in a graveyard, may be none.
+                    matches!(
+                        e.creates_named_token(token),
+                        Some((Players::You, Amount::Fixed(1..)))
+                    )
                 })
         })
     };

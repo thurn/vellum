@@ -250,6 +250,10 @@ pub enum TriggerEvent {
     /// "Whenever one or more [subject] become the target of an activated ability", once for each
     /// ability, however many of its targets they are. The player is the ability's controller.
     BecomeTargetOfActivatedAbility,
+    /// "Whenever [subject] becomes the target of an ability that targets only it" (see CR 115.9c):
+    /// an activated or triggered ability, never a spell, each of whose targets is that one object.
+    /// The effect names the ability as [`Objects::TriggeredOn`], and the player is its controller.
+    AbilityTargetingOnly,
     /// "Whenever you become the target of a spell or ability [whose] controls" (see CR 115.1), once for
     /// each. No subject. It records what [`TriggerEvent::BecomesTargetOfSpellOrAbility`] does, and
     /// [`Trigger::also`] joins that to it for "you or another permanent you control".

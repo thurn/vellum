@@ -140,6 +140,7 @@ impl TriggerEvent {
                     | Self::PlayerOrPermanentBecomesTargetOfAbility
                     | Self::BecomesTargetOfAbilityOf(_)
                     | Self::BecomeTargetOfActivatedAbility
+                    | Self::AbilityTargetingOnly
                     | Self::GainsLife
                     | Self::GainsLifeFromSpell(_)
                     | Self::GetsCounters(_)

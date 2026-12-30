@@ -344,7 +344,9 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     }
     // The matcher of an activation reads the ability's targets or the permanent it is of.
     if let TriggerEvent::Acts(acts) = trigger.event
-        && (acts.has(Act::ActivatesAbility) || acts.has(Act::ActivatesMana))
+        && (acts.has(Act::ActivatesAbility)
+            || acts.has(Act::ActivatesBySacrifice)
+            || acts.has(Act::ActivatesMana))
     {
         // A mana ability has no targets (see CR 605.1a).
         if let Subject::A(Filter::Targets { what, .. }) = trigger.subject

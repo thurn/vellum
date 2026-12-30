@@ -94,8 +94,9 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         # you control. Activate only as a sorcery."
         return f"Equip {cost.get('mana', '')}"
     if (
-        actions == ["Exile"]
-        and parts[0].get("of") == "This"
+        # "Its encore cost is equal to its mana cost" lists that cost before the exile.
+        actions in (["Exile"], ["ItsManaCost", "Exile"])
+        and parts[-1].get("of") == "This"
         and kinds == ["CreateCopies", "Modify", "ChangeRule", "Delay"]
     ):
         # CR 702.141a: "Encore [cost]" means "[Cost], Exile this card from your graveyard: For

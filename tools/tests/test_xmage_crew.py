@@ -1,4 +1,4 @@
-"""Crew and teamwork payments that XMage asks differently from Vellum."""
+"""Crew, teamwork and encore costs that XMage asks differently from Vellum."""
 
 from types import SimpleNamespace
 from typing import Any, cast
@@ -22,6 +22,16 @@ def test_crew_with_an_alternate_cost_still_uses_the_keyword() -> None:
         }
     ]
     assert keyword_costs.keyword_cost({}, {}, parts) == "Crew 3"
+
+
+def test_encore_for_the_cards_own_mana_cost_uses_the_keyword() -> None:
+    parts: list[keyword_costs.Json] = [
+        {"action": "ItsManaCost"},
+        {"action": "Exile", "of": "This"},
+    ]
+    kinds = ["CreateCopies", "Modify", "ChangeRule", "Delay"]
+    ability: keyword_costs.Json = {"instructions": [{"kind": k} for k in kinds]}
+    assert keyword_costs.keyword_cost(ability, {}, parts) == "Encore "
 
 
 @pytest.mark.parametrize("choice", [None, 0, 1])

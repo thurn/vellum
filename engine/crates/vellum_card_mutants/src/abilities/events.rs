@@ -268,6 +268,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Any ability or spell, whatever its source.
         | Event::BecomesTargetOfAbilityOf(_)
         | Event::BecomeTargetOfActivatedAbility
+        // Any ability or spell, whatever else it targets.
+        | Event::AbilityTargetingOnly
         // Any permanent becoming the target, instead of the player.
         | Event::YouBecomeTargetOfSpellOrAbility => Event::BecomesTargetOfSpellOrAbility,
         // A spell only, or a spell or an ability.

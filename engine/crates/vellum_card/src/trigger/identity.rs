@@ -212,6 +212,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility
             | TriggerEvent::BecomeTargetOfActivatedAbility
+            | TriggerEvent::AbilityTargetingOnly
             | TriggerEvent::Mutates
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
@@ -393,6 +394,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility
             | TriggerEvent::BecomeTargetOfActivatedAbility
+            | TriggerEvent::AbilityTargetingOnly
             | TriggerEvent::Mutates
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms

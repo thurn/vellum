@@ -4,6 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::{Kind, Noun, zone_name};
 use super::super::words::{plural, with_article};
+use super::super::zone_moves::put_there;
 use crate::Types;
 use crate::characteristics::Subtype;
 use crate::effect::{Objects, Players};
@@ -360,6 +361,13 @@ impl Ctx {
         } else {
             (self.possessive(players), zone_name(zone).to_owned())
         };
+        // "Nonland card in that player's graveyard that was put there from the battlefield this
+        // turn".
+        if let Some(put_there) = put_there(filter, false) {
+            let kind = Kind::Card(Some(Zone::Graveyard));
+            let card = self.noun(filter, kind).every(kind, false);
+            return format!("{card} in {owner} {zone} {put_there}");
+        }
         let noun = self.noun(filter, Kind::Card(None));
         format!("{} in {owner} {zone}", noun.every(Kind::Card(None), false))
     }

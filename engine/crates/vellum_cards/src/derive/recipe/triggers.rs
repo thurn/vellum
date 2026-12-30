@@ -249,6 +249,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility
         | TriggerEvent::BecomesTargetOfAbilityOf(_)
         | TriggerEvent::BecomeTargetOfActivatedAbility
+        | TriggerEvent::AbilityTargetingOnly
         | TriggerEvent::EntersFrom(_)
         | TriggerEvent::EntersFromOrCastFrom(_)
         // Every one is of "this", which the first arm takes.

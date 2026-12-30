@@ -299,7 +299,8 @@ pub(super) fn acted<L: Layout>(
         | Act::ActivatesEmbalm
         | Act::ActivatesEternalize
         | Act::ActivatesLoyalty
-        | Act::ActivatesAbility => activation_subject(subject, object, words),
+        | Act::ActivatesAbility
+        | Act::ActivatesBySacrifice => activation_subject(subject, object, words),
         Act::Scry
         | Act::ScryBottom
         | Act::Surveil
@@ -339,7 +340,7 @@ pub(super) fn acted<L: Layout>(
         let info = TriggerInfo::new(object, player, amount);
         // The activated ability is on top of the stack, and is no object: the trigger records its
         // place, for "copy it".
-        if Acts::ACTIVATIONS.has(act) {
+        if Acts::ACTIVATIONS.has(act) || act == Act::ActivatesBySacrifice {
             info.with_stack_entry(subject.state.stack().len() - 1)
         } else {
             info

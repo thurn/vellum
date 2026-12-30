@@ -35,6 +35,15 @@ impl Trigger {
         Trigger::of(activates, Subject::A(of)).whose(whose)
     }
 
+    /// "Whenever [whose] activate an ability of [a permanent `of` accepts] that isn't a mana
+    /// ability, if one or more permanents were sacrificed to activate it"
+    /// ([`Act::ActivatesBySacrifice`]): Ashnod the Uncaring's, where "that ability" is
+    /// [`crate::Objects::TriggeredOn`].
+    pub const fn activates_by_sacrifice(whose: Players, of: Filter) -> Trigger {
+        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesBySacrifice));
+        Trigger::of(activates, Subject::A(of)).whose(whose)
+    }
+
     /// "Whenever [whose] activate an ability of [a permanent `of` accepts]", a mana ability or not
     /// ([`Act::ActivatesAbility`], [`Act::ActivatesMana`]): Sarkhan's Whelp's, of a Sarkhan
     /// planeswalker. A mana ability never uses the stack, so the effect can't name the ability.

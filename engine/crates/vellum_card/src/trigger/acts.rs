@@ -418,6 +418,14 @@ crate::bit_kinds! {
         ///
         /// [CR 701.17a]: https://yawgatog.com/resources/magic-rules/#R70117a
         Milled,
+        /// A player activates an ability that isn't a mana ability, and one or more permanents were
+        /// sacrificed to pay its cost ([CR 602.2b]). A permanent sacrificed for a mana ability that
+        /// pays for it is none of them. Raised once for each activation, beside the act that says
+        /// which kind of ability it is ([`Acts::ACTIVATIONS`]). The permanent whose ability it is is
+        /// the subject, as it last was if the cost sacrificed it. Ashnod the Uncaring's.
+        ///
+        /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+        ActivatesBySacrifice,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -449,6 +457,7 @@ impl Act {
             | Act::ActivatesExhaust
             | Act::ActivatesExhaustMana
             | Act::ActivatesAbility
+            | Act::ActivatesBySacrifice
             | Act::SolvesCase
             | Act::ExploresLand
             | Act::ExploresNonland
@@ -506,6 +515,7 @@ impl Acts {
         .or(Acts::of(Act::CollectsEvidence))
         .or(Acts::of(Act::ManifestsDread))
         .or(Acts::of(Act::ActivatesAbility))
+        .or(Acts::of(Act::ActivatesBySacrifice))
         .or(Acts::of(Act::SolvesCase))
         .or(Acts::of(Act::Discovers))
         .or(Acts::of(Act::Proliferates))
@@ -609,6 +619,7 @@ impl Acts {
     pub const fn of_players(self) -> bool {
         self.within(Acts::PLAYERS)
             && !self.has(Act::ActivatesAbility)
+            && !self.has(Act::ActivatesBySacrifice)
             && !self.has(Act::ActivatesMana)
             && !self.has(Act::ActivatesOutlast)
     }

@@ -10,7 +10,7 @@ use vellum_kernel::listener::TargetedTrigger;
 use super::subject::MatchSubject;
 use crate::card::{Trigger, Words};
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::state::TriggeredAbility;
 use crate::state::{AbilityRef, ObjectRef, StackEntry, StackItem, State, TriggerInfo, Zone};
 use crate::table::GameTable;
@@ -93,6 +93,7 @@ pub(super) fn targeted<L: Layout>(
         | (
             TargetedTrigger::BecomesTargetOfBackupAbility
             | TargetedTrigger::BecomesTargetOfAbilityOf(_)
+            | TargetedTrigger::AbilityTargetingOnly
             | TargetedTrigger::PlayerOrPermanentOfAbility,
             Some(_),
         ) => None,
@@ -120,14 +121,33 @@ pub(super) fn targeted<L: Layout>(
         (TargetedTrigger::BecomesTargetOfSpellOrAbility, None) => {
             Some(info(None, controller, zero).with_stack_entry(place.into()))
         }
+        (TargetedTrigger::AbilityTargetingOnly, None) if !targets_only(s, place, object) => None,
         // It records the ability's source too, by which one that has been countered is
         // still copied ([`State::departed_ability`]).
-        (TargetedTrigger::BecomesTargetOfBackupAbility, None) => {
+        (
+            TargetedTrigger::BecomesTargetOfBackupAbility | TargetedTrigger::AbilityTargetingOnly,
+            None,
+        ) => {
             let place: usize = place.into();
             let source = (s.stack().get(place)).and_then(StackEntry::source);
             Some(info(source, controller, zero).with_stack_entry(place))
         }
     }
+}
+
+/// Whether every target of the stack entry at `place` is `object` (see [CR 115.9c]): "An object that
+/// looks for a “[spell or ability] that targets only [something]” checks the number of different
+/// objects or players that were chosen as targets of that spell or ability". The one object may be
+/// several of the targets.
+///
+/// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+#[cold]
+#[inline(never)]
+fn targets_only<L: Layout>(s: &State<L>, place: L::Index, object: ObjectRef<L>) -> bool {
+    let place: usize = place.into();
+    (s.stack().get(place)).is_some_and(|entry| {
+        (entry.targets.iter()).all(|target| Some(object) == target.as_object())
+    })
 }
 
 /// Whether the stack entry at `place` is a backup ability ([`vellum_card::Ability::as_backup`]).

@@ -154,6 +154,7 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
+            | TriggerEvent::AbilityTargetingOnly
             | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility => self.becomes_target(trigger),
             TriggerEvent::BecomeTargetOfActivatedAbility => {
                 "become the target of an activated ability".to_owned()

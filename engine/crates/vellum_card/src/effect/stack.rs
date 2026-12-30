@@ -93,7 +93,8 @@ pub enum StackEffect {
     /// of those creatures", as Zada, Hedron Grinder says ([CR 707.10d]): one copy for each
     /// permanent, whose targets are all that permanent. The controller orders the copies
     /// ([`crate::Purpose::CopyTargetOrder`]). They are made of a spell that has left the stack too,
-    /// as it last was there.
+    /// as it last was there. An ability that made the ability trigger is copied in the same way
+    /// ([`crate::TriggerEvent::AbilityTargetingOnly`]), and its copies keep its source.
     ///
     /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
     /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d

@@ -245,6 +245,7 @@ impl Ctx {
         let what = match trigger.event {
             TriggerEvent::BecomesTargetOfBackupAbility => "a backup ability".to_owned(),
             TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility => "an ability".to_owned(),
+            TriggerEvent::AbilityTargetingOnly => "an ability that targets only it".to_owned(),
             TriggerEvent::BecomesTargetOfAbilityOf(filter) => {
                 let source = self
                     .noun(*filter, Kind::Permanent)

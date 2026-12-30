@@ -488,6 +488,27 @@ fn cards_put_there_this_turn_render_after_their_graveyard() {
     );
 }
 
+/// "Each nonland card in that player's graveyard that was put there from the battlefield this
+/// turn" (Wreck Hunter): one of the cards counted is said as several are.
+#[test]
+fn a_counted_card_put_there_this_turn_renders_after_its_graveyard() {
+    static DRAWS: Effect = Effect::Draw {
+        player: you(),
+        count: Amount::Count(&cards_in(
+            Zone::Graveyard,
+            &you(),
+            Filter::PutIntoGraveyardThisTurn {
+                from: Some(Zone::Battlefield),
+            },
+        )),
+    };
+    assert_eq!(
+        render(&DRAWS),
+        "Draw a card for each card in your graveyard that was put there from the battlefield this \
+         turn."
+    );
+}
+
 /// "Exile target creature card from an opponent's graveyard that was put there from the
 /// battlefield this turn" (Lobelia Sackville-Baggins).
 #[test]

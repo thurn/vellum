@@ -84,7 +84,9 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             | TriggerEvent::LastCounterRemoved(CounterKind::Loyalty)
     );
     let activations = matches!(event, TriggerEvent::Acts(acts)
-        if acts.has(Act::ActivatesAbility) || acts.has(Act::ActivatesLoyalty));
+        if acts.has(Act::ActivatesAbility)
+            || acts.has(Act::ActivatesBySacrifice)
+            || acts.has(Act::ActivatesLoyalty));
     Capabilities::when(
         matches!(event, TriggerEvent::AbilityTriggers { .. }),
         Capability::AbilityTriggers,

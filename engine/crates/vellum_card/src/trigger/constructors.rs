@@ -63,6 +63,13 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesTargetOfAbilityOf(source), subject)
     }
 
+    /// "Whenever [subject] becomes the target of an ability that targets only it"
+    /// ([`TriggerEvent::AbilityTargetingOnly`]), whoever controls the ability. "That ability" is
+    /// [`crate::Objects::TriggeredOn`]. Agrus Kos, Eternal Soldier.
+    pub const fn becomes_only_target_of_ability(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::AbilityTargetingOnly, subject)
+    }
+
     /// "At the beginning of [whose] main phase."
     pub const fn main_phase(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::MainPhase, Subject::A(Filter::Any)).whose(whose)

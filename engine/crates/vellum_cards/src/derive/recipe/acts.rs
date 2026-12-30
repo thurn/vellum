@@ -15,7 +15,7 @@ use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`]. Milling has a recipe of
 /// its own ([`recipes`]).
-const ALL: [Act; 37] = [
+const ALL: [Act; 38] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -30,6 +30,7 @@ const ALL: [Act; 37] = [
     Act::Waterbends,
     Act::ActivatesExhaust,
     Act::ActivatesAbility,
+    Act::ActivatesBySacrifice,
     Act::SolvesCase,
     Act::ExploresLand,
     Act::ExploresNonland,
@@ -137,6 +138,15 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         Act::ActivatesAbility => {
             let pings = ("activate an ability", names::PRODIGAL_SORCERER, 0);
             let mut out = activate_other(def, place, player, pings);
+            let other = if player == P0 { P1 } else { P0 };
+            out.permanent(other, props::VANILLA.card);
+            out.aim(player, props::VANILLA.card);
+            Some(out)
+        }
+        // Mogg Fanatic sacrifices itself to deal 1 damage to any target.
+        Act::ActivatesBySacrifice => {
+            let throws = ("sacrifice to activate an ability", names::MOGG_FANATIC, 0);
+            let mut out = activate_other(def, place, player, throws);
             let other = if player == P0 { P1 } else { P0 };
             out.permanent(other, props::VANILLA.card);
             out.aim(player, props::VANILLA.card);
