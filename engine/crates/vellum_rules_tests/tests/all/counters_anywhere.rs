@@ -352,7 +352,7 @@ fn a_counter_put_earlier_in_the_instruction_can_be_the_one_spread() {
     let (mut g, chooser, wall) = chooser();
     let other = g.give(g.me, WALL.name, Zone::Battlefield);
     activate(&mut g, chooser, 3);
-    g.pick(Opt::Object(wall));
+    g.pick_object(wall);
     g.pick(number(CounterKind::Shield));
     assert_eq!(g.s.counters_of(wall, CounterKind::Shield), 1);
     assert_eq!(g.s.counters_of(other, CounterKind::Shield), 2);
