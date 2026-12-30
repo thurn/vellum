@@ -81,6 +81,7 @@ mod shared_words;
 mod statics;
 mod summons;
 mod targeted;
+mod team_effects;
 mod then_joins;
 mod this_way;
 mod trigger_wordings;

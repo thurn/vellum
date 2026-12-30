@@ -62,6 +62,10 @@ impl Ctx {
         // A spell's fixed change to "non-Elf creatures" says no "all"; a trigger's does,
         // and so does a change by X.
         let varies = self.lasts_turn?;
+        // "Each non-Vampire creature gets", where the card says each.
+        if self.says_each() {
+            return None;
+        }
         let (other, filter) = if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,

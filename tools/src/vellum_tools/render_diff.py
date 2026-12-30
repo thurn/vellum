@@ -30,7 +30,11 @@ from pathlib import Path
 from typing import cast
 
 from . import card, card_store, paths, workspace
-from .render_counters import drop_additional_counter
+from .render_counters import (
+    drop_additional_counter,
+    drop_choice_of_counter,
+    unify_not_a_subtype,
+)
 from .render_plural import pluralize_each
 from .render_amounts import (
     bonus_before_keyword,
@@ -525,6 +529,8 @@ NORMALIZATIONS: list[Normalization] = [
     unify_not_for_mana,
     drop_implied_control,
     drop_additional_counter,
+    drop_choice_of_counter,
+    unify_not_a_subtype,
     share_spell_noun,
     drop_doubled_duration,
     trail_duration,

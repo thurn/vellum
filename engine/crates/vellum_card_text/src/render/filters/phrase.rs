@@ -380,7 +380,9 @@ impl crate::render::Ctx {
             && (self.trigger).is_none_or(|t| {
                 matches!(
                     t.event,
-                    crate::TriggerEvent::Enters | crate::TriggerEvent::PlayerAttacks(_)
+                    crate::TriggerEvent::Enters
+                        | crate::TriggerEvent::PlayerAttacks(_)
+                        | crate::TriggerEvent::Step(crate::TurnStep::BeginningOfCombat)
                 )
             })
         {

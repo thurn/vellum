@@ -1,6 +1,6 @@
 //! Wording for the players that a condition is true of ([`Amount::PlayersWho`](crate::Amount::PlayersWho)).
 
-use crate::effect::{Amount, Comparison, Condition, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::{Filter, Zone};
 
 use super::Ctx;
@@ -28,6 +28,25 @@ fn set_phrase(condition: Condition) -> Option<(String, String)> {
         return None;
     };
     match (left, comparison, n) {
+        (
+            Amount::Tally(Players::You, Tally::CardsDrawn, Span::ThisTurn),
+            Comparison::AtLeast,
+            2..,
+        ) => {
+            let drew = format!("who drew {} or more cards this turn", number(n));
+            Some((drew.clone(), drew))
+        }
+        (
+            Amount::Tally(Players::You, Tally::LandsEntered, Span::ThisTurn),
+            Comparison::AtLeast,
+            2..,
+        ) => {
+            let had = format!(
+                "who had {} or more lands enter the battlefield under their control this turn",
+                number(n)
+            );
+            Some((had.clone(), had))
+        }
         // A speed is at most 4, so one below it is not max speed (see CR 702.179e: "A player has
         // max speed if their speed is 4").
         (Amount::Speed(Players::You), Comparison::LessThan, 4) => Some((
