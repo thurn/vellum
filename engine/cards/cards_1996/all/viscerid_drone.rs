@@ -13,8 +13,10 @@ pub static CARD: CardDef = Printed::VisceridDrone
     .abilities(&[
         Ability::activated(Cost::of_parts(&[
             CostPart::TAP,
-            CostPart::sacrifice(Filter::Types(Types::CREATURE)),
-            CostPart::sacrifice(Filter::Subtype(Subtype::Swamp)),
+            CostPart::sacrifice_one_of_each(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Subtype(Subtype::Swamp),
+            ]),
         ]))
         .target(&TargetSpec::one(
             TargetKind::Permanent,
@@ -26,11 +28,13 @@ pub static CARD: CardDef = Printed::VisceridDrone
         .effect(&destroy_without_regeneration(target())),
         Ability::activated(Cost::of_parts(&[
             CostPart::TAP,
-            CostPart::sacrifice(Filter::Types(Types::CREATURE)),
-            CostPart::sacrifice(Filter::All(&[
-                Filter::Subtype(Subtype::Swamp),
-                Filter::Supertypes(Supertypes::SNOW),
-            ])),
+            CostPart::sacrifice_one_of_each(&[
+                Filter::Types(Types::CREATURE),
+                Filter::All(&[
+                    Filter::Subtype(Subtype::Swamp),
+                    Filter::Supertypes(Supertypes::SNOW),
+                ]),
+            ]),
         ]))
         .target(&TargetSpec::creature())
         .effect(&destroy_without_regeneration(target())),
