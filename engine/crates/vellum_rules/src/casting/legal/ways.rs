@@ -219,15 +219,14 @@ impl Ways {
                 let granted_harmonize =
                     t.can(Capability::GivesHarmonize) && start::harmonized(s, t, player, slot);
                 let granted_flashback = flashback::numbers(s, t, player, slot);
-                let library_top = permission.is_none()
-                    && t.can(Capability::LibraryTop)
-                    && s.object(slot).zone() == Zone::Library;
+                let zone = s.object(slot).zone();
+                let library_top =
+                    permission.is_none() && t.can(Capability::LibraryTop) && zone == Zone::Library;
                 let by_face = s.cast_permissions().any(|p| {
                     p.card.slot == slot
                         && rule_change::may_use(s, t, player, &p)
                         && p.terms.reads_face()
                 });
-                let zone = s.object(slot).zone();
                 let (beside, exiled) = if !t.can(Capability::CastsExiled) || zone == Zone::Hand {
                     (false, false)
                 } else if let Some(granted) = permission {
@@ -263,7 +262,7 @@ impl Ways {
                             || printed_graveyard)
                             || graveyard
                             || permission.is_some()
-                            || s.object(slot).zone() == Zone::Hand),
+                            || zone == Zone::Hand),
                     alternative: permission
                         .is_some_and(|p| p.terms.is_flashback() || p.terms.waives_mana_cost()),
                     increase,
