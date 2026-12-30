@@ -343,6 +343,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
+        | Filter::TurnedUpThisTurn
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

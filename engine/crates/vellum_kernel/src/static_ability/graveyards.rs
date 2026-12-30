@@ -404,6 +404,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::GraveArrival(_)
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
+        | Filter::TurnedUpThisTurn
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

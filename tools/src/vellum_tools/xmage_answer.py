@@ -54,7 +54,7 @@ from .xmage_optional import (
     x_answer,
 )
 from .xmage_order import copied_target, orders_copies, trigger_choice
-from .xmage_retarget import ability_target, retargets
+from .xmage_retarget import ability_target, picks_entry, retargets
 from .xmage_untap import untap_step_answer
 from .xmage_costs import (
     life_in_resolution,
@@ -253,6 +253,8 @@ def queue_answer(
         cascade_land_pick(exporter, who, p, source, kind, card)
         or puts_one_looked_at(exporter, who, source or "", (kind, what), card)
     ):
+        return
+    if picks_entry(exporter, action, p, source, who):
         return
     if kind == "Target" and source is not None:
         if retargets(exporter, action, p, source, who):
@@ -499,7 +501,8 @@ def queue_answer(
         exporter.may_choose is not None and kind == "ChooseObject" and card is not None
     ):
         if exporter.may_choose:
-            exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
+            name = java_string(p.object_name(card))
+            exporter.emit(f"{exporter.may_choose}({who}, {name});")
         exporter.may_choose = None
     elif kind == "ChooseUpTo" and purpose in (
         "look",

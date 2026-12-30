@@ -117,6 +117,15 @@ impl Ctx {
         kind: CounterKind,
         n: Amount,
     ) -> String {
+        // "Face-down creatures you control enter with a flying counter on them": nothing else
+        // gives a face-down permanent counters as it enters, so none is "additional".
+        if let (Filter::All(parts), Amount::Fixed(1)) = (objects, n)
+            && parts.contains(&Filter::FaceDown)
+        {
+            let what = self.noun(objects, Kind::Permanent).plural(Kind::Permanent);
+            let counter = with_article(kind.name());
+            return format!("{what} enter with {counter} counter on them");
+        }
         self.others_entering(objects, kind, n, "or")
     }
 

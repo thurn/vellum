@@ -423,4 +423,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::CouldHaveAttackedThisTurn`]), so each declare attackers step begins by
     /// recording [`crate::effects::damage_sources::TurnFact::CouldAttack`].
     ReadsPossibleAttackers = 378,
+    /// A card asks whether a permanent turned face up this turn
+    /// ([`vellum_card::Filter::TurnedUpThisTurn`]), so turning one face up records
+    /// [`crate::effects::damage_sources::TurnFact::TurnedUp`].
+    TurnedUpThisTurn = 380,
 }

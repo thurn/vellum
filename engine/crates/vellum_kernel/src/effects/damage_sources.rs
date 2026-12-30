@@ -167,6 +167,8 @@ impl<L: Layout> Effects<L> {
             format!("{name} blocked this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::CouldAttack(_))) {
             format!("{name} could have attacked this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::TurnedUp(_))) {
+            format!("{name} turned face up this turn")
         } else {
             format!("damage dealt by {name} this turn")
         })
@@ -235,6 +237,8 @@ impl<L: Layout> Effects<L> {
                 entry.payload = Payload::TurnFact(TurnFact::Blocked(to, player));
             } else if entry.payload == Payload::TurnFact(TurnFact::CouldAttack(from)) {
                 entry.payload = Payload::TurnFact(TurnFact::CouldAttack(to));
+            } else if entry.payload == Payload::TurnFact(TurnFact::TurnedUp(from)) {
+                entry.payload = Payload::TurnFact(TurnFact::TurnedUp(to));
             } else {
                 continue;
             }
@@ -261,6 +265,8 @@ pub enum TurnFact<L: Layout> {
     /// This creature, which the affected player controlled, could have been declared as an attacker
     /// this turn ([`State::note_could_attack`]).
     CouldAttack(ObjectRef<L>),
+    /// This permanent, which the affected player controlled, turned face up this turn.
+    TurnedUp(ObjectRef<L>),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -272,7 +278,8 @@ impl<L: Layout> TurnFact<L> {
             | TurnFact::EnteredWithAbility(object, ..)
             | TurnFact::Enlisted(object)
             | TurnFact::Blocked(object, _)
-            | TurnFact::CouldAttack(object) => object,
+            | TurnFact::CouldAttack(object)
+            | TurnFact::TurnedUp(object) => object,
         }
     }
 
@@ -308,6 +315,10 @@ impl<L: Layout> TurnFact<L> {
             TurnFact::CouldAttack(creature) => TurnFact::CouldAttack(ObjectRef {
                 slot: crate::relayout::slot(creature.slot),
                 incarnation: creature.incarnation,
+            }),
+            TurnFact::TurnedUp(permanent) => TurnFact::TurnedUp(ObjectRef {
+                slot: crate::relayout::slot(permanent.slot),
+                incarnation: permanent.incarnation,
             }),
         }
     }
@@ -443,5 +454,35 @@ impl<L: Layout> State<L> {
     pub fn enlisted_this_combat(&self, attacker: ObjectRef<L>) -> bool {
         (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
             .any(|e| e.payload == Payload::TurnFact(TurnFact::Enlisted(attacker)))
+    }
+
+    /// Notes that `permanent` turned face up this turn
+    /// ([`vellum_card::Filter::TurnedUpThisTurn`]). One turned face up twice is noted once.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_turned_up(&mut self, permanent: ObjectRef<L>) -> Result<(), Full> {
+        if self.turned_up_this_turn(permanent) {
+            return Ok(());
+        }
+        self.start_effect(
+            self.card(permanent.slot),
+            Continuous::TurnFact(
+                Affects::Player(self.controller(permanent.slot)),
+                TurnFact::TurnedUp(permanent),
+            ),
+            Duration::Indefinite,
+        )
+    }
+
+    /// Whether `permanent` turned face up this turn ([`vellum_card::Filter::TurnedUpThisTurn`]),
+    /// also once it has left the battlefield. With no fact of the turn noted, one AND.
+    #[inline]
+    pub fn turned_up_this_turn(&self, permanent: ObjectRef<L>) -> bool {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .any(|e| e.payload == Payload::TurnFact(TurnFact::TurnedUp(permanent)))
     }
 }

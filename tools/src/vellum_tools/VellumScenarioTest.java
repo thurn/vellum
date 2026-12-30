@@ -128,6 +128,7 @@ import mage.target.Target;
 import mage.target.TargetCard;
 import mage.target.TargetPermanent;
 import mage.target.TargetPlayer;
+import mage.target.TargetStackObject;
 import mage.target.common.TargetDiscard;
 import mage.target.common.TargetPermanentOrPlayer;
 import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
@@ -215,6 +216,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String REVEALED_TARGET = "vellum:revealed:";
     /** A discard of the named card, or of another where a random discard already took it. */
     private static final String OR_ANOTHER = "vellum:or-another:";
+    /** A pick of a spell or ability on the stack that is no target, and with no name their end. */
+    private static final String STACK_ENTRY = "vellum:stack-entry:";
     private static final String OWNED = "owned\t";
     private static final String MANA_COLOR = "vellum:manaColor:";
     private static final String DUNGEON_ROOM = "vellum:dungeonRoom:";
@@ -629,6 +632,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     return true;
                 }
             }
+            if (target.isNotTarget() && target instanceof TargetStackObject && source != null) {
+                return chooseStackEntries(target, source, game);
+            }
             if (target instanceof TargetDiscard && queuedStartsWith(OR_ANOTHER)) {
                 String named = getChoices().get(0).substring(OR_ANOTHER.length());
                 getChoices().set(0, selectable(named, outcome, target, source, game, null) ? named
@@ -674,6 +680,37 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 getChoices().remove(0);
             }
             return chosen;
+        }
+
+        /**
+         * Picks any number of other spells and abilities on the stack, as Boltbender's ability has
+         * its controller do. Each queued pick is {@link #STACK_ENTRY} and the name of a spell or of
+         * the source of an ability, and one with no name ends the picks. With none queued Vellum
+         * had nothing to ask, where XMage offers the resolving ability itself.
+         */
+        private boolean chooseStackEntries(Target target, Ability source, Game game) {
+            while (queuedStartsWith(STACK_ENTRY)) {
+                String name = getChoices().remove(0).substring(STACK_ENTRY.length());
+                if (name.isEmpty()) {
+                    break;
+                }
+                UUID entry = null;
+                for (StackObject object : game.getStack()) {
+                    MageObject named = object instanceof StackAbility
+                            ? game.getObject(((StackAbility) object).getSourceId()) : object;
+                    if (entry == null && !object.getId().equals(source.getId())
+                            && !target.contains(object.getId())
+                            && target.canTarget(getId(), object.getId(), source, game)
+                            && named != null && named.getName().equals(name)) {
+                        entry = object.getId();
+                    }
+                }
+                if (entry == null) {
+                    throw new AssertionError("no " + name + " on the stack to choose");
+                }
+                target.add(entry, game);
+            }
+            return !target.getTargets().isEmpty();
         }
 
         /**

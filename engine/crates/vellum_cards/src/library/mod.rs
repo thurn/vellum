@@ -473,6 +473,7 @@ mod turn_firsts;
 pub mod turn_history;
 pub mod turn_records;
 pub mod turn_totals;
+mod turn_up_events;
 pub mod turned_and_cloaked;
 pub mod turned_up;
 mod typed_face_down;

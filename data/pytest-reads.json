@@ -1943,6 +1943,9 @@
     "tools/tests/test_xmage_rooms.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_xmage_stack_entries.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_xmage_start.py": [
       "data/oracle-token-names.json"
     ],

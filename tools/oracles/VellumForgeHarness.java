@@ -5901,6 +5901,20 @@ public final class VellumForgeHarness {
                     return branch.get("n").getAsInt() == 0;
                 }
             }
+            // "Do you want to change the targets of [entry]?", asked from the top of the stack.
+            if (sa != null && retargetsAnyNumber(sa)) {
+                if (entriesToRetarget.isEmpty()) {
+                    return false;
+                }
+                if (message.contains(entriesToRetarget.get(0))) {
+                    entriesToRetarget.remove(0);
+                    return true;
+                }
+                if (entriesToRetarget.stream().anyMatch(message::contains)) {
+                    throw new Unsupported("new targets for entries of the stack in another order than Forge's");
+                }
+                return false;
+            }
             // Forge's script makes damage divided on resolution optional where the card does not,
             // as Master of the Wild Hunt's, so it is always dealt.
             if (sa != null && sa.hasParam("DividerOnResolution")) {
@@ -6020,6 +6034,15 @@ public final class VellumForgeHarness {
             return yes(YES_NO, "put " + c + " on top of the library", true);
         }
 
+        /** The spells and abilities picked for new targets, by the name of each one's card. */
+        private final List<String> entriesToRetarget = new ArrayList<>();
+
+        /** Whether `sa` lets its controller choose new targets for any entry of the stack. */
+        private static boolean retargetsAnyNumber(SpellAbility sa) {
+            return sa.getApi() == ApiType.ChangeTargets
+                    && sa.getParamOrDefault("Defined", "").startsWith("ValidStack");
+        }
+
         /** Whether Vellum's next answer is a pick of any number of objects for `purpose`. */
         private boolean anyNumberNext(String purpose) {
             JsonObject head = run.peekPastAsserts();
@@ -6057,6 +6080,20 @@ public final class VellumForgeHarness {
                 }
                 run.takeFor(player, REMOVE_ONE);
                 return false;
+            }
+            // "You may choose new targets for any number of other spells and/or abilities": Forge asks
+            // whether to, and then of each entry of the stack. Vellum asks which entries, one pick
+            // after another, so picking none is the no.
+            if (retargetsAnyNumber(effect)) {
+                entriesToRetarget.clear();
+                while (anyNumberNext("choose")) {
+                    JsonObject pick = run.take(player, Set.of("ChooseUpTo"), "optional trigger " + wrapper);
+                    if (!pick.has("card")) {
+                        break;
+                    }
+                    entriesToRetarget.add(pick.get("card").getAsString());
+                }
+                return !entriesToRetarget.isEmpty();
             }
             // Vellum asks how to forage, and whether to, in one question, taken as Forge pays.
             if (run.isAnswerFor(run.peekPastAsserts(), player, "forage")) {

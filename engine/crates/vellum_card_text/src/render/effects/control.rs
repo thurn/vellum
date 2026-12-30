@@ -56,6 +56,10 @@ impl Ctx {
                 ];
             }
             StackEffect::ChangeTargets { of, how } => self.change_targets(of, how),
+            StackEffect::RetargetAnyOthers => {
+                "you may choose new targets for any number of other spells and/or abilities"
+                    .to_owned()
+            }
             StackEffect::CounterOpponentsUnlessPaid(mana) => format!(
                 "for each spell and ability your opponents control, counter it unless its \
                  controller pays {}",

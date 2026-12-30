@@ -301,6 +301,9 @@ impl Ctx {
     /// creature's power as this ability resolves": an amount is read once, as the effect begins (see
     /// CR 608.2h). `spell` is its singular noun.
     fn next_spell_costs_less(&mut self, spell: &str, amount: Amount) -> String {
+        if let Amount::Fixed(n) = amount {
+            return format!("the next {spell} this turn costs {{{n}}} less to cast");
+        }
         let less = self.less_by(amount, "cast");
         let settled = if less.contains("where X is") {
             " as this ability resolves"

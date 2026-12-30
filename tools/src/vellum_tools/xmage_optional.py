@@ -245,6 +245,18 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             if (
                 choose["kind"] == "Choose"
                 and choose.get("optional")
+                and move["kind"] == "TurnFaceUp"
+                and move.get("objects") == "Those"
+                and xmage_classes.uses(card, "new TargetPermanent(0, 1,")
+                and xmage_classes.uses(card, "player.choose(outcome, target,")
+                and not xmage_classes.uses(card, "chooseUse")
+            ):
+                # "You may turn a face-down creature you control face up" (Ugin's Mastery): one
+                # choice of up to one permanent, with no yes or no first.
+                return (False, "setChoice")
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
                 and move["kind"] == "BecomeCopy"
             ):
                 # "You may have Lazav become a copy of a creature card exiled with it" asks a

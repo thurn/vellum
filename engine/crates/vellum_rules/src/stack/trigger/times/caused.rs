@@ -47,6 +47,8 @@ pub(in super::super) enum Caused<L: Layout> {
         hitting: Bitboard<L::Slot>,
         dealt: Bitboard<L::Slot>,
     },
+    /// A face-down permanent turned face up (see CR 708.8).
+    TurnedUp,
 }
 
 impl<L: Layout> Caused<L> {
@@ -91,6 +93,8 @@ impl<L: Layout> Caused<L> {
                 object,
                 player.unwrap_or_else(|| s.controller(object.slot)),
             )
+        } else if let MatchedEvent::TurnedFaceUp { .. } = *e {
+            Caused::TurnedUp
         } else if let Some(caused) = Caused::damage(e) {
             caused
         } else {
@@ -229,6 +233,7 @@ impl<L: Layout> Caused<L> {
             | Caused::Spell { .. }
             | Caused::Room
             | Caused::Damage { .. }
+            | Caused::TurnedUp
             | Caused::Otherwise => false,
         }
     }
@@ -261,6 +266,7 @@ impl<L: Layout> Caused<L> {
             | Caused::Spell { .. }
             | Caused::Room
             | Caused::Damage { .. }
+            | Caused::TurnedUp
             | Caused::Otherwise => false,
         }
     }
@@ -288,7 +294,8 @@ impl<L: Layout> Caused<L> {
         match (cause, self) {
             (TriggerCause::Any, _)
             | (TriggerCause::CreatureAttacking, Caused::Attacking(_))
-            | (TriggerCause::CardDrawn, Caused::Drew) => true,
+            | (TriggerCause::CardDrawn, Caused::Drew)
+            | (TriggerCause::TurningFaceUp, Caused::TurnedUp) => true,
             (TriggerCause::PermanentEntering(filter), Caused::Entering(entered)) => {
                 entered.any(|slot| filter.matches(s, t, slot, you, &s.words_of(maker)))
             }
@@ -319,7 +326,8 @@ impl<L: Layout> Caused<L> {
                 | TriggerCause::CastOrCopySpell(_)
                 | TriggerCause::YourCreatureHitsPlayer
                 | TriggerCause::DamageToYourCreature
-                | TriggerCause::ControlledCreatureAttacking,
+                | TriggerCause::ControlledCreatureAttacking
+                | TriggerCause::TurningFaceUp,
                 _,
             ) => false,
         }

@@ -5725,6 +5725,23 @@ def test_a_choice_of_another_graveyard_card_is_one_pick_with_no_yes_or_no() -> N
     assert xmage_optional.optional_pick(exporter, name) == (False, "setChoice")
 
 
+def test_an_optional_permanent_to_turn_face_up_is_one_pick_with_no_yes_or_no(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # "You may turn a face-down creature you control face up" (Ugin's Mastery).
+    name = "Made-Up Mastery"
+    instructions = [
+        {"kind": "Choose", "objects": "All Battlefield", "optional": True},
+        {"kind": "TurnFaceUp", "objects": "Those"},
+    ]
+    ability = {"index": "Own 0", "kind": "Triggered", "instructions": instructions}
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    exporter = cast(xmage.Exporter, SimpleNamespace(cards=card_facts.Cards(faces)))
+    source = "new TargetPermanent(0, 1, filter); player.choose(outcome, target, source)"
+    monkeypatch.setattr(xmage_classes, "uses", lambda _, text: text in source)
+    assert xmage_optional.optional_pick(exporter, name) == (False, "setChoice")
+
+
 def test_one_optional_card_of_a_hand_looked_at_is_asked_without_a_yes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

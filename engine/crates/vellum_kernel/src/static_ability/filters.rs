@@ -192,6 +192,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
+        | Filter::TurnedUpThisTurn
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

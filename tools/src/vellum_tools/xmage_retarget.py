@@ -14,6 +14,10 @@ if TYPE_CHECKING:
     from .xmage import Exporter
 
 
+# What `VellumScenarioTest` reads a pick of a spell or ability on the stack by.
+STACK_ENTRY = "vellum:stack-entry:"
+
+
 def target_command(who: str, pick: Json, p: Position, exporter: Exporter) -> str:
     """The `addTarget` that names `pick`, a card or a player."""
     if pick["pick"] == "Player":
@@ -110,6 +114,29 @@ def changed_in_turn(
         raise Unsupported("a target change whose old target the trace does not show")
     before = [f"setChoice({who}, false);"] * chosen.index(changed)
     return [*before, f"setChoice({who}, true);"]
+
+
+def picks_entry(
+    exporter: Exporter, action: Json, p: Position, source: str | None, who: str
+) -> bool:
+    """Queues a pick of a spell or ability on the stack that `source`, resolving, lets its
+    controller choose new targets for (a `RetargetAnyOthers` instruction), and says whether
+    `action` is one. XMage asks for all of them at once and offers the resolving ability too, so
+    its test player takes the picks queued with this prefix (`chooseStackEntries`). An end after a
+    pick needs none, since the answers for the new targets follow."""
+    if (
+        action["kind"] != "ChooseUpTo"
+        or action.get("purpose", p.purpose) != "choose"
+        or exporter.cards.instruction(source or "", "RetargetAnyOthers") is None
+    ):
+        return False
+    prefix = f'setChoice({who}, "{STACK_ENTRY}'
+    card = cast(Json, action["pick"]).get("card")
+    if card is not None:
+        exporter.emit(f"setChoice({who}, {java_string(f'{STACK_ENTRY}{card}')});")
+    elif not (exporter.lines and exporter.lines[-1].startswith(prefix)):
+        exporter.emit(f"setChoice({who}, {java_string(STACK_ENTRY)});")
+    return True
 
 
 def unchanged_targets(exporter: Exporter, p: Position) -> None:

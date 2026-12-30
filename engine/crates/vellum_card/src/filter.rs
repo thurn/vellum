@@ -69,6 +69,14 @@ pub enum Filter {
     AttackedThisCombat,
     /// Is an attacker that enlisted a creature this combat ([`crate::Act::Enlists`], CR 702.154c).
     EnlistedThisCombat,
+    /// This permanent turned face up this turn ([CR 708.8]): "As a face-down permanent is turned face
+    /// up, its copiable values revert to its normal copiable values." Whoever turned it and whether or not a cost was paid. It stays true of one turned
+    /// face down since, and a permanent that left and came back is another one. An instant or
+    /// sorcery card that was only revealed did not turn face up (see CR 701.40g). Kaust, Eyes of
+    /// the Glade.
+    ///
+    /// [CR 708.8]: https://yawgatog.com/resources/magic-rules/#R7088
+    TurnedUpThisTurn,
     /// Was dealt damage this turn, including damage that left no mark.
     DealtDamageThisTurn,
     /// Was dealt noncombat damage this turn (see CR 120.2b, CR 615.6, CR 400.7). Grisly Sigil.

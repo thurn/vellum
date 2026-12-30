@@ -741,6 +741,7 @@ impl Scope<'_> {
                 crate::StackEffect::CounterOpponentsUnlessPaid(_)
                 | crate::StackEffect::CounterOpposingEntries
                 | crate::StackEffect::CopyControlledExceptSelf
+                | crate::StackEffect::RetargetAnyOthers
                 | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
             )
             | Effect::ExtraTurn(_, None) => Ok(()),

@@ -147,6 +147,9 @@ impl Ctx {
             Filter::EnlistedThisCombat => {
                 noun.suffix("that didn't enlist a creature this combat".to_owned());
             }
+            Filter::TurnedUpThisTurn => {
+                noun.suffix("that wasn't turned face up this turn".to_owned());
+            }
             Filter::EnteredUnderYouThisTurn => {
                 noun.suffix("that didn't enter under your control this turn".to_owned());
             }

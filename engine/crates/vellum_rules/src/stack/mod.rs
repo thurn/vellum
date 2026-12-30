@@ -147,6 +147,7 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         StackEffect::ExileOtherSpellsAndCounterAbilities => {
             crate::actions::counter::dismiss_instruction(run)?;
         }
+        StackEffect::RetargetAnyOthers => retarget::any_others_instruction(run)?,
         StackEffect::CounterOpponentsUnlessPaid(mana) => {
             crate::casting::payment::counter_unless_paid(run, mana)?;
         }
