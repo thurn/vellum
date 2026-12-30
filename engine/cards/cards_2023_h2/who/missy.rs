@@ -7,6 +7,7 @@
 //! At the beginning of your end step, each opponent faces a villainous choice — Each artifact
 //! creature you control deals 1 damage to that opponent, or you draw a card and chaos ensues.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
