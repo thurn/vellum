@@ -44,6 +44,12 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::PayItsManaCostOrSacrifice { players, among } => {
             Operands::of_players(players).filter(Some(among))
         }
+        ChoiceEffect::ModifyInChosenOrder {
+            player, objects, ..
+        } => Operands {
+            objects: Some(objects),
+            ..Operands::of_players(player)
+        },
         ChoiceEffect::DistinctByOpponents(filter) => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::ChooseParty(players) => {
             Operands::of_players(players).filter(Some(&Filter::PARTY_MEMBER))

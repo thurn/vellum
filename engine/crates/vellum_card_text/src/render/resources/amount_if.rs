@@ -52,6 +52,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)

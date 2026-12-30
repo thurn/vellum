@@ -395,6 +395,7 @@ pub mod paid;
 mod paid_arrivals;
 pub mod paid_instead;
 mod paired_damage;
+mod parade;
 mod paradigm;
 pub mod party;
 pub mod past_deeds;

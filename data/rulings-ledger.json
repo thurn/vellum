@@ -15916,6 +15916,20 @@
       ]
     }
   ],
+  "Starlight Spectacular": [
+    {
+      "published_at": "2022-10-07",
+      "hash": "9d01f73ee617",
+      "scenario": [
+        "two Spectaculars each have their own order"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "378d5195a727",
+      "untestable": "Where the creatures stand on the table is no part of the game, so no scenario can show it."
+    }
+  ],
   "Stasis": [
     {
       "published_at": "2004-10-04",

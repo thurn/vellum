@@ -429,6 +429,9 @@ impl Ctx {
             &ChoiceEffect::ForEachVote { option, then } => self.for_each_vote(option, then),
             &ChoiceEffect::SecretVote { options, then } => self.secret_votes(options, then),
             &ChoiceEffect::JoinMana { then } => self.joined_mana(then),
+            &ChoiceEffect::ModifyInChosenOrder { objects, then, .. } => {
+                self.in_chosen_order(objects, then)
+            }
             ChoiceEffect::RedistributeLifeTotals => redistributing(),
             &ChoiceEffect::CopyLandsOfChosenType { model } => format!(
                 "choose a nonbasic land type. Each land you control of that type becomes a copy \

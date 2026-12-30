@@ -205,6 +205,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)

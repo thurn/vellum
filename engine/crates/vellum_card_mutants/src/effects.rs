@@ -300,6 +300,23 @@ pub(super) fn effect_neighbours(
                 child(one, format!("{at}, player {i}"), rebuild);
             }
         }
+        Effect::Choice(ChoiceEffect::ModifyInChosenOrder {
+            player,
+            objects,
+            then,
+        }) => {
+            child(
+                then,
+                format!("{at}, for each in order"),
+                Rc::new(move |then| {
+                    Effect::Choice(ChoiceEffect::ModifyInChosenOrder {
+                        player,
+                        objects,
+                        then,
+                    })
+                }),
+            );
+        }
         Effect::Choice(ChoiceEffect::JoinMana { then }) => {
             child(
                 then,
@@ -735,7 +752,8 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             | ChoiceEffect::SecretVoteForPlayers { then: effect }
             | ChoiceEffect::SecretVoteForCreatures { then: effect, .. }
             | ChoiceEffect::ForEachVote { then: effect, .. }
-            | ChoiceEffect::JoinMana { then: effect },
+            | ChoiceEffect::JoinMana { then: effect }
+            | ChoiceEffect::ModifyInChosenOrder { then: effect, .. },
         )
         | Effect::ReplaceNextDraw {
             instead: effect, ..

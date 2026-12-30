@@ -163,6 +163,12 @@ impl<L: Layout> Run<'_, '_, L> {
         });
     }
 
+    /// Sets how many creatures were chosen before the one being modified
+    /// ([`vellum_card::Amount::ChosenBefore`]).
+    pub(crate) fn keep_chosen_before(&mut self, before: L::Count) {
+        self.registers.chosen_before = before;
+    }
+
     /// Keeps how many cards a surveil left on top of a library, for the rest of the effect
     /// ([`vellum_card::Amount::KeptOnTop`]).
     pub(crate) fn keep_kept_on_top(&mut self, kept: L::Count) {

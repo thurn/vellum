@@ -451,6 +451,22 @@ def queue_answer(
         # Turf War's creature controller chooses the land to take as a target.
         exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
         return
+    if (
+        kind == "ChooseObject"
+        and purpose == "choose"
+        and exporter.cards.orders_one_at_a_time(resolving)
+    ):
+        if card is not None:
+            picks = [card]
+            if p.one_of_two is not None:
+                # Vellum takes the last one unasked, and XMage asks for it too.
+                last = list(p.one_of_two)
+                last.remove(card)
+                picks += last
+            for pick_of in picks:
+                name = java_string(p.object_name(pick_of))
+                exporter.emit(f"setChoice({who}, {name});")
+        return
     if xmage_chosen_x.answered(exporter, who, action, p, source, purpose):
         return
     if (

@@ -108,6 +108,7 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::ManaValueDestroyed => self.left_matching(amount),
             Amount::NontokensExiledThisWay => self.registers.outcome.exiled_nontokens.to_i64(),
             Amount::KeptOnTop => self.registers.kept_on_top.to_i64(),
+            Amount::ChosenBefore => self.registers.chosen_before.to_i64(),
             Amount::Votes(option) => i64::from(self.registers.votes[usize::from(option)]),
             Amount::VotesReceived => self.votes_received(),
             Amount::Carried if let Some(n) = self.registers.saved_count => n,

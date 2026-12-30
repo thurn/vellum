@@ -392,6 +392,17 @@ fn rewrite_after_vote(
             inner(then).map(|then| Effect::vote_for_cards(among, then))
         }
         ChoiceEffect::JoinMana { then } => inner(then).map(Effect::join_mana),
+        ChoiceEffect::ModifyInChosenOrder {
+            player,
+            objects,
+            then,
+        } => inner(then).map(|then| {
+            Effect::Choice(ChoiceEffect::ModifyInChosenOrder {
+                player,
+                objects,
+                then,
+            })
+        }),
         ChoiceEffect::CollectOptions {
             players,
             chooser,

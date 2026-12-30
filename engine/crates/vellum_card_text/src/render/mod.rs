@@ -132,6 +132,7 @@ mod permissions;
 mod split_moves;
 mod throw;
 pub use permissions::opponents_exiled_counter_card;
+mod in_order;
 mod phases;
 mod player_rules;
 mod players_effects;

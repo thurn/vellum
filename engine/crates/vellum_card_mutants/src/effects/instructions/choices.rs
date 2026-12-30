@@ -136,6 +136,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::CollectOptions { .. }
         // So is what the mana paid does.
         | ChoiceEffect::JoinMana { .. }
+        // Which creatures it orders is fixed; what it does to each is mutated as the effect it is.
+        | ChoiceEffect::ModifyInChosenOrder { .. }
         // Its rewards are mutated as the effects they are.
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::ChooseOneOfEach { .. }

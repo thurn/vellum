@@ -61,7 +61,8 @@ impl ChoiceEffect {
     /// The one instruction done once the players have voted ([`ChoiceEffect::Vote`],
     /// [`ChoiceEffect::SecretVote`], [`ChoiceEffect::VoteForCards`],
     /// [`ChoiceEffect::SecretVoteForPlayers`], [`ChoiceEffect::SecretVoteForCreatures`]) or paid
-    /// ([`ChoiceEffect::JoinMana`]), or for each vote ([`ChoiceEffect::ForEachVote`]).
+    /// ([`ChoiceEffect::JoinMana`]), or for each vote ([`ChoiceEffect::ForEachVote`]) or for each
+    /// creature chosen in order ([`ChoiceEffect::ModifyInChosenOrder`]).
     #[must_use]
     pub const fn after_votes(&self) -> Option<&'static Effect> {
         if let ChoiceEffect::Vote { then, .. }
@@ -70,7 +71,8 @@ impl ChoiceEffect {
         | ChoiceEffect::SecretVoteForPlayers { then }
         | ChoiceEffect::SecretVoteForCreatures { then, .. }
         | ChoiceEffect::ForEachVote { then, .. }
-        | ChoiceEffect::JoinMana { then } = *self
+        | ChoiceEffect::JoinMana { then }
+        | ChoiceEffect::ModifyInChosenOrder { then, .. } = *self
         {
             Some(then)
         } else {

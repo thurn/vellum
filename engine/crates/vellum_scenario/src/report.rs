@@ -85,6 +85,11 @@ pub struct Position {
     /// The only object offered for a payment that an affirmative answer takes automatically.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sole_unless_candidate: Option<&'static str>,
+    /// The two objects offered at a choice of one of two permanents: where every one is chosen in
+    /// turn, the engine takes the other unasked, and an oracle that takes them as one choice must
+    /// still name it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub one_of_two: Option<[&'static str; 2]>,
     /// At a choice of a permanent to sacrifice or a card to discard
     /// ([`Purpose::SacrificeOrDiscard`]), or of one of a player's own objects to exile
     /// ([`vellum_card::Prompt::exile_one_of_own`]), what is offered: an oracle asks which of them to

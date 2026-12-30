@@ -301,6 +301,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)

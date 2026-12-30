@@ -374,6 +374,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)
@@ -558,6 +559,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)

@@ -13,6 +13,7 @@ impl Amount {
             | Amount::ThatMany
             | Amount::CountersPaid
             | Amount::KeptOnTop
+            | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)

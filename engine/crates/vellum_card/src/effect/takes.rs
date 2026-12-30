@@ -119,7 +119,8 @@ impl Effect {
                 | super::ChoiceEffect::SecretVoteForPlayers { then: effect }
                 | super::ChoiceEffect::SecretVoteForCreatures { then: effect, .. }
                 | super::ChoiceEffect::ForEachVote { then: effect, .. }
-                | super::ChoiceEffect::JoinMana { then: effect },
+                | super::ChoiceEffect::JoinMana { then: effect }
+                | super::ChoiceEffect::ModifyInChosenOrder { then: effect, .. },
             )
             | Effect::ReplaceNextDraw {
                 instead: effect, ..

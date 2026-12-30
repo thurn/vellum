@@ -317,6 +317,7 @@ impl<L: Layout> Runner<L> {
             purpose: prompt.map(|p| p.purpose),
             sole_unless_candidate: self.sole_unless_candidate(step),
             gives_up: self.gives_up(step),
+            one_of_two: self.one_of_two(step),
             counter_kinds: counter_kinds(step),
             pairs_entering: prompt.is_some_and(|p| p.purpose == Purpose::Pair && p.count == 1),
             discards_hand,
@@ -507,6 +508,21 @@ impl<L: Layout> Runner<L> {
         gives.cards.sort_unstable();
         gives.graveyard.sort_unstable();
         Some(gives)
+    }
+
+    /// The names of the two objects of a choice of one of two.
+    fn one_of_two(&self, step: &Step<L>) -> Option<[&'static str; 2]> {
+        let Step::Decide(d) = step else {
+            return None;
+        };
+        if d.prompt.purpose != Purpose::Choose || d.len() != 2 {
+            return None;
+        }
+        let name = |index| (d.candidates.object(Choice::at(index))).map(|slot| self.name(slot));
+        let mut both = [name(0)?, name(1)?];
+        // By name, since the order of the options follows how the slots are numbered.
+        both.sort_unstable();
+        Some(both)
     }
 
     fn sole_unless_candidate(&self, step: &Step<L>) -> Option<&'static str> {

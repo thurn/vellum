@@ -455,6 +455,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
         | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)

@@ -35,6 +35,10 @@ pub enum Amount {
     ///
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     TwoToTheX,
+    /// "For each creature chosen before it", in what a
+    /// [`crate::ChoiceEffect::ModifyInChosenOrder`] does for each creature: how many were chosen
+    /// before that one, so 0 for the first. It is 0 anywhere else.
+    ChosenBefore,
     /// "That many", "that much": how many or how much the instruction before did (the
     /// [module](crate::effect) says which instruction that is): the cards it drew or
     /// discarded, the life gained or lost, the counters put or removed, the objects it moved.

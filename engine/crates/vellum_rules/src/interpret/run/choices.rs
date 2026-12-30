@@ -33,6 +33,7 @@ mod exile_pair;
 mod graveyard;
 mod guess;
 mod hand_reveal;
+mod in_order;
 mod join_mana;
 mod joint;
 mod keep_color;
@@ -427,6 +428,11 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::ForEachVote { option, then } => vote::for_each(run, option, then),
         ChoiceEffect::SecretVote { options, then } => vote::instruction(run, options, then, true),
         ChoiceEffect::JoinMana { then } => join_mana::instruction(run, then),
+        ChoiceEffect::ModifyInChosenOrder {
+            player,
+            objects,
+            then,
+        } => in_order::instruction(run, player, objects, then),
         ChoiceEffect::VoteForOne { among } => vote::for_one(run, among),
         ChoiceEffect::VoteForCards { among, then } => vote::for_cards(run, among, then),
         ChoiceEffect::SecretCreatureVote => secret::creature_vote(run),

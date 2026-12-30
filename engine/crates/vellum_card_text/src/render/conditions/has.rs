@@ -145,6 +145,7 @@ impl Ctx {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)

@@ -392,6 +392,7 @@ impl Ctx {
             | Amount::ThatMany
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)

@@ -94,6 +94,7 @@ impl Scope<'_> {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed

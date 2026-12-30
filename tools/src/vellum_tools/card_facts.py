@@ -653,6 +653,11 @@ class Cards(ScenarioCardData):
         down; XMage takes the bottom cards as one target list."""
         return self.instruction(card, "Scry") is not None
 
+    def orders_one_at_a_time(self, card: str) -> bool:
+        """Whether resolving `card` orders permanents. Vellum asks for them one pick after
+        another and takes the last unasked; XMage takes them as one choice."""
+        return self.instruction(card, "ChooseInOrder") is not None
+
     def fateseals(self, card: str) -> bool:
         """Whether `card` fateseals (CR 701.29a). Vellum asks a fateseal of several cards as it
         asks a scry; XMage takes the bottom cards as one choice."""

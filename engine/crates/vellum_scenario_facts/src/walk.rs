@@ -115,6 +115,10 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(effect, shape, out);
             }
         }
+        Effect::Choice(ChoiceEffect::ModifyInChosenOrder { then, .. }) => {
+            out.push(instruction("ChooseInOrder", shape));
+            walk(then, shape, out);
+        }
         Effect::Choice(ChoiceEffect::JoinMana { then }) => {
             out.push(instruction("JoinMana", shape));
             walk(then, shape, out);

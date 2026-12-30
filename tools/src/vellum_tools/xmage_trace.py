@@ -100,6 +100,8 @@ class Position:
     # At a choice of a permanent to sacrifice or a card to discard: the `permanents` and `cards`
     # offered, and how many picks are `left`.
     gives_up: Json | None = None
+    # At a choice of one of two permanents, the names of both.
+    one_of_two: list[str] | None = None
     # Soulbond's pick of the creature that just entered (`Purpose::Pair` with a count of 1).
     pairs_entering: bool = False
     mana_choices_remaining: int | None = None
@@ -263,6 +265,7 @@ class Position:
             dividing_before_payment=cast(bool, t.get("dividing_before_payment", False)),
             sole_unless_candidate=cast(str | None, t.get("sole_unless_candidate")),
             gives_up=cast(Json | None, t.get("gives_up")),
+            one_of_two=cast(list[str] | None, t.get("one_of_two")),
             pairs_entering=cast(bool, t.get("pairs_entering", False)),
             mana_choices_remaining=cast("int | None", t.get("mana_choices_remaining")),
             mode_max=cast("int | None", t.get("mode_max")),

@@ -8082,6 +8082,23 @@ public final class VellumForgeHarness {
             if (!scriptedLibraryOrder && !cards.isEmpty() && lastPicks.containsAll(cards)) {
                 return cards;
             }
+            // "Choose creatures you control one at a time": Vellum picks each in turn and takes
+            // the last unasked, and Forge takes the whole order, first first.
+            if (destination == ZoneType.None && source != null && source.getApi() == ApiType.RepeatEach) {
+                List<Card> rest = new ArrayList<>(cards);
+                CardCollection ordered = new CardCollection();
+                while (rest.size() > 1) {
+                    JsonObject pick = run.takeFollowingAmong(player, Set.of("ChooseObject"), rest);
+                    if (pick == null) {
+                        break;
+                    }
+                    Card card = (Card) run.resolvePick(pick, rest);
+                    ordered.add(card);
+                    rest.remove(card);
+                }
+                ordered.addAll(rest);
+                return ordered;
+            }
             // "Put them back in any order": Vellum picks from the top down, and Forge moves each
             // onto the last, so its list runs from the bottom up.
             boolean topOfLibrary = source != null && (

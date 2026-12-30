@@ -174,6 +174,22 @@ pub enum ChoiceEffect {
     /// one as likely, is chosen, and all of those permanents are sacrificed at once. The outcome is
     /// the permanents that left the battlefield. Whims of the Fates.
     SeparatePermanentsRandom { piles: u8, among: Filter },
+    /// "[Player] chooses creatures they control one at a time until each has been chosen", then
+    /// something for each of them by its place in that order. The objects are read once, as the
+    /// instruction is reached ([CR 608.2c], [CR 608.2d]); they are no targets. Once every one is
+    /// chosen, `then` is carried out for each in turn, where it is
+    /// [`Objects::Those`](super::Objects::Those) and [`Amount::ChosenBefore`] is how many were
+    /// chosen before it. No player gets priority in between. The order is not kept: each
+    /// resolution has its own. A single creature left is taken without asking. Starlight
+    /// Spectacular.
+    ///
+    /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ModifyInChosenOrder {
+        player: Players,
+        objects: Objects,
+        then: &'static super::Effect,
+    },
     /// Creatures divided into a "left" and a "right" pile, and attackers labelled with one of the
     /// two ([`super::LeftRight`]). Raging River.
     LeftRight(super::LeftRight),

@@ -191,6 +191,10 @@ pub(crate) struct Registers<L: Layout> {
     /// How many cards the last instruction to surveil left on top of a library
     /// ([`vellum_card::Amount::KeptOnTop`]).
     pub(crate) kept_on_top: L::Count,
+    /// How many creatures were chosen before the one a
+    /// [`vellum_card::ChoiceEffect::ModifyInChosenOrder`] is being done for
+    /// ([`vellum_card::Amount::ChosenBefore`]).
+    pub(crate) chosen_before: L::Count,
     /// What the last choice of "any number of" objects took, in the order the player chose them
     /// ([`vellum_card::Effect::ChooseCards`] with a [`vellum_card::PickLimit`]), for an instruction that acts on one
     /// after another. Empty until such a choice.
@@ -277,6 +281,7 @@ impl<L: Layout> Default for Registers<L> {
             counters_paid: L::Count::from(0_u8),
             paid_x: None,
             kept_on_top: L::Count::from(0_u8),
+            chosen_before: L::Count::from(0_u8),
             picked: Vec::new(),
             source_counters: None,
             shared_picks: Vec::new(),
