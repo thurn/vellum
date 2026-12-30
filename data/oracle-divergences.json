@@ -24074,5 +24074,33 @@
       "contain instructions that can't be carried out, in which case the ",
       "impossible instruction is simply ignored.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Catacomb Dragon",
+    "scenario": [
+      "generated 28: attack into two 0-power blockers on the battlefield"
+    ],
+    "reason": [
+      "The effect adds a BoostTargetEffect without pointing it at the ",
+      "blocking creature, and the triggered ability has no targets, so the ",
+      "blocker keeps its full power."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/c/CatacombDragon.java#CatacombDragonEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

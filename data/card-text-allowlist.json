@@ -25216,5 +25216,29 @@
       "among",
       "owner"
     ]
+  },
+  "Orcish Captain": {
+    "reason": "wording",
+    "note": "\"Gets -0/-2; it gets +2/+0 instead if you win the flip\" gives the same creature the same change for each result as the two sentences about winning and losing.",
+    "missing": [
+      "lose"
+    ],
+    "extra": [
+      "instead"
+    ],
+    "order": "lose -> "
+  },
+  "Shauku, Endbringer": {
+    "reason": "wording",
+    "note": "\"There's another creature on the battlefield\" and \"there are one or more other creatures on the battlefield\" are the same condition.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "1",
+      "least",
+      "long",
+      "other"
+    ]
   }
 }

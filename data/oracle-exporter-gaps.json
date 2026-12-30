@@ -12498,6 +12498,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Plant Elemental",
+    "scenario": "generated 2: cast from hand",
+    "gap": "Forge makes \"sacrifice it unless you sacrifice a Forest\" an unless cost that its AI answers, and the exporter does not hand it Vellum's may-sacrifice answers, so Forge keeps or sacrifices other than scripted."
+  },
+  {
+    "oracle": "forge",
     "card": "Primeval Force",
     "scenario": "generated 2: cast from hand",
     "gap": "Forge makes \"sacrifice it unless you sacrifice lands\" an unless cost that its AI answers, and the exporter does not hand it Vellum's may-sacrifice answers, so Forge keeps or sacrifices other than scripted."
