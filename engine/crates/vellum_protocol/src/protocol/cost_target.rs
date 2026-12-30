@@ -82,6 +82,13 @@ pub enum PaidCost {
     Beheld {
         what: String,
     },
+    /// The mana that another player paid for the spell's assist ([CR 702.132a]): "the player you
+    /// chose may pay for any amount of the generic mana in the spell's total cost."
+    ///
+    /// [CR 702.132a]: https://yawgatog.com/resources/magic-rules/#R702132a
+    Assist {
+        mana: u64,
+    },
 }
 
 /// A player or an object, as a target or a recipient of damage.

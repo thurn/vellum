@@ -563,6 +563,13 @@ impl Builder<'_> {
                     }))
                 })
             }
+            // A cast that a player's answer undoes, as too little help with assist does: every
+            // player sees the card go back to where it was cast from, as a canceled cast does.
+            ZoneName::Stack
+                if why == Why::Effect && matches!(cause, Some(Subject::Player { .. })) =>
+            {
+                false
+            }
             ZoneName::Stack => !own_spell_back,
             _ => still && to == ZoneName::Library,
         };

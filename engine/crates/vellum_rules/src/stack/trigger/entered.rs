@@ -49,7 +49,7 @@ pub(super) fn cast_player<L: Layout>(
     caster: Seat,
 ) -> Seat {
     if t.can(Capability::Assist)
-        && let Some(helper) = s.assisted_by(spell.slot)
+        && let Some((helper, _)) = s.assisted_by(spell.slot)
         && super::ability(t, of).asks_who_assisted()
     {
         helper

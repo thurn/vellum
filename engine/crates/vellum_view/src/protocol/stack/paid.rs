@@ -1,26 +1,57 @@
 //! The additional and alternative costs that the caster of a spell on the stack paid.
 
 use vellum_engine::card::{CastingOption, CostKeyword, ReducingKeyword, RewritingKeyword};
-use vellum_engine::state::StackEntry;
+use vellum_engine::state::{Pending, StackEntry};
 use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, UnsignedNumber as _};
 
 use super::super::PaidCost;
+use super::Announced;
 
 /// Every cost that the caster of the spell `e`, in `slot`, paid beside or instead of its mana cost:
-/// `flashback` says whether that was its flashback cost, and `repeated` how often the cast announced
-/// a squad payment.
+/// `flashback` says whether that was its flashback cost, and `announced` what the event of its cast
+/// says. What another player paid for assist comes last.
 pub(super) fn by_caster<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
     slot: L::Slot,
     flashback: bool,
-    repeated: Option<u64>,
+    announced: Option<Announced>,
 ) -> Vec<PaidCost> {
+    let repeated = announced.map(|said| said.repeated);
     let mut paid = paid_costs(t, e, flashback, || squad_paid(obs, slot, repeated));
     paid.extend(repeated_paid(t, obs, e, slot));
+    paid.extend(assisted(t, obs, e, slot, announced));
     paid
+}
+
+/// What another player pays or has paid for the assist of the spell in `slot`, once they have said
+/// how much ([CR 702.132a](https://yawgatog.com/resources/magic-rules/#R702132a)).
+fn assisted<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    e: &StackEntry<L>,
+    slot: L::Slot,
+    announced: Option<Announced>,
+) -> Option<PaidCost> {
+    if !t.can(Capability::Assist) {
+        return None;
+    }
+    let shown = obs.shown();
+    let paying = || match shown.pending() {
+        Pending::Casting(c)
+            if (shown.stack().last()).is_some_and(|top| top.spell() == e.spell()) =>
+        {
+            c.assisting()
+        }
+        _ => None,
+    };
+    let mana = match announced {
+        Some(said) => said.assisted,
+        None => paying().or_else(|| shown.assisted_by(slot).map(|(_, mana)| mana))?,
+    };
+    (mana > 0).then_some(PaidCost::Assist { mana: mana.into() })
 }
 
 /// Keep one marker for a spell kicked twice, but name each paid cost so a player can

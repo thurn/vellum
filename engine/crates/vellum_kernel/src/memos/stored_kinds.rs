@@ -141,7 +141,7 @@ impl<L: Layout> Memo<L> {
                 Kinds::MODES
             }
             Memo::ColorsSpent(_)
-            | Memo::AssistedBy(_)
+            | Memo::AssistedBy(..)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)

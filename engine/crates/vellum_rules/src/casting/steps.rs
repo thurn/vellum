@@ -604,6 +604,7 @@ pub(super) fn finish<L: Layout>(
             flashback: flashback::paid(s, spell),
             from: c.from,
             replicates: c.replicates,
+            assisted: super::assist::paid_for(s, t, spell.slot),
         };
         if face == FaceIx::BACK
             && let Some(source) = s.prepare_source(spell.slot)

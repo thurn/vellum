@@ -1,5 +1,6 @@
 //! The game events a view carries, built from the engine's events.
 
+use super::stack::Announced;
 use super::{
     GameEvent, ObjectId, ObjectRecord, ObjectView, StackItem, TargetRef, ZoneName, side, slots,
     stack_item, stack_item_cast, stack_item_read,
@@ -66,6 +67,7 @@ fn cast_item<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) ->
         costs,
         flashback,
         replicates,
+        assisted,
         ..
     } = e.clone()
     else {
@@ -94,12 +96,16 @@ fn cast_item<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) ->
         modes: state::TriggerModes::default(),
     };
     let words = obs.entry_words(&entry);
+    let known = obs.card(spell.slot).is_some();
     stack_item_cast(
         t,
         obs,
         &entry,
-        flashback && obs.card(spell.slot).is_some(),
-        Some(vellum_engine::UnsignedNumber::to_u64(replicates)),
+        flashback && known,
+        Some(Announced {
+            repeated: vellum_engine::UnsignedNumber::to_u64(replicates),
+            assisted: if known { assisted } else { 0 },
+        }),
         words,
     )
 }

@@ -1,5 +1,10 @@
 {
   "entries": {
+    "Assist": {
+      "recording": "assist-four-watch",
+      "at": "end",
+      "shows": "Game Plan is on the stack with the tag Assist 3, and the lands of the two players who paid are tapped."
+    },
     "Changes to declared blocks": {
       "recording": "palace-guard/blocks-two-attackers-and-its-controller-chooses-which-one-dies",
       "at": "340ms",

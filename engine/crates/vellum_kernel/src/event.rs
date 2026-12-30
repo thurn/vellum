@@ -282,6 +282,8 @@ pub enum Event<L: Layout = Small> {
         costs: Castings,
         flashback: bool,
         replicates: L::Count,
+        /// The mana that another player paid for assist (see CR 702.132a).
+        assisted: u8,
     },
     /// An ability was put on the stack, for the UI's log: an activated one as it becomes activated,
     /// its costs paid (see [CR 602.2b]: "The remainder of the process for activating an ability is

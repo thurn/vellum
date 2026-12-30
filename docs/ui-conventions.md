@@ -2801,8 +2801,10 @@ recordings do not show them.
   chosen player is picked. Submit asks that player, Decline asks nobody and
   Cancel takes the cast back. The player chosen sets a number under "Pay how
   much?", with one button, Pay, between the steps, as the amount of a payment is
-  set. 0 declines. If the caster can't pay the rest, the card goes back to where
-  it was cast from and the caster has priority again.
+  set. 0 declines. The amount appears on the spell for every player once it is
+  given, such as "Assist 3". A player who pays by hand is offered only their own
+  permanents. If the caster can't pay the rest, the card flies back to where it
+  was cast from for every player and the caster has priority again.
 - **Attack triggers that count attackers.** Battalion and other abilities that
   count attackers go on the stack after attackers are declared. They use the
   usual trigger presentation without a separate attacker count.

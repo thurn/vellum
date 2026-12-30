@@ -369,7 +369,7 @@ impl<L: Layout> State<L> {
                 | Memo::MadeExiledBy(_)
                 | Memo::ExilesInsteadFor(_)
                 | Memo::AssistUndone(_)
-                | Memo::AssistedBy(_)
+                | Memo::AssistedBy(..)
                 | Memo::ExiledThisTurnBy(_)
                 | Memo::SurveilledBy(_)
                 | Memo::MilledThisTurn

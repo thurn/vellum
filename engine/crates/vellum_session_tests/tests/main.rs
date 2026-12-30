@@ -23,6 +23,7 @@ mod aftermath;
 mod answers;
 mod ante;
 mod asks;
+mod assist;
 mod auto_pay;
 mod auto_settings;
 mod backup;
