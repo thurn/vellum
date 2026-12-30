@@ -11,6 +11,7 @@
 //! Each creature that blocked this turn gets -1/-1 until end of turn. (Then exile this card. You
 //! may cast the creature later from exile.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! Whenever this creature attacks, each instant and sorcery card in your graveyard gains flashback
 //! until end of turn. The flashback cost is equal to its mana cost.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! • Pray for Protection — Creatures you control gain indestructible until end of turn.
 //! • Strike a Deal — You and target opponent each draw two cards.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

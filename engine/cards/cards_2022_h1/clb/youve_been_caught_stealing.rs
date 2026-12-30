@@ -7,6 +7,7 @@
 //! • Bribe the Guards — You create a Treasure token for each opponent who was dealt damage this
 //! turn. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

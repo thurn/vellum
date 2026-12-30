@@ -222,6 +222,12 @@
     "gap": "XMage asks the targeted player which land is next and then, for each mana ability of a land with several, whether to activate it. The exporter names the land that Vellum's answer picks, but not which of its abilities."
   },
   {
+    "oracle": "forge",
+    "card": "Fiery Justice",
+    "scenario": "generated 67: cast from hand with no targets",
+    "gap": "Forge asks for a divided damage share when Fiery Justice has no damage targets, and the exporter has no share to give."
+  },
+  {
     "oracle": "xmage",
     "card": "For the Ancestors",
     "scenario": "generated 26: cast with options 1 from the graveyard",

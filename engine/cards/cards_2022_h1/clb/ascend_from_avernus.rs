@@ -5,6 +5,7 @@
 //! Return all creature and planeswalker cards with mana value X or less from your graveyard to the
 //! battlefield. Exile Ascend from Avernus.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

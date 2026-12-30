@@ -8,6 +8,7 @@
 //! on the bottom in a random order.)
 //! Whenever you cast a spell with cascade, return this card from your graveyard to your hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
