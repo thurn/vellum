@@ -43,10 +43,7 @@ pub mod scenarios {
 
     const CAST_BESIDE_AN_ATTACKER: Scenario = Scenario::new("Pramikon and an attacker")
         .seats(3)
-        .battlefield(
-            P0,
-            &[Card::Island, Card::Mountain, Card::Plains, PLAIN],
-        )
+        .battlefield(P0, &[Card::Island, Card::Mountain, Card::Plains, PLAIN])
         .hand(P0, &[PRAMIKON]);
 
     pub const SCENARIOS: &[Scenario] = &[

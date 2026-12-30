@@ -42,6 +42,10 @@ pub mod scenarios {
             .battlefield(P0, &[ROSE, Card::Plains, Card::Plains])
             .hand(P0, &[BARBARA])
             .library(P0, &[Card::Island])
-            .actions(&[ME.casts(BARBARA), Resolve, ME.has(Zone::Hand, Card::Island, 1)]),
+            .actions(&[
+                ME.casts(BARBARA),
+                Resolve,
+                ME.has(Zone::Hand, Card::Island, 1),
+            ]),
     ];
 }
