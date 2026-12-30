@@ -93,6 +93,9 @@ pub mod scenarios {
                 Resolve,
                 advance_to(2, TurnStep::DeclareAttackers),
                 THEM.attacking(WARRIOR, 3),
+                // Yours are goaded too: they attack on your next turn without being asked.
+                advance_to(3, TurnStep::DeclareAttackers),
+                ME.attacking(WARRIOR, 3),
             ]),
     ];
 }
