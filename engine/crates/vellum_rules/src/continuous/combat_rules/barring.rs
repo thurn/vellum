@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Reads combat rule changes for the declaration of attackers.
 
-use vellum_card::{Governed, Objects};
+use vellum_card::{ChosenKind, Governed, Objects};
 
 use super::super::rule_change::{
     maker_of, object_rules, own_condition_holds, own_condition_holds_against,
@@ -14,6 +14,7 @@ use crate::filter::Evaluate as _;
 use crate::layout::Layout;
 use crate::state::{Rules, State};
 use crate::table::GameTable;
+use vellum_kernel::chosen::ChosenValue;
 
 /// Whom the rule changes of [`RuleKind::CantAttackYou`] keep the creature in `slot` from
 /// attacking (see [CR 508.1c]).
@@ -35,6 +36,7 @@ pub(crate) struct Barring {
 /// the permanent is attached to. Also the creature's owner, if an ability of its own says so.
 ///
 /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+/// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[cold]
 #[inline(never)]
@@ -71,7 +73,15 @@ pub(crate) fn players_barring<L: Layout>(
                     with_permanents.insert(d.controller);
                 }
             } else if let Governed::AttackYou(Objects::All { filter, .. }) = what {
-                if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
+                // X is the color the permanent chose, if its filter asks for it (see
+                // [CR 607.2d]): "The second ability refers only to a choice made as a result of
+                // the first ability."
+                let chosen = || {
+                    s.chosen_of(maker, ChosenKind::Color)
+                        .map_or(0, ChosenValue::x)
+                };
+                let words = s.words_of(maker);
+                if holds() && filter.matches_x(s, t, slot, d.controller, &words, chosen()) {
                     alone.insert(d.controller);
                 }
             } else if let Governed::AttackYou(Objects::AttachedTo) = what {

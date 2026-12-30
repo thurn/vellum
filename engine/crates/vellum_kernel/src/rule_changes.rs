@@ -560,7 +560,10 @@ impl RuleChanges {
 mod combat;
 mod filters;
 use combat::{of_combat, of_more_blocks};
-use filters::{of_a_permanent, of_a_permanent_or_the_chosen_type, paid_beside};
+use filters::{
+    of_a_permanent, of_a_permanent_or_the_chosen_color, of_a_permanent_or_the_chosen_type,
+    paid_beside,
+};
 
 #[cfg(test)]
 #[path = "rule_changes/tests/fixtures.rs"]

@@ -5,7 +5,9 @@
 
 use vellum_card::{Governed, Group, Objects, Players, RuleChange, When, Zone};
 
-use super::super::{RuleKind, Unchecked, combat, of_a_permanent, of_more_blocks};
+use super::super::{
+    RuleKind, Unchecked, combat, of_a_permanent, of_a_permanent_or_the_chosen_color, of_more_blocks,
+};
 use super::blocks;
 
 #[allow(
@@ -116,7 +118,11 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }),
             When::Never,
         ) => {
-            if !of_a_permanent(filter) {
+            // "Creatures of the chosen color without flying can't attack you" reads the choice of
+            // the permanent that says it (see CR 607.2d).
+            let chosen_color = matches!(rule.what, Governed::AttackYou(_))
+                && of_a_permanent_or_the_chosen_color(filter);
+            if !of_a_permanent(filter) && !chosen_color {
                 return Err(Unchecked::Filter);
             }
             combat::of_creatures_cant_attack_you(rule)
