@@ -28,3 +28,46 @@ pub static CARD: CardDef = Printed::PassagewaySeer
         &crate::designations::THE_INITIATIVE,
         &crate::tclb::undercity::CARD,
     ]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SEER: &str = Card::PassagewaySeer;
+
+    /// The end step puts a counter on the Seer while its controller has the initiative, and not
+    /// after the opponent's creature has taken it by dealing combat damage.
+    const ONLY_WHILE_HELD: Scenario =
+        Scenario::new("Passageway Seer grows only while its controller has the initiative")
+            .hand(P0, &[SEER])
+            .battlefield(P0, &[Card::Swamp; 4])
+            .library(P0, &[Card::Forest, Card::Island, Card::Island])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P1, &[Card::Island, Card::Forest, Card::Island])
+            .actions(&[
+                ME.casts(SEER),
+                Resolve,
+                Resolve,
+                Resolve,
+                Resolve,
+                ME.picks_up_to(Card::Forest),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.counters(SEER, CounterKind::PlusOne, 1),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(Prop::Vanilla),
+                ME.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(2, TurnStep::CombatDamage),
+                stack(1),
+                Resolve,
+                Resolve,
+                Resolve,
+                THEM.picks_up_to(Card::Forest),
+                advance_to(3, TurnStep::End),
+                stack(0),
+                ME.counters(SEER, CounterKind::PlusOne, 1),
+            ]);
+
+    pub const SCENARIOS: &[Scenario] = &[ONLY_WHILE_HELD];
+}
