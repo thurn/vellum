@@ -14,6 +14,10 @@ use super::races::{CORE, IGNITE_B, cloud_ignite_change_with, comments, judged};
 use super::{World, world};
 use crate::land::tests::fakes::LeaseHub;
 
+// These build and unpack a pack with the Unix fixture's shell, `tar` and `zstd`.
+#[cfg(unix)]
+mod packed;
+
 /// A verdict-mode world in which `t.1`, in `tree-01`, changes Ignite's own source.
 fn ignite_change() -> World {
     let checks = vec![("rel:smoke", vec![CORE, IGNITE_B])];

@@ -10140,6 +10140,17 @@ touches every file that differs from the pack's commit, including the worker's
 own changes, and builds in the tree wait for it. A failure leaves the tree's
 build as it was and says why on the command's output.
 
+A pack of `[pool.cloud.packs]` holds directories of its own, such as those of
+Ignite's workspace, and a build or check that writes one of them looks for a
+better pack in the same way. A newer one must also save compiling: at least one
+crate that changed since the tree's pack or last build must not be, or depend
+on, a crate that differs between the new pack and the checkout, because such a
+crate is compiled with either. A tree that had unpacked no such pack used to
+take the first one it found, even in place of a build of its own. On December
+30, 2026 a landing that edited Ignite's lowest crate built Ignite without a pack
+in 27 minutes. The tip then moved over a change to the simulator's manifest, and
+the second pass compiled everything again, for 29 minutes.
+
 Unpacking needs the tree to itself. It waits for the commands of its own verb,
 such as the other checks of a landing. When a command of another verb is using
 the tree, the build starts at once from what the tree holds, names that command

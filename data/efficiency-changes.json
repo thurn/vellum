@@ -1,5 +1,10 @@
 [
   {
+    "label": "A cloud landing of an Ignite change keeps its first pass's build when the tip moves, unless a newer build pack saves compiling a crate. In a test of two passes over a change outside the build's inputs, the builds started fell from 2 to 1. Clippy no longer compiles Ignite again for a landed change to a check manifest.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Mana payment skips storage-counter plans when an ordinary payment already leaves the same outcome without spending counters.",
     "metric": "ignite.gate-instructions",
     "expect": "down"

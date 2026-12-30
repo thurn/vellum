@@ -86,7 +86,7 @@ pub(crate) use seed_pack::{
     OutsideCleanup, OutsideReclaim, keep_outside, pack_cargo_env, rebuild_reason,
 };
 #[cfg(test)]
-pub(crate) use seed_pack::{behind_its_mirror, record_pack_cargo_home, running};
+pub(crate) use seed_pack::{behind_its_mirror, local_pack_kind, record_pack_cargo_home, running};
 pub use setup::Unfinished;
 pub(crate) use slots::{
     BuildSlot, BuildSlots, CLOUD_HEADROOM_BYTES, CommandOwner, SharedCommandLock, TreeBuildControl,
@@ -298,6 +298,8 @@ struct Inner {
     /// finding no free tree and its waiter joining the queue.
     locked: Mutex<Locked>,
     ticket_tree_work_done: Condvar,
+    /// What each tree last built in the directories of its extra build packs.
+    pack_builds: seed_pack::PackBuilds,
 }
 
 struct Locked {
@@ -398,6 +400,7 @@ impl Trees {
                     vanished: BTreeSet::new(),
                 }),
                 ticket_tree_work_done: Condvar::new(),
+                pack_builds: seed_pack::PackBuilds::default(),
             }),
         }
     }

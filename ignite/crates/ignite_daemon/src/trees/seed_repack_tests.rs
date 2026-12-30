@@ -201,8 +201,20 @@ pub(in super::super) fn local_pack(source: &Path, commit: &Commit, checkout: &Pa
 
 /// [`local_pack`] whose manifest says its one folder is `holds`.
 fn local_pack_of(source: &Path, commit: &Commit, checkout: &Path, holds: &str) -> String {
+    use super::super::lookup::DEFAULT_KIND;
+    local_pack_kind(DEFAULT_KIND, source, commit, checkout, holds)
+}
+
+/// [`local_pack_of`] for a pack of `kind`.
+pub(crate) fn local_pack_kind(
+    kind: &str,
+    source: &Path,
+    commit: &Commit,
+    checkout: &Path,
+    holds: &str,
+) -> String {
     use super::super::MANIFEST;
-    use super::super::lookup::name;
+    use super::super::lookup::name_for;
 
     fs::create_dir_all(source.join("out/debug/incremental")).unwrap();
     fs::write(source.join("out/debug/incremental/new"), "new pack").unwrap();
@@ -231,7 +243,7 @@ fn local_pack_of(source: &Path, commit: &Commit, checkout: &Path, holds: &str) -
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    let name = name(commit);
+    let name = name_for(kind, commit);
     let part = format!("{name}.part-00");
     fs::write(source.join(&part), &output.stdout).unwrap();
     fs::write(

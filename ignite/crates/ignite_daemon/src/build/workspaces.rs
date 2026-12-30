@@ -27,6 +27,15 @@ impl CargoScope {
         }
     }
 
+    /// The workspaces that `dirs` lie in.
+    pub(crate) fn directories<'a>(dirs: impl Iterator<Item = &'a str>) -> Self {
+        let mut scope = Self::default();
+        for dir in dirs {
+            scope.directory(dir);
+        }
+        scope
+    }
+
     pub(crate) fn product(product: &Product, packages: &[String]) -> Self {
         let mut scope = Self::default();
         scope.directory(product.dir.as_deref().unwrap_or(""));

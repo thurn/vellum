@@ -182,10 +182,16 @@ pub struct Repack {
     looked: Mutex<HashMap<TreeId, Commit>>,
     /// The commit each tree had checked out when it last looked at each extra pack.
     looked_extra: Mutex<HashMap<(TreeId, String), Commit>>,
-    /// The commit each tree had checked out at its last successful build since a pack.
+    /// The commit each tree had checked out at its last successful build since a pack, into a
+    /// directory of the default pack.
     built: Mutex<HashMap<TreeId, Commit>>,
     /// The commit at which a build last went on although the mirror had a newer pack.
     passed: Mutex<HashMap<TreeId, Commit>>,
+}
+
+fn put(commits: &Mutex<HashMap<TreeId, Commit>>, tree: &TreeId, head: Commit) {
+    let mut commits = commits.lock().unwrap_or_else(PoisonError::into_inner);
+    commits.insert(tree.clone(), head);
 }
 
 fn target_matches_dir(target: &str, dir: &str) -> bool {
@@ -291,6 +297,13 @@ impl Repack {
         ignite_git::refs::head(&path).ok()
     }
 
+    /// The extra pack that holds the directory `target`, with its kind.
+    fn extra_pack(&self, target: &str) -> Option<(&String, &CloudPackConfig)> {
+        self.packs
+            .iter()
+            .find(|(_, pack)| pack.dirs.iter().any(|dir| target_matches_dir(target, dir)))
+    }
+
     fn before_build(&self, tree: &TreeId, target: &str) {
         let Some(trees) = self.trees.trees() else {
             return;
@@ -298,11 +311,7 @@ impl Repack {
         let Some(head) = self.head(tree) else {
             return;
         };
-        if let Some((kind, pack)) = self
-            .packs
-            .iter()
-            .find(|(_, pack)| pack.dirs.iter().any(|dir| target_matches_dir(target, dir)))
-        {
+        if let Some((kind, pack)) = self.extra_pack(target) {
             let mut looked_extra = self
                 .looked_extra
                 .lock()
@@ -378,10 +387,7 @@ impl Repack {
             result,
             Ok(trees::PackOutcome::InUse(_) | trees::PackOutcome::NotUseful(_))
         ) {
-            self.passed
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .insert(tree.clone(), head);
+            put(&self.passed, tree, head);
         } else if crate::steps::current().is_none_or(|activity| !activity.cancelled()) {
             looked.insert(tree.clone(), head);
         }
@@ -393,12 +399,17 @@ impl crate::build::CompileStep for Repack {
         self.before_build(tree, target);
     }
 
-    fn built(&self, tree: &TreeId) {
-        if let Some(head) = self.head(tree) {
-            self.built
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .insert(tree.clone(), head);
+    fn built(&self, tree: &TreeId, target: &str) {
+        let Some(head) = self.head(tree) else {
+            return;
+        };
+        // A build of one pack's directories says nothing about what the others hold.
+        if let Some((kind, _)) = self.extra_pack(target) {
+            if let Some(trees) = self.trees.trees() {
+                trees.note_pack_build(tree, kind, head);
+            }
+        } else {
+            put(&self.built, tree, head);
         }
     }
 }

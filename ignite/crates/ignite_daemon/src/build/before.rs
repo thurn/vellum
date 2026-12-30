@@ -15,8 +15,9 @@ pub trait CompileStep: Send + Sync {
     /// [`Product::reused_output`]: ignite_core::manifest::Product::reused_output
     fn before(&self, tree: &TreeId, target: &str);
 
-    /// Runs after a build in `tree` succeeded, or found the tree already held the product.
-    fn built(&self, tree: &TreeId);
+    /// Runs after a build in `tree` whose compiled crates go to `target` succeeded, or found the
+    /// tree already held the product.
+    fn built(&self, tree: &TreeId, target: &str);
 }
 
 impl BuildManager {
@@ -42,9 +43,9 @@ impl BuildManager {
             return;
         };
         if !matches!(result, BuildResult::Failed { .. })
-            && self.compiled_target(tree, product).is_some()
+            && let Some(target) = self.compiled_target(tree, product)
         {
-            step.built(tree);
+            step.built(tree, &target);
         }
     }
 

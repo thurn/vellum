@@ -2,7 +2,7 @@
 
 use super::*;
 
-use ignite_core::manifest::Family;
+use ignite_core::manifest::{Family, InputPattern};
 
 pub(super) fn repository_manifest() -> Manifest {
     let dir = Path::new("ignite/checks");
@@ -76,4 +76,36 @@ fn the_ignite_clippy_adapter_only_locks_its_own_cargo_target() {
         programs: Vec::new(),
     };
     assert!(access == own);
+}
+
+/// The check manifests lie in Ignite's workspace directory, but no compiler reads them. A landed
+/// change to one sent every landing of an Ignite change back to Clippy when its tip moved.
+#[test]
+fn a_check_manifest_does_not_send_ignite_back_to_clippy() {
+    let family = repository_manifest().families["ignite-clippy"]
+        .family
+        .clone();
+    let triggers = family.zero_extra_builds_always_when.iter().flatten();
+    let inputs = family.inputs.iter().filter_map(|input| match input {
+        InputPattern::Path(path) => Some(path),
+        _ => None,
+    });
+    for patterns in [triggers.collect::<Vec<_>>(), inputs.collect()] {
+        let reads = |path: &str| {
+            let mut patterns = patterns.iter();
+            patterns.any(|pattern| ignite_core::inputs::path_matches(pattern, path))
+        };
+        for path in [
+            "ignite/crates/ignite_core/src/lib.rs",
+            "ignite/crates/ignite_sim/Cargo.toml",
+            "ignite/Cargo.toml",
+            "ignite/Cargo.lock",
+            "ignite/clippy.toml",
+            "ignite/.cargo/config.toml",
+            ".cargo/config.toml",
+        ] {
+            assert!(reads(path), "{path}: {patterns:?}");
+        }
+        assert!(!reads("ignite/checks/client.toml"), "{patterns:?}");
+    }
 }

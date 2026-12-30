@@ -746,11 +746,12 @@ mod lookup;
 
 #[path = "seed_extra.rs"]
 mod extra;
+pub(super) use extra::PackBuilds;
 #[path = "seed_repack.rs"]
 mod repack;
 pub use repack::NextBuild;
 #[cfg(test)]
-pub(crate) use repack::tests::{behind_its_mirror, running};
+pub(crate) use repack::tests::{behind_its_mirror, local_pack_kind, running};
 
 #[path = "seed_outside.rs"]
 mod outside;

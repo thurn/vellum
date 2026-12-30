@@ -64,15 +64,11 @@ pub(super) fn choose(
         ));
     };
     let head = refs::head(checkout).map_err(|e| e.to_string())?;
-    // What the last build compiled of the checkout's history, when that is nearer than the pack.
-    let built = match built {
-        Some(built) => Some(refs::merge_base(checkout, built, &head).map_err(|e| e.to_string())?),
-        None => None,
+    let base = match built {
+        Some(built) => holds(checkout, &head, recorded, built)?,
+        None => recorded.clone(),
     };
-    let recorded = match &built {
-        Some(built) if refs::is_ancestor(checkout, recorded, built).unwrap_or(false) => built,
-        _ => recorded,
-    };
+    let recorded = &base;
     if head == *recorded {
         return Ok(Choice::Keep(format!(
             "the checkout is at {head}, the commit of its pack or last build"
@@ -109,6 +105,23 @@ pub(super) fn choose(
         )));
     }
     Ok(Choice::Take(found))
+}
+
+/// The commit of the history of `head` whose outputs a tree holds that unpacked the pack of
+/// `recorded` and last built at `built`: what that build compiled of the history, when that is
+/// newer than the pack.
+pub(super) fn holds(
+    checkout: &Path,
+    head: &Commit,
+    recorded: &Commit,
+    built: &Commit,
+) -> Result<Commit, String> {
+    let built = refs::merge_base(checkout, built, head).map_err(|e| e.to_string())?;
+    if refs::is_ancestor(checkout, recorded, &built).unwrap_or(false) {
+        Ok(built)
+    } else {
+        Ok(recorded.clone())
+    }
 }
 
 /// The build a tree is about to run, and what it holds for it.

@@ -154,6 +154,15 @@ pub trait TreeFacts: Send + Sync {
     }
 }
 
+/// The packages of the workspaces in `scope` of the checkout at `path`, as Cargo describes them.
+pub(crate) fn crate_graph(
+    path: &Path,
+    tracked: &[String],
+    scope: &CargoScope,
+) -> Result<CrateGraph> {
+    workspaces::read(path, tracked, scope, || Command::new("cargo"))
+}
+
 /// Build trees read from the daemon store, with facts from `git` and `cargo`.
 #[derive(Clone, Debug)]
 pub struct DirectoryTrees {
@@ -175,7 +184,7 @@ impl TreeFacts for DirectoryTrees {
         tracked: &[String],
         scope: &CargoScope,
     ) -> Result<CrateGraph> {
-        workspaces::read(path, tracked, scope, || Command::new("cargo"))
+        crate_graph(path, tracked, scope)
     }
 
     fn is_landing(&self, tree: &TreeId) -> bool {

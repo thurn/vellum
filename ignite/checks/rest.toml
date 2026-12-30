@@ -528,8 +528,11 @@ cpu_minutes = 0.3
 # Keep the lint mandatory when its workspace or adapter changes. In an
 # unrelated cold tree Python being current does not make Clippy current.
 zero_extra_builds_always_when = [
-  "ignite/**",
-  "ignite.toml",
+  "ignite/crates/**",
+  "ignite/Cargo.toml",
+  "ignite/Cargo.lock",
+  "ignite/clippy.toml",
+  "ignite/.cargo/**",
   ".cargo/config.toml",
   "rust-toolchain.toml",
   "tools/src/vellum_tools/ignite/rest.py",
@@ -551,8 +554,16 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rest run ign
 # The run is one Cargo build started from Python, and Cargo's jobserver follows the grant. So
 # alone in a cloud container it takes all four cores instead of two, where it took 76 seconds.
 grows = true
+# Only what Cargo and Clippy read. With `ignite/**`, each landed change to a check manifest in this
+# directory compiled the workspace again in the next pass of a landing that changes Ignite. In the
+# week to December 30, 2026, 156 commits changed nothing of `ignite/` but those manifests.
 inputs = [
-  "ignite/**",
+  "ignite/crates/**",
+  "ignite/Cargo.toml",
+  "ignite/Cargo.lock",
+  "ignite/clippy.toml",
+  "ignite/.cargo/**",
+  ".cargo/config.toml",
   "tools/src/vellum_tools/champion_counts.py",
   "tools/src/vellum_tools/ignite/rest.py",
   "tools/src/vellum_tools/__init__.py",
