@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 
 use super::Ctx;
 use super::filters::Kind;
+use super::votes::SECRET_PAIR;
 use super::words::list;
 use crate::characteristics::BasicLandTypes;
 use crate::effect::{Amount, Arrival, ChoiceEffect, CounterChoice, Effect, Objects};
@@ -54,6 +55,7 @@ impl Ctx {
                 )
             }
             ChoiceEffect::SecretCreatureVote => Self::secret_creature_vote(),
+            ChoiceEffect::SecretCreaturePair => SECRET_PAIR.to_owned(),
             ChoiceEffect::SecretPlayerVote { opponent, you } => {
                 self.secret_player_vote(opponent, you)
             }

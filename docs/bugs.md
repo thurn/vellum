@@ -71,6 +71,12 @@ was not found and fixed in the same session. Newest first.
   source also affected Firebender Ascension's trigger. Guard: the Spawn's
   scenarios in `engine/crates/vellum_cards/src/library/causes_and_batches.rs`,
   and `each_token_of_a_stack_causes_its_own_ability_once` in
+- While Illusion of Choice let one player choose how everyone votes, that player
+  learned the creature another player had secretly chosen for Negan, the
+  Cold-Blooded. The code that hides earlier answers in a state dealt for one
+  player took the choice for a vote, and so for the chooser's own answer.
+  `votes_in_secret` in `vellum_kernel` now names every secret choice that is no
+  vote. Guard: `a_player_who_chooses_votes_does_not_learn_a_secret_choice` in
   `vellum_rules_tests`.
 
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk

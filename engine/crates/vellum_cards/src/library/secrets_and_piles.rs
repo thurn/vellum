@@ -2,7 +2,8 @@
 //! secret (A Killer Among Us), a search of several zones (Agency Outfitter), up to one permanent
 //! for each player (Krenko's Buzzcrusher), cards their exiler may play until the end of their next
 //! turn (Expedited Inheritance), additional land plays from a spell (Tail the Suspect), two
-//! revealed piles (Intrude on the Mind) and numbers that all players reveal (Wheel of Misfortune).
+//! revealed piles (Intrude on the Mind), numbers that all players reveal (Wheel of Misfortune) and two
+//! creatures that each player chooses in secret (Call to the Void).
 //! See [CR 608.2d]: "If an effect of a spell or ability offers any choices other than choices
 //! already made as part of casting the spell, activating the ability, or otherwise putting the
 //! spell or ability on the stack, the player announces these while applying the effect."
@@ -12,7 +13,7 @@
 use vellum_card::{CounterKind, FaceIx, Purpose};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, P2, Pick, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Permanent, Player, Resolve, THEM, advance_to, stack};
 
 use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use super::piles::{takes_face_down, takes_face_up};
@@ -27,6 +28,12 @@ const INHERITANCE: &str = names::EXPEDITED_INHERITANCE;
 const KELLAN: &str = names::KELLAN_INQUISITIVE_PRODIGY;
 const INTRUDE: &str = names::INTRUDE_ON_THE_MIND;
 const WHEEL: &str = names::WHEEL_OF_MISFORTUNE;
+const WURM: &str = names::CRAW_WURM;
+const CROW: &str = crate::props::FLIER.card;
+const TREASON: &str = names::ACT_OF_TREASON;
+/// Its own card puts shield counters on it.
+const FALCO: &str = names::FALCO_SPARA_PACTWEAVER;
+const VOID: &str = names::CALL_TO_THE_VOID;
 const HUMAN: &str = "Human Token";
 const MERFOLK: &str = "Merfolk Token";
 const THOPTER: &str = "Thopter Token";
@@ -606,6 +613,126 @@ const NUMBERS_OF_THREE: &[Scenario] = &[
         ]),
 ];
 
+/// P0 casts Call to the Void with five Swamps.
+const fn void(title: &'static str) -> Scenario {
+    Scenario::new(title)
+        .battlefield(P0, &[names::SWAMP; 5])
+        .hand(P0, &[VOID])
+}
+
+/// "Each player secretly chooses a creature they control and a creature they don't control. Then
+/// those choices are revealed. Destroy each creature chosen this way."
+const SECRET_PAIRS: &[Scenario] = &[
+    void("Call to the Void destroys the creatures that both players chose")
+        .permanents(P0, &[Permanent::new(BEARS), Permanent::new(GIANT)])
+        .battlefield(P1, &[CROW, WURM])
+        .actions(&[
+            ME.casts(VOID),
+            Resolve,
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.picks(BEARS),
+            ME.picks(WURM),
+            THEM.picks(CROW),
+            THEM.picks(GIANT),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.has(Zone::Graveyard, GIANT, 1),
+            THEM.has_cards(Zone::Graveyard, 2),
+        ]),
+    // "If a creature is chosen more than once, it is destroyed only once. For example, having a
+    // single shield counter on it would allow it to survive."
+    void("a creature that both players chose for Call to the Void loses one shield counter")
+        .interaction(&[FALCO])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(FALCO).counters(CounterKind::Shield, 1),
+                Permanent::new(GIANT),
+            ],
+        )
+        .battlefield(P1, &[CROW, WURM])
+        .actions(&[
+            ME.casts(VOID),
+            Resolve,
+            ME.picks(FALCO),
+            ME.picks(WURM),
+            THEM.picks(WURM),
+            THEM.picks(FALCO),
+            ME.controls(FALCO, 1),
+            ME.counters(FALCO, CounterKind::Shield, 0),
+            ME.controls(GIANT, 1),
+            THEM.controls(CROW, 1),
+            THEM.has(Zone::Graveyard, WURM, 1),
+        ]),
+    Scenario::new("Call to the Void counts a stolen creature for the player who controls it")
+        .interaction(&[TREASON])
+        .battlefield(
+            P0,
+            &[
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[GIANT, WURM, CROW])
+        .hand(P0, &[VOID, TREASON])
+        .actions(&[
+            ME.casts(TREASON),
+            ME.targets(GIANT),
+            Resolve,
+            ME.casts(VOID),
+            Resolve,
+            // The Giant is the only creature P0 controls and the only one P1 doesn't, so neither
+            // is asked about it.
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.picks(WURM),
+            THEM.picks(WURM),
+            THEM.has(Zone::Graveyard, GIANT, 1),
+            THEM.has(Zone::Graveyard, WURM, 1),
+            THEM.controls(CROW, 1),
+        ]),
+    void("Call to the Void asks nobody when there are no creatures").actions(&[
+        ME.casts(VOID),
+        Resolve,
+        stack(0),
+        ME.has(Zone::Graveyard, VOID, 1),
+    ]),
+    void("a player with no creatures chooses only one they don't control for Call to the Void")
+        .battlefield(P1, &[GIANT, WURM, CROW])
+        .actions(&[
+            ME.casts(VOID),
+            Resolve,
+            ME.picks(GIANT),
+            THEM.picks(WURM),
+            THEM.controls(CROW, 1),
+            THEM.has_cards(Zone::Graveyard, 2),
+        ]),
+    void("each of three players chooses twice for Call to the Void")
+        .seats(3)
+        .permanents(P0, &[Permanent::new(BEARS)])
+        .battlefield(P1, &[GIANT, CROW])
+        .battlefield(P2, &[WURM])
+        .actions(&[
+            ME.casts(VOID),
+            Resolve,
+            ME.deciding(DecisionKind::ChooseObject, 3),
+            ME.picks(GIANT),
+            THEM.deciding(DecisionKind::ChooseObject, 2),
+            THEM.picks(GIANT),
+            THEM.picks(BEARS),
+            Player(P2).deciding(DecisionKind::ChooseObject, 3),
+            Player(P2).picks(GIANT),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            THEM.controls(CROW, 1),
+            THEM.has(Zone::Graveyard, GIANT, 1),
+            Player(P2).has(Zone::Graveyard, WURM, 1),
+        ]),
+];
+
 /// The scenarios of each card, by its name.
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (KILLER, SECRETS),
@@ -618,4 +745,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (KELLAN, CONTROLLED),
     (INTRUDE, REVEALED_PILES),
     (WHEEL, NUMBERS_OF_THREE),
+    (VOID, SECRET_PAIRS),
 ];

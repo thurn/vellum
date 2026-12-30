@@ -5,12 +5,15 @@
 
 use vellum_card::{Ability, AbilityKind, Amount, Replaced, Rewrite};
 
+use super::when_granted::goads_a_group;
+
 /// Whether the layers keep `ability`, which a copy exception gives a permanent
 /// ([`vellum_card::CopyChange::Has`]), with the abilities granted to it
 /// ([`crate::State::copy_grants`]), where every reader of its abilities finds it
 /// ([`crate::State::abilities`]). They keep one that is activated, one whose continuous effect
 /// they apply, toxic, which combat damage reads among a creature's abilities, one that has
-/// the copy enter with counters ([`enters_with_fixed_counters`]), and one that changes what
+/// the copy enter with counters ([`enters_with_fixed_counters`]), one that goads a group of
+/// creatures ([`crate::State::goaders_of`]), and one that changes what
 /// activating abilities costs (see [CR 707.9a]): "This ability becomes part of the
 /// copiable values for the copy, along with any other abilities that were copied."
 ///
@@ -27,6 +30,7 @@ pub fn kept_with_grants(ability: &Ability) -> bool {
         || changes_ability_costs(ability)
         || exempts_legend_rule(ability)
         || enters_with_fixed_counters(ability)
+        || goads_a_group(ability)
         || ability.commander_keyword_of().is_some()
 }
 

@@ -307,6 +307,51 @@ pub(super) fn selections<L: Layout>(
     Ok(Outcome::acted_on(run.state(), revealed))
 }
 
+/// Has each player secretly choose a creature they control and a creature they don't control, in
+/// turn order from the active player (see [CR 101.4]), and then reveals all choices together (see
+/// [CR 608.2d]): "the player announces these while applying the effect."
+///
+/// A player makes both choices before the next player is asked. One with no creature of a kind to
+/// choose chooses none of it, and one with a single creature of a kind is not asked. Tokens, the
+/// reveal and what a state dealt for another player shows are as [`selections`] says.
+///
+/// The outcome is the creatures chosen, each once however many players chose it.
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+#[cold]
+#[inline(never)]
+pub(super) fn creature_pair<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let creature = Filter::Types(Types::CREATURE);
+    let creatures = run.scene().objects(Objects::All {
+        zone: Zone::Battlefield,
+        filter: creature,
+    });
+    if creatures.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let choosers: Vec<Seat> = run.in_turn_order(Players::EachPlayer).collect();
+    // A player chooses at most one creature of a stack, which has one controller.
+    let creatures = told_apart(run, creatures, choosers.len())?;
+    let mut chosen: Vec<L::Slot> = Vec::with_capacity(2 * choosers.len());
+    for player in choosers {
+        for own in [true, false] {
+            let (game, resolution) = run.resolving();
+            let among = creatures.filter(|slot| (game.state.controller(slot) == player) == own);
+            if among.is_empty() {
+                continue;
+            }
+            let prompt = Prompt::new(Purpose::Choose).most(1);
+            let d = Decision::objects(player, DecisionKind::ChooseObject, among, prompt);
+            let answer =
+                resolution.described_by(creature, |resolution| resolution.answer(game, &d))?;
+            chosen.extend(d.candidates.object(answer));
+        }
+    }
+    let revealed = reveal_permanents(run, chosen)?.into_iter().collect();
+    Ok(Outcome::acted_on(run.state(), revealed))
+}
+
 /// `candidates`, with a stack of identical tokens among them split into one token for each of
 /// `choices` and the rest of the stack, so that secret choices may be for different tokens of it. It
 /// is split before anyone chooses, so it tells nothing of a choice.

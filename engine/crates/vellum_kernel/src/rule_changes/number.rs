@@ -439,6 +439,13 @@ fn number_for(
         (true, false) if kind == RuleKind::Goaded && ability.condition().is_some() => {
             Err(Unchecked::Condition)
         }
+        // An effect that has resolved keeps no permanent whose name a creature could share.
+        (false, _)
+            if kind == RuleKind::Goaded
+                && (rule.what.group()).is_some_and(|group| group.filter.reads_source_name()) =>
+        {
+            Err(Unchecked::Filter)
+        }
         // A static ability's combat rule is found on the creature with it or the one it is
         // attached to, never on a creature another object names. "Can't be blocked by ...",
         // "except by ..." and "by more than ..." may be said of the creatures a filter accepts

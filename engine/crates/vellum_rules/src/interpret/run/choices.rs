@@ -210,6 +210,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::SecretSelections { choosers, among } => {
             secret::selections(run, choosers, among)
         }
+        ChoiceEffect::SecretCreaturePair => secret::creature_pair(run),
         ChoiceEffect::ChooseUnchosenCardCopy(names) => misc::copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
         ChoiceEffect::ChooseColors => colors::instruction(run),

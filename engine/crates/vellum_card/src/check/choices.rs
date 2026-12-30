@@ -167,6 +167,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::VoteForOne { .. }
         | ChoiceEffect::VoteForCards { .. }
         | ChoiceEffect::SecretCreatureVote
+        | ChoiceEffect::SecretCreaturePair
         | ChoiceEffect::SecretPlayerVote { .. }
         | ChoiceEffect::SecretVoteForPlayers { .. }
         | ChoiceEffect::SecretVoteForCreatures { .. }

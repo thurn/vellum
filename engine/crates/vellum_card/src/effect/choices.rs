@@ -811,6 +811,8 @@ pub enum ChoiceEffect {
     SecretNumbers { players: Players, max: u8 },
     /// Each chooser privately picks a permanent, then reveal the set ([`super::Effect::secret_selections`]).
     SecretSelections { choosers: Players, among: Objects },
+    /// Each player privately picks a creature they control and one they don't ([`super::Effect::secret_creature_pair`]).
+    SecretCreaturePair,
     /// "Each opponent chooses money, friends, or secrets", "for each player, choose friend or foe"
     /// ([`super::Effect::collect_options`]). Master of Ceremonies.
     CollectOptions {

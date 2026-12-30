@@ -199,6 +199,7 @@ impl Ctx {
             | ChoiceEffect::LookThenOffer { .. }
             | ChoiceEffect::TemptWithTokens { .. }
             | ChoiceEffect::SecretCreatureVote
+            | ChoiceEffect::SecretCreaturePair
             | ChoiceEffect::SecretPlayerVote { .. }
             | ChoiceEffect::SecretVoteForPlayers { .. }
             | ChoiceEffect::SecretVoteForCreatures { .. }

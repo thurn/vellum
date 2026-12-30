@@ -3,9 +3,10 @@
 //!
 //! Implements: none. The rules module that asks for the numbers says who chooses when.
 
-use vellum_card::{Behavior, ChoiceEffect, Effect, Players, Purpose};
+use vellum_card::{Behavior, ChoiceEffect, Effect, Filter, Players, Purpose, Types, Words};
 
 use crate::PlayerSet;
+use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::profile::Stops;
@@ -225,7 +226,10 @@ pub(super) fn redraw_secret_votes<L: Layout>(
         purpose == Purpose::ChoosePlayer
     } else if matches!(choice, ChoiceEffect::SecretVoteForCreatures { .. }) {
         purpose == Purpose::Choose
-    } else if matches!(choice, ChoiceEffect::SecretSelections { .. }) {
+    } else if matches!(
+        choice,
+        ChoiceEffect::SecretSelections { .. } | ChoiceEffect::SecretCreaturePair
+    ) {
         purpose == Purpose::Choose && question.kind == crate::decision::DecisionKind::ChooseObject
     } else {
         purpose == Purpose::Choose && question.kind == crate::decision::DecisionKind::ChooseUpTo
@@ -274,11 +278,15 @@ pub(super) fn redraw_secret_votes<L: Layout>(
     }
 }
 
-/// Whether the players vote in the secret `choice`, rather than choose a word or a number.
+/// Whether the players vote in the secret `choice`, rather than choose a word, a number or a
+/// permanent. Only votes follow the player who chooses how everyone votes.
 fn votes_in_secret(choice: &ChoiceEffect) -> bool {
     !matches!(
         choice,
-        ChoiceEffect::SecretBinary { .. } | ChoiceEffect::SecretNumbers { .. }
+        ChoiceEffect::SecretBinary { .. }
+            | ChoiceEffect::SecretNumbers { .. }
+            | ChoiceEffect::SecretSelections { .. }
+            | ChoiceEffect::SecretCreaturePair
     )
 }
 
@@ -315,6 +323,9 @@ fn secret_answers<L: Layout>(
     controller: Seat,
     offered: u64,
 ) -> Vec<(Seat, u64)> {
+    if matches!(choice, ChoiceEffect::SecretCreaturePair) {
+        return pair_answers(s, t);
+    }
     // Those who choose without voting do so in turn order from the active player, and players vote
     // in turn order from the ability's controller.
     let choosers = if let ChoiceEffect::SecretNumbers { players, .. }
@@ -354,6 +365,41 @@ fn secret_answers<L: Layout>(
             let among = named.map_or(offered, |named| named + u64::from(vote > 0));
             if among > 1 || asks_lone {
                 answers.push((voter, among));
+            }
+        }
+    }
+    answers
+}
+
+/// [`secret_answers`] of [`ChoiceEffect::SecretCreaturePair`]: each player in turn order from the
+/// active player answers once among the creatures they control and once among the others. The
+/// battlefield is the one they chose from, since nothing on it changes before all have chosen.
+///
+/// A stack of identical tokens is offered as one token for each player and the rest of the stack.
+/// A paused state holds the stack as it was before that, so it counts here for as many as were
+/// offered.
+fn pair_answers<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<(Seat, u64)> {
+    let creatures = Filter::Types(Types::CREATURE);
+    let players: Vec<Seat> = s.players_in_turn_order(s.players()).collect();
+    let offered: Vec<(Seat, u64)> = (s.battlefield().iter())
+        .map(|&slot| (slot, s.controller(slot)))
+        .filter(|&(slot, controller)| creatures.matches(s, t, slot, controller, &Words::NONE))
+        .map(|(slot, controller)| (controller, s.multiplicity(slot).min(players.len() as u64)))
+        .collect();
+    let least = if s.profile().stops == Stops::Forced {
+        1
+    } else {
+        2
+    };
+    let mut answers = Vec::new();
+    for player in players {
+        for own in [true, false] {
+            let among = (offered.iter())
+                .filter(|&&(controller, _)| (controller == player) == own)
+                .map(|&(_, count)| count)
+                .sum();
+            if among >= least {
+                answers.push((player, among));
             }
         }
     }

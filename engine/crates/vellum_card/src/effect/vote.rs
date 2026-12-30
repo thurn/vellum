@@ -39,7 +39,8 @@ impl ChoiceEffect {
     /// [`ChoiceEffect::SecretCreatureVote`], [`ChoiceEffect::SecretPlayerVote`],
     /// [`ChoiceEffect::SecretVoteForPlayers`], [`ChoiceEffect::SecretVoteForCreatures`]) or secretly
     /// choose one of two words ([`ChoiceEffect::SecretBinary`]), one of a few numbers
-    /// ([`ChoiceEffect::SecretNumbers`]) or a permanent ([`ChoiceEffect::SecretSelections`]), so no other player learns any answer until all are
+    /// ([`ChoiceEffect::SecretNumbers`]) or a permanent ([`ChoiceEffect::SecretSelections`],
+    /// [`ChoiceEffect::SecretCreaturePair`]), so no other player learns any answer until all are
     /// revealed together.
     #[must_use]
     pub const fn asks_in_secret(&self) -> bool {
@@ -53,6 +54,7 @@ impl ChoiceEffect {
                 | ChoiceEffect::SecretBinary { .. }
                 | ChoiceEffect::SecretNumbers { .. }
                 | ChoiceEffect::SecretSelections { .. }
+                | ChoiceEffect::SecretCreaturePair
         )
     }
 
@@ -268,6 +270,23 @@ impl Effect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     pub const fn secret_selections(choosers: Players, among: Objects) -> Effect {
         Effect::Choice(ChoiceEffect::SecretSelections { choosers, among })
+    }
+
+    /// "Each player secretly chooses a creature they control and a creature they don't control. Then
+    /// those choices are revealed" ([`ChoiceEffect::SecretCreaturePair`]). Each player in turn order
+    /// from the active player ([CR 101.4]) makes both choices before the next is asked, and no one
+    /// learns a choice until all are made. A player with no creature of one kind to choose chooses
+    /// only the other ([CR 608.2d]): "The player can't choose an option that's illegal or
+    /// impossible".
+    ///
+    /// The creatures chosen are "those" ([`Objects::Those`]) of the next instruction, each once
+    /// even where several players chose it. It is the first instruction of its ability. Call to the
+    /// Void.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    pub const fn secret_creature_pair() -> Effect {
+        Effect::Choice(ChoiceEffect::SecretCreaturePair)
     }
 
     /// Records one answer for each player of `players`, then performs each option for its
