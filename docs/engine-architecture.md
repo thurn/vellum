@@ -34,9 +34,10 @@ measurements behind them.
 ## 1. Goals
 
 - **Exact rules for one card pool.** The main decks and sideboards of the decks
-  V1 supports, kept in `docs/sample-decks/`. Two players, 60-card decks with
-  15-card sideboards, best of three, both decklists public (**D19**). Cards must
-  also be correct in games of up to six players, such as Commander. Nothing is
+  V1 supports, kept in `docs/sample-decks/`. Two-player Constructed uses main
+  decks of at least 60 cards, sideboards of up to 15 and public registered
+  decklists (**D19**, §19.2). It offers Best of 1 and Best of 3. Cards must also
+  be correct in games of up to six players, such as Commander. Nothing is
   approximated inside the engine.
 
 - **Search throughput.** The targets, in the `search` build (§18),
@@ -2997,6 +2998,90 @@ time limit instead of a step budget (`vellum_session/src/ai.rs`, `effort`):
 the start screen's effort slider. Replays record the format, every deck and
 sideboard, every human seat and each agent.
 
+**Best-of-three matches.** Two-player Constructed offers Best of 3 in Single
+Player and hosted rooms. Best of 1 remains the default for new and legacy
+requests, and ante is an independent opt-in. `Sessions::start` resolves a
+`StartRequest` and applies Fair deal to the opening seed when requested.
+`sessions::deck_choice::start_match` resolves deck choices, including random and
+mirror, into a single `StartGame`. Given an already resolved opening,
+`Sessions::start_game` starts a single game and `Sessions::start_match` starts a
+best-of-three match. Game one uses the registered main decks and sideboards.
+
+The coordinator in `vellum_session/src/sessions/matches.rs` keeps a stable
+`MatchId` and allocates a fresh `SessionId` for each game. It accepts a result
+once for the active game. A win, including one by concession, gives the winner
+one point. A draw gives neither seat a point. A stall, error, disconnect or app
+exit leaves the score alone. Abandoning the match is separate from conceding a
+game. The second win ends the match without another editor.
+
+**From a loss to the next deal.** The coordinator consumes the finished game's
+`State::settlement` before opening the editor. It uses absolute seats and card
+identities, including explicit transfers on a draw and cards brought in from
+outside the game. Against the last committed split it removes all outgoing
+copies first, taking indistinguishable copies from the main deck before the
+sideboard. It then adds every incoming copy to the recipient's sideboard. This
+preserves multiplicity even when the seats trade copies of the same card.
+Temporary changes of control and zone do not change the owned pool. The final
+result also records and shows ownership transfers.
+
+Players can move copies between their two piles and submit an unchanged split if
+it is legal. Done sends `SubmitSideboardRequest` with the match and completed
+game, proposed main counts and basic additions. The host derives the seat from
+the caller and the sideboard from that seat's authoritative pool. It checks the
+exact pool, a main of at least 60, a sideboard of at most 15 and a dealable
+table. Copies earned through ante stay in the pool even above the normal
+registration copy limit. When the **entire owned pool** is below 60, the seat
+must add exactly `60 - pool size` cards in any mix of Plains, Island, Swamp,
+Mountain and Forest. A short main deck with at least 60 owned cards calls for
+moving cards into the main. Authorized basics are recorded in the match and can
+themselves be anted. Transfers and additions never alter saved decks.
+
+The registered lists follow the public decklist policy (D19). The
+viewer-relative `MatchView` shares the score, result, transfers and readiness.
+Only the viewer's own opening split and lock are included during the break. The
+AI starts from a legal fallback, using the public opposing registration and its
+own pool to make deterministic, castable swaps while preserving usable mana and
+companion eligibility where feasible. The fallback moves only the copies needed
+to bring the split within the deal limits, in stable name order. For a shortage
+it scores the colored mana requirements of the registered main and breaks ties
+in Plains, Island, Swamp, Mountain, Forest order. At the end of the online 2
+minute 20 second clock, the host commits the fallback for any unready seat. Solo
+editing is untimed.
+
+Once both splits are accepted, a fresh game deals from them with the same seats,
+agent settings and ante option. The seed is the opening seed plus the zero-based
+game ordinal, wrapping at 64 bits. Later games skip the Fair deal search. Under
+CR 103.1 the previous loser takes the existing Play or Draw decision before
+opening hands. After a draw the previous chooser chooses again. Only game one
+uses the normal coin flip. Each deal rebuilds the game state, including wish
+availability and companion eligibility, and the client drops the old game's
+inputs, animations and undo history. A failed deal leaves the break recoverable
+with previously accepted locks intact.
+
+**Match recovery.** The host checkpoints accepted transitions before publishing
+them. The match record beside the per-game replays keeps the resolved
+registration, settings, game identities and seeds, chooser, score, settled
+pools, locks, phase, remaining online clock and active replay reference.
+`Sessions::resume_latest` and `Sessions::resume_save` restore the match through
+one Continue target. Recovery reconciles the final replay by game identity so a
+result and its transfers apply once, and preserves per-game replay and ledger
+accounting. A locked seat returns to waiting while an unsubmitted draft may
+reset. Rejoining preserves the remaining clock. Finished and abandoned matches
+leave no Continue target. A rematch starts from registration, and old
+single-game saves still load.
+
+**Focused checks.** `ignite test 'rust:*best_of_three*'` covers score, chooser,
+ownership, the exact shortage, AI swaps, wishes, companions and recovery. The
+installed `TestApp` tests enter through `vellum_client_new`, the live feed and
+`build_connected`. Run
+`ignite test 'client-test:*best_of_three_installed_solo*' 'client-test:*best_of_three*relay*'`
+for the
+[solo ante match](../client/crates/vellum_client/tests/all/ffi/solo_play.rs)
+that resumes the editor and finishes 2–1, and the
+[relay match](../client/crates/vellum_client/tests/all/ffi/relay_play.rs) that
+restores a locked guest after both apps quit, deals game two once, finishes 2–0
+and starts a fresh match from registration.
+
 **Several humans.** The session behavior described above is for the first human
 seat, the local player's, whose views go to the callback given to
 `Sessions::new`. The views of every other human seat go to
@@ -3146,9 +3231,6 @@ and an `Undo` entry, so a replay goes back too. The engine is untouched.
 - **Hidden decklists.** An opponent's 75 might not be shown, but the metagame
   narrows it to a few lists. Whether the AI keeps D19's public decklists or
   deals each world's list from the metagame is open.
-- **Sideboarding.** The engine reads each player's sideboard for wishes and
-  companions (§4.3), but a session's game has none: best of three needs an agent
-  that swaps cards between games and a session that carries a match across them.
 - **Rollout horizon and node storage beyond Milestone 1** (§19.1): whether a few
   turns and an evaluation beat full games, and whether states in nodes visited
   twice beat replay from the root.
@@ -3257,7 +3339,6 @@ Loops that no entry describes are played by hand.
   sideboard.
 - **Omen cards** and votes. Omens follow the Adventure pattern; votes are a new
   store entry.
-- **A session match:** best of three and sideboarding between games.
 
 ## Appendix: decisions
 
@@ -3281,7 +3362,7 @@ Loops that no entry describes are played by hand.
 | D16 | Per-core budgets measured on rollouts as MCTS runs them; metrics first-class                                                                                  | The per-decision budget drives the layout; random games undercount the decisions search pays for; machine-wide numbers reward degenerate games                                                                         |
 | D17 | This document at `docs/engine-architecture.md`, engine plus boundaries                                                                                        | Reference material every session reads; the interfaces the UI and AI consume are written down                                                                                                                          |
 | D18 | Search profiles give priority only at smart stops                                                                                                             | A held fetchland or instant makes most of a turn's 16 to 20 priority passes into decisions; smart stops cut decisions 2.5 to 3 times, which no codegen recovers                                                        |
-| D19 | Decklists are public; hidden information is where the known cards are                                                                                         | The AI is built for open decklists; determinization deals each list's unknown remainder, so no belief model is needed                                                                                                  |
+| D19 | Registered decklists are public. Each seat's sideboard edits are private (§19.2).                                                                             | The AI is built for open decklists; determinization deals each list's unknown remainder, so no belief model is needed                                                                                                  |
 | D20 | A dense per-game table over the game's known cards; per-matchup builds only on a measured gain of 10% or more                                                 | Decision cost is generic machinery whose work depends on the board; the table gets most of specialization's gain                                                                                                       |
 | D21 | A table-driven rollout policy with no copies or lookahead, about 300 ns per decision                                                                          | Policy cost multiplies every rollout decision; lookahead costs seven times the engine; weaker rollout players gave better estimates in Cowling et al.                                                                  |
 | D22 | A `search` build with fat LTO, abort and the M4 CPU target, then PGO trained on the champion benchmark                                                        | An estimated 5 to 20% for a build profile; the app follows only once the gain is measured                                                                                                                              |
