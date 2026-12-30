@@ -40,6 +40,11 @@ was not found and fixed in the same session. Newest first.
   remembers who held each card. Guard: the debug assertion in
   `arrange_in_place`, and the test
   `a_player_orders_the_hand_they_put_into_the_shared_library`.
+- Swapping seats could remove a mana payment question after casting Capashen
+  Standard with Orzhov Basilica. The payment planner broke ties between source
+  classes by their per-game definition indices, which changed with deck order.
+  It now orders tied classes by card name. Guard:
+  `swapping_seats_preserves_the_payment_decision`. Fixed in `0ddefb1fee`.
 
 - A card definition whose "when this enters" ability said "that player" passed
   the card check, though the event names no other player. The allowance for
