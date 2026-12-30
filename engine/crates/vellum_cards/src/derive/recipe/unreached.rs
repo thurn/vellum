@@ -4,7 +4,7 @@
 //! resolved this turn, two blocking creatures, a creature that was dealt damage this turn or
 //! dealt damage this turn, a blue instant to counter, a spell cast from a graveyard to counter,
 //! the nth spell cast in a turn to counter, a card in exile to target, and a card in hand to reveal
-//! for a cost. Some also provide a face-down target, a creature that damaged the player, or
+//! for a cost. A spell that waits for an opponent's upkeep to end is cast after it. Some also provide a face-down target, a creature that damaged the player, or
 //! distinct permanents to draft from exile.
 //! Only a card with no scenario yet gets
 //! these, so no other card's scenario numbers move.
@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 
 use vellum_card::{
     AbilityKind, Amount, CardDef, Comparison, Condition, CostAction, CostPart, Filter, Node,
-    Objects, Players, Seat, Span, Stat, StatValue, Tally, TargetKind, TargetSpec,
+    Objects, Players, Seat, Span, Stat, StatValue, Tally, TargetKind, TargetSpec, TurnPoint,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
@@ -21,7 +21,7 @@ use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use super::opening::{Opening, matches};
 use super::{CombatAction, Recipe, open_recipe, stack};
 use crate::derive::play::Stimulus;
-use crate::derive::position::{Place, TURN, partners, printed, start};
+use crate::derive::position::{LAST_TURN, Place, TURN, partners, printed, start};
 use crate::{CARDS, names, props};
 
 mod permanents;
@@ -43,6 +43,7 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(card_to_reveal(def));
     out.extend(after_early_turns(def));
     out.extend(after_entry(def));
+    out.extend(after_their_upkeep(def));
     out.extend(permanents::face_down_target(def));
     out.extend(permanents::damaged_player_target(def));
     out.extend(permanents::draft_exiled(def));
@@ -136,6 +137,33 @@ fn after_early_turns(def: &'static CardDef) -> Option<Opening> {
     let turn = u16::from(after) * 2 + 1;
     opening.start = opening.start.at(turn, P0, TurnStep::PrecombatMain);
     opening.stimuli = vec![Stimulus::Try(Action::cast(P0, def.name))];
+    Some(opening)
+}
+
+/// For a spell that can be cast only on an opponent's turn once a step of its beginning phase has
+/// ended (such as Reset's "only during an opponent's turn after their upkeep step"): play on from
+/// your main phase to theirs, and cast it when they pass priority. The game has to begin their
+/// upkeep itself, as an oracle counts no upkeep that a game is set up in or after.
+fn after_their_upkeep(def: &'static CardDef) -> Option<Opening> {
+    let condition = def.front().cast_condition?;
+    let waits = condition.any(&|c| {
+        matches!(
+            c,
+            Condition::During {
+                turn: Some(Players::EachOpponent),
+                point: TurnPoint::AfterStep(TurnStep::Upkeep | TurnStep::Draw),
+            }
+        )
+    });
+    if !waits {
+        return None;
+    }
+    let mut opening = Opening::new(def, Place::Hand, "cast after their upkeep");
+    opening.stimuli = vec![
+        Stimulus::PassUntil(LAST_TURN, TurnStep::PrecombatMain),
+        Stimulus::PassPriorityTo(P0),
+        Stimulus::Try(Action::cast(P0, def.name)),
+    ];
     Some(opening)
 }
 
