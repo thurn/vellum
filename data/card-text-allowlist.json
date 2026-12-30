@@ -23766,5 +23766,53 @@
       "owner",
       "while"
     ]
+  },
+  "Reprocess": {
+    "reason": "wording",
+    "note": "Choosing any number includes choosing none, which is what \"you may\" says, and \"that many cards\" is one card for each permanent just sacrificed.",
+    "missing": [
+      "permanent",
+      "sacrificed"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Unexpectedly Absent": {
+    "reason": "wording",
+    "note": "The renderer defines X a second time as X itself. The permanent still goes just beneath the top X cards, X being the value announced for the spell.",
+    "missing": [
+      "x"
+    ],
+    "extra": []
+  },
+  "Sanctum of Eternity": {
+    "reason": "wording",
+    "note": "Only a commander on the battlefield is a legal target of a target with no other zone, and the commander you own goes to its owner's hand, which is your hand.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Curious Herd": {
+    "reason": "wording",
+    "note": "The spell has one target opponent and counts that player's artifacts, and its controller is the one who creates the tokens.",
+    "missing": [
+      "player",
+      "you"
+    ],
+    "extra": []
+  },
+  "Well of Ideas": {
+    "reason": "wording",
+    "note": "The draw-step trigger watches every player's draw step and applies only when it is not your turn, which is each other player's draw step however many there are.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "not",
+      "turn",
+      "your"
+    ]
   }
 }
