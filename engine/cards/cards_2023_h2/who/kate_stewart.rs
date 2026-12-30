@@ -118,7 +118,7 @@ pub mod scenarios {
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(KATE),
-                                Resolve,
+                Resolve,
                 ME.yes(),
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(15),
