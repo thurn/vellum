@@ -1,6 +1,6 @@
 //! In-memory fixtures for testing table contributions and their wording.
 
-use vellum_module_client::{Msg, PlayerState, PlayerView};
+use vellum_module_client::{ClientRegistration, Msg, PlayerState, PlayerView};
 use vellum_words::Words;
 
 /// An idle view whose life totals start with the viewer and follow turn order.
@@ -24,4 +24,12 @@ pub fn player_view(life_totals: &[i64]) -> Option<PlayerView> {
 #[must_use]
 pub fn english(message: &Msg) -> String {
     Words::english().format(message)
+}
+
+/// Format a typed message with the English words of the supplied registration.
+#[must_use]
+pub fn english_with(registration: &ClientRegistration, message: &Msg) -> String {
+    Words::english()
+        .with_modules(registration.words.as_slice())
+        .format(message)
 }

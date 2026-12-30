@@ -72,10 +72,6 @@ hud-control-protector-opponent = Opponent protects
 # "Copy".
 hud-exile-foretold = Foretold
 
-# Not seen in Arena: Brawl has no commander tax (woCWwYZ7hcs 14:18, 17:32, 24:33: the commander's
-# cost never grows). The label a commander in the command zone wears at its foot, in the style
-# of "Copy", once casting it costs more: "+2" for a tax of {2}. `$tax` is the tax in mana.
-hud-command-tax = +{ $tax }
 
 # Composed: the name of the button of a stepper that takes one from a number.
 hud-control-less = Less

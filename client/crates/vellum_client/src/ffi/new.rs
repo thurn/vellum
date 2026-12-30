@@ -139,6 +139,7 @@ impl VellumClient {
         let in_recovery = recovery.is_some();
         let data = crate::data::embedded()?;
         let mut client = Client::with_menu(Arc::clone(&data), client_config, (modes.menu)()?);
+        modes.install_words(&mut client);
         client.set_uninstall_available(
             computer && host_interface >= super::exports::HOST_CAN_UNINSTALL,
         );

@@ -75,6 +75,8 @@ Never copy core code into a module to get around the boundary.
   illegal answer. Hints that help it play well are welcome and optional.
 - On the table, follow the core's UI rules and Arena's wording. In your own
   screens, use the Amethyst controls. Give each screen and table place a story.
+  Fill shared places from the viewer’s projection and use the seat or object
+  identity in that view. The client owns layout for plates and pager counts.
 - Put every string the player sees in Fluent files in `words/en-US/`, and build
   messages with the functions generated from them. Other languages go in folders
   beside it and may be incomplete.

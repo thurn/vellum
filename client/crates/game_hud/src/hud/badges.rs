@@ -30,13 +30,7 @@
 //! can't gain life". No recording shows one ("A player who can't gain life" under "Not seen in
 //! Arena").
 //!
-//! Each commander that has dealt a player combat damage (CR 903.10a) gets a plate after their
-//! other badges: the commander's card, as a small picture, and the total they have dealt. At 15
-//! or more, a few points short of the 21 that lose the game, the plate's border and number take
-//! the red of `color::STAT_DOWN`, which marks every loss on Vellum's table. Its tip reads
-//! "Commander damage" over the commander's card ("Commander damage" under "Not seen in Arena";
-//! Arena has no multiplayer game and so no commander damage). On the phone the opponents'
-//! totals are already on their pager badges (`counts::players`), so this row is the viewer's.
+//! Modes can supply additional plates or pager counts through the table places.
 //!
 //! The city's blessing gets a badge of the monarch's kind with a city on it, after the
 //! monarch's and the initiative's. Arena shows a shield-shaped plate with a picture of a golden
@@ -153,9 +147,6 @@ pub struct Plates {
     /// one changes.
     ring: u8,
     day_night: Option<DayNight>,
-    /// How many commanders have dealt the player damage and the total, so that the plates are
-    /// built again when a commander deals more.
-    hits: (usize, u32),
     contributions: u64,
 }
 
@@ -174,12 +165,6 @@ pub fn plates_held(sides: usize, played: Option<&PlayerView>) -> PerSide<Plates>
                 ring: state.ring_level,
                 day_night: view.day_night,
                 contributions: contributions::key(view, side),
-                hits: (
-                    state.commander_damage.len(),
-                    (state.commander_damage.iter())
-                        .map(|damage| u32::from(damage.amount))
-                        .sum(),
-                ),
             }
         })
     })
@@ -436,7 +421,7 @@ fn with_mark(
             .child(picture(input, face, area.height, &Msg::hud_badge_emblem()))
             .child(plaque(&level.to_string(), mark)),
         Shows::Contribution(value) => plate
-            .children(face.map(|_| picture(input, face, area.height, &value.fallback())))
+            .children(face.map(|_| picture(input, face, area.height, value.fallback())))
             .child(
                 text(&value.text(input.words))
                     .style(type_style::TIP)
@@ -462,7 +447,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     let (area, snaps) = badge_area(input, side, along)?;
     let tuning = input.data.flat.badge;
     let fallback = match shows {
-        Shows::Contribution(value) if value.face.is_none() => input.words.format(&value.fallback()),
+        Shows::Contribution(value) if value.face.is_none() => input.words.format(value.fallback()),
         _ => String::new(),
     };
     let time = &match shows {
@@ -553,7 +538,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
 /// The name of what `shows`, titled `title`, as `side`'s: "Your speed", "Opponent's speed".
 fn owned(input: &HudIn<'_>, shows: Shows<'_>, title: &str, side: Side) -> String {
     if let Shows::Contribution(value) = shows {
-        return value.name(input.words, title, side);
+        return value.name(input.words, side);
     }
     // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
     let lowered = input.words.lower(title);

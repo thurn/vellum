@@ -58,6 +58,7 @@ pub(crate) use run::run_with_modes;
 pub struct AppModes {
     pub menu: fn() -> Result<&'static ModeMenu, &'static str>,
     pub games: crate::session::ModeFactory,
+    pub clients: &'static [vellum_module_client::ClientRegistration],
 }
 
 impl Default for AppModes {
@@ -65,6 +66,20 @@ impl Default for AppModes {
         Self {
             menu: || Ok(ModeMenu::built_in()),
             games: crate::session::ModeFactory::default(),
+            clients: &[],
+        }
+    }
+}
+
+impl AppModes {
+    pub(crate) fn install_words(self, client: &mut Client) {
+        let sources: Vec<_> = self
+            .clients
+            .iter()
+            .filter_map(|entry| entry.words)
+            .collect();
+        if !sources.is_empty() {
+            client.set_module_words(sources);
         }
     }
 }

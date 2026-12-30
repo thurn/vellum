@@ -14,6 +14,7 @@ fn seat_badges(view: &PlayerView, side: Side) -> Vec<SeatBadge> {
         text: Msg::hud_badge_count(count),
         tip: Msg::literal("Life"),
         warning: count < 5,
+        placement: vellum_module_client::BadgePlacement::Both,
     }]
 }
 

@@ -275,11 +275,14 @@ impl Hosting {
     }
 
     /// The opening deal and match length once every guest is ready. The AI fills open seats.
-    pub(crate) fn start(&self, seed: u64) -> Result<(StartGame, MatchLength), SessionError> {
+    pub(crate) fn start(
+        &self,
+        seed: u64,
+    ) -> Result<(StartGame, MatchLength, String), SessionError> {
         let mut state = self.shared.lock();
-        let start = state.room.start(seed).ok_or(SessionError::NotHost)?;
+        let (opening, length) = state.room.start(seed).ok_or(SessionError::NotHost)?;
         state.broadcast(&self.shared, None);
-        Ok(start)
+        Ok((opening, length, state.room.format.clone()))
     }
 
     /// Whether the room is open on the unfinished game saved as `save`.

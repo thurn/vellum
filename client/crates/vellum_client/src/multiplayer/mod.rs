@@ -52,7 +52,7 @@ impl Joining {
         local: &CardFeed,
         command: &SessionCommand,
         open_game: bool,
-        module_versions: &'static [(&'static str, &'static str)],
+        modes: crate::session::ModeFactory,
     ) -> Option<Reply> {
         let (text, name) = match command {
             SessionCommand::Join { invite, name } => (Some(invite.as_str()), name.as_str()),
@@ -77,7 +77,7 @@ impl Joining {
         // The new join replaces the last one, even when it fails at once.
         self.remote = None;
         let mut guest = make();
-        guest.module_versions = module_versions;
+        guest.module_versions = modes.module_versions;
         guest.name = if name.trim().is_empty() {
             "Player".to_owned()
         } else {
@@ -96,6 +96,7 @@ impl Joining {
             return Some(Reply::Done(Ok(())));
         };
         let remote = Remote::new(guest, inbox.clone())
+            .with_modes(modes)
             .pressed(kind)
             .watched(self.watch.clone())
             .replacing(local.clone());
@@ -426,13 +427,10 @@ impl Live {
         let inbox = self.inbox();
         let open_game = matches!(command, SessionCommand::Join { invite, .. }
             if self.discovery.offered(invite));
-        if let Some(reply) = self.joining.run(
-            &inbox,
-            &self.cards,
-            command,
-            open_game,
-            self.modes.module_versions,
-        ) {
+        if let Some(reply) = self
+            .joining
+            .run(&inbox, &self.cards, command, open_game, self.modes)
+        {
             if matches!(
                 command,
                 SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }
@@ -586,13 +584,12 @@ impl Live {
     /// Starts the hosted room's opening game once every guest is ready.
     fn start_room(&mut self) -> Result<(), SessionError> {
         let seed = (self.hosting.seed).unwrap_or_else(crate::session::clock_seed);
-        let (opening, length) = self.hosting.hosting()?.start(seed)?;
+        let (opening, length, mode) = self.hosting.hosting()?.start(seed)?;
         self.forget_quit();
-        let sessions = self.sessions();
-        let started = match length {
+        let started = self.start_with_table(self.modes.table(&mode), |sessions| match length {
             MatchLength::One => sessions.start_game(&opening, None),
             MatchLength::BestOfThree => sessions.start_match(&opening).map(|(_, game)| game),
-        };
+        });
         if let Err(error) = started {
             self.hosting.hosting()?.start_failed();
             return Err(error);

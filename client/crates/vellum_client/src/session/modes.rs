@@ -77,6 +77,10 @@ impl ModeFactory {
         vellum_session::RoomMode::resolve(selected, self.by_id(&selected.id).rules)
     }
 
+    pub(crate) fn table(self, id: &str) -> Option<&'static ClientRegistration> {
+        self.by_id(id).client
+    }
+
     fn by_id(self, id: &str) -> Selection {
         if id == CONSTRUCTED_MODE {
             Selection::default()
@@ -132,11 +136,19 @@ impl Table {
 impl Live {
     pub(super) fn start_game(&mut self, request: &StartRequest) -> Result<(), SessionError> {
         let selection = self.modes.select(request);
-        self.table.lock().next = selection.client;
-        let result = match selection.rules {
-            Some(mode) => self.sessions.start_mode(request, mode),
-            None => self.sessions.start(request),
-        };
+        self.start_with_table(selection.client, |sessions| match selection.rules {
+            Some(mode) => sessions.start_mode(request, mode),
+            None => sessions.start(request),
+        })
+    }
+
+    pub(crate) fn start_with_table<T>(
+        &mut self,
+        client: Option<&'static ClientRegistration>,
+        start: impl FnOnce(&vellum_session::Sessions) -> Result<T, SessionError>,
+    ) -> Result<T, SessionError> {
+        self.table.lock().next = client;
+        let result = start(&self.sessions);
         // A failed start leaves the old game running. Its replacement may be a
         // replay or playground game that has no selection of its own.
         self.table.lock().next = None;
@@ -172,6 +184,7 @@ mod tests {
                     tip: Msg::hud_badge_emblem(),
                     card: None,
                     warning: false,
+                    placement: vellum_module_client::BadgePlacement::Both,
                 }]
             }),
             ..ClientRegistration::new("selected")

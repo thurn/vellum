@@ -150,6 +150,7 @@ pub struct Client {
     /// The gameplay background drawn for the game, and the one the console chose over it.
     table_scenes: table_scene::TableScenes,
     words: game_table::words::Words,
+    module_words: Vec<vellum_words::ModuleWords>,
 }
 
 impl Client {
@@ -202,6 +203,7 @@ impl Client {
             low_memory: false,
             table_scenes: table_scene::TableScenes::default(),
             words: game_table::words::english(),
+            module_words: Vec::new(),
         }
     }
 

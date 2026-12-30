@@ -118,6 +118,8 @@ pub(super) struct Reader {
     pub(super) stop: Sender<Event>,
     /// The room as the host last showed it.
     pub(super) room: Option<RoomView>,
+    pub(super) modes: crate::session::ModeFactory,
+    pub(super) table: Option<&'static vellum_module_client::ClientRegistration>,
     /// The join in progress, from the start of `run` until the host's `Welcome`.
     pub(super) first: Option<First>,
 }
@@ -182,7 +184,13 @@ impl Reader {
                     self.show_link(connection, &room);
                     self.show(room);
                 }
-                Message::Update(update) => {
+                Message::Update(mut update) => {
+                    if let Some(table) = self.table {
+                        vellum_module_client::bind_places(
+                            &mut update.view,
+                            std::slice::from_ref(table),
+                        );
+                    }
                     // Without the records, every card of the view draws as the card back.
                     self.cards.give(*update);
                 }
@@ -222,6 +230,13 @@ impl Reader {
     }
 
     fn show(&mut self, room: RoomView) {
+        if self.room.is_none() {
+            let id = room
+                .mode
+                .as_ref()
+                .map_or(room.format.as_str(), |mode| &mode.id);
+            self.table = self.modes.table(id);
+        }
         self.room = Some(room.clone());
         self.inbox.send(Input::Room(room));
     }
