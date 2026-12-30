@@ -39,6 +39,15 @@ pub(super) fn ability_text<L: Layout>(
             if activated.is_foretell() {
                 return None;
             }
+            // A free cycling cost can replace a life payment or sacrifice (CR 702.29a).
+            // Changing just the mana would leave that payment on the chooser's face.
+            if activated.is_cycling()
+                && activated.cost().parts().len() > 1
+                && super::costs_nothing(t, obs, slot, activated)
+            {
+                let free = vellum_card::Ability::cycling(vellum_card::ManaCost::NONE);
+                return Some(vellum_card_text::render_ability_read(&free, &words));
+            }
             // A reduction of its own, one another permanent's static ability makes, or the mana
             // cost of the card an effect gave the ability.
             if (t.can(vellum_engine::table::Capability::AbilityCostReduction)

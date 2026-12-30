@@ -119,6 +119,21 @@ fn cost_parts(parts: Vec<Msg>) -> Msg {
     chain(parts, Msg::prompt_candidate_cost_and).unwrap_or_default()
 }
 
+/// Cycling is "[Cost], Discard this card" ([CR 702.29a]). A free alternative
+/// replaces only the first part. Show {0} even when the discard is all that remains.
+///
+/// [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
+pub(super) fn cycling_cost(cost: Cost) -> Msg {
+    let payment = cost
+        .parts()
+        .strip_suffix(&[CostPart::DISCARD])
+        .unwrap_or_default();
+    Msg::prompt_candidate_cost_and(
+        whole_cost(cost.mana, payment),
+        Msg::prompt_candidate_discard_this(),
+    )
+}
+
 /// The mana and the parts of an alternative cost: "{B}, pay 2 life", "exile a blue card", or
 /// "{0}" for one that asks for nothing.
 fn whole_cost(cost: ManaCost, parts: &'static [CostPart]) -> Msg {

@@ -58,6 +58,11 @@ was not found and fixed in the same session. Newest first.
   kernel's filter, which can't read the other creature. `until_instruction` now
   reads such a filter as the resolution names objects. Guard: the scenario of
   Heirloom Blade that expects the card in hand.
+- The engine quoted {2}{W} for cycling Valor's Flagship with X equal to zero
+  when Gavi, Nest Warden let the player pay {0}. The cost query now applies the
+  same free alternative as announcing X. The session test
+  `cycling_with_x_previews_the_mana_each_value_will_tap` checks both the cost
+  and the lands tapped for zero and a positive X.
 
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped

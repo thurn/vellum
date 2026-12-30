@@ -780,6 +780,9 @@ fn activated_cost<L: Layout>(
         cost = vellum_card::Cost::mana(ManaCost::NONE);
     }
     cost.mana = activation_mana(t, obs, slot, ability).unwrap_or(cost.mana);
+    if ability.is_cycling() {
+        return Some(super::costs::cycling_cost(cost));
+    }
     cost = total_loyalty(t, obs, slot, cost);
     Some(cost_text(
         &cost,

@@ -8,7 +8,7 @@
 //! At the beginning of each end step, if you cycled two or more cards this turn, return this card
 //! from your graveyard to your hand.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -97,6 +97,8 @@ pub mod scenarios {
                 advance_to(1, TurnStep::End),
                 Resolve,
                 ME.has(Zone::Hand, PHOENIX, 1),
+                // Keep the replay going past the end step for the player who cycled.
+                advance_to(2, TurnStep::PrecombatMain),
             ]),
         BURIED
             .titled("One card cycled leaves Spellpyre Phoenix in the graveyard")

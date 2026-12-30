@@ -661,6 +661,21 @@ pub fn choosing_emerge_sacrifice<L: Layout>(s: &State<L>, t: &GameTable) -> bool
             && !(t.can(Capability::XTargets) && super::x_from_cost::of_entry(t, top(s))))
 }
 
+/// Apply the same alternative cost when previewing X and when announcing it.
+/// With an alternative cost without X, "the only legal choice for X is 0"
+/// (CR 107.3b). A positive X keeps the printed cost.
+#[inline]
+pub(super) fn apply_free_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &mut Casting<L>,
+    x: L::Count,
+) {
+    if x.is_zero() && super::cost_choice::offered_free(s, t, top(s)).is_some() {
+        c.pay_nothing();
+    }
+}
+
 /// The total mana cost of the spell or ability being cast were its X announced as `x`; none
 /// when nothing is being cast.
 /// [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "The total cost is the
@@ -672,16 +687,16 @@ pub fn cost_being_cast<L: Layout>(
     x: L::Count,
 ) -> Option<PaymentCost<L>> {
     match *s.pending() {
-        Pending::Casting(c) => total_cost(
-            s,
-            t,
-            &StackEntry {
+        Pending::Casting(mut c) => {
+            if c.step == CastStep::X {
+                apply_free_x(s, t, &mut c, x);
+            }
+            let entry = StackEntry {
                 x,
                 ..top(s).clone()
-            },
-            &c,
-        )
-        .ok(),
+            };
+            total_cost(s, t, &entry, &c).ok()
+        }
         Pending::None
         | Pending::PlayOrDraw { .. }
         | Pending::Mulligans
