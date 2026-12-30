@@ -39,6 +39,7 @@ const fn light(title: &'static str) -> Scenario {
 const LIGHT_SCENARIOS: &[Scenario] = &[
     light("Olorin's Searing Light damages each opponent by the power of their own creature")
         .seats(3)
+        .interaction(&[BOLT, DIVINATION])
         .graveyard(P0, &[BOLT, DIVINATION])
         .battlefield(P1, &[BEARS, GIANT])
         .battlefield(P2, &[BEARS])
@@ -62,6 +63,7 @@ const LIGHT_SCENARIOS: &[Scenario] = &[
         ]),
     light("Olorin's Searing Light deals nothing to an opponent with no creature")
         .seats(3)
+        .interaction(&[BOLT, DIVINATION])
         .graveyard(P0, &[BOLT, DIVINATION])
         .battlefield(P2, &[GIANT])
         .actions(&[
@@ -84,6 +86,8 @@ const GUFF_SCENARIOS: &[Scenario] = &[
         .battlefield(P1, &[BEARS])
         .actions(&[
             ME.casts(GUFF),
+            ME.targets(ORNITHOPTER),
+            ME.targets(BEARS),
             Resolve,
             ME.chooses(DecisionKind::CastOffer, ORNITHOPTER),
             THEM.chooses(DecisionKind::CastOffer, BEARS),
@@ -97,26 +101,39 @@ const GUFF_SCENARIOS: &[Scenario] = &[
         .battlefield(P1, &[BEARS])
         .actions(&[
             ME.casts(GUFF),
+            ME.targets(ORNITHOPTER),
+            ME.targets(BEARS),
             Resolve,
             ME.answers(DecisionKind::CastOffer, Pick::Pass),
             THEM.answers(DecisionKind::CastOffer, Pick::Pass),
             ME.has(Zone::Exile, ORNITHOPTER, 1),
             THEM.has(Zone::Exile, BEARS, 1),
         ]),
-    guff("Guff Rewrites History passes over a player with no permanent to target")
+    // One invalid target: its player is left alone, and the other's permanent is shuffled.
+    guff("Guff Rewrites History still shuffles when another target has left")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, ORNITHOPTER])
+        .hand(P0, &[GUFF, BOLT])
         .battlefield(P1, &[BEARS])
         .actions(&[
             ME.casts(GUFF),
+            ME.targets(ORNITHOPTER),
+            ME.targets(BEARS),
+            ME.casts(BOLT),
+            ME.targets(BEARS),
             Resolve,
-            THEM.chooses(DecisionKind::CastOffer, BEARS),
             Resolve,
-            THEM.controls(BEARS, 1),
+            ME.chooses(DecisionKind::CastOffer, ORNITHOPTER),
+            Resolve,
+            ME.controls(ORNITHOPTER, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
         ]),
 ];
 
 const LICH_SCENARIOS: &[Scenario] = &[
     Scenario::new("Vindictive Lich gives each chosen mode a different opponent")
         .seats(3)
+        .interaction(&[BOLT])
         .battlefield(P0, &[LICH, MOUNTAIN])
         .hand(P0, &[BOLT])
         .battlefield(P1, &[BEARS])
@@ -127,7 +144,6 @@ const LICH_SCENARIOS: &[Scenario] = &[
             ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
             ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
             ME.targets_player(THEM),
-            ME.targets_player(Player(P2)),
             Resolve,
             THEM.has(Zone::Graveyard, BEARS, 1),
             THEM.life(20),
@@ -138,6 +154,7 @@ const LICH_SCENARIOS: &[Scenario] = &[
 const BALROG_SCENARIOS: &[Scenario] = &[
     Scenario::new("The Balrog of Moria exiles itself, then a creature of each opponent")
         .seats(3)
+        .interaction(&[MURDER])
         .battlefield(P0, &[BALROG, SWAMP, SWAMP, SWAMP])
         .hand(P0, &[MURDER])
         .battlefield(P1, &[BEARS])
@@ -148,14 +165,15 @@ const BALROG_SCENARIOS: &[Scenario] = &[
             Resolve,
             Resolve,
             ME.yes(),
-            ME.target_count(1),
-            ME.target_count(1),
+            ME.targets(BEARS),
+            ME.targets(GIANT),
             Resolve,
             ME.has(Zone::Exile, BALROG, 1),
             THEM.has(Zone::Exile, BEARS, 1),
             Player(P2).has(Zone::Exile, GIANT, 1),
         ]),
     Scenario::new("The Balrog of Moria left in the graveyard exiles nothing")
+        .interaction(&[MURDER])
         .battlefield(P0, &[BALROG, SWAMP, SWAMP, SWAMP])
         .hand(P0, &[MURDER])
         .battlefield(P1, &[BEARS])

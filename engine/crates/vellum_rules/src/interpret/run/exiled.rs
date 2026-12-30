@@ -29,8 +29,6 @@ impl<L: Layout> Run<'_, '_, L> {
         }
     }
 
-    /// The objects `objects` names that an instruction to exile them moves: those not in exile
-    /// already that the resolving spell or ability can exile ([`Run::without_protected_tokens`]).
     /// Notes whom each of `exiled` was exiled for ([`Objects::MovedForPlayer`]): the player a
     /// [`Effect::ForEachPlayer`](vellum_card::Effect::ForEachPlayer) is being done for, and
     /// otherwise who controlled it as it left (see CR 608.2h).
@@ -49,6 +47,8 @@ impl<L: Layout> Run<'_, '_, L> {
         }
     }
 
+    /// The objects `objects` names that an instruction to exile them moves: those not in exile
+    /// already that the resolving spell or ability can exile ([`Run::without_protected_tokens`]).
     pub(crate) fn to_exile(&self, objects: Objects) -> Bitboard<L::Slot> {
         self.without_protected_tokens(self.elsewhere_than(objects, Zone::Exile))
     }

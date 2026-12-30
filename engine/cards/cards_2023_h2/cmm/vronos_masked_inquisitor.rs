@@ -56,7 +56,7 @@ pub static CARD: CardDef = Printed::VronosMaskedInquisitor
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&phase_out(Objects::Carried)),
     ])
-    .wordings(&[Wording::of(2).refers(&[(0, Reference::It)])])
+    .wordings(&[Wording::of(1).refers(&[(0, Reference::It)])])
     .grants(&[Ability::rule_change(&RuleChange {
         players: Players::You,
         what: Governed::BeBlocked(Objects::This),
