@@ -21737,5 +21737,43 @@
     "extra": [
       "total"
     ]
+  },
+  "Daretti, Scrap Savant": {
+    "reason": "wording",
+    "note": "The renderer calls the card the emblem returns a creature and says it returns under its owner's control, who is you, since only artifacts put into your graveyard trigger it.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Yennett, Cryptic Sovereign": {
+    "reason": "wording",
+    "note": "The renderer names the revealed card as the cards with an odd mana value among it. Only the one revealed card can be cast, and only when its mana value is odd.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Nazgûl Battle-Mace": {
+    "reason": "wording",
+    "note": "The renderer says the sacrificing player may pay 3 life and otherwise the card is returned, which is the same as putting it onto the battlefield unless they pay.",
+    "missing": [
+      "battlefield",
+      "player",
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ]
+  },
+  "Summons of Saruman": {
+    "reason": "wording",
+    "note": "The renderer says the instant or sorcery cards among those cards rather than spell; the one chosen is cast as a spell.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
   }
 }

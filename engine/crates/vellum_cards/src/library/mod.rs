@@ -208,6 +208,7 @@ mod exile_for_life;
 mod exile_return;
 pub mod exiled_and_cast;
 pub mod exiled_and_returned;
+mod revealed_groups;
 mod exiled_as_it_enters;
 pub mod exiled_by_type;
 pub mod expend;

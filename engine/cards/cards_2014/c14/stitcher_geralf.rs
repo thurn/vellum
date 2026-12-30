@@ -39,7 +39,7 @@ pub static CARD: CardDef = Printed::StitcherGeralf
                 among: MILLED_CREATURES,
                 count: Amount::Fixed(2),
                 limit: PickLimit::UpTo,
-                prompt: Prompt::new(Purpose::Exile),
+                prompt: Prompt::new(Purpose::Choose),
             },
             exile(those()),
             Effect::CreateSizedTokens(&SIZED_ZOMBIE),

@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::GilraenDunedainProtector
             )
             .effect(&sequence(&[
                 exile(target()),
-                may(you(), &return_to_battlefield(Objects::ExiledThisWay)),
+                may(you(), &return_to_battlefield(those())),
                 if_then(
                     Condition::Not(&Condition::Did),
                     &delay_with(1, Objects::ExiledThisWay),

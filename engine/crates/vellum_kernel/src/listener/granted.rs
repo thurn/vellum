@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Says what the rules find among the abilities a permanent has.
 
-use vellum_card::{Ability, Subject, ZoneSet};
+use vellum_card::{Ability, ZoneSet};
 
 use super::listens_to;
 use crate::event::EventKind;
@@ -20,9 +20,8 @@ use crate::event::EventKind;
 /// matched against the permanents of the event just before they leave (see [CR 603.10a]),
 /// while the table of grants still says what each was granted (`vellum_rules`'
 /// `look_back_granted`). Of those, one about "one or more" of them is matched on a path of its
-/// own that reads only a face's own abilities, and so is a sacrifice of anything but the
-/// permanent with the ability, and exploit, which shares the sacrifice's kind: each is
-/// refused. So are the abilities only an object's own rules text has (a chapter ability, a Class
+/// own that reads only a face's own abilities, and so is exploit, which shares the
+/// sacrifice's kind: each is refused. So are the abilities only an object's own rules text has (a chapter ability, a Class
 /// level, a mutation, becoming monstrous), and a card becoming plotted, which is matched in exile,
 /// where no grant applies. Counters removed are matched in exile too, for suspend, but an ability
 /// that works on the battlefield, such as the last one of vanishing that a permanent gains (see
@@ -101,9 +100,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
         Ok(Some(kind @ EventKind::Sacrificed))
-            if trigger.event.is_sacrifice()
-                && matches!(trigger.subject, Subject::This)
-                && !trigger.batched =>
+            if trigger.event.is_sacrifice() && !trigger.batched =>
         {
             Some(kind)
         }
