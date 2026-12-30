@@ -130,6 +130,74 @@ fn tip_and_idle_checks_share_programs_when_their_build_inputs_match() {
     }
 }
 
+/// A timed train lists required and optional families separately in the same
+/// leased tree. Stage each list before its first build so the test controls
+/// their overlap without depending on which listing thread runs first.
+#[test]
+fn overlapping_train_listings_build_both_programs_once() {
+    use ignite_core::protocol::Class;
+    use ignite_core::traits::{BuildFor, BuildResult, Builds, Reserve};
+
+    use crate::build::tests::programs_tests::{tool_contents_for_check, train_programs, write_tool};
+    use crate::steps::{Kind, Steps, Work};
+
+    let steps = Steps::new(Arc::new(ignite_core::time::SystemClock));
+    let tip = steps.begin(
+        Kind::Loop("tip".to_owned()),
+        Work {
+            class: Some(Class::Tip),
+            ..Work::default()
+        },
+    );
+    let _tip = tip.enter();
+    let request = |name: &str| BuildFor {
+        class: Class::Tip,
+        ticket: None,
+        session: None,
+        retry_failure: false,
+        reserve: Some(Reserve::TipRound),
+        sweep_cores: None,
+        family: Some(name.to_owned()),
+    };
+    for (case, commands) in [
+        ("overlap", 1),
+        ("withdrawn", 2),
+        ("edited", 2),
+        ("recut", 2),
+    ] {
+        let (f, tree, path) = train_programs(case);
+        let stage = |name: &str| {
+            f.manager
+                .stage_pending(&tree, &[(name.to_owned(), Vec::new(), request(name))])
+        };
+        let _required = stage("other");
+        let mut optional = Some(stage("programs"));
+        if case == "withdrawn" {
+            drop(optional.take());
+        }
+        if case == "edited" {
+            f.edit_program_input();
+        }
+        let build = |name: &str| f.manager.ensure_for(&tree, name, &[], &request(name));
+        assert!(matches!(build("other"), BuildResult::Built { .. }));
+        if case == "recut" {
+            assert!(f.manager.current(&tree, "programs", &[]));
+            f.edit_program_input();
+        }
+        let ready = f.manager.current(&tree, "programs", &[]);
+        write_tool(&path, "later");
+        let result = build("programs");
+        assert_eq!(f.launched_builds(), commands, "{case}");
+        assert_eq!(ready, commands == 1, "{case}");
+        assert_eq!(matches!(result, BuildResult::Current), ready, "{case}");
+        assert_eq!(
+            tool_contents_for_check(&path),
+            if commands == 1 { "tool" } else { "later" }
+        );
+        drop(optional);
+    }
+}
+
 /// Passing build checks say the tip compiles, and a failing test does not take that back: the
 /// verifier remembers the tip as built, which its next poll tells the hub.
 #[test]

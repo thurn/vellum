@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Weak};
 
 use ignite_core::ids::TreeId;
-use ignite_core::traits::{BuildFor, BuildResult};
+use ignite_core::traits::{BuildFor, BuildResult, Reserve};
 
 use super::flight::is_prebuild;
 use super::store::Change;
@@ -183,7 +183,13 @@ impl BuildManager {
         tree: &TreeId,
         requests: &[(String, Vec<String>, BuildFor)],
     ) -> Vec<Arc<Waiting>> {
-        if requests.len() < 2 {
+        // A timed train can list required and optional families concurrently
+        // in one tree. Each list may name just one program. Keep it pending
+        // for the other list while its caller holds the guard.
+        let round_program = |who: &BuildFor| who.reserve == Some(Reserve::TipRound);
+        if let [(_, packages, who)] = requests
+            && (!packages.is_empty() || !round_program(who))
+        {
             return Vec::new();
         }
         // Whole requests can only combine across distinct standalone programs.
@@ -206,8 +212,9 @@ impl BuildManager {
                 .insert(sorted);
         }
         let mut planned = Vec::new();
+        let mut across_lists = false;
         for (product, packages, who) in requests {
-            if (packages.is_empty() && programs.len() < 2)
+            if (packages.is_empty() && programs.len() < 2 && !round_program(who))
                 || !packages.is_empty()
                     && by_product
                         .get(product.as_str())
@@ -227,6 +234,7 @@ impl BuildManager {
                 continue;
             }
             if programs::binary(&plan).is_some() {
+                across_lists |= round_program(who);
                 planned.push((plan, who.retry_failure));
                 continue;
             }
@@ -259,7 +267,7 @@ impl BuildManager {
             planned.push((plan, who.retry_failure));
         }
         let distinct: BTreeSet<_> = planned.iter().map(|(plan, _)| &plan.request).collect();
-        if distinct.len() < 2 {
+        if distinct.len() < 2 && !across_lists {
             return Vec::new();
         }
         let mut state = lock(&self.state);

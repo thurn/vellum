@@ -371,6 +371,12 @@ fn only_a_successful_build_that_replaces_the_selected_program_can_supply_it() {
     }
 }
 
+pub(crate) fn train_programs(name: &str) -> (Fixture, TreeId, PathBuf) {
+    let f = staged_pair(name, OTHER);
+    let path = f.dir.clone();
+    (f, tree(), path)
+}
+
 pub(super) fn staged_pair(name: &str, other: &str) -> Fixture {
     let f = fixture(name, false);
     fs::create_dir_all(f.dir.join("checks")).unwrap();
@@ -380,7 +386,7 @@ pub(super) fn staged_pair(name: &str, other: &str) -> Fixture {
             r#"
 [product.programs]
 build = "cargo build --profile test -p b --lib --bin tool"
-inputs = ["crate-lib:b"]
+inputs = ["crate-lib:b", "docs/**"]
 outputs = ["target"]
 programs = ["target/debug/tool"]
 

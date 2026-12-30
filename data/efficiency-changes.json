@@ -5790,5 +5790,10 @@
     "label": "Module boundary checks could run out of scratch space because a dependency edit or core adaptation checked out the entire landing base a second time. A sparse checkout reduced the tracked files from 266 MB to 8.7 MB for a dependency comparison and 0.72 MB for a core adaptation that changed one card file. Both retained the complete module and registry trees.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "When a timed train lists required and optional checks together in one tree, Cargo can build both requested programs in one invocation even if each list needs only one of them.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]
