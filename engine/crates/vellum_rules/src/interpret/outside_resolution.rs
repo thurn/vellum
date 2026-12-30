@@ -413,6 +413,23 @@ pub(crate) fn holds_for<L: Layout>(
     holds(s, t, &of_player(s, t, slot, player), condition)
 }
 
+/// [`holds_for`] with `that` as "that player": "who has at least two fewer creature cards in
+/// their graveyard than you do", asked of each player a target could be (see CR 601.2c).
+#[cold]
+#[inline(never)]
+pub(crate) fn holds_about<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    you: Seat,
+    that: Seat,
+    condition: &Condition,
+) -> bool {
+    let mut subject = of_player(s, t, slot, you);
+    subject.info = TriggerInfo::new(None, that, Default::default());
+    holds(s, t, &subject, condition)
+}
+
 /// The object in `slot` as the source of an ability with nothing triggering it, with `player`
 /// as its controller.
 pub(super) fn of_player<L: Layout>(

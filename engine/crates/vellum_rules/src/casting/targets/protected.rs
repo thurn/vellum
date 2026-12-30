@@ -230,6 +230,15 @@ pub(super) fn targetable_players<L: Layout>(
     let players = s
         .players()
         .filter(|p| player_matches(s, t, source, spec, p, you, itself.carried));
+    // "As you activate this ability": asked only here, where targets are chosen.
+    let players = match spec.only_as_chosen {
+        Some(condition) => players.filter(|that| {
+            source.is_some_and(|source| {
+                crate::interpret::holds_about(s, t, source.slot, you, that, condition)
+            })
+        }),
+        None => players,
+    };
     let threat = threat(source, &itself, you);
     rule_change::filter_player_targets(s, t, players, you, threat, || {
         source_colors(s, t, source, itself)

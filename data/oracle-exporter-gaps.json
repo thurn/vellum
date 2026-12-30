@@ -408,6 +408,30 @@
     "gap": "The exported XMage test queues Grim Monolith as a target, for the upkeep trigger or for the ability it also taps to pay for, and XMage's test player reports \"Targets list was setup by addTarget with [Grim Monolith], but not used\". XMage's card class matches the definition. The cause in the exported script was not found. Forge passes the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Keeper of the Dead",
+    "scenario": "Either of two opponents far enough behind can be chosen",
+    "gap": "XMage words Keeper of the Dead's ability \"{B}, {T}: Destroy target nonblack creature\", without the printed \"Choose target opponent\" sentence that the script finds an ability by, so it cannot activate it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Keeper of the Dead",
+    "scenario": "Keeper destroys a creature of an opponent with two fewer creature cards",
+    "gap": "XMage words Keeper of the Dead's ability \"{B}, {T}: Destroy target nonblack creature\", without the printed \"Choose target opponent\" sentence that the script finds an ability by, so it cannot activate it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Keeper of the Dead",
+    "scenario": "Only an opponent far enough behind can be chosen among three players",
+    "gap": "XMage words Keeper of the Dead's ability \"{B}, {T}: Destroy target nonblack creature\", without the printed \"Choose target opponent\" sentence that the script finds an ability by, so it cannot activate it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Keeper of the Dead",
+    "scenario": "The graveyards are not compared again as the ability resolves",
+    "gap": "XMage words Keeper of the Dead's ability \"{B}, {T}: Destroy target nonblack creature\", without the printed \"Choose target opponent\" sentence that the script finds an ability by, so it cannot activate it. Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Kenku Artificer",
     "scenario": "generated 12: change types with every permanent an enchantment from hand",

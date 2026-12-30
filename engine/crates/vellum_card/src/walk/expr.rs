@@ -5,6 +5,7 @@ use crate::effect::{Amount, Condition, Objects, PaidAmount, Players, Tally};
 use crate::filter::Filter;
 
 use super::{Node, Visit};
+use crate::target::CarriedChoice;
 
 impl SpellCost {
     /// Calls `visit` with every part of this change to what a spell costs.
@@ -818,6 +819,12 @@ impl crate::target::TargetSpec {
             amount.walk(visit);
         }
         if let Some(amount) = self.up_to_amount {
+            amount.walk(visit);
+        }
+        if let Some(condition) = self.only_as_chosen {
+            condition.walk(visit);
+        }
+        if let Some(CarriedChoice::OpponentsWithMore(amount)) = self.chosen_by_carried {
             amount.walk(visit);
         }
     }

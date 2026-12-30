@@ -2,7 +2,7 @@
 //! ([`Objects`]), how many ([`Amount`]).
 
 use super::Ctx;
-use super::filters::{Kind, zone_name, zone_of};
+use super::filters::{Kind, chosen_pronoun, zone_name, zone_of};
 use super::noted;
 use super::words::{list, plural};
 use crate::effect::{Amount, CarriedPart, Objects, Players};
@@ -469,6 +469,9 @@ impl Ctx {
 
     /// A target said before: "it", or "them" for several, and "that player" for a player.
     fn pronoun(&self, n: SpecIx) -> String {
+        if let Some(chosen) = chosen_pronoun(&self.targets, n.index()) {
+            return chosen.to_owned();
+        }
         if self.says_that_creature(n) {
             return "that creature".to_owned();
         }

@@ -109,6 +109,12 @@ pub(super) fn controlled_as_chosen<L: Layout>(
     chosen_controller(s, entry, of).is_none_or(|player| s.controller(object) == player)
 }
 
+/// The card types of `types` that "shares a card type with it" counts: all of them, or only
+/// those "those types" names ([`TargetSpec::shares_among`]).
+fn counted(types: Types, among: Option<Types>) -> Types {
+    among.map_or(types, |among| types.intersection(among))
+}
+
 /// Whether the permanent `object` has a card type of the permanent chosen for the spec `of`
 /// ([`TargetSpec::shares_card_type_with`]), as that permanent is now, or as it last existed once
 /// it has left (see CR 608.2h). True where nothing says what that was.
@@ -122,14 +128,14 @@ pub(super) fn shares_type_with_chosen<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
-    of: u8,
+    (of, among): (u8, Option<Types>),
     object: L::Slot,
 ) -> bool {
     let chosen = placed(entry.targets.as_slice())
         .find(|&(_, target)| target.spec().index() == usize::from(of))
         .and_then(|(_, target)| target.as_object());
     (chosen.and_then(|chosen| types_now_or_last(s, t, chosen)))
-        .is_none_or(|types| s.types(t, object).intersects(types))
+        .is_none_or(|types| s.types(t, object).intersects(counted(types, among)))
 }
 
 /// Whether the permanent chosen for the spec `of` blocked the creature `object` this turn
@@ -251,7 +257,7 @@ fn pairs<L: Layout>(
     slot: L::Slot,
 ) -> bool {
     let mut same = if spec.shares_card_type_with.is_some() {
-        let types = s.types(t, slot);
+        let types = counted(s.types(t, slot), spec.shares_among);
         others.filter(|other| s.types(t, other).intersects(types))
     } else if let Some((stat, _)) = spec.at_most_target {
         let most = s.filter_stat(t, slot, stat);
@@ -580,7 +586,7 @@ pub(super) fn narrow<L: Layout>(
     if let Some(of) = spec.shares_card_type_with {
         set.objects = set
             .objects
-            .filter(|slot| shares_type_with_chosen(s, t, entry, of, slot));
+            .filter(|slot| shares_type_with_chosen(s, t, entry, (of, spec.shares_among), slot));
     }
     if let Some(of) = spec.at_most_target {
         set.objects = set
@@ -720,7 +726,9 @@ pub(crate) fn may_keep<L: Layout>(
         return kept
             .as_object()
             .filter(|&object| s.is_current(object))
-            .is_none_or(|object| shares_type_with_chosen(s, t, entry, of, object.slot));
+            .is_none_or(|object| {
+                shares_type_with_chosen(s, t, entry, (of, spec.shares_among), object.slot)
+            });
     }
     if let Some(of) = spec.at_most_target {
         return kept

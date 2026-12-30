@@ -31,6 +31,11 @@ was not found and fixed in the same session. Newest first.
   creature stayed and nothing was drawn (CR 121.3a). No type ties a choice that
   offers a draw to the draw being possible. Guard: the Decoy Gambit scenario
   "only one opponent can give a card while you may draw one each turn".
+- The player chosen to pick the second target "that opponent chooses" was read
+  from the first target's controller without asking whether they were still in
+  the game. No type tells a seat from a seated player. Guard: the chooser is
+  now filtered through `opponents_of`, which holds only players still in the
+  game.
 
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the

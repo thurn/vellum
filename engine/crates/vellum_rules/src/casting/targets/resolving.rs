@@ -76,7 +76,9 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         // "That shares a card type with it" (see CR 608.2b).
         && spec
             .shares_card_type_with
-            .is_none_or(|of| restricted::shares_type_with_chosen(s, t, entry, of, r.slot))
+            .is_none_or(|of| {
+                restricted::shares_type_with_chosen(s, t, entry, (of, spec.shares_among), r.slot)
+            })
         // "With equal or lesser mana value" or power (see CR 608.2b).
         && spec
             .at_most_target

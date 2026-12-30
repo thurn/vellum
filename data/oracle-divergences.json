@@ -23004,5 +23004,22 @@
       "effect offers that player the choice to draw a card, that player can't ",
       "choose to do so.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mogg Assassin",
+    "scenario": "The opponent cannot choose their own hexproof creature",
+    "reason": [
+      "XMage asks whether the opponent who chooses the second target could ",
+      "target the creature themselves, so it refuses the hexproof creature of ",
+      "the ability's controller. That opponent only chooses. The ability ",
+      "stays its controller's."
+    ],
+    "code": "Mage/src/main/java/mage/target/TargetPermanent.java#canTarget",
+    "cr": [
+      "CR 702.11b (https://yawgatog.com/resources/magic-rules/#R70211b): ",
+      "\"'Hexproof' on a permanent means 'This permanent can't be the target ",
+      "of spells or abilities your opponents control.'\""
+    ]
   }
 ]
