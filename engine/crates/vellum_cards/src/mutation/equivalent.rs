@@ -5,6 +5,13 @@
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Kasla, the Broken Halo",
+        "ability 0, trigger subject",
+        "A(Keywords(Keywords(16)))",
+        "Kasla's ability functions on the battlefield (see CR 113.6). The spell being cast \
+         is always a different object from the permanent with the ability",
+    ),
+    (
         "Evolving Door",
         "ability 0, step 0, otherwise, otherwise, otherwise, otherwise, otherwise",
         "filter part 0 filter types Types(1)",

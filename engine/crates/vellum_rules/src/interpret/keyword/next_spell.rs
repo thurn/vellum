@@ -6,8 +6,8 @@
 //! spell ends as it becomes cast ([`protect`]). The protection changes nothing while it is there,
 //! since a player is no spell: the spell takes [`CANT_BE_COUNTERED`] on itself, so what happens
 //! to it later reads it as any other spell that can't be countered. A keyword that pays with
-//! objects ([`NEXT_SPELL_HAS`]) is in force for the player while the spell is paid for, as
-//! "spells you cast have improvise" is, and ends with nothing more to do. A reduction of its cost
+//! objects ([`NEXT_SPELL_HAS`]) is in force for the player while the spell is paid for and while
+//! its cast triggers are matched, as "spells you cast have improvise" is. A reduction of its cost
 //! ([`NEXT_SPELL_COSTS_LESS`]) is in force in the same way while its total cost is determined, and
 //! two of them both reduce it. One for the next spell of some kind, by an amount read as the effect
 //! began ([`vellum_card::SpellCost::NextLessBy`]), undaunted for such a spell
@@ -407,10 +407,11 @@ fn mark<L: Layout>(
     Ok(run.outcome())
 }
 
-/// Ends the marks on `player`, who is casting `spell` from the zone `from`, as it becomes cast (see CR 601.2i),
-/// whether or not the spell used them. The protection moves onto the spell and ends with it. A
-/// keyword or a reduction was read as the spell was paid for (see CR 601.2f). Several marks of one kind all end with this spell
-/// (see CR 611.2f): [`State::take_rule_from`] ends every holder of the rule.
+/// Ends the marks other than payment keyword grants on `player` as `spell`, which they are
+/// casting from `from`, becomes cast (see CR 601.2i). The protection moves onto the spell and
+/// ends with it. A cost reduction was read as the total cost was determined (see CR 601.2f).
+/// Several marks of one kind all end with this spell (see CR 611.2f):
+/// [`State::take_rule_from`] ends every holder of the rule.
 #[cold]
 #[inline(never)]
 pub(crate) fn protect<L: Layout>(
@@ -421,7 +422,7 @@ pub(crate) fn protect<L: Layout>(
     from: Zone,
 ) -> Result<(), Full> {
     next_resolve::cast(s, t, player, spell, from)?;
-    for rule in NEXT_SPELL_HAS.iter().chain(&NEXT_SPELL_COSTS_LESS) {
+    for rule in &NEXT_SPELL_COSTS_LESS {
         if let Some(rule) = t.rule_id(rule) {
             s.take_rule_from(player, rule);
         }
@@ -441,6 +442,22 @@ pub(crate) fn protect<L: Layout>(
     };
     let change = Continuous::Rule(Subject::Object(spell.into()), rule);
     s.start_effect(source, change, Duration::Indefinite)
+}
+
+/// Ends the payment keyword grants for `player` after matching the cast event.
+/// See [CR 601.2i]: "Any abilities that trigger when a spell is cast or put onto the stack
+/// trigger at this time." Those abilities can read the spell's granted keywords even if the
+/// player paid entirely with mana.
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+#[cold]
+#[inline(never)]
+pub(crate) fn end_payment_grants<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat) {
+    for rule in &NEXT_SPELL_HAS {
+        if let Some(rule) = t.rule_id(rule) {
+            s.take_rule_from(player, rule);
+        }
+    }
 }
 
 /// Ends each lower cost of `player`'s next spell of some kind

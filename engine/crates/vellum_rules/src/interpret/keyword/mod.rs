@@ -65,7 +65,9 @@ mod swap_blocks;
 pub(super) use ante::antable;
 pub(super) use behold::candidates as beholdable;
 pub(crate) use gain_suspend::gain as gain_suspend;
-pub(crate) use next_spell::protect as protect_next_spell;
+pub(crate) use next_spell::{
+    end_payment_grants as end_next_spell_payment_grants, protect as protect_next_spell,
+};
 pub(super) use pair::with_soulbond;
 pub(super) use suspect::changing as changing_suspicion;
 use vellum_card::{FaceDownWay, KeywordEffect, Objects, Players, PlayersEffect};

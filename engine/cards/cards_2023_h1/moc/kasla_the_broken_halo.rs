@@ -38,25 +38,52 @@ pub mod scenarios {
     const BOLT: &str = Card::LightningBolt;
     const STOKE: &str = Card::StokeTheFlames;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Kasla draws for a convoke spell no creature helped cast, and not for another",
-    )
-    .interaction(&[BOLT, STOKE])
-    .permanents(P0, &[Permanent::new(KASLA).tapped()])
-    .battlefield(P0, &[Card::Mountain; 5])
-    .hand(P0, &[BOLT, STOKE])
-    .actions(&[
-        ME.casts(BOLT),
-        ME.targets_player(THEM),
-        stack(1),
-        Resolve,
-        ME.casts(STOKE),
-        ME.targets_player(THEM),
-        stack(2),
-        Resolve,
-        ME.done_picking(),
-        ME.has_cards(Zone::Hand, 1),
-        Resolve,
-        THEM.life(13),
-    ])];
+    const WAND: &str = Card::WandOfTheWorldsoul;
+    const BEAR: &str = Prop::GreenCreature;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Kasla draws for a convoke spell no creature helped cast, and not for another",
+        )
+        .interaction(&[BOLT, STOKE])
+        .permanents(P0, &[Permanent::new(KASLA).tapped()])
+        .battlefield(P0, &[Card::Mountain; 5])
+        .hand(P0, &[BOLT, STOKE])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            stack(1),
+            Resolve,
+            ME.casts(STOKE),
+            ME.targets_player(THEM),
+            stack(2),
+            Resolve,
+            ME.done_picking(),
+            ME.has_cards(Zone::Hand, 1),
+            Resolve,
+            THEM.life(13),
+        ]),
+        Scenario::new("Kasla draws for the spell the Wand gives convoke")
+            .interaction(&[WAND])
+            .permanents(P0, &[Permanent::new(KASLA).tapped()])
+            .battlefield(
+                P0,
+                &[WAND, Card::Forest, Card::Forest, Card::Forest, Card::Forest],
+            )
+            .hand(P0, &[BEAR, BEAR])
+            .actions(&[
+                ME.activates(WAND, 2),
+                Resolve,
+                ME.casts(BEAR),
+                stack(2),
+                Resolve,
+                ME.done_picking(),
+                ME.has_cards(Zone::Hand, 2),
+                Resolve,
+                ME.casts(BEAR),
+                stack(1),
+                Resolve,
+                ME.controls(BEAR, 2),
+            ]),
+    ];
 }

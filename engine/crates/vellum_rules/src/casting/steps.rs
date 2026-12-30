@@ -511,9 +511,8 @@ pub(super) fn finish<L: Layout>(
     if State::<L>::KEEPS_COMMAND_ZONE && c.from == Zone::Command {
         commander::count_cast(s, t, sink)?;
     }
-    if t.can(Capability::ProtectsNextSpell)
-        && let Some(spell) = top(s).spell().and_then(|spell| s.spell(spell))
-    {
+    let protects_next_spell = t.can(Capability::ProtectsNextSpell);
+    if protects_next_spell && let Some(spell) = top(s).spell().and_then(|spell| s.spell(spell)) {
         crate::interpret::protect_next_spell(s, t, c.player, spell, c.from)?;
     }
     // A token that becomes cast is a copy of a card (see CR 707.12), not a copy of a spell,
@@ -557,6 +556,9 @@ pub(super) fn finish<L: Layout>(
             crate::mana::becomes_cast(s, t, spell);
         }
         event::settle(s, t, sink, cast)?;
+        if protects_next_spell {
+            crate::interpret::end_next_spell_payment_grants(s, t, controller);
+        }
         // See CR 601.2b: "If the spell is modal, the player announces the mode choice".
         // An unanswered spell can leave the stack before either seat gets a view.
         if sink.records() && t.can(Capability::ModalSpells) {
