@@ -24,6 +24,8 @@
 //!
 //! Implements: none. Records which card definitions and instructions were exercised.
 
+use vellum_card::CardDef;
+
 /// Notes that the ability, casting option or instruction at `what`, a `'static` part of a
 /// card definition, did what it says. Identity is the address: card definitions are statics.
 #[inline]
@@ -107,4 +109,51 @@ mod record {
 /// The address [`take`] records a part of a card definition by.
 pub fn address<T>(what: &'static T) -> usize {
     std::ptr::from_ref(what).addr()
+}
+
+/// The [`parts_of`] of every card in `cards` and of its tokens, each definition once.
+#[must_use]
+pub fn parts(cards: &[&'static CardDef]) -> Vec<(String, usize)> {
+    let mut defs: Vec<&'static CardDef> = Vec::new();
+    for &def in cards {
+        for &d in std::iter::once(&def).chain(def.tokens) {
+            if !defs.iter().any(|&known| std::ptr::eq(known, d)) {
+                defs.push(d);
+            }
+        }
+    }
+    defs.into_iter().flat_map(parts_of).collect()
+}
+
+/// Every ability, granted ability and casting option of `def`, without its tokens', each named
+/// for a report and with the address [`take`] records it by: what a game can exercise
+/// (architecture §17.3).
+#[must_use]
+pub fn parts_of(def: &'static CardDef) -> Vec<(String, usize)> {
+    let mut parts = Vec::new();
+    for (f, face) in def.faces.iter().enumerate() {
+        let name = if f == 0 { def.name } else { face.name };
+        for (i, a) in face.abilities.iter().enumerate() {
+            // A keyword that lets a card be one of two commanders works before a Commander
+            // game begins and in no zone of a game of two (see CR 702.124a), so no game
+            // can exercise it: the render tests cover what it says. So does "A deck can have any
+            // number of cards named [this]", "up to nine" and "if you're not playing for ante".
+            // A commander's chosen color is read in the game, so a game covers that one.
+            if (a.commander_keyword_of().is_some() && !a.chooses_commander_color())
+                || a.is_about_decks()
+            {
+                continue;
+            }
+            parts.push((format!("{name}: ability {i} ({:?})", a.kind()), address(a)));
+        }
+        for (i, a) in face.grants.iter().enumerate() {
+            let what = format!("{name}: granted ability {i} ({:?})", a.kind());
+            parts.push((what, address(a)));
+        }
+        for (i, option) in face.casting.iter().enumerate() {
+            let what = format!("{name}: casting option {i} ({option:?})");
+            parts.push((what, address(option)));
+        }
+    }
+    parts
 }

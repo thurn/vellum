@@ -10,9 +10,7 @@ use vellum_card_checks::pool::{Pool, supply};
 fn supplied() {
     static POOL: Pool = Pool {
         cards: &crate::CARDS,
-        scenarios: crate::scenarios,
-        written_scenarios_for: crate::written_scenarios_for,
-        parts_of: crate::parts_of,
+        scenarios: &crate::registry::TABLES,
     };
     supply(&POOL);
 }

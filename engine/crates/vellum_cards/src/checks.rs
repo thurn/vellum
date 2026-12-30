@@ -30,7 +30,8 @@ pub mod pool;
 #[cfg(test)]
 use vellum_cards as pool;
 
-pub(crate) use pool::{CARDS, parts_of, scenarios, written_scenarios_for};
+pub(crate) use pool::{CARDS, scenarios, written_scenarios_for};
+pub(crate) use vellum_engine::coverage::parts_of;
 
 #[cfg(test)]
 mod tests;

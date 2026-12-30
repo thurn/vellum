@@ -6025,5 +6025,10 @@
     "label": "The native count gate mirrors the candidate checkout directly from Git's file list instead of writing and extracting a local tar archive. The comparison fixture extracts one archive for the reference commit, down from two, and reports the changed candidate corpus with the existing executable.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A card edit compiles 31 functions in the card registry instead of 53: listing abilities and gathering the scenario tables moved to crates that the edit does not compile again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
