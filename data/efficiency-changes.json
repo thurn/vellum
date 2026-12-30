@@ -5745,5 +5745,10 @@
     "label": "A cleanup that makes room for a build sizes each incremental cache and discardable output directory during its first walk of the outputs, and no longer walks them again before deleting them.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` no longer runs the oracles and the interface step on a card that is certain to fail for an edited draft or for being newly unproven, which it used to report only after both steps. The retry it suggests runs `--fast` on only the cards that `--fast` can show a failure of, then the full check on only the failed cards. A warm full run of one edited draft used 26.9 CPU seconds over 20 s before and 2.2 over 2 s after, with no oracle run or interface step. A run of 3 cards with that one in it used 83 CPU seconds before and 78 after, since the 2 passing cards still need both steps.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -18,10 +18,11 @@ batch:
    `ui`, for a card that may land provisionally. Any other fault is a failure.
 
 With no names it takes the card files this change adds or edits. `--fast` stops after `play`.
-A card that fails `build`, `render` or `play` does not go on to `oracles` and `ui`: it has to be
-run again anyway, and those two steps cost far more than the three before them. The other cards
-of the batch go on. The command line client, which only `ui` needs, is built when a card gets
-that far.
+A card that already fails does not go on to `oracles` and `ui`: it has to be run again anyway,
+and those two steps cost far more than the three before them. That is a card that fails `build`,
+`render` or `play`, one edited without recording that someone read it, and one that had passed
+before and is now unproven. The other cards of the batch go on. The command line client, which
+only `ui` needs, is built when a card gets that far.
 
 What a run finds is a failure or a debt. A failure means the card is wrong. A debt means that
 something is not settled yet (`provisional.DEBTS`), and `--mark` writes the debts on the
@@ -432,10 +433,45 @@ def unrecorded(cards: Iterable[driver.Card], ledger_path: Path) -> dict[str, int
     return out
 
 
+@dataclass
+class CardFile:
+    """A card file as a run finds it, before any step."""
+
+    text: str
+    part: provisional.Parts
+    # The provisional words it had at the base revision, or `None` for a card new since then.
+    previous: tuple[str, ...] | None
+
+    @property
+    def may_owe(self) -> bool:
+        return self.previous is None or bool(self.part.words or self.previous)
+
+
+def card_files_of(
+    cards: list[HandCard], base: str, *, marking: bool
+) -> dict[HandCard, CardFile]:
+    texts = {one: one.path.read_text(encoding="utf-8") for one in cards}
+    parts = {one: provisional.split(text) for one, text in texts.items()}
+    # A card that has provisional words may owe debts whatever it had before, so its base
+    # version is read only when marking needs it.
+    before = at_base(
+        (
+            one.path
+            for one, part in parts.items()
+            if not part.words or (marking and KEPT_DEBTS.isdisjoint(part.words))
+        ),
+        base,
+    )
+    return {
+        one: CardFile(texts[one], parts[one], before.get(one.path)) for one in cards
+    }
+
+
 def verify(
     cards: list[HandCard],
     report: Report,
     ledger: Path,
+    files: dict[HandCard, CardFile],
     *,
     fast: bool = False,
     moments: bool = False,
@@ -444,6 +480,15 @@ def verify(
     found = Verdicts(report)
     for one in cards:
         report.add(one.name)
+        part = files[one].part
+        if part.digits is not None and part.digits != provisional.hashed(part.rest):
+            report.reject(
+                one,
+                "marker",
+                "the file was edited: compare it with its Oracle text and rulings, then run "
+                f"`just set read {shlex.quote(one.name)}`",
+                "marker:edited draft",
+            )
     alive: list[driver.Card] = list(cards)
 
     def begin(name: str, count: int | None = None) -> driver.Timer:
@@ -465,6 +510,9 @@ def verify(
         found.compared = texts.compared
     with begin("play"):
         play(alive, found)
+    for one, file in files.items():
+        if not file.may_owe and (unproven := found.unproven.get(one.name)):
+            report.reject(one, "play", "\n".join(unproven), "play:unproven")
     if fast:
         return found
     sound = [c for c in alive if not report.failures[c.name]]
@@ -478,37 +526,15 @@ def verify(
 
 
 def settle(
-    cards: list[HandCard], found: Verdicts, base: str, *, marking: bool
+    files: dict[HandCard, CardFile], found: Verdicts, *, marking: bool
 ) -> tuple[set[str], dict[HandCard, tuple[str, bool]]]:
     """Decide which cards can owe debts and prepare the new text of the cards to mark."""
-    texts = {one: one.path.read_text(encoding="utf-8") for one in cards}
-    current = {one: provisional.split(text) for one, text in texts.items()}
-    before = at_base(
-        (
-            one.path
-            for one, part in current.items()
-            if not part.words or (marking and KEPT_DEBTS.isdisjoint(part.words))
-        ),
-        base,
-    )
     allowed: set[str] = set()
     stamps: dict[HandCard, tuple[str, bool]] = {}
-    for one, part in current.items():
-        if part.digits is not None and part.digits != provisional.hashed(part.rest):
-            found.report.reject(
-                one,
-                "marker",
-                "the file was edited: compare it with its Oracle text and rulings, then run "
-                f"`just set read {shlex.quote(one.name)}`",
-                "marker:edited draft",
-            )
-        previous = before.get(one.path)
-        may_owe = previous is None or bool(part.words or previous)
+    for one, file in files.items():
+        may_owe = file.may_owe
         if may_owe:
             allowed.add(one.name)
-        elif found.unproven.get(one.name):
-            detail = "\n".join(found.unproven[one.name])
-            found.report.reject(one, "play", detail, "play:unproven")
         # The only debts that a step reports itself are the faults of the interface step.
         looks = found.report.debts.pop(one.name, [])
         if looks and may_owe:
@@ -517,13 +543,14 @@ def settle(
         else:
             found.report.failures[one.name] += looks
         if marking and may_owe and not found.report.failures[one.name]:
-            kept = KEPT_DEBTS.intersection(part.words)
-            if not kept and not previous:
+            kept = KEPT_DEBTS.intersection(file.part.words)
+            if not kept and not file.previous:
                 # Only `just set seen` settles the UI debt of a new card.
                 kept = {provisional.UI}
-            text = texts[one]
-            stamped = provisional.stamp(text, found.debts.get(one.name, set()) | kept)
-            stamps[one] = stamped, stamped != text
+            stamped = provisional.stamp(
+                file.text, found.debts.get(one.name, set()) | kept
+            )
+            stamps[one] = stamped, stamped != file.text
     return allowed, stamps
 
 
@@ -569,7 +596,7 @@ def lines(
         out += [
             "",
             f"Not run through `oracles` or `ui`, having failed first: {', '.join(found.skipped)}.",
-            "Once `--fast` passes, run the full check, which may find more.",
+            "The full check, which they still need, may find more.",
         ]
     if cold := [
         c.name for c in cards if provisional.NO_ORACLE in found.debts.get(c.name, set())
@@ -633,23 +660,28 @@ def retry_command(
     mark: bool,
     moments: bool,
 ) -> str:
-    """The command to re-run only the failed cards with the flags that avoid wasted steps."""
+    """The commands to re-run only the failed cards. `--fast` takes those it can show a failure
+    of, and the full run that follows names every failed card and no card that passed.
+    """
+    failed = list(failed)
     early = {"build", "render", "play", "marker"}
-    needs_fast = fast or any(
-        f["outcome"] in early
+    quick = [
+        c
         for c in failed
-        for f in found.report.failures.get(c.name, ())
-    )
-    flags: list[str] = []
-    if needs_fast:
-        flags.append("--fast")
-    else:
-        if mark:
-            flags.append("--mark")
-        if moments:
-            flags.append("--moments")
-    again = shlex.join(c.name for c in failed)
-    return f"just set check {' '.join([*flags, again])}"
+        if fast
+        or any(f["outcome"] in early for f in found.report.failures.get(c.name, ()))
+    ]
+
+    def command(flags: list[str], cards: list[HandCard]) -> str:
+        return f"just set check {' '.join([*flags, shlex.join(c.name for c in cards)])}"
+
+    full = [flag for flag, on in (("--mark", mark), ("--moments", moments)) if on]
+    if not quick:
+        return command(full, failed)
+    out = command(["--fast"], quick)
+    if not fast:
+        out += f"\nThen, once that passes: {command(full, failed)}"
+    return out
 
 
 def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
@@ -672,11 +704,17 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
             if problems:
                 print("\n".join(problems))
             return 1 if problems else 0
+        files = card_files_of(cards, base, marking=args.mark)
         with hiding(cards):
             found = verify(
-                cards, report, sources.ledger, fast=args.fast, moments=args.moments
+                cards,
+                report,
+                sources.ledger,
+                files,
+                fast=args.fast,
+                moments=args.moments,
             )
-        allowed, stamps = settle(cards, found, base, marking=args.mark)
+        allowed, stamps = settle(files, found, marking=args.mark)
     except InfrastructureError as error:
         print(
             f"set check: could not run, no card is to blame: {error}", file=sys.stderr
