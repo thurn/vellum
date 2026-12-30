@@ -12,10 +12,12 @@ was not found and fixed in the same session. Newest first.
   review found it before any card asked from a static ability. Guard: none, as
   nothing ties a filter that reads a memo of the turn to the inputs that make
   layer results stale.
+
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either
   answer did nothing. The may step now looks for the copied object before it
   asks. Guard: the "asks nothing" scenario of Court of Vantress.
+
 - A creature that Balduvian Warlord had block again triggered no "whenever this
   creature blocks" ability, although CR 509.3a says that a creature which
   becomes a blocker by an effect does. `block_undeclared` treated it as a
@@ -56,6 +58,7 @@ was not found and fixed in the same session. Newest first.
   `Chandra's Defeat` put it outside the branch that discards; both are fixed.
   Guard: the `Kickoff Celebrations`, learn and `Hag Hedge-Mage` scenarios of
   `EFFECT_DISCARD_TO_TOP`.
+
 - Three unpaired copies of a token with "whenever this creature or a creature
   it's paired with is dealt damage" would have triggered nine times rather than
   three when all were dealt damage at once. Alike tokens share one slot in the
@@ -14048,10 +14051,9 @@ was not found and fixed in the same session. Newest first.
   `Filter::SameNameAs` of the ability's source, although no check refused such a
   trigger. It now compares the two names as the event happens. Guard: the
   scenarios of Pirated Copy, in one of which an opponent's creature draws a
-  card.
-  `Duration` variant the number 22 in `Duration::variant`. Each variant has its
-  own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
-  arms with one number.
+  card. `Duration` variant the number 22 in `Duration::variant`. Each variant
+  has its own number again. Guard: Clippy's `match_same_arms` lint, which
+  refuses two arms with one number.
 
 - A spell with "Replicate—Tap an untapped Dalek you control" offered one payment
   too many when a Dalek also had to be tapped for the spell's mana. A cast
