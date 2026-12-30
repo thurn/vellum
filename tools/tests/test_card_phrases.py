@@ -18,6 +18,37 @@ class Phrases(unittest.TestCase):
             " value .",
         )
 
+    def test_one_revealed_card_kept_and_the_others_discarded(self) -> None:
+        self.assert_same_words(
+            "reveal the top three cards of your library and put one of them into your hand ."
+            " you gain life equal to that card's mana value . put all other cards revealed this"
+            " way into your graveyard .",
+            "reveal the top three cards of your library . choose the card you revealed . put it"
+            " into your hand . you gain life equal to its mana value . put the card you revealed"
+            " into their owners' graveyards .",
+        )
+
+    def test_revealing_until_a_creature_and_shuffling_the_rest(self) -> None:
+        self.assert_same_words(
+            "you may reveal cards from the top of your library until you reveal a creature card ."
+            " if you do , put that card onto the battlefield and shuffle all other cards revealed"
+            " this way into your library .",
+            "you may reveal cards from the top of your library until you reveal a creature card ."
+            " put that card onto the battlefield and the rest back into your library .",
+        )
+
+    def test_a_chosen_player_adds_mana(self) -> None:
+        self.assert_same_words(
+            "choose a player . that player adds two mana of any one color they choose .",
+            "choose a player . the chosen player adds two mana of any one color .",
+        )
+
+    def test_lesser_power_than_the_attacker(self) -> None:
+        self.assert_same_words(
+            "whenever ~ attacks , exile target creature card with lesser power .",
+            "whenever ~ attacks , exile target creature card with power less than ~'s power .",
+        )
+
     def test_a_creature_destroyed_this_way_is_it(self) -> None:
         self.assert_same_words(
             "destroy that creature . a creature destroyed this way can't be regenerated .",

@@ -15,7 +15,7 @@ use super::super::zone_moves::put_there;
 use super::owners;
 use crate::continuous::Modification;
 use crate::effect::{
-    Amount, Attacking, Choose, Defenders, Effect, Found, LibraryRest, Objects, Players, PutOnto,
+    Amount, Attacking, Choose, Defenders, Found, LibraryRest, Objects, Players, PutOnto,
     PutTo, Quality, Revealed,
 };
 use crate::filter::Filter;
@@ -571,18 +571,6 @@ impl Ctx {
         Some(format!("each {noun} exiled with {}", self.this))
     }
 
-    /// Whether this ability chooses at random among the cards that a search of the face
-    /// exiled with this object.
-    fn chooses_searched_exile_at_random(&self) -> bool {
-        let chooses = |instruction: &Effect| {
-            matches!(instruction, Effect::ChooseAtRandom(Objects::ExiledWithThis))
-        };
-        self.searches_into_exile()
-            && self.ability.is_some_and(|ability| {
-                matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&chooses))
-            })
-    }
-
     /// `what`, the target card `objects` put onto the battlefield under a player's control,
     /// with whose graveyard it comes from.
     fn say_whose_graveyard(&self, objects: Objects, what: &str) -> String {
@@ -646,11 +634,12 @@ impl Ctx {
             });
         }
         // "Choose a card at random exiled with this enchantment and put it onto the
-        // battlefield tapped": a card a search exiled was never on the battlefield, so it is
-        // put there, not returned, and it is yours already.
+        // battlefield tapped": a card a search exiled, or found and still holds in the library,
+        // was never on the battlefield, so it is put there, not returned, and it is yours
+        // already.
         if onto.objects == Objects::Those
             && matches!(onto.under, None | Some(Players::You))
-            && self.chooses_searched_exile_at_random()
+            && (self.chooses_searched_exile_at_random() || self.holds_searched_card())
         {
             let counters = self.with_counters(onto, false);
             return self.clause(Players::You, ("put", "puts"), |_| {
