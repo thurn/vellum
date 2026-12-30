@@ -109,7 +109,7 @@ def mirror_checkout(
     mirror(root, source, selected, seed=seed)
 
 
-if __name__ == "__main__":
+def main() -> None:
     incoming, source = map(Path, sys.argv[1:3])
     if len(sys.argv) == 3:
         mirror(incoming, source)
@@ -117,3 +117,7 @@ if __name__ == "__main__":
         mirror_checkout(
             incoming, source, tuple(sys.argv[4:]), seed=sys.argv[3] == "true"
         )
+
+
+if __name__ == "__main__":
+    main()
