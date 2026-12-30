@@ -212,7 +212,6 @@ def listing(root: Path, stage: str) -> list[Listed]:
         base = os.environ.get("IGNITE_BASE")
         if not base:
             raise Incomplete("missing IGNITE_BASE")
-        base = git(root, "rev-parse", "--verify", f"{base}^{{commit}}").strip()
         # Staging can advance after the checkout was prepared. Compare both
         # the boundary and the locked packages from the same fork point.
         forks = git(root, "merge-base", "--all", base, "HEAD").splitlines()

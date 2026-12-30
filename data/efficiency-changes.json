@@ -5845,5 +5845,10 @@
     "label": "Undoing a paused run with one copy of the state, moving small batches with small queues, and hashing a position for the mandatory-loop check only when it may repeat reduced the champion benchmark on the cloud verifier from 824,340,490 to 803,769,649 instructions.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "The module boundary check's gate listing, which every landing replay runs, no longer asks Git again for facts it already has. A diff that edits no module ran 8 Git commands and now runs 5. A core change that adapts a module ran 14 and now runs 9, and no longer scans the base tree it has just checked out. Both walk the workspace as often as before, 0 and 3 times.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
