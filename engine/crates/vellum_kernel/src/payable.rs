@@ -69,6 +69,20 @@ pub enum Unpayable {
     Modes,
 }
 
+/// Whether `part`, which the source pays itself, may stand beside the permanents that `cost` has its
+/// player choose to sacrifice. A permanent the cost also sacrifices, or with no mana to pay returns
+/// to its owner's hand, is only kept from being one of those chosen. "Any number of other creatures"
+/// go with the source, all at once. "Sacrifice a Swamp, a Forest, and this creature": the source is
+/// neither the Swamp nor the Forest.
+fn beside_sacrifice(cost: &Cost, part: &CostPart) -> bool {
+    let counted = matches!(cost.measure(), Some(Measure::Count(_)));
+    let sacrificed_too = counted
+        || matches!(cost.measure(), Some(Measure::EachOf(_)))
+        || cost.sacrifices_this_and_others();
+    (*part == CostPart::SACRIFICE && sacrificed_too)
+        || (*part == CostPart::RETURN_THIS && counted && cost.mana.is_zero())
+}
+
 /// Whether `parts` has at most one choice of costs, the one the casting steps keep.
 fn one_choice(parts: &[CostPart]) -> Result<(), Unpayable> {
     match parts
@@ -189,15 +203,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     one_choice(cost.parts())?;
     // The sacrifice follows mana payment. A second chosen part could spend the same
     // permanent and needs joint planning before either part can be offered. A card chosen from a
-    // hand or graveyard is never that permanent. A permanent the cost also sacrifices, or with
-    // no mana to pay returns to its owner's hand, is only kept from being the one sacrificed. "Any
-    // number of other creatures" go with the source, all at once.
-    let beside_this = |part: &CostPart| {
-        (matches!(cost.measure(), Some(Measure::Count(_)))
-            && (*part == CostPart::SACRIFICE
-                || (*part == CostPart::RETURN_THIS && cost.mana.is_zero())))
-            || (*part == CostPart::SACRIFICE && cost.sacrifices_this_and_others())
-    };
+    // hand or graveyard is never that permanent.
     if a.cost().chosen_sacrifice().is_some()
         && let Some(conflict) = a
             .cost()
@@ -213,7 +219,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
                     CostPart::This(
                         CostAction::Sacrifice | CostAction::Exile | CostAction::ReturnToHand
                     )
-                ) && !beside_this(part)
+                ) && !beside_sacrifice(cost, part)
             })
             .or_else(|| {
                 a.cost()
@@ -431,7 +437,9 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
                 option.parts()
             };
             parts.iter().filter(move |part| {
-                !optional_waterbend(option, part) && !turns_up_by_reveal(option, part)
+                !optional_waterbend(option, part)
+                    && !turns_up_by_reveal(option, part)
+                    && !cast_parts::reveals_hand_instead(option, part)
             })
         });
         let splices =

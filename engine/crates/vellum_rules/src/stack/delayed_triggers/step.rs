@@ -4,6 +4,7 @@
 
 use vellum_card::{Objects, Players};
 use vellum_kernel::Number as _;
+use vellum_kernel::stacks::TriggerBatch as _;
 
 use crate::bitboard::Bitboard;
 use crate::filter::is_for;
@@ -11,7 +12,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::stack::trigger;
-use crate::state::{DelayedTrigger, State, TriggerInfo, TurnStep};
+use crate::state::{DelayedTrigger, PendingTrigger, State, TriggerInfo, TurnStep};
 use crate::table::{Capability, GameTable};
 use crate::zones::counters::put_with;
 
@@ -136,5 +137,24 @@ pub(crate) fn fire_step<L: Layout>(
             TriggerInfo::new(d.info.object, active, d.info.amount)
         }
     };
-    s.fire_delayed_with(|d| due(d).then(|| info(d)), lasts)
+    // See CR 603.4: "the ability checks whether the stated condition is true. The ability triggers
+    // only if it is; otherwise it does nothing." The step it waited for has still begun, so one
+    // with no stated duration is over (see CR 603.7b).
+    let fails = |d: &&DelayedTrigger<L>| {
+        let ability = trigger::ability(t, &d.of);
+        ability.condition().is_some() && due(d) && {
+            let pending = PendingTrigger {
+                of: d.of,
+                info: info(d),
+                words: None,
+                batch: L::Batch::ONE,
+            };
+            !crate::interpret::condition_holds(s, t, &pending, ability)
+        }
+    };
+    let failed: Vec<_> = s.delayed().iter().filter(fails).copied().collect();
+    if !failed.is_empty() {
+        s.retain_delayed(|d| lasts(d) || !failed.contains(d));
+    }
+    s.fire_delayed_with(|d| (due(d) && !failed.contains(d)).then(|| info(d)), lasts)
 }

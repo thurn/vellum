@@ -522,6 +522,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::LifeX
                 | CostPart::Choose(_)
                 | CostPart::DiscardHand
+                | CostPart::RevealHand
                 | CostPart::ManaForOthersInGraveyard(_) => {}
                 CostPart::PayCounters(kind, _) => {
                     if !super::counter_parts_fit(s, self.t, self.player, *kind, || {
@@ -539,7 +540,6 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::GenericFor(_)
                 | CostPart::PayCountersFor(..)
                 | CostPart::PayCountersX(_)
-                | CostPart::RevealHand
                 | CostPart::GetPoison(_)
                 | CostPart::Mill(_)
                 | CostPart::ExileTop(_)

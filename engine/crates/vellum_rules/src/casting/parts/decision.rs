@@ -113,6 +113,9 @@ pub(super) fn choices<L: Layout>(
     }
     if let Measure::EachOf(kinds) = chosen.measure {
         let (player, itself, words) = (c.player, itself(entry), s.entry_words(entry));
+        // The source that the same cost sacrifices stands for none of the kinds.
+        let parts = entry.ability_in(t).map_or(&[][..], |a| a.cost().parts());
+        let chosen = &super::beside_source(action, chosen, parts);
         let kinds =
             materials::Kinds::of_permanents(s, t, player, itself, action, chosen, kinds, words);
         return Ok(collapse(s, kinds.leaving_the_rest(s, picked, able)));

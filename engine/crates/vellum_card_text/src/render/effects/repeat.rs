@@ -78,9 +78,11 @@ impl Ctx {
                 "then repeat this process {} more times",
                 self.amount(**more)
             )),
-            Stop::Times(_) | Stop::PlayerChooses | Stop::Unless(_) | Stop::UnlessThen { .. } => {
-                None
-            }
+            Stop::Times(_)
+            | Stop::PlayerChooses
+            | Stop::Unless(_)
+            | Stop::UnlessThen { .. }
+            | Stop::UnlessPaid => None,
         };
         if let Some(again) = again {
             clauses.push(again);
@@ -120,8 +122,15 @@ impl Ctx {
             }
             return clauses;
         }
+        // "Destroy target creature you control unless you pay {3} and repeat this process."
+        if let Stop::UnlessPaid = stop {
+            if let Some(last) = clauses.last_mut() {
+                last.push_str(" and repeat this process");
+            }
+            return clauses;
+        }
         clauses.push(match stop {
-            Stop::Times(_) => unreachable!("worded above"),
+            Stop::Times(_) | Stop::UnlessPaid => unreachable!("worded above"),
             Stop::PlayerChooses => {
                 let who = self.player(player);
                 format!("{who} may repeat this process any number of times")
@@ -129,41 +138,44 @@ impl Ctx {
             Stop::Unless(condition) => {
                 format!("if {}, repeat this process", self.condition(*condition))
             }
-            Stop::UnlessThen { condition, then } => {
-                let condition = if let Condition::Is(Objects::Those, filter) = *condition
-                    && matches!(
-                        body,
-                        Effect::Mill {
-                            count: Amount::Fixed(1),
-                            ..
-                        } | Effect::Sequence([
-                            ..,
-                            Effect::Mill {
-                                count: Amount::Fixed(1),
-                                ..
-                            }
-                        ])
-                    ) {
-                    let kind = crate::render::filters::Kind::Card(None);
-                    let card = self.noun(filter, kind).indefinite(kind);
-                    format!("{card} was milled this way")
-                } else {
-                    self.condition(*condition)
-                };
-                let action = match (*body, *then) {
-                    (
-                        Effect::Reveal(Objects::LibraryTop {
-                            players: &Players::You,
-                            ..
-                        }),
-                        Effect::PutIntoGraveyard(Objects::Those),
-                    ) => format!("put {} into your graveyard", self.objects(Objects::Those)),
-                    _ => crate::render::words::list(&self.effect(then), "and"),
-                };
-                format!("if {condition}, {action} and repeat this process")
-            }
+            Stop::UnlessThen { condition, then } => self.then_repeated(body, *condition, then),
         });
         clauses
+    }
+
+    /// "If [condition], [then] and repeat this process", after `body`.
+    fn then_repeated(&mut self, body: &Effect, condition: Condition, then: &Effect) -> String {
+        let condition = if let Condition::Is(Objects::Those, filter) = condition
+            && matches!(
+                body,
+                Effect::Mill {
+                    count: Amount::Fixed(1),
+                    ..
+                } | Effect::Sequence([
+                    ..,
+                    Effect::Mill {
+                        count: Amount::Fixed(1),
+                        ..
+                    }
+                ])
+            ) {
+            let kind = crate::render::filters::Kind::Card(None);
+            let card = self.noun(filter, kind).indefinite(kind);
+            format!("{card} was milled this way")
+        } else {
+            self.condition(condition)
+        };
+        let action = match (*body, *then) {
+            (
+                Effect::Reveal(Objects::LibraryTop {
+                    players: &Players::You,
+                    ..
+                }),
+                Effect::PutIntoGraveyard(Objects::Those),
+            ) => format!("put {} into your graveyard", self.objects(Objects::Those)),
+            _ => crate::render::words::list(&self.effect(then), "and"),
+        };
+        format!("if {condition}, {action} and repeat this process")
     }
 
     /// The wording of a pass made once for every few counters, removed or put.

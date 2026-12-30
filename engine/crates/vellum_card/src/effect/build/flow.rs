@@ -55,7 +55,8 @@ pub const fn unless_pays(effect: &'static Effect, player: Players, cost: ManaCos
 /// actions happen simultaneously." The last instruction follows once for all who did not
 /// ([CR 118.12a]): "[A player may do something else]. If [that player doesn't], [do something]."
 /// `cost` is a sacrifice, a discard or [`crate::CostPart::OneOf`] of those, and a player with
-/// nothing to give has not paid.
+/// nothing to give has not paid. With a cost of mana alone it is "[Each player does something]
+/// unless they pay {2}": all of them have paid or declined before anyone does it.
 ///
 /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 /// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
@@ -109,6 +110,16 @@ pub const fn repeat_while(
         player,
         body,
         stop: Stop::Unless(condition),
+    }
+}
+
+/// [`Effect::Repeat`] for [`Stop::UnlessPaid`]: "[body] and repeat this process", where `body` ends
+/// in an [`unless`] whose cost, once paid, is what has the process repeated.
+pub const fn repeat_if_paid(body: &'static Effect) -> Effect {
+    Effect::Repeat {
+        player: Players::You,
+        body,
+        stop: Stop::UnlessPaid,
     }
 }
 

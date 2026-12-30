@@ -165,6 +165,13 @@ was not found and fixed in the same session. Newest first.
   conflict. Guard: `bitset!` in `vellum_card` refuses to compile a set with two
   members on one bit.
 
+- An ability that says "at the beginning of the next end step, if you haven't
+  cast it" went on the stack at that end step though its "if" was false, and
+  then did nothing. The function that fires the delayed abilities of a step
+  never read their condition (CR 603.4), and only the one check as they resolve
+  did. No type makes a new way to fire delayed abilities read it. Guard:
+  `delayed_if` in `vellum_rules_tests`.
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false

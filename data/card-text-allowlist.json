@@ -25485,5 +25485,12 @@
       "become"
     ],
     "extra": []
+  },
+  "Urborg Panther": {
+    "reason": "wording",
+    "note": "The three creatures are sacrificed as one cost: the renderer says the source's own sacrifice as a second \"sacrifice\", and Oracle text lists all three after one.",
+    "missing": [],
+    "extra": [],
+    "order": "sacrifice, shuffle -> sacrifice, sacrifice, shuffle"
   }
 }

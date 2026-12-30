@@ -258,7 +258,8 @@ pub(crate) fn lose_life_unless_each<L: Layout>(
 /// [`Players::Unpaid`] (see [CR 118.12a]). A player who can give nothing is not asked and has not
 /// paid, and one who has left the game is no longer a player to whom anything happens. An offer of
 /// a sacrifice alone names nothing hidden, so it is asked as any optional sacrifice is
-/// ([`sacrifice::optional_choice`]).
+/// ([`sacrifice::optional_choice`]). Mana is paid as each player agrees to, before the next is
+/// asked, and moves nothing that a later player's choice or the last instruction depends on.
 ///
 /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 /// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
@@ -294,6 +295,14 @@ pub(crate) fn each_may_pay<L: Layout>(
     let you = run.you();
     for player in run.in_turn_order(players) {
         if has_left(run.state(), player) {
+            continue;
+        }
+        if cost.parts().is_empty() {
+            let (game, resolution) = run.resolving();
+            let none = Bitboard::EMPTY;
+            if !super::may_pay(game, resolution, player, cost.mana, super::UNLESS, none)? {
+                unpaid.insert(player);
+            }
             continue;
         }
         if discard_hand {

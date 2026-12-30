@@ -66,6 +66,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) die_result: Option<i64>,
     /// What [`vellum_card::Condition::DealtDamageToPlayer`] reads.
     pub(crate) player_damaged: bool,
+    /// Whether the last [`vellum_card::Effect::Unless`] had its cost paid
+    /// ([`vellum_card::Stop::UnlessPaid`]).
+    pub(crate) paid_instead: bool,
     /// What [`vellum_card::Condition::SearchedLibraryThisWay`] reads: a search of this
     /// resolution looked through a library.
     pub(crate) searched_library: bool,
@@ -295,6 +298,7 @@ impl<L: Layout> Default for Registers<L> {
             outcome: Outcome::default(),
             die_result: None,
             player_damaged: false,
+            paid_instead: false,
             searched_library: false,
             damaged_players: PlayerSet::NOBODY,
             power_before: None,

@@ -72,7 +72,8 @@ fn without_chance<L: Layout>(state: &State<L>) -> u64 {
 }
 
 /// [`Effect::Repeat`]: `body` once, then again until `stop` ends it. Before each further pass
-/// the player is asked, or the condition is read with what the pass before did. A repeat
+/// the player is asked, or the condition is read with what the pass before did, or it matters whether
+/// that pass's "unless" cost was paid. A repeat
 /// with an action carries it out and attempts the next pass. Other repeats stop when the
 /// first instruction would do nothing ([`starts_with_nothing`]). A player brought to 0 life
 /// by a pass loses as a state-based action after resolution. A repeat nobody can stop, whose
@@ -88,9 +89,17 @@ pub(crate) fn instruction<L: Layout>(
     if let Until::Times(times) = stop {
         return times_over(run, body, *times);
     }
+    run.registers.paid_instead = false;
     run.carry_out(body)?;
     let mut endless = Endless::default();
     loop {
+        // The mark is cleared for the next pass, whose own cost must be paid again.
+        let paid = std::mem::take(&mut run.registers.paid_instead);
+        if let Until::UnlessPaid = stop
+            && !paid
+        {
+            return Ok(());
+        }
         if let Some(condition) = stop.condition()
             && !run.scene().try_holds(condition)?
         {

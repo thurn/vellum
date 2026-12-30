@@ -127,6 +127,17 @@ impl Ctx {
         then_unpaid: &Effect,
     ) -> Vec<String> {
         let who = self.player(players);
+        // "Each opponent sacrifices a permanent of their choice unless they pay {2}."
+        if cost.parts().is_empty() {
+            self.unpaid = Some(who);
+            let mut then = self.effect(then_unpaid);
+            self.unpaid = None;
+            if let Some(last) = then.last_mut() {
+                last.push_str(" unless they pay ");
+                last.push_str(&words::mana_text(cost.mana));
+            }
+            return then;
+        }
         let alternatives = match cost.parts() {
             [CostPart::OneOf(alternatives)] => alternatives,
             _ => std::slice::from_ref(&cost),

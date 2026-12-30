@@ -454,6 +454,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// whether the effect that a no lets happen did anything.
     pub(crate) fn paid_instead(&mut self, paid: bool) {
         self.registers.outcome.did = paid;
+        self.registers.paid_instead = paid;
     }
 
     /// Carries out the effect an [`Effect::If`], [`Effect::May`] or [`Effect::Unless`] came

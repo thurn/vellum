@@ -5,11 +5,30 @@ use super::Ctx;
 use crate::ability::Behavior;
 use crate::continuous::Duration;
 use crate::definition::CardDef;
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::build::exists;
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 use crate::trigger::{Subject, TriggerEvent};
-use crate::{TurnPhase, Types};
+use crate::{TurnPhase, Types, Zone};
+
+/// "If you haven't cast it", of the exiled card a delayed ability carries: a card that was cast is
+/// no longer in exile.
+const NOT_CAST: Condition = exists(&Objects::All {
+    zone: Zone::Exile,
+    filter: Filter::OneOf(&Objects::Carried),
+});
+
+/// "At the beginning of the next end step, if you haven't cast it, return it to its owner's hand",
+/// of an ability whose condition is [`NOT_CAST`].
+fn if_not_cast(clauses: &mut [String]) {
+    let Some(last) = clauses.last_mut() else {
+        return;
+    };
+    if let Some(action) = last.strip_suffix(" at the beginning of the next end step") {
+        *last = format!("at the beginning of the next end step, if you haven't cast it, {action}");
+    }
+}
 
 impl Ctx {
     /// "For each -1/-1 counter you put on a creature this way, remove a -1/-1 counter from that
@@ -95,6 +114,9 @@ impl Ctx {
         let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
         let mut clauses = self.delayed(delayed);
         self.carried_tokens_plural = saved;
+        if delayed.condition() == Some(&NOT_CAST) {
+            if_not_cast(&mut clauses);
+        }
         // "Up to two other target planeswalkers you control phase out at the beginning of the
         // next end step": the targets are named where the delayed ability acts on them.
         if let Some(Objects::Target(spec)) = object

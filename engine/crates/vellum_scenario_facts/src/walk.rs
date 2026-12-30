@@ -149,7 +149,10 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
         // pass does, said once.
         Effect::Repeat {
             body,
-            stop: vellum_card::Stop::Times(_) | vellum_card::Stop::Unless(_),
+            stop:
+                vellum_card::Stop::Times(_)
+                | vellum_card::Stop::Unless(_)
+                | vellum_card::Stop::UnlessPaid,
             ..
         } => walk(body, shape, out),
         Effect::May { effect, .. } => {

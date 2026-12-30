@@ -45,6 +45,17 @@ pub(super) fn only_spells_pay(part: &CostPart) -> bool {
     )
 }
 
+/// Whether `part` is "You may reveal your hand rather than pay this spell's mana cost", an
+/// alternative cost that no keyword names. It takes no card, so nothing else in the cost competes
+/// with it for one.
+pub(super) const fn reveals_hand_instead(
+    option: &vellum_card::CastingOption,
+    part: &CostPart,
+) -> bool {
+    matches!(option, vellum_card::CastingOption::Alternative { .. })
+        && matches!(part, CostPart::RevealHand)
+}
+
 /// Whether "discard your hand" ([`CostPart::DiscardHand`]), where a spell of `face` costs it, is in
 /// the additional cost, once, and beside no part of any cost of the spell that takes a card from the
 /// hand, returns a permanent to it or offers a choice of costs. The whole hand is discarded last, so

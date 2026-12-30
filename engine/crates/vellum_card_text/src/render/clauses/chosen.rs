@@ -17,6 +17,29 @@ impl Ctx {
             .or_else(|| self.draw_and_put_up_to(effects))
             .or_else(|| self.exiled_together_and_returned(effects))
             .or_else(|| self.chosen_turned_up(effects))
+            .or_else(|| self.drawn_then_one_discarded(effects))
+    }
+
+    /// "Draw two cards, then discard one of them": the choice is among the cards just drawn.
+    fn drawn_then_one_discarded(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            draw @ Effect::Draw {
+                player: Players::You,
+                ..
+            },
+            Effect::Choose {
+                player: Players::You,
+                among: Objects::Those,
+                optional: false,
+                ..
+            },
+            Effect::DiscardCards(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let drawn = crate::render::words::list(&self.effect(draw), "and");
+        Some(vec![format!("{drawn}, then discard one of them")])
     }
 
     /// "You may turn a creature you control face up": a choice among the face-down ones, which

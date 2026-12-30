@@ -12,14 +12,7 @@ impl Scope<'_> {
     pub(super) const fn later_instruction(self, effect: &Effect) -> Checked {
         match effect {
             Effect::LoseLifeUnlessEach { cost, life, .. } => self.cost_each_time(cost, *life),
-            // As that instruction does, it asks each player for one discard or sacrifice,
-            // or to discard their hand.
-            Effect::EachMayPay { cost, .. }
-                if matches!(cost.parts(), [crate::CostPart::DiscardHand]) =>
-            {
-                Ok(())
-            }
-            Effect::EachMayPay { cost, .. } => self.cost_each_time(cost, 1),
+            Effect::EachMayPay { cost, .. } => self.offered_to_each(cost),
             Effect::MayCast {
                 copy: true,
                 any_number: true,

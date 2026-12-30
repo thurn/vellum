@@ -99,6 +99,10 @@ pub enum Stop {
         condition: &'static Condition,
         then: &'static Effect,
     },
+    /// "[Do something] unless [player] pays [cost] and repeat this process": the loop goes on
+    /// only after a pass in which the cost of an [`Effect::Unless`] was paid. A pass that asked for
+    /// no such cost, as one that won its coin flip, ends it.
+    UnlessPaid,
     /// "[Do something] X times": the amount is read once, before the first pass, and with an
     /// amount of 0 there is no pass at all. [`Objects::Those`] after it is what every pass
     /// acted on, as "each of those creatures" of Valgavoth's Onslaught names them.
@@ -109,7 +113,7 @@ impl Stop {
     /// The condition checked after a pass, if the repeat does not ask a player.
     pub const fn condition(self) -> Option<&'static Condition> {
         match self {
-            Self::PlayerChooses | Self::Times(_) => None,
+            Self::PlayerChooses | Self::UnlessPaid | Self::Times(_) => None,
             Self::Unless(condition) | Self::UnlessThen { condition, .. } => Some(condition),
         }
     }
@@ -118,7 +122,7 @@ impl Stop {
     pub const fn action(self) -> Option<&'static Effect> {
         match self {
             Self::UnlessThen { then, .. } => Some(then),
-            Self::PlayerChooses | Self::Unless(_) | Self::Times(_) => None,
+            Self::PlayerChooses | Self::Unless(_) | Self::UnlessPaid | Self::Times(_) => None,
         }
     }
 
@@ -126,7 +130,9 @@ impl Stop {
     pub const fn times(self) -> Option<&'static Amount> {
         match self {
             Self::Times(amount) => Some(amount),
-            Self::PlayerChooses | Self::Unless(_) | Self::UnlessThen { .. } => None,
+            Self::PlayerChooses | Self::Unless(_) | Self::UnlessThen { .. } | Self::UnlessPaid => {
+                None
+            }
         }
     }
 }

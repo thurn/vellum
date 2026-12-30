@@ -626,6 +626,16 @@ impl Scope<'_> {
         Err(Malformed::Paid)
     }
 
+    /// The cost of [`crate::Effect::EachMayPay`]: a fixed amount of mana, the discard of a whole
+    /// hand, or one discard or sacrifice as [`Self::cost_each_time`] allows it.
+    pub(super) const fn offered_to_each(self, cost: &Cost) -> Checked {
+        match cost.parts() {
+            [CostPart::DiscardHand] => Ok(()),
+            [] if cost.mana.x == 0 && !no_mana(cost) => Ok(()),
+            _ => self.cost_each_time(cost, 1),
+        }
+    }
+
     /// The cost of [`crate::Effect::LoseLifeUnlessEach`]: one discard or sacrifice, or a choice
     /// between such, for each of the times, or `life` life is lost.
     pub(super) const fn cost_each_time(self, cost: &Cost, life: u8) -> Checked {

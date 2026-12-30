@@ -33,6 +33,24 @@ static LORD: CardDef = card(
     }],
 );
 
+/// "Sacrifice a Swamp, a Forest, and this land: You gain 1 life", on a land that is a Swamp.
+static SHRINE: CardDef = card(
+    "Test Shrine",
+    &[Face {
+        types: Types::LAND,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Swamp])),
+        abilities: &[Ability::activated(Cost::of_parts(&[
+            CostPart::sacrifice_one_of_each(&[
+                Filter::Subtype(Subtype::Swamp),
+                Filter::Subtype(Subtype::Forest),
+            ]),
+            CostPart::SACRIFICE,
+        ]))
+        .effect(&gain_life(you(), 1))],
+        ..Face::EMPTY
+    }],
+);
+
 const fn land(subtypes: Subtypes) -> [Face; 1] {
     [Face {
         types: Types::LAND,
@@ -90,11 +108,13 @@ static BEND: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &LORD, &SWAMP, &FOREST, &TOMB, &RUIN, &BEND]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &LORD, &SHRINE, &SWAMP, &FOREST, &TOMB, &RUIN, &BEND]);
 const DECK: &Decklist = &[
-    (28, "Test Land"),
+    (26, "Test Land"),
     (2, "Test Bend"),
     (2, "Test Ruin"),
+    (2, "Test Shrine"),
     (2, "Test Lord"),
     (4, "Test Swamp"),
     (4, "Test Forest"),
@@ -265,4 +285,32 @@ fn an_opponent_chooses_which_pile_is_destroyed_and_the_other_is_tapped() {
     assert_eq!(state(&g, mine[1]), (field, true));
     assert_eq!(state(&g, theirs[0]), (field, true));
     assert_eq!(state(&g, theirs[1]).0, yard);
+}
+
+/// The source goes with the other two, and never stands for one of them.
+#[test]
+fn the_source_sacrificed_beside_them_is_neither_kind() {
+    for (others, able) in [
+        (&[&FOREST][..], false),
+        (&[&TOMB], false),
+        (&[&SWAMP, &FOREST], true),
+        (&[&TOMB, &FOREST], true),
+    ] {
+        let (mut g, _, lands) = game(others);
+        let shrine = g.give(g.me, SHRINE.name, Zone::Battlefield);
+        let activate = activation(&mut g, shrine);
+        assert_eq!(activate.is_some(), able);
+        let Some(activate) = activate else { continue };
+        g.choose(activate);
+        assert!(!offered(&mut g).contains(&SHRINE.name));
+        g.pick_object(lands[0]);
+        if g.current().kind == DecisionKind::ChooseObject {
+            g.pick_object(lands[1]);
+        }
+        for slot in [shrine, lands[0], lands[1]] {
+            assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+        }
+        g.pass_both();
+        assert_eq!(g.s.player(g.me).life(), 21);
+    }
 }
