@@ -455,6 +455,42 @@ fn gained_and_lost_abilities_wear_tiles_clear_of_the_plaque() {
     }
 }
 
+/// Every token wears a coin in its bottom left corner, drawn over anything there. Its ability
+/// tiles start to the right of where another permanent's do, so the coin does not hide them.
+#[test]
+fn a_tokens_ability_tiles_start_after_its_coin() {
+    use kit_ui::widgets::icons::AbilityIcon;
+    use vellum_protocol::protocol::{AbilityChange, MarkedAbility, Side, ZoneName};
+    use vellum_protocol::testing::ViewBuilder;
+
+    let cells = [IconCell {
+        icon: AbilityIcon::CantBlock.id(),
+        size: LOCK_SIDE,
+        rect: [48, 0, 48, 48],
+        shadow: 0,
+    }];
+    for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+        let tile_at = |token| {
+            let mut view = ViewBuilder::new();
+            let zombie = view.card(ZoneName::Battlefield, Side::YOU, "Wetland Sambar");
+            zombie.token = token;
+            zombie.ability_changes = vec![AbilityChange {
+                ability: MarkedAbility::CantBlock,
+                lost: false,
+            }];
+            let mut show = badged(
+                Show::new(Table::new(crate::test_data::data(), window(width, height))),
+                &view.update(),
+            );
+            show.badges_mut().add_icons(3, &cells);
+            let mut scratch = empty_frame();
+            let frame = frame(&mut show, &mut scratch, 1_000 * MS);
+            table_records(&frame, Material::Icon)[0].1.x
+        };
+        assert!(tile_at(true) > tile_at(false), "{width}x{height}");
+    }
+}
+
 /// The exhaust tile stands clear of the plaque and of an ability's tile, and says how many
 /// abilities are left only from two up. The generic checks see the card as one element.
 #[test]

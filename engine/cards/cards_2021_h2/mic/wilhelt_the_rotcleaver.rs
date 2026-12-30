@@ -45,30 +45,67 @@ pub mod scenarios {
     const WILHELT: &str = Card::WilheltTheRotcleaver;
     const CORPSE: &str = Card::WalkingCorpse;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
-        .titled("a Zombie that dies with decayed leaves no new one")
-        .interaction(&[CORPSE])
-        .battlefield(P0, &[WILHELT, CORPSE])
-        .library(P0, &[Card::Island; 4])
-        .library(P1, &[Card::Island; 4])
-        .actions(&[
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(1, TurnStep::End),
-            Resolve,
-            ME.yes(),
-            ME.picks(CORPSE),
-            Resolve,
-            ME.controls("Zombie Token", 1),
-            advance_to(3, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(3, TurnStep::End),
-            Resolve,
-            ME.yes(),
-            ME.picks("Zombie Token"),
-            ME.controls("Zombie Token", 0),
-            stack(0),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::setup()
+            .titled("a Zombie that dies with decayed leaves no new one")
+            .interaction(&[CORPSE])
+            .battlefield(P0, &[WILHELT, CORPSE])
+            .library(P0, &[Card::Island; 4])
+            .library(P1, &[Card::Island; 4])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.yes(),
+                ME.picks(CORPSE),
+                Resolve,
+                ME.controls("Zombie Token", 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::End),
+                Resolve,
+                ME.yes(),
+                ME.picks("Zombie Token"),
+                ME.controls("Zombie Token", 0),
+                stack(0),
+            ]),
+        Scenario::setup()
+            .titled("a decayed Zombie can't block and is sacrificed after it attacks")
+            .interaction(&[CORPSE])
+            .battlefield(P0, &[WILHELT, CORPSE])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P0, &[Card::Island; 4])
+            .library(P1, &[Card::Island; 4])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.yes(),
+                ME.picks(CORPSE),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(Prop::Vanilla),
+                // Wilhelt and Done are offered, and never the decayed Zombie.
+                ME.deciding(DecisionKind::Blocker, 2),
+                ME.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with("Zombie Token"),
+                ME.answers(DecisionKind::Attacker, Pick::Done),
+                stack(1),
+                Resolve,
+                advance_to(3, TurnStep::EndOfCombat),
+                THEM.life(18),
+                stack(1),
+                Resolve,
+                ME.controls("Zombie Token", 0),
+                stack(0),
+            ]),
+    ];
 }
