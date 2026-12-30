@@ -504,6 +504,13 @@ def export(
                     purpose = "resolving-mana-color"
                 stack = cast(list[JsonObject], position.get("stack", []))
                 if (
+                    action.get("kind") == "ChooseUpTo"
+                    and purpose == "exile-cost"
+                    and stack
+                    and described.unless(cast(str, stack[-1]["name"]), "Exile")
+                ):
+                    purpose = "unless-exile"
+                if (
                     action.get("kind") == "YesNo"
                     and purpose == "look"
                     and stack

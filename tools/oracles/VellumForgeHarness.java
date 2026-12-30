@@ -7060,6 +7060,19 @@ public final class VellumForgeHarness {
             if (!ComputerUtilCost.canPayCost(cost, sa, player, true)) {
                 return false;
             }
+            // The graveyard picker answers whether to pay and which card pays together.
+            if (cost.getCostParts().size() == 1 && cost.getCostParts().get(0) instanceof CostExile exile
+                    && exile.getFrom().equals(List.of(ZoneType.Graveyard)) && !exile.payCostFromSource()) {
+                JsonObject pick = run.takeFor(player, "unless-exile");
+                if (pick != null) {
+                    if (!pick.has("card")) {
+                        return false;
+                    }
+                    Cost payment = cost.copy();
+                    payment.getCostParts().set(0, run.new ScriptedExile(exile, new ArrayDeque<>(List.of(pick))));
+                    return new CostPayment(payment, sa).payComputerCosts(new AiCostDecision(player, sa, true));
+                }
+            }
             // "You may reveal an Island or Mountain card from your hand. If you don't, this land
             // enters tapped." is an unless cost in Forge: Vellum answers it with the card shown,
             // or with Done.

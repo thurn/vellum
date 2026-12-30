@@ -473,9 +473,11 @@ pub(super) const fn face_generic_x(face: &Face) -> Checked {
 
 impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
-    /// alone, generic mana for an amount alone, some of the payer's own counters or of the source's alone, a discard from hand, a sacrifice from the
-    /// battlefield, tapping an untapped permanent, discarding the whole hand, or waterbending ([`Cost::waterbends`]). A
-    /// sacrifice or tap takes one item accepted by its filter, and a discard one or more. Mana with {X} is the X announced for the spell or ability,
+    /// alone, generic mana for an amount alone, counters, discarding from hand, exiling a card
+    /// from the payer's graveyard, sacrificing or tapping a permanent, discarding the whole
+    /// hand, or waterbending ([`Cost::waterbends`]). A sacrifice, tap or exile takes one item
+    /// accepted by its filter, and a discard takes one or more. Mana with {X} is the X announced
+    /// for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
     pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
         if let Err(malformed) = super::snow::as_it_resolves(cost) {
@@ -522,6 +524,7 @@ impl Scope<'_> {
                 && matches!(
                     (action, zone),
                     (CostAction::Discard, Zone::Hand)
+                        | (CostAction::Exile, Zone::Graveyard)
                         | (
                             CostAction::Sacrifice
                                 | CostAction::Tap

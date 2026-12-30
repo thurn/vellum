@@ -12,14 +12,19 @@
 
 use crate::prelude::*;
 
-static EXILE_ONE: Effect = sequence(&[
-    choose_cards_among(you(), graveyard_of(&Players::You), 1),
-    exile(those()),
-]);
-static SACRIFICE_UNLESS_EXILE: Effect = sequence(&[
-    may(you(), &EXILE_ONE),
-    if_then(Condition::Not(&Condition::Did), &sacrifice(this())),
-]);
+static SACRIFICE_UNLESS_EXILE: Effect = unless(
+    &sacrifice(this()),
+    you(),
+    Cost::part(&CostPart::Chosen(
+        CostAction::Exile,
+        Chosen {
+            zone: Zone::Graveyard,
+            filter: Filter::Any,
+            other: false,
+            measure: Measure::Count(1),
+        },
+    )),
+);
 
 pub static CARD: CardDef = Printed::TreacherousVampire
     .keywords(Keywords::FLYING)
@@ -63,8 +68,7 @@ pub mod scenarios {
                 ME.passes(),
                 ME.attacks_with(VAMPIRE),
                 Resolve,
-                ME.yes(),
-                ME.chooses(DecisionKind::ChooseObject, Prop::GreenCreature),
+                ME.chooses(DecisionKind::ChooseUpTo, Prop::GreenCreature),
                 ME.has(Zone::Exile, Prop::GreenCreature, 1),
                 ME.controls(VAMPIRE, 1),
             ]),
@@ -76,10 +80,19 @@ pub mod scenarios {
                 ME.passes(),
                 ME.attacks_with(VAMPIRE),
                 Resolve,
-                ME.no(),
+                ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
                 Resolve,
                 ME.life(14),
                 THEM.life(20),
+            ]),
+        Scenario::new("an empty graveyard leaves no exile payment to offer")
+            .battlefield(P0, &[VAMPIRE])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(VAMPIRE),
+                Resolve,
+                ME.has(Zone::Graveyard, VAMPIRE, 1),
             ]),
         Scenario::new("with threshold, another creature dying costs nothing")
             .interaction(&[Card::Murder])

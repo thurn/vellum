@@ -14382,19 +14382,6 @@
       "you"
     ]
   },
-  "Rotting Giant": {
-    "reason": "wording",
-    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result.",
-    "missing": [
-      "unless"
-    ],
-    "extra": [
-      "among",
-      "may",
-      "not"
-    ],
-    "order": "sacrifice, exile -> exile, sacrifice"
-  },
   "Skullscorch": {
     "reason": "wording",
     "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result.",
@@ -14406,19 +14393,6 @@
       "not"
     ],
     "order": "discard 2, deal -> deal, discard 2"
-  },
-  "Treacherous Vampire": {
-    "reason": "wording",
-    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result.",
-    "missing": [
-      "unless"
-    ],
-    "extra": [
-      "among",
-      "may",
-      "not"
-    ],
-    "order": "sacrifice, exile -> exile, sacrifice"
   },
   "Wormfang Drake": {
     "reason": "wording",

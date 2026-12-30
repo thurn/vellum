@@ -582,6 +582,15 @@ def queue_answer(
     ):
         name = None if card is None else p.object_name(card)
         xmage_craft.material(exporter, who, name)
+    elif (
+        kind == "ChooseUpTo"
+        and purpose == "exile-cost"
+        and exporter.cards.unless(resolving, "Exile")
+    ):
+        # XMage asks whether to pay and then takes the graveyard card as a choice.
+        exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
+        if card is not None:
+            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif purpose == "tap-cost" and exporter.cards.unless(resolving, "Tap"):
         # "Unless you tap an untapped permanent": XMage asks yes or no before which one.
         exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")

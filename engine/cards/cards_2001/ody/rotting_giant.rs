@@ -9,14 +9,19 @@
 
 use crate::prelude::*;
 
-static EXILE_ONE: Effect = sequence(&[
-    choose_cards_among(you(), graveyard_of(&Players::You), 1),
-    exile(those()),
-]);
-static SACRIFICE_UNLESS_EXILE: Effect = sequence(&[
-    may(you(), &EXILE_ONE),
-    if_then(Condition::Not(&Condition::Did), &sacrifice(this())),
-]);
+static SACRIFICE_UNLESS_EXILE: Effect = unless(
+    &sacrifice(this()),
+    you(),
+    Cost::part(&CostPart::Chosen(
+        CostAction::Exile,
+        Chosen {
+            zone: Zone::Graveyard,
+            filter: Filter::Any,
+            other: false,
+            measure: Measure::Count(1),
+        },
+    )),
+);
 
 pub static CARD: CardDef = Printed::RottingGiant
     .abilities(&[

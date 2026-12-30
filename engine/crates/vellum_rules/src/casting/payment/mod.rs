@@ -41,7 +41,7 @@ mod counter_unless;
 pub(crate) use counter_unless::counter_unless_paid;
 mod discards;
 mod either;
-mod graveyard_top;
+mod graveyard;
 mod optional;
 mod remove_counter;
 mod remove_counters_among;
@@ -451,7 +451,14 @@ fn offer_unless<L: Layout>(
         }
         // "Unless you exile the top creature card of your graveyard."
         (Some(player), [part @ CostPart::ExileTopOfGraveyard { .. }]) if cost.mana.is_zero() => {
-            graveyard_top::unless_exiled(run, player, part)?
+            graveyard::unless_exiled_top(run, player, part)?
+        }
+        // "Unless you exile a card from your graveyard."
+        (Some(player), [CostPart::Chosen(CostAction::Exile, chosen)])
+            if cost.mana.is_zero() && matches!(chosen.measure, Measure::Count(1)) =>
+        {
+            let about = unless_about(run, effect);
+            graveyard::unless_exiled_one(run, player, chosen, about)?
         }
         // "Ward—Discard a card at random."
         (Some(seat), [CostPart::DiscardAtRandom(n)]) if cost.mana.is_zero() => {
