@@ -9,6 +9,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
 const THEIR_SPELLS: Objects = cards_in(
     Zone::Graveyard,

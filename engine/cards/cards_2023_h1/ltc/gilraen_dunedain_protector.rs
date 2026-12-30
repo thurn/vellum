@@ -23,10 +23,10 @@ const WITH_COUNTERS: PutOnto = PutOnto {
 pub static CARD: CardDef = Printed::GilraenDunedainProtector
     .abilities(&[
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
-            .target(&TargetSpec::one(
-                TargetKind::Permanent,
-                Filter::All(&[creature(), yours(), Filter::Not(&Filter::This)]),
-            ))
+            .target(
+                &TargetSpec::one(TargetKind::Permanent, Filter::All(&[creature(), yours()]))
+                    .other(),
+            )
             .effect(&sequence(&[
                 exile(target()),
                 may(you(), &return_to_battlefield(Objects::ExiledThisWay)),

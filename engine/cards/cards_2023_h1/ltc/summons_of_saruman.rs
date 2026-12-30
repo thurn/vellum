@@ -13,9 +13,12 @@ use crate::prelude::*;
 
 const MILLED_SPELLS: Objects = matching(
     &Objects::Milled,
-    Filter::AnyOf(&[
-        Filter::Types(Types::INSTANT),
-        Filter::Types(Types::SORCERY),
+    Filter::All(&[
+        Filter::AnyOf(&[
+            Filter::Types(Types::INSTANT),
+            Filter::Types(Types::SORCERY),
+        ]),
+        mana_value_at_most_x(),
     ]),
 );
 
@@ -34,18 +37,7 @@ pub static CARD: CardDef = Printed::SummonsOfSaruman
             player: you(),
             count: Amount::X,
         },
-        Effect::MayCast {
-            player: Players::You,
-            card: MILLED_SPELLS,
-            terms: &CastTerms::FREE,
-            // "Mana value X or less" is less than X plus 1.
-            free_below: Some(Amount::Plus(1, &Amount::X)),
-            copy: false,
-            face: CastFace::Up,
-            within_x: false,
-            any_number: false,
-            instead: None,
-        },
+        may_cast_on(you(), MILLED_SPELLS, &CastTerms::FREE),
     ]))])
     .card()
     .creating(&[&crate::tokens::ORC_ARMY]);

@@ -24,7 +24,8 @@ pub static EMBLEM: CardDef = card(
         Ability::triggered(&ARTIFACT_OF_YOURS_DIES).effect(&delay_with(1, that_card())),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&return_to_battlefield(carried_object())),
-    ])],
+    ])
+    .wordings(&[Wording::of(1).refers(&[(0, Reference::That(ReferenceNoun::Card))])])],
 );
 
 pub static CARD: CardDef = Printed::DarettiScrapSavant

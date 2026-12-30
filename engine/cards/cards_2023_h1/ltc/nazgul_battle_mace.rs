@@ -45,7 +45,7 @@ pub static CARD: CardDef = Printed::NazgulBattleMace
         )
         .effect(&unless(
             &put_onto_battlefield(&TAKEN),
-            that_player(),
+            Players::ControllerOf(Objects::TriggeredOn),
             Cost::of_parts(&[CostPart::Life(3)]),
         )),
     ])

@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::WakeTheDead
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&sacrifice(carried_objects_you_control())),
     ])
-    .wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Creature))])])
+    .wordings(&[Wording::of(1).refers(&[(0, Reference::That(ReferenceNoun::Creature))])])
     .card();
 
 #[cfg(feature = "scenarios")]

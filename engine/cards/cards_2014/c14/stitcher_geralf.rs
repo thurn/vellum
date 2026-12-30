@@ -10,7 +10,8 @@
 use crate::prelude::*;
 use vellum_card::SizedTokens;
 
-static ZOMBIE: CardDef = Token::ZombieTokenU
+// Token printings as made by: Stitcher Geralf
+static ZOMBIE: CardDef = Token::ZombieTokenUXXCreatureZombie
     .abilities(&[Ability::sized_by_x()])
     .card();
 static SIZED_ZOMBIE: SizedTokens = SizedTokens {
