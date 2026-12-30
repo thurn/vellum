@@ -103,7 +103,6 @@ pub mod scenarios {
             .actions(&[
                 advance_to(2, TurnStep::End),
                 THEM.passes(),
-                Resolve,
                 ME.controls(Card::CourtOfVantress, 1),
             ]),
         Scenario::new("a target destroyed in response copies nothing")

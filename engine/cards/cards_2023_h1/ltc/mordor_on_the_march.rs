@@ -90,7 +90,6 @@ pub mod scenarios {
                 ME.done_attacking(),
                 advance_to(1, TurnStep::PostcombatMain),
                 ME.passes(),
-                Resolve,
                 ME.controls(Card::GrizzlyBears, 0),
             ]),
     ];
