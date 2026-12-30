@@ -967,6 +967,7 @@ augur-of-autumn/with-powers-1-1-and-2-augur-of-autumn-casts-no-creature-from-the
 augur-of-autumn/with-powers-1-2-and-3-augur-of-autumn-casts-a-creature-from-the-library
 aura-finesse/moves-holy-strength-and-draws-a-card
 aura-finesse/moves-holy-strength-and-draws-a-card-2
+auras-for-new-tokens
 autumns-veil/a-blue-sources-ability-still-targets-your-creature-after-autumns-veil
 autumns-veil/a-blue-sources-ability-still-targets-your-creature-after-autumns-veil-0
 autumns-veil/a-blue-spell-already-aimed-at-your-creature-finds-it-illegal
@@ -7691,6 +7692,7 @@ rhox/that-says-no-deals-its-damage-to-its-blocker-yes-3
 righteousness/s-bonus-ends-with-the-turn
 righteousness/s-bonus-ends-with-the-turn-4
 righteousness/targets-only-blocking-creatures-not-the-attacker
+role-for-entrant
 rolling-thunder/has-no-legal-targets-on-resolution
 rolling-thunder/has-no-targets-when-x-is-zero
 rolling-thunder/keeps-the-legal-targets-share

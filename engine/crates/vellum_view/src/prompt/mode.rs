@@ -35,7 +35,7 @@ pub struct Mode {
     answers: Purpose,
     /// The cards the choice is about.
     about: Vec<ObjectId>,
-    /// The player whose counters the choice is about, or the attacker it labels, marked as chosen.
+    /// The player or permanent the chooser is about, marked on the table.
     counted: Option<Marked>,
     /// The piles the buttons choose between, one for each, where the choice is of a pile.
     piles: Vec<Pile>,
@@ -193,7 +193,9 @@ pub enum Chosen {
 /// Madness defaults to declining the cast. Anchor words, sectors and instructions chosen
 /// during resolution need an explicit choice.
 fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
-    if matches!(purpose, Purpose::Anchor | Purpose::Sector | Purpose::OneOf) {
+    if matches!(purpose, Purpose::Anchor | Purpose::Sector | Purpose::OneOf)
+        || (purpose == Purpose::Modes && !decision.prompt.marks.is_empty())
+    {
         return None;
     }
     decision.candidates.iter().position(|c| {
@@ -285,7 +287,7 @@ impl Mode {
         Mode {
             answers: purpose,
             about: decision.prompt.about.clone(),
-            counted: None,
+            counted: decision.prompt.marks.first().copied(),
             piles,
             buttons,
             confirm,
@@ -303,7 +305,10 @@ impl Mode {
             on: Subject::Player { player },
             mark: Mark::Selected,
         });
-        Mode { counted, ..self }
+        Mode {
+            counted: counted.or(self.counted),
+            ..self
+        }
     }
 
     /// The choice among the ways to use the card called `name` at priority. When each way is to

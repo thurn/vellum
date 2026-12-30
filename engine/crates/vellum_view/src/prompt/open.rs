@@ -127,6 +127,17 @@ pub fn prompt_view<L: Layout>(
     if takes_none {
         words.title = holes.said(&worded_as, zone).title;
     }
+    if d.prompt.purpose == Purpose::ChooseAttachment
+        && let Some(host) = d
+            .about
+            .sole()
+            .and_then(|slot| crate::protocol::name(t, obs, slot))
+    {
+        words.title = what.map_or_else(
+            || Msg::prompt_choose_attachment_to(host),
+            |what| Msg::prompt_attach_to_title(what, host),
+        );
+    }
     if let Some(need) =
         evidence_needed(d.prompt, obs.shown(), t, obs.resolving_ability(t).is_some())
     {

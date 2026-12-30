@@ -171,7 +171,7 @@ pub(crate) fn attach_to_each<L: Layout>(
         if legal.is_empty() {
             continue;
         }
-        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let prompt = Prompt::new(Purpose::ChooseAttachment).most(1);
         let chosen = resolution.described_by(filter, |resolution| {
             choices::pick_or_end_about(game, resolution, you, legal, prompt, Bitboard::single(host))
         })?;

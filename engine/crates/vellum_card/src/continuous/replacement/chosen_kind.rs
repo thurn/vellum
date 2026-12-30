@@ -184,6 +184,7 @@ impl ChosenKind {
             | Purpose::SearchZone
             | Purpose::Door
             | Purpose::OneOf
+            | Purpose::ChooseAttachment
             | Purpose::ReadAhead
             | Purpose::DigAlternate
             | Purpose::Separate

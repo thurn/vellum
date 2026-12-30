@@ -1,6 +1,6 @@
 //! The objects and players a pick offers, including interchangeable cards.
 
-use vellum_engine::Layout;
+use vellum_engine::{Layout, card::Purpose};
 
 use super::{card, limits};
 use crate::prompt::held::{Table, offered};
@@ -26,9 +26,12 @@ pub(super) fn on_table<L: Layout>(
             _ => None,
         }));
     }
-    // The attachment names exactly the creatures just created. An identical token
-    // from an earlier resolution cannot stand in for one of them.
-    if !(table.record.purpose == vellum_engine::card::Purpose::Attach && table.record.count > 1) {
+    // Each attachment is used once. A card already picked can still be in its hand
+    // or graveyard until the rest of the picks are made, and cannot stand in for another.
+    // The multi-creature attachment also names exactly the creatures just created.
+    let exact = table.record.purpose == Purpose::ChooseAttachment
+        || (table.record.purpose == Purpose::Attach && table.record.count > 1);
+    if !exact {
         with_stand_ins(table, &mut eligible);
     }
     (cards, eligible)

@@ -18,11 +18,13 @@ impl Ctx {
         if let Some(walk) = crate::render::blocked_by::landwalk_given(ability, &self.words) {
             return walk;
         }
-        // "Whenever this creature deals combat damage to a player or planeswalker, draw a card":
-        // the granted trigger is about the creature that has it, not the card that grants it.
+        // An attack or combat damage trigger names the creature that gains the ability.
         if ability.trigger().is_some_and(|trigger| {
             matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::DealsDamage { .. })
+                && matches!(
+                    trigger.event,
+                    TriggerEvent::Attacks | TriggerEvent::DealsDamage { .. }
+                )
         }) {
             let this = std::mem::replace(&mut self.this, crate::render::THIS_CREATURE.to_owned());
             let text = self.quoted(ability);

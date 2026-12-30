@@ -14,6 +14,7 @@ mod labels;
 mod limits;
 pub(super) mod materials;
 mod offered;
+mod open;
 mod owners;
 mod priority;
 mod sight;
@@ -24,17 +25,14 @@ mod types;
 mod untap;
 mod zone;
 
-use sight::lie_in_sight;
+use vellum_engine::Layout;
 use vellum_engine::card::{Part, Purpose, Types};
-use vellum_engine::{Layout, SlotId as _, target_takes};
 use vellum_messages::Msg;
 
 use self::damage::Damage;
-use self::offered::{offered_targets, with_stand_ins};
 use self::priority::Priority;
 use self::tabs::Tabs;
 pub(super) use self::zone::Pile;
-use self::zone::target_tray;
 use super::held::{Clicked, Run, Step, Table, Want, labelled};
 use super::{ButtonId, Click, Lies, Marked, PartName, PromptButton, PromptView, ShapeBody};
 use crate::protocol::ObjectId;
@@ -96,9 +94,12 @@ impl Pick {
             (Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget, _) => None,
             // Both zones share one pick even when the first or only candidate is in hand.
             // The table pick keeps Cancel available while the caster chooses what to behold.
-            (Purpose::SacrificeOrDiscard | Purpose::Behold, PartName::Pick) => Some(Pick::Objects(
-                Box::new(Objects::on_table(table, purpose, decision)),
-            )),
+            (
+                Purpose::SacrificeOrDiscard | Purpose::Behold | Purpose::ChooseAttachment,
+                PartName::Pick,
+            ) => Some(Pick::Objects(Box::new(Objects::on_table(
+                table, purpose, decision,
+            )))),
             // The same avatars as targets, but the player can change their choice before
             // Submit 1 (jD7VqaT8VC8 16:33.25, RwKoGGUmw2k 32:17.67). This is not targeting.
             (Purpose::ChoosePlayer, _) => {
@@ -284,208 +285,6 @@ fn object(view: &[ObjectView], slot: ObjectId) -> Option<&ObjectView> {
 }
 
 impl Objects {
-    /// A choice of targets, opening at its count or at its first target. A count is taken
-    /// with the targets: the player picks them and the run announces how many.
-    fn targets<L: Layout>(table: &Table<'_, L>, decision: &DecisionView) -> Objects {
-        let prompt = &decision.prompt;
-        let counted = prompt.part == PartName::Count;
-        let (mut eligible, counts) = offered_targets(decision);
-        let together = together::Together::open(table, &eligible);
-        let retarget = prompt.purpose == Purpose::Retarget;
-        with_stand_ins(table, &mut eligible);
-        let all = u16::try_from(eligible.len()).unwrap_or(u16::MAX);
-        let (least, most) = if counted {
-            let (lo, hi) = (counts.iter().min(), counts.iter().max());
-            let most = u16::from(hi.copied().unwrap_or(0)).min(all);
-            (u16::from(lo.copied().unwrap_or(0)).min(most), most)
-        } else {
-            let most = table.record.most.max(1).min(all);
-            (most, most)
-        };
-        let objects = &table.view.objects;
-        let of = |on: Subject| match on {
-            Subject::Object { slot } => object(objects, slot),
-            _ => None,
-        };
-        let yours = |on: &Subject| match *on {
-            Subject::Player { player } => player == Side::YOU,
-            on => of(on).is_some_and(|o| o.controller == Side::YOU),
-        };
-        // What the prompt says of `on` in the words `words` gives for its name.
-        let says = |on: Subject, words: fn(Option<&str>) -> Msg| {
-            (on, words(of(on).and_then(|o| o.name.as_deref())))
-        };
-        let friendly: Vec<Subject> = eligible.iter().copied().filter(yours).collect();
-        // UI Conventions, exception 7: a removal aimed at the viewer's own permanent, or a
-        // counter at their own spell, is asked about first. The engine says whether the
-        // effect whose target is being chosen would take the object.
-        let taken = |on: &Subject| match *on {
-            Subject::Object { slot } => L::Slot::from_num(slot.0)
-                .is_some_and(|slot| target_takes(table.shown, table.t, slot)),
-            _ => false,
-        };
-        let ward_targets = target_words::ward_targets(table, &eligible, &friendly);
-        let warned = (friendly.iter().copied())
-            .filter(taken)
-            .map(|on| says(on, target_words::own_target))
-            .chain(
-                ward_targets
-                    .iter()
-                    .map(|&on| (on, Msg::prompt_ward_warning_title())),
-            )
-            .collect();
-        // Among two or more spells on the stack, the pick waits for the button, as in Arena's
-        // browser of the stack, and none opens picked (UI Conventions, "Targeting a spell"):
-        // a click on a spell picks it, and one on another takes its place.
-        let spell = |&on: &Subject| of(on).is_some_and(|o| o.zone == ZoneName::Stack);
-        let browsed = !counted && most == 1 && eligible.len() > 1 && eligible.iter().all(spell);
-        let aimed: Vec<_> = (eligible.iter().copied())
-            .filter(|_| browsed)
-            .map(|on| says(on, target_words::aimed))
-            .collect();
-        let title = if retarget
-            && eligible
-                .iter()
-                .all(|on| matches!(on, Subject::Player { .. }))
-        {
-            Msg::prompt_retarget_player()
-        } else if browsed {
-            target_words::aimed(None)
-        } else {
-            prompt.title.clone()
-        };
-        let mut tray = target_tray(&eligible, objects);
-        let owners = owners::ante(table, &mut tray);
-        let tabs = (tray.len() == eligible.len())
-            .then(|| Tabs::graveyards(table, &tray))
-            .flatten();
-        // A target chosen while casting or activating offers Cancel, as Arena's target prompt
-        // does beside Submit 0 ("Target a creature.", `0VsYGs88NXA 25:33.5`).
-        let may_target = target_words::may_target(table, counted, retarget, least, most);
-        Objects {
-            purpose: prompt.purpose,
-            title,
-            limit: limits::Limit::targets(table, counted, &eligible),
-            eligible,
-            tray,
-            tabs,
-            owners,
-            type_picks: Vec::new(),
-            types_need: None,
-            evidence: None,
-            together,
-            least,
-            most,
-            picked: Vec::new(),
-            opens: if counted { Opens::Count } else { Opens::Picks },
-            ends: false,
-            confirmed: false,
-            pile: None,
-            friendly: Some(friendly),
-            aim: target_words::aim_arrow(table),
-            warned,
-            ward_targets,
-            aimed,
-            confirm: prompt.words.confirm.clone(),
-            several: prompt.words.counted.clone(),
-            cancel: decision.cancellable.then(|| prompt.words.cancel.clone()),
-            decline: target_words::decline(may_target, &prompt.words.decline),
-            may_target,
-            elsewhere: Vec::new(),
-        }
-    }
-
-    /// A choice among cards and permanents for an effect or a rule: an untap of lands, the
-    /// legend to keep, a card. Permanents and spells are picked where they lie, as Arena picks
-    /// the lands of an untap on the battlefield however many there are. Cards in any other zone
-    /// — a graveyard, exile, a hand or a library — are laid out in a tray so every eligible
-    /// card is shown prominently, as Arena's "Choose One" browser shows cards exiled with
-    /// Currency Converter (`WCknTZNbraE 53:53.0`, `5UHzpVvUkfI 25:17.0`, `3sEoP_s4DQE 27:06.0`).
-    fn on_table<L: Layout>(
-        table: &Table<'_, L>,
-        purpose: Purpose,
-        decision: &DecisionView,
-    ) -> Objects {
-        let prompt = &decision.prompt;
-        let whether = prompt.part == PartName::Whether;
-        let (offered, eligible) = offered::on_table(table, decision, whether);
-        let (at_least, ends) = limits::ends(table, purpose, decision);
-        let mut tray = if lie_in_sight(table, purpose, &offered) {
-            Vec::new()
-        } else {
-            eligible
-                .iter()
-                .filter_map(|&on| match on {
-                    Subject::Object { slot } => Some(slot),
-                    _ => None,
-                })
-                .collect()
-        };
-        let owners = if purpose == Purpose::Process {
-            owners::exiled(table, &mut tray)
-        } else {
-            Vec::new()
-        };
-        let tabs = matches!(purpose, Purpose::EnterAsCopy | Purpose::ExileCost)
-            .then(|| Tabs::both_graveyards(table, &tray, (prompt.title.clone(), Msg::default())))
-            .flatten();
-        let limit = limits::Limit::open(table, &eligible);
-        let any_number = matches!(limit, limits::Limit::AnyNumber);
-        let all = u16::try_from(limit.picks(&eligible)).unwrap_or(u16::MAX);
-        // Proliferate offers one holder at a time until Done. The player chooses
-        // "any number of permanents and/or players" in one prompt (CR 701.34a). Time travel does
-        // the same (CR 701.56a).
-        let most = match purpose {
-            Purpose::Proliferate | Purpose::TimeTravel => all,
-            _ => table.record.most.max(1).min(all),
-        };
-        let picked = if purpose == Purpose::Untap {
-            untap::opening(table, &eligible, usize::from(most))
-        } else {
-            Vec::new()
-        };
-        Objects {
-            purpose,
-            title: prompt.title.clone(),
-            limit,
-            eligible,
-            tray,
-            tabs,
-            owners,
-            type_picks: Vec::new(),
-            types_need: None,
-            evidence: None,
-            together: None,
-            least: match at_least {
-                Some(least) => least.min(most),
-                None if ends || whether => 0,
-                None => most,
-            },
-            most,
-            picked,
-            opens: if whether {
-                Opens::Whether
-            } else {
-                Opens::Picks
-            },
-            ends,
-            confirmed: any_number || costs::waits_for_button(purpose, decision.cancellable),
-            pile: None,
-            friendly: None,
-            aim: None,
-            warned: Vec::new(),
-            ward_targets: Vec::new(),
-            aimed: Vec::new(),
-            confirm: prompt.words.confirm.clone(),
-            several: prompt.words.counted.clone(),
-            decline: prompt.words.decline.clone(),
-            cancel: ((any_number || costs::may_cancel(purpose)) && decision.cancellable)
-                .then(|| prompt.words.cancel.clone()),
-            may_target: false,
-            elsewhere: Vec::new(),
-        }
-    }
-
     /// A single target answers wherever it lies. Manifest dread also answers in the tray:
     /// Arena offers both cards without a Submit button (`0f6xcsv1cA8 16:41.5` and `19:42`).
     /// Other picks in a tray or a hand wait for confirmation.
@@ -791,6 +590,12 @@ impl Objects {
                 Some(Marked { on, mark })
             })
             .collect();
+        if self.purpose == Purpose::ChooseAttachment {
+            view.marks.extend(view.about.iter().map(|&slot| Marked {
+                on: card(slot),
+                mark: Mark::Selected,
+            }));
+        }
         // A card the pick cannot take is marked blocked too, so a click on it is refused the
         // same way as a click on a card an earlier pick rules out.
         view.marks.extend(ineligible.iter().map(|&slot| Marked {

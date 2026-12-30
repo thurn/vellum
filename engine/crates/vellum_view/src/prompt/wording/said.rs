@@ -368,6 +368,13 @@ impl Holes<'_> {
                     Msg::prompt_choose_title(one)
                 })
             },
+            Purpose::ChooseAttachment => Said {
+                title: Msg::prompt_choose_attachment(),
+                confirm: Msg::prompt_done(),
+                counted: Msg::prompt_done(),
+                decline: Msg::prompt_done(),
+                ..Said::default()
+            },
             Purpose::EnterAsCopy if matches!(zone, Some(Zone::Graveyard | Zone::Exile)) => {
                 Said::picks(named(
                     what,

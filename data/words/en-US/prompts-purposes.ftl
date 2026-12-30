@@ -588,6 +588,9 @@ prompt-attach-to =
     .title = Attach { $name } to { $what }.
 # Composed: as `prompt-attach-to`, where the Equipment or the filter is unknown.
 prompt-attach-to-unnamed = Choose what to attach it to.
+# A choice from the hand or graveyard for a permanent the effect has already named.
+prompt-choose-attachment = Choose a card to attach.
+prompt-choose-attachment-to = Choose a card to attach to { $name }.
 
 # Composed: the instruction of an effect that does something "for each color", asked once for
 # each. `$what` is "a white Dragon".
