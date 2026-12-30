@@ -58,6 +58,7 @@ impl Scope<'_> {
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::GainNoLife
+                | Rewrite::GainThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -326,7 +327,8 @@ impl Scope<'_> {
                 }
                 Rewrite::PreventAndRemoveCounters(_, None)
                 | Rewrite::PreventAndRemoveUpTo(_)
-                | Rewrite::PreventRemoveAndCreateTokens(..) => {
+                | Rewrite::PreventRemoveAndCreateTokens(..)
+                | Rewrite::PreventRemoveAndDistribute { .. } => {
                     if matches!(replacement.replaces, Replaced::DamageToThis) {
                         Ok(())
                     } else {

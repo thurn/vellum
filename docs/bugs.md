@@ -85,6 +85,14 @@ was not found and fixed in the same session. Newest first.
   `special_actions_from_hand` in `casting/legal/activation/options.rs` now
   offers them in both cases. Guard: the scenario "split second does not stop the
   discard" in the file of `Circling Vultures`.
+- A creature that prevents damage and removes that many counters from itself
+  triggered "when one or more counters are removed this way" even while an
+  effect said that its counters can't be removed. `change_each` in
+  `replacement/damage/prevented/follow_ups.rs` worked out the number before the
+  removal and never looked at what was removed. It now compares the counters
+  before and after. Guard: `counters_that_cant_be_removed_trigger_nothing` in
+  `prevented_to_distribute.rs`, since the removal functions return nothing that
+  a type could make the caller read.
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the

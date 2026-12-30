@@ -34,6 +34,7 @@ pub(super) fn of<'a, L: Layout>(
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)
+                | Rewrite::PreventRemoveAndDistribute { .. }
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndSourceControllerDraws
                 | Rewrite::InsteadSacrificePermanents),
@@ -44,6 +45,7 @@ pub(super) fn of<'a, L: Layout>(
             // "While it has a +1/+1 counter on it": the counters come off once all the damage
             // dealt at the same time has been prevented, so every source finds them.
             let applies = if let Rewrite::PreventAndRemoveCounters(kind, _)
+            | Rewrite::PreventRemoveAndDistribute { remove: kind, .. }
             | Rewrite::PreventAndRemoveOneCounter(kind) = rewrite
             {
                 !s.counters_of(slot, kind).is_zero()
@@ -92,6 +94,11 @@ pub(in super::super) fn candidates<L: Layout>(
         } else if let Rewrite::PreventRemoveAndCreateTokens(kind, token) = rewrite {
             Change::PreventForRemoval {
                 removes: (kind, Removal::ThatManyForTokens(token)),
+                prevents,
+            }
+        } else if let Rewrite::PreventRemoveAndDistribute { remove, give } = rewrite {
+            Change::PreventForRemoval {
+                removes: (remove, Removal::ThatManyForPlayers(give)),
                 prevents,
             }
         } else if let Rewrite::PreventAndRemoveOneCounter(kind)

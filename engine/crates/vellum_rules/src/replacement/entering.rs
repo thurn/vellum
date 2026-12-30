@@ -494,6 +494,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
+            | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)
@@ -533,6 +534,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
             | Rewrite::GainNoLife
+            | Rewrite::GainThatMuchLife
             | Rewrite::OneThenChangeRule
             // What other permanents enter with: [`others`] reads it.
             | Rewrite::EntersTappedAndAttacking

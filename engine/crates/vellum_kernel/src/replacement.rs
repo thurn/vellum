@@ -467,6 +467,9 @@ fn kinds(
             (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(1..)) => {
                 mask = mask | ReplacementKind::LifeLoss | ReplacementKind::LethalLifeLoss;
             }
+            (Replaced::RadiationLoss, Rewrite::GainThatMuchLife) => {
+                mask = mask | ReplacementKind::LifeLoss | ReplacementKind::RadiationLoss;
+            }
             (Replaced::LoseLife(players), Rewrite::Multiply(n)) if n > 1 => {
                 if !matches!(players, Players::Enchanted) {
                     reads_players(players)?;

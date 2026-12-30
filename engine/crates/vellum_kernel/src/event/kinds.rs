@@ -484,6 +484,10 @@ vellum_card::bit_kinds! {
         MillTimes,
         /// A player facing a villainous choice (`vellum_card`'s `Replaced::VillainousChoice`).
         VillainousChoice,
+        /// Losing life from radiation (`vellum_card`'s `Replaced::RadiationLoss`), where the player
+        /// may have to choose whether gaining the life instead or an effect that multiplies the
+        /// loss applies first. Each such card also has [`ReplacementKind::LifeLoss`].
+        RadiationLoss,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

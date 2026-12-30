@@ -310,6 +310,19 @@ impl Replacement {
         }
     }
 
+    /// "You gain life rather than lose life from radiation." (Strong, the Brutish Thespian). It
+    /// replaces only the life that the triggered ability of rad counters would have the
+    /// permanent's controller lose ([CR 729.1a]), so the cards are milled and the counters removed
+    /// all the same. Two permanents that say it gain the life once ([CR 614.6]): "If an event is
+    /// replaced, it never happens."
+    ///
+    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+    /// [CR 729.1a]: https://yawgatog.com/resources/magic-rules/#R7291a
+    pub const GAINS_LIFE_FROM_RADIATION: Replacement = Replacement {
+        replaces: Replaced::RadiationLoss,
+        rewrite: Rewrite::GainThatMuchLife,
+    };
+
     /// "If one or more [types] tokens would be created under [players'] control, [N times] that many
     /// of those tokens are created instead." (Ojer Taq, Deepest Foundation). It replaces the
     /// creation of tokens that have one of the types, by what they copy or the effect says they

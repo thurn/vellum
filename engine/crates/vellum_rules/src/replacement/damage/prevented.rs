@@ -94,6 +94,9 @@ pub(crate) enum Removal {
     /// One for each damage, and its controller creates this token for each
     /// ([`Rewrite::PreventRemoveAndCreateTokens`]).
     ThatManyForTokens(vellum_card::AddedToken),
+    /// One for each damage, and each player gets one of this kind for each removed
+    /// ([`Rewrite::PreventRemoveAndDistribute`]).
+    ThatManyForPlayers(CounterKind),
 }
 
 /// Each ability removes one counter or counts damage across simultaneous sources (see CR 510.2).
@@ -104,6 +107,8 @@ enum CounterChange<L: Layout> {
     /// Removes a counter for each damage. The reflexive ability, if any, triggers this many times
     /// for the number of counters removed.
     RemoveThatMany(Option<(On<L>, u64)>),
+    /// Removes a counter for each damage, then gives each player one of this kind for each removed.
+    RemoveAndGiveEach(CounterKind),
 }
 
 /// An ability of a card's face, which outlasts the permanent it was read from.
@@ -420,6 +425,7 @@ impl<L: Layout> Prevented<L> {
                 CounterChange::RemoveThatMany(None)
             }
             Removal::One => CounterChange::RemoveOne,
+            Removal::ThatManyForPlayers(kind) => CounterChange::RemoveAndGiveEach(kind),
         };
         self.row(Row {
             on: game.state().object_ref(by),

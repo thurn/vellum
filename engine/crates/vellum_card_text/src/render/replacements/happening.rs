@@ -81,6 +81,9 @@ impl Ctx {
                 let times = times(n);
                 format!("if {who} would lose life, {they} lose {times} that much life instead")
             }
+            (Replaced::RadiationLoss, Rewrite::GainThatMuchLife) => {
+                "you gain life rather than lose life from radiation".to_owned()
+            }
             (Replaced::Proliferate(players), Rewrite::Multiply(n)) => {
                 let (who, they) = self.who_would(players);
                 let they = if they == "you" { "" } else { "they " };

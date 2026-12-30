@@ -130,6 +130,47 @@ impl Ctx {
         )
     }
 
+    /// "If damage would be dealt to this creature while it has a +1/+1 counter on it, prevent that
+    /// damage and remove that many +1/+1 counters from it"
+    /// ([`crate::Rewrite::PreventAndRemoveCounters`]), and the clause of the ability `then` that
+    /// triggers "when one or more counters are removed from this creature this way".
+    pub(in crate::render) fn prevented_to_remove_counted(
+        &mut self,
+        kind: CounterKind,
+        then: Option<crate::AbilityIx>,
+    ) -> Vec<String> {
+        let (this, name) = (self.this.clone(), kind.name());
+        let mut clauses = vec![format!(
+            "if damage would be dealt to {this} while it has a {name} counter on it, prevent that \
+             damage and remove that many {name} counters from it"
+        )];
+        if let Some(then) = then {
+            clauses.extend(self.reflexive_led(
+                &format!("one or more counters are removed from {this} this way"),
+                then,
+                false,
+            ));
+        }
+        clauses
+    }
+
+    /// "If damage would be dealt to this creature while it has a +1/+1 counter on it, prevent that
+    /// damage, remove that many +1/+1 counters from it, then give each player a rad counter for
+    /// each +1/+1 counter removed this way" ([`crate::Rewrite::PreventRemoveAndDistribute`]).
+    pub(in crate::render) fn prevented_to_distribute(
+        &self,
+        remove: CounterKind,
+        give: CounterKind,
+    ) -> String {
+        let (this, name) = (&self.this, remove.name());
+        let given = with_article(&format!("{} counter", give.name()));
+        format!(
+            "if damage would be dealt to {this} while it has a {name} counter on it, prevent that \
+             damage, remove that many {name} counters from it, then give each player {given} for \
+             each {name} counter removed this way"
+        )
+    }
+
     /// "If combat damage would be dealt to this creature, prevent that damage and exile that many
     /// cards from the top of your library" ([`crate::Rewrite::PreventAndExileTop`]).
     pub(in crate::render) fn prevented_to_exile(&mut self, matching: DamageMatch) -> String {

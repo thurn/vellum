@@ -63,6 +63,7 @@ impl Count {
             | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
             | Rewrite::GainNoLife
+            | Rewrite::GainThatMuchLife
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -113,6 +114,7 @@ impl Count {
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
+            | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)
@@ -217,6 +219,7 @@ impl Ctx {
             | Replaced::LosingGame(_)
             | Replaced::LifeReducedToZeroOrLess
             | Replaced::LoseLife(_)
+            | Replaced::RadiationLoss
             | Replaced::CoinFlips { .. }
             | Replaced::Explore(_)
             | Replaced::Connive(_)

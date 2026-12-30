@@ -150,7 +150,8 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],
         // Only a modular creature dying makes these, and only an ability that says so has a creature
         // connive, which no recipe of the card's own does.
-        Replaced::ModularCounters(_) | Replaced::Connive(_) => Vec::new(),
+        // No recipe starts a main phase with rad counters on its player either.
+        Replaced::ModularCounters(_) | Replaced::Connive(_) | Replaced::RadiationLoss => Vec::new(),
     }
 }
 

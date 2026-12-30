@@ -249,6 +249,7 @@ impl Ability {
                 | Replaced::Learn
                 | Replaced::GainLifeByOwnSpellOrAbility
                 | Replaced::LifeReducedToZeroOrLess
+                | Replaced::RadiationLoss
                 | Replaced::ThisTransforms
                 | Replaced::ThisTurnedFaceUp
                 | Replaced::BeginTurn
@@ -334,6 +335,7 @@ impl Ability {
                 | Rewrite::CountersOnThisAndDamagedPlayerMills(kind)
                 | Rewrite::AsCounters(kind)
                 | Rewrite::AsCountersOnThis(kind)
+                | Rewrite::PreventRemoveAndDistribute { give: kind, .. }
                 // "Put it onto the battlefield with two +1/+1 counters on it instead".
                 | Rewrite::ToZoneWithCounters(Zone::Battlefield, kind, _) => {
                     visit(Node::PlacedCounter(*kind));
@@ -400,6 +402,7 @@ impl Ability {
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::GainNoLife
+                | Rewrite::GainThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::EntersUnder(_)

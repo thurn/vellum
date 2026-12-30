@@ -71,6 +71,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndRemoveCounters(..)
                     | Rewrite::PreventAndRemoveUpTo(_)
                     | Rewrite::PreventRemoveAndCreateTokens(..)
+                    | Rewrite::PreventRemoveAndDistribute { .. }
                     // Or it puts a counter for each damage a shield left, which a multiplier or
                     // an addition before it would make more.
                     | Rewrite::AsCounters(_)
@@ -163,6 +164,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndRemoveCounters(..)
                     | Rewrite::PreventAndRemoveUpTo(_)
                     | Rewrite::PreventRemoveAndCreateTokens(..)
+                    | Rewrite::PreventRemoveAndDistribute { .. }
                     | Rewrite::PreventAndTrigger(_)
                     | Rewrite::PreventAndSourceControllerDraws
                     | Rewrite::InsteadSacrificePermanents),
