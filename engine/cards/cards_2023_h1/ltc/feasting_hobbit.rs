@@ -27,7 +27,21 @@ pub mod scenarios {
 
     const HOBBIT: &str = Card::FeastingHobbit;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Feasting Hobbit devours two Foods")
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Feasting Hobbit may keep its one Food")
+            .hand(P0, &[HOBBIT])
+            .battlefield(
+                P0,
+                &[Card::Forest, Card::Plains, Card::ThreeBowlsOfPorridge],
+            )
+            .actions(&[
+                ME.casts(HOBBIT),
+                Resolve,
+                ME.done_picking(),
+                ME.controls(Card::ThreeBowlsOfPorridge, 1),
+                ME.counters(HOBBIT, CounterKind::PlusOne, 0),
+            ]),
+        Scenario::new("Feasting Hobbit devours two Foods")
         .hand(P0, &[HOBBIT])
         .battlefield(
             P0,
@@ -45,5 +59,6 @@ pub mod scenarios {
             ME.picks_up_to(Card::ThreeBowlsOfPorridge),
             ME.has(Zone::Graveyard, Card::Gingerbrute, 1),
             ME.counters(HOBBIT, CounterKind::PlusOne, 6),
-        ])];
+        ]),
+    ];
 }

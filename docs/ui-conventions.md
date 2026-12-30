@@ -3148,9 +3148,10 @@ recordings do not show them.
   required pick completes payment. The prompt has no Auto Pay button because the
   spell cannot be paid with mana.
 - **Devour.** Devour's choice is the existing multi-select sacrifice prompt (any
-  number, ended by Submit 0), titled "Sacrifice any number of creatures". The
-  devourer enters with its counters in the counter badge. No recording shows
-  devour.
+  number, ended by Submit 0), titled "Sacrifice any number of creatures". Devour
+  of another quality, such as devour Food, is titled "Choose any number of
+  Foods." and offers Submit 0 with no Decline. The devourer enters with its
+  counters in the counter badge. No recording shows devour.
 - **Disappear.** When a permanent has left the battlefield under your control
   this turn, both players see Putrid Pals enter as a 5/5 with two +1/+1 counters
   in the usual badge. Otherwise it enters as a 3/3. Neither case adds an ability
