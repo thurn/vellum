@@ -6100,5 +6100,10 @@
     "label": "A cloud landing keeps its checkout, and so its build, after a turn that was cut off at 4 minutes and after a check that failed on its replay. Both used to return the checkout to the ticket's branch, which gave every file landed since its base a new modification time, so Cargo compiled those crates again. One landing compiled 58 units (929 CPU-seconds) again for the same staging commit.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Landings that change Ignite's own source gate side by side again instead of going one after another. In the 6 hours to 10:33 AM Pacific on December 30, 2026, 25 of them took a median of 91 minutes, 1,668 minutes of it in the release queue, which let fewer through than arrived.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

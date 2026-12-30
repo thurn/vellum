@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 
 use ignite_core::ids::TicketId;
 use ignite_core::pins::{from_labels, machine_label};
+use ignite_core::protocol::leases::RETIRED_RELEASE_QUEUE;
 use ignite_core::protocol::tickets::{
     BLOCK_HELD_REVIEW, BatchRequest, EXISTING_TICKETS, LeaseOp, LeaseReply, NewestSnapshot,
     Operation, Status, TicketQuery,
@@ -371,6 +372,9 @@ fn lease(
     name: &str,
     now: Timestamp,
 ) -> Result<Response, Response> {
+    if name == RETIRED_RELEASE_QUEUE {
+        return Err(failure(404, &format!("Lease {name} is no longer offered")));
+    }
     let op: LeaseOp = body(request)?;
     let writer = request.writer.as_ref().expect("checked in handle");
     match leases::apply(conn, name, &op, writer.machine.as_str(), now) {

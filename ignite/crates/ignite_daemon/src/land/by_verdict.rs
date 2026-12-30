@@ -82,7 +82,7 @@ pub(super) mod recheck;
 
 use lines::judged_lines;
 pub(crate) use mixed::refuse_mixed;
-pub(super) use mixed::touches_ignite;
+use mixed::touches_ignite;
 use planned::replay_candidate;
 
 /// The times a landing by verdict rebases and runs its whole gate again, because its failures

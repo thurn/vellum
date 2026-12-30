@@ -8,7 +8,7 @@ use std::time::Duration;
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
 use ignite_core::time::Timestamp;
-use ignite_core::traits::{Clock, Hub, Result};
+use ignite_core::traits::{Hub, Result};
 
 use super::kept_tree::{Kept, round_holds};
 use crate::server::Context;
@@ -21,11 +21,11 @@ pub(crate) const BUSY_WAIT_S: f64 = 10.0;
 /// How long a landing asks again, with no usable answer from the hub, before it goes on without
 /// the lease where it may ([`Hub::lands_without_lease`]). A restart of the hub takes seconds and
 /// its slowest waits for its database 20 seconds, so this outlasts both.
-pub(super) const UNANSWERED_LIMIT_S: f64 = 180.0;
+const UNANSWERED_LIMIT_S: f64 = 180.0;
 
 /// The longest pause between two of those tries. The hub keeps a waiter's place in the queue for
 /// 60 seconds after its last try, and a try may itself take 30.
-pub(super) const UNANSWERED_PAUSE_S: f64 = 15.0;
+const UNANSWERED_PAUSE_S: f64 = 15.0;
 
 /// Asks the hub once for the integration branch's lease for `holder`, with `payload` saying
 /// who holds it. Returns the guard, or the hub's answer when another holder has it.
@@ -47,25 +47,9 @@ fn ask(
     lost: Option<u32>,
     queue: bool,
 ) -> Result<std::result::Result<HeldLease, LeaseBusy>> {
-    ask_for(ctx, &staging_lease(ctx), holder, payload, lost, queue)
-}
-
-/// The name of the integration branch's lease.
-fn staging_lease(ctx: &Context) -> String {
     // Named by the local branch, `staging` for both `staging` and `refs/ignite/staging`, so the
     // lease keeps its name, which the dashboard looks for, whichever ref the remote uses.
-    ignite_core::refname::local_branch(&ctx.config.repository.staging)
-}
-
-/// [`ask`] for the lease `name`.
-pub(super) fn ask_for(
-    ctx: &Context,
-    name: &str,
-    holder: &str,
-    payload: serde_json::Value,
-    lost: Option<u32>,
-    queue: bool,
-) -> Result<std::result::Result<HeldLease, LeaseBusy>> {
+    let name = ignite_core::refname::local_branch(&ctx.config.repository.staging);
     let op = LeaseOp::Acquire {
         holder: holder.to_owned(),
         ttl_s: LEASE_TTL_S,
@@ -73,12 +57,8 @@ pub(super) fn ask_for(
         no_queue: !queue,
         lost,
     };
-    Ok(match ctx.hub.lease(name, op)? {
-        LeaseReply::Held(_) => Ok(HeldLease::start(
-            ctx.hub.clone(),
-            name.to_owned(),
-            holder.to_owned(),
-        )),
+    Ok(match ctx.hub.lease(&name, op)? {
+        LeaseReply::Held(_) => Ok(HeldLease::start(ctx.hub.clone(), name, holder.to_owned())),
         LeaseReply::Busy(busy) => Err(busy),
     })
 }
@@ -96,7 +76,6 @@ pub(crate) fn acquire_ahead(
     let began = ctx.clock.now();
     let mut queued = Queued {
         ctx,
-        name: staging_lease(ctx),
         holder,
         waiting: false,
     };
@@ -145,7 +124,7 @@ pub(crate) fn busy_wait(ctx: &Context, busy: &LeaseBusy) -> f64 {
 
 /// How long the landing at the head of the queue waits between two tries. Nobody else may take
 /// the lease once it is free, so a long wait would leave it unused.
-pub(super) const HEAD_WAIT_S: f64 = 2.0;
+const HEAD_WAIT_S: f64 = 2.0;
 
 /// The landing whose turn `busy` says it is (see `super::turn`): its ticket and the
 /// passes it has lost. `None` when the lease is held only for a push.
@@ -160,30 +139,6 @@ fn turn_of(busy: &LeaseBusy) -> Option<String> {
 
 /// How often a held lease is renewed.
 const RENEW_EVERY: Duration = Duration::from_secs(60);
-
-/// How often the renewing thread of a lease with a limit reads the clock.
-const LIMIT_TICK: Duration = if cfg!(test) {
-    Duration::from_millis(1)
-} else {
-    Duration::from_secs(1)
-};
-
-/// What a [`HeldLease`] shares with its renewing thread. The thread and the landing hold the
-/// lock while they ask the hub, so that no renewal follows the release at the limit.
-#[derive(Default)]
-struct Shared {
-    stopped: bool,
-    /// The clock and the time at which the hold ends, for a lease with a limit.
-    limit: Option<(Arc<dyn Clock>, Timestamp)>,
-}
-
-impl Shared {
-    fn over_limit(&self) -> bool {
-        self.limit
-            .as_ref()
-            .is_some_and(|(clock, until)| clock.now() >= *until)
-    }
-}
 
 /// The integration branch's lease while this landing holds it. A thread renews it every
 /// [`RENEW_EVERY`]; dropping the guard stops the thread and releases the lease.
@@ -202,7 +157,7 @@ pub(crate) struct HeldLease {
     lost: Arc<AtomicBool>,
     /// Whether the hub never granted this lease.
     assumed: bool,
-    shared: Arc<(Mutex<Shared>, Condvar)>,
+    stop: Arc<(Mutex<bool>, Condvar)>,
     renewer: Option<JoinHandle<()>>,
     /// The landings whose turn this one waited for before it got the lease.
     waited_for: Vec<String>,
@@ -221,15 +176,6 @@ fn renew(hub: &dyn Hub, name: &str, holder: &str) -> Result<LeaseReply> {
 
 fn renew_once(hub: &dyn Hub, name: &str, holder: &str, lost: &AtomicBool) -> bool {
     note_renewal(renew(hub, name, holder), name, lost)
-}
-
-/// Gives the lease back.
-fn release(hub: &dyn Hub, name: &str, holder: &str) -> Result<LeaseReply> {
-    let op = LeaseOp::Release {
-        holder: holder.to_owned(),
-        if_revision: None,
-    };
-    hub.lease(name, op)
 }
 
 /// Reads the hub's answer to a renewal. Returns false, and records the loss, when the hub says
@@ -263,52 +209,29 @@ fn moved_during(tip: &Commit, now: &Commit, waited_for: &[String]) -> String {
 
 impl HeldLease {
     pub(crate) fn start(hub: Arc<dyn Hub>, name: String, holder: String) -> HeldLease {
-        let shared = Arc::new((Mutex::new(Shared::default()), Condvar::new()));
+        let stop = Arc::new((Mutex::new(false), Condvar::new()));
         let lost = Arc::new(AtomicBool::new(false));
         let renewer = {
-            let (hub, name, holder, shared, lost) = (
+            let (hub, name, holder, stop, lost) = (
                 hub.clone(),
                 name.clone(),
                 holder.clone(),
-                shared.clone(),
+                stop.clone(),
                 lost.clone(),
             );
             std::thread::spawn(move || {
-                let (state, wake) = &*shared;
-                let mut guard = state.lock().unwrap_or_else(PoisonError::into_inner);
-                let mut unrenewed = Duration::ZERO;
+                let (stopped, wake) = &*stop;
+                let mut guard = stopped.lock().unwrap_or_else(PoisonError::into_inner);
                 loop {
-                    let limited = guard.limit.is_some();
-                    let tick = if limited { LIMIT_TICK } else { RENEW_EVERY };
-                    let (next, waited) = wake
-                        .wait_timeout_while(guard, tick, |s| {
-                            !s.stopped && s.limit.is_some() == limited
-                        })
+                    let (next, _) = wake
+                        .wait_timeout_while(guard, RENEW_EVERY, |stopped| !*stopped)
                         .unwrap_or_else(PoisonError::into_inner);
                     guard = next;
-                    if guard.stopped {
+                    if *guard {
                         return;
                     }
-                    if guard.over_limit() {
-                        // A release the hub does not answer is tried again on drop, and the
-                        // lease expires unrenewed meanwhile.
-                        match release(hub.as_ref(), &name, &holder) {
-                            Ok(_) => lost.store(true, Ordering::SeqCst),
-                            Err(error) => {
-                                eprintln!("ignite: the {name} lease was not released: {error}");
-                            }
-                        }
+                    if !renew_once(hub.as_ref(), &name, &holder, &lost) {
                         return;
-                    }
-                    if !waited.timed_out() {
-                        continue;
-                    }
-                    unrenewed += tick;
-                    if unrenewed >= RENEW_EVERY {
-                        unrenewed = Duration::ZERO;
-                        if !renew_once(hub.as_ref(), &name, &holder, &lost) {
-                            return;
-                        }
                     }
                 }
             })
@@ -319,18 +242,10 @@ impl HeldLease {
             holder,
             lost,
             assumed: false,
-            shared,
+            stop,
             renewer: Some(renewer),
             waited_for: Vec::new(),
         }
-    }
-
-    /// Ends this hold at `until` by `clock`: the lease is then given back, though the landing
-    /// still works, and [`HeldLease::still_held`] is false.
-    pub(super) fn end_at(&self, clock: Arc<dyn Clock>, until: Timestamp) {
-        let (state, wake) = &*self.shared;
-        state.lock().unwrap_or_else(PoisonError::into_inner).limit = Some((clock, until));
-        wake.notify_all();
     }
 
     /// Whether the landing took this lease for granted because the hub gave no usable answer.
@@ -370,17 +285,15 @@ impl HeldLease {
     /// Whether the lease is still this landing's: asks the hub to renew it now, which also
     /// restarts its time to live for the push that follows.
     pub(crate) fn still_held(&self) -> bool {
-        let state = self.shared.0.lock().unwrap_or_else(PoisonError::into_inner);
-        !state.over_limit()
-            && renew_once(self.hub.as_ref(), &self.name, &self.holder, &self.lost)
+        renew_once(self.hub.as_ref(), &self.name, &self.holder, &self.lost)
             && !self.lost.load(Ordering::SeqCst)
     }
 }
 
 impl Drop for HeldLease {
     fn drop(&mut self) {
-        let (state, wake) = &*self.shared;
-        state.lock().unwrap_or_else(PoisonError::into_inner).stopped = true;
+        let (stopped, wake) = &*self.stop;
+        *stopped.lock().unwrap_or_else(PoisonError::into_inner) = true;
         wake.notify_all();
         if let Some(renewer) = self.renewer.take() {
             let _ = renewer.join();
@@ -389,7 +302,11 @@ impl Drop for HeldLease {
         if self.lost.load(Ordering::SeqCst) {
             return;
         }
-        if let Err(error) = release(self.hub.as_ref(), &self.name, &self.holder) {
+        let op = LeaseOp::Release {
+            holder: self.holder.clone(),
+            if_revision: None,
+        };
+        if let Err(error) = self.hub.lease(&self.name, op) {
             eprintln!("ignite: the {} lease was not released: {error}", self.name);
         }
     }
@@ -397,21 +314,21 @@ impl Drop for HeldLease {
 
 /// Takes a landing out of the hub's queue for the lease when it stops waiting without it, so
 /// that the lease is not kept for it.
-pub(super) struct Queued<'a> {
-    pub(super) ctx: &'a Context,
-    pub(super) name: String,
-    pub(super) holder: &'a str,
-    pub(super) waiting: bool,
+struct Queued<'a> {
+    ctx: &'a Context,
+    holder: &'a str,
+    waiting: bool,
 }
 
 impl Drop for Queued<'_> {
     fn drop(&mut self) {
         if self.waiting {
+            let name = ignite_core::refname::local_branch(&self.ctx.config.repository.staging);
             let op = LeaseOp::Release {
                 holder: self.holder.to_owned(),
                 if_revision: None,
             };
-            let _ = self.ctx.hub.lease(&self.name, op);
+            let _ = self.ctx.hub.lease(&name, op);
         }
     }
 }
@@ -466,7 +383,7 @@ impl Pass {
 }
 
 /// What a landing says of itself when it asks for the lease.
-pub(super) fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
+fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
     serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn })
 }
 
@@ -493,7 +410,6 @@ impl super::Landing {
                 // The hub may have granted the lease before its answer was lost.
                 drop(Queued {
                     ctx,
-                    name: staging_lease(ctx),
                     holder,
                     waiting: true,
                 });
@@ -544,7 +460,6 @@ impl super::Landing {
         let mut waited_for: Vec<String> = Vec::new();
         let mut queued = Queued {
             ctx,
-            name: staging_lease(ctx),
             holder,
             waiting: false,
         };

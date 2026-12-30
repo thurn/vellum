@@ -3,7 +3,6 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use ignite_core::fakes::{FakeClock, FakeHub};
@@ -48,8 +47,7 @@ pub struct LeaseHub {
     /// Every request about a protected landing, in order.
     pub protection_asks: Mutex<Vec<ProtectionRequest>>,
     pub leases: Mutex<HashMap<String, (String, Timestamp)>>,
-    /// What each acquired lease's holder said about itself, in order, with the lease's name as
-    /// `lease`. An entry that a test adds without a name counts for every lease.
+    /// What each acquired lease's holder said about itself, in order.
     pub acquired: Mutex<Vec<serde_json::Value>>,
     /// The place in the queue that a busy lease answers a waiting landing with.
     pub position: Mutex<Option<u32>>,
@@ -57,12 +55,8 @@ pub struct LeaseHub {
     pub left: Mutex<Vec<String>>,
     /// Who released a lease they held, in order.
     pub released: Mutex<Vec<String>>,
-    /// Told the name of the lease of each release, once it is applied or left unanswered.
-    pub release_asked: Mutex<Option<Sender<String>>>,
     /// Called with what the holder said of itself after each lease it acquires.
     pub acquire_hook: Mutex<Option<AcquireHook>>,
-    /// Notifies a test after the fake hub applies a ticket batch.
-    pub batch_applied: Mutex<Option<Sender<()>>>,
     /// Makes this the hub of a cloud session, which gives no usable answer to each lease
     /// operation for which this returns true.
     pub unanswered: Mutex<Option<Unanswered>>,
@@ -113,9 +107,7 @@ impl LeaseHub {
             position: Mutex::default(),
             left: Mutex::default(),
             released: Mutex::default(),
-            release_asked: Mutex::default(),
             acquire_hook: Mutex::default(),
-            batch_applied: Mutex::default(),
             unanswered: Mutex::default(),
             landed_down: AtomicBool::new(false),
             landed_conflict: Mutex::new(None),
@@ -212,11 +204,7 @@ impl LeaseHub {
 
 impl Hub for LeaseHub {
     fn batch(&self, request: &BatchRequest) -> Result<BatchReply> {
-        let reply = self.hub.batch(request)?;
-        if let Some(applied) = self.batch_applied.lock().unwrap().as_ref() {
-            let _ = applied.send(());
-        }
-        Ok(reply)
+        self.hub.batch(request)
     }
 
     fn stack(
@@ -347,17 +335,9 @@ impl Hub for LeaseHub {
         self.unanswered.lock().unwrap().is_some()
     }
     fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply> {
-        let tell_released = || {
-            if let Some(asked) = self.release_asked.lock().unwrap().as_ref() {
-                let _ = asked.send(name.to_owned());
-            }
-        };
         if let Some(unanswered) = self.unanswered.lock().unwrap().as_mut()
             && unanswered(&op)
         {
-            if matches!(op, LeaseOp::Release { .. }) {
-                tell_released();
-            }
             return Err(Error::Unreachable("the hub answered 503".to_owned()));
         }
         let now = self.clock.now();
@@ -384,8 +364,7 @@ impl Hub for LeaseHub {
                             .acquired
                             .lock()
                             .unwrap()
-                            .iter()
-                            .rfind(|said| said["lease"].is_null() || said["lease"] == name)
+                            .last()
                             .cloned()
                             .unwrap_or_default(),
                     }));
@@ -396,7 +375,6 @@ impl Hub for LeaseHub {
                 if let LeaseOp::Acquire { payload, lost, .. } = op {
                     let mut said = payload.clone().unwrap_or_else(|| serde_json::json!({}));
                     said["lost"] = serde_json::json!(lost);
-                    said["lease"] = serde_json::json!(name);
                     if let Some(hook) = self.acquire_hook.lock().unwrap().as_ref() {
                         hook(&said);
                     }
@@ -423,7 +401,6 @@ impl Hub for LeaseHub {
                 } else {
                     self.left.lock().unwrap().push(holder);
                 }
-                tell_released();
                 Ok(LeaseReply::Busy(LeaseBusy {
                     holder: None,
                     expires_at: None,

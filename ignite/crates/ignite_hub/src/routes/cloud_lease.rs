@@ -1,5 +1,4 @@
-//! The leases for a cloud session's landing: `staging`, and the queue of landings that change
-//! Ignite's own source.
+//! The `staging` lease for a cloud session's landing.
 //!
 //! A cloud landing used to push without the hub's lease, since the remote refuses a push that
 //! lost a race. A landing that holds the lease through its recheck needs the tip to stay where
@@ -8,7 +7,6 @@
 use rusqlite::Connection;
 use serde_json::json;
 
-use ignite_core::protocol::leases::RELEASE_QUEUE;
 use ignite_core::protocol::tickets::{LeaseOp, LeaseReply};
 use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
@@ -31,35 +29,14 @@ pub(super) fn staging_lease(
     files: &CloudFiles<'_>,
     now: Timestamp,
 ) -> Response {
+    let Ok(mut op) = serde_json::from_slice::<LeaseOp>(body) else {
+        return failure(400, "the body must be a lease operation");
+    };
     let Some(target) = files.target else {
         return failure(
             503,
             "this hub has no checkout, so it names no staging branch",
         );
-    };
-    let name = ignite_core::refname::local_branch(&target.staging);
-    own_lease(conn, grant, body, &name, now)
-}
-
-/// `POST /cloud/v1/release-queue`: the same on [`RELEASE_QUEUE`].
-pub(super) fn release_queue(
-    conn: &mut Connection,
-    grant: &Grant,
-    body: &[u8],
-    now: Timestamp,
-) -> Response {
-    own_lease(conn, grant, body, RELEASE_QUEUE, now)
-}
-
-fn own_lease(
-    conn: &mut Connection,
-    grant: &Grant,
-    body: &[u8],
-    name: &str,
-    now: Timestamp,
-) -> Response {
-    let Ok(mut op) = serde_json::from_slice::<LeaseOp>(body) else {
-        return failure(400, "the body must be a lease operation");
     };
     let machine = cloud_writer(grant).machine;
     let own = format!("{machine}:{}", grant.ticket);
@@ -81,7 +58,8 @@ fn own_lease(
             })
         });
     }
-    match ignite_store::hub::leases::apply(conn, name, &op, machine.as_str(), now) {
+    let name = ignite_core::refname::local_branch(&target.staging);
+    match ignite_store::hub::leases::apply(conn, &name, &op, machine.as_str(), now) {
         Ok(LeaseReply::Held(lease)) => Response::json(200, &json!(lease)),
         Ok(LeaseReply::Busy(busy)) => Response::json(409, &json!(busy)),
         Err(StoreError::Rejected(message)) => failure(400, &message),

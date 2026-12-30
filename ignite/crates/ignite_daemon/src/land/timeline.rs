@@ -10,20 +10,16 @@
 //! [`super::progress`]). It was once taken from the time between the handle's start and the
 //! run's, so every landing reported the 1 to 5 seconds that its verb process took to start.
 //!
-//! A cloud session's landing comments on its ticket during long release queue waits and after
-//! each pass that ends without landing. On 2026-12-18 a cloud landing gated 11 times in 6 hours
-//! without landing, and its reply, the only place that said why, never came: the fleet saw only
-//! passing records. The comments show why a landing is still running.
-
-use std::sync::Arc;
-use std::thread;
+//! A cloud session's landing also posts each pass that ended without landing as a comment on
+//! its ticket. On 2026-12-18 a cloud landing gated 11 times in 6 hours without landing, and its
+//! reply, the only place that said why, never came: the fleet saw only passing records. The
+//! comments let the vizier and the delivery patrol read why a landing is still running.
 
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::TrainId;
-use ignite_core::traits::Hub;
 use serde_json::{Value, json};
 
 use super::env::LandGate;
@@ -57,7 +53,7 @@ pub(super) struct Timeline {
     pass_began: Option<Timestamp>,
     /// Each pass that ended without landing: its seconds and why it ended.
     ended: Vec<(f64, String)>,
-    /// The ticket that a cloud session's landing posts progress to.
+    /// The ticket that a cloud session's landing comments on as each pass ends.
     ticket: Option<TicketId>,
     /// How the landing judges the change, which each comment names: [`Mode::ExactTip`] or
     /// [`Mode::ByVerdict`].
@@ -68,38 +64,6 @@ pub(super) struct Timeline {
     /// How many checks the pass running now took from an earlier pass or the cache, and how many
     /// it ran, once its gate and its run of the release family passed.
     checked: Option<(u32, u32)>,
-    /// The seconds this run spent in the release queue (see `super::queue`).
-    queued_s: f64,
-    /// What to add to the comment on the pass running now when it waited in that queue first.
-    queued: String,
-    /// When the present turn in the release queue ends by its limit, until that is reported.
-    queue_turn_ends: Option<Timestamp>,
-    /// The passes during which a turn in the release queue ended at its limit.
-    limited_passes: Vec<usize>,
-}
-
-struct Comment {
-    hub: Arc<dyn Hub>,
-    ticket: TicketId,
-    text: String,
-}
-
-impl Comment {
-    fn post(self) {
-        let request = BatchRequest {
-            preconditions: Vec::new(),
-            ops: vec![Operation::Comment {
-                id: self.ticket.to_string(),
-                text: self.text,
-            }],
-        };
-        if let Err(error) = self.hub.batch(&request) {
-            eprintln!(
-                "ignite: landing progress for {} was not posted: {error}",
-                self.ticket
-            );
-        }
-    }
 }
 
 /// How a landing judges its change, as its pass comments say. On 2026-12-22 the comments of
@@ -208,10 +172,6 @@ impl Timeline {
             mode,
             turn: String::new(),
             checked: None,
-            queued_s: 0.0,
-            queued: String::new(),
-            queue_turn_ends: None,
-            limited_passes: Vec::new(),
         }
     }
 
@@ -256,55 +216,11 @@ impl Timeline {
             }
             let seconds = now.seconds_since(began).max(0.0);
             self.ended.push((seconds, cause.to_owned()));
-            if self.queue_turn_ends.is_some_and(|until| now >= until) {
-                self.queue_turn_ends = None;
-                self.limited_passes.push(self.ended.len());
-            }
-            self.post_pass(ctx, seconds, cause, &longest(began));
+            self.post(ctx, seconds, cause, &longest(began));
         }
         self.pass_began = Some(now);
         self.turn.clear();
-        self.queued.clear();
         self.checked = None;
-    }
-
-    /// Reports the current wait without updating the completed queue time.
-    pub(super) fn waiting_in_queue(&self, ctx: &Context, seconds: f64, step: &str) {
-        let Some(comment) = self.comment(ctx, |handle| {
-            format!("Landing{handle} has waited {seconds:.0} s in {step}.")
-        }) else {
-            return;
-        };
-        // A slow comment request could otherwise keep the landing from renewing its queue place.
-        if let Err(error) = thread::Builder::new()
-            .name("ignite-queue-progress".to_owned())
-            .spawn(|| comment.post())
-        {
-            eprintln!("ignite: could not start the release queue progress report: {error}");
-        }
-    }
-
-    /// The pass running now first waited `seconds` in the release queue, for the landings
-    /// `waited_for`. The pass begins now, so that its time is that of its own work.
-    pub(super) fn queued(&mut self, ctx: &Context, seconds: f64, waited_for: &[String]) {
-        self.pass_began = Some(ctx.clock.now());
-        self.queued_s += seconds;
-        let of = if waited_for.is_empty() {
-            String::new()
-        } else {
-            format!(" for the landing of {}", waited_for.join(", then of "))
-        };
-        self.queued = format!(", after {seconds:.0} s in the release queue{of}");
-    }
-
-    /// The landing has its turn in the release queue, which ends by its limit at `until`.
-    pub(super) fn holds_queue_until(&mut self, until: Timestamp) {
-        self.queue_turn_ends = Some(until);
-    }
-
-    /// The landing no longer has its turn. Before the limit, something else ended it.
-    pub(super) fn leaves_queue(&mut self, now: Timestamp) {
-        self.queue_turn_ends.take_if(|until| now < *until);
     }
 
     /// The pass running now passed its checks: `reused` with an earlier result, `ran` afresh.
@@ -341,69 +257,46 @@ impl Timeline {
             format!(", without a turn, because {why} and a turn lasts at most {limit_s:.0} s");
     }
 
-    /// Prepares a progress comment for a cloud session. Fleet landings show in `ignite status`.
-    fn comment(&self, ctx: &Context, describe: impl FnOnce(&str) -> String) -> Option<Comment> {
-        let ticket = self
+    /// Posts the pass that just ended as a comment on the ticket, from a cloud session only: a
+    /// fleet machine's landing shows in `ignite status`, and a cloud session's does not.
+    fn post(&self, ctx: &Context, seconds: f64, cause: &str, steps: &str) {
+        let Some(ticket) = self
             .ticket
             .as_ref()
-            .filter(|_| super::publish::is_cloud(ctx))?;
+            .filter(|_| super::publish::is_cloud(ctx))
+        else {
+            return;
+        };
         let handle = steps::current()
             .and_then(|activity| activity.handle())
             .map_or_else(String::new, |handle| format!(" ({handle})"));
-        Some(Comment {
-            hub: ctx.hub.clone(),
-            ticket: ticket.clone(),
-            text: describe(&handle),
-        })
-    }
-
-    /// Posts the pass that just ended as a comment on the ticket.
-    fn post_pass(&self, ctx: &Context, seconds: f64, cause: &str, steps: &str) {
         let pass = self.ended.len();
-        let limit = if self.limited_passes.last() == Some(&pass) {
-            limit_ended()
-        } else {
-            String::new()
+        let text = format!(
+            "Landing{handle} pass {pass} ({}{}) took {seconds:.0} s and ended without landing: \
+             {cause}. {}{}Pass {} starts now.",
+            self.mode.words(),
+            self.turn,
+            self.checked
+                .map_or_else(String::new, |(reused, ran)| format!(
+                    "It reused {reused} check results and ran {ran} checks. "
+                )),
+            if steps.is_empty() {
+                String::new()
+            } else {
+                format!("Its longest steps outside checks and waits: {steps}. ")
+            },
+            pass + 1
+        );
+        let request = BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Comment {
+                id: ticket.to_string(),
+                text,
+            }],
         };
-        if let Some(comment) = self.comment(ctx, |handle| {
-            format!(
-                "Landing{handle} pass {pass} ({}{}{}) took {seconds:.0} s and ended without landing: \
-                 {cause}. {limit}{}{}Pass {} starts now.",
-                self.mode.words(),
-                self.turn,
-                self.queued,
-                self.checked
-                    .map_or_else(String::new, |(reused, ran)| format!(
-                        "It reused {reused} check results and ran {ran} checks. "
-                    )),
-                if steps.is_empty() {
-                    String::new()
-                } else {
-                    format!("Its longest steps outside checks and waits: {steps}. ")
-                },
-                pass + 1
-            )
-        }) {
-            comment.post();
+        if let Err(error) = ctx.hub.batch(&request) {
+            eprintln!("ignite: landing pass {pass} of {ticket} was not posted: {error}");
         }
-    }
-
-    /// The lines for the turns in the release queue that the limit ended, as of `now`.
-    fn limit_lines(&self, now: Timestamp) -> impl Iterator<Item = (String, String)> + '_ {
-        let running = self
-            .queue_turn_ends
-            .filter(|until| now >= *until)
-            .map(|_| self.ended.len() + 1);
-        self.limited_passes
-            .iter()
-            .copied()
-            .chain(running)
-            .map(|pass| {
-                line(
-                    "queue",
-                    format!("in pass {pass}: {}", limit_ended().trim_end()),
-                )
-            })
     }
 
     /// The lines that account for the landing's time up to `now`, given that the last pass's
@@ -465,13 +358,9 @@ impl Timeline {
                 "from the gate that an earlier run of this landing passed, without running it again",
             ));
         }
-        lines.extend(self.limit_lines(now));
         let mut parts = Vec::new();
         if let Some(cut_off) = self.cut_off_s {
             parts.push(format!("{cut_off:.0} s in earlier runs that were cut off"));
-        }
-        if self.queued_s > 0.0 {
-            parts.push(format!("{:.0} s in the release queue", self.queued_s));
         }
         if !self.ended.is_empty() {
             let passes = if self.ended.len() == 1 {
@@ -516,7 +405,6 @@ impl Timeline {
                 Mode::ExactTip | Mode::ByVerdict => None,
             },
             "took_s": now.seconds_since(self.began).max(0.0),
-            "release_queue_s": self.queued_s,
             "cut_off_s": self.cut_off_s.unwrap_or(0.0),
             "hub_waits": waits.remove("hub").unwrap_or_default(),
             "core_waits": waits.remove("cores").unwrap_or_default(),
@@ -611,14 +499,6 @@ pub(super) fn with_waits(mut reply: Reply, now: Timestamp) -> Reply {
     reply
 }
 
-/// What a pass comment and the landing's reply say of a turn that the limit ended.
-fn limit_ended() -> String {
-    format!(
-        "The turn in the release queue ended at its {:.0}-minute limit. ",
-        super::queue::HOLD_LIMIT_S / 60.0
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -648,10 +528,6 @@ mod tests {
             mode: Mode::ExactTip,
             turn: String::new(),
             checked: None,
-            queued_s: 0.0,
-            queued: String::new(),
-            queue_turn_ends: None,
-            limited_passes: Vec::new(),
         };
         let refused = Reply {
             exit: Exit::CheckFailed,
@@ -710,10 +586,6 @@ mod tests {
             mode: Mode::ExactTip,
             turn: String::new(),
             checked: None,
-            queued_s: 0.0,
-            queued: String::new(),
-            queue_turn_ends: None,
-            limited_passes: Vec::new(),
         };
         let _retry = waiting("the hub retry for POST /results/lookup");
         clock.advance(2.0);
@@ -754,10 +626,6 @@ mod tests {
             mode: Mode::ByVerdict,
             turn: String::new(),
             checked: None,
-            queued_s: 0.0,
-            queued: String::new(),
-            queue_turn_ends: None,
-            limited_passes: Vec::new(),
         };
         assert_eq!(
             timeline.lines(at(40.0), 31.0),

@@ -11,9 +11,11 @@ mod frozen;
 mod home;
 mod more;
 mod moving;
+// These build and unpack a pack with the Unix fixture's shell, `tar` and `zstd`.
+#[cfg(unix)]
+mod packed;
 mod protection;
 mod publish;
-mod queue;
 mod races;
 mod recheck;
 mod refusals;
@@ -22,6 +24,7 @@ mod repo;
 mod resumed;
 mod retired;
 mod set_aside;
+mod side_by_side;
 mod stack;
 mod sync_base;
 mod toolchain;

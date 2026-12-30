@@ -12,7 +12,7 @@ use crate::server::Context;
 use crate::update::scope::{Source, checks_dir, ignite_change};
 
 /// Whether any of `files` is Ignite's own source (see [`ignite_change`]).
-pub(in crate::land) fn touches_ignite(ctx: &Context, files: &[String]) -> bool {
+pub(super) fn touches_ignite(ctx: &Context, files: &[String]) -> bool {
     let checks = checks_dir(&ctx.config);
     files
         .iter()

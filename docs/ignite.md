@@ -2267,41 +2267,38 @@ Rules for cores:
   such as `resource:bench-vm`), `cores`, `tree-copy`, `tree-cleanup`,
   `lease-build`, `build-slot`, `disk-space`, `disk-reclaim`, `shared-build`,
   `build-outputs`, `landing-tree`, `landing-turn`, `protected-landing`,
-  `release-queue`, `verification`, `comparison`, `build-pack`, `listing`,
-  `outputs-in-use`, `lock` and `other` (`steps::waited::cause`). A record of
-  `other` keeps the texts of its longest waits in `waiting_for`. `disk-space` is
-  a wait for another build or check to end on a short disk, and `disk-reclaim`
-  is the time spent deleting outputs there. A wait for the commands that keep
-  those outputs from being deleted is `tree-cleanup`. `build-pack` is a cloud
-  build's wait for its own verb's commands to leave the tree, so that it can
-  unpack a nearer build pack, and its text names each of those commands and the
-  seconds. The daemon reads the pack's manifest before it waits. It does not
-  wait when the pack holds nothing for the build, when it does not fit the disk,
-  or for a build that went on without a pack at the same commit. Each look that
-  found the directories in use also sends a `pack-refresh` record, family
-  `waited` or `skipped`, whose `waiting_for` names the command and says whether
-  a pack was applied. `listing` is a gate's time listing its families, recorded
-  from one minute up. It leaves out the time in which a build that a listing
-  needs is running, which that build's own record holds. Until December 26, 2026
-  it was counted twice. `outputs-in-use` is a command's wait for others that
-  hold the outputs it uses: a build's or a Cargo command's for those that read
-  them, or a check's for a build that writes them. Its text names the product,
-  each holder and the seconds, such as
-  `30 s: client waited for land L-1 (rust)`, and that of `tree-cleanup` names
-  the checks that keep the tree in use. Commands that run copied `programs` hold
-  up only a raw Cargo command. When a command of the same session holds them,
-  the wait's text names it with its handle, family and age, says when its
-  results are for files since edited and prints the `ignite stop` command;
-  nothing is stopped. Each holder writes a record beside the tree for this
-  (`build/holders.rs`). The host records actual waits while managing a build.
-  The verb process's mirrored “building” status is excluded from wait totals so
-  that time spent compiling does not appear under `other`. `landing-tree` is a
-  wait for a free landing tree or for the `staging` lease while another landing
-  pushes, and `landing-turn` is a wait for it during another landing's turn.
-  `protected-landing` is a wait for a landing that is
+  `verification`, `comparison`, `build-pack`, `listing`, `outputs-in-use`,
+  `lock` and `other` (`steps::waited::cause`). A record of `other` keeps the
+  texts of its longest waits in `waiting_for`. `disk-space` is a wait for
+  another build or check to end on a short disk, and `disk-reclaim` is the time
+  spent deleting outputs there. A wait for the commands that keep those outputs
+  from being deleted is `tree-cleanup`. `build-pack` is a cloud build's wait for
+  its own verb's commands to leave the tree, so that it can unpack a nearer
+  build pack, and its text names each of those commands and the seconds. The
+  daemon reads the pack's manifest before it waits. It does not wait when the
+  pack holds nothing for the build, when it does not fit the disk, or for a
+  build that went on without a pack at the same commit. Each look that found the
+  directories in use also sends a `pack-refresh` record, family `waited` or
+  `skipped`, whose `waiting_for` names the command and says whether a pack was
+  applied. `listing` is a gate's time listing its families, recorded from one
+  minute up. It leaves out the time in which a build that a listing needs is
+  running, which that build's own record holds. Until December 26, 2026 it was
+  counted twice. `outputs-in-use` is a command's wait for others that hold the
+  outputs it uses: a build's or a Cargo command's for those that read them, or a
+  check's for a build that writes them. Its text names the product, each holder
+  and the seconds, such as `30 s: client waited for land L-1 (rust)`, and that
+  of `tree-cleanup` names the checks that keep the tree in use. Commands that
+  run copied `programs` hold up only a raw Cargo command. When a command of the
+  same session holds them, the wait's text names it with its handle, family and
+  age, says when its results are for files since edited and prints the
+  `ignite stop` command; nothing is stopped. Each holder writes a record beside
+  the tree for this (`build/holders.rs`). The host records actual waits while
+  managing a build. The verb process's mirrored “building” status is excluded
+  from wait totals so that time spent compiling does not appear under `other`.
+  `landing-tree` is a wait for a free landing tree or for the `staging` lease
+  while another landing pushes, and `landing-turn` is a wait for it during
+  another landing's turn. `protected-landing` is a wait for a landing that is
   [protected from conflicts](#a-landing-protected-from-conflicts).
-  `release-queue` is a wait for another landing that changes Ignite's own source
-  (see [Changes to Ignite's own source](#changes-to-ignites-own-source)).
   `verification` is a cloud landing's wait for the fleet to run a check that
   fails on `staging` too. `comparison` is a wait for another landing to run a
   check on `staging` (see [Landing by verdict](#landing-by-verdict)).
@@ -2320,15 +2317,15 @@ Rules for cores:
   to the step, so these records never overlap the waits, and passes that end
   without landing are included. The causes `hub`, `cores`, `shared-build`,
   `build-outputs`, `tree-copy`, `tree-cleanup`, `listing`, `landing-tree`,
-  `landing-turn`, `protected-landing`, `release-queue`, `verification` and
-  `comparison` also have one record per interval. During the last six a landing
-  asks every few seconds whether the wait is over, and those questions count as
-  part of the wait, not as `hub`. Each such record ends at its `at` and began
-  `wall_s` earlier. The landing's reply and the comment on a lost pass name the
-  longest steps (`steps::uncovered`). The release family's checks that a landing
-  runs outside its gate have a span of their own, the gate phase `release`, so
-  they are not part of a step. A verb process tells the daemon at once when a
-  wait starts and when it ends, so a short wait is recorded as short.
+  `landing-turn`, `protected-landing`, `verification` and `comparison` also have
+  one record per interval. During the last five a landing asks every few seconds
+  whether the wait is over, and those questions count as part of the wait, not
+  as `hub`. Each such record ends at its `at` and began `wall_s` earlier. The
+  landing's reply and the comment on a lost pass name the longest steps
+  (`steps::uncovered`). The release family's checks that a landing runs outside
+  its gate have a span of their own, the gate phase `release`, so they are not
+  part of a step. A verb process tells the daemon at once when a wait starts and
+  when it ends, so a short wait is recorded as short.
 
 - A daemon saves a landing's waits, and the time it saved them, every 15
   seconds. A daemon that takes the landing over records the time since that
@@ -4481,9 +4478,7 @@ about every two minutes.
 - A landing on the exact tip times each pass from its rebase until its checks
   have passed. When its last pass over the same families took over 4 minutes, it
   takes no turn, and a cloud session's pass comment says so. A pass that also
-  judged other families, as the first one does, does not rule a turn out. After
-  a pass that had no check to run, the next one may be a turn whatever an
-  earlier pass took, because all the results before it still hold.
+  judged other families, as the first one does, does not rule a turn out.
 - When a turn reaches its limit of 4 minutes, the commands of its checks are
   stopped, the lease is given back, and the landing goes on as before. It takes
   no other turn until a complete recheck has been timed at 4 minutes or less.
@@ -4678,40 +4673,6 @@ cache, so it runs only the checks that both the change and those files reach.
 Strict mode still judges again every family whose inputs the files changed since
 touch. `[gate] zero_extra_builds` limits what a pass may build, not what it
 carries over.
-
-Landings that change Ignite's own source go one after another. Each holds the
-hub's lease `release-queue` from its first pass until it lands, is refused or
-stops, within the limit below, and the others wait for it before a pass, in the
-order in which they asked. In the 6 hours to 8:45 AM Pacific on December 28,
-2026, 82 passes of such landings, 930 minutes of gate time, were lost because
-another change to Ignite had landed meanwhile, and one landing needed nine
-passes. Whichever finished first threw away the work of the others.
-
-- The lease is separate from the `staging` lease, so no other landing waits for
-  it. It covers fleet and cloud landings alike. A cloud session takes it through
-  `POST /cloud/v1/release-queue`.
-- A landing that waits uses no cores and holds neither a landing tree nor the
-  `staging` lease. The wait has the family `land:release-queue`. A cloud
-  session's pass comment names the landings it waited for, and the landing's
-  reply gives the seconds.
-- A turn lasts 30 minutes at most, counted from the grant across passes. The
-  landing then gives the lease back during its pass, which goes on and lands if
-  the tip has not moved. A further pass queues behind the landings that wait.
-  The pass comment and the reply say that the limit ended the turn. On December
-  30, 2026 one landing kept the lease for 179 minutes through six passes, and
-  three others waited over 150 minutes behind it.
-- The holder renews the lease, which expires after 180 seconds without a
-  renewal, so a dead container does not block the queue. A landing whose lease
-  expired waits again before its next pass.
-- The landing of an open `train-adaptation` ticket goes ahead of the others that
-  wait, as it does for the `staging` lease.
-- The queue only saves work. The `staging` lease and the remote still decide
-  which push succeeds, so a landing goes on without the queue at once when the
-  hub does not know it, and after 3 minutes when the hub gives no usable answer.
-- A stacked child's landing of its parent does not queue, because it holds a
-  landing tree throughout, which other landings on the machine need.
-- The hub keeps each hold in the `lease_holds` table under the name
-  `release-queue`.
 
 On 2026-12-12 a cloud landing of an Ignite change that also edited the `script`
 check manifest started 14 gate passes in 4 hours without landing. Each pass

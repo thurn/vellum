@@ -4,7 +4,6 @@
 //!
 //! 1. The session must hold the tree's ticket, the tree must be on the ticket's branch, and no
 //!    file may be neither committed nor ignored.
-//!    A change to Ignite's own source then waits for others of its kind (see [`queue`]).
 //! 2. The branch is rebased onto the remote tip. A conflict exits with code 3 and the files.
 //!    On the first pass, the formatters of `[format]` run on the changed files in the ticket
 //!    tree, and what they change is committed on the branch (see [`format`]).
@@ -82,7 +81,6 @@ mod possibly_fixed;
 mod progress;
 mod protection;
 pub(crate) mod publish;
-mod queue;
 mod recheck_first;
 pub mod records;
 mod recovery;
@@ -290,7 +288,6 @@ impl Landing {
         let mut turns = self.turns_of(ctx, &ticket);
         let mut protection = self.protection(ctx, &ticket);
         let mut home = GateHome::new(self.trees.clone(), held);
-        let mut queue = self.queue_of(ctx, held, isolated);
         let mut last_passed: Option<Passed> = None;
         let mut oldest_base: Option<Commit> = None;
         let mut last_expressed: Option<Expressed> = None;
@@ -333,8 +330,6 @@ impl Landing {
             };
             // Not before an interrupted push is looked for: it may already have landed.
             if interrupted.is_none() {
-                let who = (&*holder, &ticket);
-                self.wait_in_queue(ctx, who, &mut queue, &turns, &mut home, &mut timeline)?;
                 Self::refuse_if_policy_changed(ctx)?;
             }
             self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
@@ -763,7 +758,7 @@ impl Landing {
                 // next landing, or the daemon's sender, looks for the commit on the branch.
                 Err(error) => return Err(unanswered::push(ctx, &rebased.head, &error)),
             }
-            drop((lease, queue));
+            drop(lease);
             // The ticket closes and its tree is freed before the release branch moves, which
             // needs neither.
             let settled = self.settle(ctx, req, held, &record);

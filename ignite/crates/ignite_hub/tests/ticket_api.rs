@@ -475,6 +475,9 @@ fn the_ticket_routes_keep_the_services_statuses() {
     );
     assert_eq!(busy.status, 409);
     assert_eq!(busy.json()["holder"], "first");
+
+    // A landing on an older Ignite waits in this queue until the hub says there is none.
+    assert_eq!(hub.post_raw("/leases/release-queue", &acquire).status, 404);
 }
 
 #[test]

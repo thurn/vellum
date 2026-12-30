@@ -181,14 +181,6 @@ impl GateHome {
         }
     }
 
-    /// Frees the landing tree the landing holds, if any, while it waits for something else. One
-    /// that gates in its ticket tree stays there.
-    pub(super) fn give_back(&mut self) {
-        if matches!(self.place, Some(Place::Landing(..))) {
-            self.release(None);
-        }
-    }
-
     fn free(&self, tree: &GateTree, built: Option<&Commit>) {
         if let Err(error) = self.trees.release_landing(&tree.tree, built) {
             eprintln!("ignite: landing tree {} not freed: {error}", tree.tree);

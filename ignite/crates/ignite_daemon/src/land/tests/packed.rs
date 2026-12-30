@@ -4,14 +4,17 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ignite_core::config::CloudPackConfig;
 use ignite_core::ids::TreeId;
+use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{BuildResult, Builds, CommandSpec, Launcher, Rebase, RunResult};
 use ignite_git::{GitCli, refs};
 
-use super::*;
+use super::races::{CORE, IGNITE_B, cloud_ignite_change_with, judged};
 use crate::build::{BuildManager, BuildSettings, DirectoryTrees};
 use crate::cloud_trees::Repack;
 use crate::trees::tests::{Fixture, git};
@@ -200,34 +203,15 @@ impl Container {
 
 /// What a landing whose tip moves once, by `text` added to `path`, did in its two passes: the
 /// builds that started, and whether the second pass kept what the first one built. The release
-/// family reads the file, so both passes judge it. A second landing asks for its turn during the
-/// first pass, and lands after the first landing.
+/// family reads the file, so both passes judge it.
 fn two_passes(unpacked: bool, path: &'static str, text: &'static str) -> (usize, bool) {
     let checks = vec![("rel:smoke", vec![CORE, IGNITE_B, "c.txt"])];
-    let mut world = Arc::try_unwrap(cloud_ignite_change_with(checks))
-        .ok()
-        .unwrap();
-    world.hold("tree-02", "t.2", "local_b", &[(IGNITE_B, "theirs")]);
-    let (waits, waiting) = mpsc::channel();
-    let (landed, first_landed) = mpsc::channel::<()>();
-    let first_landed = Mutex::new(first_landed);
-    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |_| {
-        let _ = waits.send(());
-        let _ = first_landed.lock().unwrap().recv();
-    });
-    let world = Arc::new(world);
+    let world = cloud_ignite_change_with(checks);
     let container = Arc::new(Container::new(unpacked));
 
-    let second = Arc::new(Mutex::new(None));
-    let (during, own, slot) = (world.clone(), container.clone(), second.clone());
+    let (during, own) = (world.clone(), container.clone());
     world.queue_hook(move || {
         own.build();
-        assert_eq!(own.started(), 1);
-        let lands = during.clone();
-        let landing = std::thread::spawn(move || lands.land_as("tree-02", "local_b"));
-        *slot.lock().unwrap() = Some(landing);
-        // The second landing waits for its turn, which builds nothing.
-        waiting.recv().unwrap();
         assert_eq!(own.started(), 1);
         during.git.land_other(&[("c.txt", "theirs")]);
         own.tip_moves(path, text);
@@ -236,15 +220,12 @@ fn two_passes(unpacked: bool, path: &'static str, text: &'static str) -> (usize,
     world.queue_hook(move || own.build());
 
     let first = world.land_as("tree-01", "local_a");
-    drop(landed);
-    let second = second.lock().unwrap().take().unwrap().join().unwrap();
 
     assert_eq!(first.exit, Exit::Success, "{}", first.text);
     assert!(first.text.contains("in pass 2 ("), "{}", first.text);
-    assert_eq!(second.exit, Exit::Success, "{}", second.text);
-    // Both passes of the first landing and the one pass of the second judged the release family.
-    assert_eq!(judged(&world).len(), 3);
-    assert_eq!(world.git.pushes().len(), 2);
+    // Both passes judged the release family.
+    assert_eq!(judged(&world).len(), 2);
+    assert_eq!(world.git.pushes().len(), 1);
     let kept = container.checkout.join("out/own-1").exists();
     (container.started(), kept)
 }
