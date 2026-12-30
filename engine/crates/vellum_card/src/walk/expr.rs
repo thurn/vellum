@@ -10,6 +10,7 @@ impl SpellCost {
     /// Calls `visit` with every part of this change to what a spell costs.
     pub(super) fn walk(&self, visit: Visit) {
         if let SpellCost::LessBy(amount)
+        | SpellCost::LessByForKind(_, amount)
         | SpellCost::NextLessBy(amount)
         | SpellCost::MoreBy(amount)
         | SpellCost::LessManaForEach((_, amount)) = *self

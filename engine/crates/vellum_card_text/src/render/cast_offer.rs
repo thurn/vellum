@@ -458,7 +458,7 @@ impl Ctx {
                 format!("{spell} from among {cards} in exile")
             };
         }
-        let named = self.objects(card);
+        let named = super::commanders::offered(card).unwrap_or_else(|| self.objects(card));
         if self.targets_a_graveyard_card(card) {
             return from_graveyard(named);
         }

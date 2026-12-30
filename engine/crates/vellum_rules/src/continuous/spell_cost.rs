@@ -207,20 +207,7 @@ impl<L: Layout> SpellCosts<L> {
                     return overflow(any, active);
                 }
                 // Other dynamic amounts still need the permanent that makes the rule.
-                if matches!(spells, Filter::Any)
-                    && !change.counts_targets()
-                    && !matches!(
-                        change,
-                        SpellCost::LessForKind(..)
-                            | SpellCost::MoreForKind(..)
-                            | SpellCost::LessBy(_)
-                            | SpellCost::NextLessBy(_)
-                            | SpellCost::MoreBy(_)
-                            | SpellCost::LessManaForEach(_)
-                            | SpellCost::LessPerSharedCardType(_)
-                            | SpellCost::LessPerSameNameInGraveyard { .. }
-                    )
-                {
+                if matches!(spells, Filter::Any) && counted::is_fixed(change) {
                     any.add(counted::this_turn(s, player, change), 0);
                 } else {
                     active[len] = Some((id, slot));
@@ -345,6 +332,7 @@ impl<L: Layout> SpellCosts<L> {
             if applies && changes::for_cast(change, t, face, costs) {
                 let by = match change {
                     SpellCost::LessBy(_)
+                    | SpellCost::LessByForKind(..)
                     | SpellCost::NextLessBy(_)
                     | SpellCost::NextAffinity(_)
                     | SpellCost::MoreBy(_)
@@ -387,6 +375,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         SpellCost::Less(_)
         | SpellCost::LessForKind(..)
         | SpellCost::LessBy(_)
+        | SpellCost::LessByForKind(..)
         | SpellCost::NextLessBy(_)
         | SpellCost::NextUndaunted
         | SpellCost::NextAffinity(_)

@@ -272,7 +272,8 @@ impl Ctx {
                 self.sacrifice_chosen(player, filter, count, distinct_types, other)
             }
             Effect::Keep(keep) => self.keep(keep),
-            Effect::ReturnToHand(objects) => self.return_to_hand(objects),
+            Effect::ReturnToHand(objects) => super::commanders::recovered(objects)
+                .map_or_else(|| self.return_to_hand(objects), |said| vec![said]),
             Effect::PutIntoGraveyard(objects) => self.put_into_graveyard(objects),
             Effect::ReturnToBattlefield(Objects::ExceptThose(&Objects::All {
                 zone: crate::Zone::Graveyard,

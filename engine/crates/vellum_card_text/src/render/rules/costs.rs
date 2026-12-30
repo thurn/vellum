@@ -189,6 +189,11 @@ impl Ctx {
                 let less = self.less_by(*amount, "cast");
                 format!("{plural} cost {less}")
             }
+            SpellCost::LessByForKind(kind, amount) => {
+                let paying = format!("cast if you pay their {} costs", cost_name(kind));
+                let less = self.less_by(*amount, &paying);
+                format!("{plural} cost {less}")
+            }
             SpellCost::NextAffinity(_) => unreachable!("said of the next spell above"),
             SpellCost::LessMana(mana) => format!(
                 "{plural} cost {} less to cast",
@@ -361,6 +366,10 @@ impl Ctx {
             }
             SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
                 format!("{one} {}", self.less_by(*amount, "cast"))
+            }
+            SpellCost::LessByForKind(kind, amount) => {
+                let paying = format!("cast if you pay its {} cost", cost_name(kind));
+                format!("{one} {}", self.less_by(*amount, &paying))
             }
             SpellCost::NextAffinity(permanents) => {
                 format!("{one} affinity for {}", self.affinity_quality(*permanents))
@@ -613,6 +622,13 @@ impl Ctx {
             ),
             SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
                 format!("this spell costs {}", self.less_by(*amount, "cast"))
+            }
+            // Said after the line of the cost it reduces (`render::card::reduction`).
+            SpellCost::LessByForKind(_, amount) => {
+                format!(
+                    "this spell costs {}",
+                    self.less_by(*amount, "cast this way")
+                )
             }
             SpellCost::NextAffinity(permanents) => {
                 format!(

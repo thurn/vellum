@@ -59,14 +59,16 @@ impl Scope<'_> {
         let Governed::SpellCosts { spells, change, .. } = what else {
             return None;
         };
-        let counted =
-            if let SpellCost::MoreBy(amount) | SpellCost::LessManaForEach((_, amount)) = change {
-                self.amount(amount)
-            } else if let SpellCost::NextAffinity(permanents) = change {
-                self.filter(permanents)
-            } else {
-                return None;
-            };
+        let counted = if let SpellCost::MoreBy(amount)
+        | SpellCost::LessByForKind(_, amount)
+        | SpellCost::LessManaForEach((_, amount)) = change
+        {
+            self.amount(amount)
+        } else if let SpellCost::NextAffinity(permanents) = change {
+            self.filter(permanents)
+        } else {
+            return None;
+        };
         Some(both(self.spell_filter(&spells), counted))
     }
 }

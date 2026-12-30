@@ -47,6 +47,13 @@ pub enum SpellCost {
     /// [`Less`]: SpellCost::Less
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     LessBy(&'static Amount),
+    /// "Flashback {8}{W}{W}. This spell costs {X} less to cast this way, where X is [amount]":
+    /// [`SpellCost::LessBy`] only when the caster announces this kind of cost, as
+    /// [`SpellCost::LessForKind`] is ([CR 601.2b]). The same card cast for its mana cost, or cast
+    /// for a cost an effect gives it, costs what it did. Visions of Glory.
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    LessByForKind(crate::CastingKind, &'static Amount),
     /// [`SpellCost::LessBy`] of only the next spell the filter accepts that the player casts,
     /// started by a resolving effect until end of turn: "the next instant or sorcery spell you cast
     /// this turn costs {X} less to cast, where X is this creature's power as this ability
@@ -248,6 +255,7 @@ impl SpellCost {
             | SpellCost::LessForKind(..)
             | SpellCost::MoreForKind(..)
             | SpellCost::LessBy(_)
+            | SpellCost::LessByForKind(..)
             | SpellCost::NextLessBy(_)
             | SpellCost::NextUndaunted
             | SpellCost::NextAffinity(_)
@@ -280,6 +288,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         }
         SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
         SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
+        SpellCost::LessByForKind(kind, _) => {
+            format!("paying less for the {kind:?} cost of {spells} by a count")
+        }
         SpellCost::LessPerSharedCardType(_) => {
             format!("paying less for {spells} for each shared card type")
         }

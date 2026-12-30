@@ -8178,7 +8178,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "caab31ec5786",
-      "covered": "phrases::YOU_CONTROL_YOUR_COMMANDER"
+      "covered": "commanders::YOU_CONTROL_YOUR_COMMANDER"
     },
     {
       "published_at": "2022-06-10",
@@ -8213,7 +8213,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "f84ac3898572",
-      "covered": "phrases::PUT_YOUR_COMMANDER_INTO_YOUR_HAND"
+      "covered": "commanders::PUT_YOUR_COMMANDER_INTO_YOUR_HAND"
     },
     {
       "published_at": "2022-06-10",

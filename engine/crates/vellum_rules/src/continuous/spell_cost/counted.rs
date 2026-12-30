@@ -28,6 +28,24 @@ fn off_turn<L: Layout>(s: &State<L>, caster: Seat, n: u8) -> u8 {
     if s.turn().active() == caster { 0 } else { n }
 }
 
+/// Whether `change` is the same for every spell the player casts, whatever cost they announce, and
+/// needs neither the permanent that makes the rule nor the spell's targets to be read.
+pub(super) const fn is_fixed(change: SpellCost) -> bool {
+    !change.counts_targets()
+        && !matches!(
+            change,
+            SpellCost::LessForKind(..)
+                | SpellCost::MoreForKind(..)
+                | SpellCost::LessBy(_)
+                | SpellCost::LessByForKind(..)
+                | SpellCost::NextLessBy(_)
+                | SpellCost::MoreBy(_)
+                | SpellCost::LessManaForEach(_)
+                | SpellCost::LessPerSharedCardType(_)
+                | SpellCost::LessPerSameNameInGraveyard { .. }
+        )
+}
+
 /// The dynamic amount, with the object in `slot` as "this", and as "you" its controller for a
 /// reduction and the caster for a tax. `types` are the spell's, for a reduction by shared types,
 /// and `cast` its card and face, for one by the cards that share its name: `None` while no card
@@ -46,6 +64,7 @@ pub(super) fn count_of<L: Layout>(
 ) -> Result<u32, Full> {
     match change {
         SpellCost::LessBy(amount)
+        | SpellCost::LessByForKind(_, amount)
         | SpellCost::NextLessBy(amount)
         | SpellCost::LessManaForEach((_, amount)) => {
             interpret::amount_for(s, t, slot, controller, *amount)

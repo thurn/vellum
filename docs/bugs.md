@@ -53,6 +53,12 @@ was not found and fixed in the same session. Newest first.
   which ability it takes (`mana::pay::Which`), and only one that names the
   ability, at priority, may take an instant-only one. A test pays with such a
   land.
+- A resolving effect that offered a cast of a commander from the command zone
+  offered it even to a player who could not pay the commander tax, because
+  `Ways::of` in `casting/legal/ways.rs` added the tax only to casts made at
+  priority. No card made such an offer before `Geode Golem`. Both kinds of cast
+  now take the tax from one function, `taxed`. The scenario "Geode Golem offers
+  no commander whose tax can't be paid" checks it.
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the

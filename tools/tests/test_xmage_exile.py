@@ -67,3 +67,12 @@ def test_a_harmonize_cast_asks_for_the_only_creature_it_can_tap() -> None:
     assert xmage_forced.harmonizing(ex)
     ex.lines.append(cast_other)
     assert not xmage_forced.harmonizing(ex)
+
+
+def test_a_sentence_after_the_flashback_cost_is_not_part_of_its_name() -> None:
+    """XMage names the ability by its cost alone, so the full stop that Visions of Glory's text has
+    after the cost matched no ability."""
+    text = (
+        "Flashback {8}{W}{W}. This spell costs {X} less to cast this way. (Reminder.)"
+    )
+    assert xmage_exile._flashback_prefix(text) == "Flashback {8}{W}{W}"

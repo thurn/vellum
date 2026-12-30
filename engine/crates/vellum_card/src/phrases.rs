@@ -11,21 +11,25 @@ pub use of_itself::{
 
 use crate::ManaGain;
 use crate::continuous::{Replacement, Rewrite};
-use crate::effect::build::{
-    choose, exists, its_controller, permanents, return_to_hand, sequence, unless_pays,
-};
+use crate::effect::build::{its_controller, unless_pays};
 use crate::mana::Hybrid;
 use crate::{
     Ability, Amount, Assigns, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart,
     CounterKind, CrewPower, Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost,
-    Modification, Objects, Players, Prompt, Purpose, PutOnto, RuleChange, Span, SpecIx, Subtype,
-    SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
+    Modification, Objects, Players, PutOnto, RuleChange, Span, SpecIx, Subtype, SubtypeWord,
+    Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
 
 mod attacked;
 pub use attacked::{
     IS_BEING_ATTACKED, OPPONENTS_BEING_ATTACKED, PLAYERS_BEING_ATTACKED,
     THAT_PLAYER_HAS_AN_UNATTACKED_OPPONENT,
+};
+mod commanders;
+pub use commanders::{
+    COMMANDERS_IN_COMMAND_ZONE_OR_GRAVEYARD, COMMANDERS_IN_PLAY_OR_COMMAND_ZONE,
+    PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER, YOUR_COMMANDER,
+    your_commander_in_command_zone,
 };
 mod low_life;
 pub use low_life::{AN_OPPONENT_IS_BELOW_HALF_LIFE, IS_BELOW_HALF_LIFE, OPPONENTS_BELOW_HALF_LIFE};
@@ -209,46 +213,6 @@ pub const fn firebending_mana(amount: Amount) -> Effect {
 pub const fn instant_or_sorcery() -> Filter {
     Filter::Types(Types::INSTANT.union(Types::SORCERY))
 }
-
-/// "Your commander" in the command zone, as Command Beacon's "Put your commander into your hand
-/// from the command zone" names it: the cards in the command zone that are commanders you own
-/// (see CR 903.3d). A commander anywhere else is not among them.
-pub const fn your_commander_in_command_zone() -> Objects {
-    Objects::All {
-        zone: Zone::Command,
-        filter: Filter::YOUR_COMMANDER_CARD,
-    }
-}
-
-/// "Put your commander into your hand from the command zone", as Command Beacon says. A player
-/// with two commanders there puts one of them ([CR 702.124e]): "If an effect causes you to
-/// perform an action on your commander and it could affect both, you choose which it refers to
-/// at the time the effect is applied."
-///
-/// [CR 702.124e]: https://yawgatog.com/resources/magic-rules/#R702124e
-pub const PUT_YOUR_COMMANDER_INTO_YOUR_HAND: Effect = sequence(&[
-    choose(
-        Players::You,
-        your_commander_in_command_zone(),
-        Prompt::new(Purpose::Choose).most(1),
-    ),
-    return_to_hand(Objects::Those),
-]);
-
-/// "If you control your commander", as lieutenant abilities ask: whether a permanent you
-/// control is a commander you own (see CR 903.3d). One of two commanders is enough
-/// ([CR 702.124e]): "If an effect refers to your commander while you have two commanders, it
-/// refers to either one."
-///
-/// [CR 702.124e]: https://yawgatog.com/resources/magic-rules/#R702124e
-pub const YOU_CONTROL_YOUR_COMMANDER: Condition = exists(&permanents(YOUR_COMMANDER));
-
-/// The permanents [`YOU_CONTROL_YOUR_COMMANDER`] looks for: commanders you own and control.
-pub const YOUR_COMMANDER: Filter = Filter::All(&[
-    Filter::Commander,
-    Filter::Owned(&Players::You),
-    Filter::Whose(&Players::You),
-]);
 
 /// "A spell that targets this creature" ([`Filter::Targets`] of the source): heroic's, as
 /// Akroan Skyguard's and Gnarlback Rhino's "Whenever you cast a spell that targets this

@@ -14,6 +14,7 @@ use vellum_scenario_types::{GameFormat, ME, Resolve, THEM, stack};
 
 use crate::{names, props};
 
+mod recovered;
 mod returned;
 
 const DRAKE: &str = names::THUNDERCLAP_DRAKE;
@@ -274,5 +275,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (PALACE, COUNTERS),
     (ROOM, IDENTITY),
     (VANGUARD, RESTLESS),
+    (recovered::CAMPFIRE, recovered::RECOVERED),
+    (recovered::GOLEM, recovered::CAST_FREE),
+    (recovered::VISIONS, recovered::REDUCED),
     (returned::COURSER, returned::SCENARIOS),
 ];

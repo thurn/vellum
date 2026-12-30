@@ -132,7 +132,10 @@ pub use mana::{
     ActionSet, AlsoPays, Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction,
     ManaSet, Monocolored, Term, mana,
 };
-pub use phrases::{Army, not_creature_below_devotion, your_commander_in_command_zone};
+pub use phrases::{
+    Army, COMMANDERS_IN_COMMAND_ZONE_OR_GRAVEYARD, COMMANDERS_IN_PLAY_OR_COMMAND_ZONE,
+    not_creature_below_devotion, your_commander_in_command_zone,
+};
 pub use player_designation::PlayerDesignation;
 pub use prompt::{Part, Place, Prompt, Purpose, Shape};
 pub use sector::Sector;
@@ -189,6 +192,7 @@ pub mod prelude {
         PLAY_TOP_OF_THEIR_LIBRARY, cant_gain_life, you_cant_sacrifice,
     };
     pub use crate::phrases::{
+        COMMANDERS_IN_COMMAND_ZONE_OR_GRAVEYARD, COMMANDERS_IN_PLAY_OR_COMMAND_ZONE,
         PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER, YOUR_COMMANDER,
         a_player_cast_at_least_last_turn, amass, another_owned_creature_dies,
         assigns_combat_damage, attack_despite_defender, backup, backup_effects, battalion,

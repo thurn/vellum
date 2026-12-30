@@ -66,6 +66,7 @@ mod clauses;
 mod collected;
 mod combat_triggers;
 mod combined;
+mod commanders;
 mod condition_last;
 mod conditions;
 mod copies;

@@ -13,6 +13,11 @@ impl Ctx {
     /// "The greatest power among creatures you control" ([`crate::Amount::Greatest`]).
     pub(super) fn greatest(&mut self, stat: Stat, objects: Objects) -> String {
         let stat = stat.name();
+        if objects == crate::COMMANDERS_IN_PLAY_OR_COMMAND_ZONE {
+            return format!(
+                "the greatest {stat} of a commander you own on the battlefield or in the command zone"
+            );
+        }
         format!(
             "the greatest {stat} among {}",
             self.counted_objects(objects)

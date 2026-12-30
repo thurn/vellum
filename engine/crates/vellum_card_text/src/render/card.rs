@@ -8,6 +8,7 @@ mod intrinsic;
 mod merged;
 mod modes;
 mod printed_word;
+mod reduction;
 mod single;
 use crate::cost::CastingKind;
 pub use anchors::render_anchor;
@@ -171,6 +172,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             || super::block_keywords::said_by_keywords(face, ability)
             || super::abilities::counters::said_by_counter_keyword(face, ability)
             || super::costs::says_blight_limit(face, ability)
+            || reduction::said_with_its_cost(face, ability)
         {
             continue;
         }
@@ -561,7 +563,7 @@ fn append_closing_paragraphs(
                     line = format!("{line} {}", ctx.paragraph(ability));
                 }
             }
-            lines.push(line);
+            lines.push(reduction::with_its_reduction(ctx, face, option, line));
         }
         // The line of an option that opens the text, as bestow's, has its permission here too.
         lines.extend(permissions_using(face, option));
