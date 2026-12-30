@@ -345,7 +345,8 @@ impl Ctx {
             return None;
         }
         self.may = true;
-        let mut clauses = vec![self.clause(player, ("pay", "pays"), |_| "any amount of mana".into())];
+        let mut clauses =
+            vec![self.clause(player, ("pay", "pays"), |_| "any amount of mana".into())];
         clauses.extend(self.effect_clauses(&dealt));
         clauses.extend(self.effect_clauses(&prevent));
         Some(clauses)

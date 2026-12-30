@@ -142,10 +142,16 @@ pub(super) fn preventing(
         Prevention::NextTimeAllBut(n) => {
             let mut near = vec![
                 ("all of it".to_owned(), Prevention::NextTime),
-                (format!("all but {}", n + 1), Prevention::NextTimeAllBut(n + 1)),
+                (
+                    format!("all but {}", n + 1),
+                    Prevention::NextTimeAllBut(n + 1),
+                ),
             ];
             if n > 0 {
-                near.push((format!("all but {}", n - 1), Prevention::NextTimeAllBut(n - 1)));
+                near.push((
+                    format!("all but {}", n - 1),
+                    Prevention::NextTimeAllBut(n - 1),
+                ));
             }
             near
         }

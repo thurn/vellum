@@ -5,11 +5,11 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, number, types as type_words, with_article};
-use crate::{CounterKind, Cost};
 use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players, Recipients};
 use crate::effect::{ChoiceEffect, Regeneration};
 use crate::filter::Filter;
+use crate::{Cost, CounterKind};
 use vellum_card::KeepEffect;
 
 /// What an effect whose controller makes every player's keep choices says.
@@ -478,10 +478,7 @@ impl Ctx {
                 &Amount::Sum(
                     &Amount::Counters(Objects::Target(walker), CounterKind::Loyalty),
                     // A battle, which the words leave uncapped.
-                    &Amount::Times(
-                        _,
-                        &Amount::Counters(Objects::Target(_), CounterKind::Defense),
-                    ),
+                    &Amount::Times(_, &Amount::Counters(Objects::Target(_), CounterKind::Defense)),
                 ),
             ),
         ) = count

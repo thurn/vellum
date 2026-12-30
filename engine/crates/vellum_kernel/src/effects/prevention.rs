@@ -694,9 +694,7 @@ impl<L: Layout> State<L> {
                 (prevented, left - prevented)
             }
             ShieldLimit::NextTime => (amount, L::Count::default()),
-            ShieldLimit::NextTimeAllBut(dealt) => {
-                (amount - amount.min(dealt), L::Count::default())
-            }
+            ShieldLimit::NextTimeAllBut(dealt) => (amount - amount.min(dealt), L::Count::default()),
             ShieldLimit::NextTimeUpTo(most) => (amount.min(most), L::Count::default()),
         };
         if left > L::Count::default() {

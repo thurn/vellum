@@ -252,9 +252,10 @@ const fn next_event(
 ) -> Checked {
     let about = match (&matching.to, choose_source) {
         // "... to you", or "... to target creature".
-        (Some(Recipients::Players(Players::You) | Recipients::Permanents(Objects::Target(_))), true) => {
-            true
-        }
+        (
+            Some(Recipients::Players(Players::You) | Recipients::Permanents(Objects::Target(_))),
+            true,
+        ) => true,
         (Some(Recipients::Both(Players::You, Objects::This)), false) => {
             matches!(matching.source, crate::Filter::Any)
         }

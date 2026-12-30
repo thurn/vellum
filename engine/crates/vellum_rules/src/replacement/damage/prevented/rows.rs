@@ -181,7 +181,9 @@ impl<L: Layout> Prevented<L> {
         let on = s.object_ref(by);
         let claimed = (self.rows.iter().flatten())
             .filter(|row| row.on == on && row.ability == Some(ability) && row.kind == kind)
-            .fold(L::Count::default(), |sum, row| sum.saturating_add(row.amount));
+            .fold(L::Count::default(), |sum, row| {
+                sum.saturating_add(row.amount)
+            });
         let held = s.counters_of(by, kind);
         held - held.min(claimed)
     }

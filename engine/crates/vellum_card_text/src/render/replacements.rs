@@ -725,7 +725,7 @@ impl Ctx {
                 | Rewrite::DealAndClearPriorDamage
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
-| Rewrite::PreventOnePerCounterRemoved(_)
+                | Rewrite::PreventOnePerCounterRemoved(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)
                 | Rewrite::PreventRemoveAndDistribute { .. }
                 | Rewrite::PreventAndTrigger(_)

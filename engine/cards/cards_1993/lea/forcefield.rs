@@ -9,16 +9,19 @@
 
 use crate::prelude::*;
 
-const UNBLOCKED_CREATURE: &Filter = &Filter::All(&[Filter::Types(Types::CREATURE), Filter::Unblocked]);
+const UNBLOCKED_CREATURE: &Filter =
+    &Filter::All(&[Filter::Types(Types::CREATURE), Filter::Unblocked]);
 
 pub static CARD: CardDef = Printed::Forcefield
-    .abilities(&[Ability::activated(Cost::mana(mana("{1}"))).effect(&prevent_damage(
-        Recipients::Players(Players::You),
-        Prevention::NextTimeAllBut(1),
-        Some(UNBLOCKED_CREATURE),
-        PreventSide::To,
-        true,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{1}"))).effect(&prevent_damage(
+            Recipients::Players(Players::You),
+            Prevention::NextTimeAllBut(1),
+            Some(UNBLOCKED_CREATURE),
+            PreventSide::To,
+            true,
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

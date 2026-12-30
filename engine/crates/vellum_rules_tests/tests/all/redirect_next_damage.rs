@@ -173,10 +173,12 @@ static MOURNER: CardDef = card(
     &[FREE
         .types(Types::CREATURE)
         .power_toughness(1, 1)
-        .abilities(&[Ability::triggered(&Trigger::DIES).effect(&Effect::LoseLife {
-            player: Players::OwnerOf(Objects::This),
-            amount: Amount::Fixed(3),
-        })])],
+        .abilities(&[
+            Ability::triggered(&Trigger::DIES).effect(&Effect::LoseLife {
+                player: Players::OwnerOf(Objects::This),
+                amount: Amount::Fixed(3),
+            }),
+        ])],
 );
 
 static CARDS: CardTable = CardTable::new(&[
@@ -425,7 +427,10 @@ fn all_the_next_damage_to_a_target_creature_is_dealt_to_you() {
     deal(&mut g, other, to_target, 1);
     assert_eq!(g.s.object(target).damage(), 1);
     deal(&mut g, source, to_target, 3);
-    assert_eq!((g.s.object(target).damage(), g.s.player(me).life()), (1, 17));
+    assert_eq!(
+        (g.s.object(target).damage(), g.s.player(me).life()),
+        (1, 17)
+    );
     deal(&mut g, source, to_target, 2);
     assert_eq!(g.s.object(target).damage(), 3);
 }
@@ -464,7 +469,9 @@ fn one_damage_is_prevented_for_each_counter_removed() {
     let (me, them) = (g.me, g.them);
     let source = g.give(them, BIG.name, Zone::Battlefield);
     let hydra = g.give(me, HYDRA.name, Zone::Battlefield);
-    g.s.board().set_counters(hydra, CounterKind::PlusOne, 3).unwrap();
+    g.s.board()
+        .set_counters(hydra, CounterKind::PlusOne, 3)
+        .unwrap();
     let to_hydra = to(&g, hydra);
     deal(&mut g, source, to_hydra, 2);
     assert_eq!(g.s.object(hydra).damage(), 0);

@@ -99,9 +99,7 @@ pub(super) fn candidate<L: Layout>(
         (
             Some(Recipients::Both(..) | Recipients::Permanents(Objects::Target(_))),
             Recipient::Permanent(r),
-        ) => {
-            at.effect.protected() == Some(r) && s.is_current(r)
-        }
+        ) => at.effect.protected() == Some(r) && s.is_current(r),
         _ => false,
     };
     let applies = to

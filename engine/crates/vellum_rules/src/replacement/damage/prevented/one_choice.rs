@@ -5,9 +5,9 @@
 
 use super::super::{Candidate, Change, Key};
 use super::{Prevented, Removal};
-use vellum_kernel::Number as _;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
+use vellum_kernel::Number as _;
 
 impl<L: Layout> Prevented<L> {
     /// Leaves out of `found` each ability that would put counters on its own permanent instead of the

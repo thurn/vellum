@@ -8,17 +8,15 @@ use vellum_card::{AbilityIx, Objects, PreventSide, Prevention, Recipients, Zone}
 
 use super::parts;
 use crate::Resolution;
-use crate::table::GameTable;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::continuous;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::damage::but_one;
-use crate::state::{
-    Continuous, Duration, Shield, ShieldFilter, ShieldLimit, ShieldScope, Subject,
-};
-use crate::continuous;
+use crate::state::{Continuous, Duration, Shield, ShieldFilter, ShieldLimit, ShieldScope, Subject};
+use crate::table::GameTable;
 
 use super::limit_of;
 
