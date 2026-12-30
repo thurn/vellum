@@ -1,6 +1,6 @@
 //! The queries that ask whose names, target player or controller a [`Filter`] reads.
 
-use super::super::{Filter, Stat};
+use super::super::Filter;
 use crate::ChosenKind;
 use crate::effect::Players;
 
