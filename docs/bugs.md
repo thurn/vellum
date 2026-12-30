@@ -47,6 +47,7 @@ was not found and fixed in the same session. Newest first.
   restriction can ask for. Writing the same restriction for "at least two other
   creatures" found it. Guard: the tests in `combat/stacks/company.rs` of
   `vellum_rules_tests`.
+
 - With a creature mutated over a permanent that gives spells a triggered ability
   as they are cast, casting such a spell stopped the game with an index out of
   range. `visit` in `stack/trigger/exile_grants.rs` read the ability from the

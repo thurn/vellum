@@ -52,18 +52,49 @@ qualifies. They do not confer a tier on a project, directory or role.
 
 ### Rules and simulated games
 
-- **New rules behavior.** The interpreter needs a new way to represent or
-  resolve a decision, cost, effect or interaction. Say what the existing
-  vocabulary cannot express and which game outcome depends on it. For example,
-  remember which group of phased objects belongs to each return condition when
-  several players can create overlapping groups.
+- **Complex new rules behavior.** The interpreter needs a new way to represent
+  or resolve a decision, cost, effect or interaction, and the new rule is
+  complex as "How complex a new rule is" defines it. Say what the existing
+  vocabulary cannot express, which sign of complexity applies and which game
+  outcome depends on it. For example, remember which group of phased objects
+  belongs to each return condition when several players can create overlapping
+  groups. That a rule is new is not a reason by itself.
 - **Kernel or rollout behavior.** Change how `engine/crates/vellum_kernel/`
   stores or advances game state, or change work done repeatedly while the AI
   simulates games. Identify the state invariant or the repeated operation.
   Examples include tracking object identity across zone changes, changing which
   actions a rollout considers and tracking down a measured instruction increase
-  in games that never use the new rule. Reading kernel code, adding a test or
-  running a benchmark does not qualify.
+  in games that never use the new rule. Reading kernel code, adding a test,
+  running a benchmark or adding a simple new rule's arm to a kernel filter or
+  `match` does not qualify.
+
+#### How complex a new rule is
+
+A new rule is complex when at least one of these is true:
+
+- It must remember something that no store records yet, and that record has to
+  stay correct while objects change zones, controllers or faces, are copied, or
+  exist in overlapping groups.
+- Several players decide or act in one event, and the result depends on the
+  order, on simultaneity or on what each player may know.
+- It adds or reorders a step of casting, paying, combat, the turn or resolution.
+- It changes how continuous effects apply in layers, or how replacement and
+  prevention effects are chosen and ordered.
+- The epic's design leaves open how the rule should be represented.
+
+Otherwise the new rule is simple, and its ticket is `tier:light` with
+`review:inline`. Usually it adds one entry to a family that already works: a
+filter, a condition, an amount, a duration, a trigger on an event the game
+already reports, or a permission or restriction checked where similar ones are.
+For example, "for the first time each turn" said of discarding a nonland card
+extends a count that the game already keeps for all discards.
+
+A ticket with several clauses takes the tier of its hardest one, so file simple
+clauses apart from complex ones when each part is still worth a session. A long
+list of cards or files, a `design:` label and rulings that need care are not
+signs of complexity.
+
+#### Other rules work
 
 A new spelling of an existing effect can follow an established implementation
 even when several exhaustive matches need an arm. Use the review rule below.
@@ -133,15 +164,18 @@ Priority, an automated alert and the word “investigate” confer no tier.
 
 ## When light needs a review
 
-Add `review:inline` to `tier:light` in either case below. The worker gets a
-fresh review of the change before landing. Name the cases the reviewer must try
-in the body or the linked design section.
+Add `review:inline` to `tier:light` in any case below. The worker gets a fresh
+review of the change before landing. Name the cases the reviewer must try in the
+body or the linked design section.
 
 - A routine engine change extends existing vocabulary or renderer wording in a
   specified form. Name the implementation to follow, a case that should match
   and a nearby case that should not. Include the affected players in a
   multiplayer example when the wording selects a player. For a clause group,
   check every clause against the criteria above before assigning the group.
+- A simple new rule, as "How complex a new rule is" defines it. Name the entry
+  it sits beside, and the cases from its design section that the reviewer must
+  try, including one with several opponents when the rule names a player.
 - A small interface fix has a known cause and file and corrects a missing case,
   condition or wording in an existing pattern. Name the broken state and a
   neighboring state that must stay unchanged.
@@ -149,7 +183,19 @@ in the body or the linked design section.
 Use light alone for other routine work, including tools, fixtures, tests, check
 repairs, card definitions and mechanical refactors. A blind trial on real
 tickets found that light cost about half as much and matched high overall. The
-extra review targets mistakes that existing checks can miss.
+extra review targets mistakes that existing checks can miss. In the trial's
+seven engine tickets the two tiers tied overall and light cost 29% as much, but
+the reviewers listed 1.7 defects in each light change against 0.9 in each high
+one.
+
+## Changing the tier of a filed ticket
+
+Anyone who holds or triages a ticket may correct its tier while nobody has
+claimed it. Update the sentence in the body that gives the reason for high, add
+or remove `review:inline` to match, and say in a comment which criterion decided
+it. When a worker releases a light ticket because the work met a criterion for
+high, name that criterion and raise the ticket. A release for any other reason,
+such as a conflict or a failed check, does not change the tier.
 
 ## Generated tickets and model trials
 
