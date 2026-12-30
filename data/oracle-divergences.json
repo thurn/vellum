@@ -17871,5 +17871,37 @@
       "that object enters the battlefield under that player's control unless ",
       "the effect states otherwise.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vihaan, Goldwaker",
+    "scenario": [
+      "generated 128: reach P0's BeginningOfCombat on the battlefield"
+    ],
+    "reason": [
+      "VihaanGoldwaker passes an empty, non-null theyAreStillType, so apply ",
+      "removes all creature types before adding Construct and Assassin, and ",
+      "Goldhound loses Dog although the types are added in addition to its ",
+      "other types."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureAllEffect.java#apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
   }
 ]
