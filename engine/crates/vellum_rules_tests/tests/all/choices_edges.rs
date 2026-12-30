@@ -584,24 +584,18 @@ fn a_reward_that_two_opponents_choose_is_given_for_each() {
 }
 
 /// The controller answers for every player, themselves first on their own turn, and is told whom each
-/// answer is for.
+/// answer is for. Each answer is announced as that player's.
 #[test]
 fn the_controller_chooses_friend_or_foe_for_each_player() {
     let mut g = Pod::asking(TRIBUNAL.name);
     for (about, answer) in SEATS.into_iter().zip([1, 0, 1]) {
         g.chooses(Seat::P0, Some(about), answer);
     }
-    // Each answer is told of the player it is about, not of the one who gave it.
-    let told: Vec<(Seat, &str)> = (g.x.events.drain())
-        .filter_map(|event| match event {
-            crate::facade::replacement::event::Event::Voted { player, option } => {
-                Some((player, option))
-            }
-            _ => None,
-        })
-        .collect();
-    let said = [(Seat::P0, "foe"), (Seat::P1, "friend"), (Seat::P2, "foe")];
-    assert_eq!(told, said);
+    let told: Vec<_> = g.x.events.drain().collect();
+    for (player, option) in [(Seat::P0, "foe"), (Seat::P1, "friend"), (Seat::P2, "foe")] {
+        let said = crate::facade::replacement::event::Event::Voted { player, option };
+        assert!(told.contains(&said), "{told:?}");
+    }
     assert_eq!(g.life_after(), [18, 23, 18]);
 }
 

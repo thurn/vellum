@@ -281,41 +281,42 @@ const RIDES: &[Scenario] = &[
 ];
 
 /// The most players a game seats, each named a friend or a foe in turn order.
-const MANEUVERS: &[Scenario] = &[Scenario::new(
-    "Virtus's Maneuver has its controller name five opponents friends or foes",
-)
-.seats(6)
-.at(4, P0, TurnStep::PrecombatMain)
-.library(P0, &[names::PLAINS; 9])
-.library(P1, &[names::ISLAND; 9])
-.library(P2, &[names::FOREST; 9])
-.library(P3, &[names::SWAMP; 9])
-.library(P4, &[names::MOUNTAIN; 9])
-.library(P5, &[names::PLAINS; 9])
-.battlefield(P0, &[names::SWAMP; 3])
-.graveyard(P0, &[ANGEL])
-.battlefield(P1, &[BEARS, GIANT])
-.battlefield(P2, &[BEARS])
-.battlefield(P3, &[BEARS])
-.battlefield(P4, &[BEARS])
-.battlefield(P5, &[BEARS])
-.hand(P0, &[MANEUVER])
-.actions(&[
-    ME.casts(MANEUVER),
-    Resolve,
-    ME.chooses_number(FRIEND),
-    ME.chooses_number(FOE),
-    ME.chooses_number(FOE),
-    ME.chooses_number(FRIEND),
-    ME.chooses_number(FOE),
-    ME.chooses_number(FOE),
-    SECOND.picks(GIANT),
-    ME.has(Zone::Hand, ANGEL, 1),
-    SECOND.controls(BEARS, 1),
-    SECOND.controls(GIANT, 0),
-    Player(P3).controls(BEARS, 1),
-    Player(P5).controls(BEARS, 0),
-])];
+const MANEUVERS: &[Scenario] =
+    &[
+        Scenario::new("Virtus's Maneuver has its controller name five opponents friends or foes")
+            .seats(6)
+            .at(4, P0, TurnStep::PrecombatMain)
+            .library(P0, &[names::PLAINS; 9])
+            .library(P1, &[names::ISLAND; 9])
+            .library(P2, &[names::FOREST; 9])
+            .library(P3, &[names::SWAMP; 9])
+            .library(P4, &[names::MOUNTAIN; 9])
+            .library(P5, &[names::PLAINS; 9])
+            .battlefield(P0, &[names::SWAMP; 3])
+            .graveyard(P0, &[ANGEL])
+            .battlefield(P1, &[BEARS, GIANT])
+            .battlefield(P2, &[BEARS])
+            .battlefield(P3, &[BEARS])
+            .battlefield(P4, &[BEARS])
+            .battlefield(P5, &[BEARS])
+            .hand(P0, &[MANEUVER])
+            .actions(&[
+                ME.casts(MANEUVER),
+                Resolve,
+                ME.chooses_number(FRIEND),
+                ME.chooses_number(FOE),
+                ME.chooses_number(FOE),
+                ME.chooses_number(FRIEND),
+                ME.chooses_number(FOE),
+                ME.chooses_number(FOE),
+                SECOND.picks(GIANT),
+                ME.has(Zone::Hand, ANGEL, 1),
+                SECOND.controls(BEARS, 1),
+                SECOND.controls(GIANT, 0),
+                Player(P3).controls(BEARS, 1),
+                Player(P5).controls(BEARS, 0),
+            ]),
+    ];
 
 /// This module's scenarios by the card that has the ability, which the oracles play as that
 /// card's ([`crate::library::by_card`]).

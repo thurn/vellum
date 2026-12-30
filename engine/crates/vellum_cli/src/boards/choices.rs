@@ -12,12 +12,13 @@ use vellum_card_names::names::{
     SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP,
     SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR,
     THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY,
-    VIRTUSS_MANEUVER, VISIONARY_AUGMENTER, WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
-    ZADA_HEDRON_GRINDER,
+    VIRTUSS_MANEUVER, VISIONARY_AUGMENTER, WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON,
+    WORLDGORGER_DRAGON, ZADA_HEDRON_GRINDER,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Permanent, Pick, Player, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
+use vellum_scenario::prelude::Player;
 
 use super::shorthand::{AJANI_NACATL_AVENGER, ISLAND_, LANDS, MAP_TOKEN, PLAINS_};
 
@@ -47,10 +48,7 @@ pub(super) const CHOICES: &[Scenario] = &[
             ],
         )
         .library(P0, LANDS)
-        .permanents(
-            P1,
-            &[Permanent::new(SWAMP), Permanent::new(SWAMP), PLAINS_],
-        )
+        .permanents(P1, &[Permanent::new(SWAMP), Permanent::new(SWAMP), PLAINS_])
         .hand(P1, &[VIRTUSS_MANEUVER])
         .graveyard(P1, &[GRIZZLY_BEARS])
         .library(P1, LANDS)
@@ -76,10 +74,7 @@ pub(super) const CHOICES: &[Scenario] = &[
     Scenario::new("choice-friend-or-foe")
         .seats(6)
         .at(4, P0, TurnStep::PrecombatMain)
-        .permanents(
-            P0,
-            &[Permanent::new(SWAMP), Permanent::new(SWAMP), PLAINS_],
-        )
+        .permanents(P0, &[Permanent::new(SWAMP), Permanent::new(SWAMP), PLAINS_])
         .hand(P0, &[VIRTUSS_MANEUVER, PLAINS])
         .graveyard(P0, &[GRIZZLY_BEARS])
         .library(P0, LANDS)
