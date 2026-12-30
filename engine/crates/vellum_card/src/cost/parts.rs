@@ -7,9 +7,8 @@ mod reveal;
 mod sacrificed_power;
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
-use crate::characteristics::{Colors, Subtype, Types};
-use crate::counter::CounterKind;
-use crate::effect::{Objects, Players};
+use crate::characteristics::{Subtype, Types};
+use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
