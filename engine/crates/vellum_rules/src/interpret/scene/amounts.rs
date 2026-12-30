@@ -133,7 +133,10 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::GreatestMovedManaValue => self.subject.info.amount.to_i64(),
-            Amount::DieResult => self.die_result(),
+            // The die this resolution rolled, or else the one the ability triggered on.
+            Amount::DieResult => {
+                (self.registers.die_result).unwrap_or_else(|| self.triggered_die_result())
+            }
             Amount::GreatestDamageThisTurn => self.s.greatest_damage(self.t).to_i64(),
             // The times the source, a spell or the permanent it became, was kicked
             // (see CR 702.33d; see CR 702.157a), which the ability of one that has left kept.

@@ -68,7 +68,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(),
             Condition::CastAnother(filter) => self.cast_another(filter),
-            Condition::RolledAtLeast(n) => self.die_result() >= i64::from(n),
+            Condition::RolledAtLeast(n) => self.triggered_die_result() >= i64::from(n),
             Condition::RemovedLoyaltyAtLeast(n) => {
                 self.subject.info.amount.to_i64() >= i64::from(n)
             }
