@@ -581,7 +581,8 @@ with_first_capabilities! {
     /// for the active player's permanents that phase out.
     Phasing = 439,
     /// A card asks how many cards are above it in its owner's graveyard
-    /// ([`vellum_card::Condition::CardsAboveInGraveyard`]), so cards put into graveyards together
+    /// ([`vellum_card::Condition::CardsAboveInGraveyard`]) or which card is directly above it
+    /// ([`vellum_card::Condition::CardDirectlyAboveInGraveyard`]), so cards put into graveyards together
     /// are arranged for it ([`crate::State::arrange_for_graveyard`]).
     ArrangesGraveyard = 403,
 }

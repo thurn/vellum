@@ -133,6 +133,12 @@ impl Ctx {
                     self.objects_possessive(objects)
                 )
             }
+            &ChoiceEffect::ClaimFromNext { left, among } => {
+                let way = if left { "to the left" } else { "to the right" };
+                self.claimed_from_next(among, way, "that direction")
+                    .join(". ")
+            }
+            &ChoiceEffect::EachChoosesByType { types, of } => self.each_chooses_by_type(types, *of),
             &ChoiceEffect::RotateNonlands(left) => {
                 self.rotated_nonlands(if left { "to the left" } else { "to the right" })
             }

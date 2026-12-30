@@ -5845,6 +5845,10 @@ public final class VellumForgeHarness {
                     return named.get("name").getAsString().equals("Left");
                 }
                 JsonObject direction = run.takeFollowingFor(player, "one-of");
+                // With one opponent left both directions name them, and Vellum asks neither.
+                if (direction == null && player.getGame().getPlayers().size() == 2) {
+                    return true;
+                }
                 if (direction == null) {
                     throw new StepFailed("p" + run.seat(player) + " chooses left or right where Vellum did not");
                 }

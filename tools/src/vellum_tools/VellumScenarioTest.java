@@ -841,6 +841,15 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
+            // Order of Succession: Vellum takes a neighbor's only creature without asking.
+            if (source != null && source.getEffects().stream()
+                    .anyMatch(e -> e.getClass().getSimpleName().equals("OrderOfSuccessionEffect"))) {
+                Set<UUID> creatures = target.possibleTargets(target.getAffectedAbilityControllerId(getId()), source, game);
+                if (creatures.stream().map(id -> game.getObject(id).getName()).distinct().count() == 1) {
+                    target.addTarget(creatures.iterator().next(), source, game);
+                    return true;
+                }
+            }
             if (payment != null && payment.choosingObjects > 0 && source != null
                     && source.getAbilityType() == AbilityType.SPECIAL_MANA_PAYMENT) {
                 for (int i = target.getTargets().size(); i < payment.choosingObjects; i++) {
@@ -1225,6 +1234,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             if ((message.equals("Choose left or right") || message.equals("Select how to boost"))
                     && queuedStartsWith(BRANCH)) {
                 choice.setChoice(List.copyOf(choice.getChoices()).get(takeBranch()));
+                return true;
+            }
+            // With one opponent left both directions name them, and Vellum asks neither.
+            if (message.equals("Choose left or right")
+                    && game.getPlayers().values().stream().filter(Player::isInGame).count() == 2) {
+                choice.setChoice(List.copyOf(choice.getChoices()).get(0));
                 return true;
             }
             int manaColorIndex = choice.isManaColorChoice() ? queuedManaColorIndex() : -1;

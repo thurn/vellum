@@ -25149,5 +25149,13 @@
     "extra": [
       "owner"
     ]
+  },
+  "Grenzo's Rebuttal": {
+    "reason": "wording",
+    "note": "Destroying them refers to the union of all permanents chosen by players in the preceding clause.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
   }
 }

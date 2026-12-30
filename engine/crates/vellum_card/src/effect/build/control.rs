@@ -138,6 +138,20 @@ pub const fn goad_those_for_the_game() -> Effect {
     change_rule(&GOADED, Duration::Indefinite)
 }
 
+/// [`ChoiceEffect::ClaimFromNext`]: "starting with you and proceeding in the chosen direction,
+/// each player chooses a creature controlled by the next player in that direction. Each player
+/// gains control of the creature they chose", to the left, or to the right where `left` is false.
+pub const fn claim_from_next(left: bool, among: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::ClaimFromNext { left, among })
+}
+
+/// [`ChoiceEffect::EachChoosesByType`]: "starting with you, each player chooses an artifact, a
+/// creature, and a land from among the permanents controlled by" `of`, who is read for each
+/// chooser as "that player".
+pub const fn each_chooses_by_type(types: &'static [crate::Types], of: &'static Players) -> Effect {
+    Effect::Choice(ChoiceEffect::EachChoosesByType { types, of })
+}
+
 /// [`ChoiceEffect::RotateNonlands`]: "each player gains control of all nonland permanents other than
 /// [this] controlled by the next player" to the left, or to the right where `left` is false.
 pub const fn rotate_nonlands(left: bool) -> Effect {

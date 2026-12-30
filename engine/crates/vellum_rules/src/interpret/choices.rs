@@ -157,7 +157,7 @@ pub fn pick<L: Layout>(
 }
 
 /// [`pick`], of a prompt whose object set is `about`.
-fn pick_about<L: Layout>(
+pub(crate) fn pick_about<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,

@@ -238,7 +238,10 @@ pub fn render_instruction(
     {
         return super::abilities::sentences(&[direction.word().to_owned()]);
     }
-    if let Effect::Choice(crate::ChoiceEffect::RotateNonlands(left)) = *effect {
+    if let Effect::Choice(
+        crate::ChoiceEffect::RotateNonlands(left) | crate::ChoiceEffect::ClaimFromNext { left, .. },
+    ) = *effect
+    {
         return super::abilities::sentences(&[super::joint::side(left).to_owned()]);
     }
     // The card names what is skipped alone: "chooses draw step, main phase, or combat phase".

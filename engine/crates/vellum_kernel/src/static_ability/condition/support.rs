@@ -62,6 +62,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::CardsAboveInGraveyard(..)
+        | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid

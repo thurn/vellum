@@ -15060,3 +15060,9 @@ was not found and fixed in the same session. Newest first.
   it. Guard: `two_triggers_of_a_permanent_that_left_are_taken_once` in
   `vellum_rules_tests`, and the scenarios of a destroyed Priority Boarding in
   `engine/crates/vellum_cards/src/library/revealed_by_dice.rs`.
+- "Each player chooses an artifact, a creature, and a land" (Grenzo's Rebuttal)
+  read the permanents once and collapsed identical ones together, so an artifact
+  creature token from a stack could not be chosen twice, and the twin of a
+  chosen card was never offered. It now reads them for each type and keeps
+  chosen ones apart, as "choose one of each" does. Guard: the Grenzo's Rebuttal
+  twin scenario in `vellum_cards`' `around_the_table` library.

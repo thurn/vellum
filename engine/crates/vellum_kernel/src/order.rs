@@ -5,7 +5,7 @@
 //!
 //! Implements: CR 404.3
 
-use vellum_card::{Condition, Node, Objects, Zone};
+use vellum_card::{Condition, Filter, Node, Objects, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -133,25 +133,74 @@ impl<L: Layout> State<L> {
     /// ([CR 404.3](https://yawgatog.com/resources/magic-rules/#R4043)): "If an effect or rule puts
     /// two or more cards into the same graveyard at the same time, the owner of those cards may
     /// arrange them in any order." No owner is asked. A card that counts the cards above it goes
-    /// below the rest, which is the best place for it, and the others keep their order. Only a
-    /// game with such a card needs this
+    /// below the rest, which is the best place for it. A card that asks for one card directly above
+    /// it goes right under one in the batch that passes, or on top of the batch where none does, so
+    /// that a later one lands on it. The others keep their order. Only a game with such a card needs
+    /// this
     /// ([`Capability::ArrangesGraveyard`](crate::table::Capability::ArrangesGraveyard)).
     #[cold]
     pub fn arrange_for_graveyard(&self, t: &GameTable, ordered: &mut [L::Slot]) {
         let mut below = 0;
+        let mut under_one = Vec::new();
         for index in 0..ordered.len() {
-            let mut counts_above = false;
-            t.def(self.card_really_is(ordered[index]))
-                .walk(&mut |node| {
-                    counts_above |= matches!(
-                        node,
-                        Node::Condition(Condition::CardsAboveInGraveyard(Objects::This, ..))
-                    );
-                });
+            let slot = ordered[index];
+            let (mut counts_above, mut directly) = (false, None);
+            t.def(self.card_really_is(slot)).walk(&mut |node| {
+                if let Node::Condition(&Condition::CardDirectlyAboveInGraveyard(
+                    Objects::This,
+                    filter,
+                )) = node
+                {
+                    directly = Some(*filter);
+                }
+                counts_above |= matches!(
+                    node,
+                    Node::Condition(Condition::CardsAboveInGraveyard(Objects::This, ..))
+                );
+            });
             if counts_above {
                 ordered[below..=index].rotate_right(1);
                 below += 1;
             }
+            if let Some(filter) = directly {
+                under_one.push((slot, filter));
+            }
+        }
+        for &(card, filter) in &under_one {
+            self.put_under_one(t, ordered, card, filter, &under_one);
+        }
+    }
+
+    /// Moves `card` right under a card of its owner's in `ordered` that `filter` passes and that
+    /// has none of `waiting` under it yet, or on top where there is none. `ordered` is bottom first.
+    #[cold]
+    fn put_under_one(
+        &self,
+        t: &GameTable,
+        ordered: &mut [L::Slot],
+        card: L::Slot,
+        filter: Filter,
+        waiting: &[(L::Slot, Filter)],
+    ) {
+        let Some(from) = ordered.iter().position(|&slot| slot == card) else {
+            return;
+        };
+        let waits = |slot: L::Slot| waiting.iter().any(|&(other, _)| other == slot);
+        let passes = |slot: L::Slot| {
+            let types = t.def(self.card_really_is(slot)).faces[0].types;
+            matches!(filter, Filter::Types(wanted) if types.intersects(wanted))
+        };
+        let above = (0..ordered.len()).find(|&at| {
+            let slot = ordered[at];
+            slot != card
+                && self.object(slot).owner() == self.object(card).owner()
+                && passes(slot)
+                && (at == 0 || ordered[at - 1] == card || !waits(ordered[at - 1]))
+        });
+        match above {
+            Some(at) if at > from => ordered[from..at].rotate_left(1),
+            Some(at) => ordered[at..=from].rotate_right(1),
+            None => ordered[from..].rotate_left(1),
         }
     }
 

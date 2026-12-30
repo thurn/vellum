@@ -11,6 +11,7 @@ mod filter;
 mod filter_ix;
 mod layer;
 mod mana;
+mod placed_counter;
 mod rule_change;
 mod worded;
 

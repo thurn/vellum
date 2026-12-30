@@ -16,8 +16,10 @@ use crate::names;
 const AMINATOU: &str = names::AMINATOU_THE_FATESHIFTER;
 const BALOR: &str = names::BALOR;
 const BRAWL: &str = names::BARROOM_BRAWL;
+const GRENZO: &str = names::GRENZOS_REBUTTAL;
 const GLUNTCH: &str = names::GLUNTCH_THE_BESTOWER;
 const MAGUS: &str = names::MAGUS_OF_THE_BALANCE;
+const ORDER: &str = names::ORDER_OF_SUCCESSION;
 const SUNBURST: &str = names::SCULPTED_SUNBURST;
 const SIVRISS: &str = names::SIVRISS_NIGHTMARE_SPEAKER;
 
@@ -221,6 +223,103 @@ const BRAWLS: &[Scenario] = &[
             LEFT.controls(BEARS, 0),
             YOU.controls(GIANT, 1),
             RIGHT.controls(SAMBAR, 1),
+        ]),
+];
+
+/// Order of Succession in hand with the lands to cast it, and one creature for each player.
+const SUCCESSION: Scenario = TABLE
+    .hand(P0, &[ORDER])
+    .battlefield(
+        P0,
+        &[
+            BEARS,
+            names::ISLAND,
+            names::ISLAND,
+            names::ISLAND,
+            names::ISLAND,
+        ],
+    )
+    .battlefield(P1, &[GIANT])
+    .battlefield(P2, &[SAMBAR]);
+
+/// Everyone takes a creature from the neighbor on the chosen side, all at once, for good.
+const CLAIMED: &[Scenario] = &[
+    SUCCESSION
+        .titled("Order of Succession to the left gives each player the creature on their left")
+        .actions(&[
+            YOU.casts(ORDER),
+            Resolve,
+            mode(0),
+            YOU.controls(GIANT, 1),
+            LEFT.controls(SAMBAR, 1),
+            RIGHT.controls(BEARS, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            YOU.controls(GIANT, 1),
+        ]),
+    SUCCESSION
+        .titled("Order of Succession to the right gives each player the creature on their right")
+        .actions(&[
+            YOU.casts(ORDER),
+            Resolve,
+            mode(1),
+            YOU.controls(SAMBAR, 1),
+            LEFT.controls(BEARS, 1),
+            RIGHT.controls(GIANT, 1),
+        ]),
+    SUCCESSION
+        .titled("a player whose neighbor has no creature gains none and still loses one")
+        .replace_permanents(P1, &[])
+        .actions(&[
+            YOU.casts(ORDER),
+            Resolve,
+            mode(0),
+            LEFT.controls(SAMBAR, 1),
+            RIGHT.controls(BEARS, 1),
+            YOU.controls(BEARS, 0),
+            YOU.controls(SAMBAR, 0),
+        ]),
+    SUCCESSION
+        .titled("with one opponent left no direction is asked and the creatures are exchanged")
+        .actions(&[
+            YOU.casts(ORDER),
+            concedes(RIGHT),
+            Resolve,
+            YOU.controls(GIANT, 1),
+            LEFT.controls(BEARS, 1),
+        ]),
+];
+
+/// Each player chooses an artifact, a creature and a land of the player to their left, and all of
+/// them are destroyed together.
+const REBUTTED: &[Scenario] = &[
+    TABLE
+        .titled("one artifact creature fills two choices, and the Ogre can be chosen")
+        .hand(P0, &[GRENZO])
+        .battlefield(P0, &[names::MOUNTAIN; 6])
+        .battlefield(P1, &[THOPTER, names::ISLAND])
+        .battlefield(P2, &[SAMBAR, BEARS, names::FOREST])
+        .actions(&[
+            YOU.casts(GRENZO),
+            Resolve,
+            LEFT.picks(SAMBAR),
+            YOU.has(Zone::Battlefield, names::MOUNTAIN, 5),
+            LEFT.has(Zone::Graveyard, THOPTER, 1),
+            LEFT.has(Zone::Graveyard, names::ISLAND, 1),
+            RIGHT.has(Zone::Graveyard, SAMBAR, 1),
+            RIGHT.has(Zone::Graveyard, names::FOREST, 1),
+            RIGHT.controls(BEARS, 1),
+            YOU.controls("Ogre Token", 0),
+        ]),
+    TABLE
+        .titled("an identical twin of a chosen permanent is offered for the next type")
+        .hand(P0, &[GRENZO])
+        .battlefield(P0, &[names::MOUNTAIN; 6])
+        .battlefield(P1, &[THOPTER, THOPTER])
+        .actions(&[
+            YOU.casts(GRENZO),
+            Resolve,
+            YOU.deciding(DecisionKind::ChooseObject, 2),
+            YOU.picks(THOPTER),
         ]),
 ];
 
@@ -475,6 +574,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (AMINATOU, ROTATED),
     (BALOR, MODES_APART),
     (BRAWL, BRAWLS),
+    (GRENZO, REBUTTED),
+    (ORDER, CLAIMED),
     (GLUNTCH, BESTOWED),
     (MAGUS, BALANCED),
     (SUNBURST, NO_STRONGER),

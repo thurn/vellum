@@ -4,7 +4,9 @@
 //!
 //! Implements: CR 701.55a, CR 701.55b, CR 701.55c
 
-use vellum_card::{Ability, Effect, Players, Prompt, Purpose, Replaced, Replacement, Rewrite};
+use vellum_card::{
+    Ability, ChoiceEffect, Effect, Players, Prompt, Purpose, Replaced, Replacement, Rewrite,
+};
 
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
@@ -113,6 +115,15 @@ pub(super) fn instruction<L: Layout>(
     effects: &'static [Effect],
     offer: Offer,
 ) -> Flow {
+    // With two players left, each direction names the same neighbor, so none is asked.
+    if let [
+        first @ Effect::Choice(ChoiceEffect::ClaimFromNext { .. }),
+        _,
+    ] = effects
+        && run.state().players().count() <= 2
+    {
+        return run.carry_out(first);
+    }
     let mut offered: Vec<u8> = Vec::with_capacity(effects.len());
     for (place, effect) in (0..).zip(effects) {
         if offer == Offer::Every || possible(run, effect)? {

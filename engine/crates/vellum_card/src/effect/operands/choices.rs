@@ -92,6 +92,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
         | ChoiceEffect::BalanceToFewest
         | ChoiceEffect::RotateNonlands(_)
+        | ChoiceEffect::ClaimFromNext { .. }
+        | ChoiceEffect::EachChoosesByType { .. }
         | ChoiceEffect::KeepAmountSacrificeRest { .. }
         | ChoiceEffect::KeepInHandDiscardRest { .. }
         | ChoiceEffect::ExchangeChosenControl { .. }

@@ -734,6 +734,11 @@ pub enum Condition {
     /// later ([CR 404.2](https://yawgatog.com/resources/magic-rules/#R4042)): "Each graveyard is
     /// kept in a single face-up pile." Nether Shadow.
     CardsAboveInGraveyard(Objects, &'static Filter, u8),
+    /// "With a matching card directly above it": the first object is a card in its owner's
+    /// graveyard, and the card put there next after it, the one lying on it, matches the filter
+    /// ([CR 404.2](https://yawgatog.com/resources/magic-rules/#R4042)): "Each graveyard is kept
+    /// in a single face-up pile." Death Spark.
+    CardDirectlyAboveInGraveyard(Objects, &'static Filter),
     /// "If you had no cards in hand at the beginning of this turn": each of the players had an empty
     /// hand as the turn began, before its first step ([CR 500.1](https://yawgatog.com/resources/magic-rules/#R5001)). Mindstorm Crown.
     HadNoCardsInHandAtTurnStart(Players),

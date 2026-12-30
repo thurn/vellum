@@ -226,7 +226,8 @@ impl Scope<'_> {
                 Ok(())
             }
             Condition::Paid(kind) => self.paid(*kind),
-            Condition::CardsAboveInGraveyard(objects, filter, _) => {
+            Condition::CardsAboveInGraveyard(objects, filter, _)
+            | Condition::CardDirectlyAboveInGraveyard(objects, filter) => {
                 both(self.objects(objects), self.filter(filter))
             }
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),

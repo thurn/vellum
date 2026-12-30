@@ -353,6 +353,18 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectObjects, name, of(objects));
             }
         }
+        ChoiceEffect::ClaimFromNext { left, among } => {
+            let changed = Effect::Choice(ChoiceEffect::ClaimFromNext { left: !left, among });
+            add(Kind::EffectPlayers, "the other direction".to_owned(), changed);
+        }
+        // The first of the types alone.
+        ChoiceEffect::EachChoosesByType { types, of } => {
+            if let Some(fewer) = types.split_last().map(|(_, rest)| rest) {
+                let changed =
+                    Effect::Choice(ChoiceEffect::EachChoosesByType { types: fewer, of });
+                add(Kind::EffectObjects, "one type fewer".to_owned(), changed);
+            }
+        }
         ChoiceEffect::RotateNonlands(left) => {
             let changed = Effect::Choice(ChoiceEffect::RotateNonlands(!left));
             add(Kind::EffectPlayers, "the other direction".to_owned(), changed);
