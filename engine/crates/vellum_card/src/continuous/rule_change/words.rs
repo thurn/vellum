@@ -624,6 +624,7 @@ impl RuleChange {
             (Governed::CantTargetWithAbilities(_), _) => {
                 "unable to target some objects with abilities".to_owned()
             }
+            (Governed::MustTarget(_), _) => "required to target some permanents".to_owned(),
             (Governed::IgnoreOpponentHexproof | Governed::IgnoreOpponentHexproofFor(_), _) => {
                 "able to target opponents and their permanents as though they didn't have hexproof"
                     .to_owned()

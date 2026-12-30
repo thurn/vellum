@@ -465,6 +465,9 @@ impl Ctx {
             TriggerEvent::PutOntoStack => {
                 "whenever a spell or ability is put onto the stack".to_owned()
             }
+            TriggerEvent::ChoosesTargets => {
+                format!("whenever {} one or more targets", player_verb("choose"))
+            }
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
             TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::Mana(event) => {

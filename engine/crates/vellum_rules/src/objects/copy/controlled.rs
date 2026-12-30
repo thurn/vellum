@@ -152,6 +152,23 @@ impl<L: Layout> Copies<L> {
         if game.table.listens_anywhere().hears(EventKind::Targeted) {
             casting::top_targeted(game.state, game.table)?;
         }
+        if asks {
+            self.note_chosen(run, original)?;
+        }
+        Ok(())
+    }
+
+    /// Matches "whenever a player chooses one or more targets" for the copy of `original` just put
+    /// on the stack, if new targets were chosen for it.
+    pub(super) fn note_chosen(
+        &self,
+        run: &mut Run<'_, '_, L>,
+        original: &StackEntry<L>,
+    ) -> Result<(), Stop> {
+        let game = run.game();
+        if self.new_targets && game.table.can(Capability::WatchesStack) {
+            casting::copy_chosen(game.state, game.table, original, self.controller)?;
+        }
         Ok(())
     }
 }

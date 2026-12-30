@@ -41,6 +41,7 @@ pub(super) mod paid;
 mod players;
 mod protected;
 pub(crate) mod random;
+pub(super) mod required;
 mod resolving;
 pub(super) mod restricted;
 mod takes;
@@ -645,11 +646,15 @@ pub(super) fn target_candidates<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> Result<Candidates<L>, Full> {
+    let mut set = target_options(s, t, c);
+    if required::possible(t) {
+        required::narrow(s, t, c, &mut set)?;
+    }
     let TargetSet {
         objects,
         players,
         abilities,
-    } = target_options(s, t, c);
+    } = set;
     let down = face_down_targets(s, t, objects);
     if players.is_empty() && abilities == 0 && down.is_empty() {
         return Ok(Candidates::Objects(collapse(s, objects)));

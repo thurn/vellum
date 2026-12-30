@@ -29,6 +29,10 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
             },
             ..Operands::of_objects(of)
         },
+        StackEffect::RetargetByGreatestReveal { of, silent } => Operands {
+            filter: Some(silent),
+            ..Operands::of_objects(of)
+        },
         StackEffect::GainControl { of: spells }
         | StackEffect::GainsRebound(spells)
         | StackEffect::PlotAsResolves(spells)

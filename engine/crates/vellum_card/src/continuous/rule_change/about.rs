@@ -314,6 +314,7 @@ impl Governed {
             | Governed::TargetedBySource(objects, _)
             | Governed::CantBeTargetedByOnly(objects, _)
             | Governed::CantTargetWithAbilities(objects)
+            | Governed::MustTarget(objects)
             | Governed::OfPermanents {
                 permanents: objects,
                 ..

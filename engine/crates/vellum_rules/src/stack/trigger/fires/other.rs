@@ -382,6 +382,7 @@ pub(super) fn fires_other<L: Layout>(
         | MatchedEvent::Targeted { .. }
         | MatchedEvent::PlayerTargeted { .. }
         | MatchedEvent::PutOntoStack { .. }
+        | MatchedEvent::TargetsChosen { .. }
         | MatchedEvent::Mutated { .. }
         | MatchedEvent::TurnedFaceUp { .. }
         | MatchedEvent::Transformed { .. }

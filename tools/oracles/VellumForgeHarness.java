@@ -6295,6 +6295,12 @@ public final class VellumForgeHarness {
                 }
                 return false;
             }
+            // "You may choose new targets for [entry]", of one entry: Vellum asks for each target,
+            // which may be kept, and never whether to begin. Forge's AI would say no.
+            if (sa != null && sa.getApi() == ApiType.ChangeTargets
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "retarget")) {
+                return true;
+            }
             // Forge's script makes damage divided on resolution optional where the card does not,
             // as Master of the Wild Hunt's, so it is always dealt.
             if (sa != null && sa.hasParam("DividerOnResolution")) {

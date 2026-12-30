@@ -160,7 +160,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             Capability::WatchesPlayersTargeted,
         )
         | Capabilities::when(
-            matches!(event, TriggerEvent::PutOntoStack),
+            matches!(
+                event,
+                TriggerEvent::PutOntoStack | TriggerEvent::ChoosesTargets
+            ),
             Capability::WatchesStack,
         )
         | Capabilities::when(

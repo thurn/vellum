@@ -222,6 +222,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::Copies
         // A spell or an ability put onto the stack, or a spell cast.
         | Event::PutOntoStack
+        // Any targets chosen, or a spell cast.
+        | Event::ChoosesTargets
         // A spell that targets what is an opponent's, or any spell.
         | Event::CommitsCrime
         // The Ring tempting the player, or any spell they cast.

@@ -315,6 +315,9 @@ impl Ctx {
             Governed::CantTargetWithAbilities(objects) => {
                 return steps::untargetable_by_abilities(self, rule.players, objects);
             }
+            Governed::MustTarget(objects) => {
+                return steps::must_target(self, rule.players, objects);
+            }
             Governed::CantSearchLibraryByOpponents
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice

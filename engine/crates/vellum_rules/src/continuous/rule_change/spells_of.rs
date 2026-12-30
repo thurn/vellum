@@ -140,6 +140,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
+        | Governed::MustTarget(_)
         | Governed::IgnoreOpponentHexproof
         | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }

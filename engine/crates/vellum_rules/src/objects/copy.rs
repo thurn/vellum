@@ -409,6 +409,7 @@ impl<L: Layout> Copies<L> {
                     shares.clone(),
                     1,
                 )?);
+                self.note_chosen(run, original)?;
             }
             return Ok(());
         }
@@ -528,6 +529,7 @@ impl<L: Layout> Copies<L> {
                 shares.clone(),
                 1,
             )?);
+            self.note_chosen(run, original)?;
             remaining -= 1;
             peels += 1;
             if remaining > 0 && peels >= TARGETED_BATCH_CAP {

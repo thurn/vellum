@@ -797,12 +797,8 @@ pub enum RuleKind {
     /// CR 116.2c). Only a resolving effect starts it, with the seat of that player as its number
     /// ([`crate::State::let_latest_be_ended`]).
     EndedFor,
-}
-
-impl RuleKind {
-    pub(super) const fn index(self) -> usize {
-        self as usize
-    }
-
-    pub(super) const COUNT: usize = Self::EndedFor as usize + 1;
+    /// Some players must choose at least one of the permanents a filter accepts as they choose the
+    /// targets of a spell or activated ability (see CR 601.2c). Only a static ability makes it.
+    /// Asked of the permanents that say it as each target is chosen.
+    MustTarget,
 }

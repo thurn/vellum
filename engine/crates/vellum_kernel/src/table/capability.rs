@@ -268,8 +268,9 @@ with_first_capabilities! {
     /// that carry no card still in exile.
     DelaysWhileExiled = 319,
     /// An ability triggers as any spell or ability is put onto the stack
-    /// ([`vellum_card::TriggerEvent::PutOntoStack`]), so each is matched once its targets are chosen
-    /// ([`crate::event::MatchedEvent::PutOntoStack`]).
+    /// ([`vellum_card::TriggerEvent::PutOntoStack`]) or has targets chosen
+    /// ([`vellum_card::TriggerEvent::ChoosesTargets`]), so each is matched once its targets are chosen
+    /// ([`crate::event::MatchedEvent::PutOntoStack`], [`crate::event::MatchedEvent::TargetsChosen`]).
     WatchesStack = 320,
     /// A face, token or ability can give a permanent storied (see CR 702.195a), so a player who
     /// controls three or more permanents that are artifacts, Sagas or legendary gets an enduring

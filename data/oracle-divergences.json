@@ -22255,5 +22255,113 @@
       "permanent. Such abilities won't trigger if a creature is put onto the ",
       "battlefield attacking.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Battle",
+    "scenario": "A tie for the greatest leaves the target",
+    "reason": [
+      "Forge's script compares each revealed card with ",
+      "Count$ImprintedCardManaCost, a count its engine does not have, so the ",
+      "best card so far always counts as mana value 0. Any later card above 0 ",
+      "replaces it, so the last player to reveal one changes the targets, ",
+      "even when the cards tie or an earlier one was greater."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/p/psychic_battle.txt#SVar:CMCImprintedCard"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Battle",
+    "scenario": "Its controller reveals the greatest and moves the target",
+    "reason": [
+      "Forge's script compares each revealed card with ",
+      "Count$ImprintedCardManaCost, a count its engine does not have, so the ",
+      "best card so far always counts as mana value 0. Any later card above 0 ",
+      "replaces it, so the last player to reveal one changes the targets, ",
+      "even when the cards tie or an earlier one was greater."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/p/psychic_battle.txt#SVar:CMCImprintedCard"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Battle",
+    "scenario": "Whoever reveals the greatest may leave the target",
+    "reason": [
+      "Forge's script compares each revealed card with ",
+      "Count$ImprintedCardManaCost, a count its engine does not have, so the ",
+      "best card so far always counts as mana value 0. Any later card above 0 ",
+      "replaces it, so the last player to reveal one changes the targets, ",
+      "even when the cards tie or an earlier one was greater."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/p/psychic_battle.txt#SVar:CMCImprintedCard"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Battle",
+    "scenario": "generated 10: commit two crimes on the battlefield",
+    "reason": [
+      "Forge's script compares each revealed card with ",
+      "Count$ImprintedCardManaCost, a count its engine does not have, so the ",
+      "best card so far always counts as mana value 0. Any later card above 0 ",
+      "replaces it, so the last player to reveal one changes the targets, ",
+      "even when the cards tie or an earlier one was greater."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/p/psychic_battle.txt#SVar:CMCImprintedCard"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

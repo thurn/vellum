@@ -626,6 +626,18 @@ pub(super) fn fires<L: Layout>(
             };
             whose(controller).then(|| player_targeted::recorded(spell, controller, place))
         }
+        MatchedEvent::TargetsChosen {
+            player,
+            spell,
+            place,
+            silent,
+        } => {
+            let ClassifiedTrigger::ChoosesTargets = classified else {
+                return Ok(None);
+            };
+            let silenced = this.is_some_and(|slot| silent.contains(slot));
+            (!silenced && whose(player)).then(|| player_targeted::recorded(spell, player, place))
+        }
         MatchedEvent::Mutated { object, controller } => {
             let ClassifiedTrigger::Mutated = classified else {
                 return Ok(None);

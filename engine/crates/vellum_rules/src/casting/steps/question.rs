@@ -29,7 +29,7 @@ use vellum_card::PerPlayer;
 /// Records on `target`, the permanent at `slot`, the player it is chosen for, where its
 /// spec is "for each opponent/player, ... that player controls" (see CR 601.2c). With one opponent
 /// there is nothing to tell apart.
-fn chosen_for_player<L: Layout>(
+pub(in crate::casting) fn chosen_for_player<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,

@@ -238,6 +238,19 @@ pub enum StackEffect {
     ///
     /// [CR 115.7d]: https://yawgatog.com/resources/magic-rules/#R1157d
     RetargetAnyOthers,
+    /// "Each player reveals the top card of their library. The player who reveals the card with the
+    /// greatest mana value may change the target or targets. If two or more cards are tied for
+    /// greatest, the target or targets remain unchanged." The targets are those of the spell or
+    /// ability `of`, and that player may leave any of them as it is, as [`TargetChange::ChooseNew`]
+    /// says. The spell or ability keeps its controller, who decides what is a legal target. The
+    /// cards stay on top. A player with an empty library reveals nothing and can't be that player.
+    /// If the spell or ability has left the stack, the cards are revealed all the same. Changing
+    /// targets this way triggers no [`crate::TriggerEvent::ChoosesTargets`] ability of the
+    /// permanents that `silent` accepts. Psychic Battle.
+    RetargetByGreatestReveal {
+        of: Objects,
+        silent: &'static Filter,
+    },
 }
 
 impl StackEffect {
@@ -273,7 +286,8 @@ impl StackEffect {
             | StackEffect::CounterToLibraryEnd(_)
             | StackEffect::CopyForPaidTargets(_)
             | StackEffect::CopyForOtherOpponents
-            | StackEffect::RetargetAnyOthers => false,
+            | StackEffect::RetargetAnyOthers
+            | StackEffect::RetargetByGreatestReveal { .. } => false,
         }
     }
 }

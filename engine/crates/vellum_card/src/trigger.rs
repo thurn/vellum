@@ -238,6 +238,9 @@ pub enum TriggerEvent {
     /// "Whenever a spell or ability is put onto the stack", copies included, once its targets are
     /// chosen ([`Trigger::PUT_ONTO_STACK`]). No subject. It records the spell or ability.
     PutOntoStack,
+    /// "Whenever a player chooses one or more targets" ([`Trigger::CHOOSES_TARGETS`]).
+    /// [Rules](event_docs#choosestargets).
+    ChoosesTargets,
     /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
     /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
     PhasesIn,

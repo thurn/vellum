@@ -87,6 +87,21 @@ impl Ctx {
                 "you may choose new targets for any number of other spells and/or abilities"
                     .to_owned()
             }
+            StackEffect::RetargetByGreatestReveal { silent, .. } => {
+                return vec![
+                    "each player reveals the top card of their library".to_owned(),
+                    "the player who reveals the card with the greatest mana value may change the \
+                     target or targets"
+                        .to_owned(),
+                    "if two or more cards are tied for greatest, the target or targets remain \
+                     unchanged"
+                        .to_owned(),
+                    format!(
+                        "changing targets this way doesn't trigger abilities of {}",
+                        self.noun(*silent, Kind::Permanent).plural(Kind::Permanent)
+                    ),
+                ];
+            }
             StackEffect::CounterOpponentsUnlessPaid(mana) => format!(
                 "for each spell and ability your opponents control, counter it unless its \
                  controller pays {}",
