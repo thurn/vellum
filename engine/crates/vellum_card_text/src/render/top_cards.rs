@@ -297,6 +297,7 @@ impl Ctx {
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
+            | Amount::NotedTypes(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::AllCounters(_)

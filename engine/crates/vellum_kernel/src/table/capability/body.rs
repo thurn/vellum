@@ -81,7 +81,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                     Effect::ExileUntil {
                         matching: vellum_card::ExileMatch::SharesTypeWithTriggeringSpell,
                         ..
-                    }
+                    } | Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedTypeOf(_))
                 )
             }) {
                 found |= Capability::ReadsDepartedTriggeringSpell.bit();
@@ -351,8 +351,10 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
     );
     let notes_for_source = matches!(
         instruction,
-        Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
-            | Effect::NoteLifeTotal(_)
+        Effect::Choice(
+            vellum_card::ChoiceEffect::NoteUnnotedCreatureType
+                | vellum_card::ChoiceEffect::NoteUnnotedTypeOf(_)
+        ) | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
             | Effect::ForLinkedPlayer(_)
             | Effect::LinkChosen

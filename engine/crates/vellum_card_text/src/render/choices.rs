@@ -247,6 +247,7 @@ impl Ctx {
                 "note a creature type that hasn't been noted for {}",
                 self.this
             ),
+            &ChoiceEffect::NoteUnnotedTypeOf(objects) => self.note_type_of(objects),
             &ChoiceEffect::ChooseOneForEachPlayer { players, among, .. } => {
                 self.plural = true;
                 (self.up_to_one_of_each(players, among, "choose")).replace("up to one", "a")

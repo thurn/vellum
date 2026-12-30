@@ -487,6 +487,7 @@ pub enum Memo<L: Layout = Small> {
     Met(PlayerSet, u8),
     /// The creature type with this number was noted for this permanent
     /// ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]), one memo for each. A copy has none.
+    /// Each type that no card of the game names has the number [`crate::chosen::ANOTHER`].
     NotedType(u8),
     /// The creature was declared as an attacker attacking a battle this turn
     /// ([`State::note_attacked_battle`]). The layers read it. Written only in a game with

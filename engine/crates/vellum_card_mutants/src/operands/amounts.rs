@@ -330,6 +330,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::TotalToxic(which)))
             .collect(),
+        Amount::NotedTypes(_) => vec![("one, not noted types".to_owned(), Amount::Fixed(1))],
         Amount::CreatureTypesOf(which) => {
             let mut out: Neighbours<Amount> = objects(which)
                 .into_iter()

@@ -652,6 +652,10 @@ pub enum Amount {
     ///
     /// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
     CreatureTypesOf(Objects),
+    /// "For each creature type noted for [the permanent]": how many types were noted for it
+    /// ([`crate::ChoiceEffect::NoteUnnotedTypeOf`]), each once. A copy of it has none of them. The
+    /// check takes only a target.
+    NotedTypes(Objects),
     /// "[amount], to a maximum of [n]": the amount, or `n` when the amount is larger. Diligent
     /// Zookeeper's "for each of its creature types, to a maximum of 10" reads it.
     AtMost(u8, &'static Amount),

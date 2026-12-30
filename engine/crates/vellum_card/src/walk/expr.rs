@@ -567,6 +567,7 @@ impl Amount {
             | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
             | Amount::GreatestExiledThisTurn(objects)
+            | Amount::NotedTypes(objects)
             | Amount::CreatureTypesOf(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)

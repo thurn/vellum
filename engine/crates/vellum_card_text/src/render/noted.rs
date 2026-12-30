@@ -10,6 +10,15 @@ use crate::filter::Filter;
 pub(super) const LAST_EXILED: &str = "the last creature card exiled with it";
 
 impl Ctx {
+    /// "Note one of its creature types that hasn't been noted for this artifact".
+    pub(super) fn note_type_of(&mut self, objects: Objects) -> String {
+        format!(
+            "note one of {} creature types that hasn't been noted for {}",
+            self.objects_possessive(objects),
+            self.this
+        )
+    }
+
     /// "You had no cards in hand at the beginning of this turn", "you were the monarch as the turn
     /// began", "cast a spell this turn with the
     /// same name as that card" and "drew a card in their draw step this turn", or with `is` false the

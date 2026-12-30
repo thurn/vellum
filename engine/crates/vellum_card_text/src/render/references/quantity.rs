@@ -177,6 +177,7 @@ impl Ctx {
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
+            | Amount::NotedTypes(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::AllCounters(_)

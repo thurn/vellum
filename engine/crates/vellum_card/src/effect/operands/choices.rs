@@ -51,6 +51,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         },
         ChoiceEffect::PhaseOutUnchosen { except, .. } => Operands::of_objects(except),
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => Operands::NONE.amount(amount),
+        ChoiceEffect::NoteUnnotedTypeOf(objects) => Operands::of_objects(objects),
         c @ (ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::SacrificeByFilters { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }

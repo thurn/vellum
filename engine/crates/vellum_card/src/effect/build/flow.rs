@@ -511,6 +511,12 @@ pub const fn note_unnoted_creature_type() -> Effect {
     Effect::Choice(ChoiceEffect::NoteUnnotedCreatureType)
 }
 
+/// [`ChoiceEffect::NoteUnnotedTypeOf`]: "note one of its creature types that hasn't been noted for
+/// [this]", of the spell that the ability triggered on.
+pub const fn note_unnoted_type_of(objects: Objects) -> Effect {
+    Effect::Choice(ChoiceEffect::NoteUnnotedTypeOf(objects))
+}
+
 /// [`ChoiceEffect::ChooseUnchosenCardCopy`]: "choose a card name that hasn't been chosen from among
 /// [names]. Create a copy of the card with the chosen name. You may cast the copy."
 pub const fn may_cast_copy_of_unchosen(names: &'static [&'static str]) -> Effect {

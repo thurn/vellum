@@ -280,6 +280,9 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn has_noted_type(&self, source: ObjectRef<L>, info: TriggerInfo<L>, number: u8) -> bool {
+        if number == ANOTHER {
+            return false;
+        }
         if self.is_current(source) {
             self.memos
                 .find(Kinds::CHOSEN, source.slot, |memo| {
@@ -291,9 +294,19 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// How many creature types have been noted for the permanent in `slot`. Each one that no card
+    /// of the game names ([`ANOTHER`]) counts, since there are more of those than can be noted.
+    #[cold]
+    #[inline(never)]
+    pub fn noted_type_count(&self, slot: L::Slot) -> usize {
+        (self.memos(slot).iter())
+            .filter(|memo| matches!(memo, Memo::NotedType(_)))
+            .count()
+    }
+
     /// Notes the creature type with this number for `source`. If it has left, its other
-    /// abilities that are still to note a type carry this one. A type no card of the game names
-    /// is not written down, as [`State::has_noted_type`] says.
+    /// abilities that are still to note a type carry this one, unless no card of the game names
+    /// it, since that one can be noted again ([`State::has_noted_type`]).
     ///
     /// # Errors
     ///
@@ -306,11 +319,11 @@ impl<L: Layout> State<L> {
         source: ObjectRef<L>,
         number: u8,
     ) -> Result<(), Full> {
-        if number == ANOTHER {
-            return Ok(());
-        }
         if self.is_current(source) {
             return self.remember(source.slot, Memo::NotedType(number));
+        }
+        if number == ANOTHER {
+            return Ok(());
         }
         self.carry_notes(t, source, Notes::Types(&[number]))
     }
@@ -322,7 +335,9 @@ impl<L: Layout> State<L> {
     pub(crate) fn keep_notes(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
         let mut noted: Vec<u8> = Vec::new();
         for memo in self.memos(slot).iter() {
-            if let Memo::NotedType(number) = memo {
+            if let Memo::NotedType(number) = memo
+                && number != ANOTHER
+            {
                 noted.push(number);
             }
         }

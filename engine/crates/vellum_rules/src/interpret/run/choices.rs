@@ -115,6 +115,7 @@ pub(super) fn instruction<L: Layout>(
             filter,
         } => own::choose_for_each_owner(run, from, owners, filter),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
+        ChoiceEffect::NoteUnnotedTypeOf(_) => note_type_of_triggering(run),
         ChoiceEffect::AttachToEach {
             recipients,
             from,
@@ -479,13 +480,52 @@ fn secret_opponent<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, St
 /// the ability does as much as it can (see CR 609.3), and what it goes on to do needs only the
 /// type.
 fn note_type<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    note_type_among(run, &|_| true)
+}
+
+/// "Note one of its creature types that hasn't been noted for this artifact", of the spell the
+/// ability triggered on ([`ChoiceEffect::NoteUnnotedTypeOf`]): its types on the stack, or its
+/// copiable ones as it left (see CR 608.2h). With no such type, or once the source has left and
+/// nothing can read its notes, nothing is asked (see CR 609.3).
+#[cold]
+#[inline(never)]
+fn note_type_of_triggering<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let table = run.game().table;
+    let (scene, s) = (run.scene(), run.state());
+    let info = scene.subject.info;
+    let here = (scene.subject.of.source).filter(|&source| s.permanent(source).is_some());
+    let Some(source) = here else {
+        return Ok(Outcome::default());
+    };
+    let types = match info.object.filter(|&object| s.is_current(object)) {
+        Some(object) => s.subtypes_now(table, object.slot),
+        None => (scene.departed_triggered_on_copiable()).map_or(
+            vellum_kernel::subtypes::GameSubtypes::default(),
+            |copiable| copiable.subtypes(table),
+        ),
+    };
+    let any = ChosenValue::<L>::candidates(table, ChosenKind::CreatureType)
+        .any(|n| types.has_creature_type(n) && !s.has_noted_type(source, info, n));
+    if !any {
+        return Ok(Outcome::default());
+    }
+    note_type_among(run, &|n| types.has_creature_type(n))
+}
+
+/// [`note_type`] among the creature types whose numbers `among` takes.
+fn note_type_among<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: &dyn Fn(u8) -> bool,
+) -> Result<Outcome<L>, Stop> {
     let you = run.you();
     // The object the ability came from, though it may have left since (see CR 113.7a).
     let (source, info) = (run.scene().subject.of.source, run.scene().subject.info);
     let kind = ChosenKind::CreatureType;
     let numbers = ChosenValue::<L>::candidates(run.game().table, kind);
     let unnoted: Vec<u8> = numbers
-        .filter(|&n| !source.is_some_and(|source| run.state().has_noted_type(source, info, n)))
+        .filter(|&n| {
+            among(n) && !source.is_some_and(|source| run.state().has_noted_type(source, info, n))
+        })
         .collect();
     let about = source
         .filter(|&source| run.state().permanent(source).is_some())

@@ -575,6 +575,9 @@ impl Scope<'_> {
             Effect::Choice(crate::ChoiceEffect::NoteUnnotedCreatureType) => {
                 super::trigger::notes_creature_type(self.ability)
             }
+            Effect::Choice(crate::ChoiceEffect::NoteUnnotedTypeOf(objects)) => {
+                super::trigger::notes_type_of(self.ability, objects)
+            }
             Effect::Choice(choice @ crate::ChoiceEffect::ChooseUnchosenCardCopy(_)) => {
                 super::choices::copies_unchosen(self.ability, choice)
             }

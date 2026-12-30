@@ -665,6 +665,11 @@ fn a_noted_creature_type_belongs_to_one_permanent_until_it_leaves() {
     assert!(!s.has_noted_type(bear, info, 4));
     assert!(!s.has_noted_type(bear, info, crate::chosen::ANOTHER));
     assert!(!s.has_noted_type(other, info, 3));
+    s.note_creature_type(&t, bear, crate::chosen::ANOTHER)
+        .unwrap();
+    // Two of the four are types that no card of the game names, each a different one.
+    assert_eq!(s.noted_type_count(slots[0]), 4);
+    assert_eq!(s.noted_type_count(slots[1]), 0);
     s.move_object(&mut Sink::off(), slots[0], Zone::Graveyard, Place::Top)
         .unwrap();
     assert!(!s.has_noted_type(bear, info, 3));

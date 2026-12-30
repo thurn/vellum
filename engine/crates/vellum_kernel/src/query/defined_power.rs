@@ -546,6 +546,7 @@ impl<L: Layout> State<L> {
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
+            | Amount::NotedTypes(_)
             | Amount::Counters(..)
             | Amount::AllCounters(_)
             | Amount::BasePower(_)

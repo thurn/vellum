@@ -534,6 +534,18 @@ const fn that_phase(trigger: &crate::Trigger) -> Checked {
     }
 }
 
+/// Only the spell a trigger is about has its creature types noted: they are known even after it has
+/// left the stack.
+pub(super) const fn notes_type_of(ability: &Ability, objects: &crate::Objects) -> Checked {
+    if ability.trigger().is_some() && matches!(objects, crate::Objects::TriggeredOn) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "ChoiceEffect::NoteUnnotedTypeOf of anything but the object a triggered ability is about",
+        ))
+    }
+}
+
 /// Only a triggered ability notes a creature type: as its source leaves, it carries the types
 /// noted so far in its trigger information, which no other ability has.
 pub(super) const fn notes_creature_type(ability: &Ability) -> Checked {

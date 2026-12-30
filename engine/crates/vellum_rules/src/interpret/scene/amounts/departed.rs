@@ -344,7 +344,7 @@ impl<L: Layout> Scene<'_, L> {
     /// last-known row (see CR 608.2h).
     #[cold]
     #[inline(never)]
-    pub(super) fn departed_triggered_on_copiable(&self) -> Option<Copiable<L>> {
+    pub(crate) fn departed_triggered_on_copiable(&self) -> Option<Copiable<L>> {
         let object = self.subject.info.object?;
         (self.s.departed_spell(object).map(|spell| spell.copiable))
             .or_else(|| self.s.last_known(object).map(|row| row.copiable))

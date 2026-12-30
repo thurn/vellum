@@ -240,6 +240,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::ColorsOf(_)
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)
+        | Amount::NotedTypes(_)
         | Amount::Counters(..)
         | Amount::AllCounters(_)
         | Amount::BasePower(_)
