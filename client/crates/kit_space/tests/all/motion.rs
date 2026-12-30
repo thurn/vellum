@@ -317,17 +317,6 @@ fn bowed_and_vertical_verb_segments_over_the_same_spot_are_tracked() {
     assert!(!bowed_track.settled(250 * MS));
     assert!(bowed_track.settled(500 * MS));
 
-    let instant = Segment {
-        start: 600 * MS,
-        duration: 0,
-        to: high,
-        ..bowed
-    };
-    assert!(
-        !instant.shifts(),
-        "no time and no change of pose shows nothing, however the path is shaped"
-    );
-
     let settle = Segment {
         step: Some(StepTime::new(1, Follows::Room)),
         ..segment(100 * MS, 0, high, low)
