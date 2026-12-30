@@ -212,6 +212,8 @@ enum Interface {
     Modal(&'static Modal),
     /// Modes, and the part paid for each beyond the first ([`Ability::modal_escalating`]).
     Escalating(&'static Modal, &'static CostPart),
+    /// Modes of which an opponent chooses one ([`Ability::opponent_chooses_mode`]).
+    OpponentChooses(&'static Modal),
     /// A mana ability's terms, and the [`ManaSet`] that says the same where one does, which
     /// the mana solver reads of every source ([`Ability::produces`]).
     Product {

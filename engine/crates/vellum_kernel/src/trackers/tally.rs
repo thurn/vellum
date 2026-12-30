@@ -387,6 +387,7 @@ impl<L: Layout> State<L> {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
             | Players::EachOther(_) => self.players(),
         }
     }

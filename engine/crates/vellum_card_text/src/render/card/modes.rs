@@ -1,7 +1,7 @@
 //! Rules text for modal abilities and the modes a player chooses.
 
 use super::super::Ctx;
-use super::super::abilities::mode_of_shared;
+use super::super::abilities::{mode_of_shared, to_its_controller};
 use super::super::words::{mana_text, number};
 use crate::definition::{CardDef, FaceIx};
 use crate::effect::{Amount, Effect, Players};
@@ -18,6 +18,10 @@ pub fn render_mode(
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
     ctx.words = *words;
     ctx.of_card(def);
+    let by_opponent = (def.face(face).abilities.iter()).any(|ability| {
+        ability.is_mode_chosen_by_opponent()
+            && ability.modes().is_some_and(|m| std::ptr::eq(m, modal))
+    });
     let text = (modal
         .choose
         .together
@@ -32,6 +36,11 @@ pub fn render_mode(
         Ctx::mode_gives_the_spell(trigger, mode)
     })
     .unwrap_or_else(|| ctx.paragraph(&mode.ability()));
+    let text = if by_opponent {
+        to_its_controller(text)
+    } else {
+        text
+    };
     mode_line(mode, modal.tiered, text)
 }
 

@@ -41,7 +41,7 @@ mod hideaway;
 pub(super) mod keywords;
 mod layered;
 mod modal;
-pub(super) use modal::mode_of_shared;
+pub(super) use modal::{mode_of_shared, to_its_controller};
 mod permanent_costs;
 mod said;
 mod soulbond;

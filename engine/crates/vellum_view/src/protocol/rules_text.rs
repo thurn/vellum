@@ -43,8 +43,10 @@ pub fn choosing_modes<'a, L: Layout>(
     let Pending::Casting(c) = *obs.shown().pending() else {
         return None;
     };
-    let CastStep::Modes(picks) = c.step else {
-        return None;
+    let picks = match c.step {
+        CastStep::Modes(picks) => picks,
+        CastStep::OpponentMode(_) => vellum_card::ModePicks::default(),
+        _ => return None,
     };
     let entry = obs.stack().last()?;
     Some((entry, entry.ability_in(t)?.modes()?, picks))

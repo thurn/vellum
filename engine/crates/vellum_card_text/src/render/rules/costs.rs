@@ -85,6 +85,7 @@ impl Ctx {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
             | Players::EachOther(_) => format!("{who} casts"),
         };
         let mut noun = if spells == Filter::Chosen(crate::ChosenKind::CardName) {

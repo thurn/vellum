@@ -127,6 +127,8 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::TargetType
         | CastStep::TargetChooser
         | CastStep::OpponentTarget(_)
+        | CastStep::ModeChooser
+        | CastStep::OpponentMode(_)
         | CastStep::Reduced
         | CastStep::CostChoice
         | CastStep::Gift => Ok(()),
@@ -165,6 +167,7 @@ pub(super) fn advance<L: Layout>(
     sink: &mut Sink<L>,
     mut c: Casting<L>,
 ) -> Result<(), Full> {
+    super::modal::by_opponent::hand_over(s, t, &mut c);
     loop {
         match c.step {
             // An entwined spell chooses every mode without being asked.
@@ -197,6 +200,8 @@ pub(super) fn advance<L: Layout>(
             | CastStep::TargetType
             | CastStep::TargetChooser
             | CastStep::OpponentTarget(_)
+            | CastStep::ModeChooser
+            | CastStep::OpponentMode(_)
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::Gift => {

@@ -12,6 +12,8 @@ pub(super) const fn play_lands_players_allowed(players: Players, supported_playe
     supported_players
         || matches!(
             players,
-            Players::Target(_) | Players::OpponentsControllingMore(_)
+            Players::Target(_)
+                | Players::OpponentsControllingMore(_)
+                | Players::ControllingMostPermanents
         )
 }

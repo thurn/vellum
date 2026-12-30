@@ -53,6 +53,19 @@ pub(crate) fn settle<L: Layout>(
         }
         return take_back(s, t, sink, c);
     }
+    // So does the caster where the opponent who was choosing the mode has left.
+    if let CastStep::OpponentMode(chooser) = c.step
+        && !s.players().contains(chooser)
+        && s.players().contains(c.player)
+        && !s.opponents_of(c.player).is_empty()
+    {
+        let again = Casting {
+            step: CastStep::Modes(vellum_card::ModePicks::default()),
+            ..*c
+        };
+        s.settle_question();
+        return super::steps::advance(s, t, sink, again);
+    }
     let mut updated = *c;
     if refresh_question(s, t, sink, &mut updated, before, kept)? {
         if updated.step != c.step {
@@ -100,6 +113,8 @@ fn refresh_question<L: Layout>(
         | CastStep::TargetType
         | CastStep::TargetChooser
         | CastStep::OpponentTarget(_)
+        | CastStep::ModeChooser
+        | CastStep::OpponentMode(_)
         | CastStep::Reduced
         | CastStep::CostChoice
         | CastStep::Gift => {
@@ -147,6 +162,10 @@ fn choices_left<L: Layout>(
 ) -> bool {
     if let CastStep::Modes(picks) = c.step {
         return picks.is_empty();
+    }
+    // An opponent has yet to choose the one mode, or to be named for it.
+    if matches!(c.step, CastStep::ModeChooser | CastStep::OpponentMode(_)) {
+        return true;
     }
     // A spell that chooses "up to" a number of modes, or modes within a budget of pawprints, may
     // have chosen none (see CR 700.2i).

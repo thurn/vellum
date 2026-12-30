@@ -80,6 +80,9 @@ static IGNORE_THIS_EFFECT: Effect = Effect::Keyword(&KeywordEffect::IgnoreThis);
 /// that the ability is told from [`IGNORE_THIS_EFFECT`]'s.
 static IGNORE_AS_ENCHANTED_EFFECT: Effect = Effect::Keyword(&KeywordEffect::IgnoreThis);
 
+/// The same of a player whom the permanent's effect applies to, for a sacrifice.
+static IGNORE_AS_AFFECTED_EFFECT: Effect = Effect::Keyword(&KeywordEffect::IgnoreThis);
+
 /// What foretelling costs ([CR 116.2h]): "A player who has a card with foretell in their hand
 /// may pay {2} and exile that card face down."
 ///
@@ -308,6 +311,22 @@ impl Ability {
     pub fn is_pay_to_ignore_as_enchanted(&self) -> bool {
         self.is_special_action()
             && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const IGNORE_AS_ENCHANTED_EFFECT))
+    }
+
+    /// "That player may sacrifice a permanent of their choice for that player to ignore this effect
+    /// until end of turn." ([CR 116.2d]): only a player whom the static ability before it applies to
+    /// now may take it. `cost` is the sacrifice, of permanents of the player who takes it, which may
+    /// be of the permanent itself. Damping Engine.
+    ///
+    /// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
+    pub const fn sacrifice_to_ignore(cost: Cost) -> Ability {
+        Self::special_action(Zone::Battlefield, cost, &IGNORE_AS_AFFECTED_EFFECT)
+    }
+
+    /// Whether this ability is [`Ability::sacrifice_to_ignore`].
+    pub fn is_sacrifice_to_ignore(&self) -> bool {
+        self.is_special_action()
+            && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const IGNORE_AS_AFFECTED_EFFECT))
     }
 
     const fn special_action(zone: Zone, cost: Cost, effect: &'static Effect) -> Ability {

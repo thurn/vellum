@@ -36,7 +36,9 @@ pub(crate) use entering::{entered, lost_entering};
 pub(crate) use entry_copies::copies_choice;
 pub(crate) use forbidden::lost_grant;
 pub(super) use forbidden::start_allowed;
-pub(crate) use player_rules::{controlling_more, listening, rule_of_permanent_applies};
+pub(crate) use player_rules::{
+    controlling_more, controlling_most, listening, rule_of_permanent_applies,
+};
 pub(crate) use together::order_may_matter;
 
 use vellum_kernel::derive::{ManaChanges, Rederive};

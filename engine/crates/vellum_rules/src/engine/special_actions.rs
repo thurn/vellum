@@ -42,6 +42,8 @@ pub(super) fn options<L: Layout>(
 /// So is a priority whose other actions are activations that would do nothing, for the player
 /// offered them quietly ([`crate::profile::Profile::quiet_pointless`]): paying a cost for no effect is
 /// legal (see [CR 602.2](https://yawgatog.com/resources/magic-rules/#R6022)), but no reason to stop.
+/// Neither is a sacrifice to ignore a ban when the player couldn't then do what the ban stops
+/// ([`ignoring::frees_nothing_now`]).
 pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
     let floats = s.profile().floats_for(d.player);
     let quiet = s.profile().quiet_pointless.contains(d.player);
@@ -63,7 +65,11 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             {
                 true
             }
-            Opt::Activate { slot, ability } => quiet && casting::pointless(s, t, slot, ability),
+            Opt::Activate { slot, ability } => {
+                quiet
+                    && (casting::pointless(s, t, slot, ability)
+                        || ignoring::frees_nothing_now(s, t, d.player, slot, ability))
+            }
             Opt::PlayLand(_)
             | Opt::PlayLandFace { .. }
             | Opt::Play
@@ -162,10 +168,13 @@ pub(super) fn act<L: Layout>(
             (_, Some(Opt::Cast { .. } | Opt::Activate { .. } | Opt::Trigger(_))) => Some(next),
             _ => None,
         };
-        // An opponent who chooses a target does not cast the spell: what follows is its caster's.
+        // An opponent who chooses a target or a mode does not cast the spell: what follows is its
+        // caster's.
         let player = if let Pending::Casting(c) = s.pending()
-            && matches!(c.step, crate::state::CastStep::OpponentTarget(_))
-        {
+            && matches!(
+                c.step,
+                crate::state::CastStep::OpponentTarget(_) | crate::state::CastStep::OpponentMode(_)
+            ) {
             c.player
         } else {
             player

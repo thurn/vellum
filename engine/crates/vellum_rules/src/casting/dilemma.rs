@@ -6,16 +6,16 @@
 
 use vellum_card::{Act, ModePicks, Span};
 
-use super::steps::top;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::stack::trigger::player_acted;
 use crate::state::{Count, State};
 use crate::table::GameTable;
 
-/// Raises [`Act::FacesDilemma`] for the controller of the spell or ability on top of the stack,
-/// whose modes `picks` were just chosen, and counts the dilemma for the turn
+/// Raises [`Act::FacesDilemma`] for `player`, who just chose the modes `picks` of the spell or
+/// ability on top of the stack, its controller or an opponent it asks, and counts the dilemma for the turn
 /// ([`Count::DilemmasFaced`]) where a card asks how many there were.
 ///
 /// It is one dilemma however many modes were chosen, and none if no mode was ([CR 700.17]): "A
@@ -33,12 +33,12 @@ use crate::table::GameTable;
 pub(super) fn face<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    player: Seat,
     picks: ModePicks,
 ) -> Result<(), Full> {
     if picks.is_empty() || !asks_dilemma(t) {
         return Ok(());
     }
-    let player = top(s).controller();
     player_acted(s, t, player, Act::FacesDilemma)
 }
 

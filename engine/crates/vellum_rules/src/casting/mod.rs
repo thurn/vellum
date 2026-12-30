@@ -134,6 +134,7 @@ pub(crate) use linked_exile::exile_linked_as_resolves;
 pub(crate) use parts::raise_foraged;
 pub use parts::{beheld_now, exiles_what_is_beheld, mana_before_parts, may_tap_more};
 pub use parts::{choosing_materials, exact_total_being_paid, shared_type::share_creature_type};
+pub(crate) use payment::pay_mana_cost_or_sacrifice;
 pub use payment::{forage_objects, offered_costs};
 pub(crate) use plotted_spell::plot_as_resolves;
 pub(crate) use replicate::{cast_amount, entering_kicks, kicks, times_kicked};

@@ -64,7 +64,8 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
         | Players::OpponentsWho(_)
-        | Players::OpponentsControllingMore(_) => {
+        | Players::OpponentsControllingMore(_)
+        | Players::ControllingMostPermanents => {
             vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)]
         }
         Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
@@ -127,6 +128,7 @@ pub(super) fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::OpponentsWhoAttackedYou
         | Players::OpponentsWho(_)
         | Players::OpponentsControllingMore(_)
+        | Players::ControllingMostPermanents
         | Players::ControllerOf(_)
         | Players::OpponentsOfController(_)
         | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],

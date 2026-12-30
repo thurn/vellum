@@ -111,6 +111,9 @@ impl Ctx {
                     .plural(Kind::Permanent);
                 format!("each opponent who controls more {what} than you")
             }
+            Players::ControllingMostPermanents => {
+                "a player who controls more permanents than each other player".to_owned()
+            }
             Players::Enchanted if self.enchants_an_opponent() => "enchanted opponent".to_owned(),
             Players::Enchanted => "enchanted player".to_owned(),
             Players::DefendingPlayer => "defending player".to_owned(),
@@ -254,6 +257,7 @@ impl Ctx {
                 | Players::OpponentsWhoAttackedYou
                 | Players::OpponentsWho(_)
                 | Players::OpponentsControllingMore(_)
+                | Players::ControllingMostPermanents
                 | Players::EachOther(_)) => {
                     format!("each player other than {}", self.player(other))
                 }
@@ -453,6 +457,7 @@ impl Ctx {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }
     }

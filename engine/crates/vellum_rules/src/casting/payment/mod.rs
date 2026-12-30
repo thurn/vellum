@@ -44,6 +44,8 @@ mod either;
 mod graveyard;
 mod optional;
 pub(crate) use optional::most_payable;
+mod or_sacrifice;
+pub(crate) use or_sacrifice::pay_mana_cost_or_sacrifice;
 mod remove_counter;
 mod remove_counters_among;
 mod sac_life_draw;

@@ -26,6 +26,7 @@ use super::targets::costs as target_costs;
 use super::targets::{Itself, distinct};
 
 mod bounds;
+pub(super) mod by_opponent;
 mod by_x;
 mod legality;
 pub(super) use bounds::{chosen_after_x, mode_bounds, x_with_room};
@@ -724,8 +725,20 @@ pub(super) fn finish<L: Layout>(
     picks: ModePicks,
     x: bool,
 ) -> Result<CastStep<L>, Full> {
+    let chooser = top(s).controller();
+    finish_chosen_by(s, t, chooser, picks, x)
+}
+
+/// [`finish`] for modes that `chooser` chose, who is the one that faces a dilemma (see CR 700.17).
+fn finish_chosen_by<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    chooser: crate::ids::Seat,
+    picks: ModePicks,
+    x: bool,
+) -> Result<CastStep<L>, Full> {
     s.choose_modes(picks)?;
-    super::dilemma::face(s, t, picks)?;
+    super::dilemma::face(s, t, chooser, picks)?;
     // An ability that is countered was activated all the same, and its mode was chosen.
     if let Some(modal) = definition(t, top(s)).filter(|modal| modal.choose.unchosen) {
         match top(s).item {

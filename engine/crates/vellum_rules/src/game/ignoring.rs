@@ -1,5 +1,6 @@
 //! Paying to ignore the effect of a permanent's static ability, as "Any player may pay {2} for that
-//! player to ignore this effect until end of turn." says ([`Ability::pay_to_ignore`]).
+//! player to ignore this effect until end of turn." says ([`Ability::pay_to_ignore`]), or sacrificing a
+//! permanent for it ([`Ability::sacrifice_to_ignore`]).
 //!
 //! See [CR 116.2d]: "Some effects from static abilities allow a player to take an action to ignore
 //! the effect from that ability for a duration. Doing so is a special action. A player can take
@@ -17,15 +18,16 @@
 //! [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, ObjectAbility};
+use crate::card::{Ability, AbilityKind, ObjectAbility};
 use crate::casting::{Failure, special_action_failure};
+use crate::continuous::layers::rule_of_permanent_applies;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::layout::Queue as _;
-use crate::state::{RuleKind, State};
+use crate::state::{RuleKind, State, TurnStep, Zone, ZoneKey};
 use crate::table::GameTable;
 
 /// Appends the effects of permanents that `player`, who has priority, can pay to ignore now. One
@@ -88,7 +90,36 @@ pub(crate) fn failure<L: Layout>(
     if a.is_pay_to_ignore_as_enchanted() && host_controller(s, slot) != Some(player) {
         return Ok(Some(Failure::Limit));
     }
+    if a.is_sacrifice_to_ignore() && !affects(s, t, slot, player) {
+        return Ok(Some(Failure::Limit));
+    }
     special_action_failure(s, t, player, slot, ability, a)
+}
+
+/// Whether the ability `ability` of the permanent in `slot` is a sacrifice to ignore a ban
+/// ([`Ability::sacrifice_to_ignore`]) at a time when `player` has no use for it: not a main phase of
+/// their turn with an empty stack and a card in hand to play. The action stays legal, but alone it
+/// doesn't make the game stop to give them priority, which it would in every step of every turn.
+#[cold]
+#[inline(never)]
+pub(crate) fn frees_nothing_now<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+) -> bool {
+    let turn = s.turn();
+    let may_play = turn.active() == player
+        && matches!(
+            turn.step(),
+            TurnStep::PrecombatMain | TurnStep::PostcombatMain
+        )
+        && s.stack().is_empty()
+        && !s.zone(ZoneKey::Of(player, Zone::Hand)).is_empty();
+    !may_play
+        && !t.rules_of(RuleKind::Ignored).is_empty()
+        && (s.abilities(t, slot)).any(|(id, a)| id == ability && a.is_sacrifice_to_ignore())
 }
 
 /// Whether `player` ignores the effect of the static ability of the permanent in `slot` now.
@@ -97,6 +128,17 @@ pub(crate) fn ignores<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, pla
     !ignored.is_empty()
         && (s.object_rule_numbers(s.object_ref(slot), ignored))
             .any(|seat| usize::try_from(seat) == Ok(player.index()))
+}
+
+/// Whether a static ability of the permanent in `slot` changes a rule for `player` now, whom "that
+/// player" in its special action is then ([`Ability::sacrifice_to_ignore`]).
+fn affects<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, player: Seat) -> bool {
+    let maker = (slot, s.controller(slot));
+    s.abilities(t, slot).any(|(_, a)| {
+        a.kind() == AbilityKind::Static
+            && a.rule()
+                .is_some_and(|rule| rule_of_permanent_applies(s, t, &rule.players, player, maker))
+    })
 }
 
 /// Who controls what the permanent in `slot` is attached to, if it is attached to a permanent.

@@ -150,6 +150,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
+        | ChoiceEffect::PayItsManaCostOrSacrifice { .. }
         | ChoiceEffect::DealDividedDamage { .. }
         | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
         | ChoiceEffect::RevealHandAndTopChooseBottom { .. }

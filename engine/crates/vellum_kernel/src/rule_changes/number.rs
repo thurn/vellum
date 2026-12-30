@@ -382,7 +382,7 @@ fn number_for(
                     vellum_card::Players::Enchanted
                         | vellum_card::Players::OpponentsWhoAttackedYou
                         | vellum_card::Players::OpponentsWho(_)
-                        | vellum_card::Players::OpponentsControllingMore(_)
+                        | vellum_card::Players::OpponentsControllingMore(_) | vellum_card::Players::ControllingMostPermanents
                         | vellum_card::Players::DefendingPlayer
                 )
                 // The player an instruction before chose is kept only as the one to attack.

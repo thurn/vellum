@@ -15,7 +15,7 @@ use crate::layout::{Layout, UnsignedNumber as _};
 use crate::state::{Count, RuleId, RuleKind, Rules, State, TurnFlag};
 use crate::table::{Capability, GameTable};
 
-use super::{accepts_through, any_accepts, spells_of};
+use super::{accepts_through, any_accepts, spells_of, unignored};
 
 /// The scratch state of a cast probe. The land count and capacity marker share one cell
 /// so building an ordinary priority decision initializes one field.
@@ -141,6 +141,7 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
     probe: &CastProbe,
 ) -> bool {
     let rules = s.rules_for(player).common(t.rules_of(RuleKind::CantCast));
+    let rules = unignored(s, t, player, rules);
     if rules.is_empty() {
         return false;
     }

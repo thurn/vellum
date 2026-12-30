@@ -214,8 +214,8 @@ pub(super) fn add_granted<L: Layout>(
 /// `player` now: [`filter::is_for`], or "each opponent who attacked you or a planeswalker you
 /// control this turn". An opponent may become one of those as they declare attackers, which marks
 /// the layer results stale (`vellum_kernel`'s `Tallies::in_layers`). `found` are the players that
-/// only the caller can find ([`found_among`]): "defending player", and "each opponent who controls more
-/// [type] than you".
+/// only the caller can find ([`found_among`]): "defending player", "each opponent who controls more
+/// [type] than you", and "a player who controls more permanents than each other player".
 #[inline]
 pub(crate) fn rule_applies<L: Layout>(
     s: &State<L>,
@@ -231,7 +231,9 @@ pub(crate) fn rule_applies<L: Layout>(
         s.opponents_who(t, controller, deed).contains(player)
     } else if matches!(
         players,
-        Players::DefendingPlayer | Players::OpponentsControllingMore(_)
+        Players::DefendingPlayer
+            | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
     ) {
         found.contains(player)
     } else {
@@ -241,7 +243,8 @@ pub(crate) fn rule_applies<L: Layout>(
 
 /// The players that a rule change for `players` is for, where the permanents' controllers and types
 /// say it: whom the creature in `slot` attacks, for "defending player" ([`attacked_by`]), or the
-/// opponents of `controller` who control more ([`more_than`]). Nobody for a rule for other players,
+/// opponents of `controller` who control more ([`more_than`]), or the player who controls the most
+/// ([`with_most`]). Nobody for a rule for other players,
 /// and nobody attacked for an emblem, which has no `slot`. The permanents are read from `rows`, one
 /// for each in battlefield order: those the layers have just settled, before the results are stored,
 /// or the stored ones.
@@ -262,13 +265,15 @@ pub(super) fn found_among<L: Layout>(
         .map_or(PlayerSet::NOBODY, PlayerSet::only)
     } else if let Players::OpponentsControllingMore(types) = *players {
         more_than(s, controller, types, rows)
+    } else if matches!(players, Players::ControllingMostPermanents) {
+        with_most(s, rows)
     } else {
         PlayerSet::NOBODY
     }
 }
 
 /// [`rule_applies`] once the layer results are stored, for a static ability of the permanent
-/// `maker`, given with its controller.
+/// `maker`, given with its controller, whose effect `player` doesn't ignore.
 pub(crate) fn rule_of_permanent_applies<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -277,6 +282,10 @@ pub(crate) fn rule_of_permanent_applies<L: Layout>(
     maker: (L::Slot, Seat),
 ) -> bool {
     let (slot, controller) = maker;
+    // A player ignores the effect of this one permanent (see CR 116.2d).
+    if crate::game::ignoring::ignores(s, t, slot, player) {
+        return false;
+    }
     let found = found_among(s, players, controller, Some(slot), s.layer_results());
     rule_applies(s, t, players, player, controller, found)
 }
@@ -299,6 +308,30 @@ fn more_than<L: Layout>(s: &State<L>, you: Seat, types: Types, rows: &[Derived<L
     };
     let yours = count(you);
     s.opponents_of(you).filter(|player| count(player) > yours)
+}
+
+/// [`Players::ControllingMostPermanents`] once the layer results are stored.
+pub(crate) fn controlling_most<L: Layout>(s: &State<L>) -> PlayerSet {
+    with_most(s, s.layer_results())
+}
+
+/// The player who controls more permanents than each other player, by the layer results `rows`, one
+/// for each permanent in battlefield order, or nobody where two or more are tied for the most. A
+/// stack of equal tokens counts as many as it stands for, and a phased-out permanent has no row.
+#[cold]
+#[inline(never)]
+fn with_most<L: Layout>(s: &State<L>, rows: &[Derived<L>]) -> PlayerSet {
+    let mut counts = [0u64; Seat::MAX];
+    for (row, &slot) in rows.iter().zip(s.battlefield()) {
+        let count = &mut counts[row.controller.index()];
+        *count = count.saturating_add(s.multiplicity(slot));
+    }
+    let most = (s.players().in_seat_order())
+        .map(|player| counts[player.index()])
+        .max()
+        .unwrap_or(0);
+    let tied = s.players().filter(|player| counts[player.index()] == most);
+    tied.sole().map_or(PlayerSet::NOBODY, PlayerSet::only)
 }
 
 /// The defending player of the attacking creature in `slot` (see CR 508.5): whom it attacks, who
