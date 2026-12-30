@@ -55,7 +55,6 @@ pub mod scenarios {
             .rolls(&[8])
             .actions(&[
                 ME.activates(RIFT, 1),
-                ME.targets(BEARS),
                 Resolve,
                 THEM.library_top(&[Card::Swamp, BEARS]),
             ]),

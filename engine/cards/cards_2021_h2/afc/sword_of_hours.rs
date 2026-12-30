@@ -50,8 +50,8 @@ pub mod scenarios {
     const ATTACK: [Action; 4] = [
         ME.activates(SWORD, 2),
         Resolve,
+        ME.passes(),
         ME.attacks_with(BEARS),
-        ME.done_attacking(),
     ];
 
     pub const SCENARIOS: &[Scenario] = &[

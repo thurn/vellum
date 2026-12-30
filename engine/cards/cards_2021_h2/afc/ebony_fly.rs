@@ -68,7 +68,6 @@ pub mod scenarios {
                 Resolve,
                 ME.yes(),
                 ME.attacks_with(FLY),
-                ME.done_attacking(),
                 THEM.life(16),
             ]),
         Scenario::new("Ebony Fly may stay an artifact")

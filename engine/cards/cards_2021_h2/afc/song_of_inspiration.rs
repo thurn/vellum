@@ -57,6 +57,8 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(SONG),
                 ME.target_count(2),
+                ME.targets(BEARS),
+                ME.targets(COURSER),
                 THEM.activates(Card::ScavengingOoze, 0),
                 THEM.targets(COURSER),
                 Resolve,
