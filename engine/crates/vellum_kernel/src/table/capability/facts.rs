@@ -244,7 +244,9 @@ pub(super) fn facts_read_by_cost_filters(part: &CostPart) -> Capabilities {
 #[allow(clippy::too_many_lines, reason = "one arm per entry")]
 fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
     match node {
-        Node::Condition(Condition::CardsAboveInGraveyard(..)) => {
+        Node::Condition(
+            Condition::CardsAboveInGraveyard(..) | Condition::CardDirectlyAboveInGraveyard(..),
+        ) => {
             Capability::ArrangesGraveyard.bit()
         }
         Node::Condition(Condition::AbilityNotUsedThisTurn) => Capability::AbilityUsedThisTurn.bit(),

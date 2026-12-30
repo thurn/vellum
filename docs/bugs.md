@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   exceptions and the effects on that one spell. The filter now asks it too, so
   no color filter reads colors in its own way. Guard: the scenarios of Red
   Elemental Blast and Fork that counter such a spell.
+
 - False Cure never made anyone lose life, and Hunter's Insight drew no cards.
   Their delayed triggered abilities counted with `Amount::ThatMany`, what the
   instruction before did, which is 0 before the first instruction. What the
@@ -15010,3 +15011,10 @@ was not found and fixed in the same session. Newest first.
   only at the types the game numbers and at the "every creature type" bit, not
   at the bit for an unnamed type. Guard: scenarios for Secret Tunnel, Coat of
   Arms and White Lotus Tile in `vellum_cards`, one for each kind of comparison.
+
+- "Each player chooses an artifact, a creature, and a land" (Grenzo's Rebuttal)
+  read the permanents once and collapsed identical ones together, so an artifact
+  creature token from a stack could not be chosen twice, and the twin of a
+  chosen card was never offered. It now reads them for each type and keeps
+  chosen ones apart, as "choose one of each" does. Guard: the Grenzo's Rebuttal
+  twin scenario in `vellum_cards`' `around_the_table` library.

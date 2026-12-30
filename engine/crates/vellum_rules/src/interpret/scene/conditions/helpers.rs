@@ -420,4 +420,29 @@ impl<L: Layout> Scene<'_, L> {
             .collect();
         self.passing(above, filter).count() >= u32::from(n)
     }
+
+    /// Whether the card lying on the first of `objects` in its owner's graveyard, the next one put
+    /// there, passes `filter` (see CR 404.2). False for anything not in a graveyard.
+    pub(super) fn card_directly_above_in_graveyard(
+        &self,
+        objects: Objects,
+        filter: Filter,
+    ) -> bool {
+        let Some(slot) = self.objects(objects).sole() else {
+            return false;
+        };
+        let object = self.s.object(slot);
+        let Some(owner) = (object.zone() == Zone::Graveyard)
+            .then(|| object.owner())
+            .flatten()
+        else {
+            return false;
+        };
+        // Listed bottom first, so the card above is the next one after it.
+        (self.s.graveyard(owner).iter().copied())
+            .skip_while(|&other| other != slot)
+            .skip(1)
+            .find(|&other| self.s.card_behind(other).is_some())
+            .is_some_and(|above| !self.passing(Bitboard::single(above), filter).is_empty())
+    }
 }

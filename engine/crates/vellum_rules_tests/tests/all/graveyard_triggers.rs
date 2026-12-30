@@ -6,8 +6,8 @@
 //! every other card arrive.
 
 use crate::SHARED_ZONES_FORMAT;
-use vellum_card::Duration;
 use vellum_card::effect::build::{gain_life, return_to_battlefield, you};
+use vellum_card::{Condition, Duration, TurnStep};
 
 use super::begin;
 use super::events::{find, put, resolve_all};
@@ -204,7 +204,30 @@ static REST: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "At the beginning of your upkeep, if this card is in your graveyard with a creature card
+/// directly above it, you gain 1 life."
+static SPARK: CardDef = CardDef {
+    name: "Test Spark",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .in_graveyard()
+                .only_if(&Condition::CardDirectlyAboveInGraveyard(
+                    Objects::This,
+                    &Filter::Types(Types::CREATURE),
+                ))
+                .effect(&gain_life(you(), 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static CARDS: CardTable = CardTable::new(&[
+    &SPARK,
     &LAND,
     &MOEBA,
     &TITAN,
@@ -225,6 +248,7 @@ const DECK: &Decklist = &[
     (2, "Test Rest"),
     (2, "Test Herald"),
     (2, "Test Turn Watcher"),
+    (2, "Test Spark"),
     (20, "Test Land"),
 ];
 
@@ -624,4 +648,54 @@ fn a_delayed_enters_ability_ignores_a_creature_card_put_into_a_graveyard() {
     assert!(s.triggers().is_empty());
     put(&t, &mut s, &mut x, p, "Test Watcher");
     assert_eq!(s.triggers().len(), 1, "a creature entering");
+}
+
+/// Only the card put there next after this one counts (see CR 404.2), not one further up.
+#[test]
+fn a_card_triggers_only_with_a_creature_card_directly_above_it_in_the_graveyard() {
+    for (above, gained) in [
+        (&["Test Moeba"][..], 1),
+        (&["Test Land", "Test Moeba"][..], 0),
+        (&[][..], 0),
+    ] {
+        let (t, mut s, p, mut x) = game();
+        card_in(&t, &mut s, p, "Test Spark", Zone::Graveyard);
+        for name in above {
+            card_in(&t, &mut s, p, name, Zone::Graveyard);
+        }
+        let life = s.player(p).life();
+        crate::facade::turn::begin_step(&mut s, &t, &mut x.events, TurnStep::Upkeep).unwrap();
+        resolve_all(&t, &mut s, &mut x);
+        assert_eq!(s.player(p).life(), life + gained, "{above:?} above it");
+    }
+}
+
+/// Cards that arrive together are arranged by their owner (see CR 404.3): the one that wants a
+/// creature card directly above it goes right under one, whichever order they moved in.
+#[test]
+fn a_card_put_in_with_a_creature_card_lands_right_under_it() {
+    for others in [
+        ["Test Land", "Test Moeba"],
+        ["Test Moeba", "Test Land"],
+    ] {
+        let (t, mut s, p, mut x) = game();
+        let mut cards = Bitboard::single(card_in(&t, &mut s, p, "Test Spark", Zone::Hand));
+        for name in others {
+            cards |= Bitboard::single(card_in(&t, &mut s, p, name, Zone::Hand));
+        }
+        event::move_batch(
+            &mut s,
+            &t,
+            &mut x.events,
+            cards,
+            Zone::Graveyard,
+            Reason::Discard,
+            Entry::default(),
+        )
+        .unwrap();
+        let life = s.player(p).life();
+        crate::facade::turn::begin_step(&mut s, &t, &mut x.events, TurnStep::Upkeep).unwrap();
+        resolve_all(&t, &mut s, &mut x);
+        assert_eq!(s.player(p).life(), life + 1, "{others:?}");
+    }
 }

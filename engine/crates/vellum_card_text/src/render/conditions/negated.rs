@@ -192,6 +192,9 @@ impl Ctx {
             Condition::CardsAboveInGraveyard(objects, filter, n) => {
                 self.cards_above(objects, *filter, n, "isn't")
             }
+            Condition::CardDirectlyAboveInGraveyard(objects, filter) => {
+                self.card_directly_above(objects, *filter, "isn't")
+            }
             Condition::StartingDeckAtLeast(n) => {
                 format!("you had fewer than {n} cards in your starting deck")
             }

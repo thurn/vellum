@@ -156,6 +156,7 @@ impl Condition {
             | Condition::PairedWithSoulbond(objects)
             | Condition::ShareCardType(objects)
             | Condition::CardsAboveInGraveyard(objects, ..)
+            | Condition::CardDirectlyAboveInGraveyard(objects, _)
             | Condition::AllShareCardType(objects)
             | Condition::ShareColor(objects)
             | Condition::SameColors(objects)

@@ -65,16 +65,77 @@ impl Ctx {
         options: &[Effect],
     ) -> Option<Vec<String>> {
         let mut ways = Vec::with_capacity(options.len());
+        let mut claimed = None;
         for option in options {
-            let Effect::Choice(ChoiceEffect::RotateNonlands(left)) = *option else {
-                return None;
+            let left = match *option {
+                Effect::Choice(ChoiceEffect::RotateNonlands(left)) => left,
+                Effect::Choice(ChoiceEffect::ClaimFromNext { left, among }) => {
+                    claimed = Some(among);
+                    left
+                }
+                _ => return None,
             };
             ways.push(side(left).to_owned());
         }
-        Some(vec![
-            format!("choose {}", list(&ways, "or")),
-            self.rotated_nonlands("in the chosen direction"),
-        ])
+        let choose = format!("choose {}", list(&ways, "or"));
+        Some(match claimed {
+            Some(among) => {
+                let [first, then] =
+                    self.claimed_from_next(among, "in the chosen direction", "that direction");
+                vec![choose, first, then]
+            }
+            None => vec![choose, self.rotated_nonlands("in the chosen direction")],
+        })
+    }
+
+    /// "Starting with you and proceeding in the chosen direction, each player chooses a creature
+    /// controlled by the next player in that direction. Each player gains control of the creature
+    /// they chose."
+    pub(in crate::render) fn claimed_from_next(
+        &mut self,
+        among: Filter,
+        way: &str,
+        direction: &str,
+    ) -> [String; 2] {
+        let noun = self.noun(among, Kind::Permanent);
+        let one = noun.indefinite(Kind::Permanent);
+        let it = noun.singular(Kind::Permanent);
+        [
+            format!(
+                "starting with you and proceeding {way}, each player chooses {one} controlled by \
+                 the next player in {direction}"
+            ),
+            format!("each player gains control of the {it} they chose"),
+        ]
+    }
+
+    /// "Starting with you, each player chooses an artifact, a creature, and a land from among the
+    /// permanents controlled by the player to their left."
+    pub(in crate::render) fn each_chooses_by_type(
+        &mut self,
+        types: &[crate::Types],
+        of: Players,
+    ) -> String {
+        let ones: Vec<String> = types
+            .iter()
+            .map(|&kind| {
+                self.noun(Filter::Types(kind), Kind::Permanent)
+                    .indefinite(Kind::Permanent)
+            })
+            .collect();
+        let owners = match of {
+            Players::NextSeated(&Players::ThatPlayer, left) => {
+                format!("the player to their {}", side(left))
+            }
+            of => self.player(of),
+        };
+        // What the next instruction destroys is all of them.
+        self.plural = true;
+        format!(
+            "starting with you, each player chooses {} from among the permanents controlled by \
+             {owners}",
+            list(&ones, "and")
+        )
     }
 
     /// "Choose a player. They put two +1/+1 counters on a creature they control. Choose a second

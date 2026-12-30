@@ -71,6 +71,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::CardsAboveInGraveyard(..)
+        | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)

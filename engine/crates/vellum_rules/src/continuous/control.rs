@@ -380,19 +380,54 @@ pub(crate) fn exchange_chosen<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let b = choices::pick_up_to(game, resolution, you, theirs, n, n, shown(n))?;
-    let mut changes = Vec::new();
-    for (chosen, taker) in [(a, second), (b, first)] {
-        for slot in chosen.sorted(|slot| slot) {
-            let Some(permanent) = game.state.permanent_at(slot) else {
-                continue;
-            };
-            let permanent = split_permanent(game.state, game.sink, permanent)?;
-            changes.push((permanent, taker));
-        }
+    let claims: Vec<(L::Slot, Seat)> = [(a, second), (b, first)]
+        .into_iter()
+        .flat_map(|(chosen, taker)| {
+            let slots = chosen.sorted(|slot| slot).into_iter();
+            slots.map(move |slot| (slot, taker))
+        })
+        .collect();
+    // All of the exchange or none of it.
+    if claims
+        .iter()
+        .any(|&(slot, taker)| rule_change::cant_gain_control(game.state, game.table, slot, taker))
+    {
+        return Ok(Outcome::NOTHING);
     }
-    if changes.iter().any(|&(permanent, taker)| {
-        rule_change::cant_gain_control(game.state, game.table, permanent.slot(), taker)
-    }) {
+    Ok(take(game, resolution, &claims)?)
+}
+
+/// Each taker of `claims` gains control of the permanent beside them, all at once and for the rest
+/// of the game (see CR 611.2a). One that the taker can't gain control of stays where it is. The
+/// outcome is the permanents that changed control.
+pub(crate) fn take_all<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    claims: &[(L::Slot, Seat)],
+) -> Result<Outcome<L>, Full> {
+    let (game, resolution) = run.resolving();
+    let claims: Vec<(L::Slot, Seat)> = (claims.iter().copied())
+        .filter(|&(slot, taker)| {
+            !rule_change::cant_gain_control(game.state, game.table, slot, taker)
+        })
+        .collect();
+    take(game, resolution, &claims)
+}
+
+/// Gives control of each permanent of `claims` to the player beside it, with one timestamp.
+fn take<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    claims: &[(L::Slot, Seat)],
+) -> Result<Outcome<L>, Full> {
+    let mut changes = Vec::new();
+    for &(slot, taker) in claims {
+        let Some(permanent) = game.state.permanent_at(slot) else {
+            continue;
+        };
+        let permanent = split_permanent(game.state, game.sink, permanent)?;
+        changes.push((permanent, taker));
+    }
+    if changes.is_empty() {
         return Ok(Outcome::NOTHING);
     }
     let effects: Vec<_> = (changes.iter())
@@ -400,13 +435,13 @@ pub(crate) fn exchange_chosen<L: Layout>(
         .collect();
     (game.state).start_effects(resolution.entry.card(), &effects, Duration::Indefinite)?;
     layers::refresh(game.state, game.table, game.sink)?;
-    let mut exchanged = Bitboard::EMPTY;
+    let mut taken = Bitboard::EMPTY;
     for (permanent, taker) in changes {
         came_under_control(game, permanent, taker)?;
-        exchanged.insert(permanent.slot());
+        taken.insert(permanent.slot());
     }
     control_changes::changed(game)?;
-    Ok(Outcome::acted_on(game.state, exchanged))
+    Ok(Outcome::acted_on(game.state, taken))
 }
 
 /// Has `player` gain control of `permanent` for the rest of the game by the permanent's own

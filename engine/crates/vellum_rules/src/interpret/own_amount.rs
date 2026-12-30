@@ -366,6 +366,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::StartingPlayer(_)
         | Condition::StartingDeckAtLeast(_)
         | Condition::CardsAboveInGraveyard(..)
+        | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::IsPlayer(..)
         | Condition::Holds(..)
         | Condition::AttackingDesignation(_)

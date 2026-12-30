@@ -65,6 +65,12 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::KeepInHandDiscardRest { player, count } = choice {
         return Operands::of_players(player).amount(count);
     }
+    if let ChoiceEffect::ClaimFromNext { among, .. } = choice {
+        return Operands::of_players(&Players::EachPlayer).filter(Some(among));
+    }
+    if let ChoiceEffect::EachChoosesByType { of, .. } = choice {
+        return Operands::of_players(of);
+    }
     if let ChoiceEffect::ExchangeChosenControl { between, among } = choice {
         return Operands::of_players(between).filter(Some(among));
     }

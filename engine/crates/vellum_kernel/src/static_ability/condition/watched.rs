@@ -40,6 +40,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::CardsAboveInGraveyard(..)
+        | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)

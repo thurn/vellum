@@ -30,6 +30,7 @@ mod each_of;
 mod each_player;
 mod exile_offers;
 mod exile_pair;
+mod from_next;
 mod graveyard;
 mod guess;
 mod hand_reveal;
@@ -181,6 +182,8 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::EachTakesFromRight { filter } => {
             crate::continuous::each_takes_from_right(run, filter)
         }
+        ChoiceEffect::ClaimFromNext { left, among } => from_next::claim(run, left, among),
+        ChoiceEffect::EachChoosesByType { types, of } => from_next::by_type(run, types, of),
         ChoiceEffect::ControlAtRandom(of) => Ok(crate::continuous::control_at_random(run, of)?),
         ChoiceEffect::DistributeControlToOpponents(of) => {
             crate::continuous::control_to_opponents(run, of)

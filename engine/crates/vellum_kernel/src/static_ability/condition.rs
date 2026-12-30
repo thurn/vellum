@@ -81,6 +81,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::CardsAboveInGraveyard(..)
+        | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
@@ -212,6 +213,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::CardsAboveInGraveyard(..)
+        | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
@@ -576,6 +578,7 @@ pub fn holds<L: Layout>(
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::CardsAboveInGraveyard(..)
+        | Condition::CardDirectlyAboveInGraveyard(..)
         | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid

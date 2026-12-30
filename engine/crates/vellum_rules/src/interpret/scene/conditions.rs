@@ -608,6 +608,9 @@ impl<L: Layout> Scene<'_, L> {
             Condition::CardsAboveInGraveyard(objects, filter, n) => {
                 self.cards_above_in_graveyard(objects, *filter, n)
             }
+            Condition::CardDirectlyAboveInGraveyard(objects, filter) => {
+                self.card_directly_above_in_graveyard(objects, *filter)
+            }
             Condition::StartingDeckAtLeast(n) => {
                 self.s.starting_deck_len(self.t, self.you()) >= usize::from(n)
             }

@@ -370,6 +370,9 @@ impl Ctx {
             Condition::CardsAboveInGraveyard(objects, filter, n) => {
                 self.cards_above(objects, *filter, n, "is")
             }
+            Condition::CardDirectlyAboveInGraveyard(objects, filter) => {
+                self.card_directly_above(objects, *filter, "is")
+            }
             Condition::StartingDeckAtLeast(n) => {
                 format!("you had {n} or more cards in your starting deck")
             }
@@ -632,5 +635,19 @@ impl Ctx {
         let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
         let n = super::words::number(n);
         format!("{what} {is} in your graveyard with {n} or more {cards} above it")
+    }
+
+    /// "This card is in your graveyard with a creature card directly above it".
+    pub(super) fn card_directly_above(
+        &mut self,
+        objects: Objects,
+        filter: Filter,
+        is: &str,
+    ) -> String {
+        let what = self.objects(objects);
+        let card = self
+            .noun(filter, Kind::Card(None))
+            .indefinite(Kind::Card(None));
+        format!("{what} {is} in your graveyard with {card} directly above it")
     }
 }

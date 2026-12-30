@@ -535,6 +535,15 @@ def queue_answer(
     if (
         kind == "ChooseObject"
         and card is not None
+        and resolving
+        and xmage_classes.uses(resolving, "class OrderOfSuccessionEffect")
+    ):
+        # Each player's choice of a neighbor's creature, which XMage asks as a target.
+        exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+        return
+    if (
+        kind == "ChooseObject"
+        and card is not None
         and p.purpose == "arrange"
         and xmage_arrange.orders_library_top(exporter.cards, resolving)
     ):

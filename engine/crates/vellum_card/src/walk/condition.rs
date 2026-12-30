@@ -11,7 +11,8 @@ impl Condition {
         visit(Node::Condition(self));
         match self {
             Condition::SharesProducedColor(objects) => objects.walk(visit),
-            Condition::CardsAboveInGraveyard(objects, filter, _) => {
+            Condition::CardsAboveInGraveyard(objects, filter, _)
+            | Condition::CardDirectlyAboveInGraveyard(objects, filter) => {
                 objects.walk(visit);
                 filter.walk(visit);
             }

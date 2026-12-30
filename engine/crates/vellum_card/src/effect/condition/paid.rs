@@ -115,6 +115,7 @@ impl Condition {
                 objects.names_paid() || filter_names_paid(Some(filter))
             }
             Condition::CardsAboveInGraveyard(objects, ..)
+            | Condition::CardDirectlyAboveInGraveyard(objects, _)
             | Condition::ShareCardType(objects)
             | Condition::AllShareCardType(objects)
             | Condition::ShareColor(objects)

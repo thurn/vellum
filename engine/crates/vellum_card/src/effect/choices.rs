@@ -797,6 +797,22 @@ pub enum ChoiceEffect {
     ///
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     SecretNumbersKept { players: Players, least: u16 },
+    /// "Each player chooses one of these controlled by the next player in that direction, then
+    /// each gains control of the one they chose" ([`build::claim_from_next`]): to the left if
+    /// `left`, else to the right, with the choices made in that direction from you. The outcome
+    /// is the permanents that changed control. Order of Succession.
+    ///
+    /// [`build::claim_from_next`]: crate::build::claim_from_next
+    ClaimFromNext { left: bool, among: Filter },
+    /// "Each player chooses one of each of these types among permanents those players control"
+    /// ([`build::each_chooses_by_type`]). `of` is read for each chooser, who is "that player" in
+    /// it. The outcome is every permanent chosen. Grenzo's Rebuttal.
+    ///
+    /// [`build::each_chooses_by_type`]: crate::build::each_chooses_by_type
+    EachChoosesByType {
+        types: &'static [crate::Types],
+        of: &'static Players,
+    },
 }
 
 mod types;
