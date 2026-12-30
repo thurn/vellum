@@ -60,6 +60,10 @@ pub enum PickLimit {
     ///
     /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
     MostOfEach,
+    /// Any number up to the count, none included, and no more than the player can pay this mana
+    /// for each of, in all: "may choose any number of tapped nongreen creatures they control and
+    /// pay {2} for each creature chosen this way". The next instruction asks for the payment.
+    Payable(&'static crate::ManaCost),
 }
 
 impl PickLimit {

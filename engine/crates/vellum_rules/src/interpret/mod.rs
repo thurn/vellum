@@ -165,12 +165,14 @@ pub(crate) fn mana_ability<L: Layout>(
     if let Some(mana) = chosen_mana(ability) {
         return add_choice(s, t, sink, &activation(), mana, color);
     }
+    let activation = activation();
+    crate::mana::note_counted(s, t, &activation, ability)?;
     // A mana ability has no targets (see CR 605.1a). Its body may ask a choice.
     resolve_mana(
         s,
         t,
         sink,
-        activation(),
+        activation,
         ability,
         words,
         Some(color),

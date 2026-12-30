@@ -8,7 +8,7 @@
 //!
 //! Implements: CR 107.3f
 
-use vellum_card::{Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed};
+use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::color_for_life::payable;
@@ -43,7 +43,7 @@ pub use forage::forage_objects;
 pub(in crate::casting) mod one_of;
 mod processing;
 mod repeated;
-pub(crate) use repeated::may_pay_repeated;
+pub(crate) use repeated::{may_pay_repeated, most_payable};
 mod sacrificing;
 pub(super) use sacrificing::may_give_up;
 mod times;
@@ -99,7 +99,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
             may_pay_life(game, resolution, player, life, UNLESS_LIFE, none)?
         }
         // "You may pay {X}", where X is the mana value of the ability's target.
-        [CostPart::GenericFor(amount)] => may_pay_generic_for(run, player, *amount, cost)?,
+        [CostPart::GenericFor(amount)] => return may_pay_counted(run, player, *amount, cost),
         [CostPart::Life(n)] => may_pay_mana_and_life(game, resolution, player, cost.mana, n, none)?,
         [CostPart::PayCounters(kind, count)] => {
             return may_pay_counters(run, player, kind, count, none);
@@ -124,6 +124,9 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
         [part] if part.is_forage() => return forage::may_forage(run, player),
         [CostPart::OneOf(costs)] => return one_of::may_pay_either(run, player, costs),
+        [CostPart::This(CostAction::Sacrifice)] => {
+            return sacrificing::may_pay_and_sacrifice_this(run, player, cost.mana);
+        }
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
         [
             CostPart::Chosen(
@@ -575,4 +578,27 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
         item: resolution.entry.clone(),
     });
     Ok(true)
+}
+
+/// [`CostPart::GenericFor`] of an [`vellum_card::Effect::MayPay`]. The objects chosen just
+/// before it stay what the next instruction reads, since a price is counted from them: "pay {2}
+/// for each creature chosen this way. If the player does, untap those creatures". A price for each
+/// of no chosen objects is no payment, so nobody is asked (see [CR 118.12]).
+///
+/// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+#[cold]
+#[inline(never)]
+fn may_pay_counted<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    amount: Amount,
+    cost: Cost,
+) -> Result<Outcome<L>, Stop> {
+    let chosen = run.outcome();
+    let for_each = matches!(amount, Amount::Times(_, Amount::ThatMany));
+    if for_each && chosen.objects.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let did = may_pay_generic_for(run, player, amount, cost)?;
+    Ok(Outcome { did, ..chosen })
 }

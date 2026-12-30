@@ -247,6 +247,19 @@ fn any_number<L: Layout>(
     // Identical tokens may share a place, and each pick takes one of them.
     let held = u32::try_from(game.state.count_objects(candidates)).unwrap_or(u32::MAX);
     let most = count.min(held);
+    let most = match limit {
+        PickLimit::Payable(each) => {
+            crate::casting::payment::most_payable(game.state, game.table, player, *each, most)?
+        }
+        PickLimit::Exactly
+        | PickLimit::UpTo
+        | PickLimit::UpToTotal(..)
+        | PickLimit::OneOfEach
+        | PickLimit::DifferentNames
+        | PickLimit::OneOfEachInOrder
+        | PickLimit::Distinct(_)
+        | PickLimit::MostOfEach => most,
+    };
     let shown = u16::try_from(most).unwrap_or(u16::MAX);
     let prompt = prompt.most(shown);
     let mut picked = Vec::new();
@@ -290,7 +303,8 @@ fn any_number<L: Layout>(
             | PickLimit::UpToTotal(..)
             | PickLimit::OneOfEach
             | PickLimit::OneOfEachInOrder
-            | PickLimit::MostOfEach => None,
+            | PickLimit::MostOfEach
+            | PickLimit::Payable(_) => None,
         };
         if let Some(quality) = distinct {
             let (s, t) = (&*game.state, game.table);

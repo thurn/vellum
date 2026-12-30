@@ -84,8 +84,10 @@ pub(super) const fn echo_cost(cost: &crate::Cost) -> Result<(), Malformed> {
 /// putting N cards opponents own from exile into their graveyards, sacrificing creatures with total
 /// power N, tapping or sacrificing N permanents or returning N to their owners' hands, each with no mana, sacrificing one permanent with mana, exiling N cards from the payer's
 /// graveyard, alone or with mana, or any number with N card types among them, discarding N cards, alone or with mana, or a choice between discarding a card and paying mana
-/// ([`Cost::discard_or_mana`]) or between a sacrifice and paying mana
-/// ([`Cost::sacrifice_or_mana`]), or between several payments of mana ([`Cost::mana_choice`]).
+/// ([`Cost::discard_or_mana`]), between a sacrifice and paying mana
+/// ([`Cost::sacrifice_or_mana`]), between life and mana ([`Cost::life_or_mana`]) or between
+/// several payments of mana ([`Cost::mana_choice`]), or sacrificing this permanent, with mana
+/// or without.
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     let no_mana = no_mana(cost);
     match cost.parts() {
@@ -105,8 +107,10 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         ] if no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [part] if no_mana && (part.is_forage() || part.is_process()) => Ok(()),
+        // "That player may pay {R}{R} or 2 life" is one of these.
         [_] if cost.discard_or_mana().is_some()
             || cost.sacrifice_or_mana().is_some()
+            || cost.life_or_mana().is_some()
             || cost.mana_choice().is_some() =>
         {
             Ok(())
@@ -184,7 +188,9 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                     measure: Measure::Count(1..),
                     ..
                 },
-            ),
+            )
+            // "You may sacrifice this enchantment and pay {2}{G}{G}".
+            | CostPart::This(CostAction::Sacrifice),
         ] if cost.mana.x == 0 => Ok(()),
         _ => Err(Malformed::MayPayCost),
     }

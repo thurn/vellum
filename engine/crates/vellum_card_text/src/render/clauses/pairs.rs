@@ -18,6 +18,7 @@ impl Ctx {
         next: &Effect,
     ) -> Option<String> {
         self.hidden_put(effect, next)
+            .or_else(|| Ctx::one_of_the_top_put(effect, next))
             .or_else(|| self.discards_one_of_their_choice(effect, next))
             .or_else(|| self.hidden_put_face_down(effect, next))
             .or_else(|| self.mill_then_exile_graveyard(effect, next))
@@ -480,5 +481,27 @@ impl Ctx {
             *first = format!("those creatures {rest}");
         }
         Some(clauses)
+    }
+    /// "Put one of those cards into your hand", or "on the bottom of your library": a choice of
+    /// one of the cards at the top of your library, which you have looked at, and its move.
+    fn one_of_the_top_put(choose: &Effect, then: &Effect) -> Option<String> {
+        let &Effect::Choose {
+            player: Players::You,
+            among: Objects::Matching(&Objects::Those, Filter::InZone(Zone::Library)),
+            optional: false,
+            ..
+        } = choose
+        else {
+            return None;
+        };
+        let to = match *then {
+            Effect::ReturnToHand(Objects::Those) => "into your hand",
+            Effect::PutIntoLibrary {
+                objects: Objects::Those,
+                position: crate::effect::LibraryPosition::Bottom,
+            } => "on the bottom of your library",
+            _ => return None,
+        };
+        Some(format!("put one of those cards {to}"))
     }
 }

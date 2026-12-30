@@ -321,6 +321,26 @@ pub const fn choose_any_number(player: Players, among: Objects, prompt: Prompt) 
     }
 }
 
+/// [`Effect::ChooseCards`] of "any number of [among]", none included, where `player` must then pay
+/// `each` for each one chosen, so no more are offered than they can pay for
+/// ([`PickLimit::Payable`]). Follow it with [`may_pay_cost`](super::may_pay_cost) of
+/// [`CostPart::GenericFor`](crate::CostPart::GenericFor) twice (or so many times)
+/// [`Amount::ThatMany`], after which the objects chosen are still [`Objects::Those`].
+pub const fn choose_payable(
+    player: Players,
+    among: Objects,
+    each: &'static crate::ManaCost,
+    prompt: Prompt,
+) -> Effect {
+    Effect::ChooseCards {
+        player,
+        among,
+        count: Amount::Fixed(u8::MAX),
+        limit: PickLimit::Payable(each),
+        prompt,
+    }
+}
+
 /// [`Effect::ChooseCards`] of "up to [count] [among] with total [stat] [total] or less", none
 /// included ([`PickLimit::UpToTotal`]): Lively Dirge's "up to two creature cards with total mana
 /// value 4 or less from your graveyard", which targets none of them. The cards chosen are

@@ -22663,5 +22663,15 @@
     "extra": [
       "owner"
     ]
+  },
+  "Preferred Selection": {
+    "reason": "wording",
+    "note": "\"Otherwise\" is the printed \"If you don't\": it follows the offer to sacrifice and pay, and applies when that was not done.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }

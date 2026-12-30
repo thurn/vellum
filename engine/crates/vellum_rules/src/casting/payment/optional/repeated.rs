@@ -13,6 +13,7 @@ use super::{has_left, may_pay_x};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::mana;
@@ -116,6 +117,33 @@ fn repeated_mana_cost(cost: vellum_card::ManaCost, times: u8) -> Option<vellum_c
         sum.hybrid = sum.hybrid.with_colorless(true);
     }
     Some(sum)
+}
+
+/// The most times, up to `most`, that `player` can pay `cost` in one payment, so that no more
+/// objects are chosen than a price for each of them can be paid for (see [CR 118.3]).
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(crate) fn most_payable<L: Layout>(
+    s: &crate::state::State<L>,
+    t: &crate::table::GameTable,
+    player: Seat,
+    cost: vellum_card::ManaCost,
+    most: u32,
+) -> Result<u32, Full> {
+    let paying = mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&cost));
+    let mut affordable = 0;
+    for times in (1..=u8::MAX).take_while(|&times| u32::from(times) <= most) {
+        let Some(total) = repeated_mana_cost(cost, times) else {
+            break;
+        };
+        if !payable(s, t, player, total, Bitboard::EMPTY, paying)? {
+            break;
+        }
+        affordable = u32::from(times);
+    }
+    Ok(affordable)
 }
 
 /// A player may pay `cost` up to `most` times as an effect resolves (see CR 118.12 and see CR 608.2g).

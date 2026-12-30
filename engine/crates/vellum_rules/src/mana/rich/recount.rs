@@ -123,7 +123,7 @@ pub(super) fn settle<L: Layout>(
         let mut after = s.clone();
         let s = &mut after;
         let sink = &mut Sink::off();
-        let mut slots = Slots::of(s, sources, plan, seq, player)?;
+        let mut slots = Slots::of(s, t, sources, plan, seq, player)?;
         for op in order {
             match op {
                 Op::Plain(at) => {

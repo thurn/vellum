@@ -5,7 +5,7 @@
 //! Implements: none. The optional cost is one of CR 118.12.
 
 use vellum_card::cost::Chosen;
-use vellum_card::{CostAction, ManaCost, Measure, Prompt, Purpose};
+use vellum_card::{CostAction, Filter, ManaCost, Measure, Objects, Prompt, Purpose};
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
@@ -19,6 +19,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::replacement::event::Event;
+use crate::state::Zone;
 
 /// `player` picks the permanent to sacrifice, or declines, then pays `mana`, and then the
 /// permanent is sacrificed (see CR 118.12). The permanent may be tapped for that mana, but no
@@ -277,5 +278,67 @@ fn may_sacrifice_power<L: Layout>(
     Ok(Outcome {
         did: true,
         ..Outcome::of(picked, picked.count())?
+    })
+}
+
+/// "You may sacrifice this enchantment and pay {2}{G}{G}" as the effect resolves: both or
+/// neither (see [CR 118.12]). A player whose permanent is gone, or who can't pay the mana beside
+/// it, is not asked ([CR 118.3]): "A player can't pay a cost without having the necessary
+/// resources to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+/// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+#[cold]
+#[inline(never)]
+pub(super) fn may_pay_and_sacrifice_this<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    mana: ManaCost,
+) -> Result<Outcome<L>, Stop> {
+    // What an earlier instruction looked at or chose stays what the next one reads: "If you do,
+    // put one of those cards into your hand. If you don't, ...".
+    let before = run.outcome();
+    let declined = Outcome {
+        did: false,
+        ..before
+    };
+    let chosen = Chosen {
+        zone: Zone::Battlefield,
+        filter: Filter::Any,
+        other: false,
+        measure: Measure::Count(1),
+    };
+    let this = run.scene().objects(Objects::This);
+    let able = sacrificed_by(run, player, &chosen) & this;
+    let Some(slot) = able.sorted(|slot| slot).into_iter().next() else {
+        return Ok(declined);
+    };
+    let (game, resolution) = run.resolving();
+    let paying = mana::Paying::NOTHING
+        .sparing(slot, slot)
+        .with_colorless(mana::has_colorless_symbol(&mana));
+    if !crate::casting::color_for_life::payable(
+        game.state,
+        game.table,
+        player,
+        mana,
+        Bitboard::EMPTY,
+        paying,
+    )? {
+        return Ok(declined);
+    }
+    let prompt = Prompt::new(Purpose::MayPay).cost(mana);
+    if !choices::yes_no(game, resolution, player, prompt, able)? {
+        return Ok(declined);
+    }
+    pay_owing(game, resolution, player, mana, paying)?;
+    game.sink.note(Event::ResolutionPayment {
+        player,
+        item: resolution.entry.clone(),
+    });
+    sacrifice(run, player, &chosen, able)?;
+    Ok(Outcome {
+        did: true,
+        ..before
     })
 }
