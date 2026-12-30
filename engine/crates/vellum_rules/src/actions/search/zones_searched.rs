@@ -162,7 +162,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::RevealToHand
         | Found::OntoBattlefield
         | Found::ThatCardOntoBattlefield
-        | Found::OntoBattlefieldTapped
+        | Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou
         | Found::OneOfEach(_)
         | Found::Split { .. }
         | Found::SplitMany { .. }
@@ -312,7 +312,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         Found::OntoBattlefield | Found::ThatCardOntoBattlefield => {
             zones::put_onto_battlefield_under(game, searcher, cards, false)?;
         }
-        Found::OntoBattlefieldTapped => {
+        Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou => {
             zones::put_onto_battlefield_under(game, searcher, cards, true)?;
         }
         Found::OntoBattlefieldAttachedToThis => {

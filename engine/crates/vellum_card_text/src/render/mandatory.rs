@@ -1,6 +1,7 @@
 //! Instructions that Oracle text states as an order with a way out: "pay {E}{E}. If you can't,
 //! ...", and "If it's a permanent card, you may ... Otherwise, you may ...".
 
+use crate::effect::{Attacking, Defenders};
 use super::Ctx;
 use super::filters::Kind;
 use super::words::capitalized;
@@ -146,8 +147,14 @@ impl Ctx {
         // "... onto the battlefield with a manifestation counter on it", and what the
         // permanent enters changed to.
         let counters = self.with_counters(onto, false);
+        let whom = match onto.attacking {
+            Some(Attacking::Players(Defenders::DefendingPlayer)) => {
+                " defending player or a planeswalker they control"
+            }
+            _ => "",
+        };
         let clause = self.clause(Players::You, ("put", "puts"), |_| {
-            format!("it onto the battlefield{tapped}{counters}")
+            format!("it onto the battlefield{tapped}{whom}{counters}")
         });
         Some(match self.changed_as_entering(onto.changed, false) {
             Some(changed) => format!("{clause}. {}", capitalized(&changed)),

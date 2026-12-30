@@ -463,6 +463,7 @@ fn enter_together<L: Layout>(
                 face,
                 inherited: memory,
                 attach,
+                controller: None,
             }));
             tokens |= made;
         }
@@ -598,7 +599,7 @@ pub(super) fn make_kind<L: Layout>(
 }
 
 /// Has the object in `slot`, one of several that enter together each in its own way, enter with the face up, what it
-/// remembers and the host of its own kind ([`Sink::kinds`]).
+/// remembers, the host and the controller of its own kind ([`Sink::kinds`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn enter_as_its_kind<L: Layout>(sink: &Sink<L>, slot: L::Slot, entry: &mut Entry<L>) {
@@ -606,6 +607,7 @@ pub(crate) fn enter_as_its_kind<L: Layout>(sink: &Sink<L>, slot: L::Slot, entry:
         entry.face = own.face;
         *entry = entry.inheriting(own.inherited);
         entry.attach = own.attach;
+        entry.controller = own.controller.or(entry.controller);
     }
 }
 

@@ -5,6 +5,10 @@
 /// (see CR 608.2g), and each one's mana value comes off what is left of the total before the
 /// next is offered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate clause a card may say"
+)]
 pub struct CastBudget {
     /// "Up to [spells] spells", or "any number of spells" ([`CastBudget::ANY_NUMBER`]).
     pub spells: u8,
@@ -20,11 +24,28 @@ pub struct CastBudget {
     /// "Cast the copies if able": the player can't decline while a spell can be cast, and
     /// picks only which is next. No other limit of the budget is then read.
     pub if_able: bool,
+    /// A card stays on offer after a cast of it, until [`CastBudget::spells`] are cast: the
+    /// copies of one card are cast one after another (see [`CastBudget::copies`]).
+    pub again: bool,
 }
 
 impl CastBudget {
     /// The [`CastBudget::spells`] of a card that states no number of them.
     pub const ANY_NUMBER: u8 = u8::MAX;
+
+    /// "Copy that card this many times. You may cast the copies": up to `count` copies of the one
+    /// card offered, one after another as the effect resolves. A copy not cast ceases to exist
+    /// (see CR 707.12).
+    pub const fn copies(count: u8) -> CastBudget {
+        CastBudget {
+            spells: count,
+            total_mana_value: None,
+            within_x: false,
+            copy: true,
+            if_able: false,
+            again: true,
+        }
+    }
 
     /// The casts to count on: [`CastBudget::spells`], or two where the card states no number, as
     /// of the two cards Spelltwine copies.

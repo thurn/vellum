@@ -215,7 +215,7 @@ impl Ctx {
             | Found::OntoBattlefieldAttachedToTarget
             | Found::OntoBattlefieldAttachedToPlayer(_)
             | Found::ThatCardOntoBattlefield
-            | Found::OntoBattlefieldTapped
+            | Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou
             | Found::IntoGraveyard
             | Found::OnTopAfterShuffle
             | Found::RevealOnTopAfterShuffle
@@ -406,7 +406,7 @@ impl Ctx {
                     let put = c.verb("put", "puts");
                     format!("{put} {that} onto the battlefield{control}")
                 }
-                Found::OntoBattlefieldTapped => {
+                Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou => {
                     format!("{} {it} onto the battlefield tapped", c.verb("put", "puts"))
                 }
                 Found::OntoBattlefieldAttachedToThis

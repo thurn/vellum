@@ -9,13 +9,41 @@ use crate::ChosenKind;
 use crate::Duration;
 use crate::continuous::{Modification, PtSigns};
 use crate::effect::{
-    Amount, Comparison, Condition, Effect, KeywordEffect, Objects, PaidAmount, Players, PutOnto,
+    Amount, Comparison, Condition, Effect, Found, KeywordEffect, Objects, PaidAmount, Players,
+    PutOnto,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{Governed, RuleChange, When};
 
 impl Ctx {
+    /// A search whose finds are split between two controllers
+    /// ([`Found::OntoBattlefieldTappedOneUnderYou`]), offered to each of `players`.
+    fn split_search(&mut self, players: Players, effect: &Effect) -> Option<Vec<String>> {
+        let Effect::May {
+            player: Players::ThatPlayer,
+            effect:
+                &Effect::Search {
+                    player: Players::ThatPlayer,
+                    filter,
+                    count: Amount::Fixed(count),
+                    found: Found::OntoBattlefieldTappedOneUnderYou,
+                },
+        } = *effect
+        else {
+            return None;
+        };
+        let who = self.player(players);
+        let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+        let number = words::number(count);
+        Some(vec![format!(
+            "{who} may search their library for up to {number} {cards}. They each put one of \
+             those cards onto the battlefield tapped under your control and the rest onto the \
+             battlefield tapped under their control. Then each player who searched their \
+             library this way shuffles"
+        )])
+    }
+
     /// An [`Effect::ForEachPlayer`], after "starting with you" where the card gives that order.
     pub(super) fn each_player(&mut self, effect: &Effect) -> Vec<String> {
         let Effect::ForEachPlayer {
@@ -66,6 +94,9 @@ impl Ctx {
             return vec![format!(
                 "each opponent who doesn't control {object} loses {loses}"
             )];
+        }
+        if let Some(clauses) = self.split_search(players, effect) {
+            return clauses;
         }
         if let Some(clauses) = reveal_and_offer(players, effect) {
             return clauses;

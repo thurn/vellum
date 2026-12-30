@@ -32,7 +32,7 @@ use crate::layout::Queue;
 /// among them": a land is offered while its player has a land play left on their own turn. With
 /// `most`, "up to": no offer follows that many casts, and with a total mana value each offer
 /// is of the spells that still fit beside those cast. The slots of the spells cast and the lands
-/// played.
+/// played. With [`CastBudget::again`] a card cast stays on offer.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -76,7 +76,9 @@ pub(crate) fn offer_any_number<L: Layout>(
             *left = left.saturating_sub(spent);
         }
         cast.insert(spell.slot);
-        cards.remove(spell.card);
+        if most.is_none_or(|most| !most.again) {
+            cards.remove(spell.card);
+        }
     }
     Ok(cast)
 }

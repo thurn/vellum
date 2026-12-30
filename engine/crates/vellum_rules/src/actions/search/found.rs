@@ -99,6 +99,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::ThatCardOntoBattlefield
         | Found::TappedSharingLandType
         | Found::OntoBattlefieldTapped
+        | Found::OntoBattlefieldTappedOneUnderYou
         | Found::IntoGraveyard
         | Found::OnTopAfterShuffle
         | Found::RevealOnTopAfterShuffle

@@ -131,6 +131,11 @@ pub enum Found {
     /// "Put it onto the battlefield tapped", under the control of the player searching
     /// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)).
     OntoBattlefieldTapped,
+    /// "They each put one of those cards onto the battlefield tapped under your control and the
+    /// rest onto the battlefield tapped under their control": the player searching names the one
+    /// card that enters under the ability's controller, and one card found is that card. Said
+    /// only of a search done for each player (`for_each_player`), whose cards all enter at once.
+    OntoBattlefieldTappedOneUnderYou,
     /// "Put that card into your graveyard, then shuffle."
     IntoGraveyard,
     /// "Then shuffle and put that card on top." The card stays hidden and is set
@@ -330,7 +335,7 @@ impl Found {
                 | Found::OntoBattlefieldAttachedToTarget
                 | Found::OntoBattlefieldAttachedToPlayer(_)
                 | Found::ThatCardOntoBattlefield
-                | Found::OntoBattlefieldTapped
+                | Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounted { .. }
                 | Found::OntoBattlefieldWithCounters { .. }

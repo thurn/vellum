@@ -594,7 +594,7 @@ pub(crate) fn instruction<L: Layout>(
                 all |= cards;
                 continue;
             }
-            Found::OntoBattlefieldTapped
+            Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou
             | Found::TappedSharingLandType
             | Found::DifferentNamesOntoBattlefieldTapped => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
@@ -696,7 +696,7 @@ pub(super) fn found_by<L: Layout>(
             | Found::OntoBattlefieldAttachedToThis
             | Found::OntoBattlefieldAttachedToTarget
             | Found::OntoBattlefieldAttachedToPlayer(_)
-            | Found::OntoBattlefieldTapped
+            | Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou
             | Found::TappedSharingLandType
             | Found::DifferentNamesOntoBattlefieldTapped
             | Found::OntoBattlefieldTappedWithoutShuffle

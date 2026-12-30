@@ -113,6 +113,7 @@ pub(super) fn several<L: Layout>(
             face: each.face,
             inherited: Inherited::x(each.x),
             attach: each.attach,
+            controller: None,
         });
     }
     run.game().sink.kinds = own;
@@ -183,6 +184,7 @@ pub(crate) fn attach_to_each<L: Layout>(
             face: Entry::<L>::default().face,
             inherited: Inherited::x(Entry::<L>::default().x),
             attach: Some(Attachment::Object(host)),
+            controller: None,
         });
     }
     run.game().sink.kinds = own;

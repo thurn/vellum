@@ -9,7 +9,7 @@ use super::cast::{Game, cast, object_index};
 use super::target_chosen_by_another::{Pod, choose_object, offered};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::TurnStep;
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// Each player chooses up to one creature the opponents of the ability's controller control.
 static CHOICE: Effect = may_choose(
@@ -109,6 +109,58 @@ static CRUEL: CardDef = card(
             ]))])],
 );
 
+/// "Each opponent may search for up to three lands. They each put one of them onto the
+/// battlefield tapped under your control and the rest tapped under their control."
+static SPLIT: CardDef = card(
+    "Test Split Search",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&for_each_player(
+            Players::EachOpponent,
+            &may(
+                that_player(),
+                &Effect::Search {
+                    player: Players::ThatPlayer,
+                    filter: land(),
+                    count: Amount::Fixed(3),
+                    found: Found::OntoBattlefieldTappedOneUnderYou,
+                },
+            ),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static GAIN: CardDef = card(
+    "Test Gain",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// "Exile target instant card from a graveyard. Copy it three times. You may cast the copies."
+static COPIES: CardDef = card(
+    "Test Copies",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::graveyard_card(Filter::Types(Types::INSTANT)))
+            .effect(&sequence(&[
+                exile(target()),
+                Effect::MayCastUpTo {
+                    player: Players::You,
+                    cards: those(),
+                    terms: &CastTerms::FREE,
+                    max: CastBudget::copies(3),
+                },
+            ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &FROM_YOU,
@@ -120,6 +172,9 @@ static CARDS: CardTable = CardTable::new(&[
     &WOLF,
     &ARTIFACT_LAND,
     &CRUEL,
+    &SPLIT,
+    &GAIN,
+    &COPIES,
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -132,6 +187,9 @@ const DECK: &Decklist = &[
     (3, "Test Wolf"),
     (3, "Test Artifact Land"),
     (2, "Test Cruel"),
+    (1, "Test Split Search"),
+    (1, "Test Gain"),
+    (1, "Test Copies"),
 ];
 
 /// On the opponent's turn, with a creature of mine and two of theirs in play, I cast `spell`
@@ -238,7 +296,7 @@ fn until_turn_of(g: &mut Pod, player: Seat) {
             return;
         }
         g.decide();
-        g.answer(crate::facade::Choice(0));
+        g.answer(Choice(0));
     }
     panic!("no turn of {player:?}");
 }
@@ -276,4 +334,67 @@ fn an_illegal_target_leaves_both_players_their_own_turns() {
     g.settle();
     until_turn_of(&mut g, Seat::P1);
     assert_eq!(g.s.decider(Seat::P1), Seat::P1);
+}
+
+/// Picks the first object the open decision offers.
+fn pick_first(g: &mut Game) {
+    let d = g.current();
+    let slot = (0..d.len()).find_map(|i| match d.candidates.option(Choice(i as u16)) {
+        Some(Opt::Object(slot)) => Some(slot),
+        _ => None,
+    });
+    g.pick(Opt::Object(slot.expect("an object is offered")));
+}
+
+/// The lands `player` controls, and how many of them are tapped.
+fn lands_of(g: &Game, player: Seat) -> (usize, usize) {
+    let lands = (g.s.permanents().slots()).filter(|slot| g.s.controller(slot) == player);
+    let tapped = lands.filter(|slot| g.s.object(slot).is_tapped());
+    (lands.count() as usize, tapped.count() as usize)
+}
+
+#[test]
+fn one_card_each_opponent_finds_enters_under_your_control() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let spell = g.give(me, SPLIT.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    assert_eq!(g.current().player, them);
+    g.pick(Opt::Yes);
+    // Three finds, then the one that goes to me.
+    while g.current().kind != DecisionKind::Priority {
+        assert_eq!(g.current().player, them);
+        pick_first(&mut g);
+    }
+    assert_eq!(lands_of(&g, me), (1, 1));
+    assert_eq!(lands_of(&g, them), (2, 2));
+}
+
+#[test]
+fn a_card_copied_three_times_may_be_cast_twice() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let gain = g.give(me, GAIN.name, Zone::Graveyard);
+    let spell = g.give(me, COPIES.name, Zone::Hand);
+    let life = g.s.player(me).life();
+    g.pick(cast(spell));
+    if g.current().kind != DecisionKind::Priority {
+        g.pick_object(gain);
+    }
+    g.pass_both();
+    for _ in 0..2 {
+        assert_eq!(g.current().kind, DecisionKind::CastOffer);
+        let d = g.current();
+        let offer = (0..d.len())
+            .filter_map(|i| d.candidates.option(Choice(i as u16)))
+            .find(|opt| matches!(opt, Opt::Cast { .. }));
+        g.pick(offer.expect("a copy is offered"));
+    }
+    g.pick(Opt::Pass);
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+    assert_eq!(g.s.player(me).life(), life + 2);
+    assert_eq!(g.s.object(gain).zone(), Zone::Exile);
 }

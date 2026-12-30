@@ -4,19 +4,30 @@
 //!
 //! Implements: none. Asks and acts in the order the parent module declares (CR 101.4).
 
-use vellum_card::{Effect, Found, Players, Zone};
+use vellum_card::{Effect, Found, Players, Prompt, Purpose, Zone};
+use vellum_kernel::event::OwnEntry;
+use vellum_kernel::memos::Inherited;
 
 use crate::actions::shuffle::shuffle;
 use crate::bitboard::Bitboard;
-use crate::card::Flow;
+use crate::card::{Flow, Stop};
 use crate::ids::Seat;
-use crate::interpret::Run;
+use crate::interpret::{Run, choices};
 use crate::layout::Layout;
+use crate::replacement::event::Entry;
 use crate::zones::{put_onto_battlefield_by, put_onto_battlefield_tapped};
 
-/// Whether the cards that `effect`, done for each player, has that player find in their library
-/// enter the battlefield tapped. `None` if it is no search that puts cards onto the battlefield.
-pub(super) fn enters(effect: &Effect) -> Option<bool> {
+/// How the cards that the searches of [`Run::search_together`] found enter the battlefield.
+#[derive(Clone, Copy)]
+pub(super) struct Enters {
+    pub tapped: bool,
+    /// One of each player's cards enters under the control of the ability's controller.
+    pub one_under_you: bool,
+}
+
+/// How the cards that `effect`, done for each player, has that player find in their library
+/// enter the battlefield. `None` if it is no search that puts cards onto the battlefield.
+pub(super) fn enters(effect: &Effect) -> Option<Enters> {
     // "If they lost one, they may search", asked of each player in turn.
     if let Effect::If {
         then,
@@ -38,8 +49,12 @@ pub(super) fn enters(effect: &Effect) -> Option<bool> {
     else {
         return None;
     };
-    let tapped = found == Found::OntoBattlefieldTapped;
-    (tapped || found == Found::OntoBattlefield).then_some(tapped)
+    let one_under_you = found == Found::OntoBattlefieldTappedOneUnderYou;
+    let tapped = one_under_you || found == Found::OntoBattlefieldTapped;
+    (tapped || found == Found::OntoBattlefield).then_some(Enters {
+        tapped,
+        one_under_you,
+    })
 }
 
 impl<L: Layout> Run<'_, '_, L> {
@@ -57,7 +72,7 @@ impl<L: Layout> Run<'_, '_, L> {
         players: Players,
         starting_with_you: bool,
         effect: &'static Effect,
-        tapped: bool,
+        enters: Enters,
     ) -> Flow {
         let outer = self.registers.found_together.replace(Box::default());
         let done = self.each_player_in_turn(players, starting_with_you, effect);
@@ -65,26 +80,59 @@ impl<L: Layout> Run<'_, '_, L> {
         done?;
         let searches = searches.map_or_else(Vec::new, |searches| *searches);
         let all = (searches.iter()).fold(Bitboard::EMPTY, |all, &(_, cards)| all | cards);
-        let put = if tapped {
+        let own = if enters.one_under_you {
+            self.name_one_each(&searches)?
+        } else {
+            Vec::new()
+        };
+        let put = if enters.tapped {
             put_onto_battlefield_tapped
         } else {
             put_onto_battlefield_by
         };
         let game = self.game();
-        if game.state.shares_zones() {
+        game.sink.kinds = own;
+        let put = if game.state.shares_zones() {
             // A card of a shared library belongs to the player who takes it, and a batch of moves
             // has one taker.
-            for &(player, cards) in &searches {
-                put(game, player, cards)?;
-            }
-        } else if let Some(&(first, _)) = searches.first() {
-            put(game, first, all)?;
-        }
+            (searches.iter()).try_for_each(|&(player, cards)| put(game, player, cards))
+        } else {
+            (searches.first()).map_or(Ok(()), |&(first, _)| put(game, first, all))
+        };
+        game.sink.kinds.clear();
+        put?;
         for &(player, _) in &searches {
             shuffle(game, player)?;
         }
         self.registers.outcome = self.now_in(all, Zone::Battlefield);
         Ok(())
+    }
+
+    /// "They each put one of those cards onto the battlefield tapped under your control": each
+    /// player of `searches` who found any names one, in the order they searched. The others
+    /// enter as the batch does, under their owners' control.
+    fn name_one_each(
+        &mut self,
+        searches: &[(Seat, Bitboard<L::Slot>)],
+    ) -> Result<Vec<OwnEntry<L>>, Stop> {
+        let you = self.you();
+        let mut named = Vec::with_capacity(searches.len());
+        for &(player, cards) in searches {
+            if cards.is_empty() {
+                continue;
+            }
+            let (game, resolution) = self.resolving();
+            let prompt = Prompt::new(Purpose::Choose).most(1);
+            let card = choices::pick(game, resolution, player, cards, prompt)?;
+            named.push(OwnEntry {
+                token: card,
+                face: Entry::<L>::default().face,
+                inherited: Inherited::x(Entry::<L>::default().x),
+                attach: None,
+                controller: Some(you),
+            });
+        }
+        Ok(named)
     }
 
     /// The cards that the searches of [`Run::search_together`] have found so far, or `None` outside
