@@ -4,8 +4,8 @@
 //! creature deals damage to you".
 
 use super::{Subject, Trigger, TriggerEvent};
-use crate::effect::Players;
 use crate::effect::build::creature;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 
 /// Which damage a trigger counts, from the source or the recipient.
@@ -526,6 +526,32 @@ impl Trigger {
             },
             subject,
         )
+    }
+
+    /// "Whenever a creature deals combat damage to its owner" ([CR 108.3]): "The owner of a card
+    /// in the game is the player who started the game with it in their deck." So the creature is
+    /// one that another player controls, and damage to its controller, or to any other player, is
+    /// not its owner's. The trigger's object is the creature and its player the owner. The Beast,
+    /// Deathless Prince.
+    ///
+    /// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
+    pub const fn combat_damage_to_owner() -> Trigger {
+        Trigger::deals_damage(Subject::A(creature()), Dealing::Combat, DealtTo::Player)
+            .whose(Players::OwnerOf(Objects::TriggeredOn))
+    }
+
+    /// Whether this triggers on damage that its source deals to the source's owner
+    /// ([`Trigger::combat_damage_to_owner`]).
+    pub const fn damages_sources_owner(&self) -> bool {
+        matches!(self.whose, Players::OwnerOf(Objects::TriggeredOn))
+            && !self.delayed
+            && matches!(
+                self.event,
+                TriggerEvent::DealsDamage {
+                    to: DealtTo::Player,
+                    ..
+                }
+            )
     }
 
     /// "Whenever [source] deals damage to [whose]", or "deals combat damage" when `combat`:

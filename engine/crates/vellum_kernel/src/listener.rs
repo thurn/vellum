@@ -351,6 +351,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         Players::ThatPlayer if trigger.is_about_the_caster() && zones == ZoneSet::BATTLEFIELD => {
             Ok(())
         }
+        // "Whenever a creature deals combat damage to its owner": the matcher compares the player
+        // with the owner of the damage's source.
+        Players::OwnerOf(vellum_card::Objects::TriggeredOn)
+            if has_player && trigger.damages_sources_owner() =>
+        {
+            Ok(())
+        }
         // "At the beginning of that player's next end step": the delayed-trigger store compares the
         // active player with the one the ability carries, or with the owner of the one object it does.
         Players::ThatPlayer | Players::OwnerOf(vellum_card::Objects::Carried)

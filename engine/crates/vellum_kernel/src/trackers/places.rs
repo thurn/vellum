@@ -20,6 +20,7 @@ mod state;
 pub(crate) use history_filters::HistoryFilters;
 use vellum_card::{Filter, Span, ZoneMoves};
 
+use super::power_died::PowerPlaces;
 use super::{AsCast, Count};
 use crate::event::{EventKind, Listens};
 use crate::memos::Met;
@@ -84,7 +85,8 @@ pub const LARGE_PLACES: usize = TALLY_PLACES
     + super::GREATEST_CAST_PLACES
     + super::PAID_FROM_PLACES
     + super::CREATED_FILTER_PLACES
-    + super::paid_from::PAYMENT_PLACES;
+    + super::paid_from::PAYMENT_PLACES
+    + 2 * super::POWER_DIED_FILTERS;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -148,6 +150,8 @@ pub struct Tallies {
     pub(super) created: Vec<(&'static Filter, u8)>,
     /// Where each player's payment notes the marks of its mana ([`Tallies::payment_marks`]).
     pub(super) payment_marks: Option<u8>,
+    /// Each filter the total power of whose creatures that died a card reads.
+    pub(super) power_died: Vec<PowerPlaces>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -233,6 +237,7 @@ impl Tallies {
         paid_from: Vec::new(),
         created: Vec::new(),
         payment_marks: None,
+        power_died: Vec::new(),
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -357,6 +362,8 @@ impl Tallies {
         tallies.place_paid_from(history.paid_from);
         tallies.place_created(history.created);
         tallies.place_payment_marks(history.payments);
+        tallies.departures |= !history.power_died.is_empty();
+        tallies.place_power_died(history.power_died);
         tallies
     }
 
@@ -391,6 +398,11 @@ impl Tallies {
             .chain(self.paid_from.iter().map(|&(_, at)| at))
             .chain(self.created.iter().map(|&(_, at)| at))
             .chain(self.payment_marks)
+            .chain(
+                self.power_died
+                    .iter()
+                    .flat_map(|places| [places.above, places.below]),
+            )
             .any(|at| usize::from(at) == place)
     }
 

@@ -140,6 +140,16 @@ impl Ctx {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("the greatest mana value among {spells} {who}{cast} {when}")
             }
+            Tally::PowerDied(filter) => {
+                let creatures = self.noun(*filter, Kind::Permanent);
+                let creatures = creatures.some_of_each(Kind::Permanent);
+                let whose = if every {
+                    String::new()
+                } else {
+                    format!(" under {} control", self.possessive(players))
+                };
+                format!("the total power of {creatures} that died{whose} {when}")
+            }
             Tally::SpellCardTypes => {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("the number of card types among spells {who}{cast} {when}")

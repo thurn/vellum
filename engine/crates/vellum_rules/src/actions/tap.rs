@@ -38,7 +38,15 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let mut left = run.permanents(objects);
+    let named = run.permanents(objects);
+    tap_named(run, named)
+}
+
+/// [`instruction`] for permanents already found.
+pub(crate) fn tap_named<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    mut left: Permanents<L>,
+) -> Result<Outcome<L>, Full> {
     let named = left.slots();
     let mut tapped = Bitboard::EMPTY;
     let by = Some(run.you());

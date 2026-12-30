@@ -113,7 +113,10 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 // A card whose ability was activated in a graveyard, and one that left it.
                 Tally::GraveyardActivations => Some(Tally::CardsLeftGraveyard),
                 // A creature that was exiled, or left for any zone, and one that died.
-                Tally::CreaturesExiled | Tally::CreaturesLeft => Some(Tally::CreaturesDied),
+                // For their power, how many there were.
+                Tally::PowerDied(_) | Tally::CreaturesExiled | Tally::CreaturesLeft => {
+                    Some(Tally::CreaturesDied)
+                }
                 // A creature declared twice, two that attack one player, and a creature that
                 // attacked and dealt no damage.
                 Tally::CreaturesAttacked | Tally::OpponentsAttacked => {
@@ -175,6 +178,14 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                             (name, Amount::Tally(who, tally, span))
                         }),
                 );
+            }
+            if let Tally::PowerDied(filter) = tally {
+                out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
+                    |(name, filter)| {
+                        let tally = Tally::PowerDied(leak(filter));
+                        (name, Amount::Tally(who, tally, span))
+                    },
+                ));
             }
             if let Tally::SpellsCastMatching(filter) = tally {
                 out.extend(

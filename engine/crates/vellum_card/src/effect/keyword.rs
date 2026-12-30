@@ -439,6 +439,20 @@ pub enum KeywordEffect {
     /// 508.7). One whose controller can't attack that player keeps what it attacks. Portal
     /// Manipulator.
     MoveAttackers { attackers: Objects, player: Players },
+    /// "If you gain control of a creature this way, tap it, and it's attacking that player": the
+    /// instruction after the one that has the ability's controller gain control of `creatures`. One
+    /// they don't control now is not affected. One they do is tapped, and attacks `player`
+    /// themselves, never a planeswalker of theirs ([CR 508.4]): "if an effect states that a creature
+    /// is attacking, its controller chooses which defending player ... it's attacking (unless the
+    /// effect has already specified). Such creatures are “attacking” but, for the purposes of
+    /// trigger events and effects, they never “attacked.”" Defender, summoning sickness and costs
+    /// to attack don't matter ([CR 508.4c]). `player` controlled the creatures until
+    /// then, so when that is the ability's controller, as of a copy, nothing is gained or tapped. The
+    /// outcome is the creatures gained. Midnight Crusader Shuttle.
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
+    AttackAfterControl { creatures: Objects, player: Players },
     /// Repeat the indexed delayed trigger for this object this turn. As with
     /// [`Effect::Delay`], the trigger carries the object. Each hit supplies its own amount.
     RepeatDamageWatch(Objects, u8),

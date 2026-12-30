@@ -104,6 +104,10 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
             let whose = whose(who, you);
             format!("a nonland permanent left the battlefield under {whose} control {when}")
         }
+        Tally::PowerDied(_) => {
+            let whose = whose(who, you);
+            format!("creatures with total power 1 or greater died under {whose} control {when}")
+        }
         Tally::SpellsWarped => format!("{who} warped a spell {when}"),
         Tally::CardsLeftGraveyard => {
             format!("a card left {} graveyard {when}", whose(who, you))
@@ -300,6 +304,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::DistinctCreaturesDealtDamageTo
         | Tally::SacrificedMatching(_)
         | Tally::GreatestCastManaValue(_)
+        | Tally::PowerDied(_)
         | Tally::SpellsCastMatching(_)
         | Tally::SpellsPaidFrom(_)
         | Tally::CombatVictimsByName(_) => return None,

@@ -99,6 +99,7 @@ mod casting;
 mod casting_grants;
 mod casting_permissions;
 mod champion;
+mod changed_sides;
 mod choices_edges;
 mod choose_cards;
 mod chosen;

@@ -496,6 +496,7 @@ impl Amount {
                 | Tally::SpellsCastMatching(filter)
                 | Tally::GreatestCastManaValue(filter)
                 | Tally::SacrificedMatching(filter)
+                | Tally::PowerDied(filter)
                 | Tally::ZoneMoves(crate::ZoneMoves { filter, .. }) = tally
                 {
                     filter.walk(visit);

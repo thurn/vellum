@@ -467,6 +467,7 @@ impl Scope<'_> {
                 | crate::Tally::SpellsCastMatching(filter)
                 | crate::Tally::GreatestCastManaValue(filter)
                 | crate::Tally::SacrificedMatching(filter)
+                | crate::Tally::PowerDied(filter)
                 | crate::Tally::ZoneMoves(crate::ZoneMoves { filter, .. }),
                 _,
             ) if filter.needs_a_resolution() || filter.reads_source_power() => {

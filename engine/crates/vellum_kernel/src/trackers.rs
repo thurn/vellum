@@ -46,6 +46,7 @@ mod history;
 mod kinds;
 mod paid_from;
 mod places;
+mod power_died;
 mod tally;
 mod this_combat;
 
@@ -62,6 +63,7 @@ pub use places::{
     MATCHING_PLACES, MET_PLACES, MOVE_PLACES, REMOVED_KIND_PLACES, SACRIFICED_FILTER_PLACES,
     SMALL_PLACES, TALLY_PLACES, Tallies,
 };
+pub use power_died::POWER_DIED_FILTERS;
 
 /// The Trackers store: for each kind keyed by permanent, the permanents it is noted of; for
 /// each player, their counts, their flags of the turn, and the colors of the

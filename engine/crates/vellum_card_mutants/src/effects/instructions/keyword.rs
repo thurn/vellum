@@ -604,6 +604,18 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add(Kind::EffectObjects, name, of(attackers));
             }
         }
+        KeywordEffect::AttackAfterControl { creatures, .. } => {
+            add(
+                Kind::SequenceStep,
+                "omit tapping it and having it attack".to_owned(),
+                Effect::NOTHING,
+            );
+            add(
+                Kind::EffectObjects,
+                "tap it only".to_owned(),
+                Effect::Tap(creatures),
+            );
+        }
         KeywordEffect::MoveBlocker { blocker } => {
             add(
                 Kind::EffectObjects,

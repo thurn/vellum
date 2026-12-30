@@ -6,6 +6,7 @@
 
 mod ante;
 mod attached;
+mod attack_after_control;
 mod aura_swap;
 mod behold;
 mod blight;
@@ -234,6 +235,9 @@ pub(crate) fn keyword<L: Layout>(
         } => reselect_attack::instruction(run, attackers, optional),
         KeywordEffect::MoveAttackers { attackers, player } => {
             reselect_attack::move_to(run, attackers, player)
+        }
+        KeywordEffect::AttackAfterControl { creatures, player } => {
+            Ok(attack_after_control::instruction(run, creatures, player)?)
         }
         KeywordEffect::MoveAllCounters { from, to } => {
             Ok(crate::zones::counters::moved::all(run, from, to)?)

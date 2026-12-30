@@ -109,6 +109,9 @@ pub(super) fn source_side<L: Layout>(
                     .unwrap_or(i32::MAX),
                     i32::from(*n),
                 )
+        } else if let Players::OwnerOf(vellum_card::Objects::TriggeredOn) = *whose {
+            // "Its owner", of the creature that deals the damage.
+            s.object(source.slot).owner() == Some(player)
         } else {
             is_for(whose, player, you)
         }
