@@ -2,7 +2,7 @@
 //! carries ([`Prompt`]) by public slot and relative to the viewer, worded by the table.
 
 use vellum_engine::card::{
-    Measure, ModeIx, ModePicks, Part, PileSide, Place, Prompt, Purpose, Types,
+    Measure, ModeIx, ModePicks, Part, PileSide, Place, Prompt, Purpose, Subtype, Types,
 };
 use vellum_engine::filter::Evaluate as _;
 use vellum_engine::memos::LinkKind;
@@ -318,7 +318,11 @@ fn word_selection<L: Layout>(
             view.subtitle = Msg::prompt_choose_graveyard();
         }
         Purpose::Choose if holes.what.is_none() && chooses_creature(t, obs, d) => {
-            view.title = Msg::prompt_choose_creature();
+            view.title = if chooses_only_armies(t, obs, d) {
+                Msg::prompt_choose_army()
+            } else {
+                Msg::prompt_choose_creature()
+            };
         }
         Purpose::SearchPair
             if let Some(ability) = obs.resolving_ability(t)
@@ -539,6 +543,20 @@ fn chooses_creature<L: Layout>(t: &GameTable, obs: Observation<'_, L>, d: &Decis
             obs.object(slot).zone() == Zone::Battlefield
                 && obs.shown().types(t, slot).contains(Types::CREATURE)
         })
+}
+
+/// Whether every candidate of a creature pick is an Army, which the title then names: amass
+/// asks this of a player with several ("Choose an Army creature you control",
+/// [CR 701.47a](https://yawgatog.com/resources/magic-rules/#R70147a)).
+fn chooses_only_armies<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> bool {
+    let vellum_engine::Candidates::Objects(slots) = &d.candidates else {
+        return false;
+    };
+    slots.all(|slot| obs.shown().has_subtype(t, slot, Subtype::Army))
 }
 
 /// Only a pick confined to the hand is always a reveal. A mixed cost still

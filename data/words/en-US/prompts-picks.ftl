@@ -287,6 +287,9 @@ prompt-choose =
 # Composed from the Ring-bearer prompt (vh8OpGnYC1U 35:12.0) for a single battlefield pick.
 prompt-choose-creature = Choose a creature.
 
+# Composed: amass asks which of several Armies gets the counters.
+prompt-choose-army = Choose an Army.
+
 # Arena: RwKoGGUmw2k 32:13.5, bJQDi6NIrZA 31:03.5, 42:14.5, 61:07.5.
 # The ability names the eligible exiled cards below Choose One.
 prompt-choose-from-exile = Choose { $what }.
