@@ -128,18 +128,17 @@ pub mod scenarios {
                 THEM.has(Zone::Hand, FIRST, 1),
                 THEM.life(14),
             ]),
-        monarch("The monarch's opponent with one card isn't asked and loses 6 life")
-            .actions(&[
-                ME.casts(COURT),
-                Resolve,
-                Resolve,
-                advance_to(1, TurnStep::End),
-                Resolve,
-                advance_to(3, TurnStep::Upkeep),
-                Resolve,
-                THEM.has_cards(Zone::Hand, 1),
-                THEM.life(14),
-            ]),
+        monarch("The monarch's opponent with one card isn't asked and loses 6 life").actions(&[
+            ME.casts(COURT),
+            Resolve,
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            advance_to(3, TurnStep::Upkeep),
+            Resolve,
+            THEM.has_cards(Zone::Hand, 1),
+            THEM.life(14),
+        ]),
         monarch("Each of the monarch's two opponents answers in turn order")
             .seats(3)
             .hand(P1, &[FIRST, Card::Plains])
@@ -180,14 +179,16 @@ pub mod scenarios {
                 ME.picks(SECOND),
                 ME.life(20),
             ]),
-        no_monarch("Without the monarch, discarding one card keeps the opponent's life").actions(&[
-            advance_to(3, TurnStep::Upkeep),
-            Resolve,
-            THEM.yes(),
-            THEM.picks(FIRST),
-            THEM.has(Zone::Graveyard, FIRST, 1),
-            THEM.life(20),
-        ]),
+        no_monarch("Without the monarch, discarding one card keeps the opponent's life").actions(
+            &[
+                advance_to(3, TurnStep::Upkeep),
+                Resolve,
+                THEM.yes(),
+                THEM.picks(FIRST),
+                THEM.has(Zone::Graveyard, FIRST, 1),
+                THEM.life(20),
+            ],
+        ),
         no_monarch("Without the monarch, an opponent who declines loses 3 life").actions(&[
             advance_to(3, TurnStep::Upkeep),
             Resolve,
