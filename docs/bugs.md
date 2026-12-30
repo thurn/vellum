@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Purpose::RepeatedCost` was added in the middle of the prompt purposes, which
+  renumbered every later one and so changed the hash of each game state with such
+  a question pending. It is now last, after the two purposes for assist, which
+  had not been added to the test's list. Introduced in a36d7ac513. Guard: the
+  existing test `purposes_keep_their_numbers`, which failed on the release train.
+
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and
