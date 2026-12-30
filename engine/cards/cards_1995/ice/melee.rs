@@ -58,6 +58,15 @@ pub mod scenarios {
         all
     };
 
+    const FLOTILLA: &str = Card::GoblinFlotilla;
+    /// Two attackers and enough mana to cast Relentless Assault and Melee.
+    const SECOND_COMBAT: [&str; 11] = {
+        let mut all = [Card::Mountain; 11];
+        all[0] = Prop::Vanilla;
+        all[1] = Prop::GreenWhiteCreature;
+        all
+    };
+
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Melee's caster chooses the blocks and unblocked creatures leave combat")
             .battlefield(
@@ -89,6 +98,38 @@ pub mod scenarios {
                 ME.tapped(Prop::Vanilla, 0),
                 ME.attacking(Prop::Vanilla, 0),
                 ME.attacking(Prop::GreenWhiteCreature, 1),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+                THEM.controls(Prop::GreenCreature, 0),
+            ]),
+        // The Flotilla's trigger gives the caster priority at the beginning of combat,
+        // including with the app's smart stops.
+        Scenario::new("Melee chooses an opponent's blocks in a second combat")
+            .interaction(&[ASSAULT, FLOTILLA])
+            .battlefield(P0, &SECOND_COMBAT)
+            .battlefield(P1, &[FLOTILLA, Prop::GreenCreature])
+            .hand(P0, &[MELEE, ASSAULT])
+            .actions(&[
+                TO_COMBAT,
+                Resolve,
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.casts(ASSAULT),
+                Resolve,
+                TO_COMBAT,
+                ME.casts(MELEE),
+                Resolve,
+                Resolve,
+                ME.attacks_with(Prop::GreenWhiteCreature),
+                ME.attacks_with(Prop::Vanilla),
+                ME.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                ME.chooses(DecisionKind::BlockTarget, Prop::GreenWhiteCreature),
+                ME.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(1, TurnStep::DeclareBlockers),
+                stack(1),
+                Resolve,
+                ME.tapped(Prop::Vanilla, 0),
+                ME.attacking(Prop::Vanilla, 0),
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(20),
                 THEM.controls(Prop::GreenCreature, 0),

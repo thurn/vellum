@@ -40,7 +40,16 @@ pub(super) fn attack_target(input: &HudIn) -> Option<Msg> {
 #[must_use]
 pub fn title(prompt: &PromptView, words: &Words, acting_for: bool) -> String {
     let title = words.format(&prompt.title);
-    let asks = match (acting_for, title.is_empty()) {
+    // A combat effect can give this player another player's blocks. The cards and
+    // their lines show whose creatures are blocking, using the usual block prompt.
+    let block = matches!(
+        prompt.body,
+        ShapeBody::Declare {
+            arrow: Arrow::Block,
+            ..
+        }
+    );
+    let asks = match (acting_for && !block, title.is_empty()) {
         (false, _) => title,
         (true, true) => words.format(&Msg::hud_for_opponent()),
         (true, false) => words.format(&Msg::hud_for_opponent_asks(prompt.title.clone())),

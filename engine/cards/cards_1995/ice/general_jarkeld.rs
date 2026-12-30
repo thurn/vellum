@@ -74,6 +74,32 @@ pub mod scenarios {
             THEM.controls(SMALL, 0),
             THEM.controls(BIG, 1),
         ]),
+        attacked(
+            "General Jarkeld exchanges two blockers for one",
+            &[JARKELD, Prop::ColorlessCreature, Prop::GreenCreature, BIG],
+        )
+        .actions(&[
+            TO_COMBAT,
+            THEM.passes(),
+            THEM.attacks_with(BIG),
+            THEM.attacks_with(SMALL),
+            ME.chooses(DecisionKind::Blocker, Prop::ColorlessCreature),
+            ME.chooses(DecisionKind::BlockTarget, SMALL),
+            ME.chooses(DecisionKind::Blocker, BIG),
+            ME.chooses(DecisionKind::BlockTarget, SMALL),
+            ME.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+            ME.chooses(DecisionKind::BlockTarget, BIG),
+            ME.answers(DecisionKind::Blocker, Pick::Done),
+            TO_BLOCKS,
+            THEM.passes(),
+            ME.activates(JARKELD, 0),
+            ME.targets(BIG),
+            THEM.answers(DecisionKind::DamageDivision, Pick::Done),
+            advance_to(2, TurnStep::PostcombatMain),
+            ME.life(20),
+            THEM.controls(SMALL, 0),
+            THEM.controls(BIG, 0),
+        ]),
         // The 2/2 can't block the 3/1 flier, so nothing moves and the flier lives.
         Scenario::new("General Jarkeld moves no blocker if one of them could not block")
             .at(2, P1, TurnStep::PrecombatMain)

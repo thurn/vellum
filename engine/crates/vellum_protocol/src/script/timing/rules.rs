@@ -599,6 +599,51 @@ fn the_end_of_a_game_is_left_longer_than_a_spell_to_be_read() {
     assert_eq!(case_of(&changed, &Table::empty(20), &[&changed]), None);
 }
 
+/// Reassignments slide together without a second block cue. A new declaration keeps its timing.
+#[test]
+fn reassigning_blockers_slides_them_together() {
+    use crate::protocol::Combat;
+
+    let blocking = |slot: u16, target| {
+        let mut object = card(slot, ZoneName::Battlefield, Side::YOU);
+        object.combat = Some(Combat::Blocking {
+            attacker: Some(ObjectId(target)),
+        });
+        object
+    };
+    let mut table = Table::empty(20);
+    for blocker in [blocking(1, 3), blocking(2, 4)] {
+        table.objects.insert(blocker.slot, blocker);
+    }
+    let set = |object| Act::Set {
+        fact: Fact::Object { object },
+    };
+    let first = set(blocking(1, 4));
+    let second = set(blocking(2, 3));
+    let beside = [&first, &second];
+    let start = timing_of(&first, &table, None, &beside);
+    let together = timing_of(&second, &table, Some(&first), &beside);
+    assert_eq!(start.case.as_deref(), Some(super::BLOCKER_CHANGES_ATTACKER));
+    assert!(start.duration > 0.0);
+    assert_eq!(start.duration, together.duration);
+    assert!(together.with);
+    assert!(effects_of(&first, &table, None).is_empty());
+    assert!(alone(&first).case.is_none());
+
+    table.apply(&first).expect("the blocker changes attacker");
+    let old_line = Act::Point {
+        span: Span::End,
+        arrow: Arrow::Block,
+        from: object(1),
+        to: object(3),
+        lane: 0,
+    };
+    let end = timing_of(&old_line, &table, Some(&first), &[&first, &old_line]);
+    assert!(end.with);
+    assert_eq!(end.duration, 0.0);
+    assert!(end.hold.is_none());
+}
+
 /// Beginning-phase draws play at Arena's slower 0.7x speed (1429 ms), non-beginning draws play at
 /// 1.0x (1000 ms), opponent draws play at 1.2x (833 ms), and batches over 6 cards compress their
 /// stagger so total stagger time stays within 1500 ms.

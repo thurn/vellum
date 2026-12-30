@@ -1,4 +1,4 @@
-//! `set`: a part of the table is now as the step's `Fact` says, and nothing moves. The fact has
+//! `set`: a part of the table is now as the step's `Fact` says. The fact has
 //! already been applied to the table the script plays over (`Table::apply` in
 //! `vellum_protocol`): `Fact::Object` replaces a record, which the badges on its card then show;
 //! `Fact::Library` and `Fact::ShuffledLibrary` reorder a pile, and `Fact::Forget` drops slots,

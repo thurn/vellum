@@ -453,10 +453,10 @@ impl<'a> Motion<'a> {
             Some(Subject::Object { slot }) if verb != Verb::Streak => Some(usize::from(slot.0)),
             _ => None,
         };
-        // A `set` moves nothing: what it places again, a library it reorders, is at its new
-        // place as the step begins. Only the cards that stay in a hand regroup round one it
-        // takes out of the fan or puts back.
-        let still = verb == Verb::Set;
+        // Most records change in place. A blocker taking a new position uses the
+        // same slide as other cards that move within their row.
+        let still = verb == Verb::Set
+            && timing.case.as_deref() != Some(vellum_protocol::script::BLOCKER_CHANGES_ATTACKER);
         self.mark_affected(&dirty, subject, (number, own, verb));
         let affected = std::mem::take(&mut self.affected);
         // A step that moves no card of its own (a player's, an ability's, a span's) has its verb

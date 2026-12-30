@@ -38,6 +38,9 @@ use self::effects::effects_for;
 use super::{Act, Arrow, Fact, Notice, Script, Span, Stream, Subject, Table, Tally, Verb, replay};
 use crate::protocol::{CardHandling, ObjectId, ObjectView, Why, ZoneName};
 
+/// The timing case for a blocker sliding to the attacker it now blocks.
+pub const BLOCKER_CHANGES_ATTACKER: &str = "blocker changes attacker";
+
 /// How one step is played. Times are in milliseconds.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -336,6 +339,13 @@ fn motion(
         return snap();
     }
     let own = data.timing(act.verb(), case);
+    if case == Some(BLOCKER_CHANGES_ATTACKER) {
+        // Both groups of blockers move in the same beat.
+        return StepTiming {
+            with: before.is_some(),
+            ..own
+        };
+    }
     // The badge changes after the energy has crossed the table. A resolving ability
     // that leaves in this beat also stays in place long enough to show the transfer.
     if matches!(
@@ -402,6 +412,24 @@ fn motion(
             }
         );
         if *span == Span::End {
+            // As blockers switch attackers, replace their old lines in the same
+            // frame. One line's end must not delay the other blockers' moves.
+            if let Act::Point {
+                arrow: Arrow::Block,
+                from: Subject::Object { slot },
+                to: Subject::Object { slot: old },
+                ..
+            } = act
+                && matches!(
+                    found.objects.get(slot).and_then(|object| object.combat.as_ref()),
+                    Some(crate::protocol::Combat::Blocking { attacker: Some(now) }) if now != old
+                )
+            {
+                return StepTiming {
+                    with: true,
+                    ..snap()
+                };
+            }
             let read = led && !to_source;
             return if read {
                 StepTiming {

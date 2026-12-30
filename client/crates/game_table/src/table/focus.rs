@@ -8,10 +8,12 @@
 //! - when an opponent declares attackers against the viewer or the viewer's planeswalkers, to
 //!   the attacker;
 //! - when an opponent puts a spell or ability on the stack that targets the viewer or one of the
-//!   viewer's objects, to its controller.
+//!   viewer's objects, to its controller;
+//! - when the viewer begins choosing another player's blocks, to that player's creatures.
 //!
 //! It does not move by itself while the viewer is answering a prompt other than priority, and
-//! a focus the player chose by hand holds until the next turn begins.
+//! a focus the player chose by hand holds until the next turn or a declaration of another
+//! player's blocks begins.
 
 use vellum_protocol::PlayerView;
 use vellum_protocol::protocol::{
@@ -65,6 +67,14 @@ impl Focus {
         if turn_began && self.chosen_in.is_some_and(|turn| turn < view.turn.number) {
             self.chosen_in = None;
         }
+        if let Some(defender) = choosing_blocks_for(view)
+            && defender.index() < seats
+            && before.and_then(choosing_blocks_for) != Some(defender)
+        {
+            self.side = defender;
+            self.chosen_in = None;
+            return self.side != was;
+        }
         let answering = before.is_some_and(|before| match &before.status {
             Status::Deciding { decision } => decision.kind != Kind::Priority,
             _ => false,
@@ -86,6 +96,17 @@ impl Focus {
             self.side = side;
         }
         self.side != was
+    }
+}
+
+/// The defending player whose creatures the viewer is being asked to assign.
+fn choosing_blocks_for(view: &PlayerView) -> Option<Side> {
+    let Status::Deciding { decision } = &view.status else {
+        return None;
+    };
+    match decision.kind {
+        Kind::Blocker | Kind::BlockTarget => decision.acting_for,
+        _ => None,
     }
 }
 
