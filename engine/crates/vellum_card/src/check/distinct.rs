@@ -276,6 +276,13 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         {
             return Err(Malformed::TargetsTogether);
         }
+        // The player is offered whether or not their opponents control one, so none may be
+        // required.
+        if targets[i].controlled_by_opponent_of_target.is_some() && targets[i].required() > 0 {
+            return Err(Malformed::NotYet(
+                "a required target that another player's opponents control",
+            ));
+        }
         // "That shares a card type with it" and "with equal or lesser mana value" name the one
         // permanent an earlier target chose, for one other permanent.
         let compares =
