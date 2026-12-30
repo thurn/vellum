@@ -217,6 +217,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Holy Avenger",
+    "scenario": "each strike of the equipped creature may put an Aura on it",
+    "gap": "XMage picks the Aura with choose(..., TargetCardInHand) as the trigger resolves, and the exporter's answer to Vellum's pick is not one XMage's test player accepts there ('Found wrong choice command'). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Immovable Rod",
+    "scenario": "untapping the Rod releases the held creature and ventures",
+    "gap": "XMage's test player needs a CHOICE command for the dungeon the player ventures into during turn 3's upkeep, and the exporter writes none for Vellum's numbered dungeon choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Immovable Rod",
+    "scenario": "untapping the Rod releases the held creature and ventures",
+    "gap": "The Forge harness throws a NullPointerException reading the exported dungeon choice, which carries no name for it to match."
+  },
+  {
+    "oracle": "xmage",
     "card": "Initiates of the Ebon Hand",
     "scenario": "A payment uses the Initiates that has not been activated three times",
     "gap": "XMage's test player chooses which of two Initiates the automatic payment activates and takes the one already activated three times, where the scenario relies on the other one being activated."

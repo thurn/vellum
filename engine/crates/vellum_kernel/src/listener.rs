@@ -303,6 +303,16 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "Whenever a creature enchanted player controls dies": whoever controlled each permanent
+        // as it died (see CR 603.10a). "One or more" together names no player.
+        Players::Enchanted
+            if matches!(classified, ClassifiedTrigger::Dies)
+                && !trigger.batched
+                && !trigger.delayed
+                && zones == ZoneSet::BATTLEFIELD =>
+        {
+            Ok(())
+        }
         // "Whenever a creature enchanted player controls enters", "a land an opponent controls": the
         // player who controls each permanent as it enters, whom the ability carries as "that player".
         // An entry of "one or more" together names no player.

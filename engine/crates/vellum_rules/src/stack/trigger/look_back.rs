@@ -373,12 +373,20 @@ pub(super) fn look_back<L: Layout>(
     // `super::exploited`; a sacrifice trigger hears only the players its `whose` names.
     let checks_player =
         trigger.event.is_sacrifice() || trigger.event.to_graveyard_from_battlefield();
-    let heard = !checks_player
-        || crate::filter::is_for(
-            &trigger.whose,
-            leaving_player(s, trigger, left.slot),
-            of.controller.seat(),
-        );
+    // "A creature enchanted player controls dies": whom the Aura with the ability is attached
+    // to, read as the permanent leaves (see CR 603.10a).
+    let heard = if trigger.whose == vellum_card::Players::Enchanted {
+        of.source
+            .and_then(|source| s.object(source.slot).enchanted_player())
+            == Some(leaving_player(s, trigger, left.slot))
+    } else {
+        !checks_player
+            || crate::filter::is_for(
+                &trigger.whose,
+                leaving_player(s, trigger, left.slot),
+                of.controller.seat(),
+            )
+    };
     let exploit = matches!(
         trigger.event,
         TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_)

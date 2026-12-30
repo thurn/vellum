@@ -23078,5 +23078,13 @@
       "otherwise",
       "owner"
     ]
+  },
+  "Curse of Unbinding": {
+    "reason": "wording",
+    "note": "The rest of the cards revealed this way are the revealed cards, and the same player puts them into their graveyard.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
   }
 }

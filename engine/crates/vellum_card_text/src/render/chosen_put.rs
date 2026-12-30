@@ -4,6 +4,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
+use crate::Filter;
 use crate::Zone;
 use crate::continuous::Modification;
 use crate::effect::{
@@ -24,6 +25,7 @@ impl Ctx {
         if let Some(clause) = self
             .put_from_hand_or_graveyard(choose, next)
             .or_else(|| self.put_discarded(choose, next))
+            .or_else(|| self.put_from_hand_attached(choose, next))
             .or_else(|| self.return_from_graveyard(choose, next))
             .or_else(|| self.return_one_of_carried(choose, next))
             .or_else(|| self.put_from_look_with_counters(choose, next))
@@ -380,6 +382,57 @@ impl Ctx {
             }));
         }
         None
+    }
+
+    /// "You may put an Aura card from your hand onto the battlefield attached to it" (Holy
+    /// Avenger): a pick among the cards of your hand that could enchant the host, then the
+    /// card picked put onto the battlefield attached to it. That it could enchant the host is
+    /// what attaching it says, so the words don't repeat it.
+    fn put_from_hand_attached(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Hand,
+                        players: &Players::You,
+                        filter: Filter::All(&[kept, Filter::CouldEnchant(could)]),
+                    },
+                optional,
+                ..
+            },
+            &Effect::PutOntoAttached {
+                put:
+                    &PutOnto {
+                        objects: Objects::Those,
+                        under: None,
+                        tapped: false,
+                        linked: false,
+                        attacking: None,
+                        counters: [],
+                        changed: [],
+                        attacking_if: None,
+                        counters_if: None,
+                    },
+                host: &Filter::OneOf(host),
+            },
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        if could != host {
+            return None;
+        }
+        self.may |= optional;
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let host = self.objects(*host);
+        Some(self.clause(Players::You, ("put", "puts"), |c| {
+            let kind = Kind::Card(None);
+            let noun = c.noun(kept, kind).indefinite(kind);
+            format!("{noun} from your hand onto the battlefield attached to {host}")
+        }))
     }
 
     /// "You may put a land card from your hand or graveyard onto the battlefield": a pick
