@@ -5010,9 +5010,13 @@ public final class VellumForgeHarness {
                         if (makes == 0) {
                             continue;
                         }
+                        // "Add three mana of any one color" is recorded as three units of the color.
+                        boolean asMuch = makes == (made.has("amount") ? made.get("amount").getAsInt() : 1)
+                                || made.has("units") && makes * option.getValue().split(" ").length
+                                        == made.get("units").getAsInt();
                         if (sacrifice && (ability.getPayCosts().getCostParts().size() != 2
                                 || !ability.getPayCosts().hasSpecificCostType(CostTap.class)
-                                || makes != (made.has("amount") ? made.get("amount").getAsInt() : 1))) {
+                                || !asMuch)) {
                             continue;
                         }
                         boolean kind = Run.remembers(part) == restricted;

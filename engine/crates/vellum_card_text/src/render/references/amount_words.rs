@@ -433,6 +433,9 @@ impl Ctx {
             Amount::PlayerCounters(Players::You, CounterKind::Energy) => {
                 "the amount of {E} you have".to_owned()
             }
+            Amount::PlayerCounters(Players::You, kind) => {
+                format!("the number of {} counters you have", kind.name())
+            }
             Amount::PlayerCounters(players, kind) => {
                 format!(
                     "the number of {} {} counters",

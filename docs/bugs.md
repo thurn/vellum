@@ -38,6 +38,14 @@ was not found and fixed in the same session. Newest first.
   `restricted::most` in `casting/targets/restricted.rs` counts by player for any
   limit it does not list. Guard: the three-player scenario of
   `Portal Manipulator` moves two attackers of one player.
+- An ability that only mana of a chosen color may pay for ("{3}, {T}: Draw two
+  cards. Spend only mana of the chosen color") was offered for life when the
+  color was black and K'rrik, Son of Yawgmoth let its controller pay 2 life for
+  each {B}. The payment solver is given that {3} as three black symbols, and the
+  code that pays life for symbols took them for {B} in the cost, which is still
+  generic mana (CR 107.4b). `symbols_of_x` and `least_symbols` now leave such
+  symbols out. Guard: the two scenarios of `NO_LIFE_FOR_GENERIC` in
+  `engine/crates/vellum_cards/src/library/chosen_color_mana.rs`.
 
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped

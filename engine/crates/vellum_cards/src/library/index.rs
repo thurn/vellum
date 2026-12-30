@@ -106,6 +106,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     countered_and_activated::BY_CARD,
     choices::BY_CARD,
     chosen_blocks::BY_CARD,
+    chosen_color_mana::BY_CARD,
     constrained_choices::BY_CARD,
     converge_triggers::BY_CARD,
     chosen::BY_CARD,

@@ -30,7 +30,11 @@ pub(super) fn least_symbols<L: Layout, const TARGETS: bool>(
     x: u64,
 ) -> Option<u8> {
     let player = now.player;
-    let Some(color) = color_for_life::color_to_cast(s, t, player) else {
+    // The symbols of a cost that only mana of a chosen color pays stand for generic mana, so no life
+    // pays for them ([`Ability::spends_only_mana_of_chosen_color`]).
+    let color = color_for_life::color_to_cast(s, t, player)
+        .filter(|_| !a.spends_only_mana_of_chosen_color());
+    let Some(color) = color else {
         return plain_symbols(s, t, player, slot, a, x);
     };
     let at = |phyrexian| activation_mana_at(s, t, player, slot, a, x, phyrexian).ok();

@@ -35,9 +35,26 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
             restricted = true;
         }
     }
+    if a.spends_only_mana_of_chosen_color() && !pays_chosen_color(a) {
+        return Err(Unpayable::Named);
+    }
     one_exile_from_hand(a)?;
     graveyard_top_alone(a)?;
     one_untap(a)
+}
+
+/// Whether the engine can hold the mana of `a` to the color chosen for its permanent
+/// ([`Ability::spends_only_mana_of_chosen_color`]): an activated ability of a permanent, whose
+/// generic mana is what the color is asked of. A symbol of another color could not be paid.
+fn pays_chosen_color(a: &Ability) -> bool {
+    let mana = a.cost().mana;
+    a.kind() == AbilityKind::Activated
+        && a.zones() == ZoneSet::BATTLEFIELD
+        && mana
+            == ManaCost {
+                generic: mana.generic,
+                ..ManaCost::NONE
+            }
 }
 
 /// Whether the part of the cost of `a` that exiles cards from its player's hand, if it has one, is

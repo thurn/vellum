@@ -395,6 +395,16 @@ fn flash_line(ctx: &mut Ctx, cost: ManaCost, parts: &'static [CostPart]) -> Stri
     if parts.is_empty() {
         return format!("{FLASH} pay {} more to cast it.", mana_text(cost));
     }
+    if cost.is_zero()
+        && let [CostPart::Chosen(vellum_card::CostAction::Tap, _)] = parts
+    {
+        // "By tapping three untapped creatures you control with flying in addition to ..."
+        let costs = list(&ctx.cost_gerunds(Cost::of_parts(parts)), "and");
+        return format!(
+            "You may cast this spell as though it had flash by {costs} in addition to paying its \
+             other costs."
+        );
+    }
     let mut actions = ctx.cost_actions(Cost::of_parts(parts));
     if !cost.is_zero() {
         actions.insert(0, format!("pay {}", mana_text(cost)));

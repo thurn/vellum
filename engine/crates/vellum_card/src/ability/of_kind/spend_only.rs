@@ -1,4 +1,5 @@
-//! The restriction a spell puts on which mana may be spent to cast it.
+//! The restriction a spell puts on which mana may be spent to cast it, and an activated ability on
+//! which mana may be spent to activate it.
 
 use crate::ability::{Ability, AbilityKind};
 use crate::ids::ZoneSet;
@@ -55,5 +56,31 @@ impl Ability {
             self.of_kind,
             OfKind::SpendOnlyManaFrom(Types::LAND, Supertypes::BASIC)
         )
+    }
+
+    /// "Spend only mana of the chosen color to activate this ability": the color its permanent chose
+    /// as it entered ([CR 607.2d]): "The second ability refers only to a choice made as a result of
+    /// the first ability." It limits what pays the whole mana cost, any increase of it too, and
+    /// changes no cost, so reductions of generic mana still apply. A permanent that chose no color
+    /// can't activate the ability unless it costs no mana.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    #[must_use]
+    pub const fn spend_only_mana_of_chosen_color(self) -> Ability {
+        assert!(
+            matches!(self.of_kind, OfKind::None),
+            "the ability already has what only one kind of ability has"
+        );
+        Ability {
+            of_kind: OfKind::SpendOnlyChosenColor,
+            ..self
+        }
+    }
+
+    /// Whether only mana of the color chosen for its permanent may be spent to activate this
+    /// ability ([`Ability::spend_only_mana_of_chosen_color`]).
+    #[inline]
+    pub const fn spends_only_mana_of_chosen_color(&self) -> bool {
+        matches!(self.of_kind, OfKind::SpendOnlyChosenColor)
     }
 }
