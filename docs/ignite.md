@@ -4037,7 +4037,12 @@ The steps, in order:
    [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
    Once a check left to the replay passes on a replayed commit, later passes do
    not run it again unless `recheck_on_overlap`, `repairs`, or `recheck_builds`
-   selects it. The list defaults to empty. In this repository it contains
+   selects it. That holds when the pass ends early too, because `staging` moved
+   or the landing's turn was over: a check whose own run had finished and passed
+   is not owed again, and one that was stopped, incomplete, flaky or never
+   started is. Until December 30, 2026 only a replay ready to push kept these
+   passes, so a pass ended a few seconds after a check had passed built and ran
+   it again. The list defaults to empty. In this repository it contains
    `source:file-length` because separate edits to one file can each pass that
    check and exceed its limit when combined. (Source files should be written
    under 800 lines; a landing is refused above 860, and a file someone else is
