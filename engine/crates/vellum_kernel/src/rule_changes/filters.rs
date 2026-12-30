@@ -24,15 +24,18 @@ pub(super) fn of_a_permanent_or_its_makers_name(filter: Filter) -> bool {
 /// a goaded group passes the power of the permanent whose static ability goads
 /// ([`State::goaders_of`](crate::state::State::goaders_of)).
 pub(super) fn of_a_permanent_or_its_makers(filter: Filter) -> bool {
-    match filter {
-        Filter::All(filters) => filters
+    if let Filter::All(filters) = filter {
+        filters
             .iter()
-            .all(|&filter| of_a_permanent_or_its_makers(filter)),
-        Filter::Stat {
-            value: StatValue::SourcePower,
-            ..
-        } => true,
-        _ => of_a_permanent_or_its_makers_name(filter),
+            .all(|&filter| of_a_permanent_or_its_makers(filter))
+    } else {
+        matches!(
+            filter,
+            Filter::Stat {
+                value: StatValue::SourcePower,
+                ..
+            }
+        ) || of_a_permanent_or_its_makers_name(filter)
     }
 }
 
