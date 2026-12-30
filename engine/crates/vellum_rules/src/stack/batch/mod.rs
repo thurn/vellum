@@ -6,6 +6,7 @@
 mod members;
 mod sequence;
 
+pub(crate) use members::each_token_triggers;
 use members::{counts_each_actor, resolve_for_each_actor, resolve_per_member_self};
 pub(crate) use sequence::ability_mutates_self;
 use sequence::{

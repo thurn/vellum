@@ -2,11 +2,11 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    add_counters, create_tokens, may_pay_cost, sequence, that_card, you,
+    add_counters, create_tokens, may_pay_cost, modify, sequence, that_card, you,
 };
 use vellum_card::{
-    Ability, CardDef, Cost, CostPart, CounterKind, Face, Filter, ManaCost, Players, Subject,
-    Trigger, TriggerEvent, Types,
+    Ability, CardDef, Cost, CostPart, CounterKind, Duration, Face, Filter, Keywords, ManaCost,
+    Modification, Players, Subject, Trigger, TriggerEvent, Types,
 };
 
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Replay, Scratch, apply};
@@ -91,6 +91,15 @@ fn counters_are_removed_from_one_token_of_a_stack_at_a_time() {
     assert_eq!(left, 3);
 }
 
+/// "Whenever another creature you control enters".
+static ANOTHER_ENTERS: Trigger = Trigger::of(
+    TriggerEvent::Enters,
+    Subject::Another(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
+    ])),
+);
+
 /// "Whenever another creature you control enters, put a +1/+1 counter on that creature."
 static GREETER: CardDef = CardDef {
     name: "Test Greeter",
@@ -100,18 +109,11 @@ static GREETER: CardDef = CardDef {
         power: Some(2),
         toughness: Some(2),
         has_mana_cost: true,
-        abilities: &[Ability::triggered(
-            &const {
-                Trigger::of(
-                    TriggerEvent::Enters,
-                    Subject::Another(Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Whose(&Players::You),
-                    ])),
-                )
-            },
-        )
-        .effect(&add_counters(that_card(), CounterKind::PlusOne, 1))],
+        abilities: &[Ability::triggered(&ANOTHER_ENTERS).effect(&add_counters(
+            that_card(),
+            CounterKind::PlusOne,
+            1,
+        ))],
         ..Face::EMPTY
     }],
     tokens: &[],
@@ -131,29 +133,66 @@ static MUSTER: CardDef = CardDef {
     tokens: &[&WHITE_TOKEN_SOURCE],
 };
 
-static MUSTER_CARDS: CardTable = CardTable::new(&[&LAND, &WHITE_TOKEN_SOURCE, &GREETER, &MUSTER]);
+/// The same trigger, going on: "... and it gains haste until end of turn."
+static DRUMMER: CardDef = CardDef {
+    name: "Test Drummer",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        abilities: &[Ability::triggered(&ANOTHER_ENTERS).effect(&sequence(&[
+            add_counters(that_card(), CounterKind::PlusOne, 1),
+            modify(
+                that_card(),
+                &[Modification::AddKeywords(Keywords::HASTE)],
+                Duration::EndOfTurn,
+            ),
+        ]))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static MUSTER_CARDS: CardTable =
+    CardTable::new(&[&LAND, &WHITE_TOKEN_SOURCE, &GREETER, &DRUMMER, &MUSTER]);
 
 const MUSTER_DECK: &Decklist = &[
-    (48, "Test Land"),
+    (44, "Test Land"),
     (4, "Test Greeter"),
+    (4, "Test Drummer"),
     (4, "Test Muster"),
 ];
 
-/// Three tokens created at once share one place. Each of the three triggers puts its counter on
-/// its own "that creature", never on the whole stack.
-#[test]
-fn each_token_entering_together_gets_one_counter_from_that_creature() {
+/// Creates three tokens, which share one place, while `watcher` is on the battlefield, and
+/// returns each token's +1/+1 counters and whether it has haste.
+fn muster_beside(watcher: &CardDef) -> Vec<(u64, bool)> {
     let (t, mut s) = large_game_of(&MUSTER_CARDS, MUSTER_DECK);
     let me = refresh_and_decide(&t, &mut s).player;
-    let greeter = put_token_stack_on_battlefield(&t, &mut s, me, &GREETER, 1);
-    cast_the_spell(&t, &mut s, "Test Muster", greeter);
-    let mut counters: Vec<u64> = (s.battlefield().iter())
-        .filter(|&&slot| slot != greeter)
+    let watcher = put_token_stack_on_battlefield(&t, &mut s, me, watcher, 1);
+    cast_the_spell(&t, &mut s, "Test Muster", watcher);
+    let mut tokens: Vec<_> = (s.battlefield().iter())
+        .filter(|&&slot| slot != watcher)
         .flat_map(|&slot| {
-            let each = s.counters_of(slot, CounterKind::PlusOne);
-            (0..s.multiplicity(slot)).map(move |_| each)
+            let counters = s.counters_of(slot, CounterKind::PlusOne);
+            let haste = s.derived(slot).keywords.contains(Keywords::HASTE);
+            (0..s.multiplicity(slot)).map(move |_| (counters, haste))
         })
         .collect();
-    counters.sort_unstable();
-    assert_eq!(counters, [1, 1, 1]);
+    tokens.sort_unstable();
+    tokens
+}
+
+/// Each of the three triggers puts its counter on its own "that creature", never on the whole
+/// stack.
+#[test]
+fn each_token_entering_together_gets_one_counter_from_that_creature() {
+    assert_eq!(muster_beside(&GREETER), [(1, false); 3]);
+}
+
+/// What the ability does next is done to the token that got the counter.
+#[test]
+fn the_token_that_got_the_counter_is_the_one_that_gains_haste() {
+    assert_eq!(muster_beside(&DRUMMER), [(1, true); 3]);
 }

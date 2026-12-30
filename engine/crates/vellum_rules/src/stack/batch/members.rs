@@ -84,28 +84,36 @@ fn grows_apart(t: &GameTable, ability: &Ability) -> bool {
     crate::zones::counters::listened(t) && (ability.is_evolve() || ability.is_training())
 }
 
-/// Whether `ability` puts counters on the permanent it triggered on: the source of damage
-/// ("whenever a creature you control deals combat damage, put that many +1/+1 counters on it"),
-/// or one that transformed or became renowned. Each token of a stack triggers it for itself alone (see CR 603.2c).
-pub(super) fn counts_each_actor(ability: &Ability, effect: &Effect) -> bool {
+/// Whether each token of a stack triggers `ability` for itself alone (see CR 603.2c), so that what
+/// it triggered on is one of them: a permanent that entered, dealt damage, transformed or became
+/// renowned.
+pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
     ability.trigger().is_some_and(|trigger| {
         matches!(
             trigger.event,
-            TriggerEvent::DealsDamage { .. }
+            TriggerEvent::Enters
+                | TriggerEvent::DealsDamage { .. }
                 | TriggerEvent::Transforms
                 | TriggerEvent::BecomesRenowned
         )
-    }) && matches!(
-        effect,
-        Effect::AddCounters {
-            objects: vellum_card::Objects::TriggeredOn,
-            ..
-        }
-    )
+    })
+}
+
+/// Whether `ability` only puts counters on the permanent it triggered on, as in "whenever a
+/// creature you control deals combat damage, put that many +1/+1 counters on it".
+pub(super) fn counts_each_actor(ability: &Ability, effect: &Effect) -> bool {
+    each_token_triggers(ability)
+        && matches!(
+            effect,
+            Effect::AddCounters {
+                objects: vellum_card::Objects::TriggeredOn,
+                ..
+            }
+        )
 }
 
 /// Resolves an ability that acts on the permanent it triggered on ([`counts_each_actor`]) once
-/// for the whole stack of tokens that dealt the damage, transformed or became renowned, which gives
+/// for the whole stack of tokens that triggered it, which gives
 /// each token what its own copy would. The copies of another ability of the same kind stay on the
 /// stack. With fewer copies than tokens, as after one was countered, that many tokens are split
 /// off.

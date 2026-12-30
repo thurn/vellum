@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With several identical tokens sharing one slot, "whenever another creature you
+  control enters, put a +1/+1 counter on that creature" gave every token one
+  counter for each token that entered. Each trigger names the whole slot, and
+  the counter instruction did not take one token off it. No type tells a slot
+  from one permanent, because `Permanent` names both. Guard:
+  `each_token_entering_together_gets_one_counter_from_that_creature` in
+  `vellum_rules_tests`.
+
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that

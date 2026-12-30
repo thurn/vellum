@@ -219,6 +219,7 @@ pub(crate) fn add_instruction<L: Layout>(
     if let Amount::OfEach(amount) = count {
         return picked::add_of_each(run, objects, kind, *amount);
     }
+    crate::zones::tokens::stack::bind_that_one(run, objects)?;
     // An effect puts these counters.
     let outcome = if together::listened(run.game().table) {
         together::add_instruction(run, objects, kind, count, CounterAction::Plain)?

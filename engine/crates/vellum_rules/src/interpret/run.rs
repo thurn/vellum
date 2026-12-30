@@ -287,6 +287,14 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         &*self.resolving
     }
 
+    /// Makes the permanent in `slot` what the resolving triggered ability triggered on.
+    pub(crate) fn set_triggered_on(&mut self, slot: L::Slot) {
+        let permanent = self.game.state.object_ref(slot);
+        if let StackItem::Triggered { info, .. } = &mut self.resolving.entry.item {
+            info.object = Some(permanent);
+        }
+    }
+
     /// The state as it is now, to read.
     pub(crate) fn state(&self) -> &State<L> {
         self.game.state

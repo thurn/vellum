@@ -173,6 +173,33 @@ pub(crate) fn that_one<L: Layout>(
     split_one(game.state, game.sink, slot).map(Some)
 }
 
+/// Where each token of a stack triggered the resolving ability for itself and fewer copies of it
+/// resolve than the stack has tokens, takes one token off and makes it "that creature" for this
+/// instruction and those after it. A copy that resolves for the whole stack leaves it whole.
+pub(crate) fn bind_that_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<(), Full> {
+    if !L::Multiplicity::SUPPORTED || objects != Objects::TriggeredOn {
+        return Ok(());
+    }
+    let resolving = run.resolution();
+    if !crate::stack::batch::each_token_triggers(resolving.ability) {
+        return Ok(());
+    }
+    let copies = resolving.entry.batch.count();
+    let Some(slot) = run.permanents(objects).slots().sole() else {
+        return Ok(());
+    };
+    if run.state().multiplicity(slot) <= copies {
+        return Ok(());
+    }
+    if let Some(one) = that_one(run, objects)? {
+        run.set_triggered_on(one);
+    }
+    Ok(())
+}
+
 /// [`split_one`] for a validated battlefield [`Permanent`], returning the peeled single-token
 /// permanent when `permanent` was a stack of `multiplicity > 1`.
 #[inline]
