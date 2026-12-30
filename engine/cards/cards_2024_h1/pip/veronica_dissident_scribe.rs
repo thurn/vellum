@@ -8,6 +8,7 @@
 //! token. (It's an artifact with "{T}, Sacrifice this token: Exile the top card of your library.
 //! You may play that card this turn. Activate only as a sorcery.")
 // End of the generated card header.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
