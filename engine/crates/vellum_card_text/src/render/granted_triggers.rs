@@ -310,9 +310,7 @@ impl Ctx {
             return format!("you discard one or more {noun} this way");
         }
         // "When you discard a nonland card this way", of the one card discarded before a draw.
-        if let Condition::Is(Objects::Discarded, filter) = condition
-            && self.discarded == Some(false)
-        {
+        if let Condition::Is(Objects::Discarded, filter) = condition {
             let noun = self.noun(filter, kind).indefinite(kind);
             return format!("you discard {noun} this way");
         }
