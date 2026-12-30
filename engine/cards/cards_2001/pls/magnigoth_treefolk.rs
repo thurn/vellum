@@ -14,7 +14,10 @@ pub static CARD: CardDef = Printed::MagnigothTreefolk
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(Condition::Compare(
-                Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Plains), Filter::Whose(&Players::You)]))),
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Plains),
+                    Filter::Whose(&Players::You),
+                ]))),
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             )),
@@ -24,7 +27,10 @@ pub static CARD: CardDef = Printed::MagnigothTreefolk
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(Condition::Compare(
-                Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Island), Filter::Whose(&Players::You)]))),
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Island),
+                    Filter::Whose(&Players::You),
+                ]))),
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             )),
@@ -34,7 +40,10 @@ pub static CARD: CardDef = Printed::MagnigothTreefolk
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(Condition::Compare(
-                Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Swamp), Filter::Whose(&Players::You)]))),
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Swamp),
+                    Filter::Whose(&Players::You),
+                ]))),
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             )),
@@ -44,7 +53,10 @@ pub static CARD: CardDef = Printed::MagnigothTreefolk
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(Condition::Compare(
-                Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Mountain), Filter::Whose(&Players::You)]))),
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Mountain),
+                    Filter::Whose(&Players::You),
+                ]))),
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             )),
@@ -54,7 +66,10 @@ pub static CARD: CardDef = Printed::MagnigothTreefolk
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(Condition::Compare(
-                Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Forest), Filter::Whose(&Players::You)]))),
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Forest),
+                    Filter::Whose(&Players::You),
+                ]))),
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             )),

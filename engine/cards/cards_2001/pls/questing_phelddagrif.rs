@@ -35,7 +35,9 @@ pub static CARD: CardDef = Printed::QuestingPhelddagrif
             .effect(&sequence(&[
                 modify(
                     this(),
-                    &[Modification::AddProtection(Protection::Colors(Colors::BLACK.union(Colors::RED)))],
+                    &[Modification::AddProtection(Protection::Colors(
+                        Colors::BLACK.union(Colors::RED),
+                    ))],
                     Duration::EndOfTurn,
                 ),
                 gain_life(target_player(), 2),
@@ -43,7 +45,11 @@ pub static CARD: CardDef = Printed::QuestingPhelddagrif
         Ability::activated(Cost::mana(mana("{U}")))
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[
-                modify(this(), &[Modification::AddKeywords(Keywords::FLYING)], Duration::EndOfTurn),
+                modify(
+                    this(),
+                    &[Modification::AddKeywords(Keywords::FLYING)],
+                    Duration::EndOfTurn,
+                ),
                 may(target_player(), &draw(target_player(), 1)),
             ])),
     ])

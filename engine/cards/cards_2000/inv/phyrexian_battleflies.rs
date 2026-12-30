@@ -12,6 +12,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::PhyrexianBattleflies
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::activated(Cost::mana(mana("{B}")))
-        .effect(&modify(this(), &[Modification::ModifyPt(1, 0)], Duration::EndOfTurn))
+        .effect(&modify(
+            this(),
+            &[Modification::ModifyPt(1, 0)],
+            Duration::EndOfTurn,
+        ))
         .activate_twice_each_turn()])
     .card();

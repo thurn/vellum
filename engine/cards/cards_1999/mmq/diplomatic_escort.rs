@@ -9,13 +9,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DiplomaticEscort
-    .abilities(&[Ability::activated(Cost::of(mana("{U}"), &[CostPart::TAP, CostPart::discard(Filter::Any)]))
-        .target(&TargetSpec::one(TargetKind::SpellOrAbility, Filter::Targets {
+    .abilities(&[Ability::activated(Cost::of(
+        mana("{U}"),
+        &[CostPart::TAP, CostPart::discard(Filter::Any)],
+    ))
+    .target(&TargetSpec::one(
+        TargetKind::SpellOrAbility,
+        Filter::Targets {
             what: &Recipients::Permanents(Objects::All {
                 zone: Zone::Battlefield,
                 filter: Filter::Types(Types::CREATURE),
             }),
             only: false,
-        }))
-        .effect(&counter(target()))])
+        },
+    ))
+    .effect(&counter(target()))])
     .card();

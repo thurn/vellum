@@ -13,12 +13,28 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Brightling
     .abilities(&[
-        Ability::activated(Cost::mana(mana("{W}"))).effect(&modify(this(), &[Modification::AddKeywords(Keywords::VIGILANCE)], Duration::EndOfTurn)),
-        Ability::activated(Cost::mana(mana("{W}"))).effect(&modify(this(), &[Modification::AddKeywords(Keywords::LIFELINK)], Duration::EndOfTurn)),
+        Ability::activated(Cost::mana(mana("{W}"))).effect(&modify(
+            this(),
+            &[Modification::AddKeywords(Keywords::VIGILANCE)],
+            Duration::EndOfTurn,
+        )),
+        Ability::activated(Cost::mana(mana("{W}"))).effect(&modify(
+            this(),
+            &[Modification::AddKeywords(Keywords::LIFELINK)],
+            Duration::EndOfTurn,
+        )),
         Ability::activated(Cost::mana(mana("{W}"))).effect(&return_to_hand(this())),
         Ability::activated(Cost::mana(ManaCost::generic(1))).effect(&one_of(&[
-            modify(this(), &[Modification::ModifyPt(1, -1)], Duration::EndOfTurn),
-            modify(this(), &[Modification::ModifyPt(-1, 1)], Duration::EndOfTurn),
+            modify(
+                this(),
+                &[Modification::ModifyPt(1, -1)],
+                Duration::EndOfTurn,
+            ),
+            modify(
+                this(),
+                &[Modification::ModifyPt(-1, 1)],
+                Duration::EndOfTurn,
+            ),
         ])),
     ])
     .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])])

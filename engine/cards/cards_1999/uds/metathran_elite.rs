@@ -14,5 +14,8 @@ pub static CARD: CardDef = Printed::MetathranElite
         what: Governed::BeBlocked(Objects::This),
         when: When::AsUsual,
     })
-    .only_if(&Condition::Is(Objects::This, Filter::Enchanted { ours: false }))])
+    .only_if(&Condition::Is(
+        Objects::This,
+        Filter::Enchanted { ours: false },
+    ))])
     .card();

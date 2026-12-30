@@ -11,11 +11,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WallOfCorpses
     .keywords(Keywords::DEFENDER)
-    .abilities(&[Ability::activated(Cost::of(mana("{B}"), &[CostPart::SACRIFICE]))
-        .target(&TargetSpec::permanent(Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::InCombatWith(CombatSide::BlockedBy, &this()),
-        ])))
-        .effect(&destroy(target()))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{B}"), &[CostPart::SACRIFICE]))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::InCombatWith(CombatSide::BlockedBy, &this()),
+            ])))
+            .effect(&destroy(target())),
+    ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::Name)])])
     .card();
