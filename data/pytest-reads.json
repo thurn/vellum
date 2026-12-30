@@ -116,7 +116,8 @@
     ],
     "tools/tests/test_capability_merge.py": [
       ".gitattributes",
-      "engine/crates/vellum_kernel/src/table/capability.rs"
+      "engine/crates/vellum_kernel/src/table/capability.rs",
+      "engine/crates/vellum_kernel/src/table/capability/set.rs"
     ],
     "tools/tests/test_card.py": [
       "data/set-groups.json",

@@ -58,6 +58,7 @@ class Repo:
             ".gitattributes",
             capability_merge.SCRIPT,
             efficiency_merge.SCRIPT,
+            capability_merge.SET_FILE,
             # The efficiency driver imports it from its own folder.
             "tools/src/vellum_tools/oracle_lists.py",
         ):
@@ -170,6 +171,41 @@ def test_renumbering_skips_numbers_in_the_destinations_other_files(repo: Repo) -
     assert repo.rebase() == (0, expected)
 
 
+def test_a_number_past_the_limit_becomes_the_highest_free_one(repo: Repo) -> None:
+    (repo.path / capability_merge.SET_FILE).write_text("const WORDS: u32 = 1;\n")
+    taken = variant("Taken", 62)
+    repo.commit(source(FIRST, LAST, taken))
+    git(repo.path, "branch", "-f", "change")
+    repo.branches(
+        source(FIRST, LAST, taken, variant("Landed", 63)),
+        source(FIRST, LAST, taken, variant("Rebased", 63)),
+    )
+    assert_merges(
+        repo,
+        source(
+            FIRST,
+            LAST,
+            taken,
+            variant("Landed", 63),
+            variant("Rebased", 61),
+        ),
+    )
+
+
+def test_no_free_number_below_the_limit_conflicts(repo: Repo) -> None:
+    (repo.path / capability_merge.SET_FILE).write_text("const WORDS: u32 = 1;\n")
+    full = [variant(f"Kept{number}", number) for number in range(2, 63)]
+    repo.commit(source(FIRST, LAST, *full))
+    git(repo.path, "branch", "-f", "change")
+    repo.branches(
+        source(FIRST, LAST, *full, variant("Landed", 63)),
+        source(FIRST, LAST, *full, variant("Rebased", 63)),
+    )
+    done = git(repo.path, "rebase", "staging")
+    assert done.returncode == 1
+    assert "every capability number below 64 is taken" in done.stderr
+
+
 def test_changes_outside_the_enum_merge_as_text(repo: Repo) -> None:
     repo.branches(
         "// staging\n" + source(FIRST, LAST, variant("Landed", 2)),
@@ -253,15 +289,20 @@ def test_the_driver_reads_the_kernels_own_file(tmp_path: Path) -> None:
     text = (ROOT / CAPABILITY).read_text()
     head, body, tail = capability_merge.split(text)
     numbers = [int(v[2]) for v in capability_merge.VARIANT.findall(body)]
-    new = max(numbers) + 1
     repo = Repo(tmp_path, CAPABILITY, text)
+    words = capability_merge.WORDS.search(
+        (ROOT / capability_merge.SET_FILE).read_text()
+    )
+    assert words
+    limit = int(words[1]) * 64
+    second, first = sorted(set(range(limit)) - set(numbers))[-2:]
     repo.branches(
-        head + body + variant("Landed", new) + tail,
-        head + body + variant("Rebased", new) + tail,
+        head + body + variant("Landed", first) + tail,
+        head + body + variant("Rebased", first) + tail,
     )
     assert_merges(
         repo,
-        head + body + variant("Landed", new) + variant("Rebased", new + 1) + tail,
+        head + body + variant("Landed", first) + variant("Rebased", second) + tail,
     )
 
 
