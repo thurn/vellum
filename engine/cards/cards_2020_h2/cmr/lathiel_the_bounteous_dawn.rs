@@ -33,5 +33,31 @@ pub static CARD: CardDef = Printed::LathielTheBounteousDawn
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const LATHIEL: &str = Card::LathielTheBounteousDawn;
+    const BASE: Scenario = Scenario::new("")
+        .battlefield(P0, &[LATHIEL, Prop::Vanilla, Prop::GreenCreature]);
+
+    pub const SCENARIOS: &[Scenario] = &[
+        BASE.titled("Lathiel distributes fewer counters than the life gained").actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(LATHIEL),
+            advance_to(1, TurnStep::End),
+            ME.target_count(1),
+            ME.targets(Prop::Vanilla),
+            ME.chooses_number(1),
+            Resolve,
+            ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
+            ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
+        ]),
+        BASE.titled("Lathiel may distribute no counters").actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(LATHIEL),
+            advance_to(1, TurnStep::End),
+            ME.target_count(0),
+            Resolve,
+            ME.counters(Prop::Vanilla, CounterKind::PlusOne, 0),
+        ]),
+    ];
 }

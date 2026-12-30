@@ -45,5 +45,31 @@ pub static CARD: CardDef = Printed::LilianasTalent
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const TALENT: &str = Card::LilianasTalent;
+    const WALKER: &str = Prop::Planeswalker;
+    const SWAMPS: &[&str] = &[Card::Swamp, Card::Swamp];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Liliana's Talent destroys both creatures that damage an opposing planeswalker at once")
+            .hand(P0, &[TALENT])
+            .battlefield(P0, SWAMPS)
+            .battlefield(P0, &[Prop::Vanilla, Prop::GreenCreature])
+            .battlefield(P1, &[WALKER])
+            .actions(&[
+                ME.casts(TALENT),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                ME.chooses(DecisionKind::AttackTarget, WALKER),
+                ME.attacks_with(Prop::GreenCreature),
+                ME.chooses(DecisionKind::AttackTarget, WALKER),
+                advance_to(1, TurnStep::CombatDamage),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                ME.has(Zone::Graveyard, TALENT, 1),
+            ]),
+    ];
 }
