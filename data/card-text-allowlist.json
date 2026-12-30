@@ -5570,9 +5570,7 @@
     "reason": "wording",
     "note": "The card is chosen and then exiled, and the reflexive ability triggers on the same discard and deals that card's mana value.",
     "missing": [],
-    "extra": [
-      "much"
-    ],
+    "extra": [],
     "order": "exile, discard, draw, discard, deal -> exile, discard, draw, deal"
   },
   "Wandering Archaic // Explore the Vastlands": {
@@ -6630,15 +6628,6 @@
     "missing": [],
     "extra": [
       "up"
-    ]
-  },
-  "Siren Stormtamer": {
-    "reason": "wording",
-    "note": "The renderer names the two kinds of ability that \"ability\" covers and lists the creature before \"you\"; the target may be any of the same things.",
-    "missing": [],
-    "extra": [
-      "activated",
-      "triggered"
     ]
   },
   "Vance's Blasting Cannons // Spitfire Bastion": {
@@ -9295,18 +9284,6 @@
     "extra": [
       "owner"
     ]
-  },
-  "Illusionist's Bracers": {
-    "reason": "wording",
-    "note": "The renderer names the player who activates the ability, who may be anyone; a scenario proves that another creature's ability isn't copied.",
-    "missing": [
-      "activated"
-    ],
-    "extra": [
-      "activate",
-      "player"
-    ],
-    "order": " -> activate"
   },
   "Luminate Primordial": {
     "reason": "wording",
@@ -23690,5 +23667,13 @@
       "among"
     ],
     "order": "exile, lose 1, exile -> exile, lose, exile"
+  },
+  "Zaffai, Thunder Conductor": {
+    "reason": "wording",
+    "note": "\"A random opponent\" and \"an opponent chosen at random\" pick the same way.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
   }
 }

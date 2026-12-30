@@ -243,10 +243,15 @@ impl Ctx {
     /// "Choose target spell. Copy that spell for each other permanent or player the spell could
     /// target. Each copy targets a different one of those permanents and players": Radiate's.
     fn copy_for_each_other(&mut self, of: Objects) -> Vec<String> {
+        let either = matches!(of, Objects::Target(n)
+            if self.targets.get(n.index()).is_some_and(|spec| {
+                spec.kind == crate::TargetKind::SpellOrAbility
+            }));
+        let what = if either { "spell or ability" } else { "spell" };
         let spell = self.taken_spell(of);
         vec![
             format!("choose {spell}"),
-            "copy that spell for each other permanent or player the spell could target".to_owned(),
+            format!("copy that {what} for each other permanent or player the {what} could target"),
             "each copy targets a different one of those permanents and players".to_owned(),
         ]
     }

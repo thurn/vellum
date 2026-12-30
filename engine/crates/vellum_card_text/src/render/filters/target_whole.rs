@@ -129,13 +129,19 @@ impl Ctx {
     }
 
     /// "Target activated ability, triggered ability, or noncreature spell": a filter that
-    /// says which spells follows the abilities.
+    /// says which spells follows the abilities. What a spell targets is asked of an ability too,
+    /// so that filter follows both: "target spell or ability that targets only a single
+    /// permanent or player".
     pub(super) fn abilities_or_spell(&mut self, spec: TargetSpec) -> Option<String> {
         if spec.kind != TargetKind::SpellOrAbility
             || matches!(spec.filter, Filter::Any | Filter::Whose(_))
             || spec.several()
         {
             return None;
+        }
+        if let Filter::Targets { what, only } = spec.filter {
+            let aimed = self.targeted_by_spell(*what, only);
+            return Some(format!("target spell or ability that targets {aimed}"));
         }
         let spell = self.noun(spec.filter, Kind::Spell).singular(Kind::Spell);
         Some(format!(

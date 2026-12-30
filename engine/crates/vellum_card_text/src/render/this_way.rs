@@ -221,7 +221,7 @@ impl Ctx {
             .filter(|amount| {
                 matches!(
                     amount,
-                    Amount::Power(_) | Amount::ManaValue(Objects::Sacrificed)
+                    Amount::Power(_) | Amount::ManaValue(Objects::Sacrificed | Objects::Discarded)
                 ) || self.discarded == Some(false)
                     && matches!(amount, Amount::ManaValue(Objects::Those))
             })

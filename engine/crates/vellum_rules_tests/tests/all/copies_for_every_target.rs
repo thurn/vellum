@@ -96,6 +96,34 @@ const fn bear(keywords: Keywords) -> Face {
 static BEAR: CardDef = card("Test Bear", &[bear(Keywords::NONE)]);
 static HEXPROOF: CardDef = card("Test Hexproof Bear", &[bear(Keywords::HEXPROOF)]);
 
+/// Radiate that takes an ability too: "target spell or ability that targets only a single
+/// permanent or player".
+static ECHO: CardDef = card(
+    "Test Echo",
+    &[instant(&[Ability::spell()
+        .target(&TargetSpec::one(
+            TargetKind::SpellOrAbility,
+            Filter::Targets {
+                what: &PERMANENT_OR_PLAYER,
+                only: true,
+            },
+        ))
+        .effect(&Effect::OnStack(
+            StackEffect::CopyForEachPermanentOrPlayer(target()),
+        ))])],
+);
+
+/// "{0}: This creature deals 1 damage to any target."
+static PINGER: CardDef = card(
+    "Test Pinger",
+    &[bear(Keywords::NONE).abilities(&[Ability::activated(Cost::mana(mana("{0}")))
+        .target(&TargetSpec::any_target())
+        .effect(&Effect::DealDamage {
+            to: Recipients::target(SpecIx::new(0)),
+            amount: Amount::Fixed(1),
+        })])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &RADIATE,
@@ -105,6 +133,8 @@ static CARDS: CardTable = CardTable::new(&[
     &TWIN_GROWTH,
     &BEAR,
     &HEXPROOF,
+    &ECHO,
+    &PINGER,
 ]);
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -115,6 +145,8 @@ const DECK: &Decklist = &[
     (2, TWIN_GROWTH.name),
     (4, BEAR.name),
     (4, HEXPROOF.name),
+    (2, ECHO.name),
+    (2, PINGER.name),
 ];
 
 /// A game with a Bear of each player's and a land of the active player's.
@@ -336,4 +368,50 @@ fn each_other_token_of_a_stack_gets_a_copy() {
         .map(|&slot| s.multiplicity(slot))
         .sum();
     assert_eq!(grown, 3);
+}
+
+#[test]
+fn an_ability_is_copied_for_each_other_permanent_and_player() {
+    let (mut g, bears) = game();
+    let (me, them) = (g.me, g.them);
+    let pinger = g.give(me, PINGER.name, In::Battlefield);
+    g.main(me);
+    let ping = Opt::Activate {
+        slot: pinger,
+        ability: vellum_card::ObjectAbility::own(0),
+    };
+    g.pick(ping);
+    g.pick(Opt::Player(them));
+    let echo = g.give(me, ECHO.name, In::Hand);
+    g.pick(cast(echo));
+    g.pass_both();
+    resolve(&mut g);
+    // The ping and one copy each for its controller, both Bears and the Pinger itself.
+    assert_eq!(life(&g), [19, 19]);
+    assert_eq!(bears.map(|bear| g.s.object(bear).damage().to_i64()), [1, 1]);
+    assert_eq!(g.s.object(pinger).damage().to_i64(), 1);
+}
+
+/// The ability's source has left, so it gets no copy, and neither does an opponent's creature
+/// with hexproof, which is no legal target for a copy.
+#[test]
+fn an_ability_whose_source_has_left_is_copied_only_for_legal_targets() {
+    let (mut g, bears) = game();
+    let (me, them) = (g.me, g.them);
+    let hexproof = g.give(them, HEXPROOF.name, In::Battlefield);
+    let pinger = g.give(me, PINGER.name, In::Battlefield);
+    g.main(me);
+    g.pick(Opt::Activate {
+        slot: pinger,
+        ability: vellum_card::ObjectAbility::own(0),
+    });
+    g.pick(Opt::Player(them));
+    let echo = g.give(me, ECHO.name, In::Hand);
+    g.pick(cast(echo));
+    (g.s.move_object(&mut Sink::off(), pinger, In::Graveyard, Place::Top)).unwrap();
+    g.pass_both();
+    resolve(&mut g);
+    assert_eq!(life(&g), [19, 19]);
+    assert_eq!(bears.map(|bear| g.s.object(bear).damage().to_i64()), [1, 1]);
+    assert_eq!(g.s.object(hexproof).damage().to_i64(), 0);
 }
