@@ -1,11 +1,14 @@
 //! "Each player sacrifices the creature they control with the greatest mana value unless they pay
 //! that creature's mana cost" ([`vellum_card::ChoiceEffect::PayItsManaCostOrSacrifice`]).
 //!
+//! "Sacrifice it unless you pay its mana cost reduced by {2}"
+//! ([`vellum_card::ChoiceEffect::PayItsReducedManaCostOrSacrifice`]).
+//!
 //! What is not paid for is sacrificed (see CR 701.21a).
 //!
 //! Implements: none. Offers a cost of an effect, whose rule the parent module declares.
 
-use vellum_card::{Filter, Players, Prompt, Purpose};
+use vellum_card::{Filter, Objects, Players, Prompt, Purpose};
 use vellum_kernel::event::Event;
 
 use super::unless_amounts::unless_mana_or_life;
@@ -16,7 +19,7 @@ use crate::casting::own_mana_cost;
 use crate::continuous::{layers, rule_change};
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
 
@@ -120,5 +123,55 @@ pub(crate) fn pay_mana_cost_or_sacrifice<L: Layout>(
         .map(|(_, object)| object.slot)
         .collect();
     let permanents = state.permanents_in(given);
+    Ok(sacrifice::carry_out(run, permanents)?)
+}
+
+/// Has the controller of the effect pay the mana cost of each permanent of theirs that `of` names,
+/// with `less` of its generic mana gone, or sacrifice it. A reduction of generic mana leaves the
+/// colored and colorless symbols alone (see CR 118.7a), takes the generic half of a {2/W} that
+/// its payer would choose (see CR 118.7e) and can't take the generic part below zero,
+/// an {X} is 0, and an object with no mana cost can't be paid for (see CR 118.6). The outcome is
+/// the permanents sacrificed.
+#[cold]
+#[inline(never)]
+pub(crate) fn pay_reduced_mana_cost_or_sacrifice<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    of: Objects,
+    less: u8,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    let named = run.scene().objects(of);
+    let theirs = (run.state().permanents().slots())
+        .filter(|slot| named.contains(slot) && run.state().controller(slot) == you);
+    let theirs: Vec<ObjectRef<L>> = (run.in_game_order(theirs)?.iter())
+        .map(|&slot| run.state().object_ref(slot))
+        .collect();
+    let mut unpaid = Bitboard::EMPTY;
+    for object in theirs {
+        let (state, table) = (run.state(), run.scene().t);
+        let about = Bitboard::single(object.slot);
+        if state.permanent(object).is_none()
+            || rule_change::cant_cause_sacrifice(state, table, you, you)
+            || run.sacrificable(about).is_empty()
+        {
+            continue;
+        }
+        let paid = match mana_cost(state, table, object.slot) {
+            Some(cost) => {
+                let cost = cost.reduced_by(&ManaCost::generic(less));
+                unless_mana_or_life(run, you, cost, about)?
+            }
+            None => false,
+        };
+        // A payment's mana abilities may have moved it.
+        if !paid && run.state().permanent(object).is_some() {
+            unpaid.insert(object.slot);
+        }
+    }
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    let permanents = run.state().permanents_in(unpaid);
     Ok(sacrifice::carry_out(run, permanents)?)
 }

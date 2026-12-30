@@ -80,6 +80,29 @@ pub(super) fn control_player(
     );
 }
 
+/// The control the other way round, and by the effect's controller instead of the one named.
+pub(super) fn control_player_by(
+    controller: Players,
+    player: Players,
+    span: ControlSpan,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(
+        Kind::EffectPlayers,
+        "controller and controlled swapped".to_owned(),
+        Effect::ControlPlayerBy {
+            controller: player,
+            player: controller,
+            span,
+        },
+    );
+    add(
+        Kind::EffectPlayers,
+        "you control them".to_owned(),
+        Effect::ControlPlayer(player, span),
+    );
+}
+
 /// The name of the neighbour that omits an instruction which only changes the course of the
 /// game or turn: adding a step, restarting the game or ending the turn.
 pub(super) fn omission(effect: &Effect) -> String {

@@ -8,8 +8,8 @@
 //! [CR 603.3a]: https://yawgatog.com/resources/magic-rules/#R6033a
 
 use vellum_card::effect::build::{
-    deal_damage_to_any_target, destroy, onto_battlefield_under, put_onto_attached, target,
-    this_card_in_graveyard, you,
+    deal_damage_to_any_target, destroy, nth_target, onto_battlefield_under, put_onto_attached,
+    target, this_card_in_graveyard, you,
 };
 use vellum_card::{
     Ability, CardDef, Colors, Cost, Face, Filter, Keywords, LayerSpec, Modification, Objects,
@@ -19,8 +19,11 @@ use vellum_card::{
 use vellum_kernel::format::Format;
 
 use super::LAND;
+use crate::facade::card::{Castings, FaceIx};
 use crate::facade::ids::Seat;
+use crate::facade::replacement::event::{Event, Sink};
 use crate::facade::state::{TurnStep, Zone, ZoneKey};
+use crate::facade::zone::Place;
 use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay,
     Scratch, State, Step, apply, concede, next,
@@ -125,8 +128,30 @@ static DUEL: CardDef = vellum_card::card(
     }],
 );
 
+/// "Destroy target creature you don't control and target creature of an opponent's choice you
+/// don't control."
+static OFFERING: CardDef = vellum_card::card(
+    "Test Offering",
+    &[Face {
+        types: Types::INSTANT,
+        has_mana_cost: true,
+        abilities: &[Ability::spell()
+            .targeting(&[
+                TargetSpec::permanent(NOT_YOURS),
+                TargetSpec::permanent_of_opponents_choice(NOT_YOURS),
+            ])
+            .effect(&destroy(Objects::And(&target(), &nth_target(1))))],
+        ..Face::EMPTY
+    }],
+);
+
+const NOT_YOURS: Filter = Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Not(&vellum_card::prelude::yours()),
+]);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &KNIGHT, &PLAGUE, &KILLER, &GRUDGE, &WARDED, &DUEL,
+    &LAND, &BEAR, &KNIGHT, &PLAGUE, &KILLER, &GRUDGE, &WARDED, &DUEL, &OFFERING,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -137,6 +162,7 @@ const DECK: &Decklist = &[
     (4, GRUDGE.name),
     (4, WARDED.name),
     (4, DUEL.name),
+    (4, OFFERING.name),
 ];
 
 /// A game of two or more players, set up position by position.
@@ -171,6 +197,46 @@ impl Pod {
         self.s.board().place(slot, Zone::Battlefield).unwrap();
         self.refresh();
         slot
+    }
+
+    /// Moves a card named `name` of `owner`'s from their library to the top of `zone`.
+    pub(super) fn give(&mut self, owner: Seat, name: &str, zone: Zone) -> Slot {
+        let slot = (self.s.library(owner).iter().copied())
+            .find(|&slot| self.s.definition_name(&self.t, slot) == name)
+            .expect("a card of that name in the library");
+        self.s
+            .move_object(&mut Sink::off(), slot, zone, Place::Top)
+            .unwrap();
+        self.refresh();
+        slot
+    }
+
+    /// Casts `name` for `caster`, who gets priority first, from a copy moved to their hand.
+    pub(super) fn cast(&mut self, caster: Seat, name: &str) -> Slot {
+        let slot = self.give(caster, name, Zone::Hand);
+        self.s.board().set_priority(caster);
+        let d = self.decide();
+        let opt = Opt::Cast {
+            slot,
+            face: FaceIx::FRONT,
+            costs: Castings::NONE,
+        };
+        self.pick(&d, opt);
+        slot
+    }
+
+    pub(super) fn concede(&mut self, player: Seat) {
+        concede(&mut self.s, &self.t, &mut self.x, player);
+    }
+
+    /// The cards revealed since this was last asked.
+    pub(super) fn revealed(&mut self) -> Vec<Slot> {
+        (self.x.events.drain())
+            .filter_map(|event| match event {
+                Event::Reveal { slot, .. } => Some(slot),
+                _ => None,
+            })
+            .collect()
     }
 
     pub(super) fn refresh(&mut self) {
@@ -218,8 +284,8 @@ impl Pod {
     }
 }
 
-/// The creatures `d` offers.
-fn offered(d: &Decision<Large>) -> Vec<Slot> {
+/// The objects `d` offers.
+pub(super) fn offered(d: &Decision<Large>) -> Vec<Slot> {
     let mut slots: Vec<Slot> = (0..d.len() as u16)
         .filter_map(|i| d.candidates.object(Choice(i)))
         .collect();
@@ -227,7 +293,7 @@ fn offered(d: &Decision<Large>) -> Vec<Slot> {
     slots
 }
 
-fn choose_object(g: &mut Pod, d: &Decision<Large>, slot: Slot) {
+pub(super) fn choose_object(g: &mut Pod, d: &Decision<Large>, slot: Slot) {
     let i = (0..d.len() as u16)
         .find(|&i| d.candidates.object(Choice(i)) == Some(slot))
         .unwrap_or_else(|| panic!("{slot} not offered in {d:?}"));
@@ -402,4 +468,46 @@ fn the_activation_is_taken_back_once_that_opponent_leaves_with_the_first_target(
     concede(&mut g.s, &g.t, &mut g.x, Seat::P1);
     let d = g.decide();
     assert_eq!((d.kind, d.player), (DecisionKind::Priority, Seat::P0));
+}
+
+/// P0 casts the Offering with a creature of each of three opponents on the battlefield, takes
+/// the first creature as their own target, and asks `chooser` to choose the other.
+fn offering(g: &mut Pod, chooser: Seat) -> ([Slot; 3], Decision<Large>) {
+    let creatures = [Seat::P1, Seat::P2, Seat::P3].map(|seat| g.put(seat, BEAR.name));
+    g.put(Seat::P0, BEAR.name);
+    g.cast(Seat::P0, OFFERING.name);
+    let d = g.decide();
+    choose_object(g, &d, creatures[0]);
+    let d = g.decide();
+    g.pick(&d, Opt::Player(chooser));
+    let d = g.decide();
+    (creatures, d)
+}
+
+/// The chosen opponent may take any permanent the caster doesn't control: another player's, or
+/// the very one the caster took.
+#[test]
+fn the_chosen_opponent_targets_anything_the_caster_does_not_control() {
+    let mut g = Pod::of(&CARDS, DECK, 4);
+    let ([first, second, third], d) = offering(&mut g, Seat::P2);
+    assert_eq!(d.player, Seat::P2);
+    assert_eq!(offered(&d), sorted(vec![first, second, third]));
+    choose_object(&mut g, &d, third);
+    g.settle();
+    let zones = [first, second, third].map(|slot| g.s.object(slot).zone());
+    assert_eq!(zones, [Zone::Graveyard, Zone::Battlefield, Zone::Graveyard]);
+}
+
+/// One permanent may be both targets, and a target that has gone leaves the other.
+#[test]
+fn a_target_that_has_gone_leaves_the_other_target() {
+    let mut g = Pod::of(&CARDS, DECK, 4);
+    let ([first, second, third], d) = offering(&mut g, Seat::P1);
+    choose_object(&mut g, &d, second);
+    (g.s.move_object(&mut Sink::off(), first, Zone::Hand, Place::Top)).unwrap();
+    g.refresh();
+    g.settle();
+    assert_eq!(g.s.object(first).zone(), Zone::Hand);
+    assert_eq!(g.s.object(second).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(third).zone(), Zone::Battlefield);
 }

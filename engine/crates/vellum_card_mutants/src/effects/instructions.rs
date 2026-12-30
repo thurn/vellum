@@ -524,6 +524,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::ControlPlayer(player, span) => turn::control_player(player, span, &mut add),
+        Effect::ControlPlayerBy {
+            controller,
+            player,
+            span,
+        } => turn::control_player_by(controller, player, span, &mut add),
         Effect::DistributeCounters {
             objects,
             kind,

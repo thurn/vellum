@@ -285,6 +285,7 @@ pub(super) fn prevention_filter(
         | Effect::FirstWilling(..)
         | Effect::FirstToPay { .. }
         | Effect::ControlPlayer(..)
+        | Effect::ControlPlayerBy { .. }
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep
         | Effect::OnStack(_)

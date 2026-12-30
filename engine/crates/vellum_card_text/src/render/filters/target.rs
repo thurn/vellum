@@ -284,11 +284,14 @@ impl Ctx {
     /// Whether an opponent chooses another target like `spec`: "target creature of your choice"
     /// comes before "target creature of an opponent's choice".
     fn beside_opponents_choice(&self, spec: TargetSpec) -> bool {
+        // "You don't control" already sets these apart from what the opponent may choose.
+        const NOT_YOURS: Filter = Filter::Not(&Filter::Whose(&Players::You));
         let theirs = TargetSpec {
             chosen_by_opponent: Some(crate::OpponentsChoice::Any),
             ..spec
         };
-        self.targets.contains(&theirs)
+        let restricted = matches!(spec.filter, Filter::All(all) if all.contains(&NOT_YOURS));
+        !restricted && self.targets.contains(&theirs)
     }
 
     /// `named` with the words that say whose permanents or cards the targets may be.

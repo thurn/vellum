@@ -51,6 +51,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::DoubleX(spells)
         | StackEffect::SetX { target: spells, .. }
         | StackEffect::CounterToLibraryEnd(spells)
+        | StackEffect::CounterToLibraryBottom(spells)
         | StackEffect::CounterOntoBattlefield(spells, _) => Operands::of_objects(spells),
         StackEffect::CopyForPaidTargets(_) | StackEffect::CopyForOtherOpponents => {
             Operands::of_objects(&crate::effect::Objects::TriggeredOn)

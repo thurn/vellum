@@ -12,6 +12,9 @@ mod owned_deaths;
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
+    cards_in, creature, may_choose_hidden, onto_battlefield, put_onto_battlefield, those, you,
+};
+use vellum_card::effect::build::{
     destroy, for_each_player, gain_life, if_then, if_you_do, may_pay, may_pay_cost, reflexive,
     sequence, target, that_player,
 };
@@ -19,9 +22,10 @@ use vellum_card::{
     Ability, CardDef, Condition, Cost, CostPart, Face, Governed, ManaCost, ObjectAbility,
     PlayerRules, Players, Purpose, RuleChange, TargetSpec, Trigger, Types, When,
 };
+use vellum_card::{ChoiceEffect, Effect, Hybrid, Monocolored, Place, Prompt};
 
 use super::LAND;
-use super::cast::Game;
+use super::cast::{Game, cast};
 use crate::facade::ids::Slot;
 use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Outcome, Profile, Replay, Step, next};
@@ -424,4 +428,113 @@ fn that_player_is_asked_and_their_payment_counts() {
     b.game.pick(Opt::No);
     assert_eq!(b.game.s.player(b.game.them).life(), 20);
     assert_eq!(my_life(&b), 20);
+}
+
+/// "You may put a creature card from your hand onto the battlefield. If you do, sacrifice it
+/// unless you pay its mana cost reduced by {2}."
+static FLASH: CardDef = vellum_card::card(
+    "Test Flash",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            may_choose_hidden(
+                you(),
+                cards_in(Zone::Hand, &you(), creature()),
+                Prompt::new(Purpose::Look)
+                    .most(1)
+                    .places(Place::Battlefield, Place::None),
+            ),
+            put_onto_battlefield(&onto_battlefield(those())),
+            Effect::Choice(ChoiceEffect::PayItsReducedManaCostOrSacrifice {
+                of: those(),
+                less: 2,
+            }),
+        ]))])],
+);
+static THREE_DROP: CardDef = vellum_card::card(
+    "Test Three Drop",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(3))
+        .types(Types::CREATURE)
+        .power_toughness(3, 3)],
+);
+/// A creature card with no mana cost.
+static NO_COST: CardDef = vellum_card::card(
+    "Test No Cost",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+);
+
+/// A creature card costing {2/W}{2/W}.
+static TWOBRID: CardDef = vellum_card::card(
+    "Test Twobrid",
+    &[Face::EMPTY
+        .cost(ManaCost {
+            hybrid: Hybrid::NONE.with_monocolored(Monocolored::new([2, 0, 0, 0, 0])),
+            ..ManaCost::NONE
+        })
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)],
+);
+
+static FLASH_CARDS: CardTable = CardTable::new(&[&LAND, &FLASH, &THREE_DROP, &NO_COST, &TWOBRID]);
+const FLASH_DECK: &Decklist = &[
+    (30, "Test Land"),
+    (2, "Test Flash"),
+    (4, "Test Three Drop"),
+    (4, "Test No Cost"),
+    (4, "Test Twobrid"),
+];
+
+/// P0 casts the test Flash with `creature` in hand and `lands` lands, and puts it onto the
+/// battlefield. Returns the game and the creature.
+fn flashed(creature: &CardDef, lands: usize) -> (Game, Slot) {
+    let mut g = Game::with(&FLASH_CARDS, FLASH_DECK, Profile::EXACT);
+    let flash = g.give(g.me, FLASH.name, Zone::Hand);
+    let creature = g.give(g.me, creature.name, Zone::Hand);
+    for _ in 0..lands {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    g.main(g.me);
+    g.pick(cast(flash));
+    g.pass_both();
+    g.pick(Opt::Object(creature));
+    (g, creature)
+}
+
+/// {3} reduced by {2} is {1}: one land pays it, and the creature stays.
+#[test]
+fn the_reduced_cost_is_paid_and_the_creature_stays() {
+    let (mut g, creature) = flashed(&THREE_DROP, 1);
+    assert_eq!(g.current().kind, DecisionKind::YesNo);
+    g.pick(Opt::Yes);
+    assert_eq!(g.s.object(creature).zone(), Zone::Battlefield);
+}
+
+#[test]
+fn a_creature_that_is_not_paid_for_is_sacrificed() {
+    let (mut g, creature) = flashed(&THREE_DROP, 1);
+    g.pick(Opt::No);
+    assert_eq!(g.s.object(creature).zone(), Zone::Graveyard);
+    let (g, creature) = flashed(&THREE_DROP, 0);
+    assert_eq!(g.s.object(creature).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn a_creature_with_no_mana_cost_cannot_be_paid_for() {
+    let (g, creature) = flashed(&NO_COST, 3);
+    assert_eq!(g.s.object(creature).zone(), Zone::Graveyard);
+}
+
+/// The reduction takes one {2/W} symbol's generic half, so one Plains pays the other.
+#[test]
+fn the_reduction_takes_the_generic_half_of_a_hybrid_symbol() {
+    let (mut g, creature) = flashed(&TWOBRID, 1);
+    g.pick(Opt::Yes);
+    assert_eq!(g.s.object(creature).zone(), Zone::Battlefield);
 }

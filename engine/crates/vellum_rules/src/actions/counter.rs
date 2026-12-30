@@ -389,6 +389,36 @@ pub(crate) fn to_library_end_instruction<L: Layout>(
     Ok(outcome)
 }
 
+/// [`StackEffect::CounterToLibraryBottom`](vellum_card::StackEffect): "Counter [spell]. If that
+/// spell is countered this way, put it on the bottom of its owner's library instead" (see
+/// [CR 608.2c]). The card goes to the top and then to the bottom, with the library hidden and
+/// nobody acting in between. A spell that can't be countered stays, and a copy of a spell leaves
+/// no card. The outcome is the spells countered.
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+#[cold]
+#[inline(never)]
+pub(crate) fn to_library_bottom_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let outcome = into_instruction(run, objects, Zone::Library)?;
+    let you = run.you();
+    for &slot in run.in_game_order(outcome.objects)?.iter() {
+        let game = run.game();
+        let card = game.state.object_ref(slot);
+        let owner = game.state.object(slot).owner().unwrap_or(you);
+        if let Some(card) = game.state.card_in(card, Library) {
+            game.state.reorder_library(card, Place::Bottom)?;
+            game.sink.note(Event::TopOrBottom {
+                player: owner,
+                from_top: None,
+            });
+        }
+    }
+    Ok(outcome)
+}
+
 /// [`StackEffect::ExileOtherSpellsAndCounterAbilities`]: every spell but the resolving one is
 /// exiled, so one that can't be countered leaves too, and then every ability on the stack is
 /// countered, topmost first, unless "spells and abilities can't be countered" keeps it there. All

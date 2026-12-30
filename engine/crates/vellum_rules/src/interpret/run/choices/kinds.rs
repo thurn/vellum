@@ -12,7 +12,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::filter::Evaluate as _;
 use crate::interpret::{Outcome, Run, choices};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::state::{Zone, ZoneKey};
 
 /// "Choose land or nonland. Reveal cards from the top of your library until you reveal a card of
@@ -109,6 +109,48 @@ pub(super) fn each_chooses_creature_type_sparing<L: Layout>(
         !types.iter().any(has)
     });
     Ok(Outcome::acted_on(run.state(), others))
+}
+
+/// "Each player chooses a creature type and returns any number of cards of that type from their
+/// graveyard." In turn order from the active player, each chooses a type and then any number of
+/// their own cards that have it (see CR 101.4, see CR 608.2d). A card with every creature type
+/// has the one chosen. The outcome is every card chosen, for the next instruction to move at once.
+#[cold]
+#[inline(never)]
+pub(super) fn each_chooses_type_then_cards<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+) -> Result<Outcome<L>, Stop> {
+    let kind = ChosenKind::CreatureType;
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.in_turn_order(Players::EachPlayer) {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(kind.purpose());
+        let about = Bitboard::EMPTY;
+        let value =
+            choices::catalog_among(game, resolution, player, kind, prompt, about, |_| true)?;
+        game.sink.note(Event::ValueChosen { player, value });
+        let graveyard = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
+        // Players who share a graveyard can't take a card twice.
+        let cards = run.state().only_cards(graveyard) & !chosen;
+        let (game, resolution) = run.resolving();
+        let words = resolution.words(game);
+        let of_a_type = Filter::Chosen(ChosenKind::CreatureType);
+        let theirs = cards.filter(|slot| {
+            of_a_type.matches_x(game.state, game.table, slot, player, &words, value.x())
+        });
+        if theirs.is_empty() {
+            continue;
+        }
+        let most = theirs.count();
+        let prompt = Prompt::new(Purpose::Choose);
+        let picked = choices::pick_up_to(game, resolution, player, theirs, 0, most, prompt)?;
+        // The choices are public, so those choosing later see them before anything moves.
+        for &slot in run.in_game_order(picked)?.iter() {
+            crate::actions::reveal::reveal(run.game(), player, slot);
+        }
+        chosen |= picked;
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
 }
 
 /// "Each player chooses a creature type." Each chooses in turn order from the active player (see

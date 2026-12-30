@@ -152,6 +152,39 @@ impl Ctx {
                      in your graveyard that hasn't been chosen"
                 )
             }
+            ChoiceEffect::DistinctByOpponentsAmong { filter, .. } => {
+                let kind = Kind::Card(None);
+                let card = self.noun(*filter, kind).singular(kind);
+                format!(
+                    "starting with the next opponent in turn order, each opponent chooses a \
+                     different {card} from among them"
+                )
+            }
+            ChoiceEffect::EachChoosesUnchosenOfOthers(filter) => {
+                let kind = Kind::Permanent;
+                let what = self.noun(filter, kind).indefinite(kind);
+                format!(
+                    "choose {what} you don't control, then each other player chooses {what} they \
+                     don't control that hasn't been chosen this way"
+                )
+            }
+            ChoiceEffect::EachChoosesCreatureTypeThenCards => {
+                "each player chooses a creature type and any number of cards of that type in \
+                 their graveyard"
+                    .to_owned()
+            }
+            ChoiceEffect::PayItsReducedManaCostOrSacrifice { of, less } => {
+                // "It" is there only if the instruction before put it there.
+                if matches!(of, crate::Objects::Those) {
+                    format!(
+                        "if you do, sacrifice it unless you pay its mana cost reduced by \
+                         {{{less}}}"
+                    )
+                } else {
+                    let what = self.objects(of);
+                    format!("sacrifice {what} unless you pay its mana cost reduced by {{{less}}}")
+                }
+            }
             ChoiceEffect::EachChoosesOwn { players, among } => {
                 let who = self.player(players);
                 let kind = Kind::Permanent;

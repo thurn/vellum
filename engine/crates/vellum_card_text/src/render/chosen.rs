@@ -8,8 +8,8 @@ use crate::ability::Ability;
 use crate::continuous::Modification;
 use crate::continuous::Rewrite;
 use crate::{
-    ChoiceEffect, ChosenKind, Colors, Effect, ExceptIx, Filter, Objects, Regeneration, Replaced,
-    Supertypes, TriggerEvent, Types,
+    ChoiceEffect, ChosenKind, Colors, ControlSpan, Effect, ExceptIx, Filter, LibraryPosition,
+    Objects, Players, Regeneration, Replaced, Supertypes, TriggerEvent, Types,
 };
 
 /// The player a permanent chose as it entered, or a resolution chose
@@ -61,6 +61,87 @@ pub(super) fn color_words() -> Part {
 }
 
 impl Ctx {
+    /// "Each player chooses a creature type and returns any number of cards of that type from
+    /// their graveyard to their hand."
+    #[expect(
+        clippy::unused_self,
+        reason = "called as the other readers of a sentence are"
+    )]
+    pub(super) fn own_types_returned(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(ChoiceEffect::EachChoosesCreatureTypeThenCards),
+            Effect::ReturnToHand(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec![
+            "each player chooses a creature type and returns any number of cards of that type \
+             from their graveyard to their hand"
+                .to_owned(),
+        ])
+    }
+
+    /// "Put the chosen cards into your hand and the rest on the bottom of your library in a
+    /// random order", after each opponent has chosen one of the cards revealed.
+    pub(super) fn opponents_chose_of_revealed(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            reveal @ Effect::Reveal(_),
+            Effect::Choice(choice @ ChoiceEffect::DistinctByOpponentsAmong { .. }),
+            Effect::ReturnToHand(Objects::Those),
+            Effect::PutIntoLibrary {
+                position: LibraryPosition::BottomRandom,
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(reveal);
+        clauses.push(self.choice(choice));
+        clauses.push(
+            "put the chosen cards into your hand and the rest on the bottom of your library in \
+             a random order"
+                .to_owned(),
+        );
+        Some(clauses)
+    }
+
+    /// "The first player controls the second player during the second player's next turn, and
+    /// the second player controls the first player during the first player's next turn", of two
+    /// targets.
+    pub(super) fn each_controls_the_other(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ControlPlayerBy {
+                controller: Players::Target(first),
+                player: Players::Target(second),
+                span: ControlSpan::NextTurn,
+            },
+            Effect::ControlPlayerBy {
+                controller: Players::Target(back),
+                player: Players::Target(forth),
+                span: ControlSpan::NextTurn,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        if first != forth || second != back || first == second {
+            return None;
+        }
+        let one = self.player(Players::Target(first));
+        let two = self.player(Players::Target(second));
+        Some(vec![
+            format!("choose {one} and {two}"),
+            "the first player controls the second player during the second player's next turn, \
+             and the second player controls the first player during the first player's next turn"
+                .to_owned(),
+        ])
+    }
+
     /// "Each player chooses a creature type. Each player returns all creature cards of a type
     /// chosen this way from their graveyard to the battlefield."
     pub(super) fn chosen_types_returned(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

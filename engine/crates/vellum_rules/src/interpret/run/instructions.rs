@@ -557,6 +557,11 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ControlPlayer(players, span) => {
                 continuous::turns::control_player_instruction(self, players, span)?
             }
+            Effect::ControlPlayerBy {
+                controller,
+                player,
+                span,
+            } => continuous::turns::control_player_by_instruction(self, controller, player, span)?,
             Effect::AdditionalStep(step) => crate::turn::additional_step(self.game(), step)?,
             Effect::AdditionalStepPhases(step, amount) => {
                 let count = self.scene().amount(*amount)?;

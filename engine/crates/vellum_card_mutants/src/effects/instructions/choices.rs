@@ -160,6 +160,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::WithOpponent { .. }
         | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::DistinctByOpponents(_)
+        | ChoiceEffect::EachChoosesCreatureTypeThenCards
         | ChoiceEffect::EachChoosesOwn { .. }
         | ChoiceEffect::EachMayChoosePermanent(_)
         | ChoiceEffect::ExilePair(..)
@@ -389,6 +390,28 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             for (name, players) in chooser(players) {
                 let changed = ChoiceEffect::ChooseParty(players);
                 add(Kind::EffectPlayers, name, Effect::Choice(changed));
+            }
+        }
+        ChoiceEffect::PayItsReducedManaCostOrSacrifice { of, less } => {
+            if let Some(less) = less.checked_sub(1) {
+                let changed = ChoiceEffect::PayItsReducedManaCostOrSacrifice { of, less };
+                add(Kind::Amount, format!("reduced by {less}"), Effect::Choice(changed));
+            }
+        }
+        ChoiceEffect::DistinctByOpponentsAmong { among, filter } => {
+            if *filter != Filter::Any {
+                let changed = ChoiceEffect::DistinctByOpponentsAmong {
+                    among,
+                    filter: &Filter::Any,
+                };
+                add(Kind::SearchFilter, "any card".to_owned(), Effect::Choice(changed));
+            }
+        }
+        ChoiceEffect::EachChoosesUnchosenOfOthers(filter) => {
+            let build = |filter| Effect::Choice(ChoiceEffect::EachChoosesUnchosenOfOthers(filter));
+            let valid = |filter: Filter| accepted(build(filter));
+            for (name, changed) in filters_matching(filter, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(changed));
             }
         }
         ChoiceEffect::PayItsManaCostOrSacrifice { players, among } => {

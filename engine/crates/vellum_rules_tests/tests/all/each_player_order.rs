@@ -6,7 +6,9 @@ use vellum_card::prelude::*;
 
 use super::LAND;
 use super::cast::{Game, cast, object_index};
-use crate::facade::ids::Slot;
+use super::target_chosen_by_another::{Pod, choose_object, offered};
+use crate::facade::ids::{Seat, Slot};
+use crate::facade::state::TurnStep;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 /// Each player chooses up to one creature the opponents of the ability's controller control.
@@ -67,13 +69,69 @@ static OX: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &FROM_YOU, &FROM_ACTIVE, &BEAR, &OX]);
+/// "Choose a nonland permanent you don't control, then each other player chooses a nonland
+/// permanent they don't control that hasn't been chosen this way. Destroy all other nonland
+/// permanents."
+static FEW: CardDef = card(
+    "Test Few",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            Effect::Choice(ChoiceEffect::EachChoosesUnchosenOfOthers(nonland())),
+            destroy(except_those(&permanents(nonland()))),
+        ]))])],
+);
+static ELK: CardDef = card(
+    "Test Elk",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(3, 3)],
+);
+static WOLF: CardDef = card(
+    "Test Wolf",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(4, 4)],
+);
+static ARTIFACT_LAND: CardDef = card(
+    "Test Artifact Land",
+    &[Face::EMPTY.types(Types::ARTIFACT.union(Types::LAND))],
+);
+/// "Choose target player and another target player. The first controls the second during the
+/// second's next turn, and the second controls the first during the first's next turn."
+static CRUEL: CardDef = card(
+    "Test Cruel",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell()
+            .targeting(&[TargetSpec::player(), TargetSpec::player().distinct()])
+            .effect(&sequence(&[
+                controls_next_turn(target_player(), nth_target_player(1)),
+                controls_next_turn(nth_target_player(1), target_player()),
+            ]))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &FROM_YOU,
+    &FROM_ACTIVE,
+    &BEAR,
+    &OX,
+    &FEW,
+    &ELK,
+    &WOLF,
+    &ARTIFACT_LAND,
+    &CRUEL,
+]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test From You"),
     (2, "Test From Active"),
     (3, "Test Bear"),
     (3, "Test Ox"),
+    (2, "Test Few"),
+    (3, "Test Elk"),
+    (3, "Test Wolf"),
+    (3, "Test Artifact Land"),
+    (2, "Test Cruel"),
 ];
 
 /// On the opponent's turn, with a creature of mine and two of theirs in play, I cast `spell`
@@ -127,4 +185,95 @@ fn a_permanent_may_be_chosen_twice() {
     chooses(&mut g, first);
     let zones = [mine, first, second].map(|slot| g.s.object(slot).zone());
     assert_eq!(zones, [Zone::Battlefield, Zone::Exile, Zone::Battlefield]);
+}
+
+fn zones(g: &Pod, slots: &[crate::target_chosen_by_another::Slot]) -> Vec<Zone> {
+    slots.iter().map(|&slot| g.s.object(slot).zone()).collect()
+}
+
+/// The caster chooses first and then the others in turn order from the active player, who is
+/// neither the caster nor next after them. A permanent already chosen is not offered again, and
+/// an artifact land is neither chosen nor destroyed.
+#[test]
+fn each_chooses_an_unchosen_permanent_from_the_caster_then_the_active_player() {
+    let mut g = Pod::of(&CARDS, DECK, 4);
+    let a = g.put(Seat::P0, BEAR.name);
+    let e = g.put(Seat::P0, WOLF.name);
+    let b = g.put(Seat::P1, OX.name);
+    let c = g.put(Seat::P2, ELK.name);
+    let d_ = g.put(Seat::P3, BEAR.name);
+    let land = g.put(Seat::P1, ARTIFACT_LAND.name);
+    g.s.board().set_active(Seat::P2);
+    g.cast(Seat::P0, FEW.name);
+    let mut asked = Vec::new();
+    for pick in [b, a, c, d_] {
+        let d = g.settle();
+        asked.push(d.player);
+        assert!(!offered(&d).contains(&land));
+        choose_object(&mut g, &d, pick);
+    }
+    g.settle();
+    assert_eq!(asked, [Seat::P0, Seat::P2, Seat::P3, Seat::P1]);
+    assert_eq!(zones(&g, &[a, b, c, d_, land]), vec![Zone::Battlefield; 5]);
+    assert_eq!(zones(&g, &[e]), [Zone::Graveyard]);
+}
+
+/// The caster has nothing to choose and nor do most of the others once the one permanent is
+/// taken, so each of them is skipped.
+#[test]
+fn a_player_with_nothing_left_chooses_nothing() {
+    let mut g = Pod::of(&CARDS, DECK, 4);
+    let mine = g.put(Seat::P0, BEAR.name);
+    g.cast(Seat::P0, FEW.name);
+    g.settle();
+    assert!(g.s.stack().is_empty());
+    assert_eq!(zones(&g, &[mine]), [Zone::Battlefield]);
+}
+
+/// Passes and takes the first answer until `player`'s upkeep or later.
+fn until_turn_of(g: &mut Pod, player: Seat) {
+    for _ in 0..200 {
+        let turn = g.s.turn();
+        if turn.active() == player && turn.step() == TurnStep::PrecombatMain {
+            return;
+        }
+        g.decide();
+        g.answer(crate::facade::Choice(0));
+    }
+    panic!("no turn of {player:?}");
+}
+
+/// P0 casts the test Cruel Entertainment on `first` and `second`.
+fn entertain(g: &mut Pod, first: Seat, second: Seat) {
+    g.cast(Seat::P0, CRUEL.name);
+    let d = g.decide();
+    g.pick(&d, Opt::Player(first));
+    let d = g.decide();
+    if d.kind == DecisionKind::Target {
+        g.pick(&d, Opt::Player(second));
+    }
+}
+
+/// Each of the two controls the other's next turn, and the caster controls neither.
+#[test]
+fn the_two_targets_control_each_others_next_turn() {
+    let mut g = Pod::of(&CARDS, DECK, 4);
+    entertain(&mut g, Seat::P1, Seat::P3);
+    g.settle();
+    until_turn_of(&mut g, Seat::P1);
+    assert_eq!(g.s.decider(Seat::P1), Seat::P3);
+    until_turn_of(&mut g, Seat::P3);
+    assert_eq!(g.s.decider(Seat::P3), Seat::P1);
+    assert_eq!(g.s.decider(Seat::P1), Seat::P1);
+}
+
+/// With one of the two gone as the spell resolves, nobody controls anybody.
+#[test]
+fn an_illegal_target_leaves_both_players_their_own_turns() {
+    let mut g = Pod::of(&CARDS, DECK, 4);
+    entertain(&mut g, Seat::P1, Seat::P3);
+    g.concede(Seat::P3);
+    g.settle();
+    until_turn_of(&mut g, Seat::P1);
+    assert_eq!(g.s.decider(Seat::P1), Seat::P1);
 }

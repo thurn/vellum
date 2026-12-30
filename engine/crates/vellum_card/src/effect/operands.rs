@@ -180,6 +180,12 @@ impl Effect {
             | Effect::ExchangeZones(crate::ExchangeZones { player, .. }) => {
                 Operands::of_players(player)
             }
+            Effect::ControlPlayerBy {
+                controller, player, ..
+            } => Operands {
+                others: Some(controller),
+                ..Operands::of_players(player)
+            },
             Effect::Throw(throw) => Operands::NONE.filter(Some(&throw.onto)),
             Effect::RollDie(roll) => Operands {
                 amount: roll.amount(),

@@ -131,6 +131,7 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         | crate::StackEffect::CounterOpponentsUnlessPaid(_)
         | crate::StackEffect::CounterThenMayCopy { .. }
         | crate::StackEffect::CounterToLibraryEnd(_)
+        | crate::StackEffect::CounterToLibraryBottom(_)
         | crate::StackEffect::CounterOntoBattlefield(..)
         | crate::StackEffect::ExileRemembered { .. }
         | crate::StackEffect::PutRemembered { .. } => false,

@@ -421,6 +421,7 @@ impl Effect {
             | Effect::TakeDesignation { .. }
             | Effect::LoseGame(_)
             | Effect::ControlPlayer(..)
+            | Effect::ControlPlayerBy { .. }
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
@@ -740,6 +741,7 @@ impl Effect {
             | Effect::RingTempts(_)
             | Effect::LoseGame(_)
             | Effect::ControlPlayer(..)
+            | Effect::ControlPlayerBy { .. }
             | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)

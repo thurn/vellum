@@ -56,6 +56,14 @@ impl Ctx {
                         .to_owned(),
                 ];
             }
+            StackEffect::CounterToLibraryBottom(spell) => {
+                return vec![
+                    self.acts(("counter", "counters"), spell, ""),
+                    "if that spell is countered this way, put it on the bottom of its owner's \
+                     library instead of into that player's graveyard"
+                        .to_owned(),
+                ];
+            }
             StackEffect::ExileRemembered { spell, kind, count } => {
                 let counters = if let Amount::Fixed(n) = *count {
                     let kind = kind.name();

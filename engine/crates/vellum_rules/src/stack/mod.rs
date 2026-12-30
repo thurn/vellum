@@ -147,6 +147,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         StackEffect::CounterToLibraryEnd(spells) => {
             return crate::actions::counter::to_library_end_instruction(run, spells).map(Some);
         }
+        StackEffect::CounterToLibraryBottom(spells) => {
+            return crate::actions::counter::to_library_bottom_instruction(run, spells).map(Some);
+        }
         StackEffect::CounterOntoBattlefield(spells, types) => {
             return crate::actions::counter::onto_battlefield_instruction(run, spells, types)
                 .map(Some);

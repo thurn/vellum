@@ -16,6 +16,10 @@ use super::{Kind, leak};
 /// Ward reads the cost on the ability. A change of targets can name only a spell
 /// or ability on the stack, control is gained only of a target spell, and rebound is given only to the spell that triggered. When there
 /// is no other target, omit the instruction.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per entry of the vocabulary that has fields to change"
+)]
 pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     let mut found = Vec::new();
     if let StackEffect::GainControl { of } = instruction {
@@ -35,6 +39,18 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
             zone: vellum_card::Zone::Library,
         };
         add(Kind::Destination, "always on top".to_owned(), on_top);
+    }
+    if let StackEffect::CounterToLibraryBottom(spell) = instruction {
+        let on_top = Effect::CounterInto {
+            spells: spell,
+            zone: vellum_card::Zone::Library,
+        };
+        add(Kind::Destination, "on top".to_owned(), on_top);
+        add(
+            Kind::Destination,
+            "to the graveyard".to_owned(),
+            Effect::Counter(spell),
+        );
     }
     if let StackEffect::CounterThenMayCopy { spell, condition } = instruction {
         let copy = |spell, condition| {

@@ -253,6 +253,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::GainGraveyardCast { .. }
         | Effect::GrantCardAbility(_)
         | Effect::ControlPlayer(..)
+        | Effect::ControlPlayerBy { .. }
         | Effect::Wish { .. }
         | Effect::Bring(_)
         | Effect::Delay { .. }

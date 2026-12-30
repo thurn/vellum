@@ -47,6 +47,7 @@ impl Those {
                 | Effect::OnStack(
                     crate::StackEffect::CounterThenMayCopy { .. }
                         | crate::StackEffect::CounterToLibraryEnd(_)
+                        | crate::StackEffect::CounterToLibraryBottom(_)
                         | crate::StackEffect::CounterOntoBattlefield(..)
                         | crate::StackEffect::CounterOpposingEntries
                         | crate::StackEffect::ExileRemembered { .. }

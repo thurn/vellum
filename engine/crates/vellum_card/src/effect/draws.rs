@@ -107,6 +107,7 @@ impl Effect {
             | Effect::ChooseValue { .. }
             | Effect::Choice(_)
             | Effect::ControlPlayer(..)
+            | Effect::ControlPlayerBy { .. }
             | Effect::CopySpell { .. }
             | Effect::Counter(_)
             | Effect::CounterInto { .. }

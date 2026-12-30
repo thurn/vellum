@@ -726,6 +726,14 @@ pub enum Effect {
     LoseGame(Players),
     /// "You control [player] during [span]" (see CR 724.1).
     ControlPlayer(Players, super::ControlSpan),
+    /// "[Controller] controls [player] during [span]" (see CR 724.1): [`Effect::ControlPlayer`]
+    /// by someone other than the effect's controller. Nothing where either names nobody, as when
+    /// a target is illegal. Cruel Entertainment.
+    ControlPlayerBy {
+        controller: Players,
+        player: Players,
+        span: super::ControlSpan,
+    },
     /// "[Player] takes an extra turn after this one" (CR 500.7), and any ability of that turn.
     ExtraTurn(Players, Option<AbilityIx>),
     /// "That player gets an additional [step] after this step", in this phase (see CR 500.9).
