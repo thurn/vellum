@@ -87,7 +87,6 @@ const GUFF_SCENARIOS: &[Scenario] = &[
         .actions(&[
             ME.casts(GUFF),
             ME.targets(ORNITHOPTER),
-            ME.targets(BEARS),
             Resolve,
             ME.chooses(DecisionKind::CastOffer, ORNITHOPTER),
             THEM.chooses(DecisionKind::CastOffer, BEARS),
@@ -102,7 +101,6 @@ const GUFF_SCENARIOS: &[Scenario] = &[
         .actions(&[
             ME.casts(GUFF),
             ME.targets(ORNITHOPTER),
-            ME.targets(BEARS),
             Resolve,
             ME.answers(DecisionKind::CastOffer, Pick::Pass),
             THEM.answers(DecisionKind::CastOffer, Pick::Pass),
@@ -118,7 +116,6 @@ const GUFF_SCENARIOS: &[Scenario] = &[
         .actions(&[
             ME.casts(GUFF),
             ME.targets(ORNITHOPTER),
-            ME.targets(BEARS),
             ME.casts(BOLT),
             ME.targets(BEARS),
             Resolve,
@@ -165,8 +162,8 @@ const BALROG_SCENARIOS: &[Scenario] = &[
             Resolve,
             Resolve,
             ME.yes(),
+            ME.target_count(2),
             ME.targets(BEARS),
-            ME.targets(GIANT),
             Resolve,
             ME.has(Zone::Exile, BALROG, 1),
             THEM.has(Zone::Exile, BEARS, 1),

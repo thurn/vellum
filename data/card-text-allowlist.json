@@ -21698,5 +21698,53 @@
     "missing": [],
     "extra": [],
     "order": "deal, deal -> deal, deal, deal"
+  },
+  "Desecrate Reality": {
+    "reason": "wording",
+    "note": "The renderer writes the colorless mana adamant asks for as the three symbols {C}{C}{C}, and says the returned card is chosen from your graveyard by you, its owner, before it returns to the battlefield.",
+    "missing": [
+      "3",
+      "battlefield",
+      "colorless",
+      "least"
+    ],
+    "extra": [
+      "owner",
+      "{c}",
+      "{c}",
+      "{c}"
+    ]
+  },
+  "Guff Rewrites History": {
+    "reason": "wording",
+    "note": "\"Its controller\" is each player who controlled one of the shuffled permanents, and the cards put on the bottom are the lands each exiled, which are all of them but the nonland one.",
+    "missing": [
+      "1",
+      "controlled",
+      "rest"
+    ],
+    "extra": [
+      "controller",
+      "land"
+    ]
+  },
+  "Olórin's Searing Light": {
+    "reason": "wording",
+    "note": "Each opponent chooses the creature and then all the chosen creatures are exiled at once, as the card's rulings say. Spell mastery is printed as a flavor word the renderer leaves out of the sentence.",
+    "missing": [
+      "mastery",
+      "spell"
+    ],
+    "extra": []
+  },
+  "Vronos, Masked Inquisitor": {
+    "reason": "wording",
+    "note": "The last ability sets base power and toughness 9/9 and adds the creature and artifact types and the Construct subtype, which is what becoming a 9/9 Construct artifact creature does.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
   }
 }

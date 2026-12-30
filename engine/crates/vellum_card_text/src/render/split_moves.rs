@@ -20,7 +20,7 @@ impl Ctx {
         {
             let lead = self.per_lead(cards);
             let chosen = self.target_phrase(spec);
-            let things = (self.noun(spec.filter, Kind::Permanent)).plural(Kind::Permanent);
+            let things = (self.noun(Filter::Any, Kind::Permanent)).plural(Kind::Permanent);
             self.other_subject = true;
             return vec![
                 format!("{lead}choose {chosen}"),
