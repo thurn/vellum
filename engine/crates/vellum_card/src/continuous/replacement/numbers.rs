@@ -432,6 +432,20 @@ impl Replacement {
         Replacement::tokens_created(Players::You, Rewrite::MayCreateInstead(tokens))
     }
 
+    /// "If [a permanent the filter accepts] would explore, instead it explores, then it
+    /// explores again." Each such effect applies once to the event and to the explores that
+    /// replace it ([CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly; it
+    /// gets only one opportunity to affect an event or any modified events that may replace
+    /// that event". So two of them give four explores. Topography Tracker.
+    ///
+    /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+    pub const fn explores_twice(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::Explore(objects),
+            rewrite: Rewrite::ExploreTwice,
+        }
+    }
+
     /// "If [a permanent the filter accepts] would explore, instead you scry [n], then that
     /// creature explores." (Twists and Turns). It applies once to each time a permanent
     /// explores ([CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly; it gets

@@ -286,6 +286,12 @@ impl Ctx {
                 format!("if {who} would flip a coin, instead flip two coins and ignore one")
             }
             (Replaced::Explore(objects), Rewrite::ScryFirst(n)) => self.scry_first(*objects, n),
+            (Replaced::Explore(objects), Rewrite::ExploreTwice) => self.explore_twice(*objects),
+            (Replaced::ControllerDiscardsByEffect, Rewrite::EffectDiscardToTop) => {
+                "if an effect causes you to discard a card, discard it, but you may put it on top \
+                 of your library instead of into your graveyard"
+                    .to_owned()
+            }
             (Replaced::Connive(objects), Rewrite::DrawFirst(n)) => self.draw_first(*objects, n),
             (Replaced::AllLoyaltyFromDamage(filter), Rewrite::LeaveOneLoyalty) => {
                 let kind = Kind::Permanent;
@@ -314,6 +320,13 @@ impl Ctx {
         let kind = Kind::Permanent;
         let explorer = self.noun(explorers, kind).indefinite(kind);
         format!("if {explorer} would explore, instead you scry {n}, then that creature explores")
+    }
+
+    /// "If a creature you control would explore, instead it explores, then it explores again".
+    fn explore_twice(&mut self, explorers: Filter) -> String {
+        let kind = Kind::Permanent;
+        let explorer = self.noun(explorers, kind).indefinite(kind);
+        format!("if {explorer} would explore, instead it explores, then it explores again")
     }
 
     /// "If a creature you control would connive, instead you draw a card, then that creature

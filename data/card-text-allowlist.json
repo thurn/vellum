@@ -21414,5 +21414,14 @@
       "lose"
     ],
     "order": "exile, deal -> exile, lose, deal"
+  },
+  "Turnabout": {
+    "reason": "wording",
+    "note": "tapping all of them taps the untapped ones, and untapping all untaps the tapped ones",
+    "missing": [
+      "tapped",
+      "untapped"
+    ],
+    "extra": []
   }
 }

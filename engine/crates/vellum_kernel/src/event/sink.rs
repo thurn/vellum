@@ -229,6 +229,10 @@ pub struct Sink<L: Layout = Small> {
     /// that move, and `None` for one that no spell or ability causes as it resolves: a cost of
     /// casting or activating, a state-based action, and the cleanup step's discard.
     pub moved_by: Option<Seat>,
+    /// The cards whose discard under way pays a cost as a spell or ability resolves. `moved_by`
+    /// names that spell or ability for them too, but a cost is not an effect (`vellum_card`'s
+    /// `Rewrite::EffectDiscardToTop`). One batch may hold these beside an effect's discards.
+    pub paying: Bitboard<L::Slot>,
     /// While an instruction records discards, the cards revealed on their way to a library,
     /// with the players who discarded them. A shuffle can reassign their slots (see CR 701.20d).
     pub revealed_discards: Option<Vec<(Seat, Copiable<L>)>>,
@@ -402,6 +406,7 @@ impl<L: Layout> Sink<L> {
             drawn_tally: [0; Seat::MAX],
             taker: None,
             moved_by: None,
+            paying: Bitboard::EMPTY,
             revealed_discards: None,
             resolving_spell: None,
             resolving_for: None,

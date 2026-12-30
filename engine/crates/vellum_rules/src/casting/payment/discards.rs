@@ -57,7 +57,7 @@ pub(super) fn unless_several<L: Layout>(
     let Some(chosen) = chosen else {
         return Ok(false);
     };
-    discard::discard_batch(run, chosen)?;
+    discard::run_as_cost(run, chosen, |run| discard::discard_batch(run, chosen))?;
     Ok(true)
 }
 
@@ -95,7 +95,7 @@ pub(super) fn unless_hand<L: Layout>(
         return Ok(false);
     }
     if !hand.is_empty() {
-        discard::discard_batch(run, hand)?;
+        discard::run_as_cost(run, hand, |run| discard::discard_batch(run, hand))?;
     }
     Ok(true)
 }

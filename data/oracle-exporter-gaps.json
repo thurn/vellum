@@ -14832,5 +14832,11 @@
     "card": "Negan, the Cold-Blooded",
     "scenario": "generated 17: cast Abu Ja'far with the mana of Treasure Token",
     "gap": "Three lands that Mana Reflection doubles make six mana for Negan's cost of five. Forge pays the generic mana from the pool in its own order and keeps a black mana, where Vellum keeps a red one. The script names the lands to tap and has no way to say which mana pays."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Heirloom Blade",
+    "scenario": "a Clone that died is compared as the creature it was",
+    "gap": "The replay ends with no Grizzly Bears in hand, though XMage's Heirloom Blade compares with the equipped creature as it was. The fault is taken to be in the replay of Clone's copy choice, which was not traced. Forge plays the scenario."
   }
 ]

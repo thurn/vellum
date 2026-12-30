@@ -307,7 +307,9 @@ pub fn may_discard<L: Layout>(
     let Some(card) = may_choose_discard(game, resolution, player, cards, prompt)? else {
         return Ok(false);
     };
-    discard::discard_chosen(game, resolution, player, card)?;
+    discard::as_cost(game, Bitboard::single(card), |game| {
+        discard::discard_chosen(game, resolution, player, card)
+    })?;
     Ok(true)
 }
 
@@ -422,7 +424,9 @@ fn offer_unless<L: Layout>(
             let card = choose_unless_discards(run, effect, player, *filter, Bitboard::EMPTY)?;
             if let Some(card) = card {
                 let (game, resolution) = run.resolving();
-                discard::discard_chosen(game, resolution, player, card)?;
+                discard::as_cost(game, Bitboard::single(card), |game| {
+                    discard::discard_chosen(game, resolution, player, card)
+                })?;
             }
             card.is_some()
         }
@@ -779,6 +783,9 @@ fn unless_discards_at_random<L: Layout>(
     {
         return Ok(false);
     }
-    discard::at_random_instruction(run, players, Amount::Fixed(n))?;
+    // Whichever cards chance picks from the hand pay the cost.
+    discard::run_as_cost(run, hand, |run| {
+        discard::at_random_instruction(run, players, Amount::Fixed(n))
+    })?;
     Ok(true)
 }

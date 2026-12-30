@@ -299,7 +299,8 @@ fn kinds(
             }
             // The player who discards is asked before the card moves, so the runs of a game with
             // one must be able to wait for the answer.
-            (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
+            (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop)
+            | (Replaced::ControllerDiscardsByEffect, Rewrite::EffectDiscardToTop) => {
                 mask = mask | ReplacementKind::Discard | ReplacementKind::MoveChoice;
             }
             // The engine pays a discard from the hand or a sacrifice, of a number of objects.

@@ -194,6 +194,9 @@ pub enum Replaced {
     /// An opponent's spell or ability causes this permanent's controller to discard a card
     /// ([`Replacement::DISCARDED_TO_LIBRARY_TOP`]).
     ControllerDiscardsByOpponent,
+    /// An effect, whoever controls it, causes this permanent's controller to discard a card
+    /// ([`Replacement::EFFECT_DISCARD_TO_LIBRARY_TOP`]).
+    ControllerDiscardsByEffect,
     /// The object with the ability being put into this zone from any zone: "If [this card]
     /// would be put into a graveyard from anywhere" ([`Replacement::this_shuffled_instead`]).
     /// It applies to that object only, in each zone its ability works in

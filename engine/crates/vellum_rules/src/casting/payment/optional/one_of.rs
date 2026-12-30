@@ -167,7 +167,9 @@ pub(in crate::casting::payment) fn may_pay_either<L: Layout>(
         let card = resolution.described_by(filter, |resolution| {
             discard::choose_one_of(game, resolution, player, objects)
         })?;
-        discard::discard_chosen(game, resolution, player, card)?;
+        discard::as_cost(game, Bitboard::single(card), |game| {
+            discard::discard_chosen(game, resolution, player, card)
+        })?;
         Bitboard::single(card)
     };
     Ok(Outcome {

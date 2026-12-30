@@ -271,6 +271,7 @@ impl Ability {
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
                 | Replaced::ControllerDiscardsByOpponent
+                | Replaced::ControllerDiscardsByEffect
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
                 | Replaced::CounteredByYou,
@@ -423,6 +424,7 @@ impl Ability {
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
+                | Rewrite::ExploreTwice
                 | Rewrite::DrawFirst(_)
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
@@ -470,6 +472,7 @@ impl Ability {
                 | Rewrite::Minus(_)
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
+                | Rewrite::EffectDiscardToTop
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)

@@ -557,7 +557,10 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         unpaid: crate::PlayerSet,
         consequence: &'static Effect,
     ) -> Flow {
-        payment::give_up(self, chosen | suffered)?;
+        // The cards chosen pay; those suffered are the effect's discards.
+        crate::actions::discard::run_as_cost(self, chosen, |run| {
+            payment::give_up(run, chosen | suffered)
+        })?;
         let mut together = Outcome::acted_on(self.state(), suffered);
         let mut controlled = self.registers.controlled.clone();
         for player in self.game.state.players_in_turn_order(unpaid) {

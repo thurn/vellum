@@ -188,6 +188,9 @@ pub enum Rewrite {
     /// The controller of the permanent with the ability scries N, then the event happens
     /// ([`Replaced::Explore`], [`Replacement::scries_before_exploring`]).
     ScryFirst(u8),
+    /// The permanent explores, then explores again, in place of the one time
+    /// ([`Replaced::Explore`], [`Replacement::explores_twice`]).
+    ExploreTwice,
     /// The controller of the permanent with the ability draws N cards, then the event happens
     /// ([`Replaced::Connive`], [`Replacement::draws_before_conniving`]).
     DrawFirst(u8),
@@ -572,6 +575,10 @@ pub enum Rewrite {
     /// That player may reveal the discarded card and put it on top of their library instead of
     /// the proposed destination ([`Replacement::DISCARDED_TO_LIBRARY_TOP`]).
     MayRevealToLibraryTop,
+    /// Offer a top-of-library destination for discards caused by an effect
+    /// ([`Replacement::EFFECT_DISCARD_TO_LIBRARY_TOP`]). The card is not revealed, and a
+    /// discard that pays a cost is not offered it.
+    EffectDiscardToTop,
     /// "You may have this permanent enter with an additional [kind] counter on it", and if its
     /// controller doesn't, it gains the keywords `otherwise` for as long as it stays on the
     /// battlefield. Riot is a +1/+1 counter or haste ([CR 702.136a]): "“Riot” means “You may

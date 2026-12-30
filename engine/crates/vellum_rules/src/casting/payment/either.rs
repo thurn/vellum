@@ -195,7 +195,7 @@ pub(super) fn unless_either<L: Layout>(
         return Ok(false);
     };
     let given = rest_of_discard(run, player, alternatives, slot)?;
-    give_up(run, given)?;
+    discard::run_as_cost(run, given, |run| give_up(run, given))?;
     Ok(true)
 }
 
@@ -329,7 +329,7 @@ pub(crate) fn each_may_pay<L: Layout>(
     run.keep_unpaid(unpaid);
     run.noting_discards(|run| {
         run.game().sink.together();
-        let given = give_up(run, chosen);
+        let given = discard::run_as_cost(run, chosen, |run| give_up(run, chosen));
         run.game().sink.apart();
         given?;
         Ok(crate::interpret::Outcome::acted_on(run.state(), chosen))
@@ -346,7 +346,7 @@ fn act_at_once<L: Layout>(
     life: u8,
     missed: &[u64; Seat::MAX],
 ) -> Flow {
-    give_up(run, chosen)?;
+    discard::run_as_cost(run, chosen, |run| give_up(run, chosen))?;
     for player in run.in_turn_order(players) {
         let amount = u64::from(life).saturating_mul(missed[player as usize]);
         if amount > 0 {

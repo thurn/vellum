@@ -285,7 +285,11 @@ fn pay_while_resolving<L: Layout>(
 ) -> Result<(), Full> {
     crate::actions::discard::caused_by(game, resolution.controller(), |game| {
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
-        crate::casting::parts::pay_with_all(s, t, sink, action, chosen, player, picked)
+        let before = sink.paying;
+        sink.paying = before | picked;
+        let paid = crate::casting::parts::pay_with_all(s, t, sink, action, chosen, player, picked);
+        sink.paying = before;
+        paid
     })
 }
 
