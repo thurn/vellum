@@ -1,14 +1,15 @@
 //! "If you've scried this turn": what sets the flag, and the static ability that reads it.
 
+use vellum_card::ObjectAbility;
 use vellum_card::prelude::*;
 
 use super::LAND;
 use super::cast::Game;
 use super::effects::resolve;
 use crate::facade::replacement::event::Sink;
-use crate::facade::state::{TurnFlag, Zone};
+use crate::facade::state::{TurnFlag, Zone, ZoneKey};
 use crate::facade::zone::Place as At;
-use crate::facade::{CardTable, Profile};
+use crate::facade::{CardTable, Opt, Profile};
 
 static SCRY_ONE: Ability = Ability::activated(Cost::NONE).effect(&scry(you(), 1));
 static SCRY_ZERO: Ability = Ability::activated(Cost::NONE).effect(&scry(you(), 0));
@@ -119,4 +120,83 @@ fn each_of_two_effects_adds_its_card_to_a_scry_once() {
     }
     assert_eq!(asked(&mut game, mine[0], &SCRY_ONE), None);
     assert!(game.s.turn_flagged(TurnFlag::Scried, me));
+}
+
+/// "If you would scry a number of cards, draw that many cards instead."
+static DRAWS: CardDef = Face::EMPTY
+    .named("Test Augur")
+    .types(Types::ENCHANTMENT)
+    .abilities(&[Ability::replacing(&Replacement::draws_instead_of_scrying(
+        Players::You,
+    ))])
+    .card();
+static SCRY_TWO: Ability = Ability::activated(Cost::NONE).effect(&scry(you(), 2));
+static SEER: CardDef = Face::EMPTY
+    .named("Test Seer")
+    .types(Types::ARTIFACT)
+    .abilities(&[Ability::activated(Cost::NONE).effect(&scry(you(), 2))])
+    .card();
+static DRAW_CARDS: CardTable = CardTable::new(&[&LAND, &DRAWS, &MORE, &WATCHER, &SEER]);
+
+/// The draws replace the whole scry (see CR 614.6), so no scry is counted, and a scry of 0 is no
+/// event to replace (see CR 701.22b). With an effect that adds a card, the player scrying orders
+/// the two (see CR 616.1).
+#[test]
+fn drawing_replaces_a_scry_and_is_ordered_with_an_effect_that_adds_to_it() {
+    let mut game = Game::with(
+        &DRAW_CARDS,
+        &[(32, LAND.name), (4, DRAWS.name), (4, WATCHER.name)],
+        Profile::EXACT,
+    );
+    let me = game.me;
+    let augur = game.give(me, DRAWS.name, Zone::Battlefield);
+    let mut scratch = crate::facade::Scratch::new();
+    let mut scries = |game: &mut Game, ability| {
+        let source = game.s.object_ref(augur);
+        let before = game.s.zone(ZoneKey::Of(me, Zone::Hand)).count();
+        let question = resolve(
+            &game.t,
+            &mut game.s,
+            &mut scratch,
+            source,
+            ability,
+            &[],
+            &[],
+        );
+        assert!(question.is_none(), "{question:?}");
+        game.s.zone(ZoneKey::Of(me, Zone::Hand)).count() - before
+    };
+    assert_eq!(scries(&mut game, &SCRY_ZERO), 0);
+    assert_eq!(scries(&mut game, &SCRY_TWO), 2);
+    assert!(!game.s.turn_flagged(TurnFlag::Scried, me));
+}
+
+#[test]
+fn the_player_scrying_chooses_whether_a_card_is_added_before_drawing() {
+    let mut game = Game::with(
+        &DRAW_CARDS,
+        &[
+            (32, LAND.name),
+            (2, DRAWS.name),
+            (2, MORE.name),
+            (2, SEER.name),
+            (2, WATCHER.name),
+        ],
+        Profile::EXACT,
+    );
+    let me = game.me;
+    game.give(me, DRAWS.name, Zone::Battlefield);
+    let more = game.give(me, MORE.name, Zone::Battlefield);
+    let seer = game.give(me, SEER.name, Zone::Battlefield);
+    let before = game.s.zone(ZoneKey::Of(me, Zone::Hand)).count();
+    game.pick(Opt::Activate {
+        slot: seer,
+        ability: ObjectAbility::own(0),
+    });
+    game.pass_both();
+    let question = game.current();
+    assert_eq!(question.len(), 2, "which applies first: {question:?}");
+    game.pick(Opt::Object(more));
+    let drawn = game.s.zone(ZoneKey::Of(me, Zone::Hand)).count() - before;
+    assert_eq!(drawn, 3, "one more card, then the draws");
 }

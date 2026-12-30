@@ -276,6 +276,15 @@ impl Ctx {
         if let Some(clause) = this_turn::each_time(self, matching, dealt, duration) {
             return clause;
         }
+        // "Choose target creature. Until your next turn, if that creature would deal ...": a
+        // lasting change of one target's damage names the target first, before the clause
+        // mentions it and leaves it "it".
+        let named = match matching.source {
+            Filter::OneOf(one @ &Objects::Target(_)) if duration == Duration::UntilYourNextTurn => {
+                Some(self.objects(*one))
+            }
+            _ => None,
+        };
         let clause = self.replaced_damage(*matching, dealt);
         // "If a creature would deal combat damage to a creature this turn, it deals double that damage
         // to that creature instead."
@@ -309,6 +318,14 @@ impl Ctx {
             return this_turn::said(&clause, rewrite);
         }
         let prefix = self.duration_prefix(duration);
+        if let Some(target) = named {
+            let that = format!("that {}", target.trim_start_matches("target "));
+            // The clause names it in full, or "it" once the sentence before has.
+            let clause = clause
+                .replacen(&format!("a source among {target}"), &that, 1)
+                .replacen("a source among it", &that, 1);
+            return format!("choose {target}. {prefix}{clause}");
+        }
         format!("{prefix}{clause}")
     }
 }

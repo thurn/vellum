@@ -516,6 +516,7 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         // All of them, and one, instead: above.
         | Measure::HalfUp
         | Measure::ExactlyX
+        | Measure::CountOf(_)
         // One of each kind changes its kinds ([`one_of_each`]).
         | Measure::EachOf(_)
         | Measure::TotalManaValueX => None,

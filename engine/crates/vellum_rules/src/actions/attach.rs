@@ -426,6 +426,13 @@ pub(crate) fn instruction<L: Layout>(
     let attachments = run.permanents(objects).slots();
     let hosts = run.permanents(to).slots();
     let Some(host) = hosts.min(|slot| slot) else {
+        // "Attach ... to target permanent or player": a player target takes the Auras, and no
+        // Equipment can be attached to one (see CR 301.5).
+        if let Objects::Target(spec) = to
+            && run.scene().players(Players::Target(spec)).in_seat_order().next().is_some()
+        {
+            return Ok(to_player(run, objects, Players::Target(spec))?);
+        }
         let Some(attached) = attachments.sole() else {
             return Ok(Outcome::NOTHING);
         };
@@ -693,32 +700,35 @@ pub(crate) fn onto<L: Layout>(
     ))
 }
 
-/// The Aura and the player that [`Effect::AttachToPlayer`](vellum_card::Effect::AttachToPlayer)
-/// would move it to, or nothing if it would not move: the Aura has left the battlefield (see CR
-/// 400.7), is on that player already, or can't enchant them ([CR 701.3b]): "If an effect tries
-/// to attach an Aura, Equipment, or Fortification to an object or player it can't be attached
-/// to, the Aura, Equipment, or Fortification doesn't move."
+/// The Auras among `aura` that [`Effect::AttachToPlayer`](vellum_card::Effect::AttachToPlayer)
+/// would move, and the player it would move them to. One that has left the battlefield (see CR
+/// 400.7), is on that player already or can't enchant them doesn't move ([CR 701.3b]): "If an
+/// effect tries to attach an Aura, Equipment, or Fortification to an object or player it can't
+/// be attached to, the Aura, Equipment, or Fortification doesn't move."
 ///
 /// [CR 701.3b]: https://yawgatog.com/resources/magic-rules/#R7013b
-pub(crate) fn player_move<L: Layout>(
+pub(crate) fn player_moves<L: Layout>(
     run: &mut Run<'_, '_, L>,
     aura: Objects,
     player: Players,
-) -> Option<(L::Slot, Seat)> {
-    let aura = run.permanents(aura).slots().sole()?;
+) -> Option<(Bitboard<L::Slot>, Seat)> {
+    let attachments = run.permanents(aura).slots();
     let player = run.scene().players(player).in_seat_order().next()?;
     let game = run.game();
     let (s, t) = (&*game.state, game.table);
-    (is_aura(s, t, aura)
-        && s.object(aura).enchanted_player() != Some(player)
-        && may_enchant_player(s, t, aura, player))
-    .then_some((aura, player))
+    let moving = attachments.filter(|slot| {
+        is_aura(s, t, slot)
+            && s.object(slot).enchanted_player() != Some(player)
+            && may_enchant_player(s, t, slot, player)
+    });
+    (!moving.is_empty()).then_some((moving, player))
 }
 
 /// [`Effect::AttachToPlayer`](vellum_card::Effect::AttachToPlayer): "attach this Aura to that
-/// player". The player is not targeted ([CR 701.3a]): "To attach an Aura, Equipment, or
+/// player". The player is not targeted by it ([CR 701.3a]): "To attach an Aura, Equipment, or
 /// Fortification to an object or player means to take it from where it currently is and put it
-/// onto that object or player."
+/// onto that object or player." Several Auras go one after another in the order their player
+/// chose them, so the last gets the latest timestamp (see CR 613.7e).
 ///
 /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
 #[cold]
@@ -728,18 +738,19 @@ pub(crate) fn to_player<L: Layout>(
     aura: Objects,
     player: Players,
 ) -> Result<Outcome<L>, Full> {
-    let Some((aura, player)) = player_move(run, aura, player) else {
+    let Some((auras, player)) = player_moves(run, aura, player) else {
         return Ok(Outcome::NOTHING);
     };
-    let game = run.game();
-    let aura = each_to_opponent::put_on_player(game, aura, player)?;
-    // An instruction after this one may read the layer results of the Aura.
-    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    crate::continuous::bound::settle_unmatched(game.state, game.table, game.sink)?;
-    Ok(Outcome::acted_on(
-        game.state,
-        crate::bitboard::Bitboard::single(aura),
-    ))
+    let mut moved = Bitboard::EMPTY;
+    for aura in run.in_picked_order(auras)? {
+        let game = run.game();
+        let aura = each_to_opponent::put_on_player(game, aura, player)?;
+        // The next one, or an instruction after this one, may read the layer results.
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        crate::continuous::bound::settle_unmatched(game.state, game.table, game.sink)?;
+        moved.insert(aura);
+    }
+    Ok(Outcome::acted_on(run.state(), moved))
 }
 
 /// [`Effect::ReattachAura`](vellum_card::Effect::ReattachAura): "Attach it to another permanent

@@ -77,7 +77,35 @@ static FRIEND: CardDef = card(
     .cost(mana("{1}"))],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &TRACKER, &BEAR, &WALKER, &PARTNER, &FRIEND]);
+static OPPONENTS: Amount = Amount::PlayersWho(Players::EachOpponent, &Condition::All(&[]));
+
+/// "{T}, Exile cards from your graveyard equal to the number of opponents you have: Target
+/// creature card in your graveyard gains encore until end of turn. The encore cost is equal to
+/// its mana cost."
+static TIDE: CardDef = card(
+    "Test Tidecaller",
+    &[Face {
+        abilities: &[
+            Ability::activated(Cost::of_parts(&[
+                CostPart::TAP,
+                CostPart::exile_counted_from_graveyard(Filter::Any, &OPPONENTS),
+            ]))
+            .target(&TargetSpec::graveyard_card(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ])))
+            .effect(&grant_card_ability(target(), 0)),
+            Ability::encore_sacrifice(),
+        ],
+        grants: &[Ability::encore_for_its_mana_cost(&GRANTED)],
+        ..creature(1, 4)
+    }
+    .cost(mana("{1}"))],
+);
+static GRANTED: Effect = for_each_player(each_opponent(), &sequence(&Ability::encore_steps(1)));
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &TRACKER, &BEAR, &WALKER, &PARTNER, &FRIEND, &TIDE]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Tracker"),
@@ -85,6 +113,7 @@ const DECK: &Decklist = &[
     (1, "Test Walker"),
     (1, "Test Partner"),
     (1, "Test Friend"),
+    (1, "Test Tidecaller"),
 ];
 
 fn game() -> Game {
@@ -186,6 +215,39 @@ fn encore_is_activated_only_from_the_graveyard_as_a_sorcery() {
         (0..d.len()).all(|i| !matches!(d.candidates.option(Choice(i as u16)), Some(Opt::Activate { slot: s, .. }) if s == slot)),
         "{d:?}"
     );
+}
+
+/// The cost exiles as many cards as there are opponents, one here, and the target then has
+/// encore for its mana cost.
+#[test]
+fn a_counted_exile_takes_a_card_per_opponent_and_the_target_gains_encore() {
+    let mut g = game();
+    let tide = g.give(g.me, TIDE.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    assert!(!offers_activation(&mut g, tide), "an empty graveyard");
+
+    let target = g.give(g.me, BEAR.name, Zone::Graveyard);
+    let spare = g.give(g.me, LAND.name, Zone::Graveyard);
+    assert!(offers_activation(&mut g, tide));
+    let d = g.current();
+    let activate = (0..d.len() as u16)
+        .map(Choice)
+        .find(
+            |&c| matches!(d.candidates.option(c), Some(Opt::Activate { slot: s, .. }) if s == tide),
+        )
+        .expect("the ability is offered");
+    g.choose(activate);
+    while g.current().kind != DecisionKind::Priority {
+        let d = g.current();
+        let spared = (0..d.len())
+            .map(Choice::at)
+            .find(|&c| d.candidates.object(c) == Some(spare));
+        g.choose(spared.unwrap_or(Choice(0)));
+    }
+    assert_eq!(g.s.object(target).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(spare).zone(), Zone::Exile);
+    g.pass_both();
+    assert!(offers_activation(&mut g, target), "encore for {{1}}");
 }
 
 /// The card is exiled to pay the cost, and one hasty copy is made for the one opponent.

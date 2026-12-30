@@ -171,6 +171,7 @@ impl Ctx {
                 color_words(colors)
             ),
             Measure::SharedColor(_) => " that share a color".to_owned(),
+            Measure::CountOf(amount) => format!(" equal to {}", self.amount(*amount)),
             Measure::Count(_)
             | Measure::TotalPower(_)
             | Measure::ForGeneric(_)

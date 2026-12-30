@@ -24416,5 +24416,13 @@
       "control",
       "owner"
     ]
+  },
+  "Captain Vargus Wrath": {
+    "reason": "wording",
+    "note": "Each time you've cast a commander from the command zone counts your own commanders only, which the renderer calls \"your commander\".",
+    "missing": [],
+    "extra": [
+      "your"
+    ]
   }
 }

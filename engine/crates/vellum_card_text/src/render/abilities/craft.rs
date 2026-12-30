@@ -50,6 +50,7 @@ impl Ctx {
             | Measure::SharedCreatureType(_)
             | Measure::All
             | Measure::HalfUp
+            | Measure::CountOf(_)
             | Measure::TargetsManaValue => return None,
         };
         let named = without_permanents(named);

@@ -9,14 +9,18 @@ use vellum_card::prelude::{
     you,
 };
 
-use vellum_card::{Subject, TriggerEvent};
+use vellum_card::prelude::{
+    Cost, Prompt, Purpose, TargetKind, attach, choose_any_number, permanents, sequence, target,
+    those,
+};
+use vellum_card::{ObjectAbility, Subject, TriggerEvent};
 
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Recipient;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 static TO_ENCHANTED_PLAYER: DamageMatch = DamageMatch {
     to: Some(Recipients::Players(Players::Enchanted)),
@@ -74,6 +78,56 @@ const ATTACKS_ENCHANTED: Trigger = Trigger::of(
 )
 .attacking(Players::Enchanted);
 
+/// "Attach any number of Auras you control to target permanent or player."
+static MOVER: CardDef = card(
+    "Test Mover",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::one(TargetKind::PermanentOrPlayer, Filter::Any))
+            .effect(&sequence(&[
+                choose_any_number(
+                    you(),
+                    permanents(Filter::All(&[
+                        Filter::Subtype(Subtype::Aura),
+                        Filter::Whose(&Players::You),
+                    ])),
+                    Prompt::new(Purpose::AttachEach),
+                ),
+                attach(those(), target()),
+            ]))])],
+);
+
+/// Several Auras go to a player target together (see CR 303.4, CR 701.3a).
+#[test]
+fn several_auras_move_to_a_target_player() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let curses = [enchant(&mut g, &DOUBLES, me), enchant(&mut g, &CAPS, me)];
+    let mover = g.give(me, MOVER.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: mover,
+        ability: ObjectAbility::own(0),
+    });
+    g.pick(Opt::Player(them));
+    g.pass_both();
+    for curse in curses {
+        let d = g.current();
+        let choice = (0..d.len())
+            .map(Choice::at)
+            .find(|&c| d.candidates.option(c) == Some(Opt::Object(curse)))
+            .unwrap_or_else(|| panic!("the Aura is not offered in {d:?}"));
+        g.choose(choice);
+    }
+    while g.current().kind != DecisionKind::Priority {
+        g.choose(Choice(0));
+    }
+    for curse in curses {
+        assert_eq!(g.s.object(curse).enchanted_player(), Some(them));
+    }
+}
+
 static BEAR: CardDef = card(
     "Test Free Bear",
     &[Face::EMPTY
@@ -96,16 +150,18 @@ static CARDS: CardTable = CardTable::new(&[
     &CAPS,
     &HEARS_DRAWS,
     &HEARS_ATTACKS,
+    &MOVER,
     &BEAR,
     &SPARK,
 ]);
 
 const DECK: &Decklist = &[
-    (20, LAND.name),
+    (19, LAND.name),
     (3, DOUBLES.name),
     (2, CAPS.name),
     (2, HEARS_DRAWS.name),
     (3, HEARS_ATTACKS.name),
+    (1, MOVER.name),
     (4, BEAR.name),
     (4, SPARK.name),
 ];
