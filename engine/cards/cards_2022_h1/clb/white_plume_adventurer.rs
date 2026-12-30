@@ -6,6 +6,7 @@
 //! At the beginning of each opponent's upkeep, untap a creature you control. If you've completed a
 //! dungeon, untap all creatures you control instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
