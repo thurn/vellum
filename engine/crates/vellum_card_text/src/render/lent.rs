@@ -335,7 +335,7 @@ impl Ctx {
             crate::LentFrom::Exile(filter) => {
                 let exiled = Kind::Card(Some(Zone::Exile));
                 let card = self.noun(filter, exiled).singular(exiled);
-                super::words::with_article(&card)
+                format!("an exiled {card}")
             }
             crate::LentFrom::Battlefield(filter) => {
                 let perm = self.permanents_but_its_namesakes(filter);

@@ -156,6 +156,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
+        | Governed::PlayFromYourExile { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
         | Governed::RequireBlock { .. }

@@ -670,6 +670,9 @@ impl Ctx {
             Governed::PlayFromExileOnceEachTurn { cards, any_color } => {
                 return self.play_from_exile_once_each_turn(&who, cards, any_color);
             }
+            Governed::PlayFromYourExile { cards, spells } => {
+                return self.play_from_your_exile(&who, cards, spells);
+            }
             Governed::SpendAsAnyColor(filter) => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 return format!(

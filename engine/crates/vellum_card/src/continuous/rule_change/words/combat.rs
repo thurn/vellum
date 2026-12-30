@@ -320,6 +320,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
+        | Governed::PlayFromYourExile { .. }
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::SpendColorAsAnyColor(..)

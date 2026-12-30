@@ -661,6 +661,10 @@ pub enum Governed {
     /// "Once each turn, you may play a card from exile with a collection counter on it if it was
     /// exiled by an ability you controlled". [Rules](exile_docs#playfromexileonceeachturn).
     PlayFromExileOnceEachTurn { cards: Filter, any_color: bool },
+    /// "You may play lands and cast noncreature spells from among cards you exiled that have fetch
+    /// counters on them, and you may spend mana as though it were mana of any color to cast those
+    /// spells". [Rules](exile_docs#playfromyourexile).
+    PlayFromYourExile { cards: Filter, spells: Filter },
     /// Umbra armor, of the Aura with the ability. [Rules](keyword_docs#umbraarmor).
     UmbraArmor(Objects),
     /// "Players can't untap more than [limit] matching permanents during their untap steps" (see CR 502.3).

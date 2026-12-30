@@ -708,6 +708,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
+        | Governed::PlayFromYourExile { .. }
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)

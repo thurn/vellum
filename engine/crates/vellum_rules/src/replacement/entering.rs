@@ -447,10 +447,12 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyGaining { .. }
+            | Rewrite::EnterAsCopyThenGain { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::CopyOneExilePair { .. }
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::EntersAsFlippedForm(_)
+            | Rewrite::MayAttachTo(_)
             | Rewrite::EntersAsForm(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }

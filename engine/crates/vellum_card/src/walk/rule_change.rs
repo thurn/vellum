@@ -54,6 +54,10 @@ impl crate::RuleChange {
                     visit(Node::PlacedCounter(*kind));
                 }
             }
+            Governed::PlayFromYourExile { cards, spells } => {
+                cards.walk(visit);
+                spells.walk(visit);
+            }
             Governed::CastOwnedExiledWithThis {
                 spells,
                 enters_with,

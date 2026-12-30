@@ -2,15 +2,19 @@
 //!
 //! Implements: none. Starts the copy chosen as the permanent entered.
 
+use vellum_card::AbilityIx;
 use vellum_kernel::Number as _;
 use vellum_kernel::event::{LinkedCopy, Sink};
 use vellum_kernel::layout::Queue as _;
 use vellum_kernel::reference::Permanent;
 
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::stack::trigger;
-use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility};
+use crate::state::{
+    AbilityRef, Duration, LayerChange, PendingTrigger, State, TriggerInfo, TriggeredAbility,
+};
 use crate::table::GameTable;
 
 /// Starts the copy effect of the permanent that just arrived, if it chose to enter as a copy
@@ -39,7 +43,27 @@ pub(super) fn start_copy<L: Layout>(
     }
     s.enter_as_copy(permanent, copy.values, copy.duration)?;
     match sink.linked.iter().position(|linked| linked.copier == slot) {
-        Some(i) => when_you_do(s, t, sink.linked.swap_remove(i)),
+        Some(i) => if_you_do(s, t, permanent, sink.linked.swap_remove(i)),
+        None => Ok(()),
+    }
+}
+
+/// Does what follows from the choice of what to copy: the permanent gains the keywords of "If you do,
+/// it gains haste until end of turn", an effect of its own that is no copiable value (see CR 707.2),
+/// and the ability of "When you do" triggers.
+fn if_you_do<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+    linked: LinkedCopy<L>,
+) -> Result<(), Full> {
+    if !linked.gains.is_empty() {
+        let one = s.permanents_in(Bitboard::single(permanent.slot()));
+        let gains = [LayerChange::AddKeywords(linked.gains)];
+        s.start_effect_on_set(linked.card, one, &gains, Duration::EndOfTurn)?;
+    }
+    match linked.ability {
+        Some(ability) => when_you_do(s, t, linked, ability),
         None => Ok(()),
     }
 }
@@ -53,6 +77,7 @@ fn when_you_do<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     linked: LinkedCopy<L>,
+    ability: AbilityIx,
 ) -> Result<(), Full> {
     let player = linked.controller;
     let pending = PendingTrigger {
@@ -60,7 +85,7 @@ fn when_you_do<L: Layout>(
             source: Some(s.object_ref(linked.copier)),
             card: linked.card,
             face: linked.face,
-            ability: TriggeredAbility::own(linked.ability),
+            ability: TriggeredAbility::own(ability),
             controller: player.into(),
         },
         info: TriggerInfo::new(Some(linked.copied), player, L::Count::ZERO),

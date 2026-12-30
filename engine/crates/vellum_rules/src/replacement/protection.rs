@@ -458,7 +458,8 @@ fn unprotected_from_player<L: Layout>(
 /// player can't be targeted by those sources ([CR 702.16b]) or enchanted by those Auras (see
 /// [CR 702.16c]), and their damage to the player is prevented (see [CR 702.16e]). The words of
 /// the protection are read by the permanent that gives it, so "the chosen card type" is the one
-/// it chose. A resolved effect gives protection from the colors it settled as it began.
+/// it chose. A resolved effect gives protection from the colors or the player it settled as
+/// it began.
 ///
 /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
 /// [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
@@ -508,16 +509,21 @@ pub(crate) fn player_protection_giver<L: Layout>(
     if let Some(giver) = permanent {
         return Some(Ok(giver));
     }
-    let (card, _) = rule_change::started_protections(s, t, player).find(|&(_, colors)| {
+    let (card, _) = rule_change::started_protections(s, t, player).find(|&(_, settled)| {
         let reader = Reader {
             you: player,
             words: Words::default(),
-            settled: Some(ChosenValue::Color(colors)),
+            settled: Some(settled),
             on: None,
             except: Colors::NONE,
             giver: None,
         };
-        is_from(Protection::ChosenColor, &reader)
+        let from = if let ChosenValue::Player(_) = settled {
+            Protection::CHOSEN_PLAYER
+        } else {
+            Protection::ChosenColor
+        };
+        is_from(from, &reader)
     })?;
     Some(Err(card))
 }

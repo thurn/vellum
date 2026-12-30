@@ -13,8 +13,9 @@ use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::profile::Stops;
 use vellum_kernel::reference::Permanent;
 
+use crate::actions::attach;
 use crate::bitboard::Bitboard;
-use crate::card::{CardDef, Stop};
+use crate::card::{CardDef, Stop, Types};
 use crate::continuous::layers;
 use crate::continuous::rule_change::cant_turn_face_up;
 use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
@@ -80,6 +81,8 @@ enum TurnUpChoice {
         of: &'static Filter,
         except: Option<ExceptIx>,
     },
+    /// "You may attach it to a creature" (see CR 701.3a).
+    Attach(&'static Filter),
 }
 
 /// The first "as this is turned face up" ability of the face-up permanent in `slot` that asks a
@@ -95,6 +98,9 @@ fn pending_choice<L: Layout>(
         }
         (Replaced::ThisTurnedFaceUp, Rewrite::EnterAsCopy { of, except, .. }) => {
             Some(TurnUpChoice::Copy { of, except })
+        }
+        (Replaced::ThisTurnedFaceUp, Rewrite::MayAttachTo(among)) => {
+            Some(TurnUpChoice::Attach(among))
         }
         _ => None,
     })
@@ -146,6 +152,28 @@ pub(super) fn choice_decision<L: Layout>(
             )
             .about(Bitboard::single(slot)))
         }
+        // No target, so hexproof and shroud do not matter. Protection does, and so does what the
+        // Aura can enchant.
+        TurnUpChoice::Attach(among) => {
+            let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+            options.push(Opt::Done)?;
+            let here: Bitboard<L::Slot> = s.battlefield().iter().copied().collect();
+            let hosts = here.filter(|p| {
+                p != slot
+                    && among.matches(s, t, p, controller, &Words::NONE)
+                    && attach::may_attach(s, t, slot, p)
+            });
+            Candidates::<L>::extend_options(&mut options, hosts, |out, p| {
+                out.push(Opt::Object(p))
+            })?;
+            Ok(Decision::options(
+                controller,
+                DecisionKind::ChooseUpTo,
+                options,
+                Prompt::new(Purpose::AttachTo).most(1),
+            )
+            .about(Bitboard::single(slot)))
+        }
     }
 }
 
@@ -169,6 +197,7 @@ pub(super) fn choice_decision<L: Layout>(
 fn apply_choice<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     permanent: Permanent<L>,
     option: Opt<L>,
 ) -> Result<bool, Full> {
@@ -220,6 +249,14 @@ fn apply_choice<L: Layout>(
             s.inherit(slot, kept)?;
             Ok(true)
         }
+        TurnUpChoice::Attach(_) => {
+            let Opt::Object(host) = option else {
+                return Ok(false);
+            };
+            crate::coverage::hit(ability);
+            attach::onto(&mut Game::new(s, t, sink), slot, host, Types::CREATURE)?;
+            Ok(false)
+        }
     }
 }
 
@@ -255,7 +292,7 @@ pub(super) fn finish_with_choice<L: Layout>(
     by: Seat,
     option: Opt<L>,
 ) -> Result<(), Full> {
-    let copied = apply_choice(s, t, permanent, option)?;
+    let copied = apply_choice(s, t, sink, permanent, option)?;
     layers::refresh(s, t, sink)?;
     let slot = permanent.slot();
     if copied && asks_form(s, t, slot) {
@@ -308,7 +345,7 @@ fn act_as_turned_up<L: Layout>(
                 .or_else(|| d.candidates.object(Choice(0)).map(Opt::Object))
                 .expect("a turn-up choice")
         };
-        let copied = apply_choice(s, t, permanent, option)?;
+        let copied = apply_choice(s, t, sink, permanent, option)?;
         layers::refresh(s, t, sink)?;
         asks = copied && asks_form(s, t, slot);
     }

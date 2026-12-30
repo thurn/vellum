@@ -314,6 +314,7 @@ pub(super) fn with_objects(
             | Rewrite::EntersUnderChosenOpponent
             | Rewrite::EntersUnder(_)
             | Rewrite::EntersAttachedToChosen(_)
+            | Rewrite::MayAttachTo(_)
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
@@ -431,6 +432,7 @@ pub(super) fn with_objects(
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyGaining { .. }
+            | Rewrite::EnterAsCopyThenGain { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::CopyOneExilePair { .. }
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }

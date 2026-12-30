@@ -326,10 +326,12 @@ impl Ability {
                 Rewrite::Choose(crate::ChosenKind::CreatureType, Some(filter))
                 | Rewrite::EnterAsCopy { of: filter, .. }
                 | Rewrite::EnterAsCopyGaining { of: filter, .. }
+                | Rewrite::EnterAsCopyThenGain { of: filter, .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { of: filter, .. }
                 | Rewrite::CopyOneExilePair { filter }
                 | Rewrite::ChoosePermanent { among: filter, .. }
                 | Rewrite::EntersAttachedToChosen(filter)
+                | Rewrite::MayAttachTo(filter)
                 | Rewrite::FirstTokensAsChosenCopies(filter)
                 | Rewrite::EntersTappedUnlessRevealOrControl(filter)
                 | Rewrite::EntersTappedUnlessReveal(filter) => filter.walk(visit),

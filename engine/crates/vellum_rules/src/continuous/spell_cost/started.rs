@@ -68,7 +68,7 @@ pub(super) fn add<L: Layout>(
 /// as that spell"), or the number of the card name just chosen, whose spells or lands it stops
 /// ([`Named::SpellChosen`]), or the spells that its controller may have cast this turn in all
 /// ([`Governed::MoreSpellsThisTurn`]), or the seat of the opponent whose cards a player may play
-/// ([`Governed::PlayFromHandOf`]), or the colors that a player gains protection from
+/// ([`Governed::PlayFromHandOf`]), or the colors or the player that a player gains protection from
 /// ([`Governed::PlayerProtection`]), or the number that the creatures it stops from blocking are
 /// compared with ("with power less than or equal to that number"), or the mana that each creature
 /// blocking costs ([`Governed::BlockCostBy`]). A mana value is read of a spell that has left the stack as it last was. Whatever happens
@@ -115,9 +115,8 @@ pub(in super::super) fn amount<L: Layout>(
         // The seat of the player who can't be attacked, which `combat::attackable` reads.
         return Ok(run.one(attacked).map(|player| u32::from(player.get()) + 1));
     } else if let Governed::PlayerProtection(from) = rule.what {
-        // The colors, as a set, which `replacement::protection` reads.
-        let colors = settled_protection::of_players(run, from);
-        return Ok(Some(colors.0.into()));
+        // The colors or the player, which `replacement::protection` reads.
+        return Ok(settled_protection::kept_number(run, from));
     } else if let Governed::CastSpells(filter) = rule.what
         && filter.is_mana_value_of_that_spell()
     {

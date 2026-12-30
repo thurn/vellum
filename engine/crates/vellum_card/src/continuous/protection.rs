@@ -161,6 +161,23 @@ impl Protection {
     /// "Protection from the chosen player", as True-Name Nemesis says.
     pub const CHOSEN_PLAYER: Protection = Protection::From(&Filter::Whose(&Players::Chosen));
 
+    /// "Protection from that player", the first target ([CR 702.16k]), of a resolving effect: from
+    /// each object the player controls, and each they own that nobody controls. The effect keeps
+    /// which player it is ([`Protection::targeted_player`]).
+    ///
+    /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
+    pub const TARGET_PLAYER: Protection =
+        Protection::From(&Filter::Whose(&Players::Target(crate::SpecIx::new(0))));
+
+    /// The targeted player that this is protection from, as "that player" of a resolving effect.
+    pub const fn targeted_player(&self) -> Option<&'static Players> {
+        if let Protection::From(Filter::Whose(players @ Players::Target(_))) = *self {
+            Some(players)
+        } else {
+            None
+        }
+    }
+
     /// [`Protection::ColorWords`], as a card file writes it.
     #[allow(non_snake_case)]
     pub const fn Colors(colors: Colors) -> Protection {

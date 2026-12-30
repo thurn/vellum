@@ -341,6 +341,12 @@ pub(crate) fn instruction<L: Layout>(
             Modification::AddProtection(from) if settled_protection::is_settled(from) => {
                 LayerChange::AddProtection(settled_protection::colors(run, from, permanents)?)
             }
+            Modification::AddProtection(from) if let Some(&target) = from.targeted_player() => {
+                match settled_protection::from_target(run, from, target) {
+                    Some(change) => change,
+                    None => continue,
+                }
+            }
             Modification::Chosen { .. } | Modification::HexproofFromChosenColor => {
                 let kind = if let Modification::Chosen { kind, .. } = modification {
                     kind

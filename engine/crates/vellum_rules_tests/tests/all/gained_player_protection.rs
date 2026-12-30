@@ -204,3 +204,116 @@ fn named_colors_are_kept_without_a_question() {
     assert_eq!(deal(&mut g, red, me), 0);
     assert_eq!(deal(&mut g, blue, me), 2);
 }
+
+/// "Until your next turn, you and planeswalkers you control gain protection from target opponent."
+static OATH: CardDef = card(
+    "Test Oath",
+    &[FREE.types(Types::SORCERY).abilities(&[Ability::spell()
+        .target(&TargetSpec::opponent())
+        .effect(&sequence(&[
+            change_rule(
+                &const { gain(Protection::TARGET_PLAYER) },
+                Duration::UntilYourNextTurn,
+            ),
+            modify(
+                permanents(Filter::All(&[
+                    Filter::Types(Types::PLANESWALKER),
+                    Filter::Whose(&Players::You),
+                ])),
+                &[Modification::AddProtection(Protection::TARGET_PLAYER)],
+                Duration::UntilYourNextTurn,
+            ),
+        ]))])],
+);
+static WALKER: CardDef = card("Test Walker", &[FREE.types(Types::PLANESWALKER).loyalty(4)]);
+static PEST: CardDef = card(
+    "Test Pest",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .subtypes(Subtypes::of(&[Subtype::Aura]))
+        .abilities(&[Ability::spell().target(&TargetSpec::permanent(Filter::Any))])],
+);
+
+static OATH_CARDS: CardTable =
+    CardTable::new(&[&LAND, &OATH, &WALKER, &PEST, &RED_BOLT, &RED_BEAR, &CURSE]);
+const OATH_DECK: &Decklist = &[
+    (20, LAND.name),
+    (2, OATH.name),
+    (2, WALKER.name),
+    (2, PEST.name),
+    (2, RED_BOLT.name),
+    (2, RED_BEAR.name),
+    (2, CURSE.name),
+];
+
+fn oath(g: &mut Game) {
+    let slot = g.give(g.me, OATH.name, Zone::Hand);
+    g.pick(cast(slot));
+    g.pass_both();
+    assert!(!g.is_paused());
+}
+
+/// See CR 702.16k: protection from a player is from each object the player controls, whatever its
+/// colors, and each they own that nobody controls. It asks who controls the source now.
+#[test]
+fn protection_from_the_targeted_opponent_follows_who_controls_the_source() {
+    let mut g = Game::with(&OATH_CARDS, OATH_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let theirs = g.give(them, RED_BEAR.name, Zone::Battlefield);
+    let mine = g.give(me, RED_BEAR.name, Zone::Battlefield);
+    let buried = g.give(them, RED_BEAR.name, Zone::Graveyard);
+    oath(&mut g);
+    oath(&mut g);
+    assert_eq!(deal(&mut g, theirs, me), 0);
+    assert_eq!(deal(&mut g, buried, me), 0);
+    assert_eq!(deal(&mut g, mine, me), 2);
+    // Only the player who gained it has it.
+    assert_eq!(deal(&mut g, theirs, them), 2);
+    g.s.board().set_controller(theirs, me);
+    g.s.board().set_controller(mine, them);
+    assert_eq!(deal(&mut g, theirs, me), 2);
+    assert_eq!(deal(&mut g, mine, me), 0);
+    assert!(!may_target(&mut g, &RED_BOLT));
+}
+
+#[test]
+fn protection_from_an_opponent_lasts_through_their_turn() {
+    let mut g = Game::with(&OATH_CARDS, OATH_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let bear = g.give(them, RED_BEAR.name, Zone::Battlefield);
+    oath(&mut g);
+    advance(&mut g, them, TurnStep::PrecombatMain);
+    assert_eq!(g.s.turn().number(), 2);
+    assert_eq!(deal(&mut g, bear, me), 0);
+    advance(&mut g, me, TurnStep::PrecombatMain);
+    assert_eq!(g.s.turn().number(), 3);
+    assert_eq!(deal(&mut g, bear, me), 2);
+}
+
+/// The planeswalkers are those controlled as the effect begins (see CR 611.2c), and Auras that the
+/// opponent controls fall off them and off the player (see CR 702.16c).
+#[test]
+fn planeswalkers_gained_later_are_not_protected_and_the_opponents_auras_fall_off() {
+    let mut g = Game::with(&OATH_CARDS, OATH_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let walker = g.give(me, WALKER.name, Zone::Battlefield);
+    let curse = g.give(me, CURSE.name, Zone::Hand);
+    g.pick(cast(curse));
+    g.pick(Opt::Player(me));
+    g.pass_both();
+    let theirs = g.give(them, PEST.name, Zone::Battlefield);
+    let own = g.give(me, PEST.name, Zone::Battlefield);
+    g.s.board().attach(theirs, walker);
+    g.s.board().attach(own, walker);
+    g.s.board().set_controller(curse, them);
+    oath(&mut g);
+    let later = g.give(me, WALKER.name, Zone::Battlefield);
+    let _ = g.decide();
+    let zone = |g: &Game, slot| g.s.object(slot).zone();
+    assert_eq!(zone(&g, theirs), Zone::Graveyard);
+    assert_eq!(zone(&g, curse), Zone::Graveyard);
+    assert_eq!(zone(&g, own), Zone::Battlefield);
+    let rows = |g: &Game, slot| g.s.protection_rows(&g.t, slot).count();
+    assert_eq!((rows(&g, walker), rows(&g, later)), (1, 0));
+    g.s.check_invariants(&g.t).unwrap();
+}

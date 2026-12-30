@@ -456,6 +456,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut who_chose = 0;
     let mut extreme_life = 0;
     let mut active_opponent = 0;
+    let mut targeted = 0;
     def.filters(&mut |filter| {
         // The walk visits this comparison before its amount. The supported count
         // contains one controller filter, which the casting rule reads for the caster.
@@ -485,6 +486,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             | Filter::Owned(Players::ThatPlayer) = filter
         {
             that_player += 1;
+        } else if let Filter::Whose(Players::Target(_)) = filter {
+            targeted += 1;
         } else if *filter == Filter::ACTIVE_OPPONENT {
             active_opponent += 1;
         } else if let Filter::Whose(Players::LeastLife | Players::MostLife) = filter {
@@ -520,6 +523,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                 + that_player_of_what_left(def))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
         && (who_chose == 0 || who_chose == players::who_chose_in_statics(def))
+        && (targeted == 0 || targeted == players::targeted_in_protections(def))
         && (active_opponent == 0 || active_opponent == players::active_opponent_targets(def))
         && (extreme_life == 0 || extreme_life == players::extreme_life_choices(def))
 }

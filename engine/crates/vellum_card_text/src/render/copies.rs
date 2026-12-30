@@ -529,7 +529,9 @@ impl Ctx {
         } else if plain.contains(" entered ") {
             format!("any {plain}")
         } else {
-            noun.before_with(place.to_owned());
+            if !place.is_empty() {
+                noun.before_with(place.to_owned());
+            }
             let put_there =
                 put_there(of, false).map_or_else(String::new, |said| format!(" {said}"));
             let named = format!("{}{put_there}", noun.singular(kind));

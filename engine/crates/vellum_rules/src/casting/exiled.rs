@@ -45,6 +45,7 @@ mod foreign;
 mod limited;
 pub(crate) mod once_per_type;
 mod one_play;
+mod yours;
 pub(crate) use for_less::discount;
 pub(super) use for_less::{begin_on_spell, less_of_cast};
 pub(super) use limited::{offers, paying};
@@ -138,6 +139,7 @@ fn any_number<L: Layout>(
             .chain(of_emblems(s, t, player))
             .chain(started(s, t, player))
             .chain(playable(s, t, player))
+            .chain(yours::permitted(s, t, player, face))
             .chain(once_per_type::permitted(s, t, player, face)),
     )
 }
@@ -519,6 +521,22 @@ pub(crate) fn permission<L: Layout>(
     best_permission(s, t, player, slot, None)
 }
 
+/// [`permission`] to cast the card as the face that `face` gives: one permission may be for a
+/// creature card's Adventure alone, and says nothing of what is spent on the creature spell.
+#[inline]
+pub(super) fn permission_as<'a, L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: impl FnOnce() -> &'a Face,
+) -> Option<ExiledCasts> {
+    if !t.can(Capability::CastsExiled) || s.object(slot).zone() != Zone::Exile {
+        return None;
+    }
+    best_permission(s, t, player, slot, Some(face()))
+}
+
 /// [`permission`] for a card in exile, to cast it as `face` if one is given. Out of line: only a
 /// game with such a card comes here.
 #[cold]
@@ -544,6 +562,7 @@ fn best_permission<L: Layout>(
             pay_life: a.pay_life && b.pay_life,
             // Only a permission for some spells restricts which face is cast.
             owned: a.owned.and(b.owned),
+            spells: a.spells.and(b.spells),
             // The player would choose the permission that gives no counters.
             enters_with: a.enters_with.and(b.enters_with),
             // Only a permission that lets the spell be cast for its costs lets it be cast for them,
@@ -595,6 +614,7 @@ pub(super) fn cast_checks<L: Layout>(
             terms.pay_life
                 || terms.free
                 || terms.owned.is_some()
+                || terms.spells.is_some()
                 || terms.linked.is_some()
                 || printed(s, t, player, slot, None)
         }

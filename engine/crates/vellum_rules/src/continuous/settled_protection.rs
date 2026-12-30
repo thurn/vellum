@@ -2,15 +2,17 @@
 //!
 //! Implements: none. The parts of protection are in `crate::replacement::protection`.
 
-use vellum_card::{ChosenKind, Colors, Filter, Protection, Types};
+use vellum_card::{ChosenKind, Colors, Filter, Players, Protection, Types, Words};
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::protection::Protections;
 use vellum_kernel::reference::Permanents;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
+use crate::state::LayerChange;
 
 /// Whether a resolving effect settles `from` before applying it rather than resolving it as a
 /// static protection quality.
@@ -115,12 +117,50 @@ pub(super) fn choose_for_players<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<
     Ok(())
 }
 
-/// The colors that `from` names for a player as a resolving effect gives them protection
-/// ([`vellum_card::Governed::PlayerProtection`]): the one chosen by [`choose_for_players`], or
-/// those its words name. The card table refuses an effect that gives any other quality.
+/// Protection from the player whom the resolving spell or ability targeted ("that player") for
+/// permanents, or nothing if there is none. Whom it targeted is settled as the effect begins (see
+/// CR 608.2h), and what they control is asked whenever the protection is.
 #[cold]
 #[inline(never)]
-pub(super) fn of_players<L: Layout>(run: &mut Run<'_, '_, L>, from: Protection) -> Colors {
+pub(super) fn from_target<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Protection,
+    target: Players,
+) -> Option<LayerChange<L>> {
+    let player = run.one(target)?;
+    let you = run.resolution().entry.controller();
+    let chosen = Some(ChosenValue::Player(player));
+    LayerChange::protect(run.game().table, from, you, Words::NONE, chosen)
+}
+
+/// The number a started effect keeps for the protection `from` that it gives a player, which
+/// [`kept_value`] reads: the colors as a set, or the seat of the player it targeted above the bits
+/// of the colors. None if it targeted a player who is not there.
+pub(super) fn kept_number<L: Layout>(run: &mut Run<'_, '_, L>, from: Protection) -> Option<u32> {
+    if let Some(&target) = from.targeted_player() {
+        return run
+            .one(target)
+            .map(|player| (u32::from(player.get()) + 1) << 8);
+    }
+    Some(of_players(run, from).0.into())
+}
+
+/// The quality that the number `kept` by [`kept_number`] names.
+pub(super) fn kept_value<L: Layout>(kept: u32) -> ChosenValue<L> {
+    match u8::try_from(kept) {
+        Ok(colors) => ChosenValue::Color(Colors(colors)),
+        Err(_) => ChosenValue::Player(Seat::new(
+            u8::try_from((kept >> 8) - 1).expect("a seat is kept in a byte"),
+        )),
+    }
+}
+
+/// The colors that `from` names for a player as a resolving effect gives them protection
+/// ([`vellum_card::Governed::PlayerProtection`]): the one chosen by [`choose_for_players`], or
+/// those its words name.
+#[cold]
+#[inline(never)]
+fn of_players<L: Layout>(run: &mut Run<'_, '_, L>, from: Protection) -> Colors {
     if let Protection::ColorWords(colors) = from {
         let (game, resolution) = run.resolving();
         return colors.read(&resolution.words(game));

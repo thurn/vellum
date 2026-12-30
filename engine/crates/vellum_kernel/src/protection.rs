@@ -537,7 +537,7 @@ impl<L: Layout> LayerChange<L> {
         let number = t.number_of_protection(from)?;
         let reads_chosen = match from {
             Protection::ChosenName => true,
-            Protection::From(filter) => filter.reads_chosen(),
+            Protection::From(filter) => filter.reads_chosen() || from.targeted_player().is_some(),
             Protection::ColorWords(_)
             | Protection::ChosenColor
             | Protection::ColorlessOrChosenColor

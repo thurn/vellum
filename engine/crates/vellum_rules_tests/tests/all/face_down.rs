@@ -307,3 +307,104 @@ fn the_opponent_deals_a_disguised_permanent_only_cards_with_disguise() {
         );
     }
 }
+
+/// "Enchant creature", "Morph {W}" and "As this Aura is turned face up, you may attach it to a
+/// creature." It is black.
+static DISGUISED_AURA: CardDef = vellum_card::definition::card(
+    "Test Morph Aura",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        subtypes: vellum_card::SubtypeWords::new(vellum_card::Subtypes::of(&[
+            vellum_card::Subtype::Aura,
+        ])),
+        colors: vellum_card::Colors::BLACK,
+        cost: WWW,
+        abilities: &[
+            Ability::spell().target(&TargetSpec::creature()),
+            Ability::replacing(&vellum_card::Replacement::turned_face_up_attached(
+                &Filter::Types(Types::CREATURE),
+            )),
+        ],
+        casting: &[CastingOption::Morph(Cost::mana(W))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static HIDDEN: CardDef = vellum_card::definition::card(
+    "Test Hexproof Creature",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .keywords(vellum_card::Keywords::HEXPROOF)],
+);
+static WARDED: CardDef = vellum_card::definition::card(
+    "Test Warded Creature",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[Ability::static_ability(&vellum_card::LayerSpec {
+            affected: vellum_card::Objects::This,
+            condition: None,
+            modifications: &[vellum_card::Modification::AddProtection(
+                vellum_card::Protection::Colors(vellum_card::Colors::BLACK),
+            )],
+        })])],
+);
+static AURA_CARDS: CardTable = CardTable::new(&[&LAND, &DISGUISED_AURA, &HIDDEN, &WARDED]);
+
+fn aura_game() -> Game {
+    let deck = &[
+        (20, LAND.name),
+        (2, DISGUISED_AURA.name),
+        (2, HIDDEN.name),
+        (2, WARDED.name),
+    ];
+    let mut g = Game::with(&AURA_CARDS, deck, Profile::EXACT);
+    g.main(g.me);
+    g
+}
+
+/// The choice is no target, so an opponent's hexproof creature can be chosen, but a creature that the
+/// Aura can't enchant is not offered. Nothing waits on the stack.
+#[test]
+fn an_aura_turned_face_up_attaches_to_a_creature_it_could_enchant() {
+    let mut g = aura_game();
+    let hidden = g.give(g.them, HIDDEN.name, Zone::Battlefield);
+    let warded = g.give(g.me, WARDED.name, Zone::Battlefield);
+    let aura = face_down(&mut g, DISGUISED_AURA.name, false, 1);
+    g.pick(Opt::TurnFaceUp(aura));
+    let d = g.current();
+    assert_eq!(
+        (d.kind, d.player),
+        (DecisionKind::ChooseUpTo, g.me),
+        "{d:?}"
+    );
+    assert!(index_of(&d, Opt::Object(hidden)).is_some(), "{d:?}");
+    assert!(index_of(&d, Opt::Object(warded)).is_none(), "{d:?}");
+    assert!(index_of(&d, Opt::Object(aura)).is_none(), "{d:?}");
+    g.pick(Opt::Object(hidden));
+    assert_eq!(g.s.object(aura).attached_to(), Some(hidden));
+    assert_eq!(g.s.object(aura).zone(), Zone::Battlefield);
+    assert!(g.s.stack().is_empty());
+    assert!(!g.s.types(&g.t, aura).intersects(Types::CREATURE));
+    g.s.check_invariants(&g.t).unwrap();
+}
+
+/// Declined, or with nothing it could enchant, it is put into its owner's graveyard (see CR 704.5m).
+#[test]
+fn an_aura_turned_face_up_and_left_unattached_goes_to_the_graveyard() {
+    let mut g = aura_game();
+    g.give(g.them, HIDDEN.name, Zone::Battlefield);
+    let aura = face_down(&mut g, DISGUISED_AURA.name, false, 1);
+    g.pick(Opt::TurnFaceUp(aura));
+    g.pick(Opt::Done);
+    assert_eq!(g.decide().kind, DecisionKind::Priority);
+    assert_eq!(g.s.object(aura).zone(), Zone::Graveyard);
+
+    let mut g = aura_game();
+    g.give(g.them, WARDED.name, Zone::Battlefield);
+    let aura = face_down(&mut g, DISGUISED_AURA.name, false, 1);
+    g.pick(Opt::TurnFaceUp(aura));
+    assert_eq!(g.decide().kind, DecisionKind::Priority, "nothing to ask");
+    assert_eq!(g.s.object(aura).zone(), Zone::Graveyard);
+}

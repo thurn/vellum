@@ -38,6 +38,10 @@ pub struct ExiledCasts {
     /// "From among cards you own", and the spells it allows, read of the face being cast. None
     /// for a permission that allows every card, whoever owns it.
     pub owned: Option<Filter>,
+    /// "Lands and noncreature spells from among cards you exiled": the spells it allows, read of the
+    /// face being cast, of cards that anyone owns ([`Governed::PlayFromYourExile`]). None for a
+    /// permission that allows every spell.
+    pub spells: Option<Filter>,
     /// "If you cast a spell this way, that creature enters with a finality counter on it": the
     /// kind of counter and how many.
     pub enters_with: Option<(CounterKind, u8)>,
@@ -81,6 +85,7 @@ impl ExiledCasts {
         lands: false,
         pay_life: false,
         owned: None,
+        spells: None,
         enters_with: None,
         free: false,
         once_on_your_turn: false,
@@ -238,6 +243,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
         "able to cast some exiled cards"
     } else if let Governed::PlayFromExileOnceEachTurn { .. } = what {
         "able to play one of some exiled cards each turn"
+    } else if let Governed::PlayFromYourExile { .. } = what {
+        "able to play some of the cards they exiled"
     } else {
         "able to cast the cards a permanent exiled"
     }

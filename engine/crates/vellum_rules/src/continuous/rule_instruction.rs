@@ -33,6 +33,12 @@ pub(crate) fn change_rule_instruction<L: Layout>(
     ) {
         settled_protection::choose_for_players(run)?;
     }
+    if let Governed::PlayerProtection(from) = rule.what
+        && let Some(&target) = from.targeted_player()
+        && run.one(target).is_none()
+    {
+        return Ok(Outcome::NOTHING);
+    }
     Ok(started(run, rule, duration)?)
 }
 

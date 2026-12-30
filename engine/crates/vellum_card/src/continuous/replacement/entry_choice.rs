@@ -558,6 +558,7 @@ impl Rewrite {
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyGaining { .. }
+                | Rewrite::EnterAsCopyThenGain { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
                 | Rewrite::CopyOneExilePair { .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { .. }
