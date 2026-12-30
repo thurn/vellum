@@ -68,6 +68,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasForetell
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasCycling
         | Filter::HasLevelUp
         | Filter::HasModular

@@ -151,6 +151,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize
@@ -318,6 +319,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize
@@ -562,6 +564,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

@@ -118,6 +118,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize
@@ -361,6 +362,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

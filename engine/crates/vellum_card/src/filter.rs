@@ -550,6 +550,10 @@ pub enum Filter {
     /// Has mutate (see CR 702.140a), read as [`Filter::HasDisguise`] is, and of a spell whether or
     /// not it was cast for its mutate cost, as Pollywog Symbiote asks.
     HasMutate,
+    /// Has cascade (see CR 702.85a), printed or given: The First Doctor's "spell with cascade". A
+    /// spell with several instances passes once (see CR 702.85c). Of a face alone, it asks what
+    /// the face prints.
+    HasCascade,
     /// Has awaken (see CR 702.113a), read as [`Filter::HasMutate`] is. Halimar Tidecaller.
     HasAwaken,
     /// "With toxic" ([CR 702.164a]): "Toxic is a static ability. It is written “toxic N,” where N

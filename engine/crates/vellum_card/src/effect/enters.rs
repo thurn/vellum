@@ -130,6 +130,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

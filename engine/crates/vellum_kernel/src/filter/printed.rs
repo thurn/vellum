@@ -197,6 +197,7 @@ fn matches_printed(
         Filter::CommanderKeyword(keyword) => prints_commander_keyword(front, *keyword),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),
+        Filter::HasCascade => front.has_cascade(),
         Filter::HasMadness => front.has_madness(),
         Filter::HasAwaken => front.has_awaken(),
         Filter::HasForetell => on_either(front, back, prints_foretell),

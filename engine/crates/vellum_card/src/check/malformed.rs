@@ -487,6 +487,9 @@ pub enum Malformed {
     /// ([`Effect::Modify`]) or an [`Effect::BecomeCopy`], or kept by other objects than
     /// [`crate::Objects::This`] and [`crate::Objects::Carried`].
     WhileAttachedToIt,
+    /// [`crate::Duration::WhileTapped`] on an instruction other than an
+    /// [`Effect::BecomeCopy`], or of other objects than a target.
+    WhileTapped,
     /// An [`Effect::PutOntoAttached`] that names several cards other than those an instruction
     /// before chose, or has one attack.
     PutOntoAttached,

@@ -373,6 +373,7 @@ fn duration_capabilities(duration: vellum_card::Duration, changes_control: bool)
                 | Duration::WhileAffectedTapped
                 | Duration::WhileAffectedMatches(_)
                 | Duration::WhileAttachedToIt(_)
+                | vellum_card::Duration::WhileTapped(_)
                 | Duration::EndOfCombat
                 | Duration::ControllersNextCombat
         ),

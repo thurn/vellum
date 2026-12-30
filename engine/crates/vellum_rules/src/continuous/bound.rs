@@ -227,18 +227,26 @@ pub(super) fn of_modification<L: Layout>(
     }
 }
 
-/// The Aura or Equipment that keeps an effect of `duration` going, "for as long as that Aura is
-/// attached to it" ([`vellum_card::Duration::WhileAttachedToIt`]), while it is the same permanent.
-/// `None` for any other duration.
+/// The permanent other than the source that keeps an effect of `duration` going: the Aura or
+/// Equipment of "for as long as that Aura is attached to it"
+/// ([`vellum_card::Duration::WhileAttachedToIt`]), while it is the same permanent, or the
+/// permanent of "for as long as that creature remains tapped"
+/// ([`vellum_card::Duration::WhileTapped`]), if it is tapped as the effect would begin (see
+/// CR 611.2b). `None` for any other duration, and where the named permanent can't hold it.
 #[inline]
-pub(super) fn attachment<L: Layout>(
+pub(super) fn named_holder<L: Layout>(
     run: &mut Run<'_, '_, L>,
     duration: vellum_card::Duration,
 ) -> Option<Permanent<L>> {
-    let vellum_card::Duration::WhileAttachedToIt(objects) = duration else {
-        return None;
+    let (objects, tapped) = match duration {
+        vellum_card::Duration::WhileAttachedToIt(objects) => (objects, false),
+        vellum_card::Duration::WhileTapped(objects) => (objects, true),
+        _ => return None,
     };
     let slot = run.permanents(*objects).slots().sole()?;
+    if tapped && !run.state().object(slot).is_tapped() {
+        return None;
+    }
     run.state().permanent_at(slot)
 }
 

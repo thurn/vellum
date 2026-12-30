@@ -524,6 +524,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize
@@ -643,6 +644,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasForetell
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasCycling
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

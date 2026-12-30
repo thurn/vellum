@@ -242,6 +242,7 @@ pub(super) fn modify_neighbours(
         | Duration::WhileMonarch(_)
         | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
+        | vellum_card::Duration::WhileTapped(_)
         | Duration::UntilAnotherExiledWithThis
         | Duration::UntilThisCardCastFromExile
         | Duration::UntilTurnedFaceDown

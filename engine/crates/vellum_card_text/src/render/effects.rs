@@ -488,7 +488,9 @@ impl Ctx {
                 of,
                 except,
                 duration,
-            } => vec![self.become_copy(objects, of, except, duration)],
+            } => self
+                .others_become_copies(objects, of, except, duration)
+                .unwrap_or_else(|| vec![self.become_copy(objects, of, except, duration)]),
             // Continuous effects, permissions and rule changes.
             Effect::ModifyByChoice(by) => vec![self.modify_by_choice(&by)],
             Effect::Modify {

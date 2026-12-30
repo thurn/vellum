@@ -279,6 +279,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,
     awaken::BY_CARD,
+    doctor_copies_and_searches::BY_CARD,
     barred_counters::BY_CARD,
     random_and_saved_counts::BY_CARD,
     villainous_choices::BY_CARD,

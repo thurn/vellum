@@ -6,7 +6,7 @@ use crate::ability::Ability;
 use crate::cost::CastingKind;
 use crate::definition::WordPlace;
 use crate::effect::{
-    Amount, Choose, Condition, Effect, Objects, Players, Prevention, Recipients, Taken,
+    Amount, Choose, Condition, Effect, Found, Objects, Players, Prevention, Recipients, Taken,
 };
 use crate::render::Ctx;
 use crate::render::filters::Kind;
@@ -71,6 +71,55 @@ impl Ctx {
         clauses.push(format!(
             "if {condition}, create {} of those tokens instead",
             number(more)
+        ));
+        Some(clauses)
+    }
+
+    /// "Search ... for up to five Doctor cards, reveal them, and put them into your hand. ... If
+    /// this spell was kicked, put those cards onto the battlefield instead of putting them into
+    /// your hand": the same search, whose finds enter the battlefield if the spell was kicked.
+    pub(super) fn found_enters_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            Condition::Paid(CastingKind::Kicker),
+            &Effect::SearchZones {
+                searcher: Players::You,
+                zones,
+                filter,
+                count: Amount::Fixed(count @ 2..),
+                found: Found::OntoBattlefield,
+                either,
+                ..
+            },
+            Some(instruction),
+        ) = (condition, then, otherwise)
+        else {
+            return None;
+        };
+        let &Effect::SearchZones {
+            searcher: Players::You,
+            zones: hand_zones,
+            filter: hand_filter,
+            count: Amount::Fixed(hand_count),
+            found: Found::RevealToHand,
+            either: hand_either,
+            ..
+        } = instruction
+        else {
+            return None;
+        };
+        if (zones, filter, count, either) != (hand_zones, hand_filter, hand_count, hand_either) {
+            return None;
+        }
+        let mut clauses = self.effect(instruction);
+        let condition = self.condition(condition);
+        clauses.push(format!(
+            "if {condition}, put those cards onto the battlefield instead of putting them into \
+             your hand"
         ));
         Some(clauses)
     }

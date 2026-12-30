@@ -128,6 +128,7 @@ pub(super) fn not_parts(
                 | Filter::HasMorph
                 | Filter::HasAwaken
                 | Filter::HasMutate
+                | Filter::HasCascade
                 | Filter::HasAdventure
                 | Filter::EnchantsCreature
                 | Filter::DoubleFaced

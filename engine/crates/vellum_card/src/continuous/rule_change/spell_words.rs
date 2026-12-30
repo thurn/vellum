@@ -145,6 +145,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
+        | Filter::HasCascade
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

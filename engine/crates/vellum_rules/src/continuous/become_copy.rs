@@ -111,10 +111,14 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     };
     // A face-down original gives its blank values, never its hidden card (see CR 707.2).
     values = values.recorded(run.game().table);
-    let attachment = bound::attachment(run, duration);
+    let named = bound::named_holder(run, duration);
+    let by_tapped = matches!(duration, vellum_card::Duration::WhileTapped(_));
+    if by_tapped && named.is_none() {
+        return Ok(Outcome::NOTHING);
+    }
     let duration = lasting(duration, run.resolution().entry.controller());
-    let holder = if duration == Duration::WhileHolderAttached {
-        attachment
+    let holder = if duration == Duration::WhileHolderAttached || by_tapped {
+        named
     } else if duration.bound_to_source() {
         let (game, resolution) = run.resolving();
         let Some(source) = bound::bound_source(game, resolution, duration) else {

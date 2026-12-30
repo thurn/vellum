@@ -102,6 +102,7 @@ impl Ctx {
             .twice_that_damage_instead(condition, then, otherwise)
             .or_else(|| self.instead_by_choice(condition, then, otherwise))
             .or_else(|| self.instead_of_tokens(condition, then, otherwise))
+            .or_else(|| self.found_enters_instead(condition, then, otherwise))
             .or_else(|| self.longer_look_instead(condition, then, otherwise))
             .or_else(|| self.revealed_elsewhere(condition, then, otherwise))
         {

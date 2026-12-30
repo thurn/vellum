@@ -310,6 +310,11 @@ impl Face {
             && (self.casting.iter()).any(|option| matches!(option, CastingOption::Disturb(_)))
     }
 
+    /// Whether this face prints cascade ([`crate::Filter::HasCascade`]).
+    pub fn has_cascade(&self) -> bool {
+        self.abilities.iter().any(crate::Ability::is_cascade)
+    }
+
     /// Whether this face has mutate ([`crate::Filter::HasMutate`]).
     pub fn has_mutate(&self) -> bool {
         (self.casting.iter()).any(|option| matches!(option, CastingOption::Mutate { .. }))

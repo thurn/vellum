@@ -81,6 +81,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::WhileSameController
         | vellum_card::Duration::UntilThisCardCastFromExile
         | vellum_card::Duration::WhileAttachedToIt(_)
+        | vellum_card::Duration::WhileTapped(_)
         | vellum_card::Duration::ControllersNextCombat
         | vellum_card::Duration::ThatCombat
         | vellum_card::Duration::UntilTheirNextTurn(_)

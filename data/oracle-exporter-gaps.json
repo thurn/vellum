@@ -770,6 +770,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "The Five Doctors",
+    "scenario": "A kicked Five Doctors puts Doctors from both zones onto the battlefield",
+    "gap": "XMage searches the library and then asks about the graveyard, each with its own count of targets. The exporter answers one card of a search of both zones, so the second zone's pick is left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "The Serpent Society",
     "scenario": "The Serpent Society's poison is put by the player who pays it",
     "gap": "With Vorinclex, Monstrous Raider on the battlefield, XMage's harness performs none of the scripted actions, and its log does not say why. Forge and Vellum agree, and XMage's GetPoisonCountersCost names the payer as the player putting the counters."

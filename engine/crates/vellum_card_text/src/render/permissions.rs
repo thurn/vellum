@@ -162,6 +162,9 @@ impl Ctx {
             Duration::WhileSource(bound) => {
                 format!("{}, ", super::words::source_bound(bound, &self.this))
             }
+            Duration::WhileTapped(_) => {
+                "for as long as that creature remains tapped, ".to_owned()
+            }
             Duration::WhileAttachedToIt(attachment) => {
                 format!(
                     "{}, ",
@@ -704,7 +707,8 @@ impl Ctx {
             | Duration::WhileAnyCarriedExiled
             | Duration::WhilePlayerHas(_)
             | Duration::WhileAffectedMatches(_)
-            | Duration::WhileAttachedToIt(_) => {
+            | Duration::WhileAttachedToIt(_)
+            | Duration::WhileTapped(_) => {
                 (self.duration_prefix(duration), what, String::new())
             }
         }

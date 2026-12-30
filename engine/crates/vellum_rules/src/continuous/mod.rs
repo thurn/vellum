@@ -247,7 +247,7 @@ pub(crate) fn instruction<L: Layout>(
     }
     // "You" in what it says is the ability's controller as it resolves.
     let you = run.resolution().entry.controller();
-    let holder = bound::attachment(run, duration);
+    let holder = bound::named_holder(run, duration);
     let Some(duration) = bound::of_modification(run, duration, you) else {
         return Ok(Outcome::NOTHING);
     };
@@ -626,6 +626,9 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         vellum_card::Duration::WhileTopOfLibrary => Duration::WhileTopOfLibrary,
         // "For as long as that Aura is attached to it" (see CR 611.2b): the attachment holds it.
         vellum_card::Duration::WhileAttachedToIt(_) => Duration::WhileHolderAttached,
+        // "For as long as that creature remains tapped" (see CR 611.2b): that creature holds it,
+        // as a source holds what lasts while it stays tapped ([`bound::named_holder`]).
+        vellum_card::Duration::WhileTapped(_) => Duration::WhileSourceTapped,
         // "For as long as [this permanent] ..." (see CR 611.2b): the source holds it, and a
         // duration that asks for control names the player who controls the ability now.
         vellum_card::Duration::WhileSource(bound) => {

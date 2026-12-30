@@ -21,7 +21,7 @@ pub(super) fn done(noun: &mut Noun, filter: Filter) {
 }
 
 /// Adds "with foretell" to a card, and to a spell "that has foretell", as Niko Defies Destiny says
-/// both. Freerunning, mutate, awaken and a cycling ability are said the same way, and warp only of cards.
+/// both. Freerunning, mutate, awaken and a cycling ability are said the same way, and warp only of cards. Cascade is "with cascade" of a spell too.
 pub(super) fn has(noun: &mut Noun, filter: Filter, kind: Kind) {
     let keyword = if filter == Filter::HasWarp {
         "warp"
@@ -29,6 +29,8 @@ pub(super) fn has(noun: &mut Noun, filter: Filter, kind: Kind) {
         "foretell"
     } else if filter == Filter::HasMutate {
         "mutate"
+    } else if filter == Filter::HasCascade {
+        "cascade"
     } else if filter == Filter::HasMadness {
         "madness"
     } else if filter == Filter::HasAwaken {
@@ -38,7 +40,7 @@ pub(super) fn has(noun: &mut Noun, filter: Filter, kind: Kind) {
     } else {
         "freerunning"
     };
-    if kind == Kind::Spell && filter != Filter::HasWarp {
+    if kind == Kind::Spell && !matches!(filter, Filter::HasWarp | Filter::HasCascade) {
         noun.numbered_suffix(
             format!("that has {keyword}"),
             format!("that have {keyword}"),
