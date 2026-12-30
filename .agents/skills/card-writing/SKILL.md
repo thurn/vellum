@@ -46,8 +46,9 @@ A ticket with a batch of cards writes every definition first and then tests them
 together. `just set check` takes the card files your change touches, and runs each
 step once for all of them: the build, the rendered text, the scenarios in Vellum,
 both oracles, and the spec moments from both seats in one desktop and one phone
-window. `--fast` stops before the oracles. It says everything that is wrong with
-each card in one run, so fix all of it before the next. Run `--fast` first
+window. `--fast` stops before the oracles. A card that fails `build`, `render` or
+`play` skips the oracles and the UI, so a later full run can find more in it.
+Fix all that a run reports before the next. Run `--fast` first
 until `build`, `render`, and `play` pass, then run the full `just set check`
 once (with `--mark` when your ticket lands provisionally). After fixing a
 failure, re-run only the failed card names (`--fast` for `build`, `render`, or

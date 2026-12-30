@@ -17,10 +17,11 @@ batch:
    desktop and one phone window. A fault in how a recording looks (`set_drafts.LOOKS`) is a debt,
    `ui`, for a card that may land provisionally. Any other fault is a failure.
 
-With no names it takes the card files this change adds or edits. `--fast` builds only the
-scenario executable and stops after `play`.
-A card goes on to the later steps after a failure, so one run says everything that is wrong
-with it.
+With no names it takes the card files this change adds or edits. `--fast` stops after `play`.
+A card that fails `build`, `render` or `play` does not go on to `oracles` and `ui`: it has to be
+run again anyway, and those two steps cost far more than the three before them. The other cards
+of the batch go on. The command line client, which only `ui` needs, is built when a card gets
+that far.
 
 What a run finds is a failure or a debt. A failure means the card is wrong. A debt means that
 something is not settled yet (`provisional.DEBTS`), and `--mark` writes the debts on the
@@ -48,7 +49,7 @@ import subprocess
 import sys
 import time
 import zlib
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -117,6 +118,8 @@ class Verdicts:
     compared: dict[str, render_diff.Diff] = field(default_factory=dict)
     # The recordings that show something new to the corpus.
     moments: list[str] = field(default_factory=list)
+    # The cards that failed before `oracles` and `ui`, so those steps did not run them.
+    skipped: list[str] = field(default_factory=list)
 
     def owe(self, name: str, debt: str) -> None:
         self.debts.setdefault(name, set()).add(debt)
@@ -344,6 +347,23 @@ def look(
         failures[:] = [f for f in failures if f["bucket"] != "script:no-moments"]
 
 
+def check_outside(
+    cards: list[driver.Card],
+    found: Verdicts,
+    differing: dict[str, render_diff.Diff],
+    moments: bool,
+    begin: Callable[[str, int | None], driver.Timer],
+) -> None:
+    """The steps that judge a card from outside the scenario binary: `oracles` and `ui`."""
+    with begin("oracles", len(cards)):
+        Oracles(found).run(cards, found.report, True)
+    unconfirmed_texts(cards, differing, found)
+    with begin("ui", len(cards)), ExitStack() as resources:
+        # The scenario binary is current, so this builds what else `ui` runs.
+        build.STEP.run(cards, found.report, True)
+        look(cards, found, moments, resources)
+
+
 def unrecorded(cards: Iterable[driver.Card], ledger_path: Path) -> dict[str, int]:
     """How many of each card's Scryfall rulings neither the ledger nor the groups record."""
     records = {c.name: c.record for c in cards}
@@ -386,14 +406,14 @@ def verify(
         report.add(one.name)
     alive: list[driver.Card] = list(cards)
 
-    def begin(name: str) -> driver.Timer:
-        progress.say(f"set check {name}: {len(alive)} cards")
-        print(f"set check: {name}, {len(alive)} cards", file=sys.stderr, flush=True)
+    def begin(name: str, count: int | None = None) -> driver.Timer:
+        count = len(alive) if count is None else count
+        progress.say(f"set check {name}: {count} cards")
+        print(f"set check: {name}, {count} cards", file=sys.stderr, flush=True)
         return driver.Timer(report, name)
 
     with begin("build"):
-        compiler = build.SCENARIO_STEP if fast else build.STEP
-        alive = compiler.run(alive, report, True)
+        alive = build.SCENARIO_STEP.run(alive, report, True)
     if not alive:
         return found
     with begin("render"):
@@ -407,11 +427,10 @@ def verify(
         play(alive, found)
     if fast:
         return found
-    with begin("oracles"):
-        Oracles(found).run(alive, report, True)
-    unconfirmed_texts(alive, texts.differing, found)
-    with begin("ui"), ExitStack() as resources:
-        look(alive, found, moments, resources)
+    sound = [c for c in alive if not report.failures[c.name]]
+    found.skipped = [c.name for c in alive if report.failures[c.name]]
+    if sound:
+        check_outside(sound, found, texts.differing, moments, begin)
     for name, count in unrecorded(alive, ledger).items():
         if count:
             found.owe(name, provisional.RULINGS)
@@ -505,6 +524,12 @@ def lines(
             "",
             "Interface faults that a card may land with, owing `ui`. The UI sweep settles them:",
             *looks,
+        ]
+    if found.skipped:
+        out += [
+            "",
+            f"Not run through `oracles` or `ui`, having failed first: {', '.join(found.skipped)}.",
+            "Once `--fast` passes, run the full check, which may find more.",
         ]
     if cold := [
         c.name for c in cards if provisional.NO_ORACLE in found.debts.get(c.name, set())

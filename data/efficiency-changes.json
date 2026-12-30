@@ -5700,5 +5700,10 @@
     "label": "A landing's replay no longer lists and runs the `module` check after a commit that landed in between edited only a Python tool that the check does not import. The family declared all of `tools/src/vellum_tools/` as an input, and 42 of the last 300 commits on staging edited a tool there and no crate below a module. Such a replay ran two commands (the listing and the checks, about 1.5 seconds warm in a cloud container, 6 for a first listing) and now runs none.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` (`tools/src/vellum_tools/set_check.py`) runs the oracles and the interface step only on the cards that pass `build`, `render` and `play`, and builds the command line client only when a card reaches the interface step. A full run of one card with a failing scenario used 38 CPU seconds over 57 s before and 14 CPU seconds over 27 s after. In a batch where other cards pass, those cards still start both steps, so the CPU saving there is small.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

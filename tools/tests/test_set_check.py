@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import os
 import signal
 import subprocess
@@ -164,10 +165,11 @@ def test_one_run_says_what_is_wrong_with_each_card_and_marks_the_others(
         LONELY: ("no-oracle", "ui"),
     }
     assert f"Neither oracle confirmed anything about: {LONELY}." in printed
-    # Each step ran once for the whole batch, and a card that failed one went on to the next.
+    # Each step ran once for the whole batch, and the oracles had only the cards that had not
+    # failed yet.
     [oracle] = [args for args in tree.ran if "oracle" in args]
-    assert {WORDY, LOSING, KEPT} <= set(oracle)
-    assert not set(BROKEN) & set(oracle)
+    assert {FAILING, KEPT} <= set(oracle)
+    assert not {*BROKEN, WORDY, LOSING} & set(oracle)
     assert not list(sources.cards.glob("*/*/*.hidden"))
 
 
@@ -275,6 +277,26 @@ def test_preparation_is_shared_without_sharing_card_verdicts(
     assert provisional.read(tree.path(WEAK)) == ("proof",)
 
 
+def test_a_card_that_fails_play_skips_the_oracles_and_the_interface(
+    sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert check(sources, LOSING) == 1
+    printed = capsys.readouterr().out
+    assert f"FAIL  {LOSING}" in printed and "life 18, not 20" in printed
+    assert f"having failed first: {LOSING}." in printed
+    assert f"just set check --fast {shlex.quote(LOSING)}" in printed
+    assert [args for args in tree.ran if args[:2] == ["cargo", "build"]] == [
+        build.SCENARIO_COMMAND
+    ]
+    assert not any("oracle" in args for args in tree.ran)
+
+    tree.ran.clear()
+    assert check(sources, KEPT, LOSING) == 1
+    [oracle] = [args for args in tree.ran if "oracle" in args]
+    assert KEPT in oracle and LOSING not in oracle
+    assert build.COMMAND in tree.ran
+
+
 def test_fast_stops_before_the_oracles(
     sources: card.Sources, tree: HandCommands
 ) -> None:
@@ -348,11 +370,14 @@ def test_retry_builds_the_required_programs_and_checks_fresh_inputs(
     printed = capsys.readouterr().out
     assert f"FAIL  {KEPT}\n" in printed and "shared failure" in printed
     assert batches == [[KEPT, LOSING], [LOSING], [KEPT, LOSING], [KEPT, LOSING]]
-    retry_build = build.SCENARIO_COMMAND if fast_retry else build.COMMAND
+    each_run = [build.SCENARIO_COMMAND]
+    if not fast_retry:
+        each_run.append(build.COMMAND)
     assert [args for args in tree.ran if args[:2] == ["cargo", "build"]] == [
+        build.SCENARIO_COMMAND,
         build.COMMAND,
-        retry_build,
-        retry_build,
+        *each_run,
+        *each_run,
     ]
     assert sum("oracle" in args for args in tree.ran) == (1 if fast_retry else 3)
 
