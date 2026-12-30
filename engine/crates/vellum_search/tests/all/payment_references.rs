@@ -5,9 +5,78 @@
 
 use vellum_cards::{CARDS, names};
 use vellum_engine::state::CounterKind;
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{
+    Choice, DecisionKind, Large, Opt, Replay, Scratch, Step, TurnStep, Zone, apply, large, next,
+};
 use vellum_scenario::prelude::{ME, P0, P1, Permanent, Resolve, Scenario};
-use vellum_scenario::run;
+use vellum_scenario::{position, position_in, run};
+
+/// A stack of four white Birds reduces the Blade's equip cost by one for the
+/// one Bird it targets. Two Plains leave the activation unaffordable.
+#[test]
+fn an_equip_discount_reads_one_token_from_a_stack() {
+    const BOARD: Scenario = Scenario::new("Dragonfire Blade with four white Birds")
+        .hand(P0, &[names::ISLAND])
+        .library(P0, &[names::ORNITHARCH])
+        .battlefield(P0, &[names::DRAGONFIRE_BLADE, names::PLAINS, names::PLAINS])
+        .permanents(P0, &[Permanent::token("Bird Token"); 4]);
+    let (t, mut state) = position_in::<Large>(&CARDS, &BOARD).unwrap();
+    state.coalesce_token_stacks(|_, _| true);
+    assert!(state.has_stacks());
+    let mut scratch = Scratch::new();
+    let Step::Decide(priority) = large::next(&mut state, &t, &mut scratch, &mut Replay) else {
+        panic!("expected priority");
+    };
+    assert_eq!(priority.kind, DecisionKind::Priority);
+    assert!(!(0..priority.len()).map(Choice::at).any(|choice| {
+        matches!(priority.candidates.option(choice), Some(Opt::Activate { slot, .. })
+            if state.definition_name(&t, slot) == names::DRAGONFIRE_BLADE)
+    }));
+}
+
+/// Tapping Mana Crypt for improvise loses a mana. The other artifact can either
+/// improvise or make blue through Urza, leaving only four mana after that tap.
+#[test]
+fn improvise_does_not_count_a_future_outlet_tap_twice() {
+    const BOARD: Scenario = Scenario::new("Kappa Cannoneer with Mana Crypt and Urza")
+        .hand(P0, &[names::KAPPA_CANNONEER])
+        .battlefield(
+            P0,
+            &[
+                names::MANA_CRYPT,
+                names::URZA_LORD_HIGH_ARTIFICER,
+                names::DUNEDAIN_BLADE,
+                names::FOREST,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        );
+    let (t, mut state) = position(&CARDS, &BOARD).unwrap();
+    let mut scratch = Scratch::new();
+    let Step::Decide(priority) = next(&mut state, &t, &mut scratch, &mut Replay) else {
+        panic!("expected priority");
+    };
+    let cast = (0..priority.len())
+        .map(Choice::at)
+        .find(|&choice| {
+            matches!(priority.candidates.option(choice), Some(Opt::Cast { slot, .. })
+                if state.definition_name(&t, slot) == names::KAPPA_CANNONEER)
+        })
+        .expect("the Crypt can make two mana");
+    apply(&mut state, &t, &mut scratch, &mut Replay, cast);
+    let Step::Decide(payment) = next(&mut state, &t, &mut scratch, &mut Replay) else {
+        panic!("expected payment");
+    };
+    assert_eq!(payment.kind, DecisionKind::ManaPayment);
+    let taps: Vec<_> = (0..payment.len())
+        .map(Choice::at)
+        .filter_map(|choice| match payment.candidates.option(choice) {
+            Some(Opt::Object(slot)) => Some(state.definition_name(&t, slot)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(taps, [names::DUNEDAIN_BLADE]);
+}
 
 /// Eldrazi Temple's second ability makes {C}{C} for a colorless Eldrazi spell, such as Kozilek's
 /// Command ({X}{C}{C}). Damping Sphere turns a land's mana of two or more into a single {C},

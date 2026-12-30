@@ -83,8 +83,10 @@ impl<L: Layout> Scene<'_, L> {
         // See CR 201.5: "Text that refers to the object it's on by name means just that particular
         // object". An ability reading its own source reads one token, even when the slot represents
         // a stack. A per-token instruction reading each token in turn also reads just one.
-        let one =
-            objects == Objects::This || (self.registers.each_is_one && objects == Objects::Each);
+        // See CR 115.1: "The targets are object(s) and/or player(s) the spell or ability will
+        // affect." A proposed target represents one token even before it is split from its stack.
+        let one = matches!(objects, Objects::This | Objects::Target(_))
+            || (self.registers.each_is_one && objects == Objects::Each);
         let here: i64 = if self.s.has_stacks() && !one {
             slots.fold(0i64, |acc, slot| {
                 let mult = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);

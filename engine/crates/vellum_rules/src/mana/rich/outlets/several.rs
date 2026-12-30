@@ -48,13 +48,30 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
+    pays_with_outlets(s, t, player, cost, exclude, paying, None)
+}
+
+/// Where permanents that make no mana of their own may pay generic mana, those an
+/// outlet takes cannot pay a second time (see CR 118.3).
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(in crate::mana) fn pays_with_outlets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+    mut substitutes: Option<(Bitboard<L::Slot>, u8)>,
+) -> Result<bool, Full> {
     if cost.has_other_ways() {
         return crate::mana::monocolored::any(cost, &mut |cost| {
-            pays_through_outlets(s, t, player, cost, exclude, paying)
+            pays_with_outlets(s, t, player, cost, exclude, paying, substitutes)
         });
     }
     if !L::Multiplicity::SUPPORTED || !s.has_stacks() {
-        return pays_unstacked(s, t, player, cost, exclude, paying);
+        return pays_unstacked(s, t, player, cost, exclude, paying, substitutes);
     }
     let mut peeled = None;
     for o in outlets_for(s, t, player, exclude, paying) {
@@ -76,12 +93,17 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
             let held = after.multiplicity(slot);
             // A second outlet that takes the same stack finds what the first left of it.
             for _ in 1..held.min(most) {
-                after.split_token_stack(&mut Sink::off(), slot, 1)?;
+                let split = after.split_token_stack(&mut Sink::off(), slot, 1)?;
+                if let Some((objects, _)) = &mut substitutes
+                    && objects.contains(slot)
+                {
+                    objects.insert(split);
+                }
             }
         }
     }
     let s = peeled.as_ref().unwrap_or(s);
-    pays_unstacked(s, t, player, cost, exclude, paying)
+    pays_unstacked(s, t, player, cost, exclude, paying, substitutes)
 }
 
 /// `pool` with what an outlet adds.

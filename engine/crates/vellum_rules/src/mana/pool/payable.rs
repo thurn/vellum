@@ -5,8 +5,8 @@
 use vellum_card::mana::SymbolCount;
 use vellum_kernel::UnsignedNumber;
 
-use super::Outlets;
 use super::Sources;
+use super::{Funds, Outlets};
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::fixed::Full;
@@ -135,4 +135,33 @@ pub(crate) fn life_symbols_of_action<L: Layout>(
         .rev()
         .find(|&n| crate::game::life::can_pay(s, t, player, 2 * n))
         .unwrap_or(0)
+}
+
+impl<L: Layout> Funds<L> {
+    /// Whether the cost can be paid by outlets and the permanents that can substitute
+    /// for generic mana without making any mana of their own.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn pays_with_outlet_substitutes(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        cost: vellum_kernel::layout::PaymentCost<L>,
+        exclude: Bitboard<L::Slot>,
+        paying: Paying<L>,
+        substitutes: (Bitboard<L::Slot>, u8),
+    ) -> bool {
+        self.may_have_rich
+            && crate::mana::rich::pays_with_outlets(
+                s,
+                t,
+                self.player,
+                cost,
+                exclude,
+                paying,
+                (!substitutes.0.is_empty() && substitutes.1 > 0).then_some(substitutes),
+            )
+            .unwrap_or_else(|_| crate::mana::approximate::assumed_payable())
+    }
 }

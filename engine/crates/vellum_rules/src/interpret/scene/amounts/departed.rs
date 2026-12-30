@@ -109,7 +109,13 @@ impl<L: Layout> Scene<'_, L> {
         {
             return self.departed_this(|row| what.count(&row.counters));
         }
-        let current = self.s.count_objects(self.objects(*objects)).to_i64();
+        let slots = self.objects(*objects);
+        // A proposed target of a spell or ability stands for one token (see CR 115.1).
+        let current = if matches!(objects, Objects::Target(_)) {
+            i64::from(slots.count())
+        } else {
+            self.s.count_objects(slots).to_i64()
+        };
         if self.t.can(Capability::CarriesEntrants)
             && let Objects::Matching(Objects::Carried, filter) = objects
         {

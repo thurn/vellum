@@ -397,12 +397,15 @@ pub(in crate::casting) fn payable_with_substitutes<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
 ) -> bool {
-    let Ok(reduced) = after_free_substitutes(s, t, funds, cost, most, objects, exclude, paying)
-    else {
-        // The payment scan will widen the game if it needs more sources.
-        return true;
+    let Ok(sources) = funds.sources_for(s, t, paying) else {
+        return mana::assumed_payable();
     };
-    if funds.pays_for(s, t, reduced, exclude, paying) {
+    let free = objects & !exclude & !sources;
+    let reduced = after_free_objects(s, cost, most, free);
+    if funds.pays_without_outlets(s, t, reduced, exclude, paying)
+        || (t.can(Capability::ManaOutlet)
+            && funds.pays_with_outlet_substitutes(s, t, cost, exclude, paying, (free, most)))
+    {
         return true;
     }
     // When every generic symbol may be paid by tapping, try each priced source
@@ -427,9 +430,22 @@ pub(in crate::casting) fn after_free_substitutes<L: Layout>(
     paying: mana::Paying<L>,
 ) -> Result<PaymentCost<L>, Full> {
     let sources = funds.sources_for(s, t, paying)?;
-    let free = objects & !exclude & !sources;
+    Ok(after_free_objects(
+        s,
+        cost,
+        most,
+        objects & !exclude & !sources,
+    ))
+}
+
+fn after_free_objects<L: Layout>(
+    s: &State<L>,
+    cost: PaymentCost<L>,
+    most: u8,
+    free: Bitboard<L::Slot>,
+) -> PaymentCost<L> {
     // None of these objects is a mana source. Only how many pay generic mana matters.
     // Count every token in a stack, matching `Funds::with_free_substitutes` and `pays_with_objects`.
     let free = u8::try_from(s.count_objects(free)).unwrap_or(u8::MAX);
-    Ok(delve::after_delving::<L>(cost, most.min(free)))
+    delve::after_delving::<L>(cost, most.min(free))
 }
