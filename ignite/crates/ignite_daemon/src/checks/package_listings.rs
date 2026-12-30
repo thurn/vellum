@@ -639,11 +639,11 @@ impl Checks {
             // `first` names an integration test, a module of the library, or both: the two
             // spell their checks alike, so build the library whenever there is one.
             let library = known.get_key_value(inputs::LIBRARY);
-            let named = known.get_key_value(first);
-            if library.is_none() && named.is_none() {
+            let integration = known.get_key_value(first);
+            if library.is_none() && integration.is_none() {
                 return None;
             }
-            for (target, source) in library.into_iter().chain(named) {
+            for (target, source) in library.into_iter().chain(integration) {
                 // An empty source marks a target that needs a feature.
                 if !tree.tracked.contains(source) {
                     return None;
@@ -651,8 +651,8 @@ impl Checks {
                 targets.insert(target.clone(), source.clone());
             }
         }
-        let built = known.values().filter(|source| !source.is_empty()).count();
-        (!targets.is_empty() && targets.len() < built).then(|| TestSelection {
+        let runnable = known.values().filter(|source| !source.is_empty()).count();
+        (!targets.is_empty() && targets.len() < runnable).then(|| TestSelection {
             package: package.to_owned(),
             product: product.clone(),
             targets,
