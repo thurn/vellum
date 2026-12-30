@@ -128,6 +128,7 @@ import mage.target.Target;
 import mage.target.TargetCard;
 import mage.target.TargetPermanent;
 import mage.target.TargetPlayer;
+import mage.target.TargetSource;
 import mage.target.TargetStackObject;
 import mage.target.common.TargetDiscard;
 import mage.target.common.TargetPermanentOrPlayer;
@@ -657,7 +658,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             if (unanswered && chooseTokenToAttachTo(target, source, game)) {
                 return true;
             }
-            if (chooseFirstToken(target, source, game)) {
+            if (chooseLiveSource(target, outcome, source, game)
+                    || chooseFirstToken(target, source, game)) {
                 return true;
             }
             if (crewed(target, game) && (getChoices().isEmpty()
@@ -712,6 +714,38 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 target.add(entry, game);
             }
             return !target.getTargets().isEmpty();
+        }
+
+        /**
+         * Answers a choice of a source of damage (CR 609.7a) with the spell on the stack of the
+         * queued name, or else the permanent of that name. XMage also offers every card in a
+         * graveyard or in exile, such as the one Mourner's Shield exiled, and its test player takes
+         * whichever same-named object sorts first by random ID. A queued name that neither has, such
+         * as that of a source which has left its zone, is left to the test player.
+         */
+        private boolean chooseLiveSource(Target target, Outcome outcome, Ability source, Game game) {
+            if (!(target.getOriginalTarget() instanceof TargetSource)) {
+                return false;
+            }
+            return withOptional(name -> selectable(name, outcome, target, source, game, null), () -> {
+                if (getChoices().isEmpty()) {
+                    return false;
+                }
+                String name = getChoices().get(0);
+                Set<UUID> possible = target.possibleTargets(getId(), source, game);
+                UUID live = Stream.concat(
+                                game.getStack().stream().filter(o -> o instanceof Spell).map(o -> (MageObject) o),
+                                game.getBattlefield().getAllActivePermanents().stream().map(p -> (MageObject) p))
+                        .filter(o -> possible.contains(o.getId()) && hasObjectTargetNameOrAlias(o, name))
+                        .map(MageObject::getId)
+                        .findFirst().orElse(null);
+                if (live == null) {
+                    return false;
+                }
+                target.add(live, game);
+                getChoices().remove(0);
+                return true;
+            });
         }
 
         /**
