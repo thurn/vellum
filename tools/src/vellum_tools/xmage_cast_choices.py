@@ -16,13 +16,14 @@ from .casting_facts import (
     EXILES_FROM_GRAVEYARD,
     GIVEN_COST,
     GIVEN_COST_FROM,
+    KEYED,
     NAMED_BY_THE_CAST,
     OPTIONAL_SACRIFICE_MANY,
     REPEATED_KEYWORDS,
     SACRIFICES_ANY_NUMBER,
     UNLISTED_WAY,
 )
-from .given_costs import given_keyed
+from .given_costs import IN_THE_COST_MENU, given_keyed
 from .xmage_behold import beholds, blights, reveals_up_to_one, sacrifices_to_kick
 from .xmage_java import java_string
 
@@ -96,7 +97,7 @@ def cast_choices(
     lines: list[str] = []
     if face in (FACE_DOWN, FACE_DOWN_WARD):
         return []
-    given = costs & UNLISTED_WAY in (GIVEN_COST, GIVEN_COST_FROM)
+    given = costs & UNLISTED_WAY in (KEYED, GIVEN_COST, GIVEN_COST_FROM)
     keyed = given_keyed(cards, card, costs) if given else None
     free = given or bool(costs & FREE)
     costs &= ~UNLISTED_WAY if given else ~FREE
@@ -115,9 +116,9 @@ def cast_choices(
     if given:
         # A cost of mana that a rule gives the spell (`AlternativeCostSourceAbility`).
         alternative = "Cast with alternative cost"
-        if keyed is not None and keyed[0] == "Evoke":
-            # `GainEvokeAbilityEffect` names the cost by its keyword, as a printed evoke does.
-            alternative = "Cast with Evoke"
+        if keyed is not None and keyed[0] in IN_THE_COST_MENU:
+            # XMage names the cost by its keyword, as it names one the card prints.
+            alternative = f"Cast with {keyed[0]}"
     for bit, (paid, unpaid) in enumerate(questions):
         answer = paid if costs >> bit & 1 else unpaid
         if unpaid == "Cast with no":

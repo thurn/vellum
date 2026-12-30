@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A card with no mana cost in a graveyard could be cast for nothing but three
+  other cards exiled while an effect gave it escape (`Underworld Breach`,
+  `The Master of Keys`), because `graveyard_sets` in
+  `vellum_rules/src/casting/legal/ways.rs` read its missing mana cost as {0}. It
+  now asks for a mana cost, as granted mayhem and harmonize do. The same
+  function never offered an alternative cost with a condition beside a granted
+  retrace. Guards:
+  `escape::a_card_with_no_mana_cost_is_not_cast_for_granted_escape` and
+  `retrace::granted_retrace_is_paid_beside_a_conditional_alternative_cost`. The
+  options are listed by hand for each grant, so no lint covers the class.
+
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
   tapped creature as the object it is about (`TriggerInfo::object`), but

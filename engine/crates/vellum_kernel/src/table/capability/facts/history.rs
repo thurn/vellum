@@ -258,9 +258,6 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         for condition in keyword_conditions(def) {
             condition.walk(&mut visit);
         }
-        for filter in own_types::asked_by(def) {
-            add(&mut found.damager, filter);
-        }
         super::super::rule_facts::add_first_arrivals(def, &mut found.moves);
         if found.moves.len() > crate::trackers::MOVE_PLACES
             || found.removed.len() > crate::trackers::REMOVED_KIND_PLACES
@@ -273,6 +270,13 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
                 card: def.name,
                 unchecked: Unchecked::Rules,
             });
+        }
+    }
+    // A source of a kind past the last bit would stop the game, where one that is not noted only
+    // leaves a spell without its prowl. The kinds most asked for come first.
+    for filter in own_types::asked_by(defs) {
+        if found.damager.len() < crate::trackers::MOST_KINDS {
+            add(&mut found.damager, filter);
         }
     }
     Ok(found)

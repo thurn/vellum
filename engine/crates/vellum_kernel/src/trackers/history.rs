@@ -31,10 +31,13 @@ const SPELL_TYPES: [Types; 8] = [
     Types::SORCERY,
 ];
 
+/// How many kinds a count of kinds has a bit for.
+pub(crate) const MOST_KINDS: usize = 63;
+
 /// The bit of the kind with this number in a count of kinds, such as
 /// [`Count::SpellKindsCast`], for the numbers a count can hold: 0 to 62.
 fn kind_bit(number: usize) -> Option<i64> {
-    (number < 63).then(|| 1 << number)
+    (number < MOST_KINDS).then(|| 1 << number)
 }
 
 /// The bit of `filter` among `filters`, or none when no card of the game asks about it.

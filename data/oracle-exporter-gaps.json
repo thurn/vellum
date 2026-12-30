@@ -14361,5 +14361,11 @@
     "card": "Goldbug, Humanity's Ally",
     "scenario": "a card is cast converted from a graveyard that it may be cast from",
     "gap": "As the converted spell is cast, XMage's Muldrotha, the Gravetide watcher uses choose(Outcome.Detriment, typeChoice) to ask which permanent type the cast uses up. The converted spell is only an artifact, so Vellum asks nothing, and the exporter does not supply that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Welcome to . . .",
+    "scenario": "an artifact of one opponent of two becomes a Wall",
+    "gap": "XMage asks for the target of each opponent in turn (ForEachPlayerTargetsAdjuster), and the exporter writes only the targets chosen. The opponent for whom none is chosen has no TARGET_SKIP, so XMage stops with a missing TARGET definition. Forge plays the scenario."
   }
 ]

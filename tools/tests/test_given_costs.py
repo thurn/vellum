@@ -83,6 +83,21 @@ def test_a_given_evoke_is_named_by_its_keyword() -> None:
     ) == ['setCastCost(playerA, "Cast with Evoke");']
 
 
+def test_xmage_offers_a_given_prowl_in_its_menu_of_costs() -> None:
+    cost = {"keyword": "Prowl", "mana": "{2}{R}"}
+    faces: dict[str, object] = {
+        "Giver": {"faces": [{"name": "Giver", "gives_keyed": [cost]}]},
+        "Spell": {"faces": [{"name": "Spell"}]},
+    }
+    prowl = Cards(faces, {})
+    assert forge.casting_option(prowl, "Spell", KEYED) == "Prowl"
+    chosen = xmage_java.spell_cast(prowl, "Spell", 0, KEYED)
+    assert chosen.command == "Spell"
+    assert xmage_cast_choices.cast_choices(
+        prowl, "playerA", "Spell", chosen.costs, 0, at="", asks_replicate=False
+    ) == ['setCastCost(playerA, "Cast with Prowl");']
+
+
 def test_forge_is_told_the_mana_of_a_given_beam_me_up() -> None:
     printed = {
         "bit": 0,

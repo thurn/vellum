@@ -213,6 +213,7 @@ pub mod granted_storm;
 pub mod grants_and_reveals;
 pub mod grave_arrival;
 mod graveyard_copies_asked_for;
+mod graveyard_grants;
 mod graveyard_mana;
 mod graveyard_permits;
 mod graveyard_plays;

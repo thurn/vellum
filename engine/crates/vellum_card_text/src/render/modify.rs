@@ -183,7 +183,14 @@ impl Ctx {
         let one_at_a_time = in_block.is_some();
         let who = in_block.unwrap_or_else(|| self.modified_objects(objects));
         // "Other creatures" are said together, where "each other creature" is one at a time.
-        let plural = !one_at_a_time && self.is_plural(objects)
+        // "For each opponent, up to one target artifact ... becomes": one target of each player. An
+        // instruction after the one that names the targets says "they".
+        let lead = if who.contains("target") {
+            self.per_lead(objects)
+        } else {
+            ""
+        };
+        let plural = !one_at_a_time && lead.is_empty() && self.is_plural(objects)
             || (matches!(objects, Objects::Other(_))
                 && (who.starts_with("other ") || who.starts_with("all other ")));
         if let Some(aura) = self.becomes_aura(modifications) {
@@ -329,6 +336,7 @@ impl Ctx {
             // gets. "Any number of target creatures each gain double strike", though a
             // counted few just "gain" it.
             let each = if animated.is_none()
+                && lead.is_empty()
                 && let Objects::Target(n) = objects
                 && self.target_is_plural(n)
                 && !gained::by_the_targets_x(self.targets.get(n.index()), modifications)
@@ -347,7 +355,10 @@ impl Ctx {
             let they = who.replace("them", "they");
             let is_them = super::named::unmarked(&who) == "them";
             let subject = if is_them { &they } else { &who };
-            clauses.insert(0, format!("{subject}{each} {}", list(&predicates, "and")));
+            clauses.insert(
+                0,
+                format!("{lead}{subject}{each} {}", list(&predicates, "and")),
+            );
         }
         self.plural = plural;
         list(&clauses, "and")
