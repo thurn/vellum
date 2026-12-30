@@ -132,6 +132,7 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
             | Governed::PlayExiledWithThis
             | Governed::PlayExiledWithThisForLess(_)
             | Governed::PlayOneExiledWithThis
+            | Governed::PlayOwnedExiledWithThis
             | Governed::PlayOwnExiledWithThis
             | Governed::PlayOwnExiledThisTurn
             | Governed::LinkedPlayOnOwnTurn

@@ -253,6 +253,17 @@ pub(super) fn played_linked(what: Governed) -> Vec<(String, Governed)> {
         ]
     } else if let Governed::PlayExiledWithThisForLess(less) = what {
         played_for_less(less)
+    } else if let Governed::PlayOwnedExiledWithThis = what {
+        let with = |lands| Governed::CastExiledWithThis {
+            flash: false,
+            any_mana: false,
+            lands,
+            pay_life: false,
+        };
+        vec![
+            ("whoever owns them".to_owned(), with(true)),
+            ("cast only".to_owned(), with(false)),
+        ]
     } else if let Governed::PlayOneExiledWithThis = what {
         vec![
             (

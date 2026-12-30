@@ -125,6 +125,9 @@ impl Ctx {
             Duration::EndOfTheirNextTurn => "until the end of their next turn, ".to_owned(),
             Duration::UntilTheirNextEndStep => "until that player's next end step, ".to_owned(),
             Duration::UntilTheirNextTurn(_) => "until that player's next turn, ".to_owned(),
+            Duration::ThroughNextCombat(whose) => {
+                format!("{}, ", super::words::through_next_combat(*whose))
+            }
             Duration::DuringTheirNextTurn => "during that player's next turn, ".to_owned(),
             Duration::WhileMonarch(_) => format!("{}, ", super::words::WHILE_MONARCH),
             Duration::WhileSameController => "for as long as they control it, ".to_owned(),
@@ -637,7 +640,9 @@ impl Ctx {
                 (String::new(), cards, suffix)
             }
             // "Until that player's next end step, they may play that card", ahead of the clause.
-            Duration::UntilTheirNextEndStep | Duration::WhileTopOfLibrary => {
+            Duration::UntilTheirNextEndStep
+            | Duration::WhileTopOfLibrary
+            | Duration::ThroughNextCombat(_) => {
                 let cards = match what.as_str() {
                     "it" => "that card".to_owned(),
                     "them" => "those cards".to_owned(),

@@ -24,7 +24,7 @@
 //!
 //! [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
 
-use vellum_card::{CastingOption, CounterKind, ExiledCasts, Governed, OneAtATime, Types};
+use vellum_card::{CastingOption, CounterKind, ExiledCasts, Filter, Governed, OneAtATime, Types};
 use vellum_kernel::memos::{AbilityKey, LinkKind};
 use vellum_kernel::reference::Spell;
 
@@ -120,16 +120,7 @@ fn any_number<L: Layout>(
                 cards = cards.filter(|slot| s.exiled_this_turn_by(slot, player));
             }
             if let Some(spells) = terms.owned {
-                cards = cards.filter(|slot| {
-                    s.object(slot).owner() == Some(player)
-                        && face.map_or_else(
-                            || {
-                                castable_faces(s, t, slot)
-                                    .any(|face| rule_change::accepts(spells, face, 0))
-                            },
-                            |face| rule_change::accepts(spells, face, 0),
-                        )
-                });
+                cards = owned_by(s, t, cards, player, spells, face);
             }
             Some((cards, terms))
         },
@@ -137,7 +128,7 @@ fn any_number<L: Layout>(
     OneAtATime(
         linked
             .chain(of_emblems(s, t, player))
-            .chain(started(s, t, player))
+            .chain(started(s, t, player, face))
             .chain(playable(s, t, player))
             .chain(yours::permitted(s, t, player, face))
             .chain(once_per_type::permitted(s, t, player, face)),
@@ -264,13 +255,39 @@ fn started<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    face: Option<&Face>,
 ) -> impl Iterator<Item = (Bitboard<L::Slot>, ExiledCasts)> {
     s.started_group_rules(player, t.rules_of(RuleKind::CastExiledWithThis))
-        .filter_map(|(id, _, source)| {
+        .filter_map(move |(id, _, source)| {
             // Only a permanent has the limits of a [`Governed::LinkedCast`] read ([`limited`]).
             let terms = (t.rule(id).what.exiled_casts()).filter(|terms| terms.linked.is_none())?;
-            Some((s.linked(LinkKind::ExiledWith, source?), terms))
+            let mut cards = s.linked(LinkKind::ExiledWith, source?);
+            if let Some(spells) = terms.owned {
+                cards = owned_by(s, t, cards, player, spells, face);
+            }
+            Some((cards, terms))
         })
+}
+
+/// The cards of `cards` that `player` owns and that can be cast as `face`, or as any of their faces
+/// if none is given, as a spell that `spells` accepts ([`ExiledCasts::owned`]). A filter of every
+/// spell limits only who owns the card, so a land card passes it.
+fn owned_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    cards: Bitboard<L::Slot>,
+    player: Seat,
+    spells: Filter,
+    face: Option<&Face>,
+) -> Bitboard<L::Slot> {
+    cards.filter(|slot| {
+        s.object(slot).owner() == Some(player)
+            && (spells == Filter::Any
+                || face.map_or_else(
+                    || castable_faces(s, t, slot).any(|face| rule_change::accepts(spells, face, 0)),
+                    |face| rule_change::accepts(spells, face, 0),
+                ))
+    })
 }
 
 /// The faces of the card in `slot` that can be cast as spells. A land card is never cast (see

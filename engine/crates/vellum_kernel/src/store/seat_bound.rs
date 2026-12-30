@@ -36,11 +36,15 @@ pub enum SeatBoundKind {
     /// "Until that player's next untap step": it ends as that player's next untap step begins, and
     /// not as one is skipped.
     NextUntapStep,
+    /// "Until end of combat on your next turn", before that turn has begun: as that player's next
+    /// turn begins it becomes [`Duration::EndOfThisTurnsCombat`](super::Duration)
+    /// (`State::shorten`).
+    NextTurnsCombat,
 }
 
 impl SeatBoundKind {
     /// Every kind, in order.
-    const ALL: [SeatBoundKind; 9] = [
+    const ALL: [SeatBoundKind; 10] = [
         SeatBoundKind::NextTurn,
         SeatBoundKind::NextEndStep,
         SeatBoundKind::YouControlSource,
@@ -50,6 +54,7 @@ impl SeatBoundKind {
         SeatBoundKind::NextUpkeep,
         SeatBoundKind::Monarch,
         SeatBoundKind::NextUntapStep,
+        SeatBoundKind::NextTurnsCombat,
     ];
 }
 
@@ -117,6 +122,12 @@ pub enum SeatBound {
     NextUntapStepP3,
     NextUntapStepP4,
     NextUntapStepP5,
+    NextTurnsCombatP0,
+    NextTurnsCombatP1,
+    NextTurnsCombatP2,
+    NextTurnsCombatP3,
+    NextTurnsCombatP4,
+    NextTurnsCombatP5,
 }
 
 impl SeatBound {
@@ -176,6 +187,12 @@ impl SeatBound {
         SeatBound::NextUntapStepP3,
         SeatBound::NextUntapStepP4,
         SeatBound::NextUntapStepP5,
+        SeatBound::NextTurnsCombatP0,
+        SeatBound::NextTurnsCombatP1,
+        SeatBound::NextTurnsCombatP2,
+        SeatBound::NextTurnsCombatP3,
+        SeatBound::NextTurnsCombatP4,
+        SeatBound::NextTurnsCombatP5,
     ];
 
     /// The duration of `kind` that names `seat`.
@@ -281,6 +298,7 @@ mod tests {
             Duration::EndOfNextTurn,
             Duration::UntilPlayerCasts,
             Duration::WhileTopOfLibrary,
+            Duration::EndOfThisTurnsCombat,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

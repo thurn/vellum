@@ -190,6 +190,8 @@ pub struct CastTerms {
     pub costs_more_unless: Option<Lowers>,
     /// "It costs {N} less to cast this way": a cost reduction ([`CastTerms::costing_less`]).
     pub costs_less: u8,
+    /// "By paying {R}{R} in addition to its other costs" ([`CastTerms::with_surcharge`]).
+    pub surcharge: Option<Lowers>,
     /// "Each land played this way enters tapped": a land played under the permission enters
     /// tapped ([CR 614.1c](https://yawgatog.com/resources/magic-rules/#R6141c)): "Effects
     /// that read ... are replacement effects."
@@ -321,6 +323,7 @@ impl CastTerms {
         costs_more: 0,
         costs_more_unless: None,
         costs_less: 0,
+        surcharge: None,
         lands_tapped: false,
         permanents_tapped: false,
         exiled_instead: false,

@@ -148,6 +148,12 @@ impl Governed {
                 one_play: true,
                 ..ExiledCasts::PLAIN
             })
+        } else if let Governed::PlayOwnedExiledWithThis = *self {
+            Some(ExiledCasts {
+                lands: true,
+                owned: Some(Filter::Any),
+                ..ExiledCasts::PLAIN
+            })
         } else if let Governed::CastOwnedExiledWithThis {
             spells,
             enters_with,
@@ -223,6 +229,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
         "able to play the cards a permanent exiled for less mana"
     } else if let Governed::PlayOneExiledWithThis = what {
         "able to play a card a permanent exiled"
+    } else if let Governed::PlayOwnedExiledWithThis = what {
+        "able to play the cards they own that a permanent exiled"
     } else if let Governed::CastOncePerType(_) = what {
         "able to cast one free spell of each nonland card type from among exiled cards"
     } else if let Governed::PlayOwnExiledWithThis = what {

@@ -135,6 +135,9 @@ impl Ctx {
             (Some(Duration::UntilTheirNextTurn(_)), _) => {
                 "until that player's next turn".to_owned()
             }
+            (Some(Duration::ThroughNextCombat(whose)), _) => {
+                super::words::through_next_combat(*whose)
+            }
             (Some(Duration::DuringTheirNextTurn), _) => "during that player's next turn".to_owned(),
             (Some(Duration::WhileSameController), _) => {
                 "for as long as they control it".to_owned()

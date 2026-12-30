@@ -195,6 +195,9 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
             if let Some((filter, mana)) = cost.discard_or_mana() {
                 return either_way(player, filter, mana, add);
             }
+            if let Some(ways) = cost.mana_choice() {
+                return fewer_ways(player, ways, add);
+            }
             if cost.parts().is_empty() {
                 for generic in unsigned(cost.mana.generic) {
                     let mana = ManaCost {
@@ -224,6 +227,20 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
             }
         }
         _ => unreachable!("only instructions about counters on players or optional payments"),
+    }
+}
+
+/// "You may pay {G}, {W}, or {U}": without each of the ways to pay.
+fn fewer_ways(player: Players, ways: &'static [Cost], add: &mut impl FnMut(Kind, String, Effect)) {
+    for dropped in 0..ways.len() {
+        let mut left = ways.to_vec();
+        left.remove(dropped);
+        let cost = match *left {
+            [only] => only,
+            _ => Cost::of_parts(leak_slice(vec![CostPart::OneOf(leak_slice(left))])),
+        };
+        let effect = Effect::MayPay { player, cost };
+        add(Kind::Amount, format!("way {dropped} dropped"), effect);
     }
 }
 

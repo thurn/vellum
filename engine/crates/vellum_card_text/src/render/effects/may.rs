@@ -82,6 +82,13 @@ impl Ctx {
                     ),
                 }
             }
+            // "You may pay {G}, {W}, or {U}", its ways in the card's order.
+            [_] if let Some(ways) = cost.mana_choice() => {
+                let ways: Vec<String> = (ways.iter())
+                    .map(|way| super::super::words::mana_text(way.mana))
+                    .collect();
+                (("pay", "pays"), super::super::words::list(&ways, "or"))
+            }
             [CostPart::Chosen(CostAction::Tap, chosen)] => {
                 (("tap", "taps"), self.untapped_things(*chosen))
             }

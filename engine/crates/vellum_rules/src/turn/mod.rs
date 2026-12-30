@@ -158,6 +158,13 @@ fn take_turn<L: Layout>(
         if t.can(Capability::EndsWithNextTurn) {
             s.shorten(Duration::EndOfNextTurn, Duration::EndOfTurn);
         }
+        // "Until end of combat on your next turn" lasts through this turn's combat phase.
+        if t.can(Capability::EndsWithNextTurnsCombat) {
+            s.shorten(
+                Duration::through_next_turns_combat(active),
+                Duration::EndOfThisTurnsCombat,
+            );
+        }
         // See CR 611.2a: a rule change for "that player's next turn" applies from here.
         s.begin_awaited_turn(active);
     }

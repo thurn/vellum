@@ -106,6 +106,24 @@ def beheld_together(
     exporter.emit(f"setChoice({who}, {name});")
 
 
+def mana_ways(exporter: Exporter, source: str | None) -> list[str]:
+    """The payments of mana that an ability of `source` offers a choice between, in printed
+    order: "you may pay {G}, {W}, or {U}". None where a way is anything but mana."""
+    if source is None:
+        return []
+    for ability in exporter.cards.abilities(source):
+        for instruction in cast("list[Json]", ability.get("instructions", [])):
+            if instruction["kind"] != "MayPay":
+                continue
+            for part in cast(
+                "list[Json]", cast("Json", instruction.get("cost", {})).get("parts", [])
+            ):
+                ways = cast("list[Json]", part.get("one_of", []))
+                if ways and all("mana" in way and not way.get("parts") for way in ways):
+                    return [cast(str, way["mana"]) for way in ways]
+    return []
+
+
 def answered(
     exporter: Exporter,
     who: str,
@@ -124,7 +142,13 @@ def answered(
         # way or the second, only when both can be paid.
         paid = pick["pick"] == "Number"
         exporter.emit(f"setChoice({who}, {'true' if paid else 'false'});")
-        if paid:
+        ways = mana_ways(exporter, source)
+        if paid and len(ways) > 2:
+            # Its `OrCost` lists three or more ways by their text. It counts mana as payable whatever
+            # the player has, so it lists them all.
+            way = java_string(ways[cast(int, pick["n"])])
+            exporter.emit(f"setChoice({who}, {way});")
+        elif paid:
             way = java_string("Yes" if pick["n"] == 0 else "No")
             exporter.emit(f"setOptionalChoice({who}, {exporter.at(position)}, {way});")
         return True

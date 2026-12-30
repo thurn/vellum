@@ -220,15 +220,16 @@ fn offer_spell<L: Layout>(
     if cards.is_empty() {
         return Ok(None);
     }
-    if let Some(lowered) = reduction::begin(game, resolution, player, &terms)? {
+    if let Some(held) = reduction::begin(game, resolution, player, &terms)? {
         let terms = CastTerms {
             costs_less: 0,
+            surcharge: None,
             ..terms
         };
         let taken = offer_spell(
             game, resolution, cards, player, terms, below, copy, face, instead, shared,
         )?;
-        game.state.end_latest_rule(player, lowered);
+        game.state.end_latest_rule(player, held);
         return Ok(taken);
     }
     // See [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013): "A player can begin

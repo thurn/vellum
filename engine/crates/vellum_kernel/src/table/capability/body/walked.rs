@@ -412,6 +412,10 @@ fn duration_capabilities(duration: vellum_card::Duration, changes_control: bool)
             Capability::EndsWithNextTurn,
         )
         | Capabilities::when(
+            matches!(duration, Duration::ThroughNextCombat(_)),
+            Capability::EndsWithNextTurnsCombat,
+        )
+        | Capabilities::when(
             matches!(duration, Duration::UntilTheirNextUntapStep(_)),
             Capability::UntilNextUntapStep,
         )

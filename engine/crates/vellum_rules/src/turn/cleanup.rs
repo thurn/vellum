@@ -209,6 +209,10 @@ fn finish_cleanup<L: Layout>(
         // The turn ended before an added combat phase that a rule change waits for.
         s.expire(Duration::AddedCombat);
     }
+    if t.can(Capability::EndsWithNextTurnsCombat) {
+        // This turn's combat phase was skipped.
+        s.expire(Duration::EndOfThisTurnsCombat);
+    }
     if t.can(Capability::FollowsTopCard) {
         s.expire(Duration::WhileTopOfLibrary);
     }

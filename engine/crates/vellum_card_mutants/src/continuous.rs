@@ -270,6 +270,7 @@ pub(super) fn modify_neighbours(
         | Duration::WhileAnyCarriedExiled
         | Duration::WhilePlayerHas(_)
         | Duration::ThatCombat
+        | Duration::ThroughNextCombat(_)
         | Duration::WhileAttached => &[],
     };
     for &other in others {

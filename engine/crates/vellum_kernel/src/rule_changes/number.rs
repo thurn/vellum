@@ -192,6 +192,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::PlayFromHandOf { .. }
             | Governed::PlayExiledWithThisForLess(_)
             | Governed::PlayOneExiledWithThis
+            | Governed::PlayOwnedExiledWithThis
             | Governed::CastOncePerType(_)
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
@@ -589,6 +590,7 @@ fn number_for(
                 rule.what,
                 Governed::PlayExiledWithThisForLess(_)
                     | Governed::PlayOneExiledWithThis
+                    | Governed::PlayOwnedExiledWithThis
                     | Governed::CastOncePerType(_)
             ) =>
         {

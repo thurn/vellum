@@ -145,6 +145,10 @@ pub enum Duration {
     /// card is no longer the top card of a library ([`State::end_off_top`]), and in the cleanup
     /// step.
     WhileTopOfLibrary,
+    /// "Until end of combat on your next turn" (see CR 611.2a), once that turn has begun: it ends as
+    /// the turn's combat phase ends, and in the cleanup step of a turn whose combat phase was
+    /// skipped. Before then it is [`SeatBoundKind::NextTurnsCombat`].
+    EndOfThisTurnsCombat,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -190,6 +194,13 @@ impl Duration {
     #[must_use]
     pub const fn end_of_your_next_turn(seat: Seat) -> Duration {
         Duration::Seated(SeatBound::new(SeatBoundKind::EndOfNextTurn, seat))
+    }
+
+    /// "Until end of combat on your next turn", of the player in `seat`, before that turn begins.
+    #[inline]
+    #[must_use]
+    pub const fn through_next_turns_combat(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::NextTurnsCombat, seat))
     }
 
     /// "During that player's next turn", of the player in `seat`, before that turn begins.
@@ -272,6 +283,7 @@ impl Duration {
             | Duration::UntilTurnedFaceDown
             | Duration::AddedCombat
             | Duration::EndOfNextTurn
+            | Duration::EndOfThisTurnsCombat
             | Duration::UntilPlayerCasts
             | Duration::WhileTopOfLibrary => false,
         }
@@ -306,6 +318,9 @@ impl Duration {
                         format!("until the end of player {p}'s next turn")
                     }
                     SeatBoundKind::DuringNextTurn => format!("during player {p}'s next turn"),
+                    SeatBoundKind::NextTurnsCombat => {
+                        format!("until end of combat on player {p}'s next turn")
+                    }
                     SeatBoundKind::Monarch => format!("while player {p} is the monarch"),
                     SeatBoundKind::YouControlSource => {
                         format!("while player {p} controls its source")
@@ -338,6 +353,7 @@ impl Duration {
             Duration::EndOfNextTurn => "until the end of the next turn".to_owned(),
             Duration::UntilPlayerCasts => "until a player casts such a spell".to_owned(),
             Duration::WhileTopOfLibrary => "this turn while its card is on top".to_owned(),
+            Duration::EndOfThisTurnsCombat => "until end of combat this turn".to_owned(),
         }
     }
 }

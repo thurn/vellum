@@ -56,6 +56,7 @@ pub(super) fn bound_source<L: Layout>(
                 | SeatBoundKind::DuringNextTurn
                 | SeatBoundKind::NextUpkeep
                 | SeatBoundKind::NextUntapStep
+                | SeatBoundKind::NextTurnsCombat
                 // The crown keeps it going, not the source ([`beginning_for`]).
                 | SeatBoundKind::Monarch => false,
             }
@@ -78,6 +79,7 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::UntilTurnedFaceDown
         | Duration::AddedCombat
         | Duration::EndOfNextTurn
+        | Duration::EndOfThisTurnsCombat
         | Duration::UntilPlayerCasts
         | Duration::WhileTopOfLibrary
         // The attachment holds it, not the source ([`attachment`]).

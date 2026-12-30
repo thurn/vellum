@@ -8,7 +8,8 @@ use crate::continuous::{Governed, RuleChange, SpellCost};
 
 /// The change to what spells cost that takes off a permission's increase
 /// ([`CastTerms::costs_more_unless`]), or the affinity that a permission gives the spell
-/// ([`CastTerms::affinity`]). It is the one written at its address, as every rule change
+/// ([`CastTerms::affinity`]), or the mana that an offer adds to the cost
+/// ([`CastTerms::surcharge`]). It is the one written at its address, as every rule change
 /// is, so two are the same only if they are one.
 #[derive(Clone, Copy, Debug)]
 pub struct Lowers(&'static RuleChange);
@@ -93,6 +94,70 @@ impl CastTerms {
     #[must_use]
     pub const fn reduction(&self) -> Option<&'static RuleChange> {
         crate::continuous::next_spell_costs_less_rule(self.costs_less)
+    }
+
+    /// These terms, with "by paying [mana] in addition to its other costs", where `rule` is the
+    /// [`SpellCost::MoreColoredMana`] of that mana for every spell "you" cast. The mana is added to
+    /// the mana cost, or to an alternative cost paid in its place, before any reduction
+    /// ([CR 601.2f]): "The total cost is the mana cost or alternative cost (as determined in rule
+    /// 601.2b), plus all additional costs and cost increases, and minus all cost reductions." A
+    /// player who can't pay the total is not offered the cast. Said only of a cast offered as an
+    /// effect resolves ([`crate::Effect::MayCast`]), and never with [`CastTerms::costing_less`].
+    /// The rules hold `rule` for the length of the offer alone. Ogre Battlecaster.
+    ///
+    /// # Panics
+    ///
+    /// As the definition compiles, if `rule` is not such a change.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    #[must_use]
+    pub const fn with_surcharge(self, rule: &'static RuleChange) -> CastTerms {
+        assert!(
+            matches!(
+                (rule.players, rule.what),
+                (
+                    crate::Players::You,
+                    Governed::SpellCosts {
+                        spells: crate::Filter::Any,
+                        change: SpellCost::MoreColoredMana(_),
+                        nth: None,
+                        ..
+                    },
+                )
+            ),
+            "a surcharge adds colored mana to whatever spell its player casts"
+        );
+        CastTerms {
+            surcharge: Some(Lowers(rule)),
+            ..self
+        }
+    }
+
+    /// The mana that [`CastTerms::with_surcharge`] adds, if these terms add some.
+    #[must_use]
+    pub const fn surcharge_mana(&self) -> Option<&'static crate::ManaCost> {
+        if let Some(Lowers(rule)) = self.surcharge
+            && let Governed::SpellCosts {
+                change: SpellCost::MoreColoredMana(mana),
+                ..
+            } = rule.what
+        {
+            Some(mana)
+        } else {
+            None
+        }
+    }
+
+    /// The change to what a spell costs that the caster holds while a cast is offered on these
+    /// terms: a reduction ([`CastTerms::reduction`]) or a surcharge
+    /// ([`CastTerms::with_surcharge`]). The definition check allows one.
+    #[must_use]
+    pub const fn held_for_offer(&self) -> Option<&'static RuleChange> {
+        if let Some(Lowers(rule)) = self.surcharge {
+            Some(rule)
+        } else {
+            self.reduction()
+        }
     }
 
     /// These terms, with "if that spell doesn't target [something], it costs {`generic`} more to

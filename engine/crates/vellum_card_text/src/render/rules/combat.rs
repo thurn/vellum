@@ -508,6 +508,7 @@ impl Ctx {
             | Governed::LinkedCast(_)
             | Governed::PlayExiledWithThisForLess(_)
             | Governed::PlayOneExiledWithThis
+            | Governed::PlayOwnedExiledWithThis
             | Governed::CastOncePerType(_)
             | Governed::PlayOwnExiledWithThis
             | Governed::OneForeignCastFromLinkedExile

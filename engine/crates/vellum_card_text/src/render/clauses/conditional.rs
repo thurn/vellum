@@ -26,6 +26,9 @@ impl Ctx {
         if let Some(clauses) = plays::copy_if_cast(previous, condition, then, otherwise) {
             return clauses;
         }
+        if let Some(clauses) = self.plays_freely_if(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = self.after_guess(condition, then, otherwise, previous) {
             return clauses;
         }

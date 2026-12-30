@@ -2,7 +2,9 @@
 
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::ids::ZoneSet;
+use crate::index::AbilityIx;
 use crate::render::Ctx;
+use crate::render::filters::Kind;
 use crate::render::words::list;
 use crate::trigger::{PlayKind, Trigger};
 
@@ -118,5 +120,109 @@ impl Ctx {
         } else {
             format!("whenever {play} a land{from} or {verb} {spell}{from}")
         }
+    }
+}
+
+impl Ctx {
+    /// "Until the end of your next turn, you may play those cards. If this spell was cast from a
+    /// graveyard, you may play cards this way without paying their mana costs": one permission,
+    /// which the condition lets its player use for nothing.
+    pub(super) fn plays_freely_if(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            Effect::PermitCastFreeFor {
+                player,
+                cards,
+                duration,
+                terms,
+                free_for: crate::Filter::Any,
+            },
+            Some(plain),
+        ) = (then, otherwise)
+        else {
+            return None;
+        };
+        let same = matches!(
+            plain,
+            Effect::PermitCast {
+                player: whose,
+                cards: those,
+                duration: until,
+                terms: on,
+            } if whose == player && those == cards && until == duration && on == *terms
+        );
+        if !terms.played || !same {
+            return None;
+        }
+        let mut clauses = self.permit_cast(*player, *cards, *duration, **terms);
+        let condition = self.condition(condition);
+        self.may = true;
+        let free = self.clause(*player, ("play", "plays"), |_| {
+            "cards this way without paying their mana costs".to_owned()
+        });
+        clauses.push(format!("if {condition}, {free}"));
+        Some(clauses)
+    }
+
+    /// "When you cast that spell, ~ gets +X/+0 until end of turn, where X is that spell's mana
+    /// value": the reflexive ability after an offer to cast one spell, which carries what it reads
+    /// of that spell.
+    pub(super) fn reflexive_of_cast(
+        &mut self,
+        ability: AbilityIx,
+        carrying: Option<&Amount>,
+    ) -> Vec<String> {
+        let mut clauses = self.reflexive_led("you cast that spell", ability, false);
+        if carrying == Some(&Amount::ManaValue(Objects::Those)) {
+            for clause in &mut clauses {
+                *clause = clause.replace("that amount", "that spell's mana value");
+            }
+        }
+        clauses
+    }
+
+    /// "Exile the top six cards of your library. You may cast a Vehicle or artifact creature spell
+    /// from among them. Then put the rest on the bottom of your library in a random order."
+    pub(super) fn one_cast_of_your_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            exile @ Effect::Exile(Objects::LibraryTop {
+                players: Players::You,
+                ..
+            }),
+            Effect::MayCast {
+                player: Players::You,
+                card: Objects::ExiledThisWay,
+                terms,
+                free_below: None,
+                copy: false,
+                any_number: false,
+                within_x: false,
+                instead: None,
+                ..
+            },
+            Effect::PutIntoLibrary {
+                objects: Objects::ExiledThisWay,
+                position: crate::effect::LibraryPosition::BottomRandom,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let kind = terms.spell?;
+        if **terms != crate::effect::CastTerms::PLAIN.spells(kind) {
+            return None;
+        }
+        let mut clauses = self.effect(exile);
+        let spell = self.noun(*kind, Kind::Spell).indefinite(Kind::Spell);
+        // The noun of a choice of kinds may name the spell with each kind.
+        let spell = spell.replace(" spell spell", " spell");
+        clauses.push(format!("you may cast {spell} from among them"));
+        clauses
+            .push("then put the rest on the bottom of your library in a random order".to_owned());
+        Some(clauses)
     }
 }
