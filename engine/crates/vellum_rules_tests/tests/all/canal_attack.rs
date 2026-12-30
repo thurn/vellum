@@ -11,7 +11,7 @@ use crate::facade::card::{Ability, CardDef, Face, Objects, Types};
 use crate::facade::filter::Filter;
 use crate::facade::ids::Seat;
 use crate::facade::state::CounterKind;
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Large, Opt};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Large, Opt, PlayerSet, Profile};
 
 type Slot = <Large as crate::facade::Layout>::Slot;
 
@@ -77,9 +77,14 @@ fn triggers(g: &mut Table) -> usize {
     g.s.stack().len()
 }
 
-/// A game of `seats` players with a courier and two bears of P0's.
+/// A game of `seats` players with a courier and two bears of P0's. P0 has full control, so
+/// the game stops while the courier's trigger is on the stack and [`triggers`] can count it.
 fn game(seats: usize) -> (Table, Slot, [Slot; 2]) {
     let mut g = Table::new(&CARDS, DECK, seats);
+    g.s.set_profile(Profile {
+        full_control: PlayerSet::only(Seat::P0),
+        ..Profile::EXACT
+    });
     let courier = g.put(Seat::P0, "Test Courier");
     let bears = [(); 2].map(|()| g.put(Seat::P0, "Test Bear"));
     (g, courier, bears)
