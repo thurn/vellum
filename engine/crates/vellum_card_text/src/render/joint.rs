@@ -111,14 +111,24 @@ impl Ctx {
             } => self.tapped_for_each_text(players, among, then),
             JointChoice::DistinctPlayers(effects) => self.distinct_players(effects),
             JointChoice::NoStrongerThanYours(among) => self.no_stronger(among),
-            JointChoice::CountersOnOwn {
+            JointChoice::CountersOnChosen {
                 players,
                 among,
+                own: true,
                 kind,
                 count,
+                ..
             } => self.clause(players, ("put", "puts"), |c| {
-                c.counters_on_own(among, kind, count)
+                c.counters_on_chosen(among, kind, count)
             }),
+            JointChoice::CountersOnChosen {
+                players,
+                among,
+                own: false,
+                kind,
+                count,
+                ..
+            } => self.chooses_for_counters(players, among, kind, count),
             JointChoice::BalanceDiscardingFirst => {
                 super::choices::balanced("players discard cards and sacrifice creatures")
             }

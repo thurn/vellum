@@ -50,7 +50,7 @@ pub(super) fn neighbours(choice: JointChoice, add: &mut impl FnMut(Kind, String,
         | JointChoice::DistinctPlayers(_)
         | JointChoice::NoStrongerThanYours(_)
         | JointChoice::BalanceDiscardingFirst
-        | JointChoice::CountersOnOwn { .. }
+        | JointChoice::CountersOnChosen { .. }
         | JointChoice::DrawThenGain { .. }
         | JointChoice::DrawThenOffer { .. } => {}
     }

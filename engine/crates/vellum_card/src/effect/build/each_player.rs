@@ -5,7 +5,7 @@ use crate::Zone;
 use crate::effect::{ChoiceEffect, Effect, JointChoice, LinkedChoice, Objects, Players};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
-use crate::prompt::Prompt;
+use crate::prompt::{Prompt, Purpose};
 
 /// [`JointChoice::OfferEach`]: "[players] may [action]. For each who does, [reward]".
 pub const fn offer_each(
@@ -39,17 +39,37 @@ pub const fn balance_discarding_first() -> Effect {
     Effect::Choice(ChoiceEffect::Joint(JointChoice::BalanceDiscardingFirst))
 }
 
-/// [`JointChoice::CountersOnOwn`]: "[players] put [count] [kind] counters on a [permanent] they
-/// control". Each of them puts their own.
+/// [`JointChoice::CountersOnChosen`] on the player's own: "[players] put [count] [kind] counters
+/// on a [permanent] they control". Each of them puts their own.
 pub const fn puts_counters_on_own(
     players: Players,
     among: Filter,
     kind: CounterKind,
     count: u8,
 ) -> Effect {
-    Effect::Choice(ChoiceEffect::Joint(JointChoice::CountersOnOwn {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::CountersOnChosen {
         players,
         among,
+        prompt: Prompt::new(Purpose::Choose),
+        own: true,
+        kind,
+        count,
+    }))
+}
+
+/// [`JointChoice::CountersOnChosen`] on anyone's: "[players] chooses a [permanent] and puts
+/// [count] [kind] counters on it".
+pub const fn puts_counters_on_chosen(
+    players: Players,
+    among: Filter,
+    kind: CounterKind,
+    count: u8,
+) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::CountersOnChosen {
+        players,
+        among,
+        prompt: Prompt::new(Purpose::PutCounterOn),
+        own: false,
         kind,
         count,
     }))

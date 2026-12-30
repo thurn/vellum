@@ -276,7 +276,7 @@ const fn joint_held(joint: &JointChoice) -> Operands<'_> {
         }
         JointChoice::CollectEach { first, among, .. } => Operands::of_players(first).objects(among),
         JointChoice::TapOneForEach { players, among, .. }
-        | JointChoice::CountersOnOwn { players, among, .. } => {
+        | JointChoice::CountersOnChosen { players, among, .. } => {
             Operands::of_players(players).filter(Some(among))
         }
         JointChoice::NoStrongerThanYours(among) => {

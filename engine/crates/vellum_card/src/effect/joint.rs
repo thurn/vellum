@@ -108,16 +108,20 @@ pub enum JointChoice {
     /// cards in hand, then creatures. "Players discard cards and sacrifice creatures the same way."
     /// Magus of the Balance.
     BalanceDiscardingFirst,
-    /// "[Player] puts [count] [kind] counters on a [creature] they control": each of `players` in
-    /// turn order chooses one of `among` that they control ([CR 608.2d]), and then the counters are
-    /// put. That player puts them, not the controller, which matters to an effect such as Vorinclex,
-    /// Monstrous Raider's. A player who controls none puts none. The outcome is the permanents
-    /// chosen. Gluntch, the Bestower.
+    /// "[Player] chooses a [permanent] and puts [count] [kind] counters on it": each of `players`
+    /// in turn order chooses one of `among` ([CR 608.2d]), only one that they control with `own`,
+    /// and then all the counters are put at once ([CR 101.4]), so a permanent that several players
+    /// chose gets `count` from each. Each player puts their own, not the controller, which matters
+    /// to an effect such as Vorinclex, Monstrous Raider's. A player with nothing to choose puts
+    /// none. The outcome is the permanents chosen. Gluntch, the Bestower; Eye of Doom.
     ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    CountersOnOwn {
+    CountersOnChosen {
         players: Players,
         among: Filter,
+        prompt: Prompt,
+        own: bool,
         kind: CounterKind,
         count: u8,
     },

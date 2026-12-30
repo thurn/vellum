@@ -331,7 +331,7 @@ impl Effect {
                 | crate::CounterChoice::PutOrRemoveCounter {
                     kind, ..
                 })
-                | crate::ChoiceEffect::Joint(crate::JointChoice::CountersOnOwn { kind, .. }),
+                | crate::ChoiceEffect::Joint(crate::JointChoice::CountersOnChosen { kind, .. }),
             )
             // Counters a permanent is given as it enters, as a stun counter on a found land.
             | Effect::Search {

@@ -21,7 +21,7 @@ mod combat_and_winnow;
 mod copy_lands;
 mod copy_left;
 mod counter_rest;
-mod counters_on_own;
+mod counters_on_chosen;
 mod destroyed;
 mod distinct_players;
 mod divided;

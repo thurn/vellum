@@ -23,7 +23,7 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         | Effect::DistributeCountersBy { kind, .. }
         | Effect::Choice(
             crate::ChoiceEffect::Counters(crate::CounterChoice::PutUpTo { kind, .. })
-            | crate::ChoiceEffect::Joint(crate::JointChoice::CountersOnOwn { kind, .. }),
+            | crate::ChoiceEffect::Joint(crate::JointChoice::CountersOnChosen { kind, .. }),
         )
         | Effect::ReturnTransformed {
             counters: Some((kind, _)),
