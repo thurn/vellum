@@ -461,9 +461,13 @@ fn pays_between_the_steps(purpose: Purpose) {
     }
     let more = centre(frame, find(frame, Role::Button, "More"));
     let less = centre(frame, find(frame, Role::Button, "Less"));
-    let up_five = centre(frame, find(frame, Role::Button, "+5"));
+    // Assist is paid from a short list with no stated maximum, which has no steps of five.
+    let fives = purpose != Purpose::AssistPay;
+    for name in ["+5", "-5"] {
+        assert_eq!(named(Role::Button, name), fives, "{purpose:?}: {name}");
+    }
+    let up_five = fives.then(|| centre(frame, find(frame, Role::Button, "+5")));
     let pay = centre(frame, find(frame, Role::Button, "Pay"));
-    find(frame, Role::Button, "-5");
     // A player asked for the question and its stepper together by Cancel, not apart from it
     // under the spell: the question stands over the steps, and the steps just over Cancel.
     let (_, cancel_top, _, _) = edges(frame, find(frame, Role::Button, "Cancel"));
@@ -481,10 +485,12 @@ fn pays_between_the_steps(purpose: Purpose) {
         press(&mut client, less),
         Some(Click::Number { n: 1, on: None })
     );
-    assert_eq!(
-        press(&mut client, up_five),
-        Some(Click::Number { n: 7, on: None })
-    );
+    if let Some(up_five) = up_five {
+        assert_eq!(
+            press(&mut client, up_five),
+            Some(Click::Number { n: 7, on: None })
+        );
+    }
     assert_eq!(
         press(&mut client, pay),
         Some(Click::Button {

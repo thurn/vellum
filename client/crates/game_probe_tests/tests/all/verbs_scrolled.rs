@@ -166,7 +166,27 @@ fn a_stack_item_pushed_out_of_view_stays_undrawn_as_more_copies_arrive() {
     }
 }
 
+/// The window of [`tucked_exile_case`].
+const TUCKED_WINDOW: (f32, f32) = (1440.0, 900.0);
+
+/// The opponent's other permanents, which overflow once Portable Hole joins them, then without
+/// it, then with it back. How many cards fill a row depends on how closely the table lays them,
+/// so the row gets as many planeswalkers as it takes.
 fn tucked_exile_case() -> (GameUpdate, GameUpdate, GameUpdate) {
+    let row = Scroller::Row(Side::OPPONENT, RowName::Others);
+    let window = window(TUCKED_WINDOW.0, TUCKED_WINDOW.1);
+    (0..40)
+        .map(tucked_exile_views)
+        .find(|(full, ..)| {
+            let mut show = Show::new(Table::new(crate::test_data::data(), window));
+            show.push(Box::new(full.clone()), Vec::new());
+            frame(&mut show, &mut empty_frame(), 0);
+            show.table().row_window(row).scrolls()
+        })
+        .expect("enough planeswalkers overflow the row")
+}
+
+fn tucked_exile_views(planeswalkers: u16) -> (GameUpdate, GameUpdate, GameUpdate) {
     let mut view = ViewBuilder::new();
     let host = view.card(ZoneName::Battlefield, Side::OPPONENT, "Currency Converter");
     host.tapped = true;
@@ -182,13 +202,10 @@ fn tucked_exile_case() -> (GameUpdate, GameUpdate, GameUpdate) {
     ] {
         view.card(ZoneName::Exile, Side::OPPONENT, name).exiled_with = Some(host);
     }
-    for name in [
-        "Jace, the Mind Sculptor",
-        "The Wandering Emperor",
-        "Teferi, Time Raveler",
-        "Jace, Wielder of Mysteries",
-    ] {
-        view.card(ZoneName::Battlefield, Side::OPPONENT, name).types = vec![CardType::Planeswalker];
+    for index in 0..planeswalkers {
+        let name = format!("Planeswalker {index}");
+        view.card(ZoneName::Battlefield, Side::OPPONENT, &name)
+            .types = vec![CardType::Planeswalker];
     }
     let extra = view.card(ZoneName::Battlefield, Side::OPPONENT, "Portable Hole");
     extra.types = vec![CardType::Artifact];
@@ -237,7 +254,7 @@ fn tucked_exile_leaves_view_with_its_host_when_the_row_fills() {
     let (full, short, after) = tucked_exile_case();
     // The saved scroll position only takes effect when the row overflows. A recording of
     // session updates alone cannot set up that scroll position before the script runs.
-    let window = window(1440.0, 900.0);
+    let window = window(TUCKED_WINDOW.0, TUCKED_WINDOW.1);
     let mut show = Show::new(Table::new(crate::test_data::data(), window));
     let mut scratch = empty_frame();
     show.push(Box::new(full.clone()), Vec::new());
@@ -319,7 +336,7 @@ fn scrolling_another_row_while_a_script_is_compiling() {
     let timings = time_script(script, &Played::of(&before.view));
     let steps = timings.len();
 
-    let window = window(1440.0, 900.0);
+    let window = window(TUCKED_WINDOW.0, TUCKED_WINDOW.1);
     let row = Scroller::Row(Side::OPPONENT, RowName::Others);
     let mut show = Show::new(Table::new(crate::test_data::data(), window));
     let mut scratch = empty_frame();

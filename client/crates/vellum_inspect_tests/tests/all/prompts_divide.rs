@@ -140,7 +140,8 @@ fn combat_damage_explains_the_tap_and_previews_what_done_will_assign() {
         for (slot, amount) in [(307, 0), (308, 4)] {
             let card = page.find(&format!("card #{slot}"));
             if !disabled {
-                let label = page.find(&format!("region \"prompt\" > text \"{amount}\""));
+                // The label is named for its recipient, since two may show the same amount.
+                let label = page.find(&format!("region \"prompt\" > text \"{amount} (#{slot})\""));
                 assert!(card.rect.contains(label.rect.centre()));
                 assert!(!label.interactive);
             }
