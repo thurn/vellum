@@ -59,16 +59,13 @@ pub mod scenarios {
     const fn armed(name: &'static str) -> Scenario {
         Scenario::new(name)
             .interaction(&[AURA, KILL])
-            .battlefield(
-                P0,
-                &[GUNNER, SCIMITAR, PLAINS, PLAINS, SWAMP, SWAMP, SWAMP],
-            )
+            .battlefield(P0, &[GUNNER, SCIMITAR, PLAINS, PLAINS, SWAMP, SWAMP, SWAMP])
             .hand(P0, &[AURA, KILL])
     }
 
     pub const SCENARIOS: &[Scenario] = &[
-        armed("Gunner Conscript makes two Junk tokens when it was enchanted and equipped")
-            .actions(&[
+        armed("Gunner Conscript makes two Junk tokens when it was enchanted and equipped").actions(
+            &[
                 ME.casts(AURA),
                 Resolve,
                 ME.pt(GUNNER, 4, 5),
@@ -84,7 +81,8 @@ pub mod scenarios {
                 ME.controls(JUNK_TOKEN, 1),
                 Resolve,
                 ME.controls(JUNK_TOKEN, 2),
-            ]),
+            ],
+        ),
         armed("Gunner Conscript makes one Junk token when it was only enchanted").actions(&[
             ME.casts(AURA),
             Resolve,
