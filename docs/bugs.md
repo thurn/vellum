@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player who could take a creature's combat damage got one offer for an
+  entire stack of tokens. The damage now reaches replacement as individual
+  shares for stacks small enough to ask about each token. The regression
+  `combat_damage_to_a_stack_is_offered_for_each_token_hit` in
+  `vellum_rules_tests` checks the offers and counts the surviving tokens.
+
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped
   creature's power") compared the power with the player's seat number, so a
