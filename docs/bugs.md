@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   nothing was copied. `spells_named` now names no spell where the trigger
   recorded an ability. Review found it in new code. Guard: the rules library's
   scenario "Agrus Kos copies an ability of a spell still on the stack".
+
 - "When The Pandorica becomes untapped or leaves the battlefield" triggered
   twice as it left. The definition marked only the first of the two events as
   delayed, so the permanent also had "when this leaves the battlefield" as an
