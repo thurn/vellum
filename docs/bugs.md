@@ -51,6 +51,7 @@ was not found and fixed in the same session. Newest first.
   `Asking::recorded_secret`, which marks it for the redraw. Guard:
   `a_paused_entry_hides_the_earlier_players_secret_opponent` in
   `vellum_rules_tests`.
+
 - `Purpose::RepeatedCost` and `Purpose::ChooseAttachment` were added in the
   middle of the prompt purposes, which renumbered every later one and so changed
   the hash of each game state with such a question pending. They are now last,
