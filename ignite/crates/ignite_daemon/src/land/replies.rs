@@ -1,6 +1,7 @@
 //! The replies of a landing that are built from its results alone: a landed one's, a failed
 //! gate's, and the session title of a landed ticket.
 
+use super::lint_names::lint_names;
 use std::path::Path;
 
 use serde_json::json;
@@ -210,7 +211,10 @@ fn refused_for(gated: &GateRun) -> LandRefusal {
         checks.extend(run.incomplete_families.iter().map(|(name, _)| name.clone()));
     }
     let at_base = gated.unfiled_regressions.keys().chain(&gated.fleet_only);
+    let said = run.failures.iter().map(|failure| failure.message.as_str());
+    let unbuilt = run.build_failures.iter().map(|(_, why)| why.as_str());
     LandRefusal {
+        lints: lint_names(said.chain(unbuilt)),
         checks,
         fails_at_base: at_base.map(ToString::to_string).collect(),
         ..LandRefusal::default()

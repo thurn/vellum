@@ -104,6 +104,7 @@ pub(super) fn format_first(
     }
     let format = MachineFormat {
         rules: ctx.config.format.rules.clone(),
+        fixes: Vec::new(),
     };
     let (done, rewritten) = format.format_in_place(&tree.path, changed);
     if done.ran.is_empty() {

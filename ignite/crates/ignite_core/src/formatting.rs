@@ -16,6 +16,53 @@ use crate::inputs::path_matches;
 pub struct Format {
     #[serde(default)]
     pub rules: Vec<FormatRule>,
+    /// The commands that fix lints by machine, run when a landing's gate fails their checks.
+    #[serde(default)]
+    pub fixes: Vec<LintFix>,
+}
+
+/// One command that fixes what the checks of `families` report.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LintFix {
+    /// The families whose failed checks the command can fix.
+    pub families: Vec<String>,
+    /// The directory, relative to the checkout's root, that the command runs in; empty is the
+    /// root.
+    #[serde(default)]
+    pub dir: String,
+    /// The command, split on whitespace and run without a shell. A word `{checks}` is replaced
+    /// by the names of the failed checks of `families`.
+    pub command: String,
+}
+
+/// The word in a fix's command that stands for the failed checks.
+pub const CHECKS: &str = "{checks}";
+
+impl LintFix {
+    /// The command's words for the checks of `failed` that are in one of its families, each
+    /// named `<family>:<name>`; `None` when there are none.
+    pub fn words(&self, failed: &[String]) -> Option<Vec<String>> {
+        let mine: Vec<&String> = failed
+            .iter()
+            .filter(|check| {
+                check
+                    .split_once(':')
+                    .is_some_and(|(family, _)| self.families.iter().any(|f| f == family))
+            })
+            .collect();
+        if mine.is_empty() {
+            return None;
+        }
+        let mut words = Vec::new();
+        for word in self.command.split_whitespace() {
+            if word == CHECKS {
+                words.extend(mine.iter().map(|check| (*check).clone()));
+            } else {
+                words.push(word.to_owned());
+            }
+        }
+        Some(words)
+    }
 }
 
 /// One formatter: the command runs once when any file the landing changes matches `paths` and

@@ -130,6 +130,10 @@ pub struct LandRefusal {
     /// [`LandRefusal::MOST_CHARS`] characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stage: Option<String>,
+    /// The names of the lints and compiler error codes that the failed checks and builds
+    /// reported, up to [`LandRefusal::MOST`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lints: Vec<String>,
 }
 
 impl LandRefusal {

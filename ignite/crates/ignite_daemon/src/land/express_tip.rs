@@ -10,6 +10,7 @@
 //! fails there and has none gets one. The landing is refused either way, because its commit
 //! becomes Ignite's release, but the refusal says whose failure it is and which ticket has it.
 
+use super::lint_names::lint_names;
 use ignite_core::config::{Express, Os};
 use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::inputs::ChangedPaths;
@@ -133,6 +134,7 @@ impl Landing {
         let failed = failed_tests(express, output);
         let mut refusal = LandRefusal {
             checks: failed.iter().map(ToString::to_string).collect(),
+            lints: lint_names([output]),
             ..LandRefusal::default()
         };
         // The command failed before its tests ran, or runs none.

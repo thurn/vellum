@@ -20,18 +20,24 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 
 use ignite_core::config::Config;
-use ignite_core::formatting::FormatRule;
+use ignite_core::formatting::{FormatRule, LintFix};
 use ignite_core::ids::Commit;
+use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::Reply;
 
 use super::env::TicketTree;
+use super::replies::failure_is_yours;
 use super::{Landing, Rebased, Stop, line, short};
+use crate::checks::GateRun;
 use crate::checks::verbs::render;
 use crate::server::{Context, error_reply};
 use crate::steps;
 
 /// The subject of the commit that holds what the formatters changed.
 pub const SUBJECT: &str = "style: format";
+
+/// The subject of the commit that holds the lint fixes.
+pub const LINT_SUBJECT: &str = "style: fix lints";
 
 /// How many lines of a failed formatter's output its warning keeps.
 const TAIL_LINES: usize = 5;
@@ -41,6 +47,10 @@ pub trait Formatter: Send + Sync {
     /// Runs every rule that matches one of `changed` in `tree`, then commits what they changed
     /// to the tree's branch.
     fn format(&self, tree: &Path, changed: &[String]) -> Formatted;
+
+    /// Runs the fixes for the checks `failed`, formats, and commits to the tree's branch what
+    /// they changed in the files of `changed`. Edits to other files are undone.
+    fn fix_lints(&self, tree: &Path, failed: &[String], changed: &[String]) -> Formatted;
 }
 
 /// What the formatters did.
@@ -52,22 +62,31 @@ pub struct Formatted {
     pub failed: Vec<(String, String)>,
     /// The commit that holds what they changed; `None` when they changed nothing.
     pub commit: Option<Commit>,
+    /// The commit that holds the lint fixes made after a failed gate.
+    pub fixed: Option<Commit>,
 }
 
 impl Formatted {
     /// The landing's `format` line, or `None` when no rule matched.
     pub fn line(&self) -> Option<(String, String)> {
+        let fixed = self.fixed.as_ref().map(|commit| {
+            format!(
+                "fixed lints the checks reported: committed {} `{LINT_SUBJECT}`",
+                short(commit)
+            )
+        });
         if self.ran.is_empty() {
-            return None;
+            return fixed.map(|fixed| line("format", fixed));
         }
         let what = match &self.commit {
             Some(commit) => format!("committed {} `{SUBJECT}`", short(commit)),
             None => "nothing to change".to_owned(),
         };
-        Some(line(
-            "format",
-            format!("{} formatters ran: {what}", self.ran.len()),
-        ))
+        let mut text = format!("{} formatters ran: {what}", self.ran.len());
+        if let Some(fixed) = fixed {
+            text = format!("{text}; {fixed}");
+        }
+        Some(line("format", text))
     }
 
     /// A `warning` line for each formatter that failed.
@@ -98,16 +117,18 @@ impl Formatted {
 /// The formatters of `[format]`, run as child processes of the landing.
 pub struct MachineFormat {
     pub rules: Vec<FormatRule>,
+    pub fixes: Vec<LintFix>,
 }
 
 impl MachineFormat {
     /// The repository's formatters, or `None` when `[format]` has no rules.
     pub fn for_config(config: &Config) -> Option<Arc<dyn Formatter>> {
-        if config.format.rules.is_empty() {
+        if config.format.rules.is_empty() && config.format.fixes.is_empty() {
             return None;
         }
         Some(Arc::new(MachineFormat {
             rules: config.format.rules.clone(),
+            fixes: config.format.fixes.clone(),
         }))
     }
 }
@@ -173,6 +194,38 @@ impl Formatter for MachineFormat {
         }
         done
     }
+
+    fn fix_lints(&self, tree: &Path, failed: &[String], changed: &[String]) -> Formatted {
+        let mut done = Formatted::default();
+        for fix in &self.fixes {
+            let Some(words) = fix.words(failed) else {
+                continue;
+            };
+            let _fixing = steps::during(format!("fixing lints with `{}`", fix.command));
+            done.ran.push(fix.command.clone());
+            // A fix that fails may still have fixed some of the lints, so go on.
+            if let Err(why) = run_one(&words, &tree.join(&fix.dir)) {
+                done.failed.push((fix.command.clone(), why));
+            }
+        }
+        if done.ran.is_empty() {
+            return done;
+        }
+        let commit = ignite_git::commit::restore_all_but(tree, changed).and_then(|()| {
+            // Only a fixed file needs formatting, and a formatter of a whole workspace may
+            // rewrite others, which are put back again.
+            done.failed.extend(self.run_rules(tree, changed).failed);
+            ignite_git::commit::restore_all_but(tree, changed)?;
+            ignite_git::commit::tracked_changes(tree, LINT_SUBJECT)
+        });
+        match commit {
+            Ok(commit) => done.fixed = commit,
+            Err(error) => done
+                .failed
+                .push(("committing the lint fixes".to_owned(), error.to_string())),
+        }
+        done
+    }
 }
 
 /// Runs one formatter in `dir`; `Err` holds the end of its output.
@@ -181,6 +234,9 @@ fn run_one(words: &[String], dir: &Path) -> Result<(), String> {
     let out = Command::new(program)
         .args(args)
         .current_dir(dir)
+        // The tree's own target directory is the warm one, and no jobserver is inherited.
+        .env_remove("CARGO_TARGET_DIR")
+        .env_remove("CARGO_MAKEFLAGS")
         .stdin(Stdio::null())
         .output()
         .map_err(|e| format!("cannot start it: {e}"))?;
@@ -229,6 +285,47 @@ impl Landing {
         self.records
             .save_format(&held.ticket, rebased, rules, &formatted);
         Ok(Some(formatted))
+    }
+}
+
+impl Landing {
+    /// Fixes by machine the lints among `gated`'s failures, once the gate refused the change for
+    /// its own failures. `Some` holds the commit that did, and moves `rebased.head` and
+    /// `changed` to it, so that the caller gates again; `None` means nothing was fixed.
+    pub(super) fn fix_lints(
+        &self,
+        ctx: &Context,
+        held: &TicketTree,
+        rebased: &mut Rebased,
+        changed: &mut Vec<String>,
+        gated: &GateRun,
+    ) -> Result<Option<Commit>, Stop> {
+        let Some(formatters) = &self.format else {
+            return Ok(None);
+        };
+        if gated.run.passed() || !failure_is_yours(gated) {
+            return Ok(None);
+        }
+        let failed: Vec<String> = gated
+            .run
+            .failures
+            .iter()
+            .filter(|failure| failure.outcome == Outcome::Fail)
+            .map(|failure| failure.check.to_string())
+            .collect();
+        let _fixing = steps::during("fixing lints");
+        let done = formatters.fix_lints(&held.path, &failed, changed);
+        for (command, why) in &done.failed {
+            eprintln!("ignite: {}: `{command}` failed: {why}", held.ticket);
+        }
+        if let Some(commit) = &done.fixed {
+            rebased.head = commit.clone();
+            *changed = ctx
+                .git
+                .changed(&rebased.onto, &rebased.head)
+                .map_err(|e| Box::new(error_reply(&e)))?;
+        }
+        Ok(done.fixed)
     }
 }
 
@@ -304,6 +401,7 @@ mod tests {
             "sh ../fmt.sh {files}"
         };
         let format = MachineFormat {
+            fixes: Vec::new(),
             rules: vec![
                 rule("tool/**/*.rs", "tool", rust),
                 rule("**/*.md", "", NOTES),
@@ -349,6 +447,7 @@ mod tests {
         let repo = repository("in-place");
         let head = git(&repo, &["rev-parse", "HEAD"]);
         let format = MachineFormat {
+            fixes: Vec::new(),
             rules: vec![rule("**/*.md", "", NOTES)],
         };
         let changed = ["notes.md".to_owned(), "tool/src/lib.rs".to_owned()];
@@ -369,6 +468,7 @@ mod tests {
     fn a_failing_formatter_is_reported_and_no_rule_for_other_files_runs() {
         let repo = repository("fail");
         let format = MachineFormat {
+            fixes: Vec::new(),
             rules: vec![
                 rule("**/*.md", "", "git show no-such-file {files}"),
                 rule("other/**", "", NOTES),
@@ -383,6 +483,40 @@ mod tests {
         );
         assert_eq!(formatted.commit, None);
         assert_eq!(formatted.warnings().len(), 1);
+        let _ = fs::remove_dir_all(&repo);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_lint_fix_commits_its_edits_to_the_changed_files_and_undoes_the_others() {
+        let repo = repository("lint-fix");
+        // Stands for a fix of a whole package: it rewrites a file the change does not touch.
+        fs::write(repo.join("fix.sh"), "echo fixed > notes.md\necho fixed > \"$1\"\n").unwrap();
+        git(&repo, &["add", "-A"]);
+        git(&repo, &["commit", "--quiet", "-m", "the fix"]);
+        let format = MachineFormat {
+            rules: Vec::new(),
+            fixes: vec![LintFix {
+                families: vec!["lint".to_owned()],
+                dir: String::new(),
+                command: "sh fix.sh tool/src/lib.rs".to_owned(),
+            }],
+        };
+        let changed = ["tool/src/lib.rs".to_owned()];
+        let other = format.fix_lints(&repo, &["test:a".to_owned()], &changed);
+        assert!(other.ran.is_empty(), "{other:?}");
+
+        let done = format.fix_lints(&repo, &["lint:tool".to_owned()], &changed);
+
+        assert!(done.failed.is_empty(), "{done:?}");
+        let commit = done.fixed.expect("a fix commit");
+        assert_eq!(git(&repo, &["rev-parse", "HEAD"]), commit.as_str());
+        assert_eq!(git(&repo, &["log", "-1", "--format=%s"]), LINT_SUBJECT);
+        assert_eq!(
+            git(&repo, &["show", "--name-only", "--format=", "HEAD"]),
+            "tool/src/lib.rs"
+        );
+        assert_eq!(git(&repo, &["status", "--porcelain"]), "");
         let _ = fs::remove_dir_all(&repo);
     }
 }

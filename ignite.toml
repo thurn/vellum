@@ -159,6 +159,16 @@ rules = [
   { paths = ["data/oracle-divergences.json", "data/oracle-unconfirmed.json"], command = "python3 tools/src/vellum_tools/oracle_lists.py {files}" },
   { paths = ["justfile"], command = "just --fmt --unstable" },
 ]
+# When a landing's gate fails these families' checks, the landing runs the command, keeps what it
+# changed in the files the landing changes, commits it as `style: fix lints` and gates again. In
+# the 24 hours to 2:30 PM Pacific on December 30, 2026, `clippy` refused the landings of 146
+# tickets. `{checks}` is the failed checks of the families; the commands keep each family's
+# flags, so that they reuse its build directory.
+fixes = [
+  { families = ["clippy"], command = "uv run --quiet --project tools python -m vellum_tools.ignite.rust clippy fix {checks}" },
+  { families = ["client-clippy"], command = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-clippy fix {checks}" },
+  { families = ["ignite-clippy"], dir = "ignite", command = "cargo clippy --fix --allow-dirty --allow-staged --locked --all-targets --target-dir target/clippy" },
+]
 
 # When a daemon restarts into a new release (docs/ignite.md, "Processes"). On 2026-11-18 the
 # daemon on jarvis restarted 16 times between 20:28 and 22:11 PST, once per landed release that
