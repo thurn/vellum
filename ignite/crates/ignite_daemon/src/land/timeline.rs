@@ -452,7 +452,10 @@ impl Timeline {
             .filter(|until| now >= *until)
             .map(|_| self.ended.len() + 1);
         for pass in self.limited_passes.iter().copied().chain(running) {
-            lines.push(line("queue", format!("in pass {pass}: {}", limit_ended().trim_end())));
+            lines.push(line(
+                "queue",
+                format!("in pass {pass}: {}", limit_ended().trim_end()),
+            ));
         }
         let mut parts = Vec::new();
         if let Some(cut_off) = self.cut_off_s {
