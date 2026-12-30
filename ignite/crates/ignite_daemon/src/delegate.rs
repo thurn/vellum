@@ -37,6 +37,10 @@ pub const ASK_EVERY: Duration = Duration::from_secs(3);
 pub trait DelegateHub {
     /// The oldest command of a delegate this machine runs, now marked as run here.
     fn next(&self, ask: &DelegationAsk) -> Result<Option<DelegationJob>>;
+    /// Reports how far command `id` got, for the hub to say if its result never arrives.
+    fn stopped(&self, _id: &str, _line: &str) -> Result<()> {
+        Ok(())
+    }
     /// Sends the result of command `id`, laid out by [`encode`].
     fn finish(&self, id: &str, body: &[u8]) -> Result<()>;
 }
@@ -86,8 +90,23 @@ impl Runner {
             job.name,
             job.args.join(" ")
         );
+        let started = Instant::now();
         let body = self.run(&job);
-        hub.finish(&job.id, &body)?;
+        let ran = started.elapsed().as_secs();
+        // Only a diagnosis, so a failure to send it does not hold back the result.
+        let _ = hub.stopped(
+            &job.id,
+            &format!("the command stopped after {ran} seconds and its result was being sent"),
+        );
+        if let Err(error) = hub.finish(&job.id, &body) {
+            // The session hears why now, not when the hub stops waiting. The hub takes one
+            // result, so this is refused if the first one did arrive.
+            let why = format!(
+                "the command stopped after {ran} seconds, but its result was not sent: {error}"
+            );
+            let _ = hub.finish(&job.id, &self.refuse(why));
+            return Err(error);
+        }
         Ok(true)
     }
 
@@ -114,7 +133,7 @@ impl Runner {
         encode(&result, &contents)
     }
 
-    /// A result that says why a command was not run.
+    /// A result that says why a command has none of its own.
     fn refuse(&self, why: String) -> Vec<u8> {
         let result = DelegationResult {
             machine: self.machine.clone(),

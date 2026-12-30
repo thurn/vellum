@@ -96,7 +96,7 @@ pub fn cloud(
     }
 }
 
-/// `POST /delegations/next`, `PUT /delegations/<id>` and a fleet run's
+/// `POST /delegations/next`, `PUT /delegations/<id>` and
 /// `PUT /delegations/<id>/progress` on the private listener, which need a machine's token.
 /// `None` for any other path.
 pub fn private(
@@ -134,7 +134,7 @@ pub fn private(
             let line = String::from_utf8_lossy(&request.body);
             match delegations.progress(id, machine, &line, now) {
                 Ok(()) => Response::json(200, &json!({ "stored": true })),
-                Err(_) => failure(404, "this machine runs no fleet run with this id"),
+                Err(_) => failure(404, "this machine runs no command with this id"),
             }
         }
         ("PUT", path) => {
