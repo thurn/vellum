@@ -11,7 +11,7 @@ const EVERY_CREATURE_TOKEN: Objects = permanents(Filter::All(&[Filter::Token, A_
 
 /// A 2/2 that says it.
 pub static KEEPER: CardDef = vellum_card::card(
-    "Test Keeper",
+    "Test Myriad Keeper",
     &[Face::EMPTY
         .types(Types::CREATURE)
         .abilities(&[Ability::rule_change(&RuleChange {
@@ -52,7 +52,7 @@ const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Legion"),
     (1, "Test Toolbox"),
-    (2, "Test Keeper"),
+    (2, "Test Myriad Keeper"),
     (1, "Test Feeder"),
     (1, "Test Altar"),
 ];
@@ -85,7 +85,7 @@ fn a_kept_token_outlives_its_exile() {
     let mut g = game(3);
     let legion = g.put(Seat::P0, "Test Legion");
     g.put(Seat::P0, "Test Toolbox");
-    g.put(Seat::P0, "Test Keeper");
+    g.put(Seat::P0, "Test Myriad Keeper");
     let tokens = g.multiply(legion);
     assert_eq!(tokens.len(), 1);
     g.pass_to_end_of_combat();
@@ -101,7 +101,7 @@ fn the_tokens_of_two_instances_are_kept() {
     let mut g = game(3);
     let legion = g.put(Seat::P0, "Test Legion");
     let tool = g.put(Seat::P0, "Test Toolbox");
-    g.put(Seat::P0, "Test Keeper");
+    g.put(Seat::P0, "Test Myriad Keeper");
     let _ = g.pass_until(DecisionKind::Priority);
     g.use_tool(tool, GRANT, None, legion);
     assert_eq!(g.multiply(legion).len(), 2);
@@ -119,7 +119,7 @@ fn another_players_keeper_keeps_nothing_of_yours() {
     let mut g = game(3);
     let legion = g.put(Seat::P0, "Test Legion");
     g.put(Seat::P0, "Test Toolbox");
-    g.put(Seat::P1, "Test Keeper");
+    g.put(Seat::P1, "Test Myriad Keeper");
     assert_eq!(g.multiply(legion).len(), 1);
     g.pass_to_end_of_combat();
     g.pass_down_to(0);
@@ -133,8 +133,8 @@ fn a_token_under_another_seat_is_exiled() {
     let mut g = game(3);
     let legion = g.put(Seat::P0, "Test Legion");
     let tool = g.put(Seat::P0, "Test Toolbox");
-    g.put(Seat::P0, "Test Keeper");
-    g.put(Seat::P1, "Test Keeper");
+    g.put(Seat::P0, "Test Myriad Keeper");
+    g.put(Seat::P1, "Test Myriad Keeper");
     let tokens = g.multiply(legion);
     g.use_tool(tool, GIVE, Some(Seat::P1), tokens[0]);
     assert_eq!(g.s.controller(tokens[0]), Seat::P1);
@@ -150,7 +150,7 @@ fn activated_abilities_and_costs_still_take_a_token() {
     let legion = g.put(Seat::P0, "Test Legion");
     let tool = g.put(Seat::P0, "Test Toolbox");
     let altar = g.put(Seat::P0, "Test Altar");
-    g.put(Seat::P0, "Test Keeper");
+    g.put(Seat::P0, "Test Myriad Keeper");
     let tokens = g.multiply(legion);
     assert_eq!(tokens.len(), 2);
     g.use_tool(tool, EXILE, None, tokens[0]);
@@ -176,7 +176,7 @@ fn a_trigger_takes_the_tokens_of_others_and_no_token_of_its_controller() {
     let mut g = game(4);
     let legion = g.put(Seat::P0, "Test Legion");
     let tool = g.put(Seat::P0, "Test Toolbox");
-    let keeper = g.put(Seat::P0, "Test Keeper");
+    let keeper = g.put(Seat::P0, "Test Myriad Keeper");
     g.put(Seat::P0, "Test Feeder");
     let tokens = g.multiply(legion);
     assert_eq!(tokens.len(), 2);
