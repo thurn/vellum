@@ -16257,5 +16257,41 @@
     "card": "Ardenn, Intrepid Archaeologist",
     "scenario": "generated 50: to BeginningOfCombat of turn 3 on the battlefield with filter partners",
     "gap": "XMage makes Ardenn's trigger optional and asks whether to use it before the pick of Auras and Equipment, a question Vellum doesn't ask (choosing none declines), so the script leaves it unanswered, XMage skips the attach and the scripted pick is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dream Cache",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks whether to put the cards on top as a yes-or-no question and then targets the two cards. The exporter answers neither as Vellum's choice between the two effects, so XMage's test player keeps a card too many in hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Dream Cache",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge never asks for Vellum's choice between the top and the bottom as separate effects, so the script's later answers do not match what Forge asks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dream Cache",
+    "scenario": "generated 11: cast from hand",
+    "gap": "XMage asks whether to put the cards on top as a yes-or-no question and then targets the two cards. The exporter answers neither as Vellum's choice between the two effects, so XMage's test player keeps a card too many in hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Dream Cache",
+    "scenario": "generated 11: cast from hand",
+    "gap": "Forge never asks for Vellum's choice between the top and the bottom as separate effects, so the script's later answers do not match what Forge asks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dream Cache",
+    "scenario": "Two cards go together to the bottom of the library",
+    "gap": "XMage asks whether to put the cards on top as a yes-or-no question and then targets the two cards. The exporter answers neither as Vellum's choice between the two effects, so XMage's test player keeps a card too many in hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Dream Cache",
+    "scenario": "Two cards go together to the bottom of the library",
+    "gap": "Forge never asks for Vellum's choice between the top and the bottom as separate effects, so the script's later answers do not match what Forge asks."
   }
 ]

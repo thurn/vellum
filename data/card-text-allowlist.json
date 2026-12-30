@@ -24424,5 +24424,88 @@
     "extra": [
       "your"
     ]
+  },
+  "Death or Glory": {
+    "reason": "wording",
+    "note": "You pick which opponent chooses, separate the creature cards in your graveyard into two piles, and the pile that opponent picks is exiled while the other returns.",
+    "missing": [
+      "creature",
+      "graveyard",
+      "other",
+      "your"
+    ],
+    "extra": [
+      "chosen",
+      "player",
+      "rest",
+      "you"
+    ]
+  },
+  "Squee's Revenge": {
+    "reason": "wording",
+    "note": "The flips stop at the first loss or at the chosen number, and the cards are drawn, twice that number, only when every flip was won.",
+    "missing": [
+      "2",
+      "come",
+      "first",
+      "lose",
+      "until",
+      "whichever",
+      "win",
+      "you"
+    ],
+    "extra": [
+      "chosen",
+      "if-done",
+      "twice"
+    ],
+    "order": "lose, draw 2 -> draw"
+  },
+  "Bonus Round": {
+    "reason": "wording",
+    "note": "\"This turn\" lasts as long as \"until end of turn\", and the player who cast the spell copies it and may choose new targets.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Dream Cache": {
+    "reason": "wording",
+    "note": "Both options move the same two cards from the hand to one end of the library, in an order the player picks.",
+    "diff": [
+      "Dream Cache: draw three cards [-, then-] {+.+} put two cards from your hand [-both-] on top of your library {+in any order+} or [-both-] {+choose two cards from among your hand and put them+} on the bottom of [-your library-] {+their owners' libraries+} ."
+    ]
+  },
+  "Extinction": {
+    "reason": "wording",
+    "note": "The definition chooses a creature type as the spell resolves, then destroys every creature of that type.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
+  },
+  "Mogg Infestation": {
+    "reason": "wording",
+    "note": "The Goblins are counted from the destroyed creatures that are in a graveyard, tokens included, which are those that died.",
+    "missing": [
+      "died"
+    ],
+    "extra": [
+      "card",
+      "graveyard"
+    ]
+  },
+  "Coalition Victory": {
+    "reason": "wording",
+    "note": "Five basic land types among lands you control and five colors among creatures you control are a land of each type and a creature of each color.",
+    "missing": [],
+    "extra": [
+      "5",
+      "5",
+      "among",
+      "least"
+    ]
   }
 }

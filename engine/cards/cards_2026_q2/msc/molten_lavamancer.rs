@@ -12,7 +12,7 @@
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
 // Token printings as made by: Molten Lavamancer
-static ELEMENTAL: CardDef = Token::ElementalToken.card();
+static ELEMENTAL: CardDef = Token::ElementalTokenR11.card();
 
 const YOUR_SOURCE_DAMAGES_AN_OPPONENT: Trigger =
     Trigger::deals_damage(Subject::A(yours()), Dealing::Noncombat, DealtTo::Player)

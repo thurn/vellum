@@ -23260,5 +23260,25 @@
       "was removed from combat, or the protector of the battle that creature ",
       "was attacking before it was removed from combat.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Extinction",
+    "scenario": "generated 4: cast from hand with regeneration shields",
+    "reason": [
+      "XMage destroys each creature with the flag that forbids regeneration, ",
+      "but Extinction only destroys them, so a regeneration shield applies."
+    ],
+    "code": "Mage.Sets/src/mage/cards/e/Extinction.java#ExtinctionEffect.apply",
+    "cr": [
+      "CR 701.19a (https://yawgatog.com/resources/magic-rules/#R70119a): \"If ",
+      "the effect of a resolving spell or ability regenerates a permanent, it ",
+      "creates a replacement effect that protects the permanent the next time ",
+      "it would be destroyed this turn. In this case, 'Regenerate ",
+      "[permanent]' means 'The next time [permanent] would be destroyed this ",
+      "turn, instead remove all damage marked on it and its controller taps ",
+      "it. If it's an attacking or blocking creature, remove it from ",
+      "combat.'\""
+    ]
   }
 ]
