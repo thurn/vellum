@@ -52,6 +52,12 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
                 || is_target_recipient(Recipients::Players(player), target),
             TargetTone::Harmful,
         ),
+        // The player whose creature it was is attacked with it.
+        KeywordEffect::AttackAfterControl { creatures, player } => tone_if(
+            is_target_obj(creatures, target)
+                || is_target_recipient(Recipients::Players(player), target),
+            TargetTone::Harmful,
+        ),
         KeywordEffect::NextTime(next) => next_time::tone(next, target),
         KeywordEffect::ExtraTurn(extra) => next_time::extra_turn(extra.player, target),
         KeywordEffect::CreateAttached { token, to, .. } => {

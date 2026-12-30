@@ -22,6 +22,47 @@ fn a_villainous_choice_calls_the_player_they_in_both_options() {
     );
 }
 
+/// Midnight Crusader Shuttle.
+#[test]
+fn an_option_that_takes_a_creature_names_it_once_and_then_has_it_attack() {
+    static ABILITY: Ability = Ability::triggered(&Trigger::ATTACKS).effect(&villainous_choice(
+        defending_player(),
+        &[
+            sacrifice_chosen(defending_player(), creature(), 1),
+            sequence(&[
+                choose(
+                    you(),
+                    permanents_controlled_by(&Players::DefendingPlayer, creature()),
+                    Prompt::new(Purpose::Choose).most(1),
+                ),
+                modify(those(), &[Modification::Control], Duration::EndOfTurn),
+                Effect::Keyword(&KeywordEffect::AttackAfterControl {
+                    creatures: those(),
+                    player: defending_player(),
+                }),
+            ]),
+        ],
+    ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Whenever this permanent attacks, defending player faces a villainous choice — That player \
+         sacrifices a creature of their choice, or you gain control of a creature of your choice \
+         that player controls until end of turn. If you gain control of a creature this way, tap \
+         it, and it's attacking that player."
+    );
+}
+
+/// The Beast, Deathless Prince.
+#[test]
+fn combat_damage_to_a_creatures_owner_says_its_owner() {
+    static ABILITY: Ability =
+        Ability::triggered(&Trigger::combat_damage_to_owner()).effect(&draw(you(), 1));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Whenever a creature deals combat damage to its owner, draw a card."
+    );
+}
+
 /// Typhoid Mary, Fractured.
 #[test]
 fn a_random_mode_says_when_its_controller_chooses_instead() {

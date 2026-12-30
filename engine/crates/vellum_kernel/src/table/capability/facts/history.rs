@@ -239,6 +239,9 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             {
                 found.combat_victims.push(*name);
             }
+            Node::Amount(&Amount::Tally(_, Tally::PowerDied(filter), _)) => {
+                add(&mut found.power_died, filter);
+            }
             Node::Amount(&Amount::Tally(_, Tally::CountersRemoved(kind), _))
                 if !found.removed.contains(&kind) =>
             {
@@ -280,6 +283,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             || found.greatest_casts.len() > crate::trackers::GREATEST_CAST_PLACES
             || found.paid_from.len() > crate::trackers::PAID_FROM_PLACES
             || found.created.len() > crate::trackers::CREATED_FILTER_PLACES
+            || found.power_died.len() > crate::trackers::POWER_DIED_FILTERS
         {
             return Err(TableError::Rule {
                 card: def.name,

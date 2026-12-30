@@ -77,6 +77,7 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::MoveAttackers { .. }
+            | KeywordEffect::AttackAfterControl { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::SwapWhatTheyBlock(_)

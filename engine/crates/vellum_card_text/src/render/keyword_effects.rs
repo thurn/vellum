@@ -203,6 +203,10 @@ impl Ctx {
                     vec![format!("{what} are now attacking {who}")]
                 }
             }
+            KeywordEffect::AttackAfterControl { player, .. } => vec![format!(
+                "if you gain control of a creature this way, tap it, and it's attacking {}",
+                self.player(player)
+            )],
             KeywordEffect::MoveBlocker { blocker } => {
                 vec![format!(
                     "remove {} from combat. Creatures it was blocking that hadn't become blocked \

@@ -180,6 +180,10 @@ pub(super) fn note_departures<L: Layout>(
     for &(filter, place) in t.tallies().sacrificed_matching() {
         matching.push((place, sacrificed_of(s, t, moves, reasons, filter)?));
     }
+    for places in t.tallies().power_died() {
+        let [above, below] = power_of(s, t, moves, places.filter)?;
+        matching.extend([(places.above, above), (places.below, below)]);
+    }
     for (place, counts) in matching {
         for player in s.players().in_seat_order() {
             let n = counts[player.index()];
@@ -307,6 +311,44 @@ fn moves_of<L: Layout>(
         }
     }
     Ok(counts)
+}
+
+/// The power of the creatures of the batch that die and that `filter` accepts, for the player who
+/// controlled each: the sum of the powers above zero, and the sum of how far the others are below it
+/// ([`vellum_card::Tally::PowerDied`]). It is read of each as it last existed on the battlefield,
+/// and each token of a stack has it. A permanent that is no creature has no power (see CR 208.3).
+#[cold]
+#[inline(never)]
+fn power_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+    filter: &vellum_card::Filter,
+) -> Result<[L::PerPlayer<L::Count>; 2], Full> {
+    let mut sums: [L::PerPlayer<L::Count>; 2] =
+        core::array::from_fn(|_| Table::filled(L::Count::ZERO));
+    for &(slot, from, dest, _, _) in moves {
+        if from != Zone::Battlefield || dest != Zone::Graveyard {
+            continue;
+        }
+        let derived = s.derived(slot);
+        let Some(player) = s.controller_or_owner(slot) else {
+            continue;
+        };
+        if !derived.types.contains(Types::CREATURE)
+            || !filter.matches(s, t, slot, player, &Words::NONE)
+        {
+            continue;
+        }
+        let each = derived.power.to_i64();
+        let tokens = i64::try_from(s.multiplicity(slot)).map_err(|_| Full::here())?;
+        let power = each.checked_mul(tokens).ok_or(Full::here())?;
+        let n = &mut sums[usize::from(power < 0)][player.index()];
+        *n = L::Count::try_from_i64(power.saturating_abs())
+            .and_then(|power| n.checked_add(power))
+            .ok_or(Full::here())?;
+    }
+    Ok(sums)
 }
 
 /// Adds each player's number in `counts` to their `count`.

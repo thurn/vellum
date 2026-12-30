@@ -2,6 +2,7 @@
 
 use super::Amount;
 use crate::effect::{Players, Span, Tally};
+use crate::filter::Filter;
 
 impl Amount {
     /// "The number of spells [players] cast this turn", or of several players, their total. A spell
@@ -30,5 +31,17 @@ impl Amount {
     #[allow(non_snake_case)]
     pub const fn CardsDrawn(players: Players) -> Self {
         Self::Tally(players, Tally::CardsDrawn, Span::ThisTurn)
+    }
+
+    /// "The total power of [creatures] that died this turn", whoever controlled them
+    /// ([`Tally::PowerDied`]): those that died earlier in the turn, and those that an earlier
+    /// instruction of the same spell or ability destroyed.
+    #[allow(non_snake_case)]
+    pub const fn PowerDiedThisTurn(creatures: &'static Filter) -> Self {
+        Self::Tally(
+            Players::EachPlayer,
+            Tally::PowerDied(creatures),
+            Span::ThisTurn,
+        )
     }
 }

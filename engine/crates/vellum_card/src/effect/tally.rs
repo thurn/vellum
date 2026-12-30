@@ -354,6 +354,18 @@ pub enum Tally {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     GreatestCastManaValue(&'static Filter),
+    /// The total power of the creatures the filter accepts that died under the player's control:
+    /// Genesis of the Daleks's "the total power of Daleks that died this turn", summed over every
+    /// player ([`crate::Amount::PowerDiedThisTurn`]). Each has the power it had just before it died
+    /// ([CR 608.2h]): "if it's no longer in that zone, ... the effect uses the object's last known
+    /// information." So a card that an effect has since returned still counts, and each token does.
+    /// A power below zero lowers the total ([CR 107.1b]): "If a calculation or comparison needs to
+    /// use a negative value, it does so." The filter is read as for [`Tally::ZoneMoves`]. Kept for
+    /// [`Span::ThisTurn`] only.
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    PowerDied(&'static Filter),
     /// The different card types among the spells the player cast: April O'Neil, Hacktivist's "for
     /// each card type among spells you've cast this turn" ([CR 300.1]): "The card types are
     /// artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land,
@@ -639,6 +651,7 @@ impl Tally {
                             | Tally::OpponentsAttacked
                             | Tally::SpellsCastManaValue
                             | Tally::GreatestCastManaValue(_)
+                            | Tally::PowerDied(_)
                             | Tally::SpellCardTypes
                             | Tally::SacrificedTypes
                             | Tally::CombatVictimsByName(_)

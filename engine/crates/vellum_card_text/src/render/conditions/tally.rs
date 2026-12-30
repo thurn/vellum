@@ -541,6 +541,7 @@ impl Ctx {
             | Tally::CardsPutIntoExile
             | Tally::SacrificedMatching(_)
             | Tally::GreatestCastManaValue(_)
+            | Tally::PowerDied(_)
             | Tally::SpellsCastMatching(_)
             // Never more than one.
             | Tally::CombatVictimsByName(_) => return None,

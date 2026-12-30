@@ -88,6 +88,7 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::AttackAfterControl { .. }
             | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::SwapWhatTheyBlock(_)
             | KeywordEffect::Harness

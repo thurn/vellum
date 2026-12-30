@@ -155,6 +155,7 @@ mod discarded_by;
 mod discards_and_named_casts;
 mod distinct_names_and_keeps;
 pub mod do_once;
+pub mod doctor_who_villains;
 pub mod door_costs;
 pub mod door_counts;
 pub mod doors;

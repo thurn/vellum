@@ -64,6 +64,9 @@ pub(crate) struct HistoryFilters {
     pub(crate) payments: bool,
     /// The kinds of spell whose greatest mana value is read.
     pub(crate) greatest_casts: Vec<&'static Filter>,
+    /// The kinds of creature whose total power as they died is read, at most
+    /// [`crate::trackers::POWER_DIED_FILTERS`].
+    pub(crate) power_died: Vec<&'static Filter>,
     /// Whether some card asks whether another permanent entered.
     pub(crate) ranks_entries: bool,
     /// Whether some card asks whether a spell was the first of a kind.

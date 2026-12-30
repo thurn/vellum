@@ -88,6 +88,7 @@ impl Count {
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
             | Tally::GreatestCastManaValue(_)
+            | Tally::PowerDied(_)
             | Tally::SacrificedMatching(_)
             | Tally::CreatedMatching(_)
             | Tally::SpellsPaidFrom(_)
@@ -188,6 +189,7 @@ impl TurnFlag {
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
             | Tally::GreatestCastManaValue(_)
+            | Tally::PowerDied(_)
             | Tally::SacrificedMatching(_)
             | Tally::CreatedMatching(_)
             | Tally::SpellsPaidFrom(_)
@@ -226,6 +228,13 @@ impl<L: Layout> State<L> {
         if let Tally::GreatestCastManaValue(filter) = tally {
             return if span == Span::ThisTurn {
                 self.greatest_cast(t, filter, player).to_i64()
+            } else {
+                0
+            };
+        }
+        if let Tally::PowerDied(filter) = tally {
+            return if span == Span::ThisTurn {
+                self.power_died(t, filter, player)
             } else {
                 0
             };

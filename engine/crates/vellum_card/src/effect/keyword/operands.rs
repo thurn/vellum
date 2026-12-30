@@ -150,6 +150,10 @@ impl KeywordEffect {
             | KeywordEffect::MoveAttackers {
                 attackers: objects,
                 player,
+            }
+            | KeywordEffect::AttackAfterControl {
+                creatures: objects,
+                player,
             } => Operands {
                 players: Some(player),
                 objects: Some(objects),

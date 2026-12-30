@@ -60,6 +60,7 @@ impl KeywordEffect {
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::MoveAttackers { .. }
+            | KeywordEffect::AttackAfterControl { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::SwapWhatTheyBlock(_)
@@ -169,6 +170,7 @@ impl KeywordEffect {
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::MoveAttackers { .. }
+            | KeywordEffect::AttackAfterControl { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::SwapWhatTheyBlock(_)

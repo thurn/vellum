@@ -42,20 +42,55 @@ impl Ctx {
         vec![list(&branches, "or")]
     }
 
-    /// "They lose 2 life", "you draw two cards": the clauses of one option of a villainous choice.
-    /// Another player is spoken of, so each of the controller's instructions says "you".
-    fn villainous_option(&mut self, option: &Effect) -> Vec<String> {
-        let steps = match option {
+    /// "They lose 2 life", "you draw two cards": one option of a villainous choice. Another player is
+    /// spoken of, so each of the controller's instructions says "you", but for "destroy all
+    /// creatures". What an instruction does "if you gain control of a creature this way" is a
+    /// sentence of its own.
+    fn villainous_option(&mut self, option: &Effect) -> String {
+        let mut steps = match option {
             Effect::Sequence(steps) => steps,
             step => std::slice::from_ref(step),
         };
         let mut clauses = Vec::new();
+        // "You gain control of a creature of your choice that player controls until end of turn."
+        if let [
+            choice @ Effect::Choose {
+                player: Players::You,
+                optional: false,
+                ..
+            },
+            gain @ Effect::Modify {
+                objects: Objects::Those,
+                modifications: [Modification::Control],
+                ..
+            },
+            rest @ ..,
+        ] = steps
+        {
+            let choice = self.effect(choice).concat();
+            let one = choice.strip_prefix("choose ").unwrap_or(&choice);
+            let one = one.replacen(" defending player", " of your choice defending player", 1);
+            self.state_you = true;
+            let gain = self.effect(gain).concat();
+            clauses.push(gain.replacen("control of it", &format!("control of {one}"), 1));
+            steps = rest;
+        }
+        let mut then = String::new();
         for step in steps {
-            self.state_you = subject_of(step) == Some(Players::You);
-            clauses.extend(self.effect(step));
+            self.state_you =
+                subject_of(step) == Some(Players::You) && !matches!(step, Effect::Destroy { .. });
+            let said = self.effect(step);
+            if let Effect::Keyword(crate::KeywordEffect::AttackAfterControl { .. }) = step {
+                then = format!(". {}", capitalized(&said.concat()));
+            } else {
+                clauses.extend(said);
+            }
         }
         self.state_you = false;
-        clauses
+        // "That player" is the one who chooses, so your opponents are said to be yours.
+        format!("{}{then}", list(&clauses, "and"))
+            .replace("defending player", "that player")
+            .replace("each opponent", "each of your opponents")
     }
 
     /// "That player chooses draw step, main phase, or combat phase. The player skips each instance
@@ -72,7 +107,7 @@ impl Ctx {
         if villainous {
             let (they, group) = (self.that_player.replace("they"), self.group.take());
             let options: Vec<String> = (effects.iter())
-                .map(|option| list(&self.villainous_option(option), "and"))
+                .map(|option| self.villainous_option(option))
                 .collect();
             (self.that_player, self.group) = (they, group);
             let options = capitalized(&options.join(", or "));
@@ -181,7 +216,7 @@ pub fn render_instruction(
     // choice so an instruction to the controller is never addressed to the choosing player.
     if ability.has_villainous_choice() {
         ctx.that_player = Some("they");
-        return super::abilities::sentences(&[list(&ctx.villainous_option(effect), "and")]);
+        return super::abilities::sentences(&[ctx.villainous_option(effect)]);
     }
     // "Choose left or right": the card names each direction alone.
     if let Effect::ChangeRule { rule, .. } = *effect
