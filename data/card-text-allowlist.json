@@ -25270,5 +25270,22 @@
       "1",
       "your"
     ]
+  },
+  "Samite Elder": {
+    "reason": "wording",
+    "note": "The ability names the permanent as its target where the rendered text names the creatures, which gain protection from the same target's colors.",
+    "missing": [
+      "permanent",
+      "target"
+    ],
+    "extra": []
+  },
+  "Fungal Shambler": {
+    "reason": "wording",
+    "note": "The rendered text leaves out the second \"you\" before \"draw a card\"; the controller draws and the damaged opponent discards, as the card says.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

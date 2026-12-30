@@ -16990,5 +16990,35 @@
     "card": "Wei Assassins",
     "scenario": "generated 3: cast from hand with regeneration shields",
     "gap": "The exporter does not drive the opponent's choice of a creature in Forge: the game runs on without asking the scripted question and ends before that step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tundra Kavu",
+    "scenario": "generated 5: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "XMage asks which basic land type with its own choice of Plains or Island, and the exporter answers with a branch number, which XMage does not find among the choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tundra Kavu",
+    "scenario": "generated 6: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "XMage asks which basic land type with its own choice of Plains or Island, and the exporter answers with a branch number, which XMage does not find among the choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tundra Kavu",
+    "scenario": "generated 11: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks which basic land type with its own choice of Plains or Island, and the exporter answers with a branch number, which XMage does not find among the choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tundra Kavu",
+    "scenario": "generated 12: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks which basic land type with its own choice of Plains or Island, and the exporter answers with a branch number, which XMage does not find among the choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Samite Elder",
+    "scenario": "generated 13: activate ability 0 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "The exporter does not find XMage's Samite Elder ability by the command \"{T}: Choose target permanent\": XMage words the ability without that first sentence."
   }
 ]
