@@ -42,7 +42,7 @@ impl Ctx {
     pub(super) fn dies_or_exiled(&self, trigger: &Trigger) -> String {
         match trigger.subject {
             // An artifact is "put into a graveyard": only creatures and planeswalkers die.
-            Subject::A(filter) | Subject::Another(filter)
+            Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter)
                 if need_not_be_creature(&filter) && !creature_or_planeswalker(&filter) =>
             {
                 "is put into a graveyard from the battlefield or is put into exile from the \

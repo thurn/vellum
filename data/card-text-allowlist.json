@@ -740,13 +740,6 @@
     "extra": [],
     "order": "double, double -> double"
   },
-  "Gilgamesh, Master-at-Arms": {
-    "reason": "wording",
-    "note": "Putting any number of cards onto the battlefield includes none, which is the card's \"You may\".",
-    "diff": [
-      "Gilgamesh, Master-at-Arms: whenever ~ enters or attacks , look at the top six cards of your library . [-you may-] put any number of Equipment cards from among them onto the battlefield . put the rest on the bottom of your library in a random order . when you put one or more Equipment onto the battlefield this way , you may attach one of them to a Samurai you control ."
-    ]
-  },
   "Quistis Trepe": {
     "reason": "wording",
     "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
@@ -2248,17 +2241,6 @@
       "die"
     ]
   },
-  "Tyvar, Jubilant Brawler": {
-    "reason": "wording",
-    "note": "The renderer words the choice of a card in your graveyard and its return as two instructions. A card in your graveyard is one you own, so \"under its owner's control\" is under yours.",
-    "missing": [
-      "battlefield"
-    ],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
   "Fear, Fire, Foes!": {
     "reason": "wording",
     "note": "Both deal 1 damage to every other creature that the target's controller controls.",
@@ -2622,17 +2604,6 @@
       "addition",
       "other",
       "type"
-    ]
-  },
-  "Slagstone Refinery": {
-    "reason": "wording",
-    "note": "\"Is put into a graveyard from the battlefield\" is what \"dies\" means, and the exile half says the same without repeating where from.",
-    "missing": [
-      "battlefield",
-      "graveyard"
-    ],
-    "extra": [
-      "die"
     ]
   },
   "Steel Exemplar": {
@@ -6772,15 +6743,12 @@
   },
   "Blood on the Snow": {
     "reason": "wording",
-    "note": "The renderer repeats the return inside each mode, which does it once whichever mode is chosen, and says the card returns under its owner's control, which is the caster for a card in their own graveyard.",
+    "note": "The renderer repeats the return inside each mode, which does it once whichever mode is chosen, and says \"less than or equal to the amount\" for \"X or less\".",
     "missing": [
-      "battlefield",
       "less"
     ],
     "extra": [
-      "control",
       "most",
-      "owner",
       "{s}"
     ]
   },
@@ -8044,11 +8012,8 @@
   },
   "Nissa, Genesis Mage": {
     "reason": "wording",
-    "note": "The renderer says \"untap\" once per target group, and \"any number\" already lets you choose none, which is what \"you may\" says.",
-    "missing": [
-      "may",
-      "you"
-    ],
+    "note": "The renderer says \"untap\" once per target group.",
+    "missing": [],
     "extra": [],
     "order": "untap, look -> untap, untap, look"
   },
@@ -21894,15 +21859,13 @@
   },
   "Desecrate Reality": {
     "reason": "wording",
-    "note": "The renderer writes the colorless mana adamant asks for as the three symbols {C}{C}{C}, and says the returned card is chosen from your graveyard by you, its owner, before it returns to the battlefield.",
+    "note": "The renderer writes the colorless mana adamant asks for as the three symbols {C}{C}{C}.",
     "missing": [
       "3",
-      "battlefield",
       "colorless",
       "least"
     ],
     "extra": [
-      "owner",
       "{c}",
       "{c}",
       "{c}"

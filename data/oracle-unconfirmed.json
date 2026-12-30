@@ -3840,5 +3840,48 @@
       "'until end of turn'). If no duration is stated, it lasts until the end ",
       "of the game.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Broodlord",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "kind": "unproven",
+    "reason": [
+      "XMage's test driver rejects the scripted target skip of an any-number ",
+      "distribution, so the scenario does not finish there; Forge agrees with ",
+      "Vellum."
+    ],
+    "cr": [
+      "CR 601.2d (https://yawgatog.com/resources/magic-rules/#R6012d): \"If ",
+      "the spell requires the player to divide or distribute an effect (such ",
+      "as damage or counters) among one or more targets, the player announces ",
+      "the division. Each of these targets must receive at least one of ",
+      "whatever is being divided.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Broodlord",
+    "scenario": "generated 21: cast from hand with filter partners",
+    "kind": "unproven",
+    "reason": [
+      "XMage's test driver finds no trigger named for ravenous's draw when ",
+      "ordering it with Brood Telepathy; Forge agrees with Vellum."
+    ],
+    "cr": [
+      "CR 603.3b (https://yawgatog.com/resources/magic-rules/#R6033b): \"If ",
+      "multiple abilities have triggered since the last time a player ",
+      "received priority, the abilities are placed on the stack in a two-part ",
+      "process. First, each player, in APNAP order, puts each triggered ",
+      "ability they control with a trigger condition that isn't another ",
+      "ability triggering on the stack in any order they choose. (See rule ",
+      "101.4.) Second, each player, in APNAP order, puts all remaining ",
+      "triggered abilities they control on the stack in any order they ",
+      "choose. Then the game once again checks for and performs state-based ",
+      "actions until none are performed, then abilities that triggered during ",
+      "this process go on the stack. This process repeats until no new ",
+      "state-based actions are performed and no abilities trigger. Then the ",
+      "appropriate player gets priority.\""
+    ]
   }
 ]

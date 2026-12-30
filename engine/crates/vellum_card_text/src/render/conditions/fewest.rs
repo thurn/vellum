@@ -1,7 +1,7 @@
 //! Wording for the most or the fewest any of some players has ([`Amount::Most`],
 //! [`Amount::Fewest`]), and for a condition on either.
 
-use crate::{Amount, Comparison, Condition, Filter, Objects, Players, Zone};
+use crate::{Amount, Comparison, Condition, Filter, Objects, Players, Span, Tally, Zone};
 
 use super::{Ctx, how_many, whole_zone, zone_name};
 
@@ -136,6 +136,12 @@ pub(super) fn most_has(
         _ => return None,
     };
     match inner {
+        // "If a creature entered the battlefield under an opponent's control this turn".
+        Amount::Tally(Players::You, Tally::CreaturesEntered, Span::ThisTurn)
+            if players == Players::EachOpponent && comparison == Comparison::AtLeast && n == 1 =>
+        {
+            Some("a creature entered the battlefield under an opponent's control this turn".into())
+        }
         Amount::Count(objects) if whole_zone(*objects)? == (Players::You, Zone::Graveyard) => {
             if players == Players::EachPlayer {
                 Some(format!("a graveyard has {many} cards in it"))

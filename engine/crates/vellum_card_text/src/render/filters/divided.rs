@@ -114,7 +114,10 @@ impl Ctx {
             DividedTotal::Fixed(n) => crate::Amount::Fixed(n),
             DividedTotal::X => crate::Amount::X,
             DividedTotal::Of(amount) => {
-                self.announce_x(*amount);
+                // The spell's own X needs no definition.
+                if *amount != crate::Amount::X {
+                    self.announce_x(*amount);
+                }
                 crate::Amount::X
             }
             // "Up to that many" after "if you gained life this turn".

@@ -6,6 +6,7 @@ use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
 use super::super::words::number;
 use super::put::{dig_rest, other_place};
+use super::taking::two_kinds;
 use crate::effect::{Amount, Choose, ChooseTotal, LibraryRest, Players, PutTo, Taken};
 use crate::filter::Filter;
 
@@ -417,9 +418,8 @@ impl Ctx {
                 return vec![looks, format!("{takes} and the rest {rest}")];
             }
             Taken::Choose(&choose) => {
-                // "Look at the top X cards of your library. You may put any number of ... onto
-                // the battlefield."
-                self.may |= look == Amount::X
+                // "You may put any number of ... onto the battlefield", of X cards or before a rest.
+                self.may |= (look == Amount::X || matches!(rest, LibraryRest::Bottom(_)))
                     && choose.count == u8::MAX
                     && choose.up_to
                     && matches!(choose.to, PutTo::Battlefield { .. });
@@ -460,6 +460,11 @@ impl Ctx {
                     "put all {cards} revealed this way into {library} {to} and the rest {rest}"
                 );
                 return vec![looks, puts];
+            }
+            Taken::ChooseRevealed(&choose)
+                if top == 0 && matches!(rest, LibraryRest::Bottom(_)) && two_kinds(choose) =>
+            {
+                return vec![looks, self.dig_two_kinds(player, choose, rest)];
             }
             // "Put any number of Dinosaur creature cards from among them onto the battlefield
             // and the rest on the bottom of your library in a random order": any number is

@@ -528,6 +528,9 @@ impl Ctx {
         if let Some(clauses) = self.instead_exile_then_return(condition, then, instruction) {
             return Some(clauses);
         }
+        if let Some(clauses) = self.exile_instead_of_destroying(condition, then, instruction) {
+            return Some(clauses);
+        }
         match (then, instruction) {
             // "[Search ..., reveal it, then shuffle and put that card on top.] If you control a
             // Dragon, put that card onto the battlefield tapped instead."

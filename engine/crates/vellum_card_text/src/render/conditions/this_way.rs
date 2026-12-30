@@ -30,6 +30,12 @@ impl Ctx {
             return None;
         }
         match (left, right) {
+            // "If an artifact is destroyed this way", of the one permanent an instruction
+            // targeted to destroy.
+            (Amount::DestroyedThisWay, Amount::Fixed(1)) if self.destroyed_target.is_some() => self
+                .destroyed_target
+                .as_ref()
+                .map(|target| format!("{target} is destroyed this way")),
             // "If you draw one or more cards this way".
             (Amount::ThatMany, Amount::Fixed(n)) if self.drew_this_way => {
                 let n = number(n);

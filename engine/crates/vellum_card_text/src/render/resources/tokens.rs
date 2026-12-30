@@ -319,9 +319,15 @@ impl Ctx {
             } else {
                 format!(" named {}", token.name)
             };
+            // The name comes before a quoted ability: "tokens named Blue Horror with "..."".
+            let (before, after) = if with.contains('"') {
+                (name.as_str(), "")
+            } else {
+                ("", name.as_str())
+            };
             (
-                format!("{named} token{is_all}{with}{name}"),
-                format!("{named} tokens{are_all}{with}{name}"),
+                format!("{named} token{is_all}{before}{with}{after}"),
+                format!("{named} tokens{are_all}{before}{with}{after}"),
             )
         } else if subtypes.is_empty()
             // A token named by the effect, not by its subtypes (CR 111.4). A Role is made by

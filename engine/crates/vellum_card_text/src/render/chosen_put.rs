@@ -288,6 +288,34 @@ impl Ctx {
     /// "Return a land card from your graveyard to the battlefield tapped" (Blossoming
     /// Tortoise): a card chosen as the ability resolves, not a target, that is only moved.
     fn return_from_graveyard(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        // A card returned under its owner's control, from your own graveyard, is put there as
+        // you would put it.
+        static PLAIN: PutOnto = PutOnto {
+            objects: Objects::Those,
+            under: None,
+            tapped: false,
+            linked: false,
+            attacking: None,
+            counters: &[],
+            changed: &[],
+            attacking_if: None,
+            counters_if: None,
+        };
+        const PUT: Effect = Effect::PutOntoBattlefield(&PLAIN);
+        let own = matches!(
+            choose,
+            Effect::Choose {
+                among: Objects::InZoneOf {
+                    players: Players::You,
+                    ..
+                },
+                ..
+            }
+        );
+        let put = match next {
+            Effect::ReturnToBattlefield(Objects::Those) if own => &PUT,
+            _ => next,
+        };
         let (
             &Effect::Choose {
                 player: Players::You,
@@ -312,7 +340,7 @@ impl Ctx {
                 attacking_if: None,
                 counters_if: None,
             }),
-        ) = (choose, next)
+        ) = (choose, put)
         else {
             return None;
         };

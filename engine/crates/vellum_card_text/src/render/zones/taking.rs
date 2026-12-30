@@ -16,6 +16,22 @@ use crate::effect::{
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "Put any number of creature and/or land cards from among them into your hand and the
+    /// rest on the bottom of your library in a random order": both moves in one sentence.
+    pub(super) fn dig_two_kinds(
+        &mut self,
+        player: Players,
+        choose: Choose,
+        rest: LibraryRest,
+    ) -> String {
+        let takes = self
+            .dig_choose(player, choose)
+            .replacen(" or ", " and/or ", 1);
+        let library = self.possessive(player);
+        let rest = dig_rest_place(rest, &library);
+        format!("{takes} and the rest {rest}")
+    }
+
     /// "Reveal up to one basic land card from among them, then put that card on top of your
     /// library and the rest on the bottom in any order", or "reveal any number of Ally cards
     /// from among them, then put those cards on top of your library in any order and the rest
@@ -480,4 +496,17 @@ impl Ctx {
 /// Where [`PutTo::BattlefieldMayTransform`] puts a card, after the verb "put".
 pub(super) fn may_transform_words() -> String {
     "onto the battlefield. If it's a double-faced card, you may transform it".to_owned()
+}
+
+/// Whether the pick is any number of either of two card types, into the hand. A kind said in
+/// more words may have an "or" of its own, as "mana value 3 or less" does.
+pub(super) fn two_kinds(choose: Choose) -> bool {
+    choose.count == u8::MAX
+        && choose.up_to
+        && choose.to == (PutTo::Hand { reveal: false })
+        && choose.different.is_none()
+        && matches!(
+            choose.filter,
+            Filter::AnyOf([Filter::Types(_), Filter::Types(_)])
+        )
 }

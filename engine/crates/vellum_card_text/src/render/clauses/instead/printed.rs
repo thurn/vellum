@@ -13,6 +13,33 @@ use crate::render::filters::Kind;
 use crate::render::words::number;
 
 impl Ctx {
+    /// "Destroy target attacking creature. If that creature is a Demon, exile it instead": "if
+    /// [condition], exile it, otherwise destroy it" of one target.
+    pub(super) fn exile_instead_of_destroying(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        instruction: &Effect,
+    ) -> Option<Vec<String>> {
+        let (
+            &Effect::Exile(Objects::Target(spec)),
+            &Effect::Destroy {
+                objects: Objects::Target(same),
+                ..
+            },
+        ) = (then, instruction)
+        else {
+            return None;
+        };
+        if spec != same || !matches!(condition, Condition::Is(..)) {
+            return None;
+        }
+        let mut clauses = self.effect(instruction);
+        let condition = self.condition(condition);
+        clauses.push(format!("if {condition}, exile it instead"));
+        Some(clauses)
+    }
+
     /// How the face the text is of words the instruction of `ability` that replaces another.
     pub(in crate::render) fn instead_place(&self, ability: &Ability) -> Option<WordPlace> {
         let face = self.face?;
