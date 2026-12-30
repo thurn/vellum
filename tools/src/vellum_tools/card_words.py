@@ -47,7 +47,7 @@ NUMBERS: dict[str, str] = {
 }
 
 # The word that stands for all of a player's opponents, however a text names them.
-EVERY_OPPONENT = card_phrases.EVERY_OPPONENT
+EVERY_OPPONENT: str = card_phrases.EVERY_OPPONENT
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
