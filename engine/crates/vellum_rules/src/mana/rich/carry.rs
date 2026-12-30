@@ -59,7 +59,7 @@ pub(in crate::mana) fn pay<L: Layout>(
         debug_assert!(false, "a planned payment has an order");
         return Err(Full::here());
     };
-    let mut slots = Slots::of(s, sources, plan, seq, player)?;
+    let mut slots = Slots::of(s, t, sources, plan, seq, player)?;
     let mut steps = Steps {
         sources,
         restricted_spend: seq.restricted_spend,
@@ -126,6 +126,7 @@ pub(super) struct Slots<L: Layout> {
 impl<L: Layout> Slots<L> {
     pub(super) fn of(
         s: &State<L>,
+        t: &GameTable,
         sources: &Sources<L>,
         plan: &Plan<L>,
         seq: &Sequence<L::Mana>,
@@ -153,6 +154,11 @@ impl<L: Layout> Slots<L> {
                 continue;
             }
             if e.repeats {
+                let n = extra_counts[i];
+                if let Some(slots) = super::super::limits::least_activated(s, t, e.members, n) {
+                    extra.push(slots);
+                    continue;
+                }
                 let slot = e.members.min(|m| m).expect("an extra has a member");
                 extra.push(vec![slot; usize::from(extra_counts[i])]);
                 continue;

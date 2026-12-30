@@ -60,6 +60,10 @@ impl Ctx {
     /// eight cards from your graveyard".
     #[allow(clippy::too_many_lines, reason = "one arm for each cost")]
     pub(in crate::render) fn may_pay(&mut self, player: Players, cost: Cost) -> Vec<String> {
+        // The choice of the objects said this price with it ([`PickLimit::Payable`]).
+        if let [CostPart::GenericFor(Amount::Times(_, Amount::ThatMany))] = cost.parts() {
+            return Vec::new();
+        }
         self.may = true;
         let (verb, what) = match cost.parts() {
             [part] if let Some(n) = part.evidence() => {
@@ -88,6 +92,20 @@ impl Ctx {
                     .map(|way| super::super::words::mana_text(way.mana))
                     .collect();
                 (("pay", "pays"), super::super::words::list(&ways, "or"))
+            }
+            // "That player may pay {R}{R} or 2 life."
+            [_] if let Some((life, mana)) = cost.life_or_mana() => {
+                let mana = super::super::words::mana_text(mana);
+                (("pay", "pays"), format!("{mana} or {life} life"))
+            }
+            // "You may sacrifice this enchantment and pay {2}{G}{G}."
+            [CostPart::This(CostAction::Sacrifice)] => {
+                let mut what = self.this.to_string();
+                if !cost.mana.is_zero() {
+                    let mana = super::super::words::mana_text(cost.mana);
+                    what = format!("{what} and pay {mana}");
+                }
+                (("sacrifice", "sacrifices"), what)
             }
             [CostPart::Chosen(CostAction::Tap, chosen)] => {
                 (("tap", "taps"), self.untapped_things(*chosen))

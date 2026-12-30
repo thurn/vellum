@@ -174,6 +174,9 @@ impl Ctx {
         count: crate::Amount,
         (limit, prompt): (PickLimit, crate::prompt::Prompt),
     ) -> Vec<String> {
+        if let PickLimit::Payable(each) = limit {
+            return self.choose_and_pay(player, among, *each);
+        }
         self.those_yours = own_cards(among);
         if let (
             PickLimit::OneOfEachInOrder | PickLimit::MostOfEach,
@@ -668,5 +671,39 @@ impl Ctx {
             out.push(format!("otherwise, {decline_text}"));
         }
         out
+    }
+    /// "[Player] may choose any number of tapped creatures they control and pay {2} for each
+    /// creature chosen this way", a choice the next instruction asks to be paid for.
+    fn choose_and_pay(
+        &mut self,
+        player: Players,
+        among: Objects,
+        each: crate::ManaCost,
+    ) -> Vec<String> {
+        self.may = true;
+        self.plural = true;
+        self.chosen_among = Some(among);
+        vec![self.clause(player, ("choose", "chooses"), |c| {
+            let things = c.objects(among);
+            let things = things.strip_prefix("all ").unwrap_or(&things);
+            let filter = match among {
+                Objects::All { filter, .. } | Objects::InZoneOf { filter, .. } => filter,
+                _ => crate::Filter::Any,
+            };
+            let first = typed(filter).unwrap_or(filter);
+            let one = c.noun(first, Kind::Permanent).indefinite(Kind::Permanent);
+            let one = one.split_once(' ').map_or(one.as_str(), |(_, noun)| noun);
+            let each = super::super::words::mana_text(each);
+            format!("any number of {things} and pay {each} for each {one} chosen this way")
+        })]
+    }
+}
+
+/// The part of `filter` that says the card type, which names one of what it accepts.
+fn typed(filter: crate::Filter) -> Option<crate::Filter> {
+    match filter {
+        crate::Filter::Types(_) => Some(filter),
+        crate::Filter::All(parts) => parts.iter().find_map(|&part| typed(part)),
+        _ => None,
     }
 }

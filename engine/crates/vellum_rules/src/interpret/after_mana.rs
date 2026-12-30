@@ -146,6 +146,7 @@ pub(crate) fn after_mana<L: Layout>(
     if ability.after_mana().is_empty() {
         return layers::refresh(s, t, sink);
     }
+    crate::mana::note_counted(s, t, &activation, ability)?;
     resolve_mana(
         s,
         t,

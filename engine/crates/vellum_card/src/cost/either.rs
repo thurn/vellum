@@ -156,4 +156,36 @@ impl Cost {
         }
         Some((*chosen, pay.mana))
     }
+
+    /// The two ways of "That player may pay {R}{R} or 2 life", where this cost is that choice and
+    /// nothing more: the mana and the life. The mana is not zero and has no {X} and no Phyrexian
+    /// symbol. An effect offers such a cost as it resolves ([CR 118.12]): "The action [do
+    /// something] is a cost, paid when the spell or ability resolves."
+    ///
+    /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+    #[must_use]
+    pub const fn life_or_mana(&self) -> Option<(u8, ManaCost)> {
+        let [CostPart::OneOf([first, second])] = self.parts() else {
+            return None;
+        };
+        let (life, pay) = if first.parts().is_empty() {
+            (second, first)
+        } else {
+            (first, second)
+        };
+        let [CostPart::Life(n)] = life.parts() else {
+            return None;
+        };
+        if *n == 0
+            || !self.mana.is_empty()
+            || !life.mana.is_empty()
+            || !pay.parts().is_empty()
+            || pay.mana.is_empty()
+            || pay.mana.x > 0
+            || pay.mana.hybrid.phyrexian() > 0
+        {
+            return None;
+        }
+        Some((*n, pay.mana))
+    }
 }

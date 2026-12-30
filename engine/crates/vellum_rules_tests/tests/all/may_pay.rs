@@ -7,6 +7,7 @@
 //! player who cannot pay, "when you do", "that player may pay" and a target that is gone.
 //! [`owned_deaths`] has "return it to your hand unless target opponent pays 3 life".
 
+mod chosen_prices;
 mod owned_deaths;
 
 use vellum_card::definition::Shape;

@@ -157,6 +157,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Dream Tides",
+    "scenario": "generated 42: wait for a step twice on the battlefield",
+    "gap": "XMage asks whether to pay {2} before each creature is chosen and pays one creature at a time, while the script chooses the creatures first and then pays once, so XMage leaves a creature tapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dream Tides",
+    "scenario": "generated 65:  on the battlefield tapped permanents",
+    "gap": "XMage asks whether to pay {2} before each creature is chosen and pays one creature at a time, while the script chooses the creatures first and then pays once, so XMage leaves a creature tapped."
+  },
+  {
+    "oracle": "xmage",
     "card": "For the Ancestors",
     "scenario": "generated 26: cast with options 1 from the graveyard",
     "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."
@@ -172,6 +184,12 @@
     "card": "Glistening Sphere",
     "scenario": "Glistening Sphere makes three of one color once corrupted",
     "gap": "Forge does not pay Ball Lightning's {R}{R}{R} from the Sphere's corrupted ability, so the cast is not played. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Initiates of the Ebon Hand",
+    "scenario": "A payment uses the Initiates that has not been activated three times",
+    "gap": "XMage's test player chooses which of two Initiates the automatic payment activates and takes the one already activated three times, where the scenario relies on the other one being activated."
   },
   {
     "oracle": "forge",
@@ -299,6 +317,18 @@
     "card": "Overencumbered",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "The enchanted player controls four artifacts and three lands, so Vellum asks nothing. XMage opens the mana payment anyway, and its test player taps all three lands toward a cost it can't finish."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Preferred Selection",
+    "scenario": "generated 16: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage picks the card with LookLibraryAndPickControllerEffect, which asks for a target choice that the exporter does not supply, so the test player fails with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Preferred Selection",
+    "scenario": "generated 9: wait for a step twice on the battlefield",
+    "gap": "XMage picks the card with LookLibraryAndPickControllerEffect, which asks for a target choice that the exporter does not supply, so the test player fails with \"Missing TARGET def\"."
   },
   {
     "oracle": "xmage",

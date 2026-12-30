@@ -43,6 +43,7 @@ mod discards;
 mod either;
 mod graveyard;
 mod optional;
+pub(crate) use optional::most_payable;
 mod remove_counter;
 mod remove_counters_among;
 mod sac_life_draw;

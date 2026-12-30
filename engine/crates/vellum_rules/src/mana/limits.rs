@@ -3,8 +3,9 @@
 //!
 //! Implements: none. Reads for the mana solver the limits the casting module implements.
 
+use crate::bitboard::Bitboard;
 use crate::card::{
-    Ability, AbilityKind, Act, CostAction, INTRINSIC_MANA, Limit, ObjectAbility, Types, Words,
+    Ability, AbilityKind, Act, CostAction, FaceAbility, INTRINSIC_MANA, Limit, ObjectAbility, Types, Words,
 };
 use crate::continuous::ability_cost::{is_raised, mana_ability_begun, mana_life_added};
 use crate::continuous::rule_change;
@@ -13,7 +14,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
-use crate::state::State;
+use crate::state::{PendingTrigger, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::ObjectMarks;
 
@@ -257,4 +258,68 @@ pub(super) fn mark_used<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Records, for a mana ability that asks how often it was activated this turn
+/// ([`vellum_card::Condition::ActivatedAtLeastThisTurn`]), that the permanent `activation` is of
+/// began to activate it. Called as its instructions are about to be followed, which each
+/// activation does once, whether a player began it or a payment planned it (see [CR 605.3b]):
+/// "An activated mana ability doesn't go on the stack".
+///
+/// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
+#[inline]
+pub(crate) fn note_counted<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    activation: &PendingTrigger<L>,
+    ability: &'static Ability,
+) -> Result<(), Full> {
+    if t.can(Capability::CountsResolutions)
+        && let Some(most) = ability.counts_activations()
+        && let Some(source) = activation.of.source
+        && s.is_current(source)
+        && s.permanent_at(source.slot).is_some()
+        && let Some(index) = activation.of.ability.face_ability()
+    {
+        s.note_activation(source.slot, activation.of.card, index.number(), most)?;
+    }
+    Ok(())
+}
+
+/// The sources of `n` activations of the like mana abilities of `members`, where those count
+/// their activations: each is the one activated least this turn, so that no permanent is
+/// activated for the time that costs it something while another could be. None where no member
+/// counts.
+#[cold]
+#[inline(never)]
+pub(super) fn least_activated<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    members: Bitboard<L::Slot>,
+    n: u8,
+) -> Option<Vec<L::Slot>> {
+    if !t.can(Capability::CountsResolutions) {
+        return None;
+    }
+    let mut uses = Vec::new();
+    for slot in members.sorted(|slot| slot) {
+        let card = s.definition(slot).record(t).0;
+        let counted = s.abilities(t, slot).find_map(|(ability, a)| {
+            a.counts_activations()?;
+            match ability {
+                ObjectAbility::Own(index) | ObjectAbility::Merged(_, index) => Some(index),
+                ObjectAbility::Granted(_)
+                | ObjectAbility::Lent(..)
+                | ObjectAbility::CardGrant(_) => None,
+            }
+        })?;
+        uses.push((s.triggered_this_turn(slot, card, FaceAbility::Own(counted).number()), slot));
+    }
+    (0..n)
+        .map(|_| {
+            let least = uses.iter_mut().min_by_key(|one| **one)?;
+            least.0 += 1;
+            Some(least.1)
+        })
+        .collect()
 }
