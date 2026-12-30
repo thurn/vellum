@@ -270,6 +270,8 @@ pub enum Malformed {
     /// The terms of an [`Effect::MayCast`] say something only a lasting permission can
     /// ([`Effect::PermitCast`]), such as "on a later turn".
     OfferTerms,
+    /// A cast offer picks its cards by their mana value.
+    CastLimitOnCard,
     /// Exiling or revealing from the top until a match only reads one library.
     ExilePlayer,
     /// [`Effect::Unless`] or [`Effect::CumulativeUpkeep`] with a cost the engine cannot take

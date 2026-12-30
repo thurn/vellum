@@ -10,17 +10,6 @@
 
 use crate::prelude::*;
 
-/// The cards in your hand that the ingenuity counters are enough for.
-const CHEAP: Objects = Objects::InZoneOf {
-    zone: Zone::Hand,
-    players: &Players::You,
-    filter: Filter::stat(
-        Stat::ManaValue,
-        Comparison::AtMost,
-        StatValue::Amount(&Amount::Counters(Objects::This, CounterKind::Ingenuity)),
-    ),
-};
-
 pub static CARD: CardDef = Printed::LadyOctopusInspiredInventor
     .abilities(&[
         Ability::triggered(&Trigger::draws_first_to(Players::You, 2)).effect(&add_counters(
@@ -30,8 +19,24 @@ pub static CARD: CardDef = Printed::LadyOctopusInspiredInventor
         )),
         Ability::activated(Cost::TAP).effect(&may_cast_on(
             you(),
-            CHEAP,
-            &CastTerms::FREE.spells(&Filter::Types(Types::ARTIFACT)),
+            cards_in(Zone::Hand, &you(), Filter::Any),
+            &const {
+                CastTerms::FREE.spells(
+                    const {
+                        &Filter::All(&[
+                            Filter::Types(Types::ARTIFACT),
+                            Filter::stat(
+                                Stat::ManaValue,
+                                Comparison::AtMost,
+                                StatValue::Amount(&Amount::Counters(
+                                    Objects::This,
+                                    CounterKind::Ingenuity,
+                                )),
+                            ),
+                        ])
+                    },
+                )
+            },
         )),
     ])
     .card();

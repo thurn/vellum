@@ -27,7 +27,34 @@ pub static CARD: CardDef = Printed::KariZevsExpertise
                 &[Modification::AddKeywords(Keywords::HASTE)],
                 Duration::EndOfTurn,
             ),
-            may_cast_free(you(), cards_in(Zone::Hand, &you(), mana_value_at_most(2))),
+            may_cast_on(
+                you(),
+                cards_in(Zone::Hand, &you(), Filter::Any),
+                &const { CastTerms::FREE.spells(const { &mana_value_at_most(2) }) },
+            ),
         ]))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const BIG: &str = Card::CraterhoofBehemoth;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Kari Zev's Expertise offers no spell with mana value over 2")
+                .interaction(&[BIG])
+                .hand(P0, &[Card::KariZevsExpertise, BIG])
+                .hand(P1, &[Prop::Artifact])
+                .battlefield(P0, &[Card::Mountain; 3])
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    ME.casts(Card::KariZevsExpertise),
+                    Resolve,
+                    ME.has(Zone::Hand, BIG, 1),
+                    THEM.has(Zone::Hand, Prop::Artifact, 1),
+                ]),
+        ];
+}

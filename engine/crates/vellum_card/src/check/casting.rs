@@ -3,7 +3,7 @@
 use super::{Checked, Malformed, Moved, Scope, Source};
 use crate::{
     Ability, Amount, CastFace, CastTerms, CastingOption, Comparison, Condition, Cost, CostPart,
-    Effect, Face,
+    Effect, Face, Filter, Objects, Stat,
 };
 
 /// A face's restriction, its permission to be cast as though it had flash and its alternative
@@ -449,6 +449,60 @@ const fn has_choice(parts: &[CostPart]) -> bool {
         i += 1;
     }
     false
+}
+
+/// Whether `effect` picks the cards it offers to cast by an upper limit on their mana value. It is read of
+/// the spell that would be cast (see CR 601.3e), which a card's other face need not pass, so it
+/// goes in [`CastTerms::spell`] or `free_below`. A target is chosen as a card, so a target's
+/// filter may still read it.
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "nothing else picks cards by a filter or compares a stat"
+)]
+pub(super) const fn limits_cards_by_mana_value(effect: &Effect) -> bool {
+    match effect {
+        Effect::MayCast { card, .. } => picked_by_mana_value(card),
+        Effect::MayCastUpTo { cards, .. } => picked_by_mana_value(cards),
+        _ => false,
+    }
+}
+
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "nothing else picks cards by a filter or compares a stat"
+)]
+const fn picked_by_mana_value(cards: &Objects) -> bool {
+    match cards {
+        Objects::InZoneOf { filter, .. } => reads_mana_value(filter),
+        Objects::Matching(among, filter) => reads_mana_value(filter) || picked_by_mana_value(among),
+        Objects::And(one, other) => picked_by_mana_value(one) || picked_by_mana_value(other),
+        _ => false,
+    }
+}
+
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "nothing else picks cards by a filter or compares a stat"
+)]
+const fn reads_mana_value(filter: &Filter) -> bool {
+    match filter {
+        Filter::Stat { stat, cmp, .. } => {
+            matches!(stat, Stat::ManaValue)
+                && matches!(cmp, Comparison::AtMost | Comparison::LessThan)
+        }
+        Filter::Not(inner) => reads_mana_value(inner),
+        Filter::All(filters) | Filter::AnyOf(filters) => {
+            let mut i = 0;
+            while i < filters.len() {
+                if reads_mana_value(&filters[i]) {
+                    return true;
+                }
+                i += 1;
+            }
+            false
+        }
+        _ => false,
+    }
 }
 
 /// Whether `effect` offers a cast for a substitute for its mana cost together with something the

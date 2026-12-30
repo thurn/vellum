@@ -19,7 +19,47 @@ const SMALL_SORCERIES: Filter = Filter::All(&[
 pub static CARD: CardDef = Printed::CollectedConjuring
     .abilities(&[Ability::spell().effect(&sequence(&[
         exile(top_of_library(&Players::You, 6)),
-        may_cast_up_to_free(you(), matching(&EXILED, SMALL_SORCERIES), 2),
+        may_cast_up_to_on(
+            you(),
+            matching(&EXILED, Filter::Any),
+            &const { CastTerms::FREE.spells(const { &SMALL_SORCERIES }) },
+            2,
+        ),
         put_into_library(EXILED, LibraryPosition::BottomRandom),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AXE: &str = Card::LavaAxe;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Collected Conjuring offers no sorcery with mana value over 3")
+                .interaction(&[AXE])
+                .hand(P0, &[Card::CollectedConjuring])
+                .battlefield(
+                    P0,
+                    &[Card::Island, Card::Island, Card::Mountain, Card::Mountain],
+                )
+                .library(
+                    P0,
+                    &[
+                        AXE,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::CollectedConjuring),
+                    Resolve,
+                    ME.has_cards(Zone::Exile, 0),
+                    ME.deciding(DecisionKind::Priority, 1),
+                ]),
+        ];
+}

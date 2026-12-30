@@ -18,7 +18,12 @@ pub static CARD: CardDef = Printed::Electrodominance
                 to: Recipients::target(SpecIx::new(0)),
                 amount: Amount::X,
             },
-            may_cast_free(you(), cards_in(Zone::Hand, &you(), mana_value_at_most_x())),
+            may_cast_below(
+                you(),
+                cards_in(Zone::Hand, &you(), Filter::Any),
+                &CastTerms::FREE,
+                Amount::Plus(1, &Amount::X),
+            ),
         ]))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();
@@ -27,5 +32,43 @@ pub static CARD: CardDef = Printed::Electrodominance
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const DOMINANCE: &str = Card::Electrodominance;
+    const GIANT: &str = Card::BonecrusherGiant;
+
+    const CAST: Scenario = Scenario::setup()
+        .interaction(&[GIANT])
+        .hand(P0, &[DOMINANCE, GIANT])
+        .battlefield(P0, &[Card::Mountain; 4]);
+
+    pub const SCENARIOS: &[Scenario] = &[
+        CAST.titled("Electrodominance with X 2 casts Stomp, not Bonecrusher Giant")
+            .actions(&[
+                ME.casts(DOMINANCE),
+                ME.x(2),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.answers(
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: GIANT,
+                        face: FaceIx::BACK,
+                        costs: Castings::NONE,
+                    },
+                ),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(16),
+                ME.has(Zone::Exile, GIANT, 1),
+            ]),
+        CAST.titled("Electrodominance with X 1 cannot cast either face")
+            .actions(&[
+                ME.casts(DOMINANCE),
+                ME.x(1),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(19),
+                ME.has(Zone::Hand, GIANT, 1),
+                ME.deciding(DecisionKind::Priority, 1),
+            ]),
+    ];
 }

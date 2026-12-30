@@ -165,6 +165,11 @@ was not found and fixed in the same session. Newest first.
   "either parity" case fell through a test written as "odd or not". Guard:
   `Parity::counts` is now an exhaustive `match`, and the card's scenario with
   three equal odd results.
+- Electrodominance with X = 2 did not offer Stomp, and Yahenni's Expertise could
+  cast Tibalt, Cosmic Impostor from Valki, God of Lies. Some cards limited the
+  mana value of the card offered rather than of the spell cast (CR 601.3e).
+  Guard: the card load check refuses a mana value filter on the cards a cast
+  offer picks from.
 
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every

@@ -118,6 +118,9 @@ impl Scope<'_> {
             } if !matches!(face, crate::CastFace::Up) => Err(Malformed::NotYet(
                 "CastTerms::instead of a cast that is not face up",
             )),
+            _ if crate::check::casting::limits_cards_by_mana_value(effect) => {
+                Err(Malformed::CastLimitOnCard)
+            }
             _ if crate::check::casting::substitute_conflicts(effect) => Err(Malformed::NotYet(
                 "MayCast::instead beside free, a limit or another face",
             )),

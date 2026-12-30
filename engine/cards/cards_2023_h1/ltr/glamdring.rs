@@ -12,19 +12,6 @@
 // Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-const DAMAGE_OR_LESS: Objects = Objects::InZoneOf {
-    zone: Zone::Hand,
-    players: &Players::You,
-    filter: Filter::All(&[
-        Filter::Types(Types::INSTANT.union(Types::SORCERY)),
-        Filter::stat(
-            Stat::ManaValue,
-            Comparison::AtMost,
-            StatValue::Amount(&Amount::Carried),
-        ),
-    ]),
-};
-
 pub static CARD: CardDef = Printed::Glamdring
     .abilities(&[
         Ability::static_ability(&LayerSpec {
@@ -48,8 +35,59 @@ pub static CARD: CardDef = Printed::Glamdring
             vellum_card::Dealing::Combat,
             vellum_card::DealtTo::Player,
         ))
-        .effect(&may_cast_free(you(), DAMAGE_OR_LESS)),
+        .effect(&may_cast_on(
+            you(),
+            cards_in(Zone::Hand, &you(), Filter::Any),
+            &const {
+                CastTerms::FREE.spells(
+                    const {
+                        &Filter::All(&[
+                            Filter::Types(Types::INSTANT.union(Types::SORCERY)),
+                            Filter::stat(
+                                Stat::ManaValue,
+                                Comparison::AtMost,
+                                StatValue::Amount(&Amount::Carried),
+                            ),
+                        ])
+                    },
+                )
+            },
+        )),
         Ability::equip(mana("{3}")),
     ])
     .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AXE: &str = Card::LavaAxe;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Glamdring offers no spell with mana value over the damage dealt")
+                .interaction(&[AXE])
+                .hand(P0, &[AXE])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Glamdring,
+                        Prop::Vanilla,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    ME.activates(Card::Glamdring, 2),
+                    Resolve,
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Prop::Vanilla),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(18),
+                    ME.has(Zone::Hand, AXE, 1),
+                ]),
+        ];
+}

@@ -25,6 +25,7 @@ pub(super) const BOTTOMED_INSTEAD: &str = "if that spell would be put into a gra
 impl Ctx {
     /// "You may cast [card]" on `terms`, without paying its mana cost where they say so, and only
     /// within the mana value `free_below` sets.
+    #[allow(clippy::too_many_lines, reason = "one arm per wording of the limit")]
     pub(super) fn cast_offer(
         &mut self,
         player: Players,
@@ -76,11 +77,20 @@ impl Ctx {
                 Some(Amount::Fixed(below)) if below > 0 => {
                     format!("{cast} if that spell's mana value is {} or less", below - 1)
                 }
+                // "A spell with mana value X or less from your hand".
+                Some(Amount::Plus(1, &Amount::X))
+                    if cast.contains(" without paying its mana cost")
+                        && cast.contains(" from ") =>
+                {
+                    cast.replacen(" from ", " with mana value X or less from ", 1)
+                }
                 // Tetsuo, Imperial Champion: "with mana value less than or equal to the greatest
                 // mana value among Equipment attached to Tetsuo".
                 Some(Amount::Plus(
                     1,
-                    &most @ (Amount::Greatest(..) | Amount::Count(..) | Amount::X),
+                    &most @ (Amount::Greatest(..)
+                    | Amount::Count(..)
+                    | Amount::X),
                 ))
                     if cast.contains(" without paying its mana cost") =>
                 {
@@ -328,7 +338,13 @@ impl Ctx {
                 || "spells".to_owned(),
                 |kind| {
                     let noun = c.noun(*kind, Kind::Spell).plural(Kind::Spell);
-                    noun.replace(" or ", " and/or ")
+                    // The kinds are joined so, and "3 or less" after them is not.
+                    match noun.split_once(" with ") {
+                        Some((kinds, rest)) => {
+                            format!("{} with {rest}", kinds.replace(" or ", " and/or "))
+                        }
+                        None => noun.replace(" or ", " and/or "),
+                    }
                 },
             );
             let Some(total) = most.total_mana_value else {
@@ -451,6 +467,13 @@ impl Ctx {
         }
         if card == Objects::ExceptThose(&Objects::ExiledWithThis) {
             return format!("a spell from among {}", self.objects(card));
+        }
+        // "An instant or sorcery spell from among them", of the cards just milled.
+        if card == Objects::Milled
+            && let Some(kind) = kind
+        {
+            let spell = self.spell_of(vec![kind]);
+            return format!("{spell} from among them");
         }
         // "An instant or sorcery spell from among cards exiled this way".
         if card == Objects::ExiledThisWay

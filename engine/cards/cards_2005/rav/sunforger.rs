@@ -32,7 +32,24 @@ pub static CARD: CardDef = Printed::Sunforger
                 ]),
                 Found::KeepWithoutShuffle,
             ),
-            may_cast_free(you(), those()),
+            may_cast_on(
+                you(),
+                those(),
+                &const {
+                    CastTerms::FREE.spells(
+                        const {
+                            &Filter::All(&[
+                                Filter::AnyOf(&[
+                                    Filter::Colors(Colors::RED),
+                                    Filter::Colors(Colors::WHITE),
+                                ]),
+                                Filter::Types(Types::INSTANT),
+                                mana_value_at_most(4),
+                            ])
+                        },
+                    )
+                },
+            ),
             shuffle(you()),
         ])),
         Ability::equip(mana("{3}")),
@@ -43,5 +60,36 @@ pub static CARD: CardDef = Printed::Sunforger
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SUNFORGER: &str = Card::Sunforger;
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sunforger finds a red instant in the library and casts it")
+                .interaction(&[BOLT])
+                .battlefield(
+                    P0,
+                    &[
+                        SUNFORGER,
+                        Prop::Vanilla,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Plains,
+                    ],
+                )
+                .library(P0, &[Card::Island, BOLT, Card::Island])
+                .actions(&[
+                    ME.activates(SUNFORGER, 2),
+                    Resolve,
+                    ME.activates(SUNFORGER, 1),
+                    Resolve,
+                    ME.picks_up_to(BOLT),
+                    ME.chooses(DecisionKind::CastOffer, BOLT),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(17),
+                ]),
+        ];
 }

@@ -25,7 +25,20 @@ pub static CARD: CardDef = Printed::VadrokApexOfThunder
                     mana_value_at_most(3),
                 ]),
             ))
-            .effect(&may_cast_on(you(), target(), &CastTerms::FREE)),
+            .effect(&may_cast_on(
+                you(),
+                target(),
+                &const {
+                    CastTerms::FREE.spells(
+                        const {
+                            &Filter::All(&[
+                                Filter::Not(&Filter::Types(Types::CREATURE)),
+                                mana_value_at_most(3),
+                            ])
+                        },
+                    )
+                },
+            )),
         Ability::spell()
             .target(&TargetSpec::permanent(Filter::All(&[
                 creature(),
@@ -37,3 +50,44 @@ pub static CARD: CardDef = Printed::VadrokApexOfThunder
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .casting(&[CastingOption::mutate(mana("{1}{W/U}{R}{R}"), 1)])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const VADROK: &str = Card::VadrokApexOfThunder;
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Vadrok casts a noncreature card from your graveyard when it mutates")
+                .interaction(&[BOLT])
+                .hand(P0, &[VADROK])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Plains,
+                        Prop::Vanilla,
+                    ],
+                )
+                .graveyard(P0, &[BOLT])
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: VADROK,
+                        face: FaceIx::FRONT,
+                        costs: Castings::only(0),
+                    },
+                    Resolve,
+                    ME.yes(),
+                    Resolve,
+                    ME.chooses(DecisionKind::CastOffer, BOLT),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(17),
+                ]),
+        ];
+}
