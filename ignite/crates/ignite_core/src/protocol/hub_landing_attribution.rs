@@ -45,6 +45,16 @@ pub enum BaselineResolution {
     Moved { tip: Commit },
 }
 
+/// A commit that a search for another check named, which this search tests first.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Suspect {
+    /// The last commit of the landing the other search blamed.
+    pub commit: Commit,
+    /// The search only asks whether this landing broke its check, and never bisects.
+    #[serde(default)]
+    pub only: bool,
+}
+
 /// A recorded baseline failure whose historical attribution is still due.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LandingAttribution {
@@ -53,6 +63,8 @@ pub struct LandingAttribution {
     /// Identifies a particular assignment, including after a pool claim changes hands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assignment: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suspect: Option<Suspect>,
 }
 
 /// The result of a historical search. The ticket and original detection commit identify the

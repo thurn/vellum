@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use ignite_core::config::Os;
 use ignite_core::protocol::hub::{
     FoundBy, LandingAttribution, LandingRegression, RegressionAttribution, RegressionRepair,
-    ResultKey, TipCheckFailures, TipFailure,
+    ResultKey, Suspect, TipCheckFailures, TipFailure,
 };
 use ignite_core::protocol::tickets::{EdgeKind, Operation};
 use ignite_core::time::Timestamp;
@@ -33,6 +33,12 @@ struct Pending {
     /// none and stays with its reporter.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pool: Option<Pool>,
+    /// The landing another check's search blamed, to test first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    suspect: Option<Suspect>,
+    /// The ticket of that other check, linked to this one when the landing broke both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    linked_to: Option<String>,
 }
 
 /// A search that the fastest free machine with `os` claims.
@@ -74,6 +80,15 @@ impl Pending {
 
 /// How a failure's culprit search is queued.
 #[derive(Clone, Copy)]
+mod spread;
+pub(crate) use spread::abandon;
+
+/// The condition on a regression `r` and its ticket `t` under which its queued search is still
+/// wanted: the ticket is open and the check still fails, or another check on the ticket does,
+/// which the answer can help. `?1` and `?2` are the open and reopened states, `?3` fixed.
+const WANTED: &str = "t.status != 'closed' AND (r.state IN (?1, ?2) OR (r.state = ?3 AND EXISTS (
+    SELECT 1 FROM regressions o WHERE o.ticket = r.ticket AND o.state IN (?1, ?2))))";
+
 pub(super) struct Queued<'a> {
     pub baseline: &'a LandingRegression,
     /// The reporter already found a faster machine and did not search.
@@ -159,6 +174,8 @@ pub(super) fn queue(
         baseline: baseline.clone(),
         assignment,
         pool,
+        suspect: None,
+        linked_to: None,
     };
     store(conn, baseline.report.check.as_str(), ticket, &pending)
 }
@@ -184,15 +201,14 @@ pub(crate) fn next(
     machine: &str,
     now: Timestamp,
 ) -> Result<Option<LandingAttribution>> {
-    let mut statement = conn.prepare(
+    let mut statement = conn.prepare(&format!(
         "SELECT r.check_name, r.ticket, r.landing_attribution FROM regressions r
          JOIN tickets t ON t.id = r.ticket
-         WHERE t.status != 'closed' AND r.state IN (?1, ?2)
-           AND r.landing_attribution IS NOT NULL
-         ORDER BY r.check_name",
-    )?;
+         WHERE {WANTED} AND r.landing_attribution IS NOT NULL
+         ORDER BY r.check_name"
+    ))?;
     let rows = statement
-        .query_map(params![tips::OPEN, tips::REOPENED], |row| {
+        .query_map(params![tips::OPEN, tips::REOPENED, tips::FIXED], |row| {
             Ok((row.get(0)?, row.get(1)?, row.get(2)?))
         })?
         .collect::<std::result::Result<Vec<(String, String, String)>, _>>()?;
@@ -235,6 +251,7 @@ pub(crate) fn next(
                 .map_err(|error| StoreError::Invalid(format!("ticket ID {ticket:?}: {error}")))?,
             baseline: pending.baseline,
             assignment,
+            suspect: pending.suspect,
         }));
     }
     Ok(None)
@@ -254,16 +271,20 @@ pub(crate) fn current(
     Ok(pending.is_some_and(|pending| {
         pending.searcher() == Some((machine, search.assignment.as_deref()))
             && pending.baseline == search.baseline
+            && pending.suspect == search.suspect
     }))
 }
 
 fn open_pending(conn: &Connection, check: &str, id: &str) -> Result<Option<Pending>> {
     let text: Option<String> = conn
         .query_row(
-            "SELECT r.landing_attribution FROM regressions r JOIN tickets t ON t.id = r.ticket
-             WHERE r.check_name = ?1 AND r.ticket = ?2 AND r.state IN (?3, ?4)
-               AND t.status != 'closed' AND r.landing_attribution IS NOT NULL",
-            params![check, id, tips::OPEN, tips::REOPENED],
+            &format!(
+                "SELECT r.landing_attribution FROM regressions r JOIN tickets t
+                 ON t.id = r.ticket
+                 WHERE r.check_name = ?4 AND r.ticket = ?5 AND {WANTED}
+                   AND r.landing_attribution IS NOT NULL"
+            ),
+            params![tips::OPEN, tips::REOPENED, tips::FIXED, check, id],
             |row| row.get(0),
         )
         .optional()?;
@@ -289,6 +310,12 @@ pub(crate) fn finish(
         || pending.baseline.report.detected_at != report.detected_at
         || pending.baseline.report.platform != report.platform
     {
+        return Ok(());
+    }
+    // A search that only tests a suspect reports no result when its range lacks the suspect.
+    if report.search.is_none() && pending.suspect.as_ref().is_some_and(|s| s.only) {
+        spread::clear(&tx, check)?;
+        tx.commit()?;
         return Ok(());
     }
     if report.search.is_none() {
@@ -327,6 +354,8 @@ pub(crate) fn finish(
          WHERE check_name = ?1",
         params![check, report.first_bad.as_str(), report.last_good.as_str()],
     )?;
+    spread::link(&mut tx, author, &pending, attribution, now)?;
+    spread::spread(&tx, author, attribution, now)?;
     tx.commit()?;
     Ok(())
 }

@@ -521,6 +521,7 @@ fn regression(
             Ok(Response::json(200, &json!(searcher)))
         }
         ("GET", _) => {
+            regressions::landing::abandon(conn, now).map_err(report_error)?;
             let pending =
                 regressions::landing::next(conn, author.machine, now).map_err(report_error)?;
             Ok(Response::json(200, &json!(pending)))

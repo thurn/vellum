@@ -34,7 +34,7 @@ pub(crate) enum Fresh {
 /// together often share one culprit, so probing that boundary first avoids repeating a full
 /// search on commits the tip tree just built.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct CulpritHint {
+pub(crate) struct CulpritHint {
     pub first_bad: Commit,
 }
 
@@ -130,7 +130,7 @@ impl<'a> SearchBounds<'a> {
 /// Like [`bisect`], but checks `hint`'s boundary first when present and gallops backwards from
 /// the newest landing on wide ranges (more than four candidates) so recent culprits are found
 /// in one to three probes instead of jumping dozens of landings into the past.
-pub(super) fn bisect_with_hint<'a>(
+pub(crate) fn bisect_with_hint<'a>(
     landings: &[TipLanding],
     inputs: impl IntoIterator<Item = &'a String> + Copy,
     good: &Commit,
@@ -298,5 +298,100 @@ fn fails_before_culprit(bounds: &SearchBounds<'_>, good: &Commit, before: &Commi
             ),
         },
         unconfirmed: None,
+    }
+}
+
+/// Asks only whether the landing that ends at `suspect` broke the check: it passes at the
+/// landing's parent and fails at the landing. `None` when the range lacks that landing.
+pub(crate) fn test_suspect(
+    landings: &[TipLanding],
+    good: &Commit,
+    suspect: &Commit,
+    mut probe: impl FnMut(&Commit, Fresh) -> Option<Outcome>,
+) -> Option<Culprit> {
+    let at = landings.iter().position(|l| l.last() == Some(suspect))?;
+    let parent = match at.checked_sub(1) {
+        Some(previous) => landings[previous].last()?.clone(),
+        None => good.clone(),
+    };
+    let mut runs = 1;
+    // A cached pass at the parent can come from an older commit with the same inputs.
+    let why = match probe(&parent, Fresh::Uncached) {
+        Some(Outcome::Pass | Outcome::Flaky) => {
+            runs += 1;
+            match probe(suspect, Fresh::Cached) {
+                Some(Outcome::Fail) => None,
+                Some(Outcome::Pass | Outcome::Flaky) => {
+                    Some(format!("the check passes at {suspect}"))
+                }
+                _ => Some(format!("the run at {suspect} did not finish")),
+            }
+        }
+        Some(Outcome::Fail) => Some(format!(
+            "the check already fails at {parent}, before the suspected landing"
+        )),
+        _ => Some(format!("the run at {parent} did not finish")),
+    };
+    Some(match why {
+        None => Culprit {
+            suspects: vec![landings[at].clone()],
+            first_bad: suspect.clone(),
+            last_good: parent,
+            runs,
+            search: CulpritSearch::Bisected { runs },
+            unconfirmed: None,
+        },
+        Some(why) => Culprit {
+            suspects: Vec::new(),
+            first_bad: landings.last()?.last()?.clone(),
+            last_good: good.clone(),
+            runs,
+            search: CulpritSearch::EndedEarly {
+                runs,
+                candidates: u32::try_from(landings.len()).unwrap_or(u32::MAX),
+                why: format!("it only tested the landing that broke another check, and {why}"),
+            },
+            unconfirmed: None,
+        },
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn landings() -> Vec<TipLanding> {
+        ["a1", "b2", "c3"]
+            .into_iter()
+            .map(|sha| TipLanding {
+                ticket: None,
+                commits: vec![sha.parse().unwrap()],
+                paths: Vec::new(),
+                gated_base: None,
+            })
+            .collect()
+    }
+
+    fn test(failing: &[&str]) -> Culprit {
+        let at = |sha: &str| sha.parse::<Commit>().unwrap();
+        test_suspect(&landings(), &at("f0"), &at("b2"), |commit, _| {
+            Some(if failing.contains(&commit.as_str()) {
+                Outcome::Fail
+            } else {
+                Outcome::Pass
+            })
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn a_suspect_is_blamed_only_when_its_parent_passes() {
+        let broke = test(&["b2"]);
+        assert_eq!(broke.suspects, landings()[1..2]);
+        assert_eq!(broke.last_good.as_str(), "a1");
+
+        // The check already failed before the suspect, so the suspect is not its culprit.
+        assert!(test(&["a1", "b2"]).suspects.is_empty());
+        assert!(test(&[]).suspects.is_empty());
     }
 }

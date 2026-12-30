@@ -5859,6 +5859,20 @@ and what each commit changed:
   nothing run, found in N runs, ended early with the reason, or not run with the
   reason.
 
+One landing often breaks checks that sit on several regression tickets, and a
+historical search takes many builds of old commits. So when such a search names
+one landing, the hub asks every other open regression without a culprit to test
+that landing first: its check runs at the landing's parent and at the landing. A
+check that the landing broke names it, and its ticket is linked to the first
+one, so that one worker fixes them together. A check that already failed at the
+parent is not linked. It goes on searching if it had a search queued, and
+otherwise its ticket says that the culprit is still unknown.
+
+A queued search outlives its check passing while another check on the same
+ticket still fails, because its answer helps that one. When the ticket closes or
+every check on it passes first, the hub drops the search and says on the ticket
+that it ended without an answer.
+
 The search runs on a fast machine. Before a tip round searches for a culprit
 that it cannot revert, it asks the hub (`GET /regressions/searcher`) whether a
 much faster machine could search instead. The rule is the one for a ticket that
