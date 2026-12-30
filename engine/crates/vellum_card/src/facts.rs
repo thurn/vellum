@@ -585,6 +585,7 @@ impl Effect {
                     | Effect::Choice(
                         crate::ChoiceEffect::CreateOneOf { .. }
                             | crate::ChoiceEffect::TemptWithTokens { .. }
+                            | crate::ChoiceEffect::OfferTokensTogether { .. }
                     )
                     | Effect::Keyword(crate::KeywordEffect::FightPairedTokens { .. })
             )

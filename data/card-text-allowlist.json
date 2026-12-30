@@ -23851,5 +23851,13 @@
     "extra": [
       "owner"
     ]
+  },
+  "Pendant of Prosperity": {
+    "reason": "wording",
+    "note": "\"That player may put a land card\" after \"this artifact's owner draws a card\" names the owner; the renderer says \"its owner\" again.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

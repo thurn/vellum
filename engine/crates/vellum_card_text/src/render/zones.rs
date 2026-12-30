@@ -14,6 +14,7 @@ use crate::trigger::TriggerEvent;
 
 mod blessed;
 mod dig;
+mod dug;
 mod every;
 mod linked_exile;
 mod put;

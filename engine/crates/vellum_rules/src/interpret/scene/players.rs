@@ -128,6 +128,15 @@ impl<L: Layout> Scene<'_, L> {
         {
             who.insert(owner);
         }
+        // "This artifact's owner" once it has left (see CR 608.2h).
+        if matches!(objects, Objects::This)
+            && who.is_empty()
+            && self.source().is_none()
+            && let Some(gone) = self.subject.of.source
+            && let Some(owner) = self.owner_of_gone(gone)
+        {
+            who.insert(owner);
+        }
         who
     }
 

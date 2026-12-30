@@ -85,6 +85,9 @@ impl Ctx {
                 // "Up to X Plains cards, where X is the number of players who control more lands
                 // than you."
                 format!("up to X {many}, where X is {}", c.amount(count))
+            } else if let Amount::Difference(..) = count {
+                // "A number of Plains cards equal to the difference".
+                format!("a number of {}", c.count_of(count, &one, &many))
             } else if let Some(each) = c.card_or_card_with(filter, count) {
                 each
             } else if matches!(count, Amount::Carried | Amount::ThatMany)

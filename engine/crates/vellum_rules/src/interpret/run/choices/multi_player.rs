@@ -6,6 +6,7 @@
 
 use vellum_card::{Amount, Arrival, CardDef, Filter, Players, Prompt, Purpose};
 use vellum_kernel::Number as _;
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::event::Event;
 
 use crate::PlayerSet;
@@ -201,15 +202,66 @@ pub(super) fn tempt_with_tokens<L: Layout>(
     token: &'static CardDef,
     count: Amount,
 ) -> Result<Outcome<L>, Stop> {
+    let Some((accepted, mut created)) = offer_tokens(run, token, count)? else {
+        return Ok(Outcome::NOTHING);
+    };
+    for _ in 0..accepted {
+        created |= crate::zones::tokens::create_instruction(
+            run,
+            Players::You,
+            token,
+            count,
+            Arrival::NONE,
+        )?
+        .objects;
+    }
+    Ok(Outcome::acted_on(run.state(), created))
+}
+
+/// [`tempt_with_tokens`] with your tokens for every acceptance created at once (see CR 608.2c).
+#[cold]
+#[inline(never)]
+pub(super) fn offer_tokens_together<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    token: &'static CardDef,
+    count: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let Some((accepted, mut created)) = offer_tokens(run, token, count)? else {
+        return Ok(Outcome::NOTHING);
+    };
+    // The count was fixed as the offer was made; a product past `u8` saturates.
+    let each = run.scene().amount(count)?.to_u32_saturating();
+    let total = u8::try_from(each.saturating_mul(u32::from(accepted))).unwrap_or(u8::MAX);
+    created |= crate::zones::tokens::create_instruction(
+        run,
+        Players::You,
+        token,
+        Amount::Fixed(total),
+        Arrival::NONE,
+    )?
+    .objects;
+    Ok(Outcome::acted_on(run.state(), created))
+}
+
+/// How many opponents accepted an offer, and the tokens they made.
+type Accepted<L> = (u8, Bitboard<<L as Layout>::Slot>);
+
+/// Offers each opponent the tokens in turn order and creates those accepted at once. The number
+/// of acceptances and the tokens they made, or `None` where nobody accepted.
+fn offer_tokens<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    token: &'static CardDef,
+    count: Amount,
+) -> Result<Option<Accepted<L>>, Stop> {
     let n = run.scene().amount(count)?;
     if n.is_zero() {
         // Creating zero tokens does nothing (see CR 107.1c), so skip asking opponents.
-        return Ok(Outcome::NOTHING);
+        return Ok(None);
     }
     let you = run.you();
     let opponents = run.state().opponents_of(you);
     if opponents.is_empty() {
-        return Ok(Outcome::NOTHING);
+        return Ok(None);
     }
     let first = run.state().next_player(you);
     let mut accepted = Vec::new();
@@ -226,18 +278,11 @@ pub(super) fn tempt_with_tokens<L: Layout>(
         }
     }
     if accepted.is_empty() {
-        return Ok(Outcome::NOTHING);
+        return Ok(None);
     }
-    let mut created = crate::zones::tokens::create_by_each(run, &accepted, token, count)?.objects;
-    for _ in 0..accepted.len() {
-        created |= crate::zones::tokens::create_instruction(
-            run,
-            Players::You,
-            token,
-            count,
-            Arrival::NONE,
-        )?
-        .objects;
-    }
-    Ok(Outcome::acted_on(run.state(), created))
+    let created = crate::zones::tokens::create_by_each(run, &accepted, token, count)?.objects;
+    Ok(Some((
+        u8::try_from(accepted.len()).unwrap_or(u8::MAX),
+        created,
+    )))
 }

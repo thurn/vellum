@@ -120,7 +120,8 @@ impl Effect {
                 | super::ChoiceEffect::SecretVoteForCreatures { then: effect, .. }
                 | super::ChoiceEffect::ForEachVote { then: effect, .. }
                 | super::ChoiceEffect::JoinMana { then: effect }
-                | super::ChoiceEffect::ModifyInChosenOrder { then: effect, .. },
+                | super::ChoiceEffect::ModifyInChosenOrder { then: effect, .. }
+                | super::ChoiceEffect::WithOpponent { then: effect, .. },
             )
             | Effect::ReplaceNextDraw {
                 instead: effect, ..

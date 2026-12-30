@@ -85,7 +85,8 @@ pub(super) fn prevention_filter(
             | vellum_card::ChoiceEffect::SecretVoteForCreatures { then: effect, .. }
             | vellum_card::ChoiceEffect::ForEachVote { then: effect, .. }
             | vellum_card::ChoiceEffect::JoinMana { then: effect }
-            | vellum_card::ChoiceEffect::ModifyInChosenOrder { then: effect, .. },
+            | vellum_card::ChoiceEffect::ModifyInChosenOrder { then: effect, .. }
+            | vellum_card::ChoiceEffect::WithOpponent { then: effect, .. },
         )
         | Effect::ReplaceNextDraw {
             instead: effect, ..

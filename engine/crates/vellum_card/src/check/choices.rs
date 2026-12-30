@@ -164,6 +164,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::LookThenOffer { .. }
         | ChoiceEffect::TemptWithTokens { .. }
+        | ChoiceEffect::OfferTokensTogether { .. }
+        | ChoiceEffect::WithOpponent { .. }
         | ChoiceEffect::Joint(_)
         | ChoiceEffect::BalanceToFewest
         | ChoiceEffect::KeepAmountSacrificeRest { .. }

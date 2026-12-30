@@ -80,6 +80,7 @@ impl Scope<'_> {
             | Players::MostLife
             | Players::LeastLife
             | Players::AttackedThisTurn
+            | Players::OpponentsControllingMore(_)
             | Players::LostLifeThisTurn => Ok(()),
             Players::WithNumber(crate::NumberRank::NoVotes)
                 if matches!(self.voted_for, crate::effect::VotedFor::Players) =>
@@ -142,9 +143,6 @@ impl Scope<'_> {
             )),
             Players::OpponentsWho(_) => Err(Malformed::NotYet(
                 "the opponents who did something this turn other than in a static rule change",
-            )),
-            Players::OpponentsControllingMore(_) => Err(Malformed::NotYet(
-                "the opponents who control more than you other than in a static rule change",
             )),
             Players::ControllingMostPermanents => Err(Malformed::NotYet(
                 "the player who controls the most permanents other than in a static rule change",

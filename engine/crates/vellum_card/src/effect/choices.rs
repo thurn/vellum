@@ -631,6 +631,26 @@ pub enum ChoiceEffect {
     OpponentsBidForExiled { among: Objects },
     /// [`super::JointChoice`].
     Joint(super::JointChoice),
+    /// "Choose an opponent. [`then`]", for this sequence only: the ability's controller chooses
+    /// one of `eligible` as the instruction is reached ([CR 608.2d]), and `then` names that
+    /// player as [`Players::Chosen`]. A later instruction of this kind asks again, and the
+    /// choice made before it is forgotten when `then` ends. With nobody eligible, `then` is not
+    /// carried out. Boreas Charger, Infernal Offering.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    WithOpponent {
+        eligible: Players,
+        then: &'static super::Effect,
+    },
+    /// "Each opponent may create [a token]. For each opponent who does, you create [a token]":
+    /// as [`ChoiceEffect::TemptWithTokens`], but your tokens are all created at once, so there
+    /// is one event of creating them ([CR 608.2c]). Tempting Contract.
+    ///
+    /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+    OfferTokensTogether {
+        token: &'static CardDef,
+        count: Amount,
+    },
     /// "Starting with you, each player may pay any amount of mana" ([`super::Effect::join_mana`]).
     JoinMana { then: &'static super::Effect },
     /// "[Players] each secretly choose 1, 2, or 3" ([`super::Effect::secret_numbers`]).

@@ -70,6 +70,10 @@ was not found and fixed in the same session. Newest first.
   the game. It now counts each token whenever an attacker needs several
   blockers. Guard:
   `tokens_of_a_stack_are_the_several_blockers_an_attacker_asks_for`.
+- "This artifact's owner draws a card" did nothing when the artifact left the
+  battlefield with its ability on the stack: `Players::OwnerOf(Objects::This)`
+  named nobody once the source was gone. Guard: the test
+  `the_owner_of_a_departed_source_still_draws`.
 
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their

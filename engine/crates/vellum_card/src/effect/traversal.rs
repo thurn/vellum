@@ -68,9 +68,10 @@ impl Effect {
             })) => Branches::FirstWilling(action, per_acceptance),
             Effect::OwnersPut(effect)
             | Effect::ForEachTarget { effect, .. }
-            | Effect::Choice(super::ChoiceEffect::ExilePiles { then: effect, .. }) => {
-                Branches::Within(effect)
-            }
+            | Effect::Choice(
+                super::ChoiceEffect::ExilePiles { then: effect, .. }
+                | super::ChoiceEffect::WithOpponent { then: effect, .. },
+            ) => Branches::Within(effect),
             Effect::FirstWilling(_, accept, decline)
             | Effect::FirstToPay {
                 paid: accept,

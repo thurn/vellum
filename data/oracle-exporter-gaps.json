@@ -536,6 +536,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Pendant of Prosperity",
+    "scenario": "generated 17: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage gives the Pendant that the setup puts onto the battlefield to an opponent as it enters, so the player the scenario has activate it finds no such ability. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pendant of Prosperity",
+    "scenario": "generated 49: choose from a hand without a match after drawing on the battlefield",
+    "gap": "XMage gives the Pendant that the setup puts onto the battlefield to an opponent as it enters, so the player the scenario has activate it finds no such ability. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Preferred Selection",
     "scenario": "generated 16: reach P0's upkeep before drawing on the battlefield",
     "gap": "XMage picks the card with LookLibraryAndPickControllerEffect, which asks for a target choice that the exporter does not supply, so the test player fails with \"Missing TARGET def\"."

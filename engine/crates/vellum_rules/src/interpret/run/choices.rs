@@ -57,6 +57,7 @@ mod secret_numbers;
 mod tap_for_each;
 mod tiebreak;
 pub(crate) mod vote;
+mod with_opponent;
 
 use crate::actions::sacrifice;
 use crate::bitboard::Bitboard;
@@ -450,6 +451,12 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::AlternateExileFromHand { player } => alternate::exile_from_hand(run, player),
         ChoiceEffect::LookThenOffer { first, second } => {
             look_offer::instruction(run, first, second)
+        }
+        ChoiceEffect::OfferTokensTogether { token, count } => {
+            multi_player::offer_tokens_together(run, token, count)
+        }
+        ChoiceEffect::WithOpponent { eligible, then } => {
+            with_opponent::instruction(run, eligible, then)
         }
         ChoiceEffect::TemptWithTokens { token, count } => {
             multi_player::tempt_with_tokens(run, token, count)
