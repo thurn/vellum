@@ -25287,5 +25287,24 @@
       "you"
     ],
     "extra": []
+  },
+  "Erithizon": {
+    "reason": "wording",
+    "note": "The player the attack trigger carries is the defending player, so \"that player's choice\" is \"defending player's choice\".",
+    "missing": [
+      "defending"
+    ],
+    "extra": []
+  },
+  "Unnatural Hunger": {
+    "reason": "wording",
+    "note": "\"Another creature\" here is a creature other than the enchanted one, which the renderer spells out.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "1",
+      "other"
+    ]
   }
 }
