@@ -335,7 +335,8 @@ impl Found {
                 | Found::OntoBattlefieldAttachedToTarget
                 | Found::OntoBattlefieldAttachedToPlayer(_)
                 | Found::ThatCardOntoBattlefield
-                | Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou
+                | Found::OntoBattlefieldTapped
+                | Found::OntoBattlefieldTappedOneUnderYou
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounted { .. }
                 | Found::OntoBattlefieldWithCounters { .. }

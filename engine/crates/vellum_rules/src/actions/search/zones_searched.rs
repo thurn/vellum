@@ -162,7 +162,8 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::RevealToHand
         | Found::OntoBattlefield
         | Found::ThatCardOntoBattlefield
-        | Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou
+        | Found::OntoBattlefieldTapped
+        | Found::OntoBattlefieldTappedOneUnderYou
         | Found::OneOfEach(_)
         | Found::Split { .. }
         | Found::SplitMany { .. }

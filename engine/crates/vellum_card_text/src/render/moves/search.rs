@@ -215,7 +215,8 @@ impl Ctx {
             | Found::OntoBattlefieldAttachedToTarget
             | Found::OntoBattlefieldAttachedToPlayer(_)
             | Found::ThatCardOntoBattlefield
-            | Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou
+            | Found::OntoBattlefieldTapped
+            | Found::OntoBattlefieldTappedOneUnderYou
             | Found::IntoGraveyard
             | Found::OnTopAfterShuffle
             | Found::RevealOnTopAfterShuffle

@@ -39,18 +39,19 @@ pub mod scenarios {
     const HANS: &str = Card::HansEriksson;
     const LIONS: &str = Card::SavannahLions;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Hans Eriksson fights the creature his attack puts onto the battlefield",
-    )
-    .battlefield(P0, &[HANS])
-    .library(P0, &[LIONS])
-    .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(HANS),
-        Resolve,
-        Resolve,
-        ME.has(Zone::Graveyard, LIONS, 1),
-        ME.has(Zone::Battlefield, HANS, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Hans Eriksson fights the creature his attack puts onto the battlefield")
+                .battlefield(P0, &[HANS])
+                .library(P0, &[LIONS])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(HANS),
+                    Resolve,
+                    Resolve,
+                    ME.has(Zone::Graveyard, LIONS, 1),
+                    ME.has(Zone::Battlefield, HANS, 1),
+                ]),
+        ];
 }

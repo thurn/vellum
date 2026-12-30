@@ -19,24 +19,26 @@ const NOT_THEIRS: Amount = Amount::Count(&permanents_controlled_by(
 
 pub static CARD: CardDef = Printed::BlimComedicGenius
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-        .target(&TargetSpec::permanent(Filter::Whose(&Players::You)))
-        .effect(&sequence(&[
-            modify(
-                target(),
-                &[Modification::ControlBy(&Players::ThatPlayer)],
-                Duration::Indefinite,
-            ),
-            for_each_player(
-                each_player(),
-                &Effect::LoseLife {
-                    player: that_player(),
-                    amount: NOT_THEIRS,
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+            .target(&TargetSpec::permanent(Filter::Whose(&Players::You)))
+            .effect(&sequence(&[
+                modify(
+                    target(),
+                    &[Modification::ControlBy(&Players::ThatPlayer)],
+                    Duration::Indefinite,
+                ),
+                for_each_player(
+                    each_player(),
+                    &Effect::LoseLife {
+                        player: that_player(),
+                        amount: NOT_THEIRS,
+                    },
+                ),
+                Effect::Discard {
+                    player: each_player(),
+                    count: NOT_THEIRS,
                 },
-            ),
-            Effect::Discard {
-                player: each_player(),
-                count: NOT_THEIRS,
-            },
-        ]))])
+            ])),
+    ])
     .card();
