@@ -14810,10 +14810,10 @@
     "gap": "XMage asks which permanents the three quest counters come from even when one permanent has them all. Vellum asks nothing then, so the exporter has no pick to answer with. Forge plays the scenario."
   },
   {
-    "oracle": "forge",
+    "oracle": "xmage",
     "card": "Overseer of Vault 76",
     "scenario": "Overseer of Vault 76 takes quest counters from two permanents",
-    "gap": "The Forge harness scripts which permanents give counters only for a cost paid on casting or activating, not for one paid as a trigger resolves. XMage plays the scenario."
+    "gap": "The XMage exporter queues the permanents that give counters for a casting or activation cost. It does not queue them for a cost paid as a trigger resolves."
   },
   {
     "oracle": "xmage",
@@ -14862,5 +14862,12 @@
     "card": "Vexing Puzzlebox",
     "scenario": "generated 10: spend White mana on the battlefield",
     "gap": "The exporter has XMage tap Vexing Puzzlebox for mana before it casts the spell, where Vellum taps it while paying. The roll's trigger is then put on the stack before the spell, so XMage can't cast a creature spell and has an instant above the trigger instead of below it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Overseer of Vault 76",
+    "scenario": "Overseer of Vault 76 declines to take quest counters from two permanents",
+    "gap": "The XMage exporter sends a skipped permanent pick. XMage asks whether to pay before choosing any permanents and needs a no answer there.",
+    "failure": "(Choices of PlayerB) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
   }
 ]

@@ -6143,6 +6143,15 @@ public final class VellumForgeHarness {
             // "You may put a creature card from your hand onto the battlefield": Forge asks whether
             // to and then which card, and Vellum only which, so ending with none is the no.
             SpellAbility effect = wrapper.getWrappedAbility();
+            if (anyNumberNext("remove-counters-among") && effect.getPayCosts() != null
+                    && effect.getPayCosts().getCostParts().stream()
+                            .anyMatch(part -> part instanceof CostRemoveAnyCounter && !part.payCostFromSource())) {
+                if (run.peekPastAsserts().getAsJsonObject("pick").has("card")) {
+                    return true;
+                }
+                run.takeFor(player, "remove-counters-among");
+                return false;
+            }
             if (anyNumberNext("look") && effect.getApi() == ApiType.ChooseCard
                     && "Hand".equals(effect.getParam("ChoiceZone"))
                     && run.peekPastAsserts().getAsJsonObject("pick").get("pick").getAsString().equals("Done")) {
@@ -6255,6 +6264,25 @@ public final class VellumForgeHarness {
                 ability.setPayCosts(payment);
             }
             scriptProcess(ability);
+            // An optional counter payment picks the first source instead of confirming first.
+            if (anyNumberNext("remove-counters-among") && ability.getPayCosts() != null
+                    && ability.getPayCosts().getCostParts().stream()
+                            .anyMatch(part -> part instanceof CostRemoveAnyCounter && !part.payCostFromSource())) {
+                JsonObject first = run.takeFor(player, "remove-counters-among");
+                if (!first.has("card")) {
+                    return;
+                }
+                ArrayDeque<JsonObject> picks = new ArrayDeque<>();
+                picks.add(first);
+                for (JsonObject pick = run.takeFollowingFor(player, "remove-counters-among");
+                        pick != null; pick = run.takeFollowingFor(player, "remove-counters-among")) {
+                    picks.add(pick);
+                }
+                Cost payment = ability.getPayCosts().copy();
+                payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter counters
+                        && !counters.payCostFromSource() ? run.new ScriptedCounters(counters, picks) : part);
+                ability.setPayCosts(payment);
+            }
             // "You may sacrifice any number of other creatures. If you do, draw that many cards" is a
             // cost of the trigger in Forge, X creatures, and its AI chooses X. Vellum's picks say
             // which creatures, and how many.

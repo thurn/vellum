@@ -12,7 +12,7 @@ use crate::filter::Evaluate as _;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::zones::counters::any;
 
 /// `player` removes `count` counters of `kind` from among the permanents they control that
@@ -21,8 +21,9 @@ use crate::zones::counters::any;
 /// started to pay a mandatory cost, regardless of what events actually occurred." A player whose
 /// permanents hold fewer counters than that can't pay and is not asked ([CR 118.3]): "A player
 /// can't pay a cost without having the necessary resources to pay it fully." Each counter is
-/// taken from a permanent the player picks, and one permanent may give several. The outcome
-/// records whether they were removed, for a following "when you do".
+/// taken from a permanent the player picks, and one permanent may give several. A player
+/// can decline at the first pick, or answer yes or no if there is only one source. The
+/// outcome records whether they paid, for a following "when you do".
 ///
 /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
@@ -55,20 +56,28 @@ pub(super) fn may_remove<L: Layout>(
     if total(game, able) < u64::from(count) {
         return Ok(Outcome::NOTHING);
     }
-    let prompt = Prompt::remove_counters(kind, count);
-    if !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {
-        return Ok(Outcome::NOTHING);
+    if able.count() <= 1 {
+        let prompt = Prompt::remove_counters(kind, count);
+        if !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {
+            return Ok(Outcome::NOTHING);
+        }
     }
-    for _ in 0..count {
+    for taken in 0..count {
         let able = among(game);
-        let slot = if able.count() == 1 {
-            able.sorted(|slot| slot)[0]
+        let slot = if let Some(only) = able.sole() {
+            only
         } else {
-            let list = choices::pick_options(game, able)?;
+            let mut list = choices::pick_options(game, able)?;
+            if taken == 0 {
+                list.push(Opt::Done)?;
+            }
             let prompt = Prompt::new(Purpose::RemoveCountersAmong).count(1).most(1);
             let answer = choices::pick_among(game, resolution, player, list, prompt)?;
+            if answer == Opt::Done {
+                return Ok(Outcome::NOTHING);
+            }
             let Opt::Object(picked) = answer else {
-                unreachable!("a pick that may not end gives an object");
+                unreachable!("a counter payment offers permanents or a decline");
             };
             picked
         };
