@@ -10,12 +10,10 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DramatistsPuppet
-    .abilities(&[
-        when_enters(&Effect::Choice(ChoiceEffect::AdjustEachCounterKind {
-            on: target(),
-        }))
-        .target(&TargetSpec::permanent(Filter::Any)),
-    ])
+    .abilities(&[when_enters(&Effect::Choice(ChoiceEffect::Counters(
+        CounterChoice::AdjustEachCounterKind { on: target() },
+    )))
+    .target(&TargetSpec::permanent(Filter::Any))])
     .card();
 
 #[cfg(feature = "scenarios")]

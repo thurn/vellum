@@ -16,7 +16,7 @@ use crate::state::CounterKind;
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::Number as _;
 
-/// [`ChoiceEffect::PutEachKindAmong`](vellum_card::ChoiceEffect::PutEachKindAmong): "For each kind
+/// [`CounterChoice::PutEachKindAmong`](vellum_card::CounterChoice::PutEachKindAmong): "For each kind
 /// of counter among [permanents], put a counter of that kind on either of [permanents]." The kinds
 /// are read once, as this applies, each once however many permanents have it (see [CR 122.1]):
 /// "Counters with the same name or description are interchangeable." The controller chooses a

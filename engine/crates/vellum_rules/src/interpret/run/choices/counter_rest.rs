@@ -1,5 +1,5 @@
 //! "Each player puts a [kind] counter on a [permanent] they control and sacrifices the rest"
-//! ([`vellum_card::ChoiceEffect::PutCounterSacrificeRest`]).
+//! ([`vellum_card::CounterChoice::PutCounterSacrificeRest`]).
 //!
 //! Implements: none. Delegates turn order, counters and sacrifices to their owning modules.
 

@@ -1,6 +1,6 @@
 //! "Choose a land of each basic land type" ([`vellum_card::ChoiceEffect::ChooseOneOfEach`]) and
 //! "put that many +1/+1 counters or charge counters on an artifact you control"
-//! ([`vellum_card::ChoiceEffect::PutChosenCounterKind`]).
+//! ([`vellum_card::CounterChoice::PutChosenCounterKind`]).
 //!
 //! Implements: none. The rules on these choices and on counters belong to other modules.
 

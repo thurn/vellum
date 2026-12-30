@@ -317,7 +317,9 @@ impl Effect {
             | Effect::AddCountersUpTo { kind, .. }
             | Effect::AddCountersToBoth { kind, .. }
             | Effect::EntersWithAdditional { kind, .. }
-            | Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { kind, .. })
+            | Effect::Choice(crate::ChoiceEffect::Counters(
+                crate::CounterChoice::PutOrRemoveCounter { kind, .. },
+            ))
             // Counters a permanent is given as it enters, as a stun counter on a found land.
             | Effect::Search {
                 found:
@@ -337,7 +339,9 @@ impl Effect {
                     ),
                 ..
             } => Some(*kind),
-            Effect::Choice(crate::ChoiceEffect::TimeTravel(_)) => Some(CounterKind::Time),
+            Effect::Choice(crate::ChoiceEffect::Counters(crate::CounterChoice::TimeTravel(_))) => {
+                Some(CounterKind::Time)
+            }
             Effect::Dig { take, .. } => dig_placed_counters(take)[0],
             Effect::CreateTokensWithCounters(made) => Some(made.kind),
             Effect::Earthbend { .. }
@@ -570,13 +574,16 @@ impl Effect {
                 visit(Node::PlacedCounter(kind));
             }
         }
-        if let &Effect::Choice(crate::ChoiceEffect::PutCounterSacrificeRest { kind, .. }) = self {
+        if let &Effect::Choice(crate::ChoiceEffect::Counters(
+            crate::CounterChoice::PutCounterSacrificeRest { kind, .. },
+        )) = self
+        {
             visit(Node::PlacedCounter(kind));
         }
         if let &Effect::AddCounterKinds { kinds, .. }
-        | &Effect::Choice(crate::ChoiceEffect::AddCountersOfChoice {
-            options: kinds, ..
-        }) = self
+        | &Effect::Choice(crate::ChoiceEffect::Counters(
+            crate::CounterChoice::AddCountersOfChoice { options: kinds, .. },
+        )) = self
         {
             for &(kind, _) in kinds {
                 visit(Node::PlacedCounter(kind));

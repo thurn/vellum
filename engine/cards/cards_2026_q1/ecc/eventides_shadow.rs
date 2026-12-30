@@ -11,9 +11,9 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EventidesShadow
     .abilities(&[Ability::spell().effect(&sequence(&[
-        Effect::Choice(ChoiceEffect::RemoveAnyKindsAmong {
+        Effect::Choice(ChoiceEffect::Counters(CounterChoice::RemoveAnyKindsAmong {
             among: permanents(Filter::Any),
-        }),
+        })),
         with_saved_count(
             &Amount::ThatMany,
             &sequence(&[

@@ -2,7 +2,9 @@
 
 use super::separated::separated;
 use super::{Operands, chosen};
-use crate::effect::{Amount, ChoiceEffect, JointChoice, LeftRight, Objects, Players, Span, Tally};
+use crate::effect::{
+    Amount, ChoiceEffect, CounterChoice, JointChoice, LeftRight, Objects, Players, Span, Tally,
+};
 
 /// The expressions `choice` holds.
 #[allow(clippy::too_many_lines)] // A line or five per entry.
@@ -26,7 +28,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::FlipUntilLossOrStop { .. } => Operands::NONE,
         ChoiceEffect::ChooseForEachPlayer { players, among, .. }
         | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
-        | ChoiceEffect::PutCounterSacrificeRest { players, among, .. }
+        | ChoiceEffect::Counters(CounterChoice::PutCounterSacrificeRest {
+            players, among, ..
+        })
         | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. }
         | ChoiceEffect::EachChoosesOwn { players, among } => {
             Operands::of_players(players).filter(Some(among))
@@ -62,7 +66,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::SacrificeInChosenOrder { .. }
         | ChoiceEffect::ChooseOneOfEach { .. }
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
-        | ChoiceEffect::PutChosenCounterKind { .. }
+        | ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind { .. })
         | ChoiceEffect::ExileOneOfOwn { .. }
         | ChoiceEffect::PutTappedFromEither { .. }
         | ChoiceEffect::GuessChosenManaValue { .. }
@@ -112,21 +116,23 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         }
         ChoiceEffect::DraftExiled { .. } => Operands::of_objects(&Objects::ExiledThisWay),
         ChoiceEffect::ChoosePermanentColorForMana(players)
-        | ChoiceEffect::TimeTravel(players)
+        | ChoiceEffect::Counters(CounterChoice::TimeTravel(players))
         | ChoiceEffect::FlipCoinEachPlayer { players }
         | ChoiceEffect::SecretNumbers { players, .. }
         | ChoiceEffect::DiscardOrSacrifice { players, .. } => Operands::of_players(players),
-        ChoiceEffect::RemoveAnyCountersAmong { among: on, .. }
-        | ChoiceEffect::RemoveUpToAmong { among: on, .. }
-        | ChoiceEffect::RemoveAnyKindsAmong { among: on }
+        ChoiceEffect::Counters(
+            CounterChoice::RemoveAnyCountersAmong { among: on, .. }
+            | CounterChoice::RemoveUpToAmong { among: on, .. }
+            | CounterChoice::RemoveAnyKindsAmong { among: on }
+            | CounterChoice::PutOrRemoveCounter { on, .. }
+            | CounterChoice::AdjustEachCounterKind { on }
+            | CounterChoice::AddCountersOfChoice { objects: on, .. },
+        )
         | ChoiceEffect::FlipCoinForEach { among: on }
-        | ChoiceEffect::PutOrRemoveCounter { on, .. }
-        | ChoiceEffect::AdjustEachCounterKind { on }
         | ChoiceEffect::ReturnEitherFace(on)
         | ChoiceEffect::ControlAtRandom(on)
         | ChoiceEffect::DistributeControlToOpponents(on)
         | ChoiceEffect::AddManaCostOf(on)
-        | ChoiceEffect::AddCountersOfChoice { objects: on, .. }
         | ChoiceEffect::ModifyOneOf { objects: on, .. }
         | ChoiceEffect::CopyLandsOfChosenType { model: on } => Operands::of_objects(on),
         ChoiceEffect::LeftRight(LeftRight::Divide { among }) => Operands::NONE.filter(Some(among)),
@@ -140,15 +146,19 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         },
         ChoiceEffect::TemptWithTokens { count, .. } => Operands::NONE.amount(count),
         ChoiceEffect::Joint(joint) => joint_held(joint),
-        ChoiceEffect::PutEachKindAmong { among, onto } => Operands::of_objects(among).objects(onto),
-        ChoiceEffect::MoveAnyNumber { from, to, .. }
-        | ChoiceEffect::DistributeMovedCounters { from, to, .. }
-        | ChoiceEffect::MoveCountersAmong { from, to, .. } => {
-            Operands::of_objects(from).objects(to)
+        ChoiceEffect::Counters(CounterChoice::PutEachKindAmong { among, onto }) => {
+            Operands::of_objects(among).objects(onto)
         }
-        ChoiceEffect::AddEachCounterKind { to }
-        | ChoiceEffect::DuplicateCounterKind { to }
-        | ChoiceEffect::AddOrRemoveCounterKind { to } => chosen::to_recipients(to),
+        ChoiceEffect::Counters(
+            CounterChoice::MoveAnyNumber { from, to, .. }
+            | CounterChoice::DistributeMovedCounters { from, to, .. }
+            | CounterChoice::MoveCountersAmong { from, to, .. },
+        ) => Operands::of_objects(from).objects(to),
+        ChoiceEffect::Counters(
+            CounterChoice::AddEachCounterKind { to }
+            | CounterChoice::DuplicateCounterKind { to }
+            | CounterChoice::AddOrRemoveCounterKind { to },
+        ) => chosen::to_recipients(to),
         ChoiceEffect::SeparatePermanents {
             whose,
             among,

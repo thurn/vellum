@@ -10,11 +10,9 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::QuarryHauler
-    .abilities(&[
-        when_enters(&Effect::Choice(ChoiceEffect::AdjustEachCounterKind {
-            on: target(),
-        }))
-        .target(&TargetSpec::permanent(Filter::Any)),
-    ])
+    .abilities(&[when_enters(&Effect::Choice(ChoiceEffect::Counters(
+        CounterChoice::AdjustEachCounterKind { on: target() },
+    )))
+    .target(&TargetSpec::permanent(Filter::Any))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It), (2, Reference::It)])])
     .card();

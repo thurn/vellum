@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::ForgottenAncient
         Ability::triggered(&Trigger::casts(each_player(), Filter::Any))
             .effect(&may(you(), &add_counters(this(), CounterKind::PlusOne, 1))),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&Effect::Choice(
-            ChoiceEffect::DistributeMovedCounters {
+            ChoiceEffect::Counters(CounterChoice::DistributeMovedCounters {
                 from: Objects::This,
                 to: permanents(creature()),
                 kind: CounterKind::PlusOne,
-            },
+            }),
         )),
     ])
     .card();

@@ -384,7 +384,7 @@ impl Ability {
 
     /// The objects this ability has a player choose any number of ([`Effect::ChooseCards`] with
     /// [`PickLimit::UpTo`]), as "you may sacrifice any number of other creatures" does, or remove
-    /// counters from ([`super::ChoiceEffect::RemoveAnyCountersAmong`]).
+    /// counters from ([`super::CounterChoice::RemoveAnyCountersAmong`]).
     pub fn any_number_of(&self) -> Option<Objects> {
         let found = std::cell::Cell::new(None);
         for effect in self.data_effects() {
@@ -394,11 +394,11 @@ impl Ability {
                     limit: PickLimit::UpTo,
                     ..
                 }
-                | Effect::Choice(
-                    super::ChoiceEffect::RemoveAnyCountersAmong { among, .. }
-                    | super::ChoiceEffect::RemoveUpToAmong { among, .. }
-                    | super::ChoiceEffect::RemoveAnyKindsAmong { among },
-                ) = *instruction
+                | Effect::Choice(super::ChoiceEffect::Counters(
+                    super::CounterChoice::RemoveAnyCountersAmong { among, .. }
+                    | super::CounterChoice::RemoveUpToAmong { among, .. }
+                    | super::CounterChoice::RemoveAnyKindsAmong { among },
+                )) = *instruction
                 {
                     found.set(Some(among));
                 }

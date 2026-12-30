@@ -8,7 +8,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::list;
 use crate::characteristics::BasicLandTypes;
-use crate::effect::{Amount, Arrival, ChoiceEffect, Effect, Objects};
+use crate::effect::{Amount, Arrival, ChoiceEffect, CounterChoice, Effect, Objects};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -69,11 +69,11 @@ impl Ctx {
                 effects,
             } => self.collected(players, chooser, options, effects),
             ChoiceEffect::FlipUntilLossOrStop { rewards } => self.flip_or_stop(rewards),
-            ChoiceEffect::PutChosenCounterKind {
+            ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind {
                 objects,
                 kinds,
                 count,
-            } => {
+            }) => {
                 let counted = match *count {
                     Amount::AllCounters(&of) => Some(of),
                     _ => None,

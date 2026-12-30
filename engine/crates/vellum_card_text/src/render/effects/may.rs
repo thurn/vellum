@@ -344,7 +344,9 @@ impl Ctx {
                         ..
                     }
                     | Effect::OnStack(crate::StackEffect::CopyTargeting { .. })
-                    | Effect::Choice(crate::ChoiceEffect::MoveAnyNumber { .. })
+                    | Effect::Choice(crate::ChoiceEffect::Counters(
+                        crate::CounterChoice::MoveAnyNumber { .. }
+                    ))
             );
             let have = if player == Players::You && yours {
                 ""

@@ -49,6 +49,7 @@ mod choices;
 mod coins;
 mod condition;
 mod control_span;
+mod counter_choices;
 mod departure;
 mod dice;
 mod doors;
@@ -103,6 +104,7 @@ pub use choices::{ChoiceEffect, LeftRight, NumberRank, RevealCapped, RevealSelec
 pub use coins::CoinFlips;
 pub use condition::{Comparison, Condition, TurnPoint, during};
 pub use control_span::ControlSpan;
+pub use counter_choices::CounterChoice;
 pub use departure::Departure;
 pub use dice::{DieResult, Parity, Roll, each_even, each_odd, rolled_exactly, row, row_up};
 pub use doors::DoorChange;

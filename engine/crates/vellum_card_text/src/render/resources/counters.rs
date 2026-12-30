@@ -275,7 +275,7 @@ impl Ctx {
     }
 
     /// "Put your choice of a +1/+1 counter or two charge counters on up to one other target
-    /// artifact" ([`crate::ChoiceEffect::AddCountersOfChoice`]).
+    /// artifact" ([`crate::CounterChoice::AddCountersOfChoice`]).
     pub(in crate::render) fn add_counters_of_choice(
         &mut self,
         objects: Objects,

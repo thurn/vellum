@@ -20,11 +20,13 @@ pub static CARD: CardDef = Printed::Dismantle
         ))
         .effect(&sequence(&[
             destroy(target()),
-            Effect::Choice(ChoiceEffect::PutChosenCounterKind {
-                objects: &YOUR_ARTIFACTS,
-                kinds: &[CounterKind::PlusOne, CounterKind::Charge],
-                count: &Amount::AllCounters(&target()),
-            }),
+            Effect::Choice(ChoiceEffect::Counters(
+                CounterChoice::PutChosenCounterKind {
+                    objects: &YOUR_ARTIFACTS,
+                    kinds: &[CounterKind::PlusOne, CounterKind::Charge],
+                    count: &Amount::AllCounters(&target()),
+                },
+            )),
         ]))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Artifact))])])
     .card();

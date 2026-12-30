@@ -586,16 +586,18 @@ pub const fn add_counter_of_choice(objects: Objects, kinds: &'static [CounterKin
     Effect::AddCounterOfChoice { objects, kinds }
 }
 
-/// [`crate::ChoiceEffect::AddCountersOfChoice`]: "put your choice of [a +1/+1 counter or two
+/// [`crate::CounterChoice::AddCountersOfChoice`]: "put your choice of [a +1/+1 counter or two
 /// charge counters] on [objects]", choosing one `(kind, count)` pair as the ability resolves.
 pub const fn add_counters_of_choice(
     objects: Objects,
     options: &'static [(CounterKind, u8)],
 ) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::AddCountersOfChoice { objects, options })
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::AddCountersOfChoice { objects, options },
+    ))
 }
 
-/// [`crate::ChoiceEffect::PutEachKindAmong`]: "for each kind of counter among [permanents], put a
+/// [`crate::CounterChoice::PutEachKindAmong`]: "for each kind of counter among [permanents], put a
 /// counter of that kind on either of [permanents]". The kinds are those that any of `among` has as
 /// the instruction runs, each once however many permanents have it. The ability's controller
 /// chooses one of `onto` for each kind ([CR 608.2d]), with nothing to ask where `onto` is one
@@ -603,7 +605,9 @@ pub const fn add_counters_of_choice(
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 pub const fn put_each_kind_among(among: Objects, onto: Objects) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto })
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::PutEachKindAmong { among, onto },
+    ))
 }
 
 /// "Choose a counter on [permanent]. Put an additional counter of that kind on that
@@ -616,44 +620,52 @@ pub const fn add_counter_of_a_kind_on(objects: Objects) -> Effect {
     }
 }
 
-/// [`crate::ChoiceEffect::AddEachCounterKind`]: "for each kind of counter on [permanent or
+/// [`crate::CounterChoice::AddEachCounterKind`]: "for each kind of counter on [permanent or
 /// player], give that permanent or player another counter of that kind". Gives one additional
 /// counter per existing kind without raising a proliferate event. Skyship Plunderer and Maulfist
 /// Revolutionary.
 pub const fn add_each_counter_kind(to: Recipients) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::AddEachCounterKind { to })
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::AddEachCounterKind { to },
+    ))
 }
 
-/// [`crate::ChoiceEffect::MoveAnyNumber`]: "move any number of [kind] counters from [from] onto
+/// [`crate::CounterChoice::MoveAnyNumber`]: "move any number of [kind] counters from [from] onto
 /// [to]". The controller chooses a quantity from zero through the number available on resolution
 /// ([CR 608.2d]), and moves only that kind together ([CR 122.5]). Scrounging Bandar.
 ///
 /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 pub const fn move_any_number_counters(from: Objects, to: Objects, kind: CounterKind) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::MoveAnyNumber {
-        from,
-        to,
-        kind: Some(kind),
-    })
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::MoveAnyNumber {
+            from,
+            to,
+            kind: Some(kind),
+        },
+    ))
 }
 
-/// [`crate::ChoiceEffect::MoveAnyNumber`] of counters of every kind: "move any number of counters
+/// [`crate::CounterChoice::MoveAnyNumber`] of counters of every kind: "move any number of counters
 /// from [from] onto [to]", none and a mix of kinds included ([CR 122.5]). Resourceful Defense.
 ///
 /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
 pub const fn move_any_number_of_counters(from: Objects, to: Objects) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::MoveAnyNumber {
-        from,
-        to,
-        kind: None,
-    })
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::MoveAnyNumber {
+            from,
+            to,
+            kind: None,
+        },
+    ))
 }
 
-/// [`crate::ChoiceEffect::MoveCountersAmong`]: "Move any number of [kind] counters from [from]
+/// [`crate::CounterChoice::MoveCountersAmong`]: "Move any number of [kind] counters from [from]
 /// onto [to]".
 pub const fn move_counters_among(from: Objects, to: Objects, kind: CounterKind) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::MoveCountersAmong { from, to, kind })
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::MoveCountersAmong { from, to, kind },
+    ))
 }
 
 /// [`crate::KeywordEffect::MoveCounters`], to be put in an [`Effect::Keyword`]: "Move X [kind] counters from [from] onto [to]" in a reflexive ability, where X is what was
@@ -674,20 +686,26 @@ pub const fn move_paid_counters(
     }
 }
 
-/// [`crate::ChoiceEffect::DuplicateCounterKind`]: "Choose a counter on [to]. Give that permanent
+/// [`crate::CounterChoice::DuplicateCounterKind`]: "Choose a counter on [to]. Give that permanent
 /// or player another counter of that kind."
 pub const fn duplicate_counter_kind(to: Recipients) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::DuplicateCounterKind { to })
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::DuplicateCounterKind { to },
+    ))
 }
 
-/// [`crate::ChoiceEffect::AddOrRemoveCounterKind`]: "Choose a counter on [to]. Remove that counter
+/// [`crate::CounterChoice::AddOrRemoveCounterKind`]: "Choose a counter on [to]. Remove that counter
 /// from that permanent or card or put another of those counters on it."
 pub const fn add_or_remove_counter_kind(to: Recipients) -> Effect {
-    Effect::Choice(crate::ChoiceEffect::AddOrRemoveCounterKind { to })
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::AddOrRemoveCounterKind { to },
+    ))
 }
 
 /// "Time travel." You may put or remove one time counter on each permanent you control with one
-/// and each suspended card you own ([`crate::ChoiceEffect::TimeTravel`]).
+/// and each suspended card you own ([`crate::CounterChoice::TimeTravel`]).
 pub const fn time_travel() -> Effect {
-    Effect::Choice(crate::ChoiceEffect::TimeTravel(Players::You))
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::TimeTravel(Players::You),
+    ))
 }

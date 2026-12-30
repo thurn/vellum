@@ -14,11 +14,11 @@ pub static CARD: CardDef = Printed::SensationalSpiderMan
     .abilities(&[whenever_attacks(&sequence(&[
         Effect::Tap(target()),
         add_counters(target(), CounterKind::Stun, 1),
-        Effect::Choice(ChoiceEffect::RemoveUpToAmong {
+        Effect::Choice(ChoiceEffect::Counters(CounterChoice::RemoveUpToAmong {
             among: permanents(Filter::Any),
             kind: CounterKind::Stun,
             max: 3,
-        }),
+        })),
         Effect::Draw {
             player: you(),
             count: Amount::ThatMany,

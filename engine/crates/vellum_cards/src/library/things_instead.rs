@@ -2,7 +2,7 @@
 //! ([`vellum_card::Rewrite::PreventAndMillTimes`]), other tokens than an effect would create
 //! ([`vellum_card::Rewrite::MayCreateInstead`], [`vellum_card::Rewrite::CreateInstead`]), and what a player does the next time they would
 //! draw ([`vellum_card::Effect::ReplaceNextDraw`]). And a counter of each kind among some
-//! permanents ([`vellum_card::ChoiceEffect::PutEachKindAmong`]).
+//! permanents ([`vellum_card::CounterChoice::PutEachKindAmong`]).
 
 use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};

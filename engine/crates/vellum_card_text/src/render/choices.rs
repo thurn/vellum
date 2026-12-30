@@ -12,8 +12,8 @@ use super::words::{list, types, with_article};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::effect::{
-    Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, LeftRight, Objects,
-    Players, Recipients,
+    Amount, Arrival, ChoiceEffect, Comparison, Condition, CounterChoice, Effect, Found, LeftRight,
+    Objects, Players, Recipients,
 };
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
@@ -201,7 +201,9 @@ impl Ctx {
             | ChoiceEffect::SecretPlayerVote { .. }
             | ChoiceEffect::SecretBinary { .. }
             | ChoiceEffect::CollectOptions { .. }
-            | ChoiceEffect::PutChosenCounterKind { .. }) => self.later_choice(c),
+            | ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind { .. })) => {
+                self.later_choice(c)
+            }
             ChoiceEffect::Joint(joint) => self.joint(joint),
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }
             | ChoiceEffect::KeepInHandDiscardRest { .. }
@@ -405,12 +407,12 @@ impl Ctx {
                     });
                 super::ordered_sacrifice::sacrifices_in_order(&self.player(players), types)
             }
-            &ChoiceEffect::PutCounterSacrificeRest {
+            &ChoiceEffect::Counters(CounterChoice::PutCounterSacrificeRest {
                 players,
                 among,
                 kind,
-            } => self.counter_and_rest(players, among, kind),
-            &ChoiceEffect::PutEachKindAmong { among, onto } => {
+            }) => self.counter_and_rest(players, among, kind),
+            &ChoiceEffect::Counters(CounterChoice::PutEachKindAmong { among, onto }) => {
                 let among = self.counted_objects(among);
                 // "Either of those tokens", of the two just created.
                 let onto = if onto == Objects::Those {
@@ -423,21 +425,21 @@ impl Ctx {
                      of {onto}"
                 )
             }
-            &ChoiceEffect::AddCountersOfChoice { objects, options } => {
+            &ChoiceEffect::Counters(CounterChoice::AddCountersOfChoice { objects, options }) => {
                 self.add_counters_of_choice(objects, options)
             }
             ChoiceEffect::FlipCoinsRange(flips) => self.flip_coins(flips),
-            &ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
+            &ChoiceEffect::Counters(CounterChoice::RemoveAnyCountersAmong { among, kind }) => {
                 self.counters_from_among(among, kind)
             }
-            &ChoiceEffect::RemoveUpToAmong { among, kind, max } => {
+            &ChoiceEffect::Counters(CounterChoice::RemoveUpToAmong { among, kind, max }) => {
                 let among = self.several(among, false);
                 self.plural = false;
                 let max = super::words::number(max);
                 let kind = kind.name();
                 format!("you may remove up to {max} {kind} counters from among {among}")
             }
-            &ChoiceEffect::RemoveAnyKindsAmong { among } => {
+            &ChoiceEffect::Counters(CounterChoice::RemoveAnyKindsAmong { among }) => {
                 let among = if matches!(among, Objects::Target(_)) {
                     let target = self.objects(among);
                     self.plural = false;
@@ -449,21 +451,29 @@ impl Ctx {
                 };
                 format!("remove any number of counters from {among}")
             }
-            &ChoiceEffect::MoveCountersAmong { from, to, kind } => {
+            &ChoiceEffect::Counters(CounterChoice::MoveCountersAmong { from, to, kind }) => {
                 let from = self.several(from, false);
                 self.plural = false;
                 let to = self.objects(to);
                 let kind = kind.name();
                 format!("move any number of {kind} counters from {from} onto {to}")
             }
-            &ChoiceEffect::DistributeMovedCounters { from, to, kind } => {
+            &ChoiceEffect::Counters(CounterChoice::DistributeMovedCounters { from, to, kind }) => {
                 self.distributes_moved(from, to, kind)
             }
             &ChoiceEffect::FlipCoinEachPlayer { players } => self.coin_each_player(players),
-            &ChoiceEffect::DuplicateCounterKind { to } => self.duplicate_counter_kind(to),
-            &ChoiceEffect::AddOrRemoveCounterKind { to } => self.add_or_remove_counter_kind(to),
-            ChoiceEffect::TimeTravel(Players::You) => "time travel".to_owned(),
-            &ChoiceEffect::TimeTravel(players) => format!("{} time travels", self.player(players)),
+            &ChoiceEffect::Counters(CounterChoice::DuplicateCounterKind { to }) => {
+                self.duplicate_counter_kind(to)
+            }
+            &ChoiceEffect::Counters(CounterChoice::AddOrRemoveCounterKind { to }) => {
+                self.add_or_remove_counter_kind(to)
+            }
+            ChoiceEffect::Counters(CounterChoice::TimeTravel(Players::You)) => {
+                "time travel".to_owned()
+            }
+            &ChoiceEffect::Counters(CounterChoice::TimeTravel(players)) => {
+                format!("{} time travels", self.player(players))
+            }
             ChoiceEffect::FlipUntilLoss => {
                 self.flipped_until_loss = true;
                 "flip a coin until you lose a flip".to_owned()
@@ -548,19 +558,19 @@ impl Ctx {
                 then sacrifices the rest. players sacrifice creatures and discard cards the same \
                 way"
             .to_owned(),
-            &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
+            &ChoiceEffect::Counters(CounterChoice::PutOrRemoveCounter { on, kind }) => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));
                 format!("put {counter} on {on} or remove one from it")
             }
-            &ChoiceEffect::AdjustEachCounterKind { on } => {
+            &ChoiceEffect::Counters(CounterChoice::AdjustEachCounterKind { on }) => {
                 let on = self.objects(on);
                 format!(
                     "for each kind of counter on {on}, put another counter of that kind on it \
                      or remove one from it"
                 )
             }
-            &ChoiceEffect::AddEachCounterKind { to } => {
+            &ChoiceEffect::Counters(CounterChoice::AddEachCounterKind { to }) => {
                 let target = self.recipients(to);
                 let pronoun = match to {
                     Recipients::Both(Players::Target(a), Objects::Target(b)) if a == b => {
@@ -575,7 +585,7 @@ impl Ctx {
                      that kind"
                 )
             }
-            &ChoiceEffect::MoveAnyNumber { from, to, kind } => {
+            &ChoiceEffect::Counters(CounterChoice::MoveAnyNumber { from, to, kind }) => {
                 let from = self.objects(from);
                 let to = self.objects(to);
                 let kind = kind.map_or_else(String::new, |kind| format!("{} ", kind.name()));

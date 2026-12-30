@@ -13,17 +13,17 @@
 //! button answers the priority with that way, and its cancel button goes back to the
 //! priority.
 
-use vellum_card::mana::parse_mana;
-use vellum_engine::card::{ManaCost, Part, Purpose};
+use vellum_engine::card::{Part, Purpose};
 use vellum_messages::Msg;
 
+mod actions;
 mod labels;
 
 use super::held::{Clicked, Run, Step, Want, labelled};
 use super::wording::{cast_caption, keyword_caption, payment_caption};
 use super::{ButtonId, ButtonKind, Click, Marked, Pile, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
-use crate::protocol::{EvidenceView, ObjectId, Side, WayKeyword, mana_text};
+use crate::protocol::{EvidenceView, ObjectId, Side, WayKeyword};
 use crate::script::{Mark, Subject};
 use vellum_protocol::prompt::{ModeOption, ModeSelection, WayDisplay};
 
@@ -217,14 +217,7 @@ impl Mode {
             .filter(|c| cast(&c.option) || matches!(c.option, Candidate::PlayLand { .. }))
             .count();
         let first = default_option(purpose, decision);
-        // The chooser puts the optional end below the choices. A mode run ends with
-        // Pass, while a player declining an instruction or done removing counters answers Done.
-        let end = match purpose {
-            Purpose::Modes => Some(Candidate::Pass),
-            Purpose::RemoveCounterKind => Some(Candidate::Done),
-            Purpose::OneOf | Purpose::Vote if !words.confirm.is_empty() => Some(Candidate::Done),
-            _ => None,
-        };
+        let end = actions::end_of(purpose, words);
         let pass = end.as_ref().and_then(|end| {
             decision
                 .candidates
@@ -295,7 +288,7 @@ impl Mode {
                 selection.spree.is_some() || selection.range || selection.budget.is_some()
             });
         let confirm = if spree {
-            push_spree_actions(
+            actions::push_spree(
                 &mut buttons,
                 selection.as_ref(),
                 decision.cancellable,
@@ -303,7 +296,7 @@ impl Mode {
             );
             None
         } else if end.is_some() {
-            push_mode_actions(&mut buttons, pass, decision.cancellable, words)
+            actions::push(&mut buttons, pass, decision.cancellable, words)
         } else {
             None
         };
@@ -662,7 +655,7 @@ fn spree_clicked(
                 return Clicked::Same;
             }
             if let Some(pay) = buttons.iter_mut().find(|b| b.id == ButtonId::Confirm) {
-                *pay = toggled_confirm(Some(selection));
+                *pay = actions::toggled_confirm(Some(selection));
             }
             Clicked::Changed
         }
@@ -753,104 +746,6 @@ fn cast_offer_displays(decision: &DecisionView, buttons: &[PromptButton]) -> Vec
             })
         })
         .collect()
-}
-
-/// Appends a spree chooser's Pay button, or the Done button of a spell choosing "one or both"
-/// or "one or more", and, where the cast can be taken back, its Cancel.
-fn push_spree_actions(
-    buttons: &mut Vec<PromptButton>,
-    selection: Option<&ModeSelection>,
-    cancellable: bool,
-    words: &super::Words,
-) {
-    buttons.push(toggled_confirm(selection));
-    if cancellable {
-        buttons.push(labelled(
-            ButtonId::Cancel,
-            words.cancel.clone(),
-            true,
-            false,
-        ));
-    }
-}
-
-/// The button that answers a chooser of toggled modes: Done for a spell choosing "one or both"
-/// or "one or more", else spree's Pay. Either is dimmed until a mode is picked, except where
-/// the ability chooses "up to" a number and so may choose none.
-fn toggled_confirm(selection: Option<&ModeSelection>) -> PromptButton {
-    match selection {
-        Some(selection) if selection.range || selection.budget.is_some() => labelled(
-            ButtonId::Confirm,
-            Msg::prompt_done(),
-            selection.optional || selection.picked.iter().any(|&n| n > 0),
-            true,
-        ),
-        _ => spree_pay(selection),
-    }
-}
-
-/// A spree chooser's Pay button: the spell's cost plus each picked mode's, as Arena's "Pay
-/// {1}{U}{U}" (`iRr-GeSF0lI 24:14.0`), dimmed until a mode is picked.
-fn spree_pay(selection: Option<&ModeSelection>) -> PromptButton {
-    let parse = |cost: &str| parse_mana(cost).unwrap_or_default();
-    let (total, picked) = selection.map_or((ManaCost::default(), false), |selection| {
-        let base = selection
-            .spree
-            .as_deref()
-            .map_or_else(ManaCost::default, parse);
-        let modes = (selection.options.iter().zip(&selection.picked))
-            .filter(|&(_, &n)| n > 0)
-            .filter_map(|(option, _)| option.additional_cost.as_deref());
-        let picked = selection.picked.iter().any(|&n| n > 0);
-        (
-            modes.fold(base, |total, cost| total.plus(parse(cost))),
-            picked,
-        )
-    });
-    labelled(
-        ButtonId::Confirm,
-        Msg::prompt_pay_cost_yes(mana_text(total)),
-        picked,
-        true,
-    )
-}
-
-/// Appends the confirm and cancel actions for a modal spell chooser, returning the candidate
-/// index that `ButtonId::Confirm` answers when passing stops optional extra mode picks.
-fn push_mode_actions(
-    buttons: &mut Vec<PromptButton>,
-    pass: Option<u16>,
-    cancellable: bool,
-    words: &super::Words,
-) -> Option<u16> {
-    let confirm = if let Some(index) = pass {
-        let label = if words.confirm.is_empty() {
-            Msg::prompt_done()
-        } else {
-            words.confirm.clone()
-        };
-        buttons.push(labelled(ButtonId::Confirm, label, true, true));
-        Some(index)
-    } else {
-        if !words.confirm.is_empty() {
-            buttons.push(labelled(
-                ButtonId::Confirm,
-                words.confirm.clone(),
-                false,
-                false,
-            ));
-        }
-        None
-    };
-    if cancellable {
-        buttons.push(labelled(
-            ButtonId::Cancel,
-            words.cancel.clone(),
-            true,
-            false,
-        ));
-    }
-    confirm
 }
 
 /// Whether a prompt offers to cast a card, or a copy of an encoded one, as something resolves.

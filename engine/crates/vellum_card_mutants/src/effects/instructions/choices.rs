@@ -8,7 +8,8 @@ use more::in_each_graveyard;
 pub(super) use more::{asks_again, choose};
 
 use vellum_card::{
-    Amount, ChoiceEffect, Effect, Filter, KeywordEffect, Players, Prompt, Purpose, ZoneSet,
+    Amount, ChoiceEffect, CounterChoice, Effect, Filter, KeywordEffect, Players, Prompt, Purpose,
+    ZoneSet,
 };
 
 use super::super::super::operands::{chooser, objects};
@@ -71,14 +72,18 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::RememberOpponentSecretly
         | ChoiceEffect::ChoosePermanentColorForMana(_)
         // A removal of other counters, or flips of other permanents, is another card.
-        | ChoiceEffect::RemoveAnyCountersAmong { .. }
-        | ChoiceEffect::RemoveUpToAmong { .. }
-        | ChoiceEffect::RemoveAnyKindsAmong { .. }
-        | ChoiceEffect::MoveCountersAmong { .. }
-        | ChoiceEffect::DistributeMovedCounters { .. }
+        | ChoiceEffect::Counters(
+            CounterChoice::RemoveAnyCountersAmong { .. }
+            | CounterChoice::RemoveUpToAmong { .. }
+            | CounterChoice::RemoveAnyKindsAmong { .. }
+            | CounterChoice::MoveCountersAmong { .. }
+            | CounterChoice::DistributeMovedCounters { .. }
+            | CounterChoice::DuplicateCounterKind { .. }
+            | CounterChoice::AddOrRemoveCounterKind { .. }
+            | CounterChoice::PutChosenCounterKind { .. }
+            | CounterChoice::TimeTravel(_),
+        )
         | ChoiceEffect::FlipCoinEachPlayer { .. }
-        | ChoiceEffect::DuplicateCounterKind { .. }
-        | ChoiceEffect::AddOrRemoveCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
@@ -97,7 +102,6 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::ChooseOneOfEach { .. }
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
-        | ChoiceEffect::PutChosenCounterKind { .. }
         | ChoiceEffect::BalanceToFewest
         // Each has only the players, filter and objects that its text names.
         | ChoiceEffect::KeepAmountSacrificeRest { .. }
@@ -116,7 +120,6 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::DiscardOrSacrifice { .. }
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::KeepSharingWithChosen
-        | ChoiceEffect::TimeTravel(_)
         | ChoiceEffect::CastCounteredInExile
         | ChoiceEffect::CopyLandsOfChosenType { .. }
         // What it offers is mutated as the effects they are.
@@ -411,20 +414,20 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             }
         }
         // The kinds of counters among other permanents.
-        ChoiceEffect::PutEachKindAmong { among, onto } => {
+        ChoiceEffect::Counters(CounterChoice::PutEachKindAmong { among, onto }) => {
             for (name, among) in objects(among) {
-                let changed = Effect::Choice(ChoiceEffect::PutEachKindAmong { among, onto });
+                let changed = counters(CounterChoice::PutEachKindAmong { among, onto });
                 if accepted(changed) {
                     add(Kind::EffectObjects, name, changed);
                 }
             }
         }
-        ChoiceEffect::AddCountersOfChoice {
+        ChoiceEffect::Counters(CounterChoice::AddCountersOfChoice {
             objects: on,
             options,
-        } => {
+        }) => {
             for (name, on) in objects(on) {
-                let changed = Effect::Choice(ChoiceEffect::AddCountersOfChoice {
+                let changed = counters(CounterChoice::AddCountersOfChoice {
                     objects: on,
                     options,
                 });
@@ -444,18 +447,18 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             }
         }
         // The kinds are read from one permanent, so only its choice can differ.
-        ChoiceEffect::AdjustEachCounterKind { on } => {
+        ChoiceEffect::Counters(CounterChoice::AdjustEachCounterKind { on }) => {
             for (name, on) in objects(on) {
-                let changed = Effect::Choice(ChoiceEffect::AdjustEachCounterKind { on });
+                let changed = counters(CounterChoice::AdjustEachCounterKind { on });
                 if accepted(changed) {
                     add(Kind::EffectObjects, name, changed);
                 }
             }
         }
-        ChoiceEffect::AddEachCounterKind { to } => {
+        ChoiceEffect::Counters(CounterChoice::AddEachCounterKind { to }) => {
             if let vellum_card::Recipients::Permanents(on) = to {
                 for (name, on) in objects(on) {
-                    let changed = Effect::Choice(ChoiceEffect::AddEachCounterKind {
+                    let changed = counters(CounterChoice::AddEachCounterKind {
                         to: vellum_card::Recipients::Permanents(on),
                     });
                     if accepted(changed) {
@@ -464,22 +467,22 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
-        ChoiceEffect::MoveAnyNumber { from, to, kind } => {
+        ChoiceEffect::Counters(CounterChoice::MoveAnyNumber { from, to, kind }) => {
             for (name, from) in objects(from) {
-                let changed = Effect::Choice(ChoiceEffect::MoveAnyNumber { from, to, kind });
+                let changed = counters(CounterChoice::MoveAnyNumber { from, to, kind });
                 if accepted(changed) {
                     add(Kind::EffectObjects, name, changed);
                 }
             }
             for (name, to) in objects(to) {
-                let changed = Effect::Choice(ChoiceEffect::MoveAnyNumber { from, to, kind });
+                let changed = counters(CounterChoice::MoveAnyNumber { from, to, kind });
                 if accepted(changed) {
                     add(Kind::EffectObjects, name, changed);
                 }
             }
         }
         // Each half of the choice made without asking.
-        ChoiceEffect::PutOrRemoveCounter { on, kind } => {
+        ChoiceEffect::Counters(CounterChoice::PutOrRemoveCounter { on, kind }) => {
             let count = Amount::Fixed(1);
             let put = Effect::AddCounters {
                 objects: on,
@@ -686,17 +689,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             }
         }
         // By other players, and among other permanents.
-        ChoiceEffect::PutCounterSacrificeRest {
+        ChoiceEffect::Counters(CounterChoice::PutCounterSacrificeRest {
             players,
             among,
             kind,
-        } => {
+        }) => {
             let build = |players, among| {
-                Effect::Choice(ChoiceEffect::PutCounterSacrificeRest {
+                Effect::Choice(ChoiceEffect::Counters(CounterChoice::PutCounterSacrificeRest {
                     players,
                     among,
                     kind,
-                })
+                }))
             };
             for (name, players) in chooser(players) {
                 add(Kind::EffectPlayers, name, build(players, among));
@@ -729,4 +732,9 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::ModifyOneOf { .. }
         | ChoiceEffect::CreateOneOf { .. }) => more::later_neighbours(other, add),
     }
+}
+
+/// The instruction that makes this choice about counters.
+fn counters(choice: CounterChoice) -> Effect {
+    Effect::Choice(ChoiceEffect::Counters(choice))
 }

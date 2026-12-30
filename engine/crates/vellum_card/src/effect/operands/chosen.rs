@@ -2,7 +2,7 @@
 
 use super::Operands;
 use crate::cost::{Chosen, Cost, CostPart};
-use crate::effect::{ChoiceEffect, Objects, Players, Recipients};
+use crate::effect::{ChoiceEffect, CounterChoice, Objects, Players, Recipients};
 use crate::filter::Filter;
 
 /// The filter of the objects a cost is paid with, where it is such a cost: what an
@@ -94,7 +94,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         return Operands::of_players(&Players::EachPlayer)
             .filter(Some(&Filter::Types(crate::Types::CREATURE)));
     }
-    if let ChoiceEffect::PutChosenCounterKind { objects, count, .. } = choice {
+    if let ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind { objects, count, .. }) =
+        choice
+    {
         return Operands::of_objects(objects).amount(count);
     }
     if let ChoiceEffect::ChooseOneOfEach { .. } = choice {

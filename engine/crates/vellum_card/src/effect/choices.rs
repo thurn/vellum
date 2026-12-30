@@ -2,10 +2,9 @@
 //! instruction is reached that are neither one pick among objects
 //! ([`Effect::Choose`](super::Effect::Choose)) nor a value every player learns.
 
-use super::{Amount, Objects, Players, Recipients};
+use super::{Amount, Objects, Players};
 use crate::characteristics::Subtype;
 use crate::continuous::{ChosenKind, Duration, Modification};
-use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::filter::Filter;
 use crate::mana::ManaCost;
@@ -148,23 +147,8 @@ pub enum ChoiceEffect {
     ///
     /// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
     NoteUnnotedCreatureType,
-    /// "Put a lore counter on [permanent] or remove one from it": the ability's controller
-    /// chooses as the instruction is reached ([CR 608.2d]), for the one permanent `on` names.
-    /// The removal is offered only if it has a counter of `kind`, and with one option nothing
-    /// is asked. The text has no "choose one", so the ability is not modal ([CR 700.2]).
-    /// Sigurd, Jarl of Ravensthorpe.
-    ///
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
-    PutOrRemoveCounter { on: Objects, kind: CounterKind },
-    /// "For each kind of counter on [permanent], put another counter of that kind on it or
-    /// remove one from it": [`ChoiceEffect::PutOrRemoveCounter`]'s choice once for each kind
-    /// the one permanent `on` names has as this applies, each chosen apart ([CR 608.2d],
-    /// [CR 122.1]). Dramatist's Puppet.
-    ///
-    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    AdjustEachCounterKind { on: Objects },
+    /// A choice about counters ([`super::CounterChoice`]).
+    Counters(super::CounterChoice),
     /// "Separate all [permanents `among` accepts] [`whose`] controls into two piles", and the
     /// choice of one: `separator` puts each into one of the piles, either of which may be empty
     /// (see CR 700.3a and CR 700.3d), and `chooser` chooses a pile. Either one is the player whose
@@ -234,21 +218,6 @@ pub enum ChoiceEffect {
         chosen_zone: Zone,
         chosen_under_chooser: bool,
         other_zone: Zone,
-    },
-    /// "For each kind of counter among [permanents], put a counter of that kind on either of
-    /// [permanents]" ([`super::build::put_each_kind_among`]).
-    PutEachKindAmong { among: Objects, onto: Objects },
-    /// "Put your choice of [a kind counter or two kind counters] on [objects]"
-    /// ([`super::build::add_counters_of_choice`]): the controller chooses one of `options` as the
-    /// instruction resolves ([CR 608.2d]), and puts that many counters of that kind on `objects`.
-    /// No one is asked where `objects` names nothing ([CR 609.3]). Each option has a positive
-    /// count and a distinct counter kind.
-    ///
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
-    AddCountersOfChoice {
-        objects: Objects,
-        options: &'static [(CounterKind, u8)],
     },
     /// "Choose land or nonland. An opponent guesses whether the top card of your library is the
     /// chosen kind. Reveal that card." The ability's controller chooses a kind as the instruction
@@ -348,22 +317,6 @@ pub enum ChoiceEffect {
     /// [CR 105.1]: https://yawgatog.com/resources/magic-rules/#R1051
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     ChooseColors,
-    /// "You may remove any number of [kind] counters from among [permanents]": the ability's
-    /// controller picks a permanent to take one counter from, again and again, until they are
-    /// done ([CR 608.2d]). The outcome is the counters removed, so a
-    /// [`super::Condition::Did`] after it reads "if you do" and "that many" counts them.
-    /// Galloping Lizrog.
-    ///
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    RemoveAnyCountersAmong { among: Objects, kind: CounterKind },
-    /// Stop after at most max removals and report the actual total.
-    RemoveUpToAmong {
-        among: Objects,
-        kind: CounterKind,
-        max: u8,
-    },
-    /// Choose any number across all kinds on these objects and report the number removed.
-    RemoveAnyKindsAmong { among: Objects },
     /// "Flip a coin until you lose a flip" (see CR 705.2). The outcome is the flips won.
     /// Mirror March.
     FlipUntilLoss,
@@ -376,15 +329,6 @@ pub enum ChoiceEffect {
     /// the rest of the effect, as in "each player whose coin comes up tails sacrifices a
     /// creature of their choice". Goblin Assassin.
     FlipCoinEachPlayer { players: Players },
-    /// "[You] may move any number of [kind] counters from [from] onto [to]", divided among them
-    /// as the controller likes (see CR 608.2d): for each permanent of `to` but `from` itself,
-    /// the controller says how many of the counters not yet given go onto it, zero to all.
-    /// Every counter then moves at once. Forgotten Ancient.
-    DistributeMovedCounters {
-        from: Objects,
-        to: Objects,
-        kind: CounterKind,
-    },
     /// "Flip two coins. If both coins come up heads, [do this]. If both coins come up tails, [do
     /// that]", with no winner of either flip (see CR 705.2), so nothing triggers on one. Nothing
     /// is done when the coins differ. Two-Headed Giant.
@@ -400,42 +344,6 @@ pub enum ChoiceEffect {
     ///
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     KeepInGraveyardExileRest { players: Players, keep: u8 },
-    /// "Move any number of [kind] counters from [from] onto [to]": the ability's controller picks
-    /// a permanent of `from` to take one counter from, again and again, until they are done
-    /// ([CR 608.2d]), and may stop with zero. All chosen counters move together onto the one
-    /// permanent `to` names so replacement effects and "one or more counters" abilities see one
-    /// placement. If `to` has left the battlefield or cannot receive `kind` counters, no counter
-    /// is removed (see [CR 122.5]). The outcome is the destination permanent and the counters
-    /// moved. Aetherborn Marauder.
-    ///
-    /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    MoveCountersAmong {
-        from: Objects,
-        to: Objects,
-        kind: CounterKind,
-    },
-    /// "Choose a counter on [to]. Give that permanent or player another counter of that kind":
-    /// the kinds present on the one permanent or player `to` names are read at resolution
-    /// ([CR 608.2d]). With none, nothing happens. With one, it is given automatically. With two
-    /// or more, the ability's controller chooses one. One additional counter of that kind is put
-    /// on `to` through the ordinary replacement effects ([CR 122.1]). Animation Module.
-    ///
-    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    DuplicateCounterKind { to: Recipients },
-    /// "Choose a counter on [to]. Remove that counter from that permanent or card or put another
-    /// of those counters on it": the kinds present on the one permanent or suspended card `to`
-    /// names are read at resolution ([CR 608.2d], [CR 702.62b]). With none, nothing happens. With
-    /// one, it is chosen automatically. With two or more, the ability's controller chooses one.
-    /// Then the controller chooses whether to remove one counter of that kind or put another
-    /// counter of that kind on it (through the ordinary replacement effects on a permanent,
-    /// [CR 122.1]). Clockspinning.
-    ///
-    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    /// [CR 702.62b]: https://yawgatog.com/resources/magic-rules/#R70262b
-    AddOrRemoveCounterKind { to: Recipients },
     /// "Exile a permanent you control or a card from your hand or graveyard": `player` chooses
     /// one object as the instruction is reached ([CR 608.2d]), among the permanents they control
     /// and the cards in their own hand and graveyard, as far as `zones` lists those zones, and
@@ -453,37 +361,6 @@ pub enum ChoiceEffect {
         player: Players,
         filter: Filter,
         zones: ZoneSet,
-    },
-    /// "For each kind of counter on [permanent or player], give that permanent or player another
-    /// counter of that kind": gives one additional counter of each kind that the chosen permanent
-    /// or player already has as this applies ([CR 122.1]), without raising a proliferate event.
-    /// The kinds are read once before any counter is placed so a replacement effect that adds
-    /// another kind does not cause an extra counter of that new kind. A target with no counters
-    /// is still legal ([CR 115.1d]) and simply gets none; an illegal target gets none
-    /// ([CR 608.2b]). Replacements apply once per kind. Skyship Plunderer and Maulfist
-    /// Revolutionary.
-    ///
-    /// [CR 115.1d]: https://yawgatog.com/resources/magic-rules/#R1151d
-    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
-    /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
-    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
-    AddEachCounterKind { to: Recipients },
-    /// "Move any number of [kind] counters from [from] onto [to]": the ability's controller
-    /// chooses a number from zero through the number of `kind` counters on `from` as this
-    /// resolves ([CR 608.2d]), then moves that many counters of `kind` together ([CR 122.5]).
-    /// If either permanent is no longer on the battlefield, both are the same object, or `to`
-    /// cannot receive counters of `kind`, neither half happens. Scrounging Bandar.
-    ///
-    /// With no `kind`, "move any number of counters from [from] onto [to]": the controller
-    /// chooses the counters one at a time by their kind, none included, as
-    /// [`crate::Effect::MoveSomeCounters`] has them choose at least one. Resourceful Defense.
-    ///
-    /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    MoveAnyNumber {
-        from: Objects,
-        to: Objects,
-        kind: Option<CounterKind>,
     },
     /// "For each permanent destroyed this way, its controller reveals cards from the top of their
     /// library until [a `matching` card] is revealed and exiles that card. Those players put the
@@ -655,18 +532,6 @@ pub enum ChoiceEffect {
     FlipUntilLossOrStop {
         rewards: [&'static super::Effect; 3],
     },
-    /// "Put [count] +1/+1 counters or charge counters on [a permanent] you control": the
-    /// ability's controller chooses one of `objects` and then one of `kinds` as the instruction is
-    /// reached ([CR 608.2d]), and that permanent gets `count` counters of the kind
-    /// ([CR 122.1]). With a count of zero or no permanent, nothing is asked. Dismantle.
-    ///
-    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
-    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-    PutChosenCounterKind {
-        objects: &'static Objects,
-        kinds: &'static [CounterKind],
-        count: &'static Amount,
-    },
     /// "Each player may bid life. You start the bidding with a bid of any number. In turn
     /// order, each player may top the high bid. The bidding ends if the high bid stands": the
     /// ability's controller bids any number, zero included, and then each player in turn order
@@ -718,18 +583,6 @@ pub enum ChoiceEffect {
     /// returns the cards they exiled this way to their hand and puts the rest into their
     /// graveyard." `player` is one player. Struggle for Sanity.
     AlternateExileFromHand { player: Players },
-    /// "Each player puts a [kind] counter on a [permanent `among` accepts] they control and
-    /// sacrifices the rest": each of `players` chooses one in turn order, and then all of them put
-    /// their counters and sacrifice the others at once ([CR 101.4]). A player who controls one is
-    /// asked nothing. The one chosen is no part of "the rest" even if it can't have the counter.
-    /// The outcome is the permanents chosen. Promise of Loyalty.
-    ///
-    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
-    PutCounterSacrificeRest {
-        players: Players,
-        among: Filter,
-        kind: crate::CounterKind,
-    },
     /// "Each player chooses a number of permanents they control equal to [count], then
     /// sacrifices the rest" ([`build::keep_amount_and_sacrifice_rest`]). `count` is read once,
     /// before anyone chooses. A player with that many or fewer keeps them all and isn't asked.
@@ -852,10 +705,6 @@ pub enum ChoiceEffect {
         options: &'static [&'static str],
         effects: &'static [super::Effect],
     },
-    /// "Time travel" ([CR 701.56a](https://yawgatog.com/resources/magic-rules/#R70156a)): each of
-    /// these players, the resolving one first, may put or remove one time counter on each permanent
-    /// they control with one and each suspended card they own, all at once. Outcome: what changed.
-    TimeTravel(Players),
 }
 
 mod types;

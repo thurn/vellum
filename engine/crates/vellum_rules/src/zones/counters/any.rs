@@ -265,7 +265,7 @@ pub(crate) fn remove_instruction<L: Layout>(
     ))
 }
 
-/// [`ChoiceEffect::RemoveAnyCountersAmong`](vellum_card::ChoiceEffect::RemoveAnyCountersAmong):
+/// [`CounterChoice::RemoveAnyCountersAmong`](vellum_card::CounterChoice::RemoveAnyCountersAmong):
 /// the controller picks a permanent of `among` with a counter of `kind` and one is removed,
 /// until they choose Done or none is left (see CR 608.2d above). The outcome is the counters
 /// removed.
@@ -299,7 +299,7 @@ pub(crate) fn remove_among_instruction<L: Layout>(
     Ok(Outcome::of(Bitboard::EMPTY, removed)?)
 }
 
-/// [`ChoiceEffect::RemoveUpToAmong`](vellum_card::ChoiceEffect::RemoveUpToAmong):
+/// [`CounterChoice::RemoveUpToAmong`](vellum_card::CounterChoice::RemoveUpToAmong):
 /// Stop after at most max removals and report the actual total. Reuses
 /// [`Purpose::RemoveCountersAmong`] with Done available at zero, removing only `kind` counters
 /// and allowing several removals from one object (see CR 608.2d).
@@ -353,7 +353,7 @@ pub(crate) fn remove_up_to_among_instruction<L: Layout>(
     ))
 }
 
-/// [`ChoiceEffect::RemoveAnyKindsAmong`](vellum_card::ChoiceEffect::RemoveAnyKindsAmong):
+/// [`CounterChoice::RemoveAnyKindsAmong`](vellum_card::CounterChoice::RemoveAnyKindsAmong):
 /// the controller chooses any number of counters across all kinds from permanents of `among`,
 /// one at a time, until they choose Done or none is left (see CR 122.1; see CR 608.2d). The outcome
 /// is the actual number of counters removed across all objects.
@@ -456,7 +456,7 @@ pub(crate) fn remove_counted<L: Layout>(
     super::remove_from_object(game, object, kind, n)
 }
 
-/// [`ChoiceEffect::DuplicateCounterKind`](vellum_card::ChoiceEffect::DuplicateCounterKind):
+/// [`CounterChoice::DuplicateCounterKind`](vellum_card::CounterChoice::DuplicateCounterKind):
 /// "Choose a counter on [to]. Give that permanent or player another counter of that kind."
 /// The kinds present on the one permanent or player are read only as the instruction resolves
 /// (see CR 608.2d). With none, nothing happens. With one, it is given automatically. With two
@@ -561,7 +561,7 @@ pub(crate) fn duplicate_kind_instruction<L: Layout>(
     }
 }
 
-/// [`ChoiceEffect::AddOrRemoveCounterKind`](vellum_card::ChoiceEffect::AddOrRemoveCounterKind):
+/// [`CounterChoice::AddOrRemoveCounterKind`](vellum_card::CounterChoice::AddOrRemoveCounterKind):
 /// "Choose a counter on [to]. Remove that counter from that permanent or card or put another of
 /// those counters on it." The kinds present on the one permanent or suspended card are read only
 /// as the instruction resolves (see CR 608.2d; see
@@ -683,7 +683,7 @@ pub(crate) fn add_of_choice_instruction<L: Layout>(
     )?)
 }
 
-/// [`ChoiceEffect::AddCountersOfChoice`](vellum_card::ChoiceEffect::AddCountersOfChoice):
+/// [`CounterChoice::AddCountersOfChoice`](vellum_card::CounterChoice::AddCountersOfChoice):
 /// "Put your choice of a +1/+1 counter or two charge counters on up to one other target artifact".
 /// The controller chooses which option as the ability resolves (see CR 608.2d above), and no one
 /// is asked where there is nothing to put counters on (see CR 609.3 above). The outcome is the

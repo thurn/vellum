@@ -76,7 +76,7 @@ pub(crate) enum Least {
 /// not asked about. The outcome is the permanent given the counters, and how many moved, so "If
 /// you do" after it fails when there was no counter to move.
 ///
-/// With [`Least::None`] it is [`ChoiceEffect::MoveAnyNumber`](vellum_card::ChoiceEffect::MoveAnyNumber)
+/// With [`Least::None`] it is [`CounterChoice::MoveAnyNumber`](vellum_card::CounterChoice::MoveAnyNumber)
 /// of counters of every kind, and the player may also stop before the first.
 #[cold]
 #[inline(never)]
@@ -200,7 +200,7 @@ pub(crate) fn up_to<L: Layout>(
     transfer(run, source, onto, &[(kind, moving)])
 }
 
-/// [`ChoiceEffect::MoveAnyNumber`](vellum_card::ChoiceEffect::MoveAnyNumber): "Move any number
+/// [`CounterChoice::MoveAnyNumber`](vellum_card::CounterChoice::MoveAnyNumber): "Move any number
 /// of [kind] counters from [from] onto [to]". The controller chooses a quantity from zero through
 /// the number of `kind` counters on `from` as this resolves (see CR 608.2d), using
 /// [`Prompt::put_counters`], then moves only that kind together (see CR 122.5). If either
@@ -258,7 +258,7 @@ pub(crate) fn any_number<L: Layout>(
     Ok(transfer(run, source, onto, &[(kind, chosen)])?)
 }
 
-/// [`ChoiceEffect::DistributeMovedCounters`](vellum_card::ChoiceEffect::DistributeMovedCounters):
+/// [`CounterChoice::DistributeMovedCounters`](vellum_card::CounterChoice::DistributeMovedCounters):
 /// "move any number of [kind] counters from [from] onto [to]". The controller says for each
 /// permanent of `to` but the source how many of the counters not yet given it gets (see CR
 /// 608.2d). The counters then leave `from` at once and arrive at once. A permanent that can't
@@ -376,7 +376,7 @@ fn arrive<L: Layout>(
     Ok(Outcome::of_count(affected, count(total)?))
 }
 
-/// [`ChoiceEffect::MoveCountersAmong`](vellum_card::ChoiceEffect::MoveCountersAmong): "Move
+/// [`CounterChoice::MoveCountersAmong`](vellum_card::CounterChoice::MoveCountersAmong): "Move
 /// any number of [kind] counters from [from] onto [to]". The controller picks one source
 /// permanent at a time using [`Purpose::RemoveCountersAmong`] and may stop at zero (see CR
 /// 608.2d). All chosen counters move onto `to` together so replacement effects and "one or more

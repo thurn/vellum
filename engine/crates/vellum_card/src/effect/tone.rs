@@ -166,7 +166,9 @@ impl Effect {
                     ToneAcc::None
                 }
             }
-            Effect::Choice(crate::ChoiceEffect::AddCountersOfChoice { objects, options }) => {
+            Effect::Choice(crate::ChoiceEffect::Counters(
+                crate::CounterChoice::AddCountersOfChoice { objects, options },
+            )) => {
                 if is_target_obj(objects, target) {
                     (options.iter()).fold(ToneAcc::None, |acc, &(kind, _)| {
                         acc.merge(counter_tone(kind, false))

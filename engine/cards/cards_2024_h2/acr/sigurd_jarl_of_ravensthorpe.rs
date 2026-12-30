@@ -24,10 +24,12 @@ pub static CARD: CardDef = Printed::SigurdJarlOfRavensthorpe
     .abilities(&[
         Ability::activated(Cost::mana(mana("{1}")))
             .target(&TargetSpec::one(TargetKind::Permanent, YOUR_SAGA))
-            .effect(&Effect::Choice(ChoiceEffect::PutOrRemoveCounter {
-                on: target(),
-                kind: CounterKind::Lore,
-            }))
+            .effect(&Effect::Choice(ChoiceEffect::Counters(
+                CounterChoice::PutOrRemoveCounter {
+                    on: target(),
+                    kind: CounterKind::Lore,
+                },
+            )))
             .boast(),
         Ability::triggered(
             &const {

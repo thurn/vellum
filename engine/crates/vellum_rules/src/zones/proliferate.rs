@@ -58,7 +58,7 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
     Ok(Outcome::acted_on(run.state(), given))
 }
 
-/// [`ChoiceEffect::AddEachCounterKind`](vellum_card::ChoiceEffect::AddEachCounterKind): gives
+/// [`CounterChoice::AddEachCounterKind`](vellum_card::CounterChoice::AddEachCounterKind): gives
 /// one additional counter of each kind that the permanents and players named by `to` already have
 /// (see CR 122.1), without choosing kinds or raising a proliferate event. A target with no counters
 /// is legal (see CR 115.1d) and gets none; an illegal target gets none (see CR 608.2b).

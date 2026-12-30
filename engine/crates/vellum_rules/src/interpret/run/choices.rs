@@ -6,8 +6,8 @@
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
 use vellum_card::{
-    ChoiceEffect, ChosenKind, Filter, LeftRight, LibraryOrder, ManaCost, Objects, Players, Prompt,
-    Purpose, Subtype,
+    ChoiceEffect, ChosenKind, CounterChoice, Filter, LeftRight, LibraryOrder, ManaCost, Objects,
+    Players, Prompt, Purpose, Subtype,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -108,18 +108,22 @@ pub(super) fn instruction<L: Layout>(
             filter,
         } => own::choose_for_each_owner(run, from, owners, filter),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
-        ChoiceEffect::PutEachKindAmong { among, onto } => {
+        ChoiceEffect::Counters(CounterChoice::PutEachKindAmong { among, onto }) => {
             counters::each_kind::instruction(run, among, onto)
         }
-        ChoiceEffect::AddCountersOfChoice { objects, options } => {
+        ChoiceEffect::Counters(CounterChoice::AddCountersOfChoice { objects, options }) => {
             counters::any::add_counted_of_choice_instruction(run, objects, options)
         }
-        ChoiceEffect::PutOrRemoveCounter { on, kind } => misc::put_or_remove(run, on, kind),
-        ChoiceEffect::AdjustEachCounterKind { on } => misc::adjust_each_kind(run, on),
-        ChoiceEffect::AddEachCounterKind { to } => {
+        ChoiceEffect::Counters(CounterChoice::PutOrRemoveCounter { on, kind }) => {
+            misc::put_or_remove(run, on, kind)
+        }
+        ChoiceEffect::Counters(CounterChoice::AdjustEachCounterKind { on }) => {
+            misc::adjust_each_kind(run, on)
+        }
+        ChoiceEffect::Counters(CounterChoice::AddEachCounterKind { to }) => {
             Ok(crate::zones::proliferate::add_each_kind(run, to)?)
         }
-        ChoiceEffect::MoveAnyNumber { from, to, kind } => match kind {
+        ChoiceEffect::Counters(CounterChoice::MoveAnyNumber { from, to, kind }) => match kind {
             Some(kind) => counters::moved::any_number(run, from, to, kind),
             None => counters::moved::some(run, from, to, counters::moved::Least::None),
         },
@@ -187,25 +191,27 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::ChooseColors => colors::instruction(run),
         ChoiceEffect::CopyLandsOfChosenType { model } => copy_lands::instruction(run, model),
         ChoiceEffect::ChoosePermanentColorForMana(p) => colors::permanent_color_for_mana(run, p),
-        ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
+        ChoiceEffect::Counters(CounterChoice::RemoveAnyCountersAmong { among, kind }) => {
             counters::any::remove_among_instruction(run, among, kind)
         }
-        ChoiceEffect::RemoveUpToAmong { among, kind, max } => {
+        ChoiceEffect::Counters(CounterChoice::RemoveUpToAmong { among, kind, max }) => {
             counters::any::remove_up_to_among_instruction(run, among, kind, max)
         }
-        ChoiceEffect::RemoveAnyKindsAmong { among } => {
+        ChoiceEffect::Counters(CounterChoice::RemoveAnyKindsAmong { among }) => {
             counters::any::remove_any_kinds_among_instruction(run, among)
         }
-        ChoiceEffect::MoveCountersAmong { from, to, kind } => {
+        ChoiceEffect::Counters(CounterChoice::MoveCountersAmong { from, to, kind }) => {
             counters::moved::move_among(run, from, to, kind)
         }
-        ChoiceEffect::DuplicateCounterKind { to } => {
+        ChoiceEffect::Counters(CounterChoice::DuplicateCounterKind { to }) => {
             counters::any::duplicate_kind_instruction(run, to)
         }
-        ChoiceEffect::AddOrRemoveCounterKind { to } => {
+        ChoiceEffect::Counters(CounterChoice::AddOrRemoveCounterKind { to }) => {
             counters::any::add_or_remove_kind_instruction(run, to)
         }
-        ChoiceEffect::TimeTravel(players) => counters::time_travel::instruction(run, players),
+        ChoiceEffect::Counters(CounterChoice::TimeTravel(players)) => {
+            counters::time_travel::instruction(run, players)
+        }
         ChoiceEffect::OpponentAtRandom {
             not_attacked_last_combat: spared,
         } => Ok(random_opponent::choose(run, spared)?),
@@ -217,7 +223,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::FlipCoinEachPlayer { players } => {
             Ok(crate::actions::coins::flip_each_player(run, players)?)
         }
-        ChoiceEffect::DistributeMovedCounters { from, to, kind } => {
+        ChoiceEffect::Counters(CounterChoice::DistributeMovedCounters { from, to, kind }) => {
             crate::zones::counters::moved::distribute(run, from, to, kind)
         }
         ChoiceEffect::FlipCoinForEach { among } => {
@@ -290,11 +296,11 @@ pub(super) fn instruction<L: Layout>(
             crate::interpret::one_of::by(run, player, effects, villainous)?;
             Ok(run.registers.outcome)
         }
-        ChoiceEffect::PutCounterSacrificeRest {
+        ChoiceEffect::Counters(CounterChoice::PutCounterSacrificeRest {
             players,
             among,
             kind,
-        } => counter_rest::instruction(run, players, among, kind),
+        }) => counter_rest::instruction(run, players, among, kind),
         ChoiceEffect::BalanceToFewest => balance::balance_to_fewest(run),
         ChoiceEffect::KeepAmountSacrificeRest {
             players,
@@ -339,11 +345,11 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::FlipUntilLossOrStop { rewards } => Ok(
             crate::actions::coins::flip_until_loss_or_stop(run, rewards)?,
         ),
-        ChoiceEffect::PutChosenCounterKind {
+        ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind {
             objects,
             kinds,
             count,
-        } => each_of::put_chosen_counter_kind(run, *objects, kinds, *count),
+        }) => each_of::put_chosen_counter_kind(run, *objects, kinds, *count),
         ChoiceEffect::BidLife => bid::life(run),
         ChoiceEffect::Vote { options, then } => vote::instruction(run, options, then, false),
         ChoiceEffect::SecretVote { options, then } => vote::instruction(run, options, then, true),

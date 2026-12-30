@@ -8,7 +8,7 @@ use crate::{CounterKind, Filter, SpecIx, TargetKind, Types, Zone};
 
 impl Ctx {
     /// "You may move any number of +1/+1 counters from this creature onto other creatures"
-    /// ([`ChoiceEffect::DistributeMovedCounters`](crate::ChoiceEffect::DistributeMovedCounters)).
+    /// ([`CounterChoice::DistributeMovedCounters`](crate::CounterChoice::DistributeMovedCounters)).
     pub(in crate::render) fn distributes_moved(
         &mut self,
         from: Objects,

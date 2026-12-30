@@ -12,9 +12,9 @@ use vellum_card::effect::build::{
 };
 use vellum_card::filter::with_any_counter;
 use vellum_card::{
-    Ability, Amount, CardDef, ChoiceEffect, Cost, CostPart, Effect, Face, Filter, LayerSpec,
-    Modification, ObjectAbility, Objects, Players, Purpose, Subtype, TargetKind, TargetSpec,
-    Trigger, Types,
+    Ability, Amount, CardDef, ChoiceEffect, Cost, CostPart, CounterChoice, Effect, Face, Filter,
+    LayerSpec, Modification, ObjectAbility, Objects, Players, Purpose, Subtype, TargetKind,
+    TargetSpec, Trigger, Types,
 };
 
 use super::LAND;
@@ -95,9 +95,9 @@ static REMOVE_ANY_KINDS: CardDef = vellum_card::definition::card(
     &[Face {
         types: Types::SORCERY,
         abilities: &[Ability::spell().effect(&sequence(&[
-            Effect::Choice(ChoiceEffect::RemoveAnyKindsAmong {
+            Effect::Choice(ChoiceEffect::Counters(CounterChoice::RemoveAnyKindsAmong {
                 among: permanents(Filter::Any),
-            }),
+            })),
             with_saved_count(
                 &Amount::ThatMany,
                 &sequence(&[
@@ -134,11 +134,11 @@ static REMOVE_UP_TO_AMONG: CardDef = vellum_card::definition::card(
     &[Face {
         types: Types::SORCERY,
         abilities: &[Ability::spell().effect(&sequence(&[
-            Effect::Choice(ChoiceEffect::RemoveUpToAmong {
+            Effect::Choice(ChoiceEffect::Counters(CounterChoice::RemoveUpToAmong {
                 among: permanents(Filter::Any),
                 kind: CounterKind::Stun,
                 max: 3,
-            }),
+            })),
             Effect::Draw {
                 player: you(),
                 count: Amount::ThatMany,

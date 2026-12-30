@@ -5,9 +5,9 @@
 
 use vellum_card::effect::build::{draw, gain_life, permanents, sequence, time_travel, you};
 use vellum_card::{
-    Ability, CardDef, ChoiceEffect, Effect, Face, Filter, Governed, ManaCost, PermanentRule,
-    Players, Replacement, Rewrite, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, Subject, Trigger,
-    Types, When,
+    Ability, CardDef, ChoiceEffect, CounterChoice, Effect, Face, Filter, Governed, ManaCost,
+    PermanentRule, Players, Replacement, Rewrite, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP,
+    Subject, Trigger, Types, When,
 };
 
 use super::{LAND, cast::Game, cast::cast, mana_stacks::token_stack};
@@ -37,8 +37,8 @@ static ALL_TRAVEL: CardDef = vellum_card::card(
     &[Face {
         types: Types::SORCERY,
         abilities: &[
-            Ability::spell().effect(&Effect::Choice(ChoiceEffect::TimeTravel(
-                Players::EachPlayer,
+            Ability::spell().effect(&Effect::Choice(ChoiceEffect::Counters(
+                CounterChoice::TimeTravel(Players::EachPlayer),
             ))),
         ],
         has_mana_cost: true,

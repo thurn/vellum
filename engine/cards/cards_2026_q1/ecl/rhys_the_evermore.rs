@@ -31,9 +31,9 @@ pub static CARD: CardDef = Printed::RhysTheEvermore
                 TargetKind::Permanent,
                 Filter::All(&[creature(), yours()]),
             ))
-            .effect(&Effect::Choice(ChoiceEffect::RemoveAnyKindsAmong {
-                among: target(),
-            }))
+            .effect(&Effect::Choice(ChoiceEffect::Counters(
+                CounterChoice::RemoveAnyKindsAmong { among: target() },
+            )))
             .as_a_sorcery(),
     ])
     .grants(&[Ability::persist()])

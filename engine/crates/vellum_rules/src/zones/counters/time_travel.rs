@@ -33,7 +33,7 @@ struct Change<L: Layout> {
     put: bool,
 }
 
-/// [`ChoiceEffect::TimeTravel`](vellum_card::ChoiceEffect::TimeTravel) ([CR 701.56a]): "To time
+/// [`CounterChoice::TimeTravel`](vellum_card::CounterChoice::TimeTravel) ([CR 701.56a]): "To time
 /// travel means to choose any number of permanents you control with one or more time counters on
 /// them and/or suspended cards you own in exile with one or more time counters on them and, for
 /// each of those objects, put a time counter on it or remove a time counter from it."

@@ -574,7 +574,9 @@ impl Ctx {
         effects: &[Effect],
     ) -> Option<Vec<String>> {
         let [
-            Effect::Choice(crate::effect::ChoiceEffect::RemoveAnyKindsAmong { among }),
+            Effect::Choice(crate::effect::ChoiceEffect::Counters(
+                crate::effect::CounterChoice::RemoveAnyKindsAmong { among },
+            )),
             Effect::WithSavedCount(
                 Amount::ThatMany,
                 Effect::Sequence(

@@ -111,14 +111,14 @@ pub use effect::PlayersEffect;
 pub use effect::{ASSIMILATED, assimilate, assimilated_onto, enters_as_aura};
 pub use effect::{
     Amount, Arrival, Attacking, Bring, CarriedPart, CastFace, CastTerms, ChoiceEffect, CoinFlips,
-    ColorChooser, Comparison, Condition, ControlSpan, CopyChange, CopyException, CounteredTokens,
-    Defenders, Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch,
-    FaceDownWay, Found, GraveyardKeyword, JointChoice, KeepEffect, KeptManaInColors, KeywordEffect,
-    LibraryOrder, LibraryPosition, LibraryRest, ManaGain, ManaInColorsOf, Manifest, NextSpellFlash,
-    NextTime, Objects, OneColorTerms, OwnRecipient, Parity, PermitStatus, PickLimit, Players,
-    PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
-    StackEffect, Stop, Taken, Tally, TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed,
-    TurnPoint, TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
+    ColorChooser, Comparison, Condition, ControlSpan, CopyChange, CopyException, CounterChoice,
+    CounteredTokens, Defenders, Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect,
+    ExileMatch, FaceDownWay, Found, GraveyardKeyword, JointChoice, KeepEffect, KeptManaInColors,
+    KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, ManaGain, ManaInColorsOf, Manifest,
+    NextSpellFlash, NextTime, Objects, OneColorTerms, OwnRecipient, Parity, PermitStatus,
+    PickLimit, Players, PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll,
+    SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, Throw, TimeOfDay,
+    TransformedAttached, TurnDeed, TurnPoint, TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{
     ByType, CastBudget, Choose, ChooseTotal, LeftRight, NumberRank, PutTo, RevealCapped,
@@ -164,6 +164,7 @@ pub use words::{
 pub mod prelude {
     pub use crate::CastSubstitute;
     pub use crate::CostKeyword;
+    pub use crate::CounterChoice;
     pub use crate::FaceDownWay;
     pub use crate::OwnRecipient;
     pub use crate::PermanentRule;

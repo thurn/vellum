@@ -37,7 +37,9 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         }
         Effect::AddRandomMissingCounter { kinds, .. } => return listed_kinds(face, kinds),
         Effect::AddCounterKinds { kinds, .. }
-        | Effect::Choice(crate::ChoiceEffect::AddCountersOfChoice { options: kinds, .. }) => {
+        | Effect::Choice(crate::ChoiceEffect::Counters(
+            crate::CounterChoice::AddCountersOfChoice { options: kinds, .. },
+        )) => {
             let mut i = 0;
             while i < kinds.len() {
                 if let Err(malformed) = placed(face, kinds[i].0) {

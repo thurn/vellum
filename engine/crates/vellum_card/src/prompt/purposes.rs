@@ -687,7 +687,7 @@ purposes! {
     /// Saga, and an answer is a number from 1 to its final chapter number.
     ReadAhead = "read-ahead" => Mode,
     /// Whether to put a counter on a permanent or remove one from it
-    /// ([`crate::ChoiceEffect::PutOrRemoveCounter`]), chosen as the ability resolves
+    /// ([`crate::CounterChoice::PutOrRemoveCounter`]), chosen as the ability resolves
     /// (see CR 608.2d): yes puts it and no removes it. The question is about the permanent, and
     /// [`Prompt::most`] is the place of the counter's kind in [`crate::CounterKind::ALL`].
     PutOrRemoveCounter = "put-or-remove-counter" => YesNo,
@@ -729,7 +729,7 @@ purposes! {
     /// game table and so has no number for a name past the 254th.
     CardToCopy = "card-to-copy" => Mode,
     /// Which permanent one counter goes on, for an instruction that puts one of each kind on
-    /// permanents its player chooses ([`crate::ChoiceEffect::PutEachKindAmong`]). The prompt's
+    /// permanents its player chooses ([`crate::CounterChoice::PutEachKindAmong`]). The prompt's
     /// count is the kind of counter's place in [`crate::CounterKind::ALL`]
     /// ([`super::Prompt::put_counter_on`]), and the prompt is about what was already picked for the
     /// kinds before.
@@ -850,7 +850,7 @@ purposes! {
     /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
     NonbasicLandType = "nonbasic-land-type" => Catalog,
     /// The next object to change a time counter on, or the end
-    /// ([`crate::ChoiceEffect::TimeTravel`]). Each pick leaves the list, and
+    /// ([`crate::CounterChoice::TimeTravel`]). Each pick leaves the list, and
     /// [`Purpose::PutOrRemoveCounter`] follows for each once the picks end.
     TimeTravel = "time-travel" => Pick,
     /// Whether to vote an additional time, where another player chooses how each player votes

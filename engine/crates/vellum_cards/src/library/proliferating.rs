@@ -409,7 +409,7 @@ const REMOVED: &[Scenario] = &[
         ]),
 ];
 
-/// `ChoiceEffect::AddEachCounterKind` adds one counter per existing kind without proliferating,
+/// `CounterChoice::AddEachCounterKind` adds one counter per existing kind without proliferating,
 /// so Tekuthal does not double it.
 const NOT_PROLIFERATE: &[Scenario] =
     &[

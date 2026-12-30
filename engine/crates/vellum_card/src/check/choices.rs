@@ -6,7 +6,7 @@ use super::{Checked, Malformed};
 use crate::ability::{Ability, AbilityKind, Behavior, ModePicks};
 use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::definition::CardDef;
-use crate::effect::{Amount, Branches, ChoiceEffect, Effect, Objects, Players};
+use crate::effect::{Amount, Branches, ChoiceEffect, CounterChoice, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::prompt::Shape;
@@ -67,7 +67,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         }
         // Keeping no card would be "exile all graveyards".
         ChoiceEffect::KeepInGraveyardExileRest { keep: 0, .. } => Err(Malformed::Chosen),
-        ChoiceEffect::AddCountersOfChoice { options, .. } => {
+        ChoiceEffect::Counters(CounterChoice::AddCountersOfChoice { options, .. }) => {
             if options.len() < 2 {
                 return Err(Malformed::NoCounters);
             }
@@ -85,7 +85,22 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         }
         ChoiceEffect::KeepInGraveyardExileRest { .. }
         | ChoiceEffect::NoteUnnotedCreatureType
-        | ChoiceEffect::PutOrRemoveCounter { .. }
+        | ChoiceEffect::Counters(
+            CounterChoice::TimeTravel(_)
+            | CounterChoice::PutOrRemoveCounter { .. }
+            | CounterChoice::PutEachKindAmong { .. }
+            | CounterChoice::AdjustEachCounterKind { .. }
+            | CounterChoice::AddEachCounterKind { .. }
+            | CounterChoice::MoveAnyNumber { .. }
+            | CounterChoice::RemoveAnyCountersAmong { .. }
+            | CounterChoice::RemoveUpToAmong { .. }
+            | CounterChoice::RemoveAnyKindsAmong { .. }
+            | CounterChoice::MoveCountersAmong { .. }
+            | CounterChoice::DistributeMovedCounters { .. }
+            | CounterChoice::DuplicateCounterKind { .. }
+            | CounterChoice::AddOrRemoveCounterKind { .. }
+            | CounterChoice::PutCounterSacrificeRest { .. },
+        )
         | ChoiceEffect::ReturnEitherFace(_)
         | ChoiceEffect::OneOfBy { .. }
         | ChoiceEffect::ReturnOneOf { .. }
@@ -94,10 +109,6 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::LeftRight(_)
         | ChoiceEffect::DistributeControlToOpponents(_)
         | ChoiceEffect::AddManaCostOf(_)
-        | ChoiceEffect::PutEachKindAmong { .. }
-        | ChoiceEffect::AdjustEachCounterKind { .. }
-        | ChoiceEffect::AddEachCounterKind { .. }
-        | ChoiceEffect::MoveAnyNumber { .. }
         | ChoiceEffect::CopyLandsOfChosenType { .. }
         | ChoiceEffect::SeparatePermanents { .. }
         | ChoiceEffect::SeparateObjects { .. }
@@ -114,14 +125,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::EachPlayerRevealsSecretNumber
         | ChoiceEffect::OpponentsBidForExiled { .. }
-        | ChoiceEffect::RemoveAnyCountersAmong { .. }
-        | ChoiceEffect::RemoveUpToAmong { .. }
-        | ChoiceEffect::RemoveAnyKindsAmong { .. }
-        | ChoiceEffect::MoveCountersAmong { .. }
-        | ChoiceEffect::DistributeMovedCounters { .. }
         | ChoiceEffect::FlipCoinEachPlayer { .. }
-        | ChoiceEffect::DuplicateCounterKind { .. }
-        | ChoiceEffect::AddOrRemoveCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::OpponentAtRandom { .. }
         | ChoiceEffect::OtherOpponentAtRandom
@@ -143,7 +147,6 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::LookThenOffer { .. }
         | ChoiceEffect::TemptWithTokens { .. }
         | ChoiceEffect::Joint(_)
-        | ChoiceEffect::PutCounterSacrificeRest { .. }
         | ChoiceEffect::BalanceToFewest
         | ChoiceEffect::KeepAmountSacrificeRest { .. }
         | ChoiceEffect::KeepInHandDiscardRest { .. }
@@ -170,7 +173,6 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::DiscardOrSacrifice { .. }
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::JoinMana { .. }
-        | ChoiceEffect::TimeTravel(_)
         | ChoiceEffect::KeepSharingWithChosen => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.
@@ -209,7 +211,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
             }
         }
         // One kind has nothing to choose between.
-        ChoiceEffect::PutChosenCounterKind { kinds, .. } => {
+        ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind { kinds, .. }) => {
             if kinds.len() > 1 {
                 Ok(())
             } else {

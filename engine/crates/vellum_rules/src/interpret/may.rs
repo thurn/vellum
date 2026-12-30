@@ -5,8 +5,8 @@
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
 use vellum_card::{
-    Amount, ChoiceEffect, CounterKind, Effect, KeywordEffect, Modification, Objects, Place,
-    Players, Zone,
+    Amount, ChoiceEffect, CounterChoice, CounterKind, Effect, KeywordEffect, Modification, Objects,
+    Place, Players, Zone,
 };
 use vellum_kernel::Number as _;
 
@@ -138,8 +138,10 @@ pub(super) fn instruction<L: Layout>(
     }
     // Choosing how many counters to move already offers zero as declining (see CR 608.2d), so
     // skip the separate yes/no question.
-    if matches!(*effect, Effect::Choice(ChoiceEffect::MoveAnyNumber { .. }))
-        && run.one(Players::You) == Some(player)
+    if matches!(
+        *effect,
+        Effect::Choice(ChoiceEffect::Counters(CounterChoice::MoveAnyNumber { .. }))
+    ) && run.one(Players::You) == Some(player)
     {
         return run.carry_out(effect);
     }

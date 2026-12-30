@@ -109,12 +109,14 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                             Recipients::Players(_) | Recipients::Both(..)
                         )
                         | Effect::Choice(
-                            vellum_card::ChoiceEffect::DuplicateCounterKind {
-                                to: Recipients::Players(_) | Recipients::Both(..),
-                            }
-                            | vellum_card::ChoiceEffect::AddEachCounterKind {
-                                to: Recipients::Players(_) | Recipients::Both(..),
-                            }
+                            vellum_card::ChoiceEffect::Counters(
+                                vellum_card::CounterChoice::DuplicateCounterKind {
+                                    to: Recipients::Players(_) | Recipients::Both(..),
+                                }
+                                | vellum_card::CounterChoice::AddEachCounterKind {
+                                    to: Recipients::Players(_) | Recipients::Both(..),
+                                },
+                            )
                         )
                         | Effect::Proliferate
                         | Effect::MayPayAnyLife { .. }

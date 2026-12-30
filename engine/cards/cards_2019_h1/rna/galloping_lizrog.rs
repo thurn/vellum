@@ -13,10 +13,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::GallopingLizrog
     .keywords(Keywords::TRAMPLE)
     .abilities(&[Ability::triggered(&Trigger::ENTERS).effect(&sequence(&[
-        Effect::Choice(ChoiceEffect::RemoveAnyCountersAmong {
-            among: permanents(Filter::All(&[creature(), yours()])),
-            kind: CounterKind::PlusOne,
-        }),
+        Effect::Choice(ChoiceEffect::Counters(
+            CounterChoice::RemoveAnyCountersAmong {
+                among: permanents(Filter::All(&[creature(), yours()])),
+                kind: CounterKind::PlusOne,
+            },
+        )),
         if_then(
             if_you_do(),
             &Effect::AddCounters {

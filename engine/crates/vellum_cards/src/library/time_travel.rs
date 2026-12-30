@@ -1,4 +1,4 @@
-//! Time travel ([`vellum_card::ChoiceEffect::TimeTravel`]), on Wibbly-wobbly, Timey-wimey, which
+//! Time travel ([`vellum_card::CounterChoice::TimeTravel`]), on Wibbly-wobbly, Timey-wimey, which
 //! then has its controller draw a card.
 
 use vellum_card_shared::props::Prop;
