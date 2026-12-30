@@ -306,7 +306,7 @@ fn chooser() -> (Game, Slot, Slot) {
 }
 
 fn number(kind: CounterKind) -> Opt {
-    Opt::Number(kind as u32)
+    Opt::Number(kind as u8)
 }
 
 #[test]
