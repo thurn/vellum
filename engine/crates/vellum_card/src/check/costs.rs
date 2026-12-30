@@ -68,6 +68,16 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
     mana.generic == 0 && mana.x == 0 && symbols == 0 && mana.hybrid.is_empty()
 }
 
+/// Whether an echo cost is one the engine can ask for in place of sacrificing the permanent: those
+/// of [`may_pay_cost`], but for a choice between payments of mana, which only an
+/// [`crate::Effect::MayPay`] offers.
+pub(super) const fn echo_cost(cost: &crate::Cost) -> Result<(), Malformed> {
+    if cost.mana_choice().is_some() {
+        return Err(Malformed::MayPayCost);
+    }
+    may_pay_cost(cost)
+}
+
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
 /// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, an amount of generic mana, N life alone or with mana, an amount of life,
 /// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging,
@@ -75,7 +85,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 /// power N, tapping or sacrificing N permanents or returning N to their owners' hands, each with no mana, sacrificing one permanent with mana, exiling N cards from the payer's
 /// graveyard, alone or with mana, or any number with N card types among them, discarding N cards, alone or with mana, or a choice between discarding a card and paying mana
 /// ([`Cost::discard_or_mana`]) or between a sacrifice and paying mana
-/// ([`Cost::sacrifice_or_mana`]).
+/// ([`Cost::sacrifice_or_mana`]), or between several payments of mana ([`Cost::mana_choice`]).
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     let no_mana = no_mana(cost);
     match cost.parts() {
@@ -95,7 +105,12 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         ] if no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [part] if no_mana && (part.is_forage() || part.is_process()) => Ok(()),
-        [_] if cost.discard_or_mana().is_some() || cost.sacrifice_or_mana().is_some() => Ok(()),
+        [_] if cost.discard_or_mana().is_some()
+            || cost.sacrifice_or_mana().is_some()
+            || cost.mana_choice().is_some() =>
+        {
+            Ok(())
+        }
         [
             CostPart::Chosen(
                 CostAction::Tap,
@@ -250,6 +265,11 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
             "a lasting permission to cast a spell for less",
         ));
     }
+    if terms.surcharge.is_some() {
+        return Err(Malformed::NotYet(
+            "a lasting permission to cast a spell for more mana of a color",
+        ));
+    }
     if terms.waterbends_mana_value && (terms.free || terms.instead.is_some()) {
         return Err(Malformed::CastInstead);
     }
@@ -326,6 +346,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         costs_more,
         costs_more_unless,
         costs_less,
+        surcharge,
         lands_tapped,
         permanents_tapped,
         played,
@@ -343,7 +364,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     } = *terms;
     if (free && (counters_for_mana_value.is_some() || pay_life_mana_value))
         || (pay_life_mana_value && counters_for_mana_value.is_some())
-        || (costs_less > 0 && terms.reduction().is_none())
+        || (costs_less > 0 && (terms.reduction().is_none() || surcharge.is_some()))
         || costs_more > 0
         || costs_more_unless.is_some()
         || colorless_any_color

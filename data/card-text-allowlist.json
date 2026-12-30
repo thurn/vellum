@@ -22463,5 +22463,13 @@
     "extra": [
       "was"
     ]
+  },
+  "Sanwell, Avenger Ace": {
+    "reason": "wording",
+    "note": "The renderer states the condition before the prevention instead of after it, and says of the attacking artifact creature that you control one.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
   }
 }

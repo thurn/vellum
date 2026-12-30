@@ -157,6 +157,7 @@ impl<L: Layout> State<L> {
             self.expire(Duration::until_next_untap_step(seat));
             self.expire(Duration::end_of_your_next_turn(seat));
             self.expire(Duration::during_next_turn(seat));
+            self.expire(Duration::through_next_turns_combat(seat));
         }
         for slot in self.phased_out.iter() {
             let o = self.object(slot);

@@ -431,6 +431,7 @@ impl<L: Layout> State<L> {
                             | Duration::ControllersNextCombat
                             | Duration::AddedCombat
                             | Duration::EndOfNextTurn
+                            | Duration::EndOfThisTurnsCombat
                             | Duration::UntilPlayerCasts
                             | Duration::WhileTopOfLibrary
                             | Duration::ControllersNextTurn
@@ -477,6 +478,7 @@ impl<L: Layout> State<L> {
                     | SeatBoundKind::DuringNextTurn
                     | SeatBoundKind::NextUpkeep
                     | SeatBoundKind::NextUntapStep
+                    | SeatBoundKind::NextTurnsCombat
                     | SeatBoundKind::Monarch => false,
                 },
                 Some(_) => false,

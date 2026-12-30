@@ -212,7 +212,18 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
             },
         );
     }
-    let others: &[Duration] = match duration {
+    for &other in other_durations(duration) {
+        add(
+            Kind::ModifyDuration,
+            format!("lasting {other:?}"),
+            permit(cards, other),
+        );
+    }
+}
+
+/// Durations of a permission to cast that a turn or two of play tells from `duration`.
+const fn other_durations(duration: Duration) -> &'static [Duration] {
+    match duration {
         Duration::EndOfYourNextTurn | Duration::UntilTheirNextEndStep => {
             &[Duration::EndOfTurn, Duration::UntilYourNextEndStep]
         }
@@ -221,19 +232,16 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
         Duration::EndOfTheirNextTurn | Duration::UntilYourNextTurn => {
             &[Duration::EndOfTurn, Duration::EndOfYourNextTurn]
         }
+        // Through the whole of that turn, which shows after its combat, and not into that turn.
+        Duration::ThroughNextCombat(_) => {
+            &[Duration::EndOfYourNextTurn, Duration::UntilYourNextTurn]
+        }
         // One until another card is exiled also lasts for good, which shows as that card is,
         // or until this turn ends, which shows on the next.
         Duration::UntilAnotherExiledWithThis => &[Duration::Indefinite, Duration::EndOfTurn],
         // One bound to the source lasts past the turn, and ends once the source leaves.
         Duration::WhileSource(_) => &[Duration::EndOfTurn, Duration::Indefinite],
         _ => &[],
-    };
-    for &other in others {
-        add(
-            Kind::ModifyDuration,
-            format!("lasting {other:?}"),
-            permit(cards, other),
-        );
     }
 }
 
@@ -460,6 +468,14 @@ fn other_reductions(terms: CastTerms) -> impl Iterator<Item = (u8, CastTerms)> {
         .filter(|(costs_less, priced)| *costs_less == 0 || priced.reduction().is_some())
 }
 
+/// `terms` that ask for more mana beside the spell's other costs, without it.
+fn without_surcharge(terms: CastTerms) -> Option<CastTerms> {
+    terms.surcharge.map(|_| CastTerms {
+        surcharge: None,
+        ..terms
+    })
+}
+
 /// The terms with the spell exiled otherwise than they say: of any kind of spell where they name
 /// one, and not at all.
 fn other_exiles(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
@@ -550,6 +566,13 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
             Kind::FreeCast,
             format!("costs {costs_less} less"),
             offer(card, priced, free_below, face, within_x),
+        );
+    }
+    if let Some(cheaper) = without_surcharge(terms) {
+        add(
+            Kind::FreeCast,
+            "for no more mana".to_owned(),
+            offer(card, cheaper, free_below, face, within_x),
         );
     }
     for (name, stays) in other_exiles(terms) {

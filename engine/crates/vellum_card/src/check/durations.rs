@@ -271,6 +271,14 @@ impl Scope<'_> {
                 Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. } => Ok(()),
                 _ => Err(Malformed::TheirNextTurn),
             },
+            Some(Duration::ThroughNextCombat(players)) => match effect {
+                Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. } => {
+                    self.players(players)
+                }
+                _ => Err(Malformed::NotYet(
+                    "`Duration::ThroughNextCombat` but on a permission to cast or play cards",
+                )),
+            },
             Some(Duration::UntilTheirNextTurn(players)) => match (effect, players) {
                 // Each player's requirement to attack one permanent starts by itself, for a
                 // duration of its own.

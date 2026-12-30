@@ -522,6 +522,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
                 | Governed::PlayOneExiledWithThis
+                | Governed::PlayOwnedExiledWithThis
                 | Governed::CastOncePerType(_)
                 | Governed::PlayOwnExiledWithThis
                 | Governed::OneForeignCastFromLinkedExile

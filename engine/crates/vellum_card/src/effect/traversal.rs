@@ -522,7 +522,9 @@ impl Effect {
             Effect::AdditionalPhases { only, .. } => *only,
             Effect::Goad(_) => Some(&crate::GOADED),
             Effect::Keyword(effect) => effect.started_rule(),
-            Effect::MayCast { terms, .. } | Effect::MayCastUpTo { terms, .. } => terms.reduction(),
+            Effect::MayCast { terms, .. } | Effect::MayCastUpTo { terms, .. } => {
+                terms.held_for_offer()
+            }
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::RollAgain

@@ -10,7 +10,7 @@ use super::named::after_subject;
 use super::shared_subject::join_shared_subject;
 use super::this_way::chosen_color_life;
 use crate::Join;
-use crate::effect::{Condition, Effect, Objects, Players, PutTo, Taken};
+use crate::effect::{Condition, Effect, KeywordEffect, Objects, Players, PutTo, Taken};
 use crate::filter::Filter;
 use crate::{Duration, Modification};
 use vellum_card::ManaGain;
@@ -88,6 +88,7 @@ impl Ctx {
             .or_else(|| self.draw_for_control_given(effects))
             .or_else(|| Self::play_linked_top(effects))
             .or_else(|| self.one_cast_of_each_top(effects))
+            .or_else(|| self.one_cast_of_your_top(effects))
             .or_else(|| self.exile_run(effects))
             .or_else(|| self.play_from_library_top(effects))
             .or_else(|| self.bury_then_damage(effects))
@@ -583,6 +584,30 @@ impl Ctx {
             {
                 clauses
             }
+            // "You may cast target card ... When you cast that spell, ..."
+            (
+                Some(Effect::MayCast { .. }),
+                Effect::Reflexive {
+                    condition: Some(Condition::Did),
+                    ability,
+                    carrying,
+                    ..
+                },
+            ) => self.reflexive_of_cast(*ability, *carrying),
+            // "Look at the top card of your library, then exile it face down", which the player who
+            // has looked at it may go on doing, as reminder text says.
+            (
+                Some(Effect::LookAt {
+                    player: Players::You,
+                    ..
+                }),
+                Effect::Keyword(
+                    keyword @ KeywordEffect::ExileFaceDownLinkedSeenBy {
+                        cards: cards @ Objects::Those,
+                        viewer: Players::You,
+                    },
+                ),
+            ) => vec![self.exile_face_down(keyword, *cards)],
             (
                 Some(Effect::MayPayUpTo { .. } | Effect::MayPayAnyTimes { .. }),
                 Effect::Reflexive {

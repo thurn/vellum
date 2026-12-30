@@ -572,6 +572,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     counter_layers_and_durations::BY_CARD,
     next_spell_windows::BY_CARD,
     planeswalking::BY_CARD,
+    bounded_permissions::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

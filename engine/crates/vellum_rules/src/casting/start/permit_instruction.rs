@@ -66,6 +66,13 @@ pub(crate) fn permit_instruction<L: Layout>(
         // "Until that player's next end step, they may play that card": each permitted player's
         // own next end step.
         vellum_card::Duration::UntilTheirNextEndStep => Expiry::UntilTheirNextEndStep,
+        // "Until end of combat on your next turn" (see CR 611.2a).
+        vellum_card::Duration::ThroughNextCombat(whose) => {
+            let Some(whose) = run.one(*whose) else {
+                return Ok(Outcome::NOTHING);
+            };
+            Expiry::Fixed(Duration::through_next_turns_combat(whose))
+        }
         vellum_card::Duration::Indefinite => Expiry::Fixed(Duration::Indefinite),
         vellum_card::Duration::UntilAnotherExiledWithThis => {
             Expiry::Fixed(Duration::UntilAnotherExiled)

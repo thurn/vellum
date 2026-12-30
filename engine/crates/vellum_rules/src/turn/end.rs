@@ -43,6 +43,10 @@ pub(super) fn combat_ends<L: Layout>(
         s.end_phase_rules();
         layers::refresh(s, t, sink)?;
     }
+    if t.can(Capability::EndsWithNextTurnsCombat) {
+        s.expire(Duration::EndOfThisTurnsCombat);
+        layers::refresh(s, t, sink)?;
+    }
     Ok(())
 }
 

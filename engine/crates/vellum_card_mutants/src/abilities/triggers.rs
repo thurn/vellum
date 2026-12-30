@@ -102,6 +102,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::DuringTheirNextTurn
         | Duration::EndOfNextTurn
         | Duration::UntilTheirNextUntapStep(_)
+        | Duration::ThroughNextCombat(_)
         | Duration::WhileControlled
         | Duration::WhileSameController
         | Duration::WhileAttached

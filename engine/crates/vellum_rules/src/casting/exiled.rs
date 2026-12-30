@@ -24,20 +24,20 @@
 //!
 //! [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
 
-use vellum_card::{CastingOption, CounterKind, ExiledCasts, Governed, OneAtATime, Types};
-use vellum_kernel::memos::{AbilityKey, LinkKind};
+use vellum_card::{CounterKind, ExiledCasts, Filter, OneAtATime, Types};
+use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, Face, FaceIx};
 use crate::casting::land::face::land_face;
 use crate::continuous::rule_change;
-use crate::filter::{Evaluate, is_for};
+use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{Continuous, Duration, Permission, RuleKind, State, Zone, ZoneKey};
+use crate::state::{Continuous, Duration, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 mod for_less;
@@ -45,11 +45,14 @@ mod foreign;
 mod limited;
 pub(crate) mod once_per_type;
 mod one_play;
+mod standing;
 mod yours;
 pub(crate) use for_less::discount;
 pub(super) use for_less::{begin_on_spell, less_of_cast};
 pub(super) use limited::{offers, paying};
 pub(super) use one_play::{begin_from_exile, commit_spell, use_for_land};
+use standing::{PLAYABLE, accepted, once_each_turn, playable, printed};
+pub(super) use standing::{prefers_printed, use_once_each_turn};
 
 /// The cards in exile each permanent lets `player` cast, with what it says of casting them: any number
 /// of them ([`any_number`]), or one more this turn ([`once_each_turn`]).
@@ -120,16 +123,7 @@ fn any_number<L: Layout>(
                 cards = cards.filter(|slot| s.exiled_this_turn_by(slot, player));
             }
             if let Some(spells) = terms.owned {
-                cards = cards.filter(|slot| {
-                    s.object(slot).owner() == Some(player)
-                        && face.map_or_else(
-                            || {
-                                castable_faces(s, t, slot)
-                                    .any(|face| rule_change::accepts(spells, face, 0))
-                            },
-                            |face| rule_change::accepts(spells, face, 0),
-                        )
-                });
+                cards = owned_by(s, t, cards, player, spells, face);
             }
             Some((cards, terms))
         },
@@ -137,7 +131,7 @@ fn any_number<L: Layout>(
     OneAtATime(
         linked
             .chain(of_emblems(s, t, player))
-            .chain(started(s, t, player))
+            .chain(started(s, t, player, face))
             .chain(playable(s, t, player))
             .chain(yours::permitted(s, t, player, face))
             .chain(once_per_type::permitted(s, t, player, face)),
@@ -264,13 +258,39 @@ fn started<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    face: Option<&Face>,
 ) -> impl Iterator<Item = (Bitboard<L::Slot>, ExiledCasts)> {
     s.started_group_rules(player, t.rules_of(RuleKind::CastExiledWithThis))
-        .filter_map(|(id, _, source)| {
+        .filter_map(move |(id, _, source)| {
             // Only a permanent has the limits of a [`Governed::LinkedCast`] read ([`limited`]).
             let terms = (t.rule(id).what.exiled_casts()).filter(|terms| terms.linked.is_none())?;
-            Some((s.linked(LinkKind::ExiledWith, source?), terms))
+            let mut cards = s.linked(LinkKind::ExiledWith, source?);
+            if let Some(spells) = terms.owned {
+                cards = owned_by(s, t, cards, player, spells, face);
+            }
+            Some((cards, terms))
         })
+}
+
+/// The cards of `cards` that `player` owns and that can be cast as `face`, or as any of their faces
+/// if none is given, as a spell that `spells` accepts ([`ExiledCasts::owned`]). A filter of every
+/// spell limits only who owns the card, so a land card passes it.
+fn owned_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    cards: Bitboard<L::Slot>,
+    player: Seat,
+    spells: Filter,
+    face: Option<&Face>,
+) -> Bitboard<L::Slot> {
+    cards.filter(|slot| {
+        s.object(slot).owner() == Some(player)
+            && (spells == Filter::Any
+                || face.map_or_else(
+                    || castable_faces(s, t, slot).any(|face| rule_change::accepts(spells, face, 0)),
+                    |face| rule_change::accepts(spells, face, 0),
+                ))
+    })
 }
 
 /// The faces of the card in `slot` that can be cast as spells. A land card is never cast (see
@@ -291,219 +311,6 @@ fn castable_faces<L: Layout>(
         .into_iter()
         .flat_map(|def| def.face_ixs().map(|ix| def.face(ix)))
         .filter(|face| face.playable() && !face.types.intersects(Types::LAND))
-}
-
-/// A printed permission works in face-up exile, and only for the face that prints it.
-/// See [CR 113.6b]: "An ability that states which zones it functions in functions only from
-/// those zones." With no face chosen yet, any castable face makes the card a candidate.
-///
-/// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
-fn printed<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: Option<&Face>,
-) -> bool {
-    if !t.can(Capability::CastsSelfFromExile) {
-        return false;
-    }
-    let object = s.object(slot);
-    let permits = |face: &Face| {
-        face.casting
-            .iter()
-            .any(|option| matches!(option, CastingOption::FromExile))
-    };
-    object.zone() == Zone::Exile
-        && object.owner() == Some(player)
-        && !object.face().is_face_down()
-        && face.map_or_else(|| castable_faces(s, t, slot).any(permits), permits)
-}
-
-/// Whether the card in `slot` lets its owner cast it from exile as `face` on terms no worse than
-/// those of `other`, an effect's permission: that effect may add to the cost, ask for life or use
-/// up a number of casts, as Elite Spellbinder makes the card it exiled cost {2} more. The player
-/// chooses which permission to use (see CR 601.3), and would take the card's own. An effect that
-/// waives the mana cost, or widens which mana pays it, still offers something more. One test in a
-/// game with no such card.
-#[inline]
-pub(super) fn prefers_printed<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    face: FaceIx,
-    other: Permission,
-) -> bool {
-    t.can(Capability::CastsSelfFromExile)
-        && !other.waives_mana_cost()
-        && other.spends.change().is_none()
-        && printed_as(s, t, other.player, slot, face)
-}
-
-/// [`printed`] for one face of the card by its index.
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
-fn printed_as<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: FaceIx,
-) -> bool {
-    let face = s.copiable(slot).turned(t, face).face(t);
-    printed(s, t, player, slot, Some(face))
-}
-
-/// The exiled cards each permanent lets `player` play whoever exiled them
-/// ([`Governed::PlayFromExile`], [`Governed::CastFromExile`]), with what it says of casting them.
-fn playable<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-) -> impl Iterator<Item = (Bitboard<L::Slot>, ExiledCasts)> {
-    rule_change::makers(s, t, RuleKind::PlayFromExile)
-        .filter(move |&(_, _, you)| you == player)
-        .filter_map(move |(maker, id, you)| {
-            let what = t.rule(id).what;
-            let (cards, terms) = if let Governed::PlayFromExile { cards, any_mana } = what {
-                let terms = ExiledCasts {
-                    any_mana,
-                    ..PLAYABLE
-                };
-                (cards, terms)
-            } else if let Governed::CastFromExile {
-                cards,
-                snow_as_any_color,
-            } = what
-            {
-                let terms = ExiledCasts {
-                    snow_as_any_color,
-                    lands: false,
-                    ..PLAYABLE
-                };
-                (cards, terms)
-            } else {
-                return None;
-            };
-            Some((accepted(s, t, maker, you, cards), terms))
-        })
-}
-
-/// A permission to play cards, lands too, for their own costs.
-const PLAYABLE: ExiledCasts = ExiledCasts {
-    lands: true,
-    ..ExiledCasts::PLAIN
-};
-
-/// The cards in exile that `cards` accepts, read for `you`, who controls the permanent in `maker`.
-fn accepted<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    maker: L::Slot,
-    you: Seat,
-    cards: vellum_card::Filter,
-) -> Bitboard<L::Slot> {
-    let words = s.words_of(maker);
-    (s.players().in_seat_order())
-        .fold(Bitboard::EMPTY, |all, owner| {
-            all | s.zone(ZoneKey::Of(owner, Zone::Exile))
-        })
-        .filter(|slot| cards.matches(s, t, slot, you, &words))
-}
-
-/// A permanent that lets a player play one card from exile this turn, with the key of its ability.
-type Permitter<L> = (<L as Layout>::Slot, AbilityKey<L>);
-
-/// The permanents whose permission to play one card from exile each turn `player` has not used this
-/// turn ([`Governed::PlayFromExileOnceEachTurn`]), one for each such rule change, with the cards it
-/// is for and whether mana may be spent on them as though it were mana of any color. "If it was exiled
-/// by an ability you controlled" asks who controlled the ability as it exiled the card
-/// ([`State::exiled_by_ability_of`]), whatever has become of its source.
-fn once_each_turn<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-) -> impl Iterator<Item = (Permitter<L>, Bitboard<L::Slot>, bool)> {
-    let rules = if t.can(Capability::ReadsExilers) {
-        t.rules_of(RuleKind::PlayFromExile)
-    } else {
-        crate::state::Rules::NONE
-    };
-    rules.iter().filter_map(move |id| {
-        let Governed::PlayFromExileOnceEachTurn { cards, any_color } = t.rule(id).what else {
-            return None;
-        };
-        let permitter = rule_change::unused_this_turn(s, t, RuleKind::PlayFromExile, id, player)?;
-        let cards = accepted(s, t, permitter.0, player, cards)
-            .filter(|slot| s.exiled_by_ability_of(slot, player));
-        Some((permitter, cards, any_color))
-    })
-}
-
-/// Uses up the permission for one card each turn that `player` relies on to play the card in `slot`,
-/// still in exile, as `face`, or as a land if none is given. One that lets it be played any number of
-/// times is relied on first, unless only the permission for each turn lets mana be spent on the spell
-/// as though it were mana of any color. The player would choose (see CR 601.3). One test in a game
-/// with no such permission.
-#[inline]
-pub(super) fn use_once_each_turn<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: Option<FaceIx>,
-) -> Result<bool, Full> {
-    if !t.can(Capability::ReadsExilers) || s.object(slot).zone() != Zone::Exile {
-        return Ok(false);
-    }
-    use_permitter(s, t, player, slot, face)
-}
-
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
-fn use_permitter<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: Option<FaceIx>,
-) -> Result<bool, Full> {
-    let Some((permitter, _, any_color)) =
-        once_each_turn(s, t, player).find(|(_, cards, _)| cards.contains(slot))
-    else {
-        return Ok(false);
-    };
-    let face = face.map(|face| s.copiable(slot).turned(t, face).face(t));
-    let unlimited = |terms: &ExiledCasts| {
-        if face.is_some() {
-            !terms.pay_life
-                && !terms.free
-                && !terms.one_play
-                && (terms.any_mana || terms.any_color || !any_color)
-        } else {
-            terms.lands && !terms.one_play
-        }
-    };
-    if face.is_none() && lands_after_spell(s, t, player).contains(slot) {
-        return Ok(false);
-    }
-    if (face.is_some() && !any_color && printed(s, t, player, slot, face))
-        || any_number(s, t, player, face)
-            .any(|(cards, terms)| cards.contains(slot) && unlimited(&terms))
-    {
-        return Ok(false);
-    }
-    let (maker, ability) = permitter;
-    s.mark_ability_used(maker, ability)?;
-    Ok(true)
 }
 
 /// The permission permanents give `player` to cast the card in `slot` now, as one of its faces, if

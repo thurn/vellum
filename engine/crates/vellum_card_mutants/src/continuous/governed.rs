@@ -273,6 +273,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::PlayExiledWithThis
         | G::PlayExiledWithThisForLess(_)
         | G::PlayOneExiledWithThis
+        | G::PlayOwnedExiledWithThis
         | G::PlayOwnExiledWithThis
         | G::PlayOwnExiledThisTurn
         | G::OneForeignCastFromLinkedExile

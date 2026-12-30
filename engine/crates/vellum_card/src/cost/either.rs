@@ -1,5 +1,5 @@
-//! What a choice of costs chooses among, and a choice between a sacrifice and mana or life,
-//! offered as an effect resolves.
+//! What a choice of costs chooses among, and a choice between a sacrifice and mana or life, or
+//! between several payments of mana, offered as an effect resolves.
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::ids::Zone;
@@ -86,6 +86,36 @@ impl Cost {
             return None;
         }
         Some((ways, *chosen))
+    }
+
+    /// The ways of "you may pay {G}, {W}, or {U}", where this cost is that choice and nothing more,
+    /// in the card's order. Each is mana, not zero, with no {X} and no Phyrexian symbol. An effect
+    /// offers such a cost as it resolves, and its player pays at most one of them ([CR 118.12]):
+    /// "The action [do something] is a cost, paid when the spell or ability resolves."
+    ///
+    /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+    #[must_use]
+    pub const fn mana_choice(&self) -> Option<&'static [Cost]> {
+        let [CostPart::OneOf(ways)] = self.parts() else {
+            return None;
+        };
+        let ways: &'static [Cost] = ways;
+        if !self.mana.is_empty() || ways.len() < 2 {
+            return None;
+        }
+        let mut way = 0;
+        while way < ways.len() {
+            let pay = &ways[way];
+            if !pay.parts().is_empty()
+                || pay.mana.is_empty()
+                || pay.mana.x > 0
+                || pay.mana.hybrid.phyrexian() > 0
+            {
+                return None;
+            }
+            way += 1;
+        }
+        Some(ways)
     }
 
     /// The two ways of "you may sacrifice a Food or pay {2}{W}", where this cost is that choice

@@ -582,7 +582,7 @@ impl Ctx {
 
     /// "Exile the top card of your library face down", and of another player's library "target
     /// opponent exiles the top X cards of their library face down".
-    fn exile_face_down(&mut self, effect: &KeywordEffect, objects: Objects) -> String {
+    pub(super) fn exile_face_down(&mut self, effect: &KeywordEffect, objects: Objects) -> String {
         // "Look at target opponent's hand and exile those cards face down."
         if let KeywordEffect::ExileFaceDownSeenBy {
             cards:

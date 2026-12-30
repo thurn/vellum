@@ -732,6 +732,7 @@ pub(super) const fn granted(
                             | Duration::WhileAnyCarriedExiled
                             | Duration::EndOfNextTurn
                             | Duration::UntilTheirNextUntapStep(_)
+                            | Duration::ThroughNextCombat(_)
                             | Duration::UntilPlayerCasts(_)
                             | Duration::WhileTopOfLibrary
                             | Duration::WhileSameController

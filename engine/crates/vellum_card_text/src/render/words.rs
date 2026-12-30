@@ -679,6 +679,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::UntilTheirNextTurn(_) => {
             " until that player's next turn".to_owned()
         }
+        crate::continuous::Duration::ThroughNextCombat(whose) => {
+            format!(" {}", through_next_combat(*whose))
+        }
         crate::continuous::Duration::WhileMonarch(_) => format!(" {WHILE_MONARCH}"),
         crate::continuous::Duration::DuringTheirNextTurn => {
             " during that player's next turn".to_owned()
@@ -734,6 +737,17 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         }
         crate::continuous::Duration::Indefinite => String::new(),
     }
+}
+
+/// "Until end of combat on your next turn" ([`crate::Duration::ThroughNextCombat`]), or on that
+/// player's.
+pub(super) fn through_next_combat(whose: crate::Players) -> String {
+    let whose = if whose == crate::Players::You {
+        "your"
+    } else {
+        "that player's"
+    };
+    format!("until end of combat on {whose} next turn")
 }
 
 /// How long an effect lasts that the counters of what it affects, `who`, keep going: "for as

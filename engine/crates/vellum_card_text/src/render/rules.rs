@@ -362,6 +362,9 @@ impl Ctx {
             Governed::PlayOneExiledWithThis => {
                 return format!("{who} may play a card exiled with {}", self.this);
             }
+            Governed::PlayOwnedExiledWithThis => {
+                return format!("{who} may play cards {who} own exiled with {}", self.this);
+            }
             Governed::CastOncePerType(objects) => {
                 let cards = self.objects(objects);
                 return format!(

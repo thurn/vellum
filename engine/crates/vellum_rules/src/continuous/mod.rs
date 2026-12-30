@@ -591,6 +591,7 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         | vellum_card::Duration::UntilTheirNextEndStep
         | vellum_card::Duration::UntilTheirNextTurn(_)
         | vellum_card::Duration::UntilTheirNextUntapStep(_)
+        | vellum_card::Duration::ThroughNextCombat(_)
         | vellum_card::Duration::WhileMonarch(_)
         | vellum_card::Duration::DuringTheirNextTurn
         // So does "that combat", whose phase is found as the rule change starts (`that_combat`).

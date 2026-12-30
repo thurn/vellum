@@ -273,6 +273,7 @@ impl RuleKind {
                 | Governed::LinkedCast(_)
                 | Governed::PlayExiledWithThisForLess(_)
                 | Governed::PlayOneExiledWithThis
+                | Governed::PlayOwnedExiledWithThis
                 | Governed::CastOncePerType(_)
                 | Governed::LookAtExiledWithThis
                 | Governed::CastOwnedExiledWithThis { .. }
@@ -642,6 +643,7 @@ impl RuleKind {
                 | Governed::LinkedCast(_)
                 | Governed::PlayExiledWithThisForLess(_)
                 | Governed::PlayOneExiledWithThis
+                | Governed::PlayOwnedExiledWithThis
                 | Governed::CastOncePerType(_)
                 | Governed::PlayOwnExiledWithThis
                 | Governed::OneForeignCastFromLinkedExile

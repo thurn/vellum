@@ -87,6 +87,16 @@
 //! linked exiled cards live ([CR 611.2c]), and ends as soon as a card is played under it. No
 //! static ability says it. Made with [`When::AsUsual`] for "you". Raphael, Most Attitude.
 //!
+//! # `PlayOwnedExiledWithThis`
+//!
+//! "You may play cards you own exiled with [this]": as [`Governed::CastExiledWithThis`] with its
+//! lands, for the cards' own costs and with their normal timing, but only for the cards that the
+//! player owns, whoever controlled the permanent as it exiled them. A resolving ability starts it
+//! with [`Effect::ChangeRule`](crate::Effect::ChangeRule) "until end of turn" and names its own
+//! source, so it lasts though that permanent leaves, and it lets the player play the cards the
+//! permanent exiles later in the turn too ([CR 611.2c]). No static ability says it. Made with
+//! [`When::AsUsual`] for "you". Kayla's Music Box.
+//!
 //! # `CastOncePerType`
 //!
 //! "For each nonland card type, you may cast a spell of that type from among [objects] without

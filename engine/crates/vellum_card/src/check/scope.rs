@@ -33,7 +33,7 @@ impl Scope<'_> {
             return Err(error);
         }
         if self.ability.is_echo()
-            && let Err(error) = super::costs::may_pay_cost(self.ability.cost())
+            && let Err(error) = super::costs::echo_cost(self.ability.cost())
         {
             return Err(error);
         }

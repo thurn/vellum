@@ -386,6 +386,10 @@ with_first_capabilities! {
     /// An effect lasts "this turn and next turn" ([`vellum_card::Duration::EndOfNextTurn`]), so the
     /// beginning of every turn has those that waited for it end with it.
     EndsWithNextTurn = 365,
+    /// An effect lasts "until end of combat on your next turn"
+    /// ([`vellum_card::Duration::ThroughNextCombat`]), so the beginning of every turn has the active
+    /// player's end with that turn's combat phase, and both that phase and the cleanup step end them.
+    EndsWithNextTurnsCombat = 433,
     /// An effect lasts "until its controller's next untap step"
     /// ([`vellum_card::Duration::UntilTheirNextUntapStep`]), so the beginning of every untap step
     /// ends the active player's.
