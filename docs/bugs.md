@@ -30,6 +30,7 @@ was not found and fixed in the same session. Newest first.
   nothing named it. `of_what_left_for_the_graveyard` now reads the row, and the
   kernel keeps it while the trigger waits. Guard: the scenarios for Joven and
   Chandler and Grim Feast in `zone_moves`.
+
 - A creature chosen to block an attacker that costs life to block was then
   offered nothing to block, and the game stopped on a question with no answers.
   A chosen creature counts as declared before its attacker is picked, and the
@@ -66,6 +67,7 @@ was not found and fixed in the same session. Newest first.
   `drawing::replaced_count::draw_each`, which rewrites every instruction before
   it deals a card. Guard: the scenario "From a shared library a number of cards
   a player says to draw is one instruction".
+
 - When New Frontiers let each player search for basic lands, the first player's
   lands entered the battlefield before the next player searched, so that player
   chose knowing what had been found, and an ability that watches lands enter saw
