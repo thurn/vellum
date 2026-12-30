@@ -83,7 +83,7 @@ pub(super) const fn held(effect: &Effect) -> Operands<'_> {
             {
                 Some(*amount)
             } else if let Taken::ChooseRevealedTotal { budget, .. } = take {
-                Some(**budget)
+                Some(*budget)
             } else {
                 None
             },
