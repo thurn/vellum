@@ -116,6 +116,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::SuspendAsResolves(..)
             | crate::StackEffect::MayExileLinkedAsResolves(_)
             | crate::StackEffect::CounterOpposingEntries
+            | crate::StackEffect::CounterAbilities(_)
             | crate::StackEffect::RetargetAnyOthers
             | crate::StackEffect::RetargetByGreatestReveal { .. }
             | crate::StackEffect::DoubleX(_)

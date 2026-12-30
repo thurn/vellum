@@ -775,6 +775,7 @@ impl Scope<'_> {
             | Effect::OnStack(
                 crate::StackEffect::CounterOpponentsUnlessPaid(_)
                 | crate::StackEffect::CounterOpposingEntries
+                | crate::StackEffect::CounterAbilities(_)
                 | crate::StackEffect::CopyControlledExceptSelf
                 | crate::StackEffect::RetargetAnyOthers
                 | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
