@@ -201,8 +201,10 @@ pub(super) fn watched(
         | ClassifiedTrigger::FlipLost
         // The controller of the Saga whose final chapter ability resolved.
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
+        // Every voter together: the ability reads the votes it carries.
+        ClassifiedTrigger::VotingFinished
         // An ability triggered as a permanent entered, and nothing says which permanent.
-        ClassifiedTrigger::Enters(EntersTrigger::AbilityTriggers)
+        | ClassifiedTrigger::Enters(EntersTrigger::AbilityTriggers)
         // The player, whom the event itself names.
         | ClassifiedTrigger::DamagePrevented(_)
         | ClassifiedTrigger::State(_)

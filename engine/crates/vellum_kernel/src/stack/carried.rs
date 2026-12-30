@@ -9,6 +9,9 @@ mod linked_player;
 mod ordered;
 mod printed_card;
 mod spell_targets;
+mod votes;
+
+pub use votes::VotesBeside;
 
 use std::hash::{Hash, Hasher};
 use std::num::NonZeroU16;
@@ -257,6 +260,13 @@ pub(crate) enum Fact {
     /// A player dealt damage in the event of an ability on "one or more" sources that damage "one
     /// or more" players ([`State::carry_damaged_player`]).
     DamagedPlayer(Seat),
+    /// The players who cast a vote for a choice that this player voted for too
+    /// ([`State::carry_votes`]), as the bits of a set in the count that otherwise holds an
+    /// entrant's X.
+    VotedAlike(Seat),
+    /// The players who cast a vote for a choice that this player didn't vote for, held as those of
+    /// [`Fact::VotedAlike`] are.
+    VotedApart(Seat),
     /// The low byte of a carried printed card's game index; the high bits sit in `entrant`.
     PrintedCard(u8),
 }
@@ -312,6 +322,8 @@ impl<L: Layout> Hash for CarriedObject<L> {
             Cargo::Fact(Fact::CounterKind(kind)) => kind.hash(h),
             Cargo::Fact(Fact::CreatureType(number)) => number.hash(h),
             Cargo::Fact(Fact::LinkedPlayer(player) | Fact::DamagedPlayer(player)) => player.hash(h),
+            Cargo::Fact(Fact::VotedAlike(player)) => (player, 0_u8).hash(h),
+            Cargo::Fact(Fact::VotedApart(player)) => (player, 1_u8).hash(h),
         }
         // Hashed only for an entrant, so any other group hashes as it did before.
         if !self.entrant.is_zero() {

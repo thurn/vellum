@@ -148,6 +148,7 @@ impl Ctx {
         ))
     }
 
+    #[allow(clippy::too_many_lines, reason = "one arm per group of players")]
     pub(in crate::render) fn players_who(
         &mut self,
         players: Players,
@@ -166,7 +167,15 @@ impl Ctx {
                 "opponent dealt damage".to_owned(),
                 "opponents dealt damage".to_owned(),
             ),
+            Players::VotingWithYou(with) => {
+                let which = if with { "voted" } else { "didn't vote" };
+                (
+                    format!("opponent who voted for a choice you {which} for"),
+                    format!("opponents who voted for a choice you {which} for"),
+                )
+            }
             other @ (Players::You
+            | Players::YouAnd(_)
             | Players::Target(_)
             | Players::YouAndTarget(_)
             | Players::ControllerOf(_)

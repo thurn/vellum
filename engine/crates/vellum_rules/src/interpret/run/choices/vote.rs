@@ -9,7 +9,9 @@ use vellum_card::{ChoiceEffect, Effect, Filter, Objects, Players, Prompt, Purpos
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use vellum_kernel::event::Event;
+use vellum_kernel::state::VotesBeside;
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::continuous::layers;
@@ -18,7 +20,9 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::resolution::Resolution;
+use crate::stack::trigger::voted;
 use crate::state::ObjectRef;
+use crate::table::Capability;
 
 /// One choice a player voted for in a ballot (CR 701.38a).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,14 +76,53 @@ impl<L: Layout> Ballot<L> {
         };
         Self { votes, leaders }
     }
+
+    /// For each of `players`, whose votes agreed with theirs and whose did not. A player with
+    /// several votes ([CR 701.38d]) may be in both groups of another.
+    ///
+    /// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
+    fn compared(&self, players: PlayerSet) -> Vec<VotesBeside> {
+        (players.in_seat_order())
+            .map(|player| {
+                let mut beside = VotesBeside {
+                    player,
+                    alike: PlayerSet::NOBODY,
+                    apart: PlayerSet::NOBODY,
+                };
+                for vote in self.votes.iter().filter(|vote| vote.voter != player) {
+                    let shared = (self.votes.iter())
+                        .any(|own| own.voter == player && own.choice == vote.choice);
+                    if shared {
+                        beside.alike.insert(vote.voter);
+                    } else {
+                        beside.apart.insert(vote.voter);
+                    }
+                }
+                beside
+            })
+            .collect()
+    }
 }
 
 /// Common completion hook called once a ballot finishes collecting (and, for secret votes,
-/// revealing) all votes ([CR 701.38c]–[CR 701.38d]).
+/// revealing) all votes ([CR 701.38c]–[CR 701.38d]), before anything reads the result: has the
+/// abilities that say "whenever players finish voting" trigger. A ballot
+/// in which every player voted for nothing, as "up to one creature" lets them, is finished too. A
+/// vote that must name an object is not held where there is no such object.
 ///
 /// [CR 701.38c]: https://yawgatog.com/resources/magic-rules/#R70138c
 /// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
-pub(crate) fn finish_ballot<L: Layout>(_run: &mut Run<'_, '_, L>, _ballot: &Ballot<L>) {}
+pub(crate) fn finish_ballot<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ballot: &Ballot<L>,
+) -> Result<(), Stop> {
+    let game = run.game();
+    if game.table.can(Capability::WatchesVotes) {
+        let beside = ballot.compared(game.state.players());
+        voted::finished(game.state, game.table, &beside)?;
+    }
+    Ok(())
+}
 
 /// Has each player vote for one of `options` and then carries out `then`, which reads the
 /// tallies ([CR 701.38a]): "To vote, each player, starting with a specified player and proceeding
@@ -146,7 +189,7 @@ pub(super) fn instruction<L: Layout>(
         run.game().sink.note(voted);
     }
     let ballot = Ballot::from_votes(recorded);
-    finish_ballot(run, &ballot);
+    finish_ballot(run, &ballot)?;
     let outer = std::mem::replace(&mut run.registers.votes, tallies);
     let outer_ballot = run.registers.ballot.replace(Box::new(ballot));
     let done = run.carry_out(then);
@@ -282,7 +325,7 @@ pub(super) fn for_one<L: Layout>(
         }
     }
     let ballot = Ballot::from_votes(recorded);
-    finish_ballot(run, &ballot);
+    finish_ballot(run, &ballot)?;
     let winners = ballot.leaders.iter().map(|object| object.slot).collect();
     Ok(Outcome::acted_on(run.state(), winners))
 }
@@ -366,7 +409,7 @@ pub(super) fn for_cards<L: Layout>(
         });
     }
     let ballot = Ballot::from_votes(recorded);
-    finish_ballot(run, &ballot);
+    finish_ballot(run, &ballot)?;
     let outer = run.registers.ballot.replace(Box::new(ballot));
     let done = run.carry_out(then);
     run.registers.ballot = outer;

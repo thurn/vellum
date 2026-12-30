@@ -395,4 +395,8 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::DamagePreventedTo`]), so what is prevented of the damage dealt
     /// to each player at one time is added up.
     DamagePrevented = 367,
+    /// An ability triggers whenever players finish voting
+    /// ([`vellum_card::TriggerEvent::VotingFinished`]), so the end of each ballot records who
+    /// voted alike ([`crate::State::carry_votes`]).
+    WatchesVotes = 373,
 }

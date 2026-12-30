@@ -34,6 +34,15 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
             .into_iter()
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
+        // Those who voted otherwise, and "you" or "the others" alone of "you and" the others.
+        Players::VotingWithYou(with) => [Players::VotingWithYou(!with), Players::You]
+            .into_iter()
+            .map(|p| (format!("Players::{p:?}"), p))
+            .collect(),
+        Players::YouAnd(others) => [*others, Players::You]
+            .into_iter()
+            .map(|p| (format!("Players::{p:?}"), p))
+            .collect(),
         // And whoever could not, the controller too.
         Players::OpponentsUnable => SIMPLE
             .into_iter()

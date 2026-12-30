@@ -329,6 +329,7 @@ impl Players {
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
+            | Players::VotingWithYou(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::WithNumber(_)
@@ -346,7 +347,7 @@ impl Players {
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects)
             | Players::AttackedByThisTurn(objects) => objects.walk(visit),
-            Players::EachOther(players) => players.walk(visit),
+            Players::EachOther(players) | Players::YouAnd(players) => players.walk(visit),
             Players::Who(players, condition) => {
                 players.walk(visit);
                 condition.walk(visit);

@@ -45,6 +45,13 @@ impl Ctx {
             }
             Players::DamagedThisWay => "each player dealt damage this way".to_owned(),
             Players::DamagedOpponents => "each of those opponents".to_owned(),
+            Players::VotingWithYou(true) => {
+                "each opponent who voted for a choice you voted for".to_owned()
+            }
+            Players::VotingWithYou(false) => {
+                "each opponent who voted for a choice you didn't vote for".to_owned()
+            }
+            Players::YouAnd(players) => format!("you and {}", self.player(*players)),
             // Those the choice before was offered to, and what they didn't do.
             Players::Unpaid => match &self.unpaid {
                 Some(who) => who.clone(),
@@ -198,6 +205,8 @@ impl Ctx {
                 | Players::LostLifeThisTurn
                 | Players::TargetOrController(_)
                 | Players::DamagedOpponents
+                | Players::VotingWithYou(_)
+                | Players::YouAnd(_)
                 | Players::DamagedThisWay
                 | Players::Unpaid
                 | Players::WithNumber(_)
@@ -338,6 +347,8 @@ impl Ctx {
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
+            | Players::VotingWithYou(_)
+            | Players::YouAnd(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::WithNumber(_)

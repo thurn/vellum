@@ -452,6 +452,7 @@ impl Ctx {
                 self.discards_text(trigger, &player_verb("discard"))
             }
             TriggerEvent::PutIntoLibrary => self.put_into_library_text(trigger),
+            TriggerEvent::VotingFinished => "whenever players finish voting".to_owned(),
             TriggerEvent::MillsBatch => {
                 format!("whenever {} one or more cards", player_verb("mill"))
             }
@@ -643,6 +644,7 @@ impl Ctx {
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
             | TriggerEvent::MillsBatch
+            | TriggerEvent::VotingFinished
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysExiledWithThis

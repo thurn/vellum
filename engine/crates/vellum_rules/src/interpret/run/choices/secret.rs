@@ -62,7 +62,7 @@ pub(super) fn player_vote<L: Layout>(
             })
             .collect(),
     );
-    vote::finish_ballot(run, &ballot);
+    vote::finish_ballot(run, &ballot)?;
     let outer_ballot = run.registers.ballot.replace(Box::new(ballot));
     let received = |player: Seat| cast.iter().filter(|&&(_, voted)| voted == player).count();
     run.registers.outcome = Outcome::NOTHING;
@@ -189,6 +189,13 @@ pub(super) fn numbers<L: Layout>(
     Ok(Outcome::of(Bitboard::EMPTY, u32::from(matched))?)
 }
 
+/// Ends a vote for up to one creature in which every player voted for none. The players have still
+/// finished voting, so the abilities that wait for that trigger on a ballot with no votes in it.
+fn nobody_named<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    vote::finish_ballot(run, &vote::Ballot::from_votes(Vec::new()))?;
+    Ok(Outcome::NOTHING)
+}
+
 /// Has each player secretly vote for up to one creature on the battlefield, in turn order
 /// starting with the ability's controller, and then reveals all votes together (see [CR 701.38a]
 /// at [`super::vote::instruction`]). No event is noted and no token stack is split until every player has
@@ -208,7 +215,7 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
         filter: creatures,
     });
     if candidates.is_empty() {
-        return Ok(Outcome::NOTHING);
+        return nobody_named(run);
     }
     let mut chosen: Vec<(Seat, L::Slot)> = Vec::new();
     for Vote { voter, .. } in vote::votes(run)? {
@@ -223,7 +230,7 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
         }
     }
     if chosen.is_empty() {
-        return Ok(Outcome::NOTHING);
+        return nobody_named(run);
     }
     let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
     for &(_, slot) in &chosen {
@@ -269,7 +276,7 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
         })
         .collect();
     let ballot = vote::Ballot::from_votes(votes);
-    vote::finish_ballot(run, &ballot);
+    vote::finish_ballot(run, &ballot)?;
     let winners = ballot.leaders.iter().map(|object| object.slot).collect();
     Ok(Outcome::acted_on(run.state(), winners))
 }

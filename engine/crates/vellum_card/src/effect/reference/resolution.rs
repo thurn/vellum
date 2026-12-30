@@ -116,6 +116,7 @@ impl Players {
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
+            | Players::VotingWithYou(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::WithNumber(_)
@@ -128,7 +129,7 @@ impl Players {
             Players::ControllerOf(objects)
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects) => objects.needs_a_resolution(),
-            Players::EachOther(players) => players.needs_a_resolution(),
+            Players::EachOther(players) | Players::YouAnd(players) => players.needs_a_resolution(),
             Players::Who(players, condition) => {
                 players.needs_a_resolution() || condition.needs_a_resolution()
             }

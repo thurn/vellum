@@ -52,6 +52,8 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::SacrificedThisWay => "SacrificedThisWay".to_owned(),
         Players::DamagedThisWay => "DamagedThisWay".to_owned(),
         Players::DamagedOpponents => "DamagedOpponents".to_owned(),
+        Players::VotingWithYou(with) => format!("VotingWithYou {with}"),
+        Players::YouAnd(players) => format!("YouAnd {}", players_name(players, shape)),
         Players::Unpaid => "Unpaid".to_owned(),
         Players::WithNumber(rank) => format!("WithNumber {}", variant(&rank)),
         Players::DidntDiscard(_) => "DidntDiscard".to_owned(),

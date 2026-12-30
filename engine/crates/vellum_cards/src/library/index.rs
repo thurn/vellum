@@ -247,6 +247,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     villainous_choices::BY_CARD,
     public_answers::BY_CARD,
     votes::BY_CARD,
+    voting_finished::BY_CARD,
     seats_and_choices::BY_CARD,
     collected_choices::BY_CARD,
     given_embalm::BY_CARD,

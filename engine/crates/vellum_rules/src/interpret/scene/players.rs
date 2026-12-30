@@ -410,6 +410,17 @@ impl<L: Layout> Scene<'_, L> {
             Players::DamagedThisWay => self.registers.damaged_players,
             // Those the ability's event damaged, one that has lost the game since among them.
             Players::DamagedOpponents => self.s.carried_damaged_players(self.subject.info),
+            // An opponent who has left the game since the vote is no longer one (see CR 800.4a).
+            Players::VotingWithYou(with) => {
+                let (you, voters) = (self.you(), self.s.opponents_of(self.you()));
+                let kept = self.s.carried_voters(self.subject.info, you, with);
+                voters.filter(|player| kept.contains(player))
+            }
+            Players::YouAnd(players) => {
+                let mut who = self.players(*players);
+                who.insert(self.you());
+                who
+            }
             // "Each opponent who can't": those the sacrifice before found nothing for.
             Players::DealtCombatDamageByThisThisTurn => self.damaged_by_source(),
             // The card table allows it of the ability's source alone.
