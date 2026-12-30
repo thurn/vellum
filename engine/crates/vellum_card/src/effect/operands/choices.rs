@@ -166,7 +166,6 @@ const fn joint_held(joint: &JointChoice) -> Operands<'_> {
         JointChoice::DrawThenGain { players, .. } => Operands::of_players(players).amount(&DRAWN),
         JointChoice::CollectEach { first, among, .. } => Operands::of_players(first).objects(among),
         JointChoice::ShuffleSearchers | JointChoice::KeepColorByController => Operands::NONE,
-        JointChoice::SplitOpponents { .. } => Operands::of_players(&Players::EachOpponent),
     }
 }
 

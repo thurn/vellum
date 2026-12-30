@@ -640,15 +640,6 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             walk(both_heads, shape, out);
             walk(both_tails, shape, out);
         }
-        Effect::Choice(ChoiceEffect::Joint(vellum_card::JointChoice::SplitOpponents {
-            first,
-            second,
-            ..
-        })) => {
-            out.push(instruction("ChooseOneOfTwo", shape));
-            walk(first, shape, out);
-            walk(second, shape, out);
-        }
         Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
             out.push(instruction("FlipCoins", shape));
             for reward in rewards {

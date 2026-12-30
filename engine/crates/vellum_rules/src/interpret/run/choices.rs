@@ -45,7 +45,6 @@ mod redistribute;
 mod reveal_matches;
 mod secret;
 mod secret_numbers;
-mod split;
 mod tiebreak;
 pub(crate) mod vote;
 

@@ -12,7 +12,7 @@ use crate::effect::{Branches, ChoiceEffect, Effect};
 /// [`ChoiceEffect::CollectOptions`], [`ChoiceEffect::SecretBinary`] or
 /// [`ChoiceEffect::SecretNumbers`] in its place: the prompt finds what it names in the ability
 /// ([`Ability::one_of`], [`Ability::modify_one_of`], [`Ability::returned_either_face`],
-/// [`Ability::vote_options`], [`Ability::collected_options`], [`Ability::word_options`],
+/// [`Ability::vote_options`], [`Ability::collected_options`], [`Ability::secret_options`],
 /// [`Ability::chooses_secret_numbers`]).
 pub(super) const fn card(def: &CardDef) -> Checked {
     let mut f = 0;
@@ -103,13 +103,7 @@ const fn in_effect(effect: &Effect) -> usize {
             choices
         }
         Branches::Flips([won, lost, all]) => {
-            let own = matches!(
-                effect,
-                Effect::Choice(
-                    ChoiceEffect::SecretBinary { .. }
-                        | ChoiceEffect::Joint(crate::JointChoice::SplitOpponents { .. })
-                )
-            );
+            let own = matches!(effect, Effect::Choice(ChoiceEffect::SecretBinary { .. }));
             own as usize + in_effect(won) + in_effect(lost) + in_effect(all)
         }
         Branches::Single => 0,

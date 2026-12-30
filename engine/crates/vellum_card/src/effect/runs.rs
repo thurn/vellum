@@ -200,19 +200,14 @@ impl Ability {
         found.get()
     }
 
-    /// The two words that each opponent chooses one of as it resolves, in secret
-    /// ([`ChoiceEffect::SecretBinary`](super::ChoiceEffect::SecretBinary)) or openly
-    /// ([`JointChoice::SplitOpponents`](super::JointChoice::SplitOpponents)), if it asks that. The
+    /// The two words that each opponent secretly chooses one of as it resolves
+    /// ([`ChoiceEffect::SecretBinary`](super::ChoiceEffect::SecretBinary)), if it asks that. The
     /// definition check allows an ability one.
-    pub fn word_options(&self) -> Option<[&'static str; 2]> {
+    pub fn secret_options(&self) -> Option<[&'static str; 2]> {
         let found = std::cell::Cell::new(None);
         for effect in self.data_effects() {
             effect.any(&|instruction| {
-                if let Effect::Choice(
-                    ChoiceEffect::SecretBinary { options, .. }
-                    | ChoiceEffect::Joint(super::JointChoice::SplitOpponents { options, .. }),
-                ) = *instruction
-                {
+                if let Effect::Choice(ChoiceEffect::SecretBinary { options, .. }) = *instruction {
                     found.set(Some(options));
                 }
                 found.get().is_some()

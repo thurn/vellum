@@ -11,38 +11,42 @@
 use crate::prelude::*;
 use crate::tokens::TREASURE;
 
-const FAME: Players = Players::WithNumber(NumberRank::ChoseFirst);
-const FORTUNE: Players = Players::WithNumber(NumberRank::ChoseSecond);
+const FAME: Players = Players::WithNumber(NumberRank::Chose(0));
+const FORTUNE: Players = Players::WithNumber(NumberRank::Chose(1));
 
 pub static CARD: CardDef = Printed::SeizeTheSpotlight
-    .abilities(&[Ability::spell().effect(&Effect::split_opponents(
-        ["fame", "fortune"],
-        &sequence(&[
-            Effect::Choice(ChoiceEffect::ChooseOneForEachPlayer {
-                players: FAME,
-                among: creature(),
-                prompt: Prompt::new(Purpose::Choose).most(1),
-            }),
-            modify(those(), &[Modification::Control], Duration::EndOfTurn),
-            Effect::Untap(those()),
-            modify(
-                those(),
-                &[Modification::AddKeywords(Keywords::HASTE)],
-                Duration::EndOfTurn,
-            ),
-        ]),
-        &sequence(&[
-            Effect::Draw {
-                player: you(),
-                count: Amount::PlayerCount(FORTUNE),
-            },
-            create_tokens_arriving(
-                you(),
-                &TREASURE,
-                Amount::PlayerCount(FORTUNE),
-                Arrival::NONE,
-            ),
-        ]),
+    .abilities(&[Ability::spell().effect(&Effect::collect_options(
+        Players::EachOpponent,
+        Players::EachOpponent,
+        &["fame", "fortune"],
+        &[
+            sequence(&[
+                Effect::Choice(ChoiceEffect::ChooseOneForEachPlayer {
+                    players: FAME,
+                    among: creature(),
+                    prompt: Prompt::new(Purpose::Choose).most(1),
+                }),
+                modify(those(), &[Modification::Control], Duration::EndOfTurn),
+                Effect::Untap(those()),
+                modify(
+                    those(),
+                    &[Modification::AddKeywords(Keywords::HASTE)],
+                    Duration::EndOfTurn,
+                ),
+            ]),
+            sequence(&[
+                Effect::Draw {
+                    player: you(),
+                    count: Amount::PlayerCount(FORTUNE),
+                },
+                create_tokens_arriving(
+                    you(),
+                    &TREASURE,
+                    Amount::PlayerCount(FORTUNE),
+                    Arrival::NONE,
+                ),
+            ]),
+        ],
     ))])
     .card()
     .creating(&[&TREASURE]);

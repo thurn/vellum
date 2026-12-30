@@ -4,7 +4,7 @@
 //!
 //! Implements: none. APNAP choice order, drawing and life belong to their owning modules.
 
-use super::{keep_color, split};
+use super::keep_color;
 use vellum_card::{Amount, Effect, JointChoice, Objects, Players, Prompt, Purpose, Span, Tally};
 use vellum_kernel::format::SimultaneousDraws;
 
@@ -44,11 +44,6 @@ pub(super) fn instruction<L: Layout>(
         } => draw_then_gain(run, players, max, (drawn, short)),
         JointChoice::ShuffleSearchers => shuffle_searchers(run),
         JointChoice::KeepColorByController => keep_color::instruction(run),
-        JointChoice::SplitOpponents {
-            options,
-            first,
-            second,
-        } => split::instruction(run, options, [first, second]),
     };
     run.registers.that_player = outer;
     outcome

@@ -4,7 +4,7 @@
 //! ([`ChoiceEffect::JoinMana`]). And one answer for each player, which is no vote
 //! ([`ChoiceEffect::CollectOptions`]).
 
-use super::{ChoiceEffect, Effect, JointChoice, Objects, Players};
+use super::{ChoiceEffect, Effect, Objects, Players};
 use crate::Filter;
 
 impl ChoiceEffect {
@@ -205,26 +205,6 @@ impl Effect {
             options,
             effects,
         })
-    }
-
-    /// "Each opponent chooses [one of `options`]", then `first` for those who chose the first
-    /// word and `second` for those who chose the second ([`JointChoice::SplitOpponents`]). The
-    /// opponents choose in turn order from the active player ([CR 101.4]) and each answer is
-    /// public at once. No vote is counted. Each branch names its group as "each opponent who
-    /// chose [the word]", [`crate::NumberRank::ChoseFirst`] and
-    /// [`crate::NumberRank::ChoseSecond`].
-    ///
-    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
-    pub const fn split_opponents(
-        options: [&'static str; 2],
-        first: &'static Effect,
-        second: &'static Effect,
-    ) -> Effect {
-        Effect::Choice(ChoiceEffect::Joint(JointChoice::SplitOpponents {
-            options,
-            first,
-            second,
-        }))
     }
 
     /// How many options this instruction has the players vote among, if it is a vote.

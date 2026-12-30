@@ -49,13 +49,6 @@ pub enum JointChoice {
     ///
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     KeepColorByController,
-    /// "Collect one of two answers per opponent and run each branch for its group in order"
-    /// ([`Effect::split_opponents`]). Seize the Spotlight.
-    SplitOpponents {
-        options: [&'static str; 2],
-        first: &'static Effect,
-        second: &'static Effect,
-    },
     /// "Each player may draw up to `max` cards": every one of `players` says how many, in turn
     /// order, then all draw, and then each gains `drawn` life for each card they drew and
     /// `short` life for each card under `max` they didn't. A draw that was replaced drew no

@@ -5,7 +5,9 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{capitalized, list};
-use crate::effect::{ChoiceEffect, Effect, NumberRank, Objects, Players};
+use crate::characteristics::Keywords;
+use crate::continuous::{Duration, Modification};
+use crate::effect::{Amount, ChoiceEffect, Effect, NumberRank, Objects, Players};
 
 impl Ctx {
     /// The choice, and then a sentence for what each answer does.
@@ -46,10 +48,17 @@ impl Ctx {
                 format!("for {who}, choose {options}")
             });
         }
-        for effect in answers {
-            match self.own_permanent(effect) {
-                Some(sentence) => said.push(sentence),
-                None => said.extend(self.effect(effect)),
+        for (place, effect) in (0_u8..).zip(answers) {
+            if let Some(sentence) = self.own_permanent(effect) {
+                said.push(sentence);
+            } else if let Some(does) = self
+                .takes_one_of_each(effect, place)
+                .or_else(|| self.once_for_each(effect, place))
+            {
+                let option = options[usize::from(place)];
+                said.push(format!("for each player who chose {option}, {does}"));
+            } else {
+                said.extend(self.effect(effect));
             }
         }
         for sentence in &mut said[1..] {
@@ -85,6 +94,74 @@ impl Ctx {
             )),
             _ => None,
         }
+    }
+
+    /// "Gain control of a creature that player controls until end of turn. Untap those creatures
+    /// and they gain haste until end of turn": one of each player's with the answer at `place`,
+    /// chosen and then taken.
+    fn takes_one_of_each(&mut self, effect: &Effect, place: u8) -> Option<String> {
+        let &Effect::Sequence(
+            &[
+                Effect::Choice(ChoiceEffect::ChooseOneForEachPlayer {
+                    players: Players::WithNumber(NumberRank::Chose(of)),
+                    among,
+                    ..
+                }),
+                Effect::Modify {
+                    objects: Objects::Those,
+                    modifications: &[Modification::Control],
+                    duration: Duration::EndOfTurn,
+                },
+                Effect::Untap(Objects::Those),
+                Effect::Modify {
+                    objects: Objects::Those,
+                    modifications: &[Modification::AddKeywords(Keywords::HASTE)],
+                    duration: Duration::EndOfTurn,
+                },
+            ],
+        ) = effect
+        else {
+            return None;
+        };
+        if of != place {
+            return None;
+        }
+        let kind = Kind::Permanent;
+        let noun = self.noun(among, kind);
+        Some(format!(
+            "gain control of {} that player controls until end of turn. Untap those {} and they \
+             gain haste until end of turn",
+            noun.indefinite(kind),
+            noun.plural(kind)
+        ))
+    }
+
+    /// "You draw a card and create a Treasure token", once for each player with the answer at
+    /// `place`.
+    fn once_for_each(&mut self, effect: &Effect, place: u8) -> Option<String> {
+        let &Effect::Sequence(
+            &[
+                Effect::Draw {
+                    player: Players::You,
+                    count: Amount::PlayerCount(drawers),
+                },
+                Effect::CreateTokens {
+                    player: Players::You,
+                    token,
+                    count: Amount::PlayerCount(makers),
+                    arrival,
+                },
+            ],
+        ) = effect
+        else {
+            return None;
+        };
+        let group = Players::WithNumber(NumberRank::Chose(place));
+        if drawers != group || makers != group {
+            return None;
+        }
+        let tokens = self.created_tokens(token, Amount::Fixed(1), arrival);
+        Some(format!("you draw a card and create {tokens}"))
     }
 
     /// "The number of opponents who investigated this way".
