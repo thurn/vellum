@@ -261,6 +261,16 @@
     ],
     "extra": []
   },
+  "Wei Assassins": {
+    "reason": "wording",
+    "note": "The opponent chooses one card from among the creatures they control, which is choosing a creature they control, and that creature is destroyed.",
+    "missing": [],
+    "extra": [
+      "among",
+      "card",
+      "player"
+    ]
+  },
   "Winds of Abandon": {
     "reason": "wording",
     "note": "Oracle words the land search per exiled creature, the renderer per player and their exiled permanents: each controller searches for as many basic lands as creatures of theirs were exiled, the same instruction.",
@@ -413,6 +423,18 @@
     "extra": [
       "1",
       "3"
+    ]
+  },
+  "Wu Spy": {
+    "reason": "wording",
+    "note": "Looking at the top two cards, choosing one of them and putting it into its owner's graveyard is putting one of them into that player's graveyard.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "2",
+      "among",
+      "owner"
     ]
   },
   "Zuko's Conviction": {
