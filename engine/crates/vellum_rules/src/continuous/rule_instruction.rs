@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Starts resolved rule changes for their stated duration (see CR 611.2a).
 
+use vellum_kernel::store::{SeatBound, SeatBoundKind};
 use vellum_card::{Governed, Named, Objects, Players, Protection, RuleChange, SpecIx};
 
 use crate::PlayerSet;

@@ -729,6 +729,7 @@ pub(super) const fn granted(
                             | Duration::UntilTheirNextUntapStep(_)
                             | Duration::UntilPlayerCasts(_)
                             | Duration::WhileTopOfLibrary
+                            | Duration::WhileSameController
                     )
                 )
                 && (!matches!(t.until, Some(Duration::WhilePlayerHas(_)))

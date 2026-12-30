@@ -136,6 +136,9 @@ impl Ctx {
                 "until that player's next turn".to_owned()
             }
             (Some(Duration::DuringTheirNextTurn), _) => "during that player's next turn".to_owned(),
+            (Some(Duration::WhileSameController), _) => {
+                "for as long as they control it".to_owned()
+            }
             (Some(Duration::WhileControlled), _) => {
                 "until you lose control of the spell or the permanent it becomes".to_owned()
             }

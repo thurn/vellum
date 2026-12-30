@@ -529,6 +529,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::UntilTurnedFaceDown
             | vellum_card::Duration::WhileAnyCarriedExiled
             | vellum_card::Duration::WhilePlayerHas(_)
+            | vellum_card::Duration::WhileSameController
             | vellum_card::Duration::WhileAttachedToIt(_)
             | vellum_card::Duration::WhileSource(_)) => crate::interpret::no_primitive(&duration),
         };

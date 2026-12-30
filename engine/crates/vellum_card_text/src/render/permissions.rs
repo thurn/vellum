@@ -127,6 +127,7 @@ impl Ctx {
             Duration::UntilTheirNextTurn(_) => "until that player's next turn, ".to_owned(),
             Duration::DuringTheirNextTurn => "during that player's next turn, ".to_owned(),
             Duration::WhileMonarch(_) => format!("{}, ", super::words::WHILE_MONARCH),
+            Duration::WhileSameController => "for as long as they control it, ".to_owned(),
             Duration::WhileControlled => {
                 "until you lose control of the spell or the permanent it becomes, ".to_owned()
             }
@@ -654,6 +655,11 @@ impl Ctx {
                 let until = format!(" until you exile another card with {}", self.this);
                 (String::new(), card, until)
             }
+            Duration::WhileSameController => (
+                String::new(),
+                what,
+                " for as long as they control it".to_owned(),
+            ),
             Duration::WhileControlled => (
                 String::new(),
                 what,
