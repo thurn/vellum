@@ -1,16 +1,19 @@
-//! "Choose a land of each basic land type" ([`vellum_card::ChoiceEffect::ChooseOneOfEach`]) and
+//! "Choose a land of each basic land type" ([`vellum_card::ChoiceEffect::ChooseOneOfEach`], and
+//! [`vellum_card::ChoiceEffect::EachPlayerChoosesOneOfEach`] for each player) and
 //! "put that many +1/+1 counters or charge counters on an artifact you control"
 //! ([`vellum_card::CounterChoice::PutChosenCounterKind`]).
 //!
 //! Implements: none. The rules on these choices and on counters belong to other modules.
 
-use vellum_card::{Amount, CounterKind, Filter, Objects, Prompt, Purpose};
+use vellum_card::{Amount, CounterKind, Filter, Objects, Players, Prompt, Purpose};
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::state::Zone;
 use crate::zones::counters::{self, Putter};
 
 /// The controller chooses one permanent for each filter that any permanent passes, one filter
@@ -25,10 +28,48 @@ pub(super) fn choose_one_of_each<L: Layout>(
     prompt: Prompt,
 ) -> Result<Outcome<L>, Stop> {
     let you = run.you();
+    let chosen = one_of_each(run, you, None, among, prompt)?;
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// [`choose_one_of_each`] made by each of `players` of their own objects in `zone`, the
+/// permanents they control or the cards in their hand, in turn order from the active player (see
+/// CR 101.4). Nothing moves until all have chosen. The outcome is everything chosen.
+#[cold]
+#[inline(never)]
+pub(super) fn each_player_chooses_one_of_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    zone: Zone,
+    among: &'static [Filter],
+    prompt: Prompt,
+) -> Result<Outcome<L>, Stop> {
+    let mut chosen = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        chosen |= one_of_each(run, player, Some(zone), among, prompt)?;
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// `player`'s choice of one object for each filter of `among` that any passes, from their own in
+/// `zone`, or from every permanent where there is none.
+fn one_of_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    zone: Option<Zone>,
+    among: &'static [Filter],
+    prompt: Prompt,
+) -> Result<Bitboard<L::Slot>, Stop> {
     let mut chosen = Bitboard::EMPTY;
     for &filter in among {
-        let permanents = run.state().permanents().slots();
-        let candidates = run.scene().passing(permanents, filter);
+        // Read again for each filter: taking one token of a stack makes a new object of it.
+        let objects = match zone {
+            Some(Zone::Hand) => crate::turn::hand(run.state(), player),
+            Some(_) => (run.state().permanents().slots())
+                .filter(|slot| run.state().controller(slot) == player),
+            None => run.state().permanents().slots(),
+        };
+        let candidates = run.scene().passing(objects, filter);
         if candidates.is_empty() {
             continue;
         }
@@ -38,11 +79,11 @@ pub(super) fn choose_one_of_each<L: Layout>(
         let distinct = crate::engine::collapse(game.state, candidates & !chosen)
             | crate::engine::collapse(game.state, candidates & chosen);
         let picked = resolution.described_by(filter, |resolution| {
-            choices::pick_prepared(game, resolution, you, distinct, prompt, Bitboard::EMPTY)
+            choices::pick_prepared(game, resolution, player, distinct, prompt, Bitboard::EMPTY)
         })?;
         chosen.insert(picked);
     }
-    Ok(Outcome::acted_on(run.state(), chosen))
+    Ok(chosen)
 }
 
 /// The controller chooses one of `objects`, then one of `kinds` (see CR 608.2d), and puts `count`

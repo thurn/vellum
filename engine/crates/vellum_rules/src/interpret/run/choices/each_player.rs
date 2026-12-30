@@ -3,16 +3,86 @@
 //!
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
-use vellum_card::{Filter, ManaCost, Objects, Players, Prompt, Purpose};
+use vellum_card::{Filter, ManaCost, Objects, Players, Prompt, Purpose, Regeneration};
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Event;
 
 use super::piles;
+use crate::actions::{destroy, tap};
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::{Zone, ZoneKey};
+
+/// "Each player separates all nontoken lands they control into two piles. For each player, one of
+/// their piles is chosen by one of their opponents of their choice. Destroy all lands in the
+/// chosen piles. Tap all lands in the other piles."
+///
+/// Every player makes their piles first, in turn order (see CR 101.4 and see CR 700.3a), and either
+/// may be empty (see CR 700.3d). Then each in turn order picks an opponent, who chooses a pile;
+/// with one opponent nothing is asked. A player with no such permanent is asked nothing. The
+/// chosen permanents are destroyed at once and then the others tapped, as the instructions are
+/// written, so a chosen one that stays is not tapped. The outcome is that of the destruction.
+pub(super) fn separate_chosen_by_opponents<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
+    let mut separated = [None; Seat::ALL.len()];
+    for (player, piles) in run
+        .in_turn_order(Players::EachPlayer)
+        .zip(separated.iter_mut())
+    {
+        if piles::left(run, player, among, Bitboard::EMPTY).is_empty() {
+            continue;
+        }
+        let first = piles::next_pile(
+            run,
+            player,
+            player,
+            among,
+            Bitboard::EMPTY,
+            piles::UNLABELLED,
+        )?;
+        *piles = Some((player, first, piles::left(run, player, among, first)));
+    }
+    let mut chosen = Bitboard::EMPTY;
+    let mut others = Bitboard::EMPTY;
+    for (player, first, second) in separated.into_iter().flatten() {
+        let opponents = run.state().opponents_of(player);
+        let mut them = run.state().players_in_turn_order(opponents);
+        let Some(one) = them.next() else {
+            continue;
+        };
+        let chooser = match them.clone().next() {
+            None => one,
+            Some(_) => choices::ask_opponent(run, player, one, them)?,
+        };
+        let prompt = Prompt::pile_of_permanents(player, count(first | second));
+        let (game, resolution) = run.resolving();
+        let takes_first = resolution.described_by(among, |resolution| {
+            choices::choose_pile(game, resolution, chooser, first, prompt)
+        })?;
+        game.sink.note(Event::PileChosen {
+            player: chooser,
+            first: takes_first,
+        });
+        let (taken, left) = if takes_first {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        chosen |= taken;
+        others |= left;
+    }
+    let chosen = run.state().permanents_in(chosen);
+    let outcome = destroy::destroy_these(run, chosen, Regeneration::Allowed)?;
+    let others = run.state().permanents_in(others);
+    tap::tap_named(run, others)?;
+    Ok(outcome)
+}
 
 /// "For each player, [act on] up to one nonbasic land that player controls": the ability's
 /// controller makes every choice (see [CR 608.2d]): "the player announces these while applying

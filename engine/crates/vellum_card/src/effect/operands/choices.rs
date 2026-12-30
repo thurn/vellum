@@ -111,6 +111,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::KeepInGraveyardExileRest { .. }
         | ChoiceEffect::SacrificeInChosenOrder { .. }
         | ChoiceEffect::ChooseOneOfEach { .. }
+        | ChoiceEffect::EachPlayerChoosesOneOfEach { .. }
+        | ChoiceEffect::SeparateEachChosenByOpponent { .. }
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
         | ChoiceEffect::Counters(CounterChoice::PutChosenCounterKind { .. })
         | ChoiceEffect::ExileOneOfOwn { .. }

@@ -3,13 +3,126 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{color_words, list, types, with_article};
+use crate::characteristics::BasicLandTypes;
 use crate::characteristics::Types;
 use crate::continuous::{BlockedBy, Duration, Governed, Modification};
 use crate::effect::{ChoiceEffect, Effect, LeftRight, Objects, Players, StackEffect, TargetChange};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
+/// Whether `among` is one filter for each of the five colors.
+fn colors(among: &[Filter]) -> bool {
+    among.len() == 5
+        && (among.iter()).all(|filter| matches!(filter, Filter::ColorWords(c) if c.is_one()))
+}
+
+/// Whether `among` is one filter for each of the five basic land types.
+fn basic(among: &[Filter]) -> bool {
+    among.len() == 5
+        && among.iter().all(|filter| {
+            matches!(filter, Filter::SubtypeWord(w) if BasicLandTypes::of_subtype(w.printed()).is_some())
+        })
+}
+
 impl Ctx {
+    /// What every player does with the objects they each chose: "each player chooses from the
+    /// lands they control a land of each basic land type, then sacrifices the rest", "each player
+    /// reveals their hand, chooses one card of each color from it, then discards all other
+    /// nonland cards", or "... Return those lands to their owners' hands".
+    pub(super) fn chosen_by_each_together(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let choice = |effect: &Effect| match *effect {
+            Effect::Choice(ChoiceEffect::EachPlayerChoosesOneOfEach {
+                players: Players::EachPlayer,
+                zone,
+                among,
+                ..
+            }) => Some((zone, among)),
+            _ => None,
+        };
+        let land = Filter::Types(Types::LAND);
+        match effects {
+            [chosen, Effect::Sacrifice(Objects::ExceptThose(rest))]
+                if matches!(**rest, Objects::All { filter, .. } if filter == land)
+                    && choice(chosen)
+                        .is_some_and(|(zone, among)| zone == Zone::Battlefield && basic(among)) =>
+            {
+                Some(vec![
+                    "each player chooses from the lands they control a land of each basic land \
+                     type, then sacrifices the rest"
+                        .to_owned(),
+                ])
+            }
+            [chosen, Effect::ReturnToHand(Objects::Those)]
+                if choice(chosen)
+                    .is_some_and(|(zone, among)| zone == Zone::Battlefield && basic(among)) =>
+            {
+                Some(vec![
+                    "each player chooses a land they control of each basic land type".to_owned(),
+                    "return those lands to their owners' hands".to_owned(),
+                ])
+            }
+            [
+                Effect::Reveal(_),
+                chosen,
+                Effect::DiscardCards(Objects::ExceptThose(_)),
+            ] if choice(chosen)
+                .is_some_and(|(zone, among)| zone == Zone::Hand && colors(among)) =>
+            {
+                Some(vec![
+                    "each player reveals their hand, chooses one card of each color from it, \
+                     then discards all other nonland cards"
+                        .to_owned(),
+                ])
+            }
+            _ => None,
+        }
+    }
+
+    /// "Each player chooses a land they control of each basic land type", or "each player
+    /// chooses one card of each color from their hand".
+    pub(super) fn each_player_chooses(
+        &mut self,
+        players: Players,
+        zone: Zone,
+        among: &[Filter],
+    ) -> String {
+        let who = self.player(players);
+        if zone == Zone::Hand && colors(among) {
+            return format!("{who} chooses one card of each color from their hand");
+        }
+        if zone == Zone::Battlefield && basic(among) {
+            return format!("{who} chooses a land they control of each basic land type");
+        }
+        let kind = if zone == Zone::Hand {
+            Kind::Card(None)
+        } else {
+            Kind::Permanent
+        };
+        let each: Vec<String> = (among.iter())
+            .map(|&filter| self.noun(filter, kind).indefinite(kind))
+            .collect();
+        let each = list(&each, "and");
+        if zone == Zone::Hand {
+            format!("{who} chooses {each} from their hand")
+        } else {
+            format!("{who} chooses {each} they control")
+        }
+    }
+
+    /// "Each player separates all nontoken lands they control into two piles. For each player,
+    /// one of their piles is chosen by one of their opponents of their choice. Destroy all lands
+    /// in the chosen piles. Tap all lands in the other piles."
+    pub(super) fn separated_for_opponents(&mut self, among: Filter) -> String {
+        let kind = Kind::Permanent;
+        let what = self.noun(among, kind).plural(kind);
+        let bare = what.strip_prefix("nontoken ").unwrap_or(&what);
+        format!(
+            "each player separates all {what} they control into two piles. For each player, one \
+             of their piles is chosen by one of their opponents of their choice. Destroy all \
+             {bare} in the chosen piles. Tap all {bare} in the other piles"
+        )
+    }
+
     /// "Copy it, then reselect the targets at random for the spell and the copy. The new targets
     /// can't be you or a permanent you control": the copy's targets and the spell's.
     pub(super) fn reselected_together(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

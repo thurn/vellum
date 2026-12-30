@@ -587,6 +587,7 @@ impl Effect {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::RollAgain
+            | Effect::SwapTapped(_)
             | Effect::ReverseTurnOrder
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_) => ToneAcc::None,

@@ -108,6 +108,7 @@ pub(super) fn prevention_filter<T>(effect: &'static Effect, read: FilterOf<T>) -
         | Effect::RemoveAllDamage(_)
         | Effect::Tap(_)
         | Effect::Untap(_)
+        | Effect::SwapTapped(_)
         | Effect::SkipNextUntap(_)
         | Effect::Unattach(_)
         | Effect::ReattachAura { .. }

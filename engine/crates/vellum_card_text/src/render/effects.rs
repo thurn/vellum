@@ -152,6 +152,7 @@ impl Ctx {
                 self.phase_out_until_this_leaves(objects, tapped)
             }
             Effect::SkipNextUntap(objects) => vec![self.skip_next_untap(objects)],
+            Effect::SwapTapped(objects) => vec![self.swap_tapped(objects)],
             Effect::Unattach(objects) => vec![format!("unattach {}", self.objects(objects))],
             Effect::ExiledInstead { objects, of } => vec![self.exiled_instead(objects, of)],
             Effect::Goad(objects @ Objects::All { .. }) => {

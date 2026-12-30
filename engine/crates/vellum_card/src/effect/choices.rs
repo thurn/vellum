@@ -480,6 +480,28 @@ pub enum ChoiceEffect {
         among: &'static [Filter],
         prompt: Prompt,
     },
+    /// "Each player chooses one object they have in that zone for each of these filters": each
+    /// of `players`, in turn order from the active player, chooses for each filter of `among`
+    /// one of their own objects in `zone` that passes it, the permanents they control or the
+    /// cards in their hand (see CR 101.4 and CR 608.2d). One object may be chosen for several
+    /// filters (see CR 305.6 and CR 105.3's colors). Nothing moves until all have chosen: the
+    /// outcome is everything chosen, for the next instruction to act on at once. Global Ruin,
+    /// Planar Overlay and Noxious Vapors.
+    EachPlayerChoosesOneOfEach {
+        players: Players,
+        zone: Zone,
+        among: &'static [Filter],
+        prompt: Prompt,
+    },
+    /// "Each player separates the matching permanents they control into two piles. For each
+    /// player, one of their piles is chosen by one of their opponents of their choice", then
+    /// "destroy all of them in the chosen piles. Tap all of them in the other piles". Every
+    /// player makes their piles first, in turn order from the active player, and either pile may
+    /// be empty (see CR 700.3a and CR 700.3d). Then each in turn picks an opponent, who chooses
+    /// one of the two. The chosen permanents are destroyed at once and then the others tapped, so
+    /// a chosen permanent that can't be destroyed is not tapped either. The outcome is the
+    /// permanents destroyed. Bend or Break.
+    SeparateEachChosenByOpponent { among: Filter },
     /// [Rules](super::choice_rules#namecardopponentguessesinhand).
     NameCardOpponentGuessesInHand { guesser: Players },
     /// "Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, this has

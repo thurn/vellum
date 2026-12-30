@@ -122,6 +122,7 @@ impl Ctx {
             .or_else(|| self.chosen_for_each_player(effects))
             .or_else(|| self.reselected_together(effects))
             .or_else(|| self.any_number_tapped(effects))
+            .or_else(|| self.chosen_by_each_together(effects))
             .or_else(|| self.chosen_and_acted_on(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
             .or_else(|| self.locked_and_shrunk(effects))

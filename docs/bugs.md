@@ -83,6 +83,11 @@ was not found and fixed in the same session. Newest first.
   tests in `vellum_rules_tests`' `counter_stacks`. No type ties the list to the
   events that count a trigger once per token, because the count matches the
   event that happened and the list matches the trigger.
+- "Becomes the color of your choice" did nothing to a spell: the color was asked
+  for and settled only for permanents, so a card that targeted a spell compiled
+  and had no effect. The color is now chosen once for spells and permanents
+  together. Guard: the scenarios of Blind Seer and Vodalian Mystic read the
+  spell's color on the stack.
 
 - A card that reads a die's result after its own roll was refused as malformed
   when the roll had no results table. The definition check noted "a die has been

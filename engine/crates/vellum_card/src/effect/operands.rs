@@ -245,6 +245,7 @@ impl Effect {
             | Effect::RemoveAllDamage(objects)
             | Effect::Tap(objects)
             | Effect::Untap(objects)
+            | Effect::SwapTapped(objects)
             | Effect::SkipNextUntap(objects)
             | Effect::Unattach(objects)
             | Effect::ReattachAura { aura: objects }

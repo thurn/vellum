@@ -209,8 +209,7 @@ pub enum Effect {
         put: &'static PutOnto,
         host: &'static Filter,
     },
-    /// "Return [cards] to the battlefield attached to [a player]":
-    /// [`super::build::put_onto_attached_to_player`].
+    /// [`super::build::put_onto_attached_to_player`]: [cards] attached to [a player].
     PutOntoAttachedToPlayer { cards: Objects, player: Players },
     /// "Return [cards] to the battlefield transformed": [`super::build::return_transformed`].
     ReturnTransformed {
@@ -235,8 +234,7 @@ pub enum Effect {
     BecomeBlocked(Objects),
     /// Return the cards to the battlefield flipped under their owners’ control.
     ReturnFlipped(Objects),
-    /// Return the cards to the battlefield under their owners' control, with lands entering
-    /// tapped.
+    /// Return the cards to the battlefield under their owners' control, with lands entering tapped.
     ReturnWithLandsTapped(Objects),
     /// "Turn [permanents] face up", or cards in exile, with nothing paid ([`super::build::turn_face_up`]).
     TurnFaceUp(Objects),
@@ -806,6 +804,8 @@ pub enum Effect {
     Keep(super::KeepEffect),
     /// "[Permanents] don't untap during their next untap step" ([`super::build::skip_next_untap`]).
     SkipNextUntap(Objects),
+    /// "Simultaneously untap all tapped [creatures] and tap all untapped [creatures]".
+    SwapTapped(Objects),
     /// An instruction a keyword or predefined token type defines, by reference to save room.
     Keyword(&'static super::KeywordEffect),
     /// "Proliferate" (see CR 701.34a): one more of each kind of counter on each one chosen.

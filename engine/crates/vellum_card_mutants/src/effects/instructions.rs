@@ -171,6 +171,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Tap(o) => objects_of(o, Effect::Tap, &mut add),
         Effect::Untap(o) => objects_of(o, Effect::Untap, &mut add),
         Effect::SkipNextUntap(o) => objects_of(o, Effect::SkipNextUntap, &mut add),
+        Effect::SwapTapped(o) => objects_of(o, Effect::SwapTapped, &mut add),
         Effect::Unattach(o) => objects_of(o, Effect::Unattach, &mut add),
         Effect::ExchangeZones(exchange) => {
             for (name, player) in recipients(exchange.player) {

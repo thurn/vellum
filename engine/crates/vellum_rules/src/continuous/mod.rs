@@ -257,10 +257,18 @@ pub(crate) fn instruction<L: Layout>(
     };
     let (duration, exiled) = until_cast::begins(run, duration);
     // An effect on a permanent spell also applies to the permanent it becomes (see CR 400.7a).
-    if matches!(duration, Duration::WhileControlled | Duration::Indefinite)
+    // A color chosen for a spell is applied to it for either duration, as a color named by the
+    // card is (see CR 611.2a).
+    let color = if modifications.iter().any(chosen::is_chosen_color) {
+        chosen::color_with_spells(run, objects, modifications)?
+    } else {
+        None
+    };
+    if color.is_some()
+        || matches!(duration, Duration::WhileControlled | Duration::Indefinite)
         || (ends_at_a_time(duration) && matches!(objects, Objects::TriggeredOn | Objects::Those))
     {
-        on_spells(run, objects, modifications, duration)?;
+        on_spells(run, objects, modifications, duration, color)?;
     }
     if modifications == [Modification::GrantJumpStart] {
         return Ok(grants::start_jump_start(run, objects, duration)?);
@@ -353,13 +361,19 @@ pub(crate) fn instruction<L: Layout>(
                     None => continue,
                 }
             }
+            Modification::Chosen { .. }
+                if let Some(change) = color
+                    && chosen::is_chosen_color(&modification) =>
+            {
+                change
+            }
             Modification::Chosen { .. } | Modification::HexproofFromChosenColor => {
                 let kind = if let Modification::Chosen { kind, .. } = modification {
                     kind
                 } else {
                     vellum_card::ChosenKind::Color
                 };
-                match chosen::settled(run, modification, kind, permanents)? {
+                match chosen::settled(run, modification, kind, permanents.slots())? {
                     Some(change) => change,
                     None => continue,
                 }
@@ -534,8 +548,8 @@ const fn ends_at_a_time(duration: Duration) -> bool {
 /// each change starts on it and applies to the permanent it becomes (see [CR 400.7a]):
 /// "Effects from spells, activated abilities, and triggered abilities that change the
 /// characteristics or controller of a permanent spell on the stack continue to apply to the
-/// permanent that spell becomes." A change settled from the game as it begins (a power from an
-/// amount, a chosen color) is applied to permanents only.
+/// permanent that spell becomes." A chosen color, already settled, is `color`. Any other change
+/// settled from the game as it begins (a power from an amount) is applied to permanents only.
 ///
 /// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 /// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
@@ -546,6 +560,7 @@ fn on_spells<L: Layout>(
     objects: Objects,
     modifications: &[Modification],
     duration: Duration,
+    color: Option<LayerChange<L>>,
 ) -> Result<(), Full> {
     let you = run.resolution().entry.controller();
     let selected = run.scene().objects(objects);
@@ -558,6 +573,12 @@ fn on_spells<L: Layout>(
             continue;
         };
         for &modification in modifications {
+            if let Some(change) = color
+                && chosen::is_chosen_color(&modification)
+            {
+                (game.state).start_layer_on_spell(card, spell, change, duration)?;
+                continue;
+            }
             let simple = !matches!(
                 modification,
                 Modification::SetBasePt(..)

@@ -454,6 +454,15 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::ChooseOneOfEach { among, prompt } => {
             each_of::choose_one_of_each(run, among, prompt)
         }
+        ChoiceEffect::EachPlayerChoosesOneOfEach {
+            players,
+            zone,
+            among,
+            prompt,
+        } => each_of::each_player_chooses_one_of_each(run, players, zone, among, prompt),
+        ChoiceEffect::SeparateEachChosenByOpponent { among } => {
+            each_player::separate_chosen_by_opponents(run, among)
+        }
         ChoiceEffect::NameCardOpponentGuessesInHand { guesser } => {
             named_hand::name_and_guess(run, guesser)
         }

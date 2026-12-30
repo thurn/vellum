@@ -8,7 +8,7 @@ use crate::continuous::{ChosenKind, Duration, Modification, Rewrite};
 use crate::definition::CardDef;
 use crate::effect::{Amount, Branches, ChoiceEffect, CounterChoice, Effect, Objects, Players};
 use crate::filter::Filter;
-use crate::ids::ZoneSet;
+use crate::ids::{Zone, ZoneSet};
 use crate::prompt::Shape;
 
 /// Whether the engine can find the objects a [`crate::CostPart::Choose`] names before anything
@@ -53,6 +53,16 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Ok(())
             } else {
                 Err(Malformed::SecretChoice)
+            }
+        }
+        ChoiceEffect::EachPlayerChoosesOneOfEach { zone, prompt, .. } => {
+            if matches!(zone, Zone::Battlefield | Zone::Hand)
+                && matches!(prompt.purpose.shape(), Shape::Pick)
+                && prompt.most == 1
+            {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
             }
         }
         ChoiceEffect::ChooseForEachPlayer { prompt, .. }
@@ -123,6 +133,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::AddManaCostOf(_)
         | ChoiceEffect::CopyLandsOfChosenType { .. }
         | ChoiceEffect::SeparatePermanents { .. }
+        | ChoiceEffect::SeparateEachChosenByOpponent { .. }
         | ChoiceEffect::SeparateObjects { .. }
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
         | ChoiceEffect::GuessChosenManaValue { .. }

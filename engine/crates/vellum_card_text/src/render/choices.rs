@@ -110,6 +110,15 @@ impl Ctx {
                 let who = self.player(whose);
                 format!("separate all {what} {who} controls into two piles")
             }
+            &ChoiceEffect::EachPlayerChoosesOneOfEach {
+                players,
+                zone,
+                among,
+                ..
+            } => self.each_player_chooses(players, zone, among),
+            &ChoiceEffect::SeparateEachChosenByOpponent { among } => {
+                self.separated_for_opponents(among)
+            }
             &ChoiceEffect::LeftRight(instruction) => {
                 let said = self.left_right(instruction);
                 if matches!(instruction, LeftRight::LabelAttackers { .. }) {

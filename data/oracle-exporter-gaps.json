@@ -121,6 +121,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Bend or Break",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage asks each player to target the opponent who chooses their pile, also in a duel, which Vellum answers without asking. The exporter has no answer for that pick."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bend or Break",
+    "scenario": "Bend or Break destroys the chosen piles and taps the others",
+    "gap": "Forge's script separates and chooses one player at a time (RepeatEach around ChoosePlayer and TwoPiles), while Vellum makes every pile first. The harness cannot follow Vellum's order of the pile choices."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bend or Break",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "Forge's script separates and chooses one player at a time (RepeatEach around ChoosePlayer and TwoPiles), while Vellum makes every pile first. The harness cannot follow Vellum's order of the pile choices."
+  },
+  {
+    "oracle": "xmage",
     "card": "Cabaretti Confluence",
     "scenario": "generated 6: cast and on to the next upkeep from hand",
     "gap": "The exporter's target player choice for the repeated modes is left unused by XMage, which asks for the player as a mode target. Forge plays the scenario."
@@ -430,6 +448,12 @@
     "card": "Glistening Sphere",
     "scenario": "Glistening Sphere makes three of one color once corrupted",
     "gap": "Forge does not pay Ball Lightning's {R}{R}{R} from the Sphere's corrupted ability, so the cast is not played. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Global Ruin",
+    "scenario": "Global Ruin lets a dual land fill two of its types",
+    "gap": "XMage asks each player for a land of each basic land type, also where one land alone qualifies, which Vellum answers without asking. The exporter has no answer for those picks of this choice. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -833,6 +857,12 @@
     "card": "Pendant of Prosperity",
     "scenario": "generated 49: choose from a hand without a match after drawing on the battlefield",
     "gap": "XMage gives the Pendant that the setup puts onto the battlefield to an opponent as it enters, so the player the scenario has activate it finds no such ability. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Planar Overlay",
+    "scenario": "Planar Overlay returns one land of each type at once",
+    "gap": "XMage asks each player for a land of each basic land type, also where one land alone qualifies, which Vellum answers without asking. The exporter has no answer for those picks of this choice. Forge plays the scenario."
   },
   {
     "oracle": "forge",
