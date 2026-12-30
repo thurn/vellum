@@ -144,6 +144,32 @@ def test_one_number_taken_at_two_places_that_merge_as_text(repo: Repo) -> None:
     )
 
 
+def test_renumbering_skips_numbers_in_the_destinations_other_files(repo: Repo) -> None:
+    # Only staging has the prefix files. The merge-tree call runs with `change` checked out.
+    for file, name, number in zip(
+        capability_merge.PREFIX_FILES, ("Opening", "Following"), (3, 4), strict=True
+    ):
+        path = repo.path / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(variant(name, number), encoding="utf-8")
+    repo.branches(
+        source(FIRST, LAST, variant("Landed", 2)),
+        source(FIRST, LAST, variant("Rebased", 2), variant("AlsoRebased", 3)),
+    )
+    expected = source(
+        FIRST,
+        LAST,
+        variant("Landed", 2),
+        variant("Rebased", 5),
+        variant("AlsoRebased", 6),
+    )
+    git_version = git(repo.path, "--version").stdout.split()[2].split(".")
+    # Git 2.44 added the destination label for merges with no checkout.
+    if tuple(map(int, git_version[:2])) >= (2, 44):
+        assert repo.merge_tree() == (0, expected)
+    assert repo.rebase() == (0, expected)
+
+
 def test_changes_outside_the_enum_merge_as_text(repo: Repo) -> None:
     repo.branches(
         "// staging\n" + source(FIRST, LAST, variant("Landed", 2)),

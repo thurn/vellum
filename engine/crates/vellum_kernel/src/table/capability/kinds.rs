@@ -24,8 +24,8 @@ macro_rules! with_opening_capabilities {
             /// list moves no other. The list is in three files, to keep each within the length limit:
             /// `capability/kinds.rs` starts it, `capability/more_kinds.rs` continues it and
             /// `capability.rs` ends it. A new capability goes in
-            /// `capability.rs` and takes the number after the highest one there, wherever in that file it
-            /// is written. Never change or reuse a number: two variants with one number do not compile,
+            /// `capability.rs` and takes the number after the highest one across all three files.
+            /// Never change or reuse a number: two variants with one number do not compile,
             /// so when another change has taken yours, take the next. A rebase does that by itself
             /// (`tools/src/vellum_tools/capability_merge.py`), so write a new one's number nowhere else.
             #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

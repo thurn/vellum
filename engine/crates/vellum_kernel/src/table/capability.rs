@@ -459,4 +459,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Duration::WhileTopOfLibrary`]), so the rules end it once the card is not on
     /// top ([`crate::State::end_off_top`]) and in the cleanup step.
     FollowsTopCard = 325,
+    /// Exercises the seventh word of [`Capabilities`] in kernel tests.
+    #[cfg(test)]
+    TestSeventhWord = 384,
 }

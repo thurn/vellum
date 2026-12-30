@@ -85,7 +85,7 @@ fn seats() {
     reason = "one table of numbers for each kind, each line an assertion about a contract"
 )]
 fn numbers() {
-    assert_eq!(Capabilities::BITS, 384);
+    assert_eq!(Capabilities::BITS, 448);
 
     let kinds = [
         (EventKind::Blocked, 22),

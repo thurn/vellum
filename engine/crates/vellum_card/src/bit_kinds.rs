@@ -63,7 +63,7 @@ macro_rules! bit_kinds {
             $($(#[$variant_meta])* $variant $(= $number)?),*
         }
 
-        $(const _: () = assert!(
+        $($(#[$variant_meta])* const _: () = assert!(
             ($kind::$variant as u32) < $limit,
             concat!(
                 stringify!($kind),

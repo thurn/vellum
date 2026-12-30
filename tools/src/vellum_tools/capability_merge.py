@@ -16,7 +16,7 @@ The driver starts from git's text merge and changes only two things:
   edits, or that both edited differently, is a conflict.
   Everything outside the enum is still merged by git as text.
 - A variant that theirs added with a number that another variant has takes the number after the
-  highest one.
+  highest one, including the numbers in the two files that start the destination's list.
 
 Ours is the commit that is already on the branch being rebased onto, in `git rebase` and in
 `git merge-tree <onto> <commit>` alike, so a variant that has landed keeps its number. In a
@@ -24,7 +24,7 @@ rebase of several commits, ours also holds the earlier ones with the numbers thi
 them, so a variant of the base version whose number alone differs in ours is not a conflict.
 Anything else is one, with git's conflict markers left in the file.
 
-Git runs it from the worktree's top folder as `python3 <this file> %O %A %B %P`
+Git runs it from the worktree's top folder as `python3 <this file> %O %A %B %P %X`
 (`vellum_tools.merge_drivers` sets that up). It writes the result into the `%A` file and exits
 0, or 1 on a conflict. Standard library only: git runs this file alone, not through `vl`'s
 environment.
@@ -42,6 +42,10 @@ from pathlib import Path
 NAME: str = "capability-numbers"
 # This file, from the worktree's top folder, where git runs merge drivers.
 SCRIPT: str = "tools/src/vellum_tools/capability_merge.py"
+PREFIX_FILES: tuple[str, ...] = (
+    "engine/crates/vellum_kernel/src/table/capability/kinds.rs",
+    "engine/crates/vellum_kernel/src/table/capability/more_kinds.rs",
+)
 
 # The line that opens the list, its variants, and the line that closes it. A branch from before
 # the list was split still has the whole enum in this file.
@@ -139,13 +143,39 @@ def merge_enum(base: str, ours: str, theirs: str) -> str:
     return "".join([*mine.values(), *added])
 
 
-def renumber(body: str, added: set[str]) -> str:
+def prefix_numbers(revision: str) -> list[int]:
+    """The numbers in the destination's other capability files, even in a tree Git never checked out."""
+    done = subprocess.run(
+        [
+            "git",
+            "grep",
+            "--no-color",
+            "-h",
+            "-E",
+            " = [0-9]+,$",
+            revision,
+            "--",
+            *PREFIX_FILES,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if done.returncode not in (0, 1):
+        raise Conflict(
+            f"cannot read capability numbers from {revision}: {done.stderr.strip()}"
+        )
+    return [int(match[3]) for match in VARIANT.finditer(done.stdout)]
+
+
+def renumber(body: str, added: set[str], prefix: list[int]) -> str:
     """The enum's body with each variant of `added` whose number is taken given the number
     after the highest one."""
     numbers = {
         name: int(VARIANT.findall(v)[0][2]) for name, v in variants(body).items()
     }
-    taken = Counter(numbers.values())
+    taken = Counter(prefix)
+    taken.update(numbers.values())
     for name in numbers:
         if name in added and taken[numbers[name]] > 1:
             taken[numbers[name]] -= 1
@@ -157,7 +187,7 @@ def renumber(body: str, added: set[str]) -> str:
     return VARIANT.sub(lambda line: f"{line[1]}{line[2]} = {numbers[line[2]]},", body)
 
 
-def merge(base: Path, ours: Path, theirs: Path, shown: str) -> str:
+def merge(base: Path, ours: Path, theirs: Path, shown: str, revision: str) -> str:
     """The merged text of the file from its three versions. Raises `Conflict`."""
     old, mine, other = (
         split(p.read_text(encoding="utf-8")) for p in (base, ours, theirs)
@@ -175,17 +205,20 @@ def merge(base: Path, ours: Path, theirs: Path, shown: str) -> str:
             raise Conflict("both sides changed the same lines outside the enum")
         head, _, tail = split(text)
     known = variants(old[1]).keys() | variants(mine[1]).keys()
-    return head + renumber(body, variants(other[1]).keys() - known) + tail
+    added = variants(other[1]).keys() - known
+    return head + renumber(body, added, prefix_numbers(revision)) + tail
 
 
 def main(argv: list[str]) -> int:
-    """Git's call: `%O %A %B [%P]`. Writes the merge into the `%A` file and returns 0, or on a
+    """Git's call: `%O %A %B [%P [%X]]`. Writes the merge into the `%A` file and returns 0, or on a
     conflict leaves git's text merge with conflict markers there and returns 1."""
     base, ours, theirs = (Path(a) for a in argv[:3])
     shown = argv[3] if len(argv) > 3 else "capability.rs"
+    # Git before 2.44 leaves %X unexpanded. HEAD is the destination for a normal rebase.
+    revision = argv[4] if len(argv) > 4 and argv[4] != "%X" else "HEAD"
     before = ours.read_bytes(), theirs.read_bytes()
     try:
-        merged = merge(base, ours, theirs, shown)
+        merged = merge(base, ours, theirs, shown, revision)
         status = 0
     except Conflict as conflict:
         print(f"{NAME}: {shown}: {conflict}", file=sys.stderr)

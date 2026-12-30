@@ -56,7 +56,8 @@ def install(repo: Path, *, required: bool = False) -> None:
 
     for name, description, script in DRIVERS:
         key = f"merge.{name}.driver"
-        driver = f"{python} {script} %O %A %B %P"
+        destination = " %X" if name == capability_merge.NAME else ""
+        driver = f"{python} {script} %O %A %B %P{destination}"
         if git("--get", key).stdout.strip() == driver:
             continue
         git(f"merge.{name}.name", description, check=required)

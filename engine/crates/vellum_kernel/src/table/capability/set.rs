@@ -1,28 +1,30 @@
-//! [`Capabilities`]: a set of [`Capability`] in six words.
+//! [`Capabilities`]: a fixed-size set of [`Capability`].
 //!
 //! Implements: none. Holds which game mechanics the current card pool can use.
 
 use super::Capability;
 
-/// A set of [`Capability`], one bit each, in six 64-bit words. A capability's word index is a
+const WORDS: u32 = 7;
+
+/// A set of [`Capability`], one bit each, in seven 64-bit words. A capability's word index is a
 /// constant wherever it is named, so testing one ([`Capabilities::contains`]) reads one word
 /// and is one AND.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Capabilities([u64; 6]);
+pub struct Capabilities([u64; WORDS as usize]);
 
 impl Capabilities {
     /// The set of no capability.
-    pub const NONE: Capabilities = Capabilities([0; 6]);
+    pub const NONE: Capabilities = Capabilities([0; WORDS as usize]);
 
     /// How many capabilities a set can hold.
-    pub const BITS: u32 = 6 * u64::BITS;
+    pub const BITS: u32 = WORDS * u64::BITS;
 
     /// The set of `capability` alone.
     #[inline]
     #[must_use]
     pub const fn of(capability: Capability) -> Capabilities {
         let (word, mask) = capability.word_and_mask();
-        let mut words = [0; 6];
+        let mut words = [0; WORDS as usize];
         words[word] = mask;
         Capabilities(words)
     }
@@ -51,6 +53,7 @@ impl Capabilities {
             self.0[3] | other.0[3],
             self.0[4] | other.0[4],
             self.0[5] | other.0[5],
+            self.0[6] | other.0[6],
         ])
     }
 
@@ -72,6 +75,7 @@ impl Capabilities {
             | (self.0[3] & other.0[3])
             | (self.0[4] & other.0[4])
             | (self.0[5] & other.0[5])
+            | (self.0[6] & other.0[6])
             != 0
     }
 
@@ -85,6 +89,7 @@ impl Capabilities {
             && self.0[3] & other.0[3] == other.0[3]
             && self.0[4] & other.0[4] == other.0[4]
             && self.0[5] & other.0[5] == other.0[5]
+            && self.0[6] & other.0[6] == other.0[6]
     }
 
     /// The set of `capability` if `yes`, else the empty set.
@@ -176,7 +181,7 @@ mod tests {
     fn a_capability_in_the_third_word_is_set_and_read_alone() {
         let second = Capability::Devotion;
         let third = Capabilities::of(Capability::ForbidKeywords);
-        assert_eq!(third, Capabilities([0, 0, 1 << 1, 0, 0, 0]));
+        assert_eq!(third, Capabilities([0, 0, 1 << 1, 0, 0, 0, 0]));
         let both = Capabilities::of(second) | third;
         assert!(both.contains(second) && !third.contains(second));
         assert!(both.contains(Capability::ForbidKeywords));
@@ -185,13 +190,12 @@ mod tests {
         let other = Capabilities::of(Capability::XTargets);
         assert!(!third.intersects(other));
         assert!(third.intersects(other | third));
-        assert_eq!(Capabilities::BITS, 384);
     }
 
     #[test]
     fn a_capability_in_the_fourth_word_is_set_and_read_alone() {
         let fourth = Capabilities::of(Capability::ReadsDamagedBy);
-        assert_eq!(fourth, Capabilities([0, 0, 0, 1, 0, 0]));
+        assert_eq!(fourth, Capabilities([0, 0, 0, 1, 0, 0, 0]));
         let both = Capabilities::of(Capability::ForbidKeywords) | fourth;
         assert!(both.contains(Capability::ReadsDamagedBy));
         assert!(both.intersects(fourth) && both.contains_all(fourth));
@@ -202,7 +206,7 @@ mod tests {
     #[test]
     fn a_capability_in_the_fifth_word_is_set_and_read_alone() {
         let fifth = Capabilities::of(Capability::CopiesEntryChoice);
-        assert_eq!(fifth, Capabilities([0, 0, 0, 0, 1, 0]));
+        assert_eq!(fifth, Capabilities([0, 0, 0, 0, 1, 0, 0]));
         let both = Capabilities::of(Capability::ReadsDamagedBy) | fifth;
         assert!(both.contains(Capability::CopiesEntryChoice));
         assert!(both.intersects(fifth) && both.contains_all(fifth));
@@ -213,11 +217,24 @@ mod tests {
     #[test]
     fn a_capability_in_the_sixth_word_is_set_and_read_alone() {
         let sixth = Capabilities::of(Capability::WatchesStack);
-        assert_eq!(sixth, Capabilities([0, 0, 0, 0, 0, 1]));
+        assert_eq!(sixth, Capabilities([0, 0, 0, 0, 0, 1, 0]));
         let both = Capabilities::of(Capability::CopiesEntryChoice) | sixth;
         assert!(both.contains(Capability::WatchesStack));
         assert!(both.intersects(sixth) && both.contains_all(sixth));
         assert!(!sixth.contains_all(both));
         assert!(!sixth.contains(Capability::CopiesEntryChoice));
+    }
+
+    #[test]
+    fn a_capability_in_the_seventh_word_is_set_and_read_alone() {
+        let early = Capability::EnteredThisTurn;
+        let late = Capability::TestSeventhWord;
+        let first = Capabilities::of(early);
+        let seventh = Capabilities::of(late);
+        let both = Capabilities::any_of([early, late]);
+        assert!(seventh.contains(late) && !seventh.contains(early));
+        assert!(both.contains(late) && both.contains(early));
+        assert!(both.intersects(seventh) && both.contains_all(seventh));
+        assert!(!first.intersects(seventh) && !first.contains_all(seventh));
     }
 }
