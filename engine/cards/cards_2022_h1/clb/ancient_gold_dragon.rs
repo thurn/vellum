@@ -35,7 +35,7 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const DRAGON: &str = Card::AncientGoldDragon;
-    const FAERIE: &str = Token::FaerieDragonToken;
+    const FAERIE: &str = "Faerie Dragon Token";
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Combat damage makes as many Faerie Dragons as the roll")

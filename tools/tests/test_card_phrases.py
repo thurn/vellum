@@ -195,6 +195,12 @@ class Phrases(unittest.TestCase):
             " draw three cards .",
         )
 
+    def test_that_many_cards_after_a_roll(self) -> None:
+        self.assert_same_words(
+            "roll a d20 . draw cards equal to the result .",
+            "roll a d20 . draw that many cards .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
