@@ -111,6 +111,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
@@ -316,6 +317,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate

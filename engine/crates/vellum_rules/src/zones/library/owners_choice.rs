@@ -125,7 +125,7 @@ pub(super) fn put<L: Layout>(
                 let object = s.object(slot);
                 !object.is_token() && object.owner().unwrap_or(taker) == owner
             });
-            super::arrange_in_place(game, resolution, owner, theirs, place)?;
+            super::in_any_order::arrange_in_place(game, resolution, owner, theirs, place)?;
         }
     }
     for owner in owners {

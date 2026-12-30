@@ -509,7 +509,12 @@ pub(super) fn fires<L: Layout>(
             let discarder = s.object(object.slot).owner();
             discarder
                 .filter(|&discarder| whose(discarder) && subject.matches(object, words))
-                .map(|discarder| info(Some(object), discarder, L::Count::ZERO))
+                .map(|discarder| {
+                    // "If it has madness" is asked again as the ability resolves, when a rule change
+                    // that gave the card madness may be gone.
+                    let given = u8::from(s.is_given_madness(t, object.slot));
+                    info(Some(object), discarder, L::Count::from(given))
+                })
         }
         // The amount is how many of the cards the trigger is about.
         MatchedEvent::DiscardBatch { player, by, cards } => {

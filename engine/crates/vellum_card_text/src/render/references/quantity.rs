@@ -90,6 +90,15 @@ impl Ctx {
                     self.objects_possessive(*objects)
                 )
             }
+            // "Loses 2 life for each spell or ability that caused one or more players to guess or to
+            // group cards or permanents into a pile this turn."
+            Amount::Times(
+                n,
+                &Amount::Tally(Players::EachPlayer, Tally::GuessesAndPiles, Span::ThisTurn),
+            ) => format!(
+                "{n} {unit} for each spell or ability that caused one or more players to guess or \
+                 to group cards or permanents into a pile this turn"
+            ),
             // "You gain 2 life for each green mana symbol in those cards' mana costs."
             Amount::Times(n, &Amount::ManaSymbols { objects, colors }) => {
                 format!(

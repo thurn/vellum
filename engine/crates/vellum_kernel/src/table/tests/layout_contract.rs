@@ -596,6 +596,7 @@ const COUNTS: &[Count] = &[
     Count::AttackedPowerEarlierCombats,
     Count::PowerUpActivations,
     Count::GreatestDamage,
+    Count::GuessesAndPiles,
 ];
 
 /// The bits of the turn flags, and the places of the turn counts.

@@ -68,6 +68,8 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
             format!("you've committed a crime {when}")
         }
         Tally::Crimes => format!("{who} committed a crime {when}"),
+        Tally::CardsCycled => format!("{who} cycled a card {when}"),
+        Tally::GuessesAndPiles => format!("{who} caused a guess or a pile {when}"),
         Tally::DilemmasFaced => format!("{who} faced a dilemma {when}"),
         Tally::TokensCreated => format!("{who} created a token {when}"),
         Tally::SpellsPaidFrom(s) => format!(
@@ -224,6 +226,8 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::Descended => "descend",
         Tally::Crimes => "commit a crime",
         Tally::DilemmasFaced => "face a dilemma",
+        Tally::CardsCycled => "cycle a card",
+        Tally::GuessesAndPiles => "cause a guess or a pile",
         Tally::TokensCreated => "create a token",
         Tally::SpellsCastManaValue => "cast a spell with mana value 1 or greater",
         Tally::ManaSpentOnSpells => "spend mana to cast spells",

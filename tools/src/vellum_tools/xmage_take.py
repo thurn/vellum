@@ -331,6 +331,7 @@ def look_take(
         taken = None if dig is None else dig.get("take")
         shown = taken in (
             "FaceDownPile",
+            "ExiledFaceDownPile",
             "RevealedPiles",
             "OneFromRevealedPileRestBottom",
             "SeparatedBy",

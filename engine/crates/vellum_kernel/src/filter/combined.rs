@@ -307,6 +307,9 @@ pub(super) fn combined<L: Layout>(
         Filter::CountersAtLeast(kind, n) => s.counters_of(slot, kind) >= n.into(),
         Filter::HasCycling => super::cycling::has_cycling(s, t, slot),
         Filter::HasMutate => has_casting_ability(s, t, slot, Face::has_mutate),
+        Filter::HasMadness => {
+            has_casting_ability(s, t, slot, Face::has_madness) || s.is_given_madness(t, slot)
+        }
         Filter::HasAwaken => has_casting_ability(s, t, slot, Face::has_awaken),
         Filter::HasAdventure => s.has_adventure(t, slot),
         Filter::EnchantsCreature => s.enchants_creature(t, slot),

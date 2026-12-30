@@ -47,6 +47,7 @@ pub(crate) fn instruction<L: Layout>(
     if named.is_empty() {
         return Ok(Outcome::NOTHING);
     }
+    crate::interpret::note_guess_or_pile(run)?;
     run.remember(named)?;
     let pile = run.with_piles(named);
     let (taker, player) = (run.taker(), run.you());

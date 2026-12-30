@@ -59,6 +59,9 @@ pub struct Resolution<'a, L: Layout = Small> {
     /// delayed trigger or a lasting effect the text creates is that face's, not the spell's own
     /// ([`Resolution::text`], see CR 702.47c).
     pub(crate) text_of: Option<(L::Card, crate::card::FaceIx)>,
+    /// Whether this resolution has been counted among those that caused a player to guess or to
+    /// group cards or permanents into a pile ([`crate::state::Count::GuessesAndPiles`]).
+    pub(crate) guessed_or_piled: bool,
 }
 
 impl<'a, L: Layout> Resolution<'a, L> {
@@ -82,6 +85,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
             direct_words: None,
             filter: None,
             text_of: None,
+            guessed_or_piled: false,
         }
     }
 

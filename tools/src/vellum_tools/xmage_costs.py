@@ -478,7 +478,7 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
 
 
 def free_cycling(exporter: Exporter, who: str, card: str, p: Position) -> None:
-    """Answer XMage's optional "Pay {0} to cycle?" prompt under New Perspectives when Vellum
+    """Answer XMage's optional "Pay {0} to cycle?" prompt under New Perspectives or Gavi when Vellum
     forced {0} without a cost-choice prompt (such as Cycling {X}{1}{U} with no mana)."""
     card_oracle = exporter.cards.oracle.get(exporter.cards.printed_name(card), "")
     paid = exporter.payment()
@@ -487,8 +487,13 @@ def free_cycling(exporter: Exporter, who: str, card: str, p: Position) -> None:
         re.search(r"Cycling\s+(?!\{0\})(?:\{[^}]+\})+", card_oracle)
     )
     has_free_cycling = any(
-        "pay {0} rather than pay cycling costs" in o.lower()
+        offer in " ".join(o.lower().split())
         for o in exporter.cards.oracle.values()
+        for offer in (
+            "pay {0} rather than pay cycling costs",
+            # Gavi, Nest Warden: XMage asks for the first card cycled each turn alone.
+            "pay {0} rather than pay the cycling cost of the first card",
+        )
     )
     next_purpose = (
         exporter.trace[exporter.index + 1].purpose

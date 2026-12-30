@@ -24,6 +24,7 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
         | Taken::ExiledPiles { .. }
+        | Taken::ExiledFaceDownPile { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(Choose {
             filter: Filter::Any,

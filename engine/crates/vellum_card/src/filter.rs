@@ -484,6 +484,10 @@ pub enum Filter {
     /// in any zone: the ability exists where it can't be activated. Zenith Flare's "cards with a
     /// cycling ability in your graveyard".
     HasCycling,
+    /// Has madness (see CR 702.35a): the face prints it, read as [`Filter::HasDisguise`] is, or a rule
+    /// change gives it to the card ([`crate::Governed::GrantMadness`]), which no permanent has. "If
+    /// it has madness" of a card discarded reads the card as it was in the hand. Anje Falkenrath.
+    HasMadness,
     /// Has mutate (see CR 702.140a), read as [`Filter::HasDisguise`] is, and of a spell whether or
     /// not it was cast for its mutate cost, as Pollywog Symbiote asks.
     HasMutate,

@@ -141,6 +141,20 @@ impl Ctx {
         )])
     }
 
+    /// "You may spend mana as though it were mana of any color to cast spells you don't own or to
+    /// activate abilities of permanents you control but don't own."
+    pub(in crate::render) fn joined_any_color(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let first = self.rule_change(before.rule()?);
+        let second = self.rule_change(ability.rule()?);
+        let (said, _) = first.split_once(" to cast ")?;
+        let second = second.strip_prefix(said)?;
+        Some(sentences(&[format!("{first} or{second}")]))
+    }
+
     /// "During your turn, your opponents can't cast spells or activate abilities of artifacts,
     /// creatures, or enchantments." Both abilities are bans on the same players during your
     /// turn, or during combat ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012): "the "can't"

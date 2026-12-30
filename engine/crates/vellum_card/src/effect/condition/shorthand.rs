@@ -125,6 +125,15 @@ impl Condition {
         ),
     ]);
 
+    /// You have cycled no card this turn, so the next is "the first card you cycle each turn", which
+    /// Gavi, Nest Warden asks beside [`crate::CostedAbilities::FreeCycling`]. A card cycled before
+    /// the permanent that asks arrived was the first all the same.
+    pub const NO_CARD_CYCLED: Self = Self::Compare(
+        Amount::Tally(Players::You, Tally::CardsCycled, Span::ThisTurn),
+        Comparison::Equal,
+        Amount::Fixed(0),
+    );
+
     /// "If you've played a land or cast a spell this turn from anywhere other than your hand":
     /// at least one of `players` did ([CR 701.18b]): "To play a card means to play that card as a
     /// land or to cast that card as a spell, whichever is appropriate." Kept only in a game with

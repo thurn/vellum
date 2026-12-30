@@ -429,6 +429,7 @@ impl Effect {
             } else if let Effect::Dig {
                 take:
                     crate::Taken::FaceDownPile { .. }
+                    | crate::Taken::ExiledFaceDownPile { .. }
                     | crate::Taken::RevealedPiles { .. }
                     | crate::Taken::OneFromRevealedPileRestBottom { .. }
                     | crate::Taken::SeparatedBy { .. }

@@ -12,7 +12,7 @@
 //! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
 
 use vellum_card::mana::SymbolCount;
-use vellum_card::{Governed, ManaColor};
+use vellum_card::{Castings, Governed, ManaColor, Words};
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::reference::Spell;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -79,7 +79,7 @@ impl Spends {
         }
     }
 
-    /// What the rule changes in force let `player` spend on spells like `face`
+    /// What the rule changes in force let `player` spend on the card in `slot`, cast as `face`
     /// ([`Governed::SpendAnyTypeToCast`], [`Governed::SpendAsAnyColorToCast`]), whatever zone or
     /// permission they cast it from.
     #[inline]
@@ -87,16 +87,17 @@ impl Spends {
         s: &State<L>,
         t: &GameTable,
         player: Seat,
+        slot: L::Slot,
         face: &Face,
     ) -> Spends {
-        if says_so(s, t, player, face, RuleKind::SpendAnyTypeToCast) {
+        if says_so(s, t, player, slot, face, RuleKind::SpendAnyTypeToCast) {
             return Spends::AnyType;
         }
         let anything = rule_change::spends_for_anything(s, t, player);
         if let SpendsToActivate::OnlyAs(color) = anything {
             Spends::OnlyAs(color)
         } else if anything.is_changed()
-            || says_so(s, t, player, face, RuleKind::SpendAsAnyColorToCast)
+            || says_so(s, t, player, slot, face, RuleKind::SpendAsAnyColorToCast)
         {
             Spends::AnyColor
         } else {
@@ -147,7 +148,7 @@ impl Spends {
         {
             return exiled;
         }
-        Spends::by_rule(s, t, player, s.copiable(slot).turned(t, face).face(t)).max(exiled)
+        Spends::by_rule(s, t, player, slot, s.copiable(slot).turned(t, face).face(t)).max(exiled)
     }
 
     /// Notes this on `spell`, just put on the stack. It was read of the card, which the spell no
@@ -251,16 +252,17 @@ impl Spends {
 }
 
 /// Whether a rule change of `kind`, one of the two that let other mana be spent on spells, is in
-/// force for `player` and about spells like `face`.
+/// force for `player` and about the card in `slot`, cast as `face`.
 #[inline]
 fn says_so<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     face: &Face,
     kind: RuleKind,
 ) -> bool {
-    !t.rules_of(kind).is_empty() && in_force(s, t, player, face, kind)
+    !t.rules_of(kind).is_empty() && in_force(s, t, player, slot, face, kind)
 }
 
 /// [`says_so`] in a game with such a rule change.
@@ -270,6 +272,7 @@ fn in_force<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     face: &Face,
     kind: RuleKind,
 ) -> bool {
@@ -281,7 +284,13 @@ fn in_force<L: Layout>(
             else {
                 unreachable!("a rule change of a kind that lets other mana be spent on spells");
             };
-            rule_change::accepts(spells, face, 0)
+            // "Spells you don't own": the card says who owns it, not its face.
+            if spells.asks_if_owned() {
+                let spelled = rule_change::Spelled::of(s, t, player, slot, face, Castings::NONE);
+                rule_change::accepts_through(spells, face, spelled.as_ref(), 0, &Words::NONE)
+            } else {
+                rule_change::accepts(spells, face, 0)
+            }
         })
 }
 
@@ -337,7 +346,7 @@ fn to_cast<L: Layout>(
     if exiled == Spends::AnyType {
         exiled
     } else {
-        Spends::by_rule(s, t, player, face).max(exiled)
+        Spends::by_rule(s, t, player, slot, face).max(exiled)
     }
 }
 

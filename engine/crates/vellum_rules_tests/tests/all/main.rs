@@ -260,6 +260,7 @@ mod exhaust_again;
 mod exile_this_costs;
 mod exile_until_leaves;
 mod exiled_from_graveyard;
+mod exiled_piles;
 mod expend;
 mod exploring;
 mod extra_payments;

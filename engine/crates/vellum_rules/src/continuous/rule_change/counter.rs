@@ -282,6 +282,7 @@ fn matches_spell<L: Layout>(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasDisturb
         | Filter::HasEmbalm

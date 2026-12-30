@@ -83,6 +83,14 @@ was not found and fixed in the same session. Newest first.
   nothing was copied. `spells_named` now names no spell where the trigger
   recorded an ability. Review found it in new code. Guard: the rules library's
   scenario "Agrus Kos copies an ability of a spell still on the stack".
+- A card that asks how many cards a player cycled this turn always read none,
+  unless some other card of the game triggered on cycling: Gavi, Nest Warden
+  offered {0} for every card, and Spellpyre Phoenix never returned. The cards
+  are counted where a cycling event is raised, which a game does only when a
+  card listens for one, and `Tallies::listens` did not say that a kept
+  `Count::CardsCycled` listens. It now does. Review found it before the cards
+  landed. Guard: the scenarios of both card files, whose games have no card that
+  triggers on cycling.
 
 - "When The Pandorica becomes untapped or leaves the battlefield" triggered
   twice as it left. The definition marked only the first of the two events as

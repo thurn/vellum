@@ -352,7 +352,7 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Plot => plots,
                     CostedAbilities::Foretell => foretells,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
-                    CostedAbilities::FreeCycling => ability.is_cycling(),
+                    CostedAbilities::Cycling | CostedAbilities::FreeCycling => ability.is_cycling(),
                     // "During each of your turns", before the first is activated.
                     CostedAbilities::FirstPowerUpFree => {
                         ability.limit() == Limit::PowerUp

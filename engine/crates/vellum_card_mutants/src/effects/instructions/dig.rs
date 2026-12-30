@@ -110,6 +110,15 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             let build = |chooser| with_take(Taken::ExiledPiles { chooser });
             pile_choosers(*chooser, &build, add);
         }
+        Taken::ExiledFaceDownPile { chooser } => {
+            let build = |chooser| with_take(Taken::ExiledFaceDownPile { chooser });
+            pile_choosers(*chooser, &build, add);
+            add(
+                Kind::Destination,
+                "the other pile into the graveyard".to_owned(),
+                with_take(Taken::FaceDownPile { chooser }),
+            );
+        }
         Taken::RevealedPiles { chooser } => {
             let build = |chooser| with_take(Taken::RevealedPiles { chooser });
             pile_choosers(*chooser, &build, add);

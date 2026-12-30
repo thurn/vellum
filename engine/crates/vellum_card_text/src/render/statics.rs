@@ -1,8 +1,9 @@
 //! Wording for static abilities and their conditions.
 
 use crate::{
-    Ability, Amount, Comparison, Condition, Filter, Governed, HandSize, LayerSpec, Modification,
-    Objects, PlayerDesignation, Players, Quality, RuleChange, Types, When, Zone, ZoneSet,
+    Ability, Amount, Comparison, Condition, CostedAbilities, Filter, Governed, HandSize, LayerSpec,
+    Modification, Objects, PlayerDesignation, Players, Quality, RuleChange, Types, When, Zone,
+    ZoneSet,
 };
 
 use super::Ctx;
@@ -54,6 +55,17 @@ impl Ctx {
                 "{} can attack players who attacked you during their last turn as though it \
                  didn't have defender",
                 self.objects(Objects::This)
+            ));
+        }
+        // "You may pay {0} rather than pay the cycling cost of the first card you cycle each turn."
+        if let Governed::AbilityCosts(cost) = rule.what
+            && cost.only == CostedAbilities::FreeCycling
+            && condition == Some(Condition::NO_CARD_CYCLED)
+        {
+            return Some(text.replacen(
+                "cycling costs",
+                "the cycling cost of the first card you cycle each turn",
+                1,
             ));
         }
         if let Some(Condition::Not(Condition::IsPlayer(

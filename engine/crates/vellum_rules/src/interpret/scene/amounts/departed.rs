@@ -175,6 +175,30 @@ impl<L: Layout> Scene<'_, L> {
         Some(spell.copiable.face(self.t).has_mutate())
     }
 
+    /// Whether the card whose discard the ability triggered on had madness in the hand, which it
+    /// prints or a rule change gave it. The discard may have led to its cast and to it being a
+    /// permanent, which are other objects (see [CR 608.2h]): "the effect uses the object's last known
+    /// information." So the printed face of the card is read, and that a rule change gave it madness
+    /// is the amount the trigger carries. `None` for an ability that triggers on anything else.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "a card in a hand has the casting options of its printed face"
+    )]
+    pub(crate) fn discarded_card_had_madness(&self) -> Option<bool> {
+        let object = self.subject.info.object?;
+        let trigger = crate::stack::trigger::ability(self.t, &self.subject.of).trigger()?;
+        if trigger.batched || trigger.event != vellum_card::TriggerEvent::Discards {
+            return None;
+        }
+        let printed =
+            (self.s.card_def(self.t, object.slot)).is_some_and(|card| card.front().has_madness());
+        Some(printed || self.subject.info.amount.to_i64() != 0)
+    }
+
     /// Whether `that` names the object the ability triggered on, or the one object it carries,
     /// and it has left, so that its amounts are read as it last existed. A reflexive ability
     /// carries one object where a trigger keeps what it triggered on.

@@ -14604,5 +14604,29 @@
     "card": "Hakbal of the Surging Soul",
     "scenario": "generated 110: choose from a hand without a match after drawing on the battlefield",
     "gap": "XMage asks whether to choose the order in which the Merfolk explore, even with one Merfolk. The exporter has no answer to this extra question, so the later explore and land answers go to the wrong prompts. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fluctuator",
+    "scenario": "Fluctuator takes {2} off a cycling cost of {3}",
+    "gap": "XMage's Fluctuator still has the player choose how much of the {2} to take off (`FluctuatorEffect.apply`, \"up to {2} less\"), and the script does not answer it. Taking off all of it is what the card says, so the answer changes nothing. Forge passes this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fluctuator",
+    "scenario": "Two Fluctuators take off {4}, and never more than the cost has",
+    "gap": "XMage's Fluctuator still has the player choose how much of the {2} to take off (`FluctuatorEffect.apply`, \"up to {2} less\"), and the script does not answer it. Taking off all of it is what the card says, so the answer changes nothing. Forge passes this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fluctuator",
+    "scenario": "A cycling cost of {1} becomes {0}",
+    "gap": "XMage's Fluctuator still has the player choose how much of the {2} to take off (`FluctuatorEffect.apply`, \"up to {2} less\"), and the script does not answer it. Taking off all of it is what the card says, so the answer changes nothing. Forge passes this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fluctuator",
+    "scenario": "Fluctuator lowers a cycling cost once its X is announced",
+    "gap": "XMage's Fluctuator still has the player choose how much of the {2} to take off (`FluctuatorEffect.apply`, \"up to {2} less\"), and the script does not answer it. Taking off all of it is what the card says, so the answer changes nothing. Forge passes this scenario."
   }
 ]

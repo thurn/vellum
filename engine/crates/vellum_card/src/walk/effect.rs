@@ -818,6 +818,7 @@ fn dig_placed_counters(take: &crate::Taken) -> [Option<CounterKind>; 2] {
         | crate::Taken::OneFromRevealedPileRestBottom { .. }
         | crate::Taken::SeparatedBy { .. }
         | crate::Taken::OpponentSeparatesPiles
-        | crate::Taken::ExiledPiles { .. } => [None, None],
+        | crate::Taken::ExiledPiles { .. }
+        | crate::Taken::ExiledFaceDownPile { .. } => [None, None],
     }
 }

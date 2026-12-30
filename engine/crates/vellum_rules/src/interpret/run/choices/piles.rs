@@ -46,6 +46,7 @@ pub(super) fn separate_objects<L: Layout>(
     let Some(separator) = choices::choose_a_player(run, you, separator)? else {
         return Ok(Outcome::NOTHING);
     };
+    crate::interpret::note_guess_or_pile(run)?;
     let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
     let prompt = Prompt::new(Purpose::SeparateRevealed)
         .part(Part::First)
@@ -113,6 +114,9 @@ pub(super) fn next_pile<L: Layout>(
         .part(Part::First)
         .places(to, rest)
         .count(count(left(run, player, among, taken)));
+    if !left(run, player, among, taken).is_empty() {
+        crate::interpret::note_guess_or_pile(run)?;
+    }
     let mut pile = Bitboard::EMPTY;
     // Read again after each pick, which takes one token of a stack out of it.
     loop {

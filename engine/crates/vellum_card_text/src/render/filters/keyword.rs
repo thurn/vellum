@@ -29,6 +29,8 @@ pub(super) fn has(noun: &mut Noun, filter: Filter, kind: Kind) {
         "foretell"
     } else if filter == Filter::HasMutate {
         "mutate"
+    } else if filter == Filter::HasMadness {
+        "madness"
     } else if filter == Filter::HasAwaken {
         "awaken"
     } else if filter == Filter::HasCycling {

@@ -471,6 +471,17 @@ def offered_card(
     return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(card)});"
 
 
+def picks_exiled_cast(source: str | None) -> bool:
+    """Whether XMage's class of `source` asks which of the cards it exiled to cast, one or none,
+    and then casts it without asking whether to, as Nathan Drake's does."""
+    return (
+        source is not None
+        and xmage_classes.uses(source, 'withChooseHint("to cast")')
+        and xmage_classes.uses(source, "TargetCardInExile(0, 1,")
+        and xmage_classes.uses(source, "CardUtil.castSingle(")
+    )
+
+
 def decline_offered_cast(
     exporter: Exporter, who: str, p: Position, source: str | None
 ) -> None:
@@ -481,6 +492,8 @@ def decline_offered_cast(
         at = exporter.at(p)
         exporter.emit(f"setOptionalChoice({who}, {at}, TestPlayer.CHOICE_SKIP);")
         exporter.emit(f'setOptionalChoice({who}, {at}, "No");')
+    elif picks_exiled_cast(source):
+        exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
     else:
         exporter.emit(f"setChoice({who}, false);")
 

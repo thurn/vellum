@@ -16,7 +16,12 @@ use crate::{AbilityIx, ActionSet, AlsoPays, Behavior, ManaRestriction, Rider};
 impl Ctx {
     /// "You may spend mana as though it were mana of any color to cast Case spells."
     pub(super) fn spends_as_any_color(&mut self, who: &str, filter: Filter) -> String {
-        let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+        // The player the rule is for is its only caster: "spells you don't own".
+        let spells = if filter == Filter::Not(&Filter::OwnedByController) && who == "you" {
+            "spells you don't own".to_owned()
+        } else {
+            self.noun(filter, Kind::Spell).plural(Kind::Spell)
+        };
         format!("{who} may spend mana as though it were mana of any color to cast {spells}")
     }
 

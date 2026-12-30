@@ -1,7 +1,8 @@
 //! Cards of the top of a library separated into two piles, one of which another player chooses: a
 //! face-down pile and a face-up pile of cards looked at ([`vellum_card::Taken::FaceDownPile`]), or
 //! two piles of cards revealed ([`vellum_card::Taken::RevealedPiles`]), and two piles exiled
-//! face down ([`vellum_card::Taken::ExiledPiles`]).
+//! face down ([`vellum_card::Taken::ExiledPiles`]), or one face down and one face up
+//! ([`vellum_card::Taken::ExiledFaceDownPile`]).
 //!
 //! Implements: CR 700.3, CR 700.3a, CR 700.3d
 
@@ -254,6 +255,8 @@ pub(super) fn instruction_exiled<L: Layout>(
         if let Some(source) = resolution.needed_source() {
             linked::link(game, cards, source, LinkKind::ExiledWith)?;
         }
+        crate::interpret::note_guess_or_pile(run)?;
+        let (game, resolution) = run.resolving();
         let count = u16::try_from(cards.count()).unwrap_or(u16::MAX);
         let turn = Prompt::new(Purpose::ExiledPiles)
             .part(Part::First)
@@ -289,6 +292,94 @@ pub(super) fn instruction_exiled<L: Layout>(
     Ok(Outcome::acted_on(run.state(), taken))
 }
 
+/// "Look at the top [look] cards of your library. Exile any number of them in a face-down pile and
+/// the rest in a face-up pile. [Chooser] chooses one of those piles. Put that pile into your hand."
+///
+/// The player picks the cards of the face-down pile as for [`instruction`], and either pile may be
+/// empty (see CR 700.3d). Every player sees the cards of the face-up pile once it is exiled, and of
+/// the other only how many there are (see CR 406.3). The cards are linked to what is resolving, as
+/// [`instruction_exiled`] links them, until a pile is chosen. The pile that is not chosen stays in exile as it is. The
+/// outcome is the cards of the pile put into the hand.
+#[cold]
+#[inline(never)]
+pub(super) fn instruction_exiled_face_down<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    look: u32,
+    chooser: Players,
+) -> Result<Outcome<L>, Stop> {
+    let mut taken = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let looked = super::top(run.state(), player, look);
+        if looked.is_empty() {
+            continue;
+        }
+        zones::look_at(run.game(), player, looked);
+        let down = first_pile(run, player, looked, Purpose::Separate)?;
+        let up = looked & !down;
+        zones::exile_face_down_by(run.game(), player, down, Reason::Effect)?;
+        zones::move_all_by(run.game(), player, up, Zone::Exile, Reason::Effect)?;
+        // A replacement effect may have put a card elsewhere, which is then in neither pile.
+        let exile = run.state().in_zone(Zone::Exile);
+        let (down, up) = (down & exile, up & exile);
+        let (game, resolution) = run.resolving();
+        let source = resolution.needed_source();
+        if let Some(source) = source {
+            linked::link(game, down | up, source, LinkKind::ExiledWith)?;
+        }
+        // A static ability may count the cards in exile, and what follows reads permanents.
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        let Some(chooser) = choices::choose_a_player(run, player, chooser)? else {
+            continue;
+        };
+        let (game, resolution) = run.resolving();
+        let choose = Prompt::new(Purpose::ExiledPiles)
+            .part(Part::Second)
+            .count(u16::try_from((down | up).count()).unwrap_or(u16::MAX));
+        let chosen = if choices::choose_pile(game, resolution, chooser, down, choose)? {
+            down
+        } else {
+            up
+        };
+        // Another such look by the same source must not find the pile that stays: only the question
+        // reads the link.
+        if let Some(source) = source {
+            (game.state).forget_exiled_with((down | up) & !chosen, source);
+        }
+        zones::move_all_by(game, player, chosen, Zone::Hand, Reason::Effect)?;
+        taken |= chosen;
+    }
+    Ok(Outcome::acted_on(run.state(), taken))
+}
+
+/// Has `separator` pick the cards of the first of two piles of `cards`, some of them, in a question
+/// for `purpose`, without the other players learning which ([CR 700.3a]): "Each of the affected
+/// objects must be put into exactly one of those piles, unless the effect specifies otherwise." The
+/// rest are the second pile.
+///
+/// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
+fn first_pile<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    separator: Seat,
+    cards: Bitboard<L::Slot>,
+    purpose: Purpose,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    crate::interpret::note_guess_or_pile(run)?;
+    let (game, resolution) = run.resolving();
+    let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let prompt = Prompt::new(purpose).part(Part::First).count(count(cards));
+    let mut first = Bitboard::EMPTY;
+    while !(cards & !first).is_empty() {
+        let left = cards & !first;
+        let prompt = prompt.most(count(left));
+        let Some(slot) = choices::hidden_pick(game, resolution, separator, left, prompt)? else {
+            break;
+        };
+        first.insert(slot);
+    }
+    Ok(first)
+}
+
 /// Has `separator` separate `cards`, on top of `player`'s library, into two piles and `chooser`
 /// (`player` where there is none) choose one, puts that pile into the player's hand and the other into their graveyard, and returns
 /// the pile chosen and the other.
@@ -315,18 +406,9 @@ fn split_and_choose<L: Layout>(
     if cards.is_empty() {
         return Ok(None);
     }
-    let (game, resolution) = run.resolving();
+    let first = first_pile(run, separator, cards, separate)?;
     let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
-    let prompt = Prompt::new(separate).part(Part::First).count(count(cards));
-    let mut first = Bitboard::EMPTY;
-    while !(cards & !first).is_empty() {
-        let left = cards & !first;
-        let prompt = prompt.most(count(left));
-        let Some(slot) = choices::hidden_pick(game, resolution, separator, left, prompt)? else {
-            break;
-        };
-        first.insert(slot);
-    }
+    let game = run.game();
     let second = cards & !first;
     if separate == Purpose::Separate {
         revealed::reveal_dig(game, player, second)?;
@@ -403,6 +485,7 @@ pub(crate) fn instruction_exile_piles<L: Layout>(
     if cards.is_empty() {
         return Ok(Outcome::NOTHING);
     }
+    crate::interpret::note_guess_or_pile(run)?;
     let (game, resolution) = run.resolving();
     if let Some(source) = resolution.needed_source() {
         linked::link(game, cards, source, LinkKind::ExiledWith)?;

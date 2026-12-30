@@ -152,6 +152,11 @@ impl Ctx {
                     with_article(subtype.name())
                 )
             }
+            Tally::CardsCycled => format!("the number of cards {who} cycled {when}"),
+            Tally::GuessesAndPiles => format!(
+                "the number of spells and abilities that caused one or more players to guess or \
+                 to group cards or permanents into a pile {when}"
+            ),
             Tally::DilemmasFaced => {
                 let faced = has_done(you, span, "faced", "faced");
                 format!("the number of dilemmas {who}{faced} {when}")

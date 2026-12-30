@@ -72,6 +72,7 @@ impl Ctx {
             .or_else(|| self.counters_named_x(effects))
             .or_else(|| self.draw_for_control_given(effects))
             .or_else(|| Self::play_linked_top(effects))
+            .or_else(|| self.one_cast_of_each_top(effects))
             .or_else(|| self.exile_run(effects))
             .or_else(|| self.play_from_library_top(effects))
             .or_else(|| self.bury_then_damage(effects))

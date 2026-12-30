@@ -259,6 +259,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate

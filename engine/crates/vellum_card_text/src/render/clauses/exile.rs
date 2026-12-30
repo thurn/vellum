@@ -4,7 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, with_article, zone_name};
-use crate::effect::{Amount, Effect, ExileMatch, LibraryPosition, Objects, Players};
+use crate::effect::{Amount, CastTerms, Effect, ExileMatch, LibraryPosition, Objects, Players};
 
 /// One card a run of exiles takes ([`Ctx::exile_run`]).
 enum Exiled {
@@ -225,6 +225,41 @@ impl Ctx {
         self.plural = true;
         self.linked_this_way = true;
         let mut clauses = vec![clause];
+        clauses.extend(self.sequence(rest));
+        Some(clauses)
+    }
+
+    /// "Exile the top card of each player's library. You may cast a spell from among those cards.":
+    /// one spell of all the cards, then the rest of `effects`.
+    pub(super) fn one_cast_of_each_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Exile(Objects::LibraryTop {
+                players: Players::EachPlayer,
+                count: Amount::Fixed(1),
+            }),
+            Effect::MayCast {
+                player: Players::You,
+                card: Objects::Those,
+                terms,
+                free_below: None,
+                copy: false,
+                any_number: false,
+                within_x: false,
+                instead: None,
+                ..
+            },
+            rest @ ..,
+        ] = effects
+        else {
+            return None;
+        };
+        if **terms != CastTerms::PLAIN {
+            return None;
+        }
+        let mut clauses = vec![
+            "exile the top card of each player's library".to_owned(),
+            "you may cast a spell from among those cards".to_owned(),
+        ];
         clauses.extend(self.sequence(rest));
         Some(clauses)
     }

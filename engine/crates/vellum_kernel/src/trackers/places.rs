@@ -461,7 +461,7 @@ impl Tallies {
     /// The kinds of event that the game must raise for its counts, whether or not any card
     /// triggers on one: the acts of bending, and counters put on a permanent, for a card that asks
     /// for them later in the turn, a permanent becoming tapped, for a card that asks if it did before,
-    /// and cycling, for a card that asks for it later in the game.
+    /// and cycling, for a card that asks for it later in the turn or the game.
     pub(crate) fn listens(&self) -> Listens {
         let kept = |count| self.place(count, Span::ThisTurn).is_some();
         let mut listens = Listens::NONE;
@@ -477,7 +477,7 @@ impl Tallies {
         {
             listens |= Listens::event(EventKind::CountersPut);
         }
-        if !self.cycled.is_empty() {
+        if !self.cycled.is_empty() || kept(Count::CardsCycled) {
             listens |= Listens::event(EventKind::Cycled);
         }
         if self.met.contains(&Met::BecameTapped) {

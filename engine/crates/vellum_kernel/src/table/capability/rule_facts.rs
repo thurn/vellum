@@ -72,8 +72,12 @@ pub(super) fn counts_power_ups(rule: &RuleChange) -> bool {
 
 /// Whether `rule` changes what kicked spells cost, or what spells of some power do, or what those
 /// that share a card type with a linked card do, or what spells owned or not owned by their caster
-/// cost.
+/// cost or may be paid for with.
 fn spell_price_facts(rule: &RuleChange) -> Capabilities {
+    // What pays for a spell its caster doesn't own is read of the spell as its cost is.
+    if let Governed::SpendAsAnyColorToCast(spells) = rule.what {
+        return Capabilities::when(spells.asks_if_owned(), Capability::PricesOwner);
+    }
     let Governed::SpellCosts { spells, .. } = rule.what else {
         return Capabilities::NONE;
     };
