@@ -192,7 +192,7 @@ fn listed<L: Layout>(
     s.card_def(t, slot)?;
     let face = s.copiable(slot).face(t);
     let ability = face.abilities.iter().find(|a| a.is_madness())?;
-    let index = (face.casting.iter()).position(|o| matches!(o, CastingOption::Madness(_)))?;
+    let index = (face.casting.iter()).position(|o| matches!(o, CastingOption::Madness(_) | CastingOption::MadnessPaying { .. }))?;
     Some((CastingIx::new(u8::try_from(index).ok()?), ability))
 }
 

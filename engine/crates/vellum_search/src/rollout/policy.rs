@@ -410,7 +410,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Prototype { .. }
                 | CastingOption::Miracle(_)
                 // Not offered until each mechanism is built, and unvalued until then.
-                | CastingOption::Madness(_)
+                | CastingOption::Madness(_) | CastingOption::MadnessPaying { .. }
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. }

@@ -132,7 +132,7 @@ fn paid_costs<L: Layout>(
             | CastingOption::Prototype { .. }
             | CastingOption::Miracle(_)
             // No tag until each mechanism is built.
-            | CastingOption::Madness(_)
+            | CastingOption::Madness(_) | CastingOption::MadnessPaying { .. }
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
             | CastingOption::Reduced {

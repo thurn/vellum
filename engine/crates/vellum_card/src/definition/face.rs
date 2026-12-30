@@ -322,7 +322,7 @@ impl Face {
 
     /// Whether this face has madness ([`crate::Filter::HasMadness`]).
     pub fn has_madness(&self) -> bool {
-        (self.casting.iter()).any(|option| matches!(option, CastingOption::Madness(_)))
+        (self.casting.iter()).any(|option| matches!(option, CastingOption::Madness(_) | CastingOption::MadnessPaying { .. }))
     }
 
     /// Whether this face has awaken ([`crate::Filter::HasAwaken`]).

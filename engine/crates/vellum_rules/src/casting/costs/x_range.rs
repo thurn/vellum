@@ -135,6 +135,7 @@ fn x_range_with_costs(
                 | CastingOption::Prototype { .. }
                 | CastingOption::Miracle(_)
                 | CastingOption::Madness(_)
+                | CastingOption::MadnessPaying { .. }
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. }

@@ -191,6 +191,16 @@ pub enum CastingOption {
     /// paying [cost] rather than paying its mana cost." Castable only through the madness
     /// trigger. Fiery Temper and Arrogant Wurm have it.
     Madness(ManaCost),
+    /// [`CastingOption::Madness`] whose cost is `cost` and also `parts`, as Shadowgrange
+    /// Archfiend's "Madness—{2}{B}, Pay 8 life." The cost is any cost the card names
+    /// ([CR 118.1]): "A cost is an action or payment necessary to take another action or to stop
+    /// another action from taking place." The face lists [`crate::Ability::madness`] too.
+    ///
+    /// [CR 118.1]: https://yawgatog.com/resources/magic-rules/#R1181
+    MadnessPaying {
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    },
     /// Foretell ([CR 702.143a](https://yawgatog.com/resources/magic-rules/#R702143a)): "They may cast that card after the current
     /// turn has ended by paying any foretell cost it has rather than paying that spell's mana
     /// cost." Castable only under a foretold permission. Kaya's Onslaught and Behold the
@@ -553,7 +563,9 @@ impl CastingOption {
             CastingOption::CasualtyX { except } => {
                 Some((OptionTrigger::Cast, &CASUALTY_X_COPIES[except.index()]))
             }
-            CastingOption::Madness(_) => Some((OptionTrigger::Exiled, &crate::MADNESS_CAST)),
+            CastingOption::Madness(_) | CastingOption::MadnessPaying { .. } => {
+                Some((OptionTrigger::Exiled, &crate::MADNESS_CAST))
+            }
             CastingOption::Blitz { .. } => {
                 Some((OptionTrigger::Resolution, &Ability::BLITZ_SACRIFICE))
             }
@@ -670,6 +682,7 @@ impl CastingOption {
             | CastingOption::Flashback { .. }
             | CastingOption::FlashbackMinX { .. }
             | CastingOption::Madness(_)
+            | CastingOption::MadnessPaying { .. }
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
             | CastingOption::Reduced { .. }

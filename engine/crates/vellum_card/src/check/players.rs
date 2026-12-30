@@ -325,7 +325,10 @@ impl Scope<'_> {
         }
         let mut i = 0;
         while i < self.face.casting.len() {
-            if matches!(self.face.casting[i], crate::CastingOption::Madness(_)) {
+            if matches!(
+                self.face.casting[i],
+                crate::CastingOption::Madness(_) | crate::CastingOption::MadnessPaying { .. }
+            ) {
                 return Ok(());
             }
             i += 1;

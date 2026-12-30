@@ -51,6 +51,7 @@ mod own;
 mod piles;
 mod random_opponent;
 mod redistribute;
+mod returns;
 mod reveal_matches;
 mod secret;
 mod secret_numbers;
@@ -111,6 +112,10 @@ pub(super) fn instruction<L: Layout>(
         } => misc::modify_one_of(run, objects, duration, options),
         ChoiceEffect::ReturnEitherFace(cards) => misc::return_either_face(run, cards),
         ChoiceEffect::ReturnOneOf { player, among } => own::return_one(run, player, among),
+        ChoiceEffect::ReturnByPermanentType { player } => returns::by_permanent_type(run, player),
+        ChoiceEffect::ReturnWithinPower { among, most } => {
+            returns::within_power(run, *among, most)
+        }
         ChoiceEffect::ChooseOwnedFrom {
             from,
             owners,

@@ -244,6 +244,26 @@ impl Ctx {
                 let there = "to the battlefield";
                 returned.replacen(there, &format!("{there} face up or face down"), 1)
             }
+            &ChoiceEffect::ReturnByPermanentType { player } => {
+                let owner = self.possessive(player);
+                self.clause(player, ("return", "returns"), |_| {
+                    format!(
+                        "up to one card of that type from {owner} graveyard to the battlefield"
+                    )
+                })
+                .replacen("return", "for each permanent type, return", 1)
+            }
+            &ChoiceEffect::ReturnWithinPower { among, most } => {
+                let cards = self.objects(*among);
+                let most = self.amount(most);
+                let cards = cards.strip_prefix("all ").unwrap_or(&cards);
+                let cards = cards.replacen(
+                    " in your graveyard",
+                    &format!(" with total power {most} or less from your graveyard"),
+                    1,
+                );
+                format!("return any number of {cards} to the battlefield")
+            }
             &ChoiceEffect::ReturnOneOf { player, among } => {
                 // "The exiled cards": what the ability carries while it lasts.
                 let cards = if among == Objects::Carried {

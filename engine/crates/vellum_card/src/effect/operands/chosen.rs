@@ -152,6 +152,12 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::ReturnOneOf { player, among } = choice {
         return Operands::of_players(player).objects(among);
     }
+    if let ChoiceEffect::ReturnByPermanentType { player } = choice {
+        return Operands::of_players(player);
+    }
+    if let ChoiceEffect::ReturnWithinPower { among, most } = choice {
+        return Operands::of_objects(among).amount(most);
+    }
     if let ChoiceEffect::EachPlayerChoosesCreatureType { among }
     | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among } = choice
     {

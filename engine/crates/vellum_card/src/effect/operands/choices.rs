@@ -108,6 +108,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::EachPlayerRevealsSecretNumber
         | ChoiceEffect::OpponentsBidForExiled { .. }
         | ChoiceEffect::ReturnOneOf { .. }
+        | ChoiceEffect::ReturnByPermanentType { .. }
+        | ChoiceEffect::ReturnWithinPower { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }) => chosen::held(c),
         ChoiceEffect::AttachToEach {

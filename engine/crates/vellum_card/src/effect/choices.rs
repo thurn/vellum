@@ -124,6 +124,24 @@ pub enum ChoiceEffect {
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     ReturnOneOf { player: Players, among: Objects },
+    /// "For each permanent type, return up to one card of that type from your graveyard to the
+    /// battlefield": `player` chooses for one type after another, as the instruction is followed
+    /// ([CR 608.2d]), and every chosen card enters at once. A card of two types may be chosen
+    /// for both and enters once. The outcome is every permanent put there, so the next
+    /// instruction counts the cards returned. Revival Experiment.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ReturnByPermanentType { player: Players },
+    /// "Return any number of [cards] with total power [most] or less to the battlefield": the
+    /// controller chooses as the instruction is followed ([CR 608.2d]), and the chosen cards
+    /// enter at once. Power is signed, so a card of negative power makes room for another, and
+    /// only the total of the whole choice is bounded. Moorland Rescuer.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ReturnWithinPower {
+        among: &'static Objects,
+        most: Amount,
+    },
     /// [Rules](super::choice_rules#noteunnotedcreaturetype).
     NoteUnnotedCreatureType,
     /// "Note one of its creature types that hasn't been noted for this artifact":
