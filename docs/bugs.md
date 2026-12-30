@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   nothing was copied. `spells_named` now names no spell where the trigger
   recorded an ability. Review found it in new code. Guard: the rules library's
   scenario "Agrus Kos copies an ability of a spell still on the stack".
+
 - A card that asks how many cards a player cycled this turn always read none,
   unless some other card of the game triggered on cycling: Gavi, Nest Warden
   offered {0} for every card, and Spellpyre Phoenix never returned. The cards
