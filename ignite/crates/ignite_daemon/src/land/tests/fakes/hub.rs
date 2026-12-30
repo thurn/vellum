@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use ignite_core::fakes::{FakeClock, FakeHub};
@@ -58,6 +59,8 @@ pub struct LeaseHub {
     pub released: Mutex<Vec<String>>,
     /// Called with what the holder said of itself after each lease it acquires.
     pub acquire_hook: Mutex<Option<AcquireHook>>,
+    /// Notifies a test after the fake hub applies a ticket batch.
+    pub batch_applied: Mutex<Option<Sender<()>>>,
     /// Makes this the hub of a cloud session, which gives no usable answer to each lease
     /// operation for which this returns true.
     pub unanswered: Mutex<Option<Unanswered>>,
@@ -93,6 +96,41 @@ pub struct LeaseHub {
 }
 
 impl LeaseHub {
+    pub fn new(clock: Arc<FakeClock>) -> Self {
+        Self {
+            hub: FakeHub::default(),
+            pending_stack: Mutex::default(),
+            clock,
+            gate_reader: Mutex::default(),
+            regression_db: Mutex::new(None),
+            comparison_db: Mutex::default(),
+            protection_db: Mutex::default(),
+            protection_asks: Mutex::default(),
+            leases: Mutex::new(HashMap::new()),
+            acquired: Mutex::default(),
+            position: Mutex::default(),
+            left: Mutex::default(),
+            released: Mutex::default(),
+            acquire_hook: Mutex::default(),
+            batch_applied: Mutex::default(),
+            unanswered: Mutex::default(),
+            landed_down: AtomicBool::new(false),
+            landed_conflict: Mutex::new(None),
+            landed_attempts: Mutex::default(),
+            landing_regression_down: AtomicBool::new(false),
+            cloud_baselines: Mutex::new(None),
+            baseline_reports: Mutex::default(),
+            fleet_answer: Mutex::default(),
+            verifies_superseded: AtomicBool::new(false),
+            attribution_status_down: AtomicBool::new(false),
+            steal_after_acquire: AtomicBool::new(false),
+            moves_to: Mutex::new(None),
+            emergency_down: AtomicBool::new(false),
+            restored: Mutex::default(),
+            restore_conflicts: Mutex::default(),
+        }
+    }
+
     fn regression_route<R: serde::de::DeserializeOwned>(
         &self,
         method: &str,
@@ -171,7 +209,11 @@ impl LeaseHub {
 
 impl Hub for LeaseHub {
     fn batch(&self, request: &BatchRequest) -> Result<BatchReply> {
-        self.hub.batch(request)
+        let reply = self.hub.batch(request)?;
+        if let Some(applied) = self.batch_applied.lock().unwrap().as_ref() {
+            let _ = applied.send(());
+        }
+        Ok(reply)
     }
 
     fn stack(

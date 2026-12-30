@@ -42,6 +42,11 @@ use crate::server::Context;
 use crate::steps;
 use crate::steps::waited::RELEASE_QUEUE_WAIT;
 
+/// Give short waits time to finish before commenting on a cloud landing's ticket.
+const FIRST_UPDATE_S: f64 = 60.0;
+/// How long to wait between ticket comments while the landing remains queued.
+const UPDATE_INTERVAL_S: f64 = 300.0;
+
 /// A landing's place in the release queue.
 pub(super) struct Queue {
     /// Whether the landing changes Ignite's own source, so that it queues at all.
@@ -88,7 +93,14 @@ impl Landing {
         turns.end();
         let began = ctx.clock.now();
         let mut waited_for = Vec::new();
-        queue.lease = self.join_queue(ctx, who, home, &mut waited_for)?;
+        let mut next_update_s = FIRST_UPDATE_S;
+        queue.lease = self.join_queue(ctx, who, home, &mut waited_for, |step| {
+            let seconds = ctx.clock.now().seconds_since(began);
+            if seconds >= next_update_s {
+                timeline.waiting_in_queue(ctx, seconds, step);
+                next_update_s = seconds + UPDATE_INTERVAL_S;
+            }
+        })?;
         let seconds = ctx.clock.now().seconds_since(began);
         if seconds >= 1.0 || !waited_for.is_empty() {
             timeline.queued(ctx, seconds, &waited_for);
@@ -104,6 +116,7 @@ impl Landing {
         (holder, ticket): (&str, &TicketId),
         home: &mut GateHome,
         waited_for: &mut Vec<String>,
+        mut report_wait: impl FnMut(&str),
     ) -> std::result::Result<Option<HeldLease>, Stop> {
         steps::step("asking for this landing's turn in the release queue");
         let mut queued = Queued {
@@ -174,6 +187,7 @@ impl Landing {
                     )
                 }
             };
+            report_wait(&what);
             if waiting.as_ref().is_none_or(|(known, _)| *known != what) {
                 drop(waiting.take());
                 let guard = steps::waiting(&what);
