@@ -657,7 +657,6 @@ impl Ctx {
                 "those cards".to_owned(),
                 String::new(),
             ),
-            Duration::EndOfYourNextTurn => (self.duration_prefix(duration), what, String::new()),
             // "You may play that card until you exile another card with this creature."
             Duration::UntilAnotherExiledWithThis => {
                 let card = match what.as_str() {
@@ -694,7 +693,8 @@ impl Ctx {
                     String::new(),
                 )
             }
-            Duration::EndOfCombat
+            Duration::EndOfYourNextTurn
+            | Duration::EndOfCombat
             | Duration::UntilThisCardCastFromExile
             | Duration::ControllersNextCombat
             | Duration::ThatCombat
