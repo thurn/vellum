@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use vellum_card::CardDef;
+use vellum_card::{Behavior, CardDef, Effect, Stop};
 use vellum_scenario::{Action, Scenario};
 
 use super::position::Place;
@@ -60,18 +60,25 @@ impl Generator<'_> {
             if self.generated.failures.len() == failed && self.generated.scenarios.len() > played {
                 self.generated.failures.remove(at);
             } else {
-                let alike_again = (self.generated.failures[failed..].iter())
-                    .all(|f| f.contains("to a Target decision"));
+                let left_out = [
+                    ("to a Target decision", takes_a_variable_number(self.def)),
+                    (
+                        "to a ChooseObject decision",
+                        repeats_a_number_of_times(self.def),
+                    ),
+                ];
+                let alike_again = left_out.iter().any(|&(asked, may)| {
+                    may && alike.failure.contains(asked)
+                        && (self.generated.failures[failed..].iter()).all(|f| f.contains(asked))
+                });
                 self.generated.failures.truncate(failed);
                 self.generated.scenarios.truncate(played);
                 // "Any number of target permanents you control" can offer two Plains and two
                 // Islands, and so can the later targets of a large X, which no script can tell
                 // apart. Such a run is left out, as one among candidates that all share a name
-                // is.
-                if alike_again
-                    && takes_a_variable_number(self.def)
-                    && alike.failure.contains("to a Target decision")
-                {
+                // is. So is one that populates X times, whose later choices are among tokens and
+                // the copies it has just made of them.
+                if alike_again {
                     self.generated.failures.remove(at);
                 }
             }
@@ -200,6 +207,17 @@ impl Generator<'_> {
         }
         self.generated.failures.truncate(failures);
     }
+}
+
+/// Whether `def` does an instruction again and again, a counted number of times.
+fn repeats_a_number_of_times(def: &CardDef) -> bool {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities.iter())
+        .any(|ability| {
+            matches!(ability.body(), Behavior::Data(effect) if effect.any(&|part| {
+                matches!(part, Effect::Repeat { stop: Stop::Times(_), .. })
+            }))
+        })
 }
 
 /// Whether an ability of `def` takes any number of targets, or X of them.

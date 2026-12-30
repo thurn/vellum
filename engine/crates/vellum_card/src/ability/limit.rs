@@ -446,11 +446,11 @@ impl Trigger {
     /// of this trigger: an event that happens to the ability's own object
     /// ([`Subject::This`]), as becoming the target, attacking or having counters put on it;
     /// a player gaining or losing life; a batched discard of one or more cards, or of one or
-    /// more cards a filter accepts; a batch of
+    /// more cards a filter accepts; a player creating one or more tokens of any kind; a batch of
     /// cards put into your graveyard; a player cycling a card; or a player investigating or
     /// surveilling. Its "first time" is then
     /// something the game records: a mark on the object, the players who targeted it, or the
-    /// life, discards, graveyard arrivals, cycles, investigations or surveils of its player
+    /// life, discards, tokens, graveyard arrivals, cycles, investigations or surveils of its player
     /// this turn. A delayed
     /// trigger is not one.
     pub const fn takes_first_time(&self) -> bool {
@@ -463,6 +463,7 @@ impl Trigger {
                     && matches!(self.subject, Subject::A(_)));
         }
         matches!(self.subject, Subject::This)
+            || self.is_any_tokens()
             || matches!(
                 self.event,
                 TriggerEvent::GainsLife | TriggerEvent::LosesLife
@@ -485,6 +486,14 @@ impl Trigger {
             (Subject::A(cards), TriggerEvent::Discards) if self.batched => Some(cards),
             _ => None,
         }
+    }
+
+    /// Whether this is "whenever [whose] create one or more tokens", of any kind. The game
+    /// answers its "for the first time each turn" from its count of the tokens that player
+    /// created this turn.
+    pub const fn is_any_tokens(&self) -> bool {
+        matches!(self.event, TriggerEvent::CreatesTokens)
+            && matches!(self.subject, Subject::A(Filter::Any))
     }
 
     /// The cards of "whenever one or more [cards] are put into your graveyard from

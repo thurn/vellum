@@ -191,6 +191,19 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             {
                 Characteristics::CONTROLLER
             }
+            Amount::Count(objects)
+                if matches!(
+                    static_ability::other_graveyard_cards(objects),
+                    Some((
+                        GraveyardScope::Controller
+                            | GraveyardScope::Opponents
+                            | GraveyardScope::AttachedController,
+                        _,
+                    ))
+                ) =>
+            {
+                Characteristics::CONTROLLER
+            }
             ref most if static_ability::most_in_an_opponents_hand(most) => {
                 Characteristics::CONTROLLER
             }

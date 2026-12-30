@@ -449,6 +449,12 @@ impl<L: Layout> State<L> {
             Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
                 self.cards_in_hand_scope(scope, you, None)
             }
+            // "The number of other creature cards in your graveyard".
+            Amount::Count(objects)
+                if let Some((scope, filter)) = static_ability::other_graveyard_cards(objects) =>
+            {
+                self.other_graveyard_cards_passing(t, slot, (scope, filter), you, words)
+            }
             Amount::Count(objects) => {
                 let (scope, filter) =
                     graveyard_cards(objects).expect("card table checks graveyard amounts");

@@ -711,8 +711,11 @@ fn candidates<L: Layout>(live: &Live<L>, d: &Decision<L>) -> String {
             } else {
                 ""
             };
-            let player = s.controller(slot);
-            Some(format!("{player}'s {}{tapped}", live.name(slot)))
+            // A card in a shared zone has no owner.
+            Some(match s.controller_or_owner(slot) {
+                Some(player) => format!("{player}'s {}{tapped}", live.name(slot)),
+                None => format!("{}{tapped}", live.name(slot)),
+            })
         })
         .collect::<Vec<_>>()
         .join(", ")

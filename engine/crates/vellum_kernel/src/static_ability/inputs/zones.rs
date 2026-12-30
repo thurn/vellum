@@ -6,6 +6,7 @@ use vellum_card::{Amount, PaidAmount};
 
 use super::super::{
     GraveyardScope, HandScope, graveyard_cards, graveyards_with, most_in_an_opponents_hand,
+    other_graveyard_cards,
 };
 
 /// Whether the layers' reading of `amount` counts the cards in a hand.
@@ -161,7 +162,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
             if let vellum_card::Objects::And(a, b) = objects {
                 graveyard_cards(a).is_some() || graveyard_cards(b).is_some()
             } else {
-                graveyard_cards(objects).is_some()
+                graveyard_cards(objects).is_some() || other_graveyard_cards(objects).is_some()
             }
         }
         Amount::ManaSymbols { objects, .. } => graveyard_cards(objects).is_some(),

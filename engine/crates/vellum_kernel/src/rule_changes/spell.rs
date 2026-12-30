@@ -144,8 +144,10 @@ pub(super) fn of_casting(
         true
     } else if when == When::Never && filter.is_of_chosen_mana_value() {
         of_chosen_mana_value(filter)
-    } else if when == When::Never && filter.is_of_chosen_color() {
-        of_chosen_color(filter)
+    } else if when == When::Never
+        && (filter.is_of_chosen_color() || filter.is_of_chosen_card_type())
+    {
+        of_chosen_color_or_type(filter)
     } else if when == When::Never && filter.is_of_last_spells_color() {
         of_last_spells_color(filter)
     } else if when == When::Never && filter.has_mana_value_parity() {
@@ -183,14 +185,18 @@ fn of_chosen_mana_value(filter: Filter) -> bool {
     }
 }
 
-/// "Spells of the chosen color": the color, which the permanent that makes the change chose,
-/// and otherwise only what a spell is by its own characteristics (the rules'
-/// `rule_change::cast_limit`).
-fn of_chosen_color(filter: Filter) -> bool {
-    if let Filter::All(filters) = filter {
-        filters.iter().copied().all(of_chosen_color)
+/// "Spells of the chosen color" or "of the chosen type": the color or card type, which the
+/// permanent that makes the change chose, and otherwise only what a spell is by its own
+/// characteristics (the rules' `rule_change::cast_limit`). A permanent chooses one of the two.
+fn of_chosen_color_or_type(filter: Filter) -> bool {
+    if filter.is_of_chosen_color() && filter.is_of_chosen_card_type() {
+        false
+    } else if let Filter::All(filters) = filter {
+        filters.iter().copied().all(of_chosen_color_or_type)
     } else {
-        filter.is_of_chosen_color() || of_spell_characteristics(filter, ManaValues::None)
+        filter.is_of_chosen_color()
+            || filter.is_of_chosen_card_type()
+            || of_spell_characteristics(filter, ManaValues::None)
     }
 }
 

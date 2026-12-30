@@ -194,6 +194,10 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
                 && accepts_but_for_the_color(spells_of(rule), face, words)
                 && colors_chosen(s, t, player, Rules::NONE.with(id))
                     .any(|(_, chosen)| colors.intersects(chosen))
+        } else if spells_of(rule).is_of_chosen_card_type() {
+            accepts_but_for_the_type(spells_of(rule), face, words)
+                && types_chosen(s, t, player, Rules::NONE.with(id))
+                    .any(|(_, chosen)| face.types.intersects(chosen))
         } else if spells_of(rule).is_of_last_spells_color() {
             // See CR 601.3: the spell is judged before it is announced, so the last one is still
             // the one cast before it.
@@ -242,6 +246,30 @@ fn colors_chosen<'a, L: Layout>(
     s.chosen_colors().flat_map(move |(maker, colors)| {
         super::named::made_for(s, t, rules, player, maker).map(move |id| (id, colors))
     })
+}
+
+/// The card type that each permanent making one of `rules` for `player` chose as it entered. A
+/// rule change is numbered once for the game, so two permanents that make the same one can stop
+/// two card types.
+fn types_chosen<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+    rules: Rules,
+) -> impl Iterator<Item = (RuleId, Types)> + 'a {
+    s.chosen_card_types().flat_map(move |(maker, types)| {
+        super::named::made_for(s, t, rules, player, maker).map(move |id| (id, types))
+    })
+}
+
+/// Whether the spell `face` would be passes what `filter` asks beside the chosen card type
+/// ([`Filter::is_of_chosen_card_type`]).
+fn accepts_but_for_the_type(filter: Filter, face: &Face, words: &Words) -> bool {
+    if let Filter::All(filters) = filter {
+        (filters.iter()).all(|&filter| accepts_but_for_the_type(filter, face, words))
+    } else {
+        filter.is_of_chosen_card_type() || accepts_through(filter, face, None, 0, words)
+    }
 }
 
 /// Whether the spell `face` would be passes what `filter` asks beside the chosen color

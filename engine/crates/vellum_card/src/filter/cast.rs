@@ -89,6 +89,18 @@ impl Filter {
         }
     }
 
+    /// Whether this is "of the chosen type" of a card type, itself or in a conjunction:
+    /// [`Filter::Chosen`] of [`crate::ChosenKind::CardType`], which a rule change that stops
+    /// spells being cast compares with the card types a spell would have
+    /// ([`crate::Governed::CastSpells`] with [`crate::When::Never`]).
+    pub fn is_of_chosen_card_type(&self) -> bool {
+        if let Filter::All(filters) = self {
+            filters.iter().any(Self::is_of_chosen_card_type)
+        } else {
+            matches!(self, Filter::Chosen(crate::ChosenKind::CardType))
+        }
+    }
+
     /// Whether this is "that share a color with the spell most recently cast this turn", itself or
     /// in a conjunction ([`Filter::SharesColorWithLastSpellCast`]), which a rule change that stops
     /// spells being cast compares with the colors a spell would have

@@ -12309,21 +12309,6 @@
       "permanent"
     ]
   },
-  "Cloud Key": {
-    "reason": "wording",
-    "note": "The renderer says \"a card type\" for the printed list; the definition offers only artifact, creature, enchantment, instant and sorcery.",
-    "missing": [
-      "artifact",
-      "creature",
-      "enchantment",
-      "instant",
-      "sorcery"
-    ],
-    "extra": [
-      "card",
-      "type"
-    ]
-  },
   "Lost Hours": {
     "reason": "wording",
     "note": "You make the choice either way, and the chosen card goes into its owner's library, who is the targeted player whose hand it was in.",

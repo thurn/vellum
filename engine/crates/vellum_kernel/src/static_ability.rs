@@ -61,8 +61,8 @@ pub(crate) use emblems::{
 use graveyards::reads_own_power;
 pub use graveyards::{
     CountedGraveyards, GraveyardScope, HandScope, exiled_owned, exiled_you_own, graveyard_cards,
-    graveyards_with, greatest_graveyard_power, most_in_an_opponents_hand, owned_quality,
-    reads_printed,
+    graveyards_with, greatest_graveyard_power, most_in_an_opponents_hand, other_graveyard_cards,
+    owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
 pub(crate) use inputs::reads_monarch;
