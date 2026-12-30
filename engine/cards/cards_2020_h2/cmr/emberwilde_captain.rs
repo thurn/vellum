@@ -26,3 +26,43 @@ pub static CARD: CardDef = Printed::EmberwildeCaptain
     ])
     .card()
     .creating(&[&crate::designations::THE_MONARCH]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CAPTAIN: &str = Card::EmberwildeCaptain;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("An opponent who attacks the monarch is dealt damage for each card in hand")
+            .hand(P0, &[CAPTAIN])
+            .battlefield(P0, &[Card::Mountain; 4])
+            .battlefield(P1, &[Prop::Vanilla])
+            .hand(P1, &[Card::HillGiant, Card::Island])
+            .library(P0, &[Card::Mountain; 4])
+            .library(P1, &[Card::Island; 4])
+            .actions(&[
+                ME.casts(CAPTAIN),
+                Resolve,
+                Resolve,
+                advance_to(1, TurnStep::End),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(Prop::Vanilla),
+                Resolve,
+                THEM.life(17),
+                THEM.has_cards(Zone::Hand, 3),
+            ]),
+        Scenario::new("An attack on a player who isn't the monarch deals no damage")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[CAPTAIN])
+            .battlefield(P1, &[Prop::Vanilla])
+            .hand(P1, &[Card::HillGiant, Card::Island])
+            .actions(&[
+                THEM.attacks_with(Prop::Vanilla),
+                stack(0),
+                THEM.life(20),
+            ]),
+    ];
+}
