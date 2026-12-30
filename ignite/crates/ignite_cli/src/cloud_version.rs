@@ -10,6 +10,7 @@ use std::sync::Arc;
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::cloud::CloudSessionFile;
 use ignite_core::refname::tracking_ref;
+use ignite_core::traits::Error;
 use ignite_daemon::cloud_hub::CloudHub;
 use ignite_daemon::cloud_progress::{CheckoutStep, ProgressSink};
 use ignite_daemon::cloud_save::{refused_fetch_reply, report_saved_head, save_head};
@@ -27,7 +28,8 @@ const UPDATED_TO: &str = "IGNITE_CLOUD_UPDATED_TO";
 /// A start can keep its executable if the update fails. A landing stops when it knows its
 /// executable is behind and the update fails.
 /// A start takes the newest published build rather than compile one ([`Need::Recent`]).
-/// A refused fetch stops the command before a build or another fetch.
+/// The release must be fetched and compared before the command can proceed. A transport error
+/// gets one retry, and an access refusal stops immediately.
 pub fn run_newest(
     cwd: &Path,
     verb: &str,
@@ -44,8 +46,7 @@ pub fn run_newest(
     let (repo, config) = crate::config_above(cwd).ok()?;
     let release = config.repository.release_branch();
     let remote = &config.repository.remote;
-    let refused = |error: &ignite_core::traits::Error, stage: &str| {
-        let mut reply = refused_fetch_reply(error, stage);
+    let stopped = |mut reply: Reply| {
         // A start has only traded its code. A landing already has a checkout whose work
         // must be recoverable even though the daemon never saw this command.
         if let Some(session) = landing_session {
@@ -61,31 +62,26 @@ pub fn run_newest(
     match cloud_version::unshallow(&repo, remote) {
         Ok(true) => eprintln!("step     fetched the whole history: the clone was shallow"),
         Ok(false) => {}
-        Err(error) if error.access_refused() => {
-            return refused(
-                &error,
-                &format!("fetching checkout history before ignite {verb}"),
-            );
+        Err(error) => {
+            let stage = format!("fetching checkout history before ignite {verb}");
+            return stopped(refresh_failure(&error, &stage, verb));
         }
-        Err(error) => eprintln!(
-            "note     the shallow clone was not deepened, so leasing a tree with saved work \
-             may fail: {error}"
-        ),
     }
-    if let Err(error) = cloud_version::fetch_release(&repo, remote, release) {
-        if error.access_refused() {
-            return refused(&error, &format!("fetching {release} before ignite {verb}"));
+    let tip = match cloud_version::fetch_release(&repo, remote, release) {
+        Ok(tip) => tip,
+        Err(error) => {
+            let stage = format!("fetching {release} before ignite {verb}");
+            return stopped(refresh_failure(&error, &stage, verb));
         }
-        eprintln!(
-            "note     {release} was not fetched, so this compares with an older copy: {error}"
-        );
-    }
-    let master = match cloud_version::compare(&repo, remote, release, version.as_ref()) {
+    };
+    let master = match cloud_version::compare(&repo, &tip, version.as_ref()) {
         Ok(Version::Behind { master, .. }) => master,
         Ok(Version::Current | Version::Unknown) => return None,
-        Err(error) => {
-            eprintln!("note     ignite's version was not compared with {release}: {error}");
-            return None;
+        Err(_) => {
+            return stopped(Reply::text(
+                Exit::Usage,
+                format!("failed   could not compare ignite with {release} before ignite {verb}"),
+            ));
         }
     };
     drop(fetch);
@@ -132,4 +128,24 @@ pub fn run_newest(
         }
     };
     Some(Reply::text(exit, ""))
+}
+
+/// Git can print private remote information. Report the operation and failure category alone.
+fn refresh_failure(error: &Error, stage: &str, verb: &str) -> Reply {
+    if error.access_refused() {
+        return refused_fetch_reply(error, stage);
+    }
+    if error.transient_transport() {
+        return Reply::text(
+            Exit::Unreachable,
+            format!(
+                "offline  a Git transport error persisted after retrying while {stage}\n\
+                 next     run ignite {verb} again when the remote is reachable"
+            ),
+        );
+    }
+    Reply::text(
+        Exit::Unreachable,
+        format!("offline  Git could not complete the operation while {stage}"),
+    )
 }

@@ -49,7 +49,7 @@ pub(super) fn install(
     if !cfg!(target_os = "linux") {
         return Err(Unavailable::Missing);
     }
-    let config = git(repo, &["show", &format!("{release}:ignite.toml")])
+    let config = git(repo, ["show", &format!("{release}:ignite.toml")])
         .map_err(|_| Unavailable::Missing)?;
     let mirror = Config::parse("ignite.toml", &config)
         .map_err(|_| Unavailable::Unusable)?
@@ -138,7 +138,7 @@ pub(super) fn nearest(repo: &Path, release: &Commit, own: &Commit, recent: &str)
     let newest = listed(recent).find(|commit| within(commit, release))?;
     let source = git(
         repo,
-        &[
+        [
             "log",
             "-1",
             "--format=%H",
@@ -191,7 +191,7 @@ fn matching_inputs(
     let inputs = |commit: &Commit| {
         git(
             repo,
-            &[
+            [
                 "ls-tree",
                 commit.as_str(),
                 "--",

@@ -44,9 +44,14 @@ const REFUSED: &[&str] = &[
     "terminal prompts disabled",
     "permission denied (publickey",
     "repository not found",
+    "access denied",
+    "connect tunnel failed, response 403",
     "returned error: 401",
     "returned error: 403",
+    "returned error: 407",
 ];
+
+const TRANSPORT_FAILED: &str = "a transient Git transport error";
 
 /// What the same says when the network failed, which may work on the next try.
 const TRANSIENT: &[&str] = &[
@@ -54,6 +59,9 @@ const TRANSIENT: &[&str] = &[
     "connection timed out",
     "operation timed out",
     "connection reset",
+    "failed to connect",
+    "network is unreachable",
+    "remote end hung up unexpectedly",
     "connection refused",
     "early eof",
     "returned error: 5",
@@ -86,13 +94,20 @@ pub fn source_fault(text: &str) -> Option<&'static str> {
 }
 
 impl Error {
-    /// A failed Git fetch, with a marker when the remote refused this account.
+    /// A failed Git fetch, marked when Git reports an account refusal or a transport error.
     pub fn remote_fetch(stderr: &str, message: String) -> Self {
         if is_access_refusal(stderr) {
             Self::Unreachable(format!("{ACCESS_REFUSED}: {message}"))
+        } else if says(stderr, TRANSIENT) {
+            Self::Unreachable(format!("{TRANSPORT_FAILED}: {message}"))
         } else {
             Self::Unreachable(message)
         }
+    }
+
+    /// Whether a Git fetch failed with a transport error that may clear on retry.
+    pub fn transient_transport(&self) -> bool {
+        matches!(self, Error::Unreachable(message) if message.starts_with(TRANSPORT_FAILED))
     }
 
     /// Whether this is a remote that refused the account (see [`ACCESS_REFUSED`]).

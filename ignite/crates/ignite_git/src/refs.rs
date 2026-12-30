@@ -87,6 +87,11 @@ pub fn remote_tip(repo: &Path, remote: &str, branch: &str) -> Result<Commit> {
     cached_tip(repo, remote, branch)
 }
 
+/// Fetches the missing history of a shallow checkout, using the configured remote.
+pub fn fetch_history(repo: &Path, remote: &str) -> Result<()> {
+    fetch_objects(repo, &["--unshallow", remote])
+}
+
 /// Makes `commit`'s objects present in `repo`: nothing when they already are, else a fetch of
 /// the commit itself from `remote`. A commit the remote does not have, or a failed fetch, is
 /// [`Error::Unreachable`].
@@ -95,9 +100,15 @@ pub fn fetch_commit(repo: &Path, remote: &str, commit: &Commit) -> Result<()> {
     if cmd::output(&mut exists)?.status.success() {
         return Ok(());
     }
+    fetch_objects(repo, &[remote, commit.as_str()])
+}
+
+fn fetch_objects(repo: &Path, args: &[&str]) -> Result<()> {
     let mut fetch = cmd::git(
         repo,
-        ["fetch", "--quiet", "--no-tags", remote, commit.as_str()],
+        ["fetch", "--quiet", "--no-tags"]
+            .into_iter()
+            .chain(args.iter().copied()),
     );
     let out = cmd::output(&mut fetch)?;
     if out.status.success() {

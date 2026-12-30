@@ -43,24 +43,13 @@ fn only_a_newer_change_to_ignite_makes_the_executable_behind() {
     git(&dir, &["init", "-q", "-b", "master"]);
     let built = commit(&dir, "ignite/a.rs");
     let elsewhere = commit(&dir, "engine/b.rs");
-    let set_release = |at: &Commit| {
-        git(
-            &dir,
-            &["update-ref", "refs/remotes/origin/master", at.as_str()],
-        );
-    };
-    set_release(&elsewhere);
     assert_eq!(
-        compare(&dir, "origin", "master", Some(&built)).unwrap(),
+        compare(&dir, &elsewhere, Some(&built)).unwrap(),
         Version::Current
     );
-    assert_eq!(
-        compare(&dir, "origin", "master", None).unwrap(),
-        Version::Unknown
-    );
+    assert_eq!(compare(&dir, &elsewhere, None).unwrap(), Version::Unknown);
     let newer = commit(&dir, "ignite/c.rs");
     let tip = commit(&dir, "engine/d.rs");
-    set_release(&tip);
     // A published staging build can differ elsewhere, but not in the workspace or toolchain.
     assert_eq!(binary::matching(&dir, &tip, &built.to_string()), None);
     let recent = format!("{built}\n{newer}");
@@ -86,16 +75,13 @@ fn only_a_newer_change_to_ignite_makes_the_executable_behind() {
     assert_eq!(binary::stored(&dir, &configured, &store), None);
     assert_eq!(binary::matching(&dir, &changed, &recent), None);
     assert_eq!(
-        compare(&dir, "origin", "master", Some(&built)).unwrap(),
+        compare(&dir, &tip, Some(&built)).unwrap(),
         Version::Behind {
             newest: newer.clone(),
             master: tip.clone()
         }
     );
-    assert_eq!(
-        compare(&dir, "origin", "master", Some(&tip)).unwrap(),
-        Version::Current
-    );
+    assert_eq!(compare(&dir, &tip, Some(&tip)).unwrap(), Version::Current);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -121,17 +107,33 @@ fn a_release_ref_outside_the_branches_is_fetched_before_it_is_compared() {
     git(&dir, &["clone", "-q", "origin", "clone"]);
     let clone = dir.join("clone");
     let release = "refs/ignite/release";
-    assert!(
-        compare(&clone, "origin", release, Some(&built)).is_err(),
-        "a clone has no copy of the release ref"
-    );
-    fetch_release(&clone, "origin", release).unwrap();
+    assert!(refs::cached_tip(&clone, "origin", release).is_err());
+    let first = fetch_release(&clone, "origin", release).unwrap();
+    assert_eq!(first, released);
     assert_eq!(
-        compare(&clone, "origin", release, Some(&built)).unwrap(),
+        compare(&clone, &first, Some(&built)).unwrap(),
         Version::Behind {
             newest: released.clone(),
-            master: released.clone()
+            master: released.clone(),
         }
+    );
+
+    git(&origin, &["checkout", "-q", "--detach", released.as_str()]);
+    let later = commit(&origin, "ignite/c.rs");
+    git(&origin, &["update-ref", release, later.as_str()]);
+    let current = fetch_release(&clone, "origin", release).unwrap();
+    assert_eq!(current, later);
+    assert_eq!(
+        compare(&clone, &current, Some(&first)).unwrap(),
+        Version::Behind {
+            newest: later.clone(),
+            master: later
+        }
+    );
+    // A second fetch may update the tracking ref. Compare the commit from the call we made.
+    assert_eq!(
+        compare(&clone, &first, Some(&first)).unwrap(),
+        Version::Current
     );
     assert!(fetch_release(&clone, "nowhere", release).is_err());
     let _ = std::fs::remove_dir_all(&dir);
