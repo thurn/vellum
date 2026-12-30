@@ -583,6 +583,7 @@ prompt-return-to-hand-cost =
 # lower cost), 0 for any other.
 prompt-sacrifice =
     .title = Sacrifice { $what }.
+    .remaining = Sacrifice { $what } ({ $most } left).
     .unnamed =
         { $most ->
             [1] Sacrifice a permanent.
@@ -855,7 +856,7 @@ prompt-may-vote-again =
     .title = Vote again?
 
 # Composed: no recording shows a vote. The line below the title where a player chooses how another
-# one votes. `$player` is `hud-shortcut-seat`.
+# one votes. `$player` is the seat's display name.
 prompt-vote-of =
     .opponent = Your opponent's vote
     .player = { POSSESSIVE($player) } vote

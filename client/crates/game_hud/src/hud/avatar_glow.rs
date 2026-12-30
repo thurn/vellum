@@ -65,11 +65,12 @@ impl Wanted {
                     | Step::CombatDamage
                     | Step::EndOfCombat
             );
-        let decides = |view: &PlayerView| view.deciding_side() == Some(side);
+        let highlighted =
+            |view: &PlayerView| view.deciding_side() == Some(side) || view.vote_for == Some(side);
         Self {
             turn,
             combat,
-            decision: decides(view) && latest.is_some_and(decides),
+            decision: highlighted(view) && latest.is_some_and(highlighted),
         }
     }
 }

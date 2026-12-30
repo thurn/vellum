@@ -80,9 +80,17 @@ hud-badge-day = Day
 # Composed: as `hud-badge-day`, while it is night.
 hud-badge-night = Night
 
+# Composed: the player who chooses how other players vote until end of turn.
+hud-badge-votes = Votes
+    .effect = You choose every player's vote this turn.
+
 # Composed: Arena has no game of several human players. Under the orb of a player whose app has
 # lost its link to the host's game, which waits at that player's decisions until it is back.
 hud-waiting-for = Waiting for { $name }
+# Composed: no recording shows votes. The seat whose vote another player is choosing sees this.
+hud-choosing-your-vote = { $chooser } is choosing your vote
+# Composed: as `hud-choosing-your-vote`, for a viewer who is neither the chooser nor the voter.
+hud-choosing-vote = { $chooser } is choosing { POSSESSIVE($voter) } vote
 # Composed: as `hud-waiting-for`, the host's button under it that hands the player's seat to the
 # AI until the player's app connects again.
 hud-let-ai-play = Let AI play

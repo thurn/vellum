@@ -628,6 +628,7 @@ fn worded(prompt: &Prompt, zone: Option<Zone>, holes: &Holes) -> PromptView {
         },
         count: (prompt.count > 0).then_some(prompt.count),
         about: Vec::new(),
+        about_player: None,
         from: None,
         tray_groups: Vec::new(),
         marks: Vec::new(),

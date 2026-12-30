@@ -59,6 +59,7 @@ pub(super) enum Details {
         acting_for: bool,
         opponent_acts: bool,
         waiting_for: Option<Side>,
+        vote_for: Option<Side>,
         pregame: bool,
         shared: Option<bool>,
         /// Whose turn it is and its step, which the phase icon the bar draws shows.

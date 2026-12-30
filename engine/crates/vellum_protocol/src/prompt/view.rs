@@ -41,6 +41,9 @@ pub struct PromptView {
     /// the creatures being aimed, the cards a yes or no or a mode asks about, and the top card of
     /// a pile that a pick with no tray offers to browse ([`ButtonId::ShowZone`]).
     pub about: Vec<ObjectId>,
+    /// The player the question is about, when distinct from the one who answers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about_player: Option<Side>,
     /// Whose pile is in the tray for a prompt with pile buttons. Otherwise, whose cards the
     /// prompt is among and where they lie, taken from `about` or the first offered object.
     pub from: Option<Lies>,
@@ -92,6 +95,7 @@ impl PromptView {
             words: Words::default(),
             count: None,
             about: Vec::new(),
+            about_player: None,
             from: None,
             tray_groups: Vec::new(),
             marks: Vec::new(),

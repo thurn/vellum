@@ -28,3 +28,90 @@ pub static CARD: CardDef = Printed::CapitalPunishment
         ]),
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const PUNISHMENT: &str = Card::CapitalPunishment;
+    const ORCHARD: &str = Card::OrchardElemental;
+    const ILLUSION: &str = Card::IllusionOfChoice;
+    const DEATH: u8 = 0;
+    const TAXES: u8 = 1;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Each opponent sacrifices twice before anyone discards")
+            .seats(3)
+            .hand(P0, &[PUNISHMENT])
+            .battlefield(P0, &[Card::Swamp; 6])
+            .battlefield(
+                P1,
+                &[Card::GrizzlyBears, Card::HillGiant, Card::SavannahLions],
+            )
+            .battlefield(
+                P2,
+                &[Card::GrizzlyBears, Card::HillGiant, Card::SavannahLions],
+            )
+            .hand(P1, &[Card::Mountain, Card::Forest])
+            .hand(P2, &[Card::Island, Card::Plains])
+            .actions(&[
+                ME.casts(PUNISHMENT),
+                Resolve,
+                ME.chooses_number(DEATH),
+                Player(P1).chooses_number(DEATH),
+                Player(P2).chooses_number(TAXES),
+                Player(P1).chooses(DecisionKind::ChooseObject, Card::GrizzlyBears),
+                Player(P1).chooses(DecisionKind::ChooseObject, Card::HillGiant),
+                Player(P2).chooses(DecisionKind::ChooseObject, Card::HillGiant),
+                Player(P2).chooses(DecisionKind::ChooseObject, Card::SavannahLions),
+                Player(P1).chooses(DecisionKind::ChooseObject, Card::Mountain),
+                Player(P2).chooses(DecisionKind::ChooseObject, Card::Island),
+                Player(P1).has(Zone::Battlefield, Card::SavannahLions, 1),
+                Player(P2).has(Zone::Battlefield, Card::GrizzlyBears, 1),
+                Player(P1).has(Zone::Hand, Card::Forest, 1),
+                Player(P2).has(Zone::Hand, Card::Plains, 1),
+            ]),
+        Scenario::new("One player chooses each vote for both spells and abilities")
+            .interaction(&[ILLUSION, ORCHARD])
+            .hand(P0, &[ILLUSION, ORCHARD, PUNISHMENT])
+            .library(P0, &[Card::Island])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .battlefield(P1, &[Card::GrizzlyBears, Card::HillGiant])
+            .hand(P1, &[Card::Mountain, Card::Forest])
+            .actions(&[
+                ME.casts(ILLUSION),
+                Resolve,
+                ME.casts(ORCHARD),
+                Resolve,
+                Resolve,
+                ME.chooses_number(0),
+                ME.chooses_number(1),
+                ME.life(23),
+                ME.casts(PUNISHMENT),
+                Resolve,
+                ME.chooses_number(DEATH),
+                ME.chooses_number(TAXES),
+                THEM.chooses(DecisionKind::ChooseObject, Card::HillGiant),
+                THEM.chooses(DecisionKind::ChooseObject, Card::Mountain),
+                THEM.has(Zone::Battlefield, Card::GrizzlyBears, 1),
+                THEM.has(Zone::Hand, Card::Forest, 1),
+            ]),
+    ];
+}

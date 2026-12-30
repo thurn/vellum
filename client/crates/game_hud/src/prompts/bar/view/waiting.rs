@@ -5,7 +5,7 @@ use kit_base::geometry::Rect;
 use kit_ui::element::{Anchor, Element, holder};
 use kit_ui::widgets::button;
 use vellum_messages::Msg;
-use vellum_protocol::protocol::Status;
+use vellum_protocol::protocol::{Side, Status};
 
 use super::super::question::{bar_column, scale_short_dock};
 use super::super::{Message, dock_sized, opponent_acts};
@@ -31,6 +31,14 @@ pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
             &input.words.format(&Msg::hud_shortcut_waiting()),
             true,
         ));
+    }
+    if let Some((chooser, voter)) = view.waiting_for.zip(view.vote_for) {
+        let waiting = if voter == Side::YOU {
+            Msg::hud_choosing_your_vote(chooser.label())
+        } else {
+            Msg::hud_choosing_vote(chooser.label(), voter.label())
+        };
+        return Some(dock(input, &input.words.format(&waiting), false));
     }
     if let Some(side) = view.waiting_for
         && (view.turn.number == 0 || view.turn.active != side || view.players.seats.len() > 2)

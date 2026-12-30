@@ -89,12 +89,13 @@ const RING: &str = "The Ring";
 /// The designations that have a badge. Protection from everything is drawn on the life orb
 /// instead (`avatar_glow::protection`). The initiative's badge stands where the monarch's does,
 /// after it when one player holds both, and the city's blessing's after those.
-const SHOWN: [PlayerDesignation; 5] = [
+const SHOWN: [PlayerDesignation; 6] = [
     PlayerDesignation::Monarch,
     PlayerDesignation::Initiative,
     PlayerDesignation::CitysBlessing,
     PlayerDesignation::EnduringStory,
     PlayerDesignation::CantGainLife,
+    PlayerDesignation::ChoosesVotes,
 ];
 
 /// Whether `side` holds `designation` in `badges` (`HudIn::badges`). Both players can hold
@@ -415,6 +416,9 @@ fn with_mark(
         Shows::Designation(PlayerDesignation::CantGainLife) => {
             plate.child(crate::art::no_life::struck_cross(mark))
         }
+        Shows::Designation(PlayerDesignation::ChoosesVotes) => {
+            plate.child(plaque(&input.words.format(&Msg::hud_badge_votes()), mark))
+        }
         Shows::Designation(_) => plate.child(crate::art::crown::crown(mark)),
         Shows::Emblem(_, count) => plate.children(emblem(input, face, area.height, count)),
         Shows::Ring(level) => plate
@@ -528,6 +532,9 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     let room = match shows {
         Shows::Dungeon(dungeon) => dungeon.rooms.get(usize::from(dungeon.room)).cloned(),
         Shows::Contribution(value) => value.subtitle(input.words),
+        Shows::Designation(PlayerDesignation::ChoosesVotes) => {
+            Some(input.words.format(&Msg::hud_badge_votes_effect()))
+        }
         _ => None,
     };
     let preview = inspection(input, title, room.as_deref(), face);

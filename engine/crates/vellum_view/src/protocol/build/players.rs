@@ -65,6 +65,7 @@ pub(super) fn player_state<L: Layout>(
     obs: Observation<'_, L>,
     p: Seat,
     can_pay_companion: bool,
+    chooses_votes: bool,
 ) -> PlayerState {
     let player = obs.player(p);
     // Mana that remembers what it may be spent on counts as mana of its kind (CR 106.6: "This
@@ -131,6 +132,7 @@ pub(super) fn player_state<L: Layout>(
                 vellum_engine::cant_gain_life(obs.shown(), t, p)
                     .then_some(PlayerDesignation::CantGainLife),
             )
+            .chain(chooses_votes.then_some(PlayerDesignation::ChoosesVotes))
             .chain(
                 vellum_card::PlayerDesignation::ALL
                     .into_iter()
