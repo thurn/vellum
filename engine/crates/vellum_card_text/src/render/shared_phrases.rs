@@ -217,4 +217,17 @@ impl Ctx {
         }
         format!("{whose} power")
     }
+
+    /// "[Its] toughness", and "that creature's toughness" of an attacking or blocking creature
+    /// that another player sacrificed.
+    pub(super) fn toughness_of(&mut self, objects: Objects) -> String {
+        let mut whose = self.objects_possessive(objects);
+        if objects == Objects::Sacrificed && self.sacrificed_by_another() {
+            for chosen in ["attacking", "blocking"] {
+                whose = whose.replacen(&format!("the sacrificed {chosen}"), "that", 1);
+            }
+            whose = whose.replacen("the sacrificed", "that", 1);
+        }
+        format!("{whose} toughness")
+    }
 }

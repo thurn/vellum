@@ -150,3 +150,14 @@ fn investigating_again_and_the_clues_sacrificed() {
         "Whenever this permanent deals damage to one or more creatures, investigate."
     );
 }
+
+/// What a trigger's event counted is "that many times", not "that amount times".
+#[test]
+fn investigating_as_often_as_the_event_counted_says_that_many_times() {
+    static AGAIN: Effect = Effect::Keyword(&ONCE);
+    static TIMES: Effect = crate::effect::build::do_times(&crate::Amount::Carried, &AGAIN);
+    let ability =
+        Ability::triggered(&crate::Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&TIMES);
+    let said = render_ability(&ability);
+    assert!(said.ends_with("investigate that many times."), "{said}");
+}

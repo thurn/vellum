@@ -321,11 +321,19 @@ impl crate::render::Ctx {
         if kind != Kind::Permanent || !filters.contains(&Filter::Types(crate::Types::CREATURE)) {
             return false;
         }
+        // Where the card says "each", a union with a card type among its subtypes is said the
+        // same way: "that's an artifact or Human".
+        let says_each = self.says_each();
+        let listed = |part: &Filter| match part {
+            Filter::SubtypeWord(_) => true,
+            Filter::Types(_) => says_each,
+            _ => false,
+        };
         let Some((index, subtypes)) = filters.iter().enumerate().find_map(|(i, f)| match f {
             Filter::AnyOf(parts)
                 if parts.len() >= 2
                     && !super::alternatives::is_outlaw(parts)
-                    && parts.iter().all(|p| matches!(p, Filter::SubtypeWord(_))) =>
+                    && parts.iter().all(listed) =>
             {
                 Some((i, *parts))
             }
@@ -340,15 +348,22 @@ impl crate::render::Ctx {
         }
         let names: Vec<String> = subtypes
             .iter()
-            .filter_map(|p| match p {
+            .filter_map(|&p| match p {
                 Filter::SubtypeWord(word) => Some(word.read(&self.words).name().to_owned()),
+                Filter::Types(_) => Some(self.noun(p, kind).singular(kind)),
                 _ => None,
             })
             .collect();
         let singular: Vec<String> = names.iter().map(|n| with_article(n)).collect();
         let plural_names: Vec<String> = names.iter().map(|n| plural(n)).collect();
+        // A list with a card type has one article: "an artifact or Human".
+        let one = if subtypes.iter().any(|p| matches!(p, Filter::Types(_))) {
+            with_article(&list(&names, "or"))
+        } else {
+            list(&singular, "or")
+        };
         noun.numbered_suffix(
-            format!("that's {}", list(&singular, "or")),
+            format!("that's {one}"),
             format!("that are {}", list(&plural_names, "or")),
         );
         true

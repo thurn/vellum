@@ -319,9 +319,7 @@ impl Ctx {
             Amount::BasePower(objects) => {
                 format!("{} base power", self.objects_possessive(objects))
             }
-            Amount::Toughness(objects) => {
-                format!("{} toughness", self.objects_possessive(objects))
-            }
+            Amount::Toughness(objects) => self.toughness_of(objects),
             // After naming one target card in a graveyard, Oracle says "that card's mana value".
             Amount::ManaValue(objects @ Objects::Target(n)) if self.named_graveyard_card(n) => {
                 format!(

@@ -110,6 +110,7 @@ pub struct Wording {
     owner_shuffles: bool,
     that_player_controls: bool,
     additional_time: bool,
+    additional_card: bool,
     that_spell: bool,
     condition_last: bool,
     says_colorless: bool,
@@ -158,6 +159,7 @@ impl Wording {
             owner_shuffles: false,
             that_player_controls: false,
             additional_time: false,
+            additional_card: false,
             that_spell: false,
             condition_last: false,
             says_colorless: false,
@@ -206,6 +208,21 @@ impl Wording {
     /// Whether the text says "an additional time" ([`Wording::says_additional_time`]).
     pub const fn copies_additional_time(&self) -> bool {
         self.additional_time
+    }
+
+    /// "Draw a card, then draw an additional card for each ...", where another card says
+    /// "then draw a card for each ...".
+    #[must_use]
+    pub const fn says_additional_card(self) -> Wording {
+        Wording {
+            additional_card: true,
+            ..self
+        }
+    }
+
+    /// Whether the text calls a later draw "additional" ([`Wording::says_additional_card`]).
+    pub const fn draws_additional_cards(&self) -> bool {
+        self.additional_card
     }
 
     /// "Copy that spell", where another card says "copy it" of the spell just cast.

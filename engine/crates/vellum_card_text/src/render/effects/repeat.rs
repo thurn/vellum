@@ -98,7 +98,11 @@ impl Ctx {
             return said;
         }
         if let Stop::Times(times) = stop {
-            let times = format!("{} times", self.amount(*times));
+            // What the event carried is "that many" of a count, not "that amount".
+            let times = match self.amount(*times) {
+                said if said == "that amount" => "that many times".to_owned(),
+                said => format!("{said} times"),
+            };
             // What every pass acted on is what "those" means next.
             self.plural = true;
             if let [clause] = &mut clauses[..] {
