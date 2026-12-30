@@ -96,6 +96,7 @@ impl Count {
             | Rewrite::DrawFromBottom
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
+            | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
             | Rewrite::Instead
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
@@ -250,6 +251,7 @@ impl Ctx {
             | Replaced::BeginTurn
             | Replaced::BeginExtraTurn(_)
             | Replaced::ThisUntapsInUntapStep
+            | Replaced::UntapsInUntapStep(_)
             | Replaced::Damage(_)
             | Replaced::DamageTo(_)
             | Replaced::Mill(_)

@@ -171,6 +171,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
+        | Governed::DamageSourceIsColorless(_)
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }

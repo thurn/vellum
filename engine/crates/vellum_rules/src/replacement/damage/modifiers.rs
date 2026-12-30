@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Gathers the damage modifiers that its parent module applies.
 
-use super::{Candidate, Change, Damage, Key, Prevented, affected, chosen_pair, limits, per_source};
+use super::{
+    Candidate, Change, Damage, Key, Prevented, affected, chosen_pair, colorless, limits, per_source,
+};
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::continuous::rule_change;
 use crate::departed::departed_matches_x;
@@ -353,10 +355,8 @@ pub(crate) fn accepts_source<L: Layout>(
     accepts_source_x(s, t, filter, source, you, words, 0)
 }
 
-/// Whether `filter`, read for `you`, accepts `source` as a source of damage: as it last existed
-/// where it has left and a row says how ([`departed_matches_x`]), and otherwise where it is now.
-/// `x` is what the filter reads as X: the permanent with the ability, for one that asks what is
-/// in a block with it.
+/// Whether `filter`, read for `you`, accepts `source` as a source of damage: [`accepts_object`], but
+/// with no color where a static ability makes it a colorless source ([`colorless::is_colorless`]).
 pub(super) fn accepts_source_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -366,9 +366,28 @@ pub(super) fn accepts_source_x<L: Layout>(
     words: &Words,
     x: u32,
 ) -> bool {
-    let row = (!s.is_current(source))
-        .then(|| s.last_known(source))
-        .flatten();
+    if colorless::is_colorless(s, t, source) {
+        return colorless::accepts(s, t, filter, source, you, words, x);
+    }
+    accepts_object(s, t, filter, source, you, words, x)
+}
+
+/// Whether `filter`, read for `you`, accepts the object `source`: as it last existed
+/// where it has left and a row says how ([`departed_matches_x`]), and otherwise where it is now.
+/// `x` is what the filter reads as X: the permanent with the ability, for one that asks what is
+/// in a block with it.
+pub(crate) fn accepts_object<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: Filter,
+    source: ObjectRef<L>,
+    you: Seat,
+    words: &Words,
+    x: u32,
+) -> bool {
+    // One that has phased out is treated as though it did not exist (see CR 702.26b).
+    let gone = !s.is_current(source) || s.object(source.slot).is_phased_out();
+    let row = gone.then(|| s.last_known(source)).flatten();
     match row {
         Some(row) => departed_matches_x(s, t, filter, (source.slot, row), you, words, x),
         None => filter.matches_x(s, t, source.slot, you, words, x),

@@ -675,7 +675,8 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::PlaneswalkerType
             | ChosenKind::BasicLandType
             | ChosenKind::NonbasicLandType
-            | ChosenKind::LandType,
+            | ChosenKind::LandType
+            | ChosenKind::SecondBasicLandType,
         )
         | Filter::Equipped
         | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,

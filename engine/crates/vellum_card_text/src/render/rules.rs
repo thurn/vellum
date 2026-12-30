@@ -343,6 +343,9 @@ impl Ctx {
                 }
                 return self.unpreventable(combat_only, Some(source));
             }
+            Governed::DamageSourceIsColorless(source) => {
+                return self.colorless_sources_of_damage(source);
+            }
             Governed::PreventDamage { combat_only } => {
                 return self.unpreventable(combat_only, None);
             }

@@ -7,6 +7,7 @@ use vellum_card::{Keywords, Zone};
 
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
+use crate::rule_changes::RuleKind;
 use crate::state::State;
 use crate::table::{Capabilities, Capability, GameTable};
 use crate::trackers::Tracker;
@@ -86,7 +87,9 @@ impl<L: Layout> State<L> {
                 self.record_damage_source(t, slot)?;
             }
             if t.can(Capability::ShieldsReadSource)
-                && self.shield_names_source(self.object_ref(slot))
+                && (self.shield_names_source(self.object_ref(slot))
+                    || !t.rules_of(RuleKind::DamageSourceIsColorless).is_empty()
+                        && self.ability_waits_from(slot))
             {
                 // See CR 608.2h. Keep the controller and characteristics of the spell that
                 // will deal the damage, even when its card changes zones again.
@@ -220,15 +223,19 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn record_waiting_source(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
-        let source = Some(self.object_ref(slot));
-        if self.permanent_at(slot).is_some()
-            && (self.stack().iter().any(|entry| entry.source() == source)
-                || (self.triggers().iter()).any(|pending| pending.of.source == source)
-                || (self.delayed().iter()).any(|delayed| delayed.of.source == source))
-        {
+        if self.permanent_at(slot).is_some() && self.ability_waits_from(slot) {
             self.record_source(t, slot, self.keywords(t, slot))?;
         }
         Ok(())
+    }
+
+    /// Whether an ability of the object in `slot` is on the stack, waits to be put there or waits for
+    /// a later event.
+    fn ability_waits_from(&self, slot: L::Slot) -> bool {
+        let source = Some(self.object_ref(slot));
+        self.stack().iter().any(|entry| entry.source() == source)
+            || (self.triggers().iter()).any(|pending| pending.of.source == source)
+            || (self.delayed().iter()).any(|delayed| delayed.of.source == source)
     }
 
     /// Remembers a departing card, in exile say, that the cost of a spell or an activated ability

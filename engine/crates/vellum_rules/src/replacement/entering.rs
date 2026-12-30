@@ -552,6 +552,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::DrawFromBottom
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
+            | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
             | Rewrite::Multiply(_)
             | Rewrite::Madness
             | Rewrite::RevealAndPutOnBottom

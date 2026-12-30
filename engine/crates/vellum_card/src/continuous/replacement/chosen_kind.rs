@@ -121,6 +121,13 @@ pub enum ChosenKind {
     /// type." ([CR 205.3i](https://yawgatog.com/resources/magic-rules/#R2053i)): "Lands have
     /// their own unique set of subtypes; these subtypes are called land types."
     LandType,
+    /// The second of two different basic land types, as Illusionary Terrain's "As this enchantment
+    /// enters, choose two basic land types." asks: two questions, the second without the first
+    /// answer. The permanent keeps the first as its [`ChosenKind::BasicLandType`], which
+    /// [`crate::Filter::Chosen`] reads ("of the first chosen type"), and the second as this kind,
+    /// which [`crate::Modification::Chosen`] gives ("are the second chosen type"). Only a
+    /// permanent that is not a land chooses them as it enters.
+    SecondBasicLandType,
 }
 
 impl ChosenKind {
@@ -152,7 +159,7 @@ impl ChosenKind {
             ChosenKind::Player | ChosenKind::Opponent | ChosenKind::TwoPlayers => {
                 Purpose::ChoosePlayer
             }
-            ChosenKind::BasicLandType => Purpose::BasicLandType,
+            ChosenKind::BasicLandType | ChosenKind::SecondBasicLandType => Purpose::BasicLandType,
             ChosenKind::NonbasicLandType => Purpose::NonbasicLandType,
             ChosenKind::CardType => Purpose::CardType,
             ChosenKind::Parity => Purpose::Parity,

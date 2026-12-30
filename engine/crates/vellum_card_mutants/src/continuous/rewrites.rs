@@ -107,6 +107,9 @@ pub(super) fn counter_rewrites(
             }
         }
         Rewrite::RemoveCounterToUntap(kind) => change_kind(kind, &Rewrite::RemoveCounterToUntap),
+        Rewrite::RemoveAllCountersInsteadOfUntapping(kind) => {
+            change_kind(kind, &Rewrite::RemoveAllCountersInsteadOfUntapping);
+        }
         Rewrite::PutCounterOnControlled { among, kind } => {
             change_kind(kind, &|kind| Rewrite::PutCounterOnControlled {
                 among,

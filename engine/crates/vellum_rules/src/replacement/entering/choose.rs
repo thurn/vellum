@@ -49,6 +49,9 @@ pub(super) fn choose<L: Layout>(
     player: Seat,
     chosen: (ChosenKind, Option<&'static Filter>),
 ) -> Result<(), Full> {
+    if chosen.0 == ChosenKind::SecondBasicLandType {
+        return two_basic_land_types(s, t, sink, slot, player);
+    }
     if let Some(value) = choose_value(s, t, sink, slot, player, chosen)? {
         sink.chosen.push((slot, value))?;
     }
@@ -319,6 +322,33 @@ pub(crate) fn two_colors<L: Layout>(
         }
     }
     Ok(ChosenValue::Color(chosen))
+}
+
+/// The two basic land types `chooser` chooses for the permanent in `slot` as it enters
+/// ([`ChosenKind::SecondBasicLandType`]): one question, then another that leaves out the first
+/// answer. The permanent keeps the first as a [`ChosenKind::BasicLandType`] and the second apart
+/// from it, since its other ability tells them apart.
+///
+/// Out of line: only a game with a card that chooses two land types comes here.
+#[cold]
+#[inline(never)]
+fn two_basic_land_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    chooser: Seat,
+) -> Result<(), Full> {
+    let mut first = None;
+    for kind in [ChosenKind::BasicLandType, ChosenKind::SecondBasicLandType] {
+        let asked = (Prompt::new(kind.purpose()), Bitboard::single(slot));
+        let keep = |n| first != Some(n);
+        let (d, _) = catalog::page(t, chooser, kind, asked, &keep, 0)?;
+        let value = catalog::value(kind, d.candidates.option(answer(s, sink, &d)?));
+        first = Some(value.number());
+        sink.chosen.push((slot, value))?;
+    }
+    Ok(())
 }
 
 /// "As this enters, choose a card type shared among two exiled cards used to craft it"

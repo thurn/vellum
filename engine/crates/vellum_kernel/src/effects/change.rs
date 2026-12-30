@@ -420,7 +420,11 @@ impl<L: Layout> LayerChange<L> {
                             ),
                         }
                     }
-                    (ChosenKind::BasicLandType, ChosenValue::BasicLandType(n)) => {
+                    (ChosenKind::BasicLandType, ChosenValue::BasicLandType(n))
+                    | (
+                        ChosenKind::SecondBasicLandType,
+                        ChosenValue::SecondBasicLandType(n),
+                    ) => {
                         let (land_types, subtype) = BasicLandTypes::SUBTYPES[usize::from(n)];
                         if set {
                             LayerChange::SetLandTypes(land_types)

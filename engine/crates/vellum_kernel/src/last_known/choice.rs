@@ -56,10 +56,15 @@ impl KnownChoices {
         for value in chosen {
             // Only a static ability reads the words the players chose, and a permanent that has left
             // has none.
-            // The same is true of keywords and of a direction a permanent chose.
+            // The same is true of keywords, of a direction and of a land type a permanent chose, and
+            // of the second of two basic land types.
             if matches!(
                 value.kind(),
-                ChosenKind::WordOfEach | ChosenKind::Keywords | ChosenKind::Direction
+                ChosenKind::WordOfEach
+                    | ChosenKind::Keywords
+                    | ChosenKind::Direction
+                    | ChosenKind::LandType
+                    | ChosenKind::SecondBasicLandType
             ) {
                 continue;
             }
@@ -210,6 +215,17 @@ mod tests {
         assert!(none.is_none());
         assert_eq!(none.value_of::<Small>(ChosenKind::Player), None);
         assert_eq!(none.value_of::<Small>(ChosenKind::CardName), None);
+    }
+
+    #[test]
+    fn a_land_type_that_only_a_static_ability_reads_is_not_kept() {
+        let types = [
+            ChosenValue::<Small>::BasicLandType(4),
+            ChosenValue::SecondBasicLandType(2),
+        ];
+        let known = KnownChoices::of(types.into_iter());
+        assert_eq!(known.value_of(ChosenKind::BasicLandType), Some(types[0]));
+        assert!(KnownChoices::of([ChosenValue::<Small>::LandType(7)].into_iter()).is_none());
     }
 
     #[test]

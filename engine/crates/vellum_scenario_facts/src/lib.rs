@@ -530,7 +530,11 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
                 Modification::SetLandTypeWords(_)
                 | Modification::AddEveryBasicLandType
                 | Modification::AddEveryLandType
-                | Modification::LoseLandTypes => true,
+                | Modification::LoseLandTypes
+                | Modification::Chosen {
+                    kind: vellum_card::ChosenKind::SecondBasicLandType,
+                    ..
+                } => true,
                 // The card's text as printed: what scenarios are made from.
                 Modification::AddSubtypeWord(word) => {
                     BasicLandTypes::of_subtype(word.read(&Words::NONE)).is_some()

@@ -807,4 +807,7 @@ pub enum RuleKind {
     /// targets of a spell or activated ability (see CR 601.2c). Only a static ability makes it.
     /// Asked of the permanents that say it as each target is chosen.
     MustTarget,
+    /// The sources of damage a filter accepts are colorless for whatever asks the color of a source
+    /// of damage (see CR 105.2). Only a static ability makes it. Asked of the permanents that say it.
+    DamageSourceIsColorless,
 }

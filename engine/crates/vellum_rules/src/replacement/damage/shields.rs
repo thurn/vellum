@@ -19,7 +19,6 @@ use super::{
     shield_follows,
 };
 use crate::continuous::rule_change;
-use crate::departed::departed_matches;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
@@ -248,12 +247,9 @@ fn dealt_by<L: Layout>(
     you: Seat,
     words: &Words,
 ) -> bool {
-    if s.permanent(source).is_some() {
-        return from.matches(s, t, source.slot, you, words);
-    }
-    s.last_known(source).is_some_and(|row| {
-        row.was_permanent() && departed_matches(s, t, *from, (source.slot, row), you, words)
-    })
+    let was_permanent = s.permanent(source).is_some()
+        || (s.last_known(source)).is_some_and(vellum_kernel::last_known::LastKnown::was_permanent);
+    was_permanent && accepts_source(s, t, *from, source, you, words)
 }
 
 /// Reads a filter of a prevention instruction from its `to`, its `from` and how much it prevents.

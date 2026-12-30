@@ -55,6 +55,7 @@ fn every_event_has_a_recipe() {
         Replaced::ThisDies,
         Replaced::ThisLeaves,
         Replaced::ThisUntapsInUntapStep,
+        Replaced::UntapsInUntapStep(&Filter::Any),
         Replaced::Damage(&vellum_card::DamageMatch::ANY),
         Replaced::DamageTo(Players::You),
         Replaced::Tokens {

@@ -28,8 +28,8 @@ use crate::replacement::{self, DrawReplacement, DrawnInstead};
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
 use crate::state::{
-    AbilityRef, Affects, Count, NextDrawAt, PendingTrigger, Target, TargetPlace, TriggerInfo,
-    TurnStep,
+    AbilityRef, Affects, Count, NextDraw, NextDrawAt, PendingTrigger, Target, TargetPlace,
+    TriggerInfo, TurnStep,
 };
 use crate::table::Capability;
 use vellum_kernel::format::SimultaneousDraws;
@@ -409,7 +409,7 @@ fn next_instead<L: Layout>(
         ability: TriggeredAbility::of(number),
         controller: of.you.into(),
     };
-    instructions(game, player, made, ability, effect, None, of.target)
+    instructions(game, player, made, ability, effect, None, Some(&of))
 }
 
 /// Carries out the instructions of the static ability `replacement` in place of `player`'s draw
@@ -447,7 +447,8 @@ fn static_instructions<L: Layout>(
 }
 
 /// Carries out `effect`, instructions of `ability`, which `of` names, in place of `player`'s draw or
-/// of `player` losing the game.
+/// of `player` losing the game. `next` is the effect of a resolved spell or ability that says so, whose
+/// target and announced X they read.
 pub(crate) fn instructions<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
@@ -455,7 +456,7 @@ pub(crate) fn instructions<L: Layout>(
     ability: &'static Ability,
     effect: &'static Effect,
     cycled: Option<crate::state::ObjectRef<L>>,
-    target: Option<Affects<L>>,
+    next: Option<&NextDraw<L>>,
 ) -> Result<(), Full> {
     let source = of.source;
     let info = cycled.map_or_else(TriggerInfo::default, |card| {
@@ -475,7 +476,10 @@ pub(crate) fn instructions<L: Layout>(
         Some(Box::leak(Box::new(FirstAnswer)))
     };
     let mut resolution = Resolution::of_trigger(&of, ability).answered_by(answers);
-    if let Some(target) = target {
+    if let Some(next) = next {
+        resolution.entry.x = next.x();
+    }
+    if let Some(target) = next.and_then(NextDraw::target) {
         target_again(game, &mut resolution, target)?;
     }
     if let Some(source) = source {

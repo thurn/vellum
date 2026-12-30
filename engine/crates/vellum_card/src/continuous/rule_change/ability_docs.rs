@@ -77,6 +77,18 @@
 //! by [source]" (see CR 615.1a). Only matching sources qualify. The static ability's
 //! controller is "you" in the filter.
 //!
+//! # `DamageSourceIsColorless`
+//!
+//! "Black and/or red permanents and spells are colorless sources of damage." With
+//! [`When::AsUsual`] for each player. Whatever asks what color the source of some damage is reads no
+//! color of a permanent or spell that the filter accepts, whatever other colors it has
+//! ([CR 105.2]: "An object can be one or more of the five colors, or it can be no color at all."):
+//! protection from a color as far as it prevents damage (see CR 702.16e), effects that prevent,
+//! change or redirect damage from sources of a color, and the choice of a source of a color. The
+//! object keeps its colors for all else, such as targeting, blocking and an ability that triggers
+//! when a source of a color deals damage or a count of the damage that sources of a color dealt. A source that has left is judged as it last was, and a
+//! card in another zone is neither a permanent nor a spell. Ghostly Flame.
+//!
 //! # `Player`
 //!
 //! What [`PlayerRules`] names, of the players themselves.
@@ -111,6 +123,7 @@
 //! These permanents can't become untapped (see CR 101.2): the ability's own, the enchanted one,
 //! or those a resolved effect names, with [`When::AsUsual`].
 //!
+//! [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
 //! [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
 //! [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
 //! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b

@@ -19,7 +19,7 @@ pub(crate) mod stops;
 pub(crate) mod unspent;
 mod untap;
 pub(crate) mod untap_choice;
-pub(crate) use untap::lacks_counters_to_untap;
+pub(crate) use untap::stays_tapped_instead;
 pub(crate) mod untap_limit;
 pub(crate) mod untap_type;
 

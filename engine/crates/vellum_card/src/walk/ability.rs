@@ -221,6 +221,7 @@ impl Ability {
                 | Replaced::AllLoyaltyFromDamage(filter)
                 | Replaced::NextEnter(filter)
                 | Replaced::DestroyedMatching(filter)
+                | Replaced::UntapsInUntapStep(filter)
                 | Replaced::Enters {
                     objects: filter, ..
                 }
@@ -437,6 +438,7 @@ impl Ability {
                 | Rewrite::DrawFromBottom
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
+                | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
                 | Rewrite::Instead
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom

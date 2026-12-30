@@ -7,7 +7,9 @@ use super::super::moves::dig_rest_place;
 use super::super::words::number;
 use super::put::{dig_rest, other_place};
 use super::taking::two_kinds;
-use crate::effect::{Amount, Choose, ChooseTotal, LibraryRest, Players, PutTo, Taken};
+use crate::effect::{
+    Amount, Choose, ChooseTotal, LibraryOrder, LibraryRest, Players, PutTo, Taken,
+};
 use crate::filter::Filter;
 
 mod forms;
@@ -83,6 +85,21 @@ impl Ctx {
     ) -> Vec<String> {
         if matches!(take, Taken::None) && top == 0 && rest == LibraryRest::Top {
             return self.look_and_put_back(player, library, look);
+        }
+        // "Look at the top X cards of your library, put all but one of them on the bottom of your
+        // library in a random order".
+        if let (Taken::None, Amount::X, None) = (take, look, library)
+            && (top, top_optional) == (1, false)
+            && rest == LibraryRest::Bottom(LibraryOrder::Random)
+        {
+            let looks = self.clause(player, ("look", "looks"), |c| {
+                format!("at {}", c.top_cards(player, look))
+            });
+            let puts = self.clause(player, ("put", "puts"), |c| {
+                let place = dig_rest_place(rest, &c.possessive(player));
+                format!("all but one of them {place}")
+            });
+            return vec![looks, puts];
         }
         // "Look at the top card of your library. If it's a land card, you may reveal it and put
         // it into your hand": a card that isn't taken stays where it was, so no rest is said.

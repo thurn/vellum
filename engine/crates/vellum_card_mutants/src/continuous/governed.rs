@@ -412,6 +412,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             combat_only,
             source,
         } => combat::prevention(combat_only, Some(source)),
+        G::DamageSourceIsColorless(source) => (super::filters(source).into_iter())
+            .map(|(name, source)| (name, G::DamageSourceIsColorless(source)))
+            .collect(),
         G::PreventDamage { combat_only } => combat::prevention(combat_only, None),
         G::AttacksPlayerIfAble(objects) => operands::objects_matching(objects, &|o| {
             super::super::effects::accepted(vellum_card::Effect::ChangeRule {

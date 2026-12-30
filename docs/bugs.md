@@ -47,6 +47,10 @@ was not found and fixed in the same session. Newest first.
   `each_token_dealt_damage_gets_one_counter` and
   `each_token_dealt_enough_damage_gets_one_counter` in `counter_stacks`. No type
   makes a new trigger event say whether each token triggers for itself.
+- The game stopped with a panic when Traveler's Cloak left the battlefield in a
+  game that keeps what departed permanents were. That record lists each kind of
+  value that a permanent can choose, and the list lacked a land type. Guard:
+  `a_land_type_that_only_a_static_ability_reads_is_not_kept` in `vellum_kernel`.
 
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every

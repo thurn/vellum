@@ -36,7 +36,8 @@ pub(super) fn with_objects(
         (Replaced::Connive(_), Rewrite::DrawFirst(1..)) => {
             mask = mask | ReplacementKind::Connive;
         }
-        (Replaced::ThisUntapsInUntapStep, Rewrite::RemoveCounterToUntap(_)) => {
+        (Replaced::ThisUntapsInUntapStep, Rewrite::RemoveCounterToUntap(_))
+        | (Replaced::UntapsInUntapStep(_), Rewrite::RemoveAllCountersInsteadOfUntapping(_)) => {
             mask = mask | ReplacementKind::Untap;
         }
         (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => {
@@ -267,6 +268,7 @@ pub(super) fn with_objects(
             | Replaced::BeginTurn
             | Replaced::BeginExtraTurn(_)
             | Replaced::ThisUntapsInUntapStep
+            | Replaced::UntapsInUntapStep(_)
             | Replaced::Damage(_)
             | Replaced::DamageTo(_)
             | Replaced::DamageToThis
@@ -351,6 +353,7 @@ pub(super) fn with_objects(
             | Rewrite::DrawFromBottom
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
+            | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
             | Rewrite::Instead
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom

@@ -26,7 +26,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::replacement::event::{LossCause, Reason, ReplacementKind};
 use crate::state::{
-    Affects, Continuous, Count, NextDraw, NextDrawAt, ObjectRef, State, TurnStep, Zone, ZoneKey,
+    Affects, Continuous, Count, NextDraw, NextDrawAt, NextDrawReads, ObjectRef, State, TurnStep,
+    Zone, ZoneKey,
 };
 use crate::table::GameTable;
 use crate::{actions, zones};
@@ -151,7 +152,7 @@ impl<L: Layout> DrawnInstead<L> {
                         i.ability,
                         i.part,
                         i.each_draw,
-                        i.target,
+                        i.reads,
                     )
                 };
                 of(a) == of(b)
@@ -171,12 +172,17 @@ impl<L: Layout> DrawnInstead<L> {
     }
 
     /// The target of the spell or ability that made it ([`NextDraw::target`]), as the option that
-    /// tells it from another of the same card. None without a target, or once the target has left.
+    /// tells it from another of the same card. Without a target it is the permanent whose ability made
+    /// it, since two permanents may be of the same card. None once that has left.
     fn aimed(&self, s: &State<L>) -> Option<Opt<L>> {
         let DrawnInstead::Next(next) = self else {
             return None;
         };
-        match next.instead.target? {
+        let Some(target) = next.instead.target() else {
+            let by = next.instead.by?;
+            return s.permanent(by).is_some().then_some(Opt::Object(by.slot));
+        };
+        match target {
             Affects::Player(player) => {
                 (s.players().contains(player)).then_some(Opt::Player(player))
             }
@@ -207,7 +213,7 @@ pub(crate) fn next_instruction<L: Layout>(
         unreachable!("only a replacement of draws comes here");
     };
     let entry = &run.resolution().entry;
-    let (by, you) = (entry.object(), entry.controller());
+    let (by, you, x) = (entry.object(), entry.controller(), entry.x);
     let (card, face, ability) = run.resolution().text();
     // Only the first is kept: no instruction of a replaced draw names a second.
     let target = entry.targets.as_slice().first().and_then(|target| {
@@ -218,6 +224,11 @@ pub(crate) fn next_instruction<L: Layout>(
             })
         })
     });
+    debug_assert!(
+        target.is_none() || x == L::Count::default(),
+        "no card's replaced draw keeps both a target and an X"
+    );
+    let reads = target.map_or(NextDrawReads::X(x), NextDrawReads::Target);
     let part = super::damage::ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.next_draw_part(instead))
         .expect("the instruction is in the ability it came from");
@@ -231,7 +242,7 @@ pub(crate) fn next_instruction<L: Layout>(
             ability,
             part,
             each_draw: lasting.is_some(),
-            target,
+            reads,
         };
         crate::continuous::start(
             game,
@@ -453,7 +464,9 @@ fn choose_draw_replacement<L: Layout>(
         };
         let free = |option: &Opt<L>| !candidates.as_slice().contains(option);
         if let Some(option) = options.into_iter().flatten().find(free) {
-            if Some(option) != source
+            let aims = matches!(r, DrawnInstead::Next(next) if next.instead.target().is_some());
+            if aims
+                && Some(option) != source
                 && let Some(slot) = shown
             {
                 about |= Bitboard::single(slot);

@@ -252,6 +252,9 @@ pub enum Replaced {
     /// The permanent with the ability untapping during its controller's untap step, and at no
     /// other time or by an effect ([`Replacement::untaps_by_removing`]).
     ThisUntapsInUntapStep,
+    /// A permanent the filter accepts, whoever controls it, untapping during its controller's untap
+    /// step ([`Replacement::loses_counters_instead_of_untapping`]).
+    UntapsInUntapStep(&'static Filter),
     /// `players` rolling one or more dice ([`Replacement::roll_die_advantage`], CR 706.6).
     RollDie(Players),
     /// One of these players facing a villainous choice

@@ -24014,5 +24014,78 @@
       "by an ability, the source of that mana is the source of that ability ",
       "(see rule 113.7).\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aladdin's Lamp",
+    "scenario": "with fewer cards than X the player looks at all of them",
+    "reason": [
+      "XMage lets X be at most the number of cards in the library, so an ",
+      "ability activated with X = 5 and two cards left is refused. The ",
+      "controller may announce any X except 0, and then looks at as many ",
+      "cards as there are."
+    ],
+    "code": "Mage.Sets/src/mage/cards/a/AladdinsLamp.java#prepareX",
+    "cr": [
+      "CR 107.3a (https://yawgatog.com/resources/magic-rules/#R1073a): \"If a ",
+      "spell or activated ability has a mana cost, alternative cost, ",
+      "additional cost, and/or activation cost with an {X}, [-X], or X in it, ",
+      "and the value of X isn't defined by the text of that spell or ability, ",
+      "the controller of that spell or ability chooses and announces the ",
+      "value of X as part of casting the spell or activating the ability. ",
+      "(See rule 601, 'Casting Spells.') While a spell is on the stack, any X ",
+      "in its mana cost or in any alternative cost or additional cost it has ",
+      "equals the announced value. While an activated ability is on the ",
+      "stack, any X in its activation cost equals the announced value.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aladdin's Lamp",
+    "scenario": [
+      "with an empty library the draw still happens and the player loses"
+    ],
+    "reason": [
+      "XMage lets X be at most the larger of 1 and the number of cards in the ",
+      "library, so with an empty library it asks for no X and the scripted ",
+      "choice of X = 1 is left over."
+    ],
+    "code": "Mage.Sets/src/mage/cards/a/AladdinsLamp.java#prepareX",
+    "cr": [
+      "CR 107.3a (https://yawgatog.com/resources/magic-rules/#R1073a): \"If a ",
+      "spell or activated ability has a mana cost, alternative cost, ",
+      "additional cost, and/or activation cost with an {X}, [-X], or X in it, ",
+      "and the value of X isn't defined by the text of that spell or ability, ",
+      "the controller of that spell or ability chooses and announces the ",
+      "value of X as part of casting the spell or activating the ability. ",
+      "(See rule 601, 'Casting Spells.') While a spell is on the stack, any X ",
+      "in its mana cost or in any alternative cost or additional cost it has ",
+      "equals the announced value. While an activated ability is on the ",
+      "stack, any X in its activation cost equals the announced value.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aladdin's Lamp",
+    "scenario": "generated 10: activate ability 0 on the battlefield",
+    "reason": [
+      "XMage lets X be at most the number of cards in the library, so an ",
+      "ability activated with X = 9 and six cards left is refused. The ",
+      "controller may announce any X except 0, and then looks at as many ",
+      "cards as there are."
+    ],
+    "code": "Mage.Sets/src/mage/cards/a/AladdinsLamp.java#prepareX",
+    "cr": [
+      "CR 107.3a (https://yawgatog.com/resources/magic-rules/#R1073a): \"If a ",
+      "spell or activated ability has a mana cost, alternative cost, ",
+      "additional cost, and/or activation cost with an {X}, [-X], or X in it, ",
+      "and the value of X isn't defined by the text of that spell or ability, ",
+      "the controller of that spell or ability chooses and announces the ",
+      "value of X as part of casting the spell or activating the ability. ",
+      "(See rule 601, 'Casting Spells.') While a spell is on the stack, any X ",
+      "in its mana cost or in any alternative cost or additional cost it has ",
+      "equals the announced value. While an activated ability is on the ",
+      "stack, any X in its activation cost equals the announced value.\""
+    ]
   }
 ]

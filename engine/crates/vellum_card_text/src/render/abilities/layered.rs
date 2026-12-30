@@ -327,6 +327,16 @@ impl Ctx {
         // opponents control with the chosen name". An instruction says "with that name" instead.
         let that_name = crate::render::chosen::filter(crate::ChosenKind::CardName);
         let who = who.replace(that_name, "with the chosen name");
+        // "Basic lands of the first chosen type are the second chosen type."
+        let gives_second = layer.modifications.iter().any(|m| {
+            matches!(m, Modification::Chosen { kind, .. }
+                if *kind == crate::ChosenKind::SecondBasicLandType)
+        });
+        let who = if gives_second {
+            who.replace("of the chosen type", "of the first chosen type")
+        } else {
+            who
+        };
         // "Other creatures you control get -1/-1", beside an ability of the same Aura about the
         // creature it enchants, as Vampirism says.
         let who = match who.strip_suffix(" other than enchanted creature") {

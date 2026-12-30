@@ -14,7 +14,7 @@ use vellum_card::{FaceAbility, FaceIx};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::object::ObjectRef;
-use crate::relayout::slot;
+use crate::relayout::{number, slot};
 use crate::state::State;
 
 use super::{Affects, Kinds, Payload};
@@ -36,10 +36,37 @@ pub struct NextDraw<L: Layout> {
     pub part: u8,
     /// Whether it replaces each draw until its duration ends, and not only the next one.
     pub each_draw: bool,
-    /// The target of that spell or ability, if it had one, which the instructions may name: "this
-    /// enchantment deals 2 damage to any target instead." It is a player or one object, kept as
-    /// [`Affects`] keeps them, which leaves the entry its size.
-    pub target: Option<Affects<L>>,
+    /// What the instructions read of that spell or ability.
+    pub reads: Reads<L>,
+}
+
+/// What the instructions of a [`NextDraw`] read of the spell or ability that made it. Keeping one of
+/// the two leaves the entry its size, and no card's instructions read both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Reads<L: Layout> {
+    /// Its target, which the instructions may name: "this enchantment deals 2 damage to any target
+    /// instead." It is a player or one object, kept as [`Affects`] keeps them.
+    Target(Affects<L>),
+    /// The X announced for it, or 0: "instead look at the top X cards of your library".
+    X(L::Count),
+}
+
+impl<L: Layout> NextDraw<L> {
+    /// The target of that spell or ability, if it had one.
+    pub fn target(&self) -> Option<Affects<L>> {
+        match self.reads {
+            Reads::Target(target) => Some(target),
+            Reads::X(_) => None,
+        }
+    }
+
+    /// The X announced for that spell or ability. With a target, 0.
+    pub fn x(&self) -> L::Count {
+        match self.reads {
+            Reads::Target(_) => L::Count::default(),
+            Reads::X(x) => x,
+        }
+    }
 }
 
 impl<L: Layout> NextDraw<L> {
@@ -55,18 +82,19 @@ impl<L: Layout> NextDraw<L> {
             ability: self.ability,
             part: self.part,
             each_draw: self.each_draw,
-            target: self.target.and_then(|target| match target {
-                Affects::Player(player) => Some(Affects::Player(player)),
-                Affects::Object {
+            reads: match self.reads {
+                Reads::X(x) => Reads::X(number(x)),
+                Reads::Target(Affects::Player(player)) => Reads::Target(Affects::Player(player)),
+                Reads::Target(Affects::Object {
                     slot: at,
                     incarnation,
-                } => Some(Affects::Object {
+                }) => Reads::Target(Affects::Object {
                     slot: slot(at),
                     incarnation,
                 }),
                 // Never a target: one spell or ability names one of the above.
-                Affects::Set(_) | Affects::Game => None,
-            }),
+                Reads::Target(Affects::Set(_) | Affects::Game) => Reads::X(M::Count::default()),
+            },
         }
     }
 }

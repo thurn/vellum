@@ -16918,5 +16918,23 @@
     "card": "Keldon Firebombers",
     "scenario": "generated 15: cast from hand with names apart",
     "gap": "XMage asks each player which lands to sacrifice, while Vellum asks which three to keep, and the exporter does not turn one answer into the other, so a choice is missing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Freyalise's Winds",
+    "scenario": "a creature that can't become untapped keeps its wind counters",
+    "gap": "The script taps the lands for mana before it casts, so XMage puts the becomes-tapped trigger of Freyalise's Winds on the stack first and no longer offers the sorcery-speed spell. Under CR 603.3 the trigger of a mana ability activated to pay waits until the spell has been cast. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Freyalise's Winds",
+    "scenario": "a land tapped for mana gets a wind counter too, whoever controls it",
+    "gap": "The script taps the lands for mana before it casts, so XMage puts the becomes-tapped trigger of Freyalise's Winds on the stack first and no longer offers the sorcery-speed spell. Under CR 603.3 the trigger of a mana ability activated to pay waits until the spell has been cast. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illusionary Terrain",
+    "scenario": "generated 20: wait for a step on the battlefield",
+    "gap": "XMage has Illusionary Terrain choose its two land types as the test puts it onto the battlefield. The scenario starts with it there and has no answer for that question, so XMage reads the next answer, the refusal to pay the cumulative upkeep, as the name of a land type."
   }
 ]

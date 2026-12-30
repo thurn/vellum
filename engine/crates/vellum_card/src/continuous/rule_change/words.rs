@@ -383,6 +383,9 @@ impl RuleChange {
                 let combat = if combat_only { "combat " } else { "" };
                 format!("unable to prevent {combat}damage from certain sources")
             }
+            (Governed::DamageSourceIsColorless(_), _) => {
+                "with certain sources of damage colorless".to_owned()
+            }
             (Governed::PreventDamage { combat_only }, _) => {
                 let combat = if combat_only { "combat " } else { "" };
                 format!("unable to prevent {combat}damage")

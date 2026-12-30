@@ -57,7 +57,9 @@ fn shares_color<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>) -> bool {
     let Recipient::Permanent(to) = p.to else {
         return false;
     };
-    p.source != to && permanent_colors(s, t, p.source).intersects(s.colors(t, to.slot))
+    p.source != to
+        && !super::colorless::is_colorless(s, t, p.source)
+        && permanent_colors(s, t, p.source).intersects(s.colors(t, to.slot))
 }
 
 /// The colors of the permanent `source`, or those it last had where it has left the battlefield or
