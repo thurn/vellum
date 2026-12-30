@@ -283,11 +283,7 @@ impl<L: Layout> State<L> {
     /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
     /// [CR 724.5]: https://yawgatog.com/resources/magic-rules/#R7245
     /// [CR 724.9]: https://yawgatog.com/resources/magic-rules/#R7249
-    pub fn begin_scoped_control(
-        &mut self,
-        player: Seat,
-        controller: Seat,
-    ) -> Option<(Seat, Seat)> {
+    pub fn begin_scoped_control(&mut self, player: Seat, controller: Seat) -> Option<(Seat, Seat)> {
         let prev = self.turn.scoped_control;
         let decides = self.decider(controller);
         if controller == player {
