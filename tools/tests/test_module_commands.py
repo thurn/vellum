@@ -723,22 +723,23 @@ def test_mixed_roles_share_setup_within_one_invocation(
         code = 0
         if lints(command):
             launches["clippy"] += 1
-            lines: list[dict[str, object]] = [
-                {
-                    "reason": "compiler-artifact",
-                    "manifest_path": str(
-                        module_root.resolve()
-                        / "modules"
-                        / package.split("_")[2]
-                        / package.split("_")[3]
-                        / "Cargo.toml"
-                    ),
-                }
+            manifests = [
+                module_root.resolve()
+                / "modules"
+                / package.split("_")[2]
+                / package.split("_")[3]
+                / "Cargo.toml"
                 for package in packages
                 if package.startswith("vellum_module_")
             ]
-            lines.append({"reason": "build-finished", "success": True})
-            output = "\n".join(json.dumps(line) for line in lines)
+            lines = [
+                json.dumps(
+                    {"reason": "compiler-artifact", "manifest_path": str(path)}
+                )
+                for path in manifests
+            ]
+            lines.append('{"reason":"build-finished","success":true}')
+            output = "\n".join(lines)
         elif "--message-format=json" in command:
             # A failed batch leaves each role to be tested and blamed on its own.
             launches["batch test"] += 1
