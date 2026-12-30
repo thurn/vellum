@@ -732,6 +732,9 @@ pub enum Rewrite {
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     PreventAndShuffleIntoLibrary,
+    /// Before you planeswalk, put one of the top two planar cards on the bottom and keep one on
+    /// top (CR 701.31a, CR 901.3).
+    OrderPlanarTopTwo,
 }
 
 /// How much damage a [`Rewrite::RedirectNext`] redirects.

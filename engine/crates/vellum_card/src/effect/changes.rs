@@ -264,6 +264,7 @@ const fn starts_a_lasting_replacement(instruction: &Effect) -> bool {
             | Effect::Keyword(
                 crate::KeywordEffect::NextResolveToHand { .. }
                     | crate::KeywordEffect::NextSpellCascade(_)
+                    | crate::KeywordEffect::NextCascadeFor(_)
             )
     )
 }

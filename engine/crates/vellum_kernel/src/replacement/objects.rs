@@ -167,6 +167,9 @@ pub(super) fn with_objects(
             reads_players(players)?;
             mask = mask | ReplacementKind::Tokens;
         }
+        // No format has a planar deck, so nothing planeswalks and the replacement never applies
+        // (see CR 701.31a).
+        (Replaced::Planeswalk, Rewrite::OrderPlanarTopTwo) => {}
         (Replaced::Surveil(players), Rewrite::Plus(n)) if n > 0 => {
             reads_players(players)?;
             mask = mask | ReplacementKind::Surveil;
@@ -249,6 +252,7 @@ pub(super) fn with_objects(
             | Replaced::ThisPutInto(_)
             | Replaced::ThisDies
             | Replaced::Learn
+            | Replaced::Planeswalk
             | Replaced::Destroyed(_)
             | Replaced::DestroyedMatching(_)
             | Replaced::NextEnter(_)
@@ -303,6 +307,7 @@ pub(super) fn with_objects(
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::Compleated
+            | Rewrite::OrderPlanarTopTwo
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent

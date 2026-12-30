@@ -113,7 +113,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellReduction(_)
             | KeywordEffect::NextSpellLifeCost
-            | KeywordEffect::NextSpellCascade(_)
+            | KeywordEffect::NextSpellCascade(_) | KeywordEffect::NextCascadeFor(_) | KeywordEffect::MayPlaneswalk(_) | KeywordEffect::ChaosEnsues
             | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)

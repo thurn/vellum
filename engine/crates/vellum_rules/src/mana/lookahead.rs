@@ -338,6 +338,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::Compleated
+            | Rewrite::OrderPlanarTopTwo
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent

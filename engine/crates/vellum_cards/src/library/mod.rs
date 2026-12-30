@@ -377,6 +377,7 @@ pub mod piles;
 pub mod piles_and_chosen_permanents;
 pub mod pilots;
 mod planeswalker_lures;
+mod planeswalking;
 mod play_permissions;
 mod played_from_elsewhere;
 pub mod player_counter_triggers;

@@ -117,6 +117,9 @@ impl KeywordEffect {
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
+            | KeywordEffect::NextCascadeFor(_)
+            | KeywordEffect::MayPlaneswalk(_)
+            | KeywordEffect::ChaosEnsues
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ChangeLoyalty(_) => Ok(()),

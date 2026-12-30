@@ -51,6 +51,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         | Replaced::ThisTurnedFaceUp
         | Replaced::NextEnter(_)
         | Replaced::Learn
+        | Replaced::Planeswalk
         | Replaced::VillainousChoice(_)
         | Replaced::CoinFlips { .. } => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],

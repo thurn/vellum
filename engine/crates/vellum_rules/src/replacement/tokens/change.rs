@@ -133,6 +133,7 @@ impl Change {
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
             | Rewrite::Compleated
+            | Rewrite::OrderPlanarTopTwo
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent

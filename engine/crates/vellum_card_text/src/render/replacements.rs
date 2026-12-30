@@ -106,6 +106,11 @@ impl Ctx {
             (_, Rewrite::PayLifeAsEnters) => {
                 vec![format!("as {this} enters, pay any amount of life")]
             }
+            (Replaced::Planeswalk, Rewrite::OrderPlanarTopTwo) => vec![
+                "if you would planeswalk, instead look at the top two cards of your planar deck, \
+                 put one on the bottom of your planar deck and the other on top, then planeswalk"
+                    .to_owned(),
+            ],
             (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(amount)) => {
                 vec![format!(
                     "if you would lose the game, instead exile {this} and your life total becomes equal to {}",
@@ -557,6 +562,7 @@ impl Ctx {
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
                 | Replaced::Learn
+                | Replaced::Planeswalk
                 | Replaced::Destroyed(_)
                 | Replaced::DestroyedMatching(_)
                 | Replaced::NextEnter(_)
@@ -696,7 +702,8 @@ impl Ctx {
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::ShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)
-                | Rewrite::ReturnToBattlefield,
+                | Rewrite::ReturnToBattlefield
+                | Rewrite::OrderPlanarTopTwo,
             ) => self.body(ability.body()),
         };
         self.conditioned(ability, &mut clauses);

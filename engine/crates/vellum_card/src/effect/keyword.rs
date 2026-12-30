@@ -8,6 +8,7 @@ mod asks;
 mod created;
 mod does;
 pub(super) mod each_player;
+mod helpers;
 mod jace;
 mod malformed;
 mod next_resolve;
@@ -17,13 +18,16 @@ mod started;
 mod subject;
 mod upkeep;
 
+pub use helpers::CHOOSE_SECTOR;
 pub use jace::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use upkeep::{UpkeepAction, UpkeepLimit};
 
 use crate::CardDef;
 use crate::characteristics::{Keywords, Subtype};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, AnteEffect, Effect, FaceDownWay, NextTime, Objects, Players};
+#[cfg(doc)]
+use crate::effect::Effect;
+use crate::effect::{Amount, AnteEffect, FaceDownWay, NextTime, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -601,6 +605,12 @@ pub enum KeywordEffect {
     NextSpellLifeCost,
     /// Give the next matching spell cascade this turn.
     NextSpellCascade(Filter),
+    /// Give the next spell that player casts this turn cascade.
+    NextCascadeFor(Players),
+    /// The planar controller may planeswalk in Planechase (CR 701.31a).
+    MayPlaneswalk(Players),
+    /// Dispatch chaos for applicable planes (CR 311.7).
+    ChaosEnsues,
     /// "The next time [player] casts [a spell] from [zone] this turn, put that card into [their]
     /// hand instead of into [their] graveyard as it resolves" (see CR 614.1a). It waits for a
     /// spell that `spells` accepts, cast from `from`, and every one that waits for that spell ends
@@ -816,40 +826,3 @@ pub enum KeywordEffect {
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     CombatOnly(Objects),
 }
-
-/// "The sector of your choice", as the instruction before the one that acts on its creatures
-/// ([`KeywordEffect::ChooseSector`]).
-pub const CHOOSE_SECTOR: super::Effect = super::Effect::Keyword(&KeywordEffect::ChooseSector);
-
-impl Effect {
-    /// The permanents that it turns to their other faces: those it transforms or converts.
-    pub const fn turns_over(&self) -> Option<Objects> {
-        if let Effect::Transform(objects) | Effect::Keyword(&KeywordEffect::Convert(objects)) =
-            *self
-        {
-            Some(objects)
-        } else {
-            None
-        }
-    }
-}
-
-impl KeywordEffect {
-    /// "An Aura card", which [`KeywordEffect::AuraSwap`] takes from a hand.
-    pub const AURA_CARD: Filter = Filter::Subtype(crate::Subtype::Aura);
-
-    /// The layer modifications it starts ([`Effect::modifications`]).
-    pub const fn modifications(&self) -> &'static [crate::Modification] {
-        if let KeywordEffect::Suspect(_) = self {
-            crate::ability::SUSPECTED
-        } else {
-            &[]
-        }
-    }
-}
-
-// `Effect::Keyword` holds a reference, so adding it left `Effect` at its size. The filter that
-// `Tally::EnteredMatching` holds beside the players and the span made it 8 bytes larger, and
-// `PutTo::MayEnterMatchingElseHand(&'static Filter)` makes `PutTo` 16 bytes (and the `Found`
-// variants holding two `PutTo`s 48 bytes), bringing `Effect` to 224 bytes.
-const _: () = assert!(size_of::<Effect>() == 224);

@@ -55,6 +55,14 @@ impl Ctx {
                     self.next_spell_of(Players::You, &spell)
                 )]
             }
+            KeywordEffect::NextCascadeFor(player) => {
+                let who = match self.player(player) {
+                    who if who == "that player" => "they cast".to_owned(),
+                    who if who == "you" => "you cast".to_owned(),
+                    who => format!("{who} casts"),
+                };
+                vec![format!("the next spell {who} this turn has cascade")]
+            }
             _ => unreachable!("only NextSpell* keyword effects"),
         }
     }
