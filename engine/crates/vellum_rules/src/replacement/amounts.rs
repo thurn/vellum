@@ -21,7 +21,7 @@ use crate::table::GameTable;
 use super::tokens::{self, Candidate, Candidates, Change, Origin, OriginIn};
 
 mod scried;
-pub(crate) use scried::scry_count;
+pub(crate) use scried::{Scried, scried};
 
 /// The number of cards `player` mills where an instruction, a cost or dredge would have them
 /// mill `n` ([`Replacement::mills_plus`], [`Replacement::multiplies_milling`]). Each effect

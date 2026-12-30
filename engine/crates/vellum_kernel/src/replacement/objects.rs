@@ -176,6 +176,10 @@ pub(super) fn with_objects(
             reads_players(players)?;
             mask = mask | ReplacementKind::Surveil;
         }
+        (Replaced::Scry(players), Rewrite::DrawInstead) => {
+            reads_players(players)?;
+            mask = mask | ReplacementKind::Scry;
+        }
         (Replaced::Scry(players), Rewrite::Plus(n)) if n > 0 => {
             reads_players(players)?;
             mask = mask | ReplacementKind::Scry;

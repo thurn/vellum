@@ -17,7 +17,7 @@ use crate::replacement::event::{Event, EventKind};
 use crate::resolution::Resolution;
 use crate::state::TurnFlag;
 use crate::zone::Place;
-use crate::zones::library;
+use crate::zones::{drawing, library};
 use vellum_kernel::reference::Library;
 
 /// `player` scries `n`
@@ -42,7 +42,15 @@ pub fn scry<L: Layout>(
     let n = if n == 0 {
         0
     } else {
-        amounts::scry_count(game, player, n)?
+        match amounts::scried(game, player, n)? {
+            amounts::Scried::Scry(n) => n,
+            // The draws replace the whole scry: no card is looked at and nothing that triggers
+            // on scrying does (see CR 614.6).
+            amounts::Scried::Draw(cards, by) => {
+                draw_instead(game, player, cards, by)?;
+                return Ok(0);
+            }
+        }
     };
     let left = library::top(game.state, player, n);
     let looked = left.count();
@@ -146,6 +154,24 @@ pub(super) fn order_on_top<L: Layout>(
     }
     let count = i64::try_from(order.len()).map_err(|_| Full::here())?;
     Ok(L::Count::try_from_i64(count).ok_or(Full::here())?)
+}
+
+/// `player` draws `cards` cards instead of scrying, by the ability `by` of a permanent, which is
+/// recorded as applied while they are drawn, so that it does not replace again a scry that comes
+/// instead of one of the draws (see CR 614.5).
+#[cold]
+#[inline(never)]
+fn draw_instead<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: u32,
+    by: amounts::AppliedBefore<L>,
+) -> Result<(), Full> {
+    let cards = L::Count::try_from_u64(u64::from(cards)).ok_or_else(Full::here)?;
+    game.sink.applied.push(by)?;
+    let done = drawing::draw(game, player, cards);
+    game.sink.applied.pop();
+    done
 }
 
 /// [`Effect::Scry`](vellum_card::Effect::Scry): "[Player] scries [count]." The outcome is the

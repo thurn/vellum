@@ -141,7 +141,7 @@ pub(super) fn choices<L: Layout>(
         return super::process::offered(s, t, c.player, completable, left);
     }
     Ok(match (chosen.measure, chosen.zone) {
-        (Measure::Count(_) | Measure::ExactlyX, Zone::Graveyard)
+        (Measure::Count(_) | Measure::ExactlyX | Measure::CountOf(_), Zone::Graveyard)
             if !action.takes_from_any_graveyard() =>
         {
             let graveyard = s.graveyard(c.player);
@@ -378,6 +378,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         | Measure::SharedCreatureType(_)
         | Measure::ExactlyX
         | Measure::HalfUp
+        | Measure::CountOf(_)
         | Measure::UpTo(_)
         | Measure::EachOf(_) => (
             DecisionKind::ChooseObject,

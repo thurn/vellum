@@ -524,7 +524,7 @@ pub(super) fn instruction<L: Layout>(
         }
         // Nor about an Aura that would stay where it is.
         Effect::AttachToPlayer { aura, player } => {
-            if crate::actions::attach::player_move(run, aura, player).is_none() {
+            if crate::actions::attach::player_moves(run, aura, player).is_none() {
                 return run.carry_out_or_nothing(None);
             }
             (MAY, Bitboard::EMPTY)

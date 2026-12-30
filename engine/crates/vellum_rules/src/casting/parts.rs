@@ -57,6 +57,8 @@ use decision::{after_delve, next_substitute, pay_with};
 mod crew;
 mod different_names;
 mod eligibility;
+mod purposes;
+mod taps;
 pub(crate) mod escalate;
 mod exact_total;
 pub use exact_total::exact_total_being_paid;
@@ -103,11 +105,13 @@ mod unspendable;
 
 pub(in crate::casting) use eligibility::payable_through;
 pub(super) use eligibility::{
-    SourceStatus, announced, power_purpose, tap_beside_mana, untap_payable, x_objects_fit,
+    announced, power_purpose, x_objects_fit,
 };
+pub(super) use taps::{SourceStatus, tap_beside_mana, untap_payable};
 pub(crate) use eligibility::{
-    beside_source, candidates, candidates_through, outside_casting, payable, purpose,
+    beside_source, candidates, candidates_through, outside_casting, payable,
 };
+pub(crate) use purposes::purpose;
 pub use materials::choosing_materials;
 pub(in crate::casting) use materials::link_activation;
 pub(crate) use materials::materials_payable;
@@ -469,6 +473,15 @@ pub(super) fn pay<L: Layout>(
                     let n = step_count(top(s).x.to_u64())?;
                     ask_for_objects(s, c, index, n);
                     return Ok(());
+                }
+                Measure::CountOf(amount) => {
+                    let n = top(s).object().map_or(0, |source| {
+                        eligibility::counted(s, t, c.player, source.slot, amount)
+                    });
+                    if n > 0 {
+                        ask_for_objects(s, c, index, n);
+                        return Ok(());
+                    }
                 }
                 // One of each kind, all chosen before any moves.
                 Measure::EachOf(kinds) => {

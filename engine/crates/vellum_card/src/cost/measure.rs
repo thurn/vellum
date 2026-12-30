@@ -164,6 +164,15 @@ pub enum Measure {
     /// [CR 107.1a]: https://yawgatog.com/resources/magic-rules/#R1071a
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     HalfUp,
+    /// As many as this amount: "Exile cards from your graveyard equal to the number of
+    /// opponents you have" (Araumi of the Dead Tide). It is read as the cost is paid
+    /// ([CR 601.2f]). A card the ability targets may be one of them, and the target is then
+    /// illegal as the ability resolves. Only an exile from a graveyard in an activated
+    /// ability's cost has it
+    /// ([`CostPart::exile_counted_from_graveyard`]).
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    CountOf(&'static crate::Amount),
 }
 
 impl Measure {
@@ -341,6 +350,22 @@ impl CostPart {
                 filter,
                 other: false,
                 measure: Measure::AtLeast(n),
+            },
+        )
+    }
+
+    /// "Exile cards from your graveyard equal to [amount]" ([`Measure::CountOf`]).
+    pub const fn exile_counted_from_graveyard(
+        filter: Filter,
+        amount: &'static crate::Amount,
+    ) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Exile,
+            Chosen {
+                zone: Zone::Graveyard,
+                filter,
+                other: false,
+                measure: Measure::CountOf(amount),
             },
         )
     }

@@ -475,6 +475,19 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would scry a number of cards, draw that many cards instead." (Eligeth,
+    /// Crossroads Augur). The draws replace the whole scry, so nothing that triggers on scrying
+    /// does, and a scry of 0 is no event to replace (see CR 701.22b). The player scrying chooses
+    /// whether it or an effect that adds cards applies first ([CR 616.1]).
+    ///
+    /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+    pub const fn draws_instead_of_scrying(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::Scry(players),
+            rewrite: Rewrite::DrawInstead,
+        }
+    }
+
     /// "If [a permanent the filter accepts] would connive, instead you draw [n cards], then that
     /// creature connives." (Leader, Super-Genius). It applies once to each time a permanent
     /// connives ([CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly; it gets

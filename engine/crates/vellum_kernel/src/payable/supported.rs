@@ -48,7 +48,8 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
                     Measure::Count(_)
                     | Measure::ExactlyX
                     | Measure::TotalManaValue(_)
-                    | Measure::ManaSymbols(..),
+                    | Measure::ManaSymbols(..)
+                    | Measure::CountOf(_),
                 ..
             }
             // "Exile a creature you control": permanents, which go to exile together.

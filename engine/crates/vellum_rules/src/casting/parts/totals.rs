@@ -77,6 +77,7 @@ impl Total {
             | Measure::HalfUp
             | Measure::ExactlyX
             | Measure::TotalManaValueX
+            | Measure::CountOf(_)
             | Measure::TargetsManaValue => None,
         }
     }

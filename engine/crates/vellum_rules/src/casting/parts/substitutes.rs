@@ -49,6 +49,7 @@ pub(in crate::casting) fn substitute(
             | Measure::All
             | Measure::HalfUp
             | Measure::ExactlyX
+            | Measure::CountOf(_)
             | Measure::TargetsManaValue => None,
         },
         CostPart::This(_)

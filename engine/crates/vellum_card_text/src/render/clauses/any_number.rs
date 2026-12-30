@@ -8,7 +8,7 @@ use super::super::filters::Kind;
 use super::super::zones::returned::could_attach;
 use super::super::{Ctx, words};
 use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players};
-use crate::{ChosenKind, Duration, Filter, Join, Modification, Zone};
+use crate::{ChosenKind, Duration, Filter, Join, Modification, Subtype, Words, Zone};
 
 /// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with
 /// [`PickLimit::UpTo`]) picks
@@ -96,7 +96,10 @@ impl Ctx {
         // A player sacrifices only what they control (see CR 701.21a), which goes unsaid.
         let unsaid = matches!(act, Effect::Sacrifice(_));
         // Auras that couldn't go on the host aren't offered, which the card leaves to the rules.
-        let attachable = matches!(*act, Effect::Attach { to, .. } if could_attach(among, to));
+        let attachable = matches!(
+            *act,
+            Effect::Attach { to, .. } if could_attach(among, to) || auras_and_equipment(among)
+        );
         // A list of kinds is "artifacts, enchantments, and/or tokens", with no "may".
         let listed = (!attachable).then(|| self.kinds_listed(among)).flatten();
         self.may = may && listed.is_none();
@@ -778,6 +781,24 @@ impl Ctx {
         });
         Some(vec![first, second])
     }
+}
+
+/// Whether `among` is every Aura and Equipment you control, which a card says with "and".
+fn auras_and_equipment(among: Objects) -> bool {
+    let Objects::All {
+        zone: Zone::Battlefield,
+        filter:
+            Filter::All(
+                [
+                    Filter::AnyOf([Filter::SubtypeWord(aura), Filter::SubtypeWord(equipment)]),
+                    Filter::Whose(Players::You),
+                ],
+            ),
+    } = among
+    else {
+        return false;
+    };
+    aura.read(&Words::NONE) == Subtype::Aura && equipment.read(&Words::NONE) == Subtype::Equipment
 }
 
 /// The only word of a set. A filter accepts any member of its set, so several words side by

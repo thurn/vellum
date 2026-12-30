@@ -16239,5 +16239,17 @@
     "card": "Kudzu",
     "scenario": "the destroyed land's controller moves Kudzu to another land",
     "gap": "Forge's script run ends before the land's controller is asked which land to move Kudzu to. The cause is not established."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ardenn, Intrepid Archaeologist",
+    "scenario": "generated 43: to BeginningOfCombat of turn 3 on the battlefield with filter partners",
+    "gap": "XMage makes Ardenn's trigger optional and asks whether to use it before the pick of Auras and Equipment, a question Vellum doesn't ask (choosing none declines), so the script leaves it unanswered, XMage skips the attach and the scripted pick is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ardenn, Intrepid Archaeologist",
+    "scenario": "generated 50: to BeginningOfCombat of turn 3 on the battlefield with filter partners",
+    "gap": "XMage makes Ardenn's trigger optional and asks whether to use it before the pick of Auras and Equipment, a question Vellum doesn't ask (choosing none declines), so the script leaves it unanswered, XMage skips the attach and the scripted pick is left over."
   }
 ]
