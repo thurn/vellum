@@ -4,15 +4,87 @@ when the log holds its summary, and fails at once when the app writes an error o
 
 import json
 import subprocess
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from vellum_tools.client import phone, phone_build, phone_log
+from vellum_tools import cache_prune, system
+from vellum_tools.client import app, cargo, cli, phone, phone_build, phone_log
 
 RUN: str = json.dumps({"run": {"adapter": "a GPU (Vulkan)"}})
 SUMMARY: str = json.dumps({"summary": {"frames": 3, "first_shown_ms": 0.0}})
+
+
+@pytest.mark.parametrize(
+    "build",
+    [cli.shared_build, partial(cli.scoped_build, "client"), app.build],
+    ids=["shared", "scoped", "smoke"],
+)
+@pytest.mark.parametrize("initial_gb", [18, 19, 20])
+def test_cloud_host_build_makes_room_before_starting_cargo(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    build: Callable[[], int],
+    initial_gb: int,
+) -> None:
+    checkout = tmp_path / "checkout"
+    workspace = checkout / "client"
+    cache = tmp_path / "cache"
+    session_dir = tmp_path / "session"
+    session_dir.mkdir()
+    (session_dir / "session.json").write_text('{"tokens": {"session": "test"}}')
+    monkeypatch.setenv("IGNITE_CLOUD_DIR", str(session_dir))
+    monkeypatch.setenv("VELLUM_CACHE", str(cache))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(checkout / "target"))
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(workspace / "target"))
+    monkeypatch.setattr(cargo.paths, "WORKSPACE", workspace)
+    monkeypatch.setattr(cache_prune.paths, "main_checkout", lambda: checkout)
+    idle: Path = checkout / "target" / "release" / "old-object"
+    active = checkout / "target" / "search" / "in-use-object"
+    kept: tuple[Path, ...] = (
+        checkout / "target" / "debug" / "deps" / "libapp_client_tests.rlib",
+        workspace / "target" / "debug" / "deps" / "libvellum_update.rlib",
+        workspace / "src" / "saved-work.rs",
+        active,
+    )
+    for path in (*kept, idle):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("data")
+
+    def free_gb() -> int:
+        return initial_gb + int(not idle.exists())
+
+    commands: list[list[str]] = []
+
+    def run(arguments: list[str], _env: dict[str, str] | None) -> int:
+        assert free_gb() >= 20
+        assert all(path.is_file() for path in kept)
+        commands.append(arguments)
+        return 0
+
+    monkeypatch.setattr(
+        cache_prune.shutil,
+        "disk_usage",
+        lambda _: SimpleNamespace(free=free_gb() * 10**9),
+    )
+    monkeypatch.setattr(cargo, "run", run)
+    monkeypatch.setattr(cli.workspace, "side_scope", lambda _: ["--workspace"])
+    with system.file_lock(active.parent / ".cargo-build-lock"):
+        if initial_gb == 18:
+            with pytest.raises(
+                SystemExit, match=r"(?s)only 19\.0 GB free.*Free space.*retry"
+            ):
+                build()
+            assert commands == []
+        else:
+            assert build() == 0
+            assert len(commands) == 1 and commands[0][0] == "build"
+    assert idle.exists() == (initial_gb == 20)
+    assert all(path.is_file() for path in kept)
 
 
 def test_the_wait_ends_with_the_log_once_it_holds_a_summary(

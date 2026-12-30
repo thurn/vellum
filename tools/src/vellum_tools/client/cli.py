@@ -151,7 +151,7 @@ def shared_build_arguments() -> list[str]:
 
 
 def shared_build() -> int:
-    return cargo.build(shared_build_arguments())
+    return cargo.build(shared_build_arguments(), cloud_profile_dir="debug")
 
 
 def scoped_build_args(name: str) -> list[str]:
@@ -177,7 +177,7 @@ def scoped_build_args(name: str) -> list[str]:
 
 def scoped_build(name: str) -> int:
     """Build one replay tool and the recorder with the shared test build's features."""
-    return cargo.build(scoped_build_args(name))
+    return cargo.build(scoped_build_args(name), cloud_profile_dir="debug")
 
 
 def program(name: str) -> Path:

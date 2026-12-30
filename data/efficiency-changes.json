@@ -1,5 +1,10 @@
 [
   {
+    "label": "Cloud desktop smoke and recorder builds reclaim idle caches or report a disk shortage before starting Cargo.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Oracle listings reuse card-store reads across export batches in each worker, including lookups shared by XMage and Forge.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

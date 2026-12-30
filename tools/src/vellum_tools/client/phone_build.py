@@ -10,15 +10,14 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .. import android_sdk, cache_prune, mobile_sdk, system
+from .. import android_sdk, mobile_sdk, system
 from .. import paths as repo_paths
-from . import paths
+from . import cargo, paths
 
 CRATE: Path = paths.WORKSPACE / "crates" / "vellum_client"
 IOS_SIMULATOR = "iphonesimulator"
 ANDROID: Path = CRATE / "android"
 XCODE_LIMIT_S = 600
-PHONE_BUILD_MIN_FREE_GB = 20.0
 
 # The native phone checks link the Swift and Kotlin hosts but don't run the app.
 # Keep the card-store generator fast because every card crate runs it.
@@ -59,20 +58,8 @@ def require_phone_build_space(
     workspace: Path | None = None,
     env: dict[str, str] | None = None,
 ) -> None:
-    # With --target, Cargo puts the host build scripts and proc macros in the unqualified
-    # profile directory alongside the target-specific directory.
-    profile = "release" if release else "debug"
-    workspace = workspace or paths.WORKSPACE
-    env = dict(os.environ) if env is None else env
-    cargo_roots = {
-        workspace / env.get("CARGO_BUILD_BUILD_DIR", str(repo_paths.BUILD_DIR)),
-        workspace / env.get("CARGO_TARGET_DIR", "target"),
-    }
-    cache_prune.require_free_space(
-        minimum_gb=PHONE_BUILD_MIN_FREE_GB,
-        protected=tuple(
-            root / name for root in cargo_roots for name in (profile, *targets)
-        ),
+    cargo.require_build_space(
+        "release" if release else "debug", targets, workspace=workspace, env=env
     )
 
 

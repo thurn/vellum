@@ -642,8 +642,8 @@ def test_ui_builds_request_only_inspector_and_recorder_without_tests_or_examples
     )
     monkeypatch.setattr(
         ui.client_cli.cargo,
-        "build",
-        lambda args: cargo_calls.append(args) or 0,
+        "run",
+        lambda args, _env: cargo_calls.append(args) or 0,
     )
     monkeypatch.setattr(ui.client_cli, "program", lambda name: tmp_path / name)
     snapshot = tmp_path / "signatures.bin"

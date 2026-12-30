@@ -70,7 +70,8 @@ def build() -> int:
         [
             *["build", "--profile", "test", "-p", "vellum_app"],
             *["--features", "tools", "--bin", "vellum"],
-        ]
+        ],
+        cloud_profile_dir="debug",
     )
 
 
