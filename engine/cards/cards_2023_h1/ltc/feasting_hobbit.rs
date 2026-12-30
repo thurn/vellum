@@ -29,6 +29,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Feasting Hobbit may keep its one Food")
+            .interaction(&[Card::ThreeBowlsOfPorridge])
             .hand(P0, &[HOBBIT])
             .battlefield(
                 P0,
@@ -42,6 +43,7 @@ pub mod scenarios {
                 ME.counters(HOBBIT, CounterKind::PlusOne, 0),
             ]),
         Scenario::new("Feasting Hobbit devours two Foods")
+            .interaction(&[Card::Gingerbrute, Card::ThreeBowlsOfPorridge])
             .hand(P0, &[HOBBIT])
             .battlefield(
                 P0,
