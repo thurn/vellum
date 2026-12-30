@@ -43,7 +43,7 @@ pub(crate) fn instruction<L: Layout>(
     way: FaceDownWay,
     tapped: bool,
 ) -> Result<Outcome<L>, Stop> {
-    let named = run.elsewhere_than(objects, Zone::Exile);
+    let named = run.to_exile(objects);
     if named.is_empty() {
         return Ok(Outcome::NOTHING);
     }

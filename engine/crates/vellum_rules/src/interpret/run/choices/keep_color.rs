@@ -46,6 +46,7 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
                 .iter()
                 .any(|&(player, color)| player == controller && color == colors)
     });
+    let exiled = run.without_protected_tokens(exiled);
     if exiled.is_empty() {
         return Ok(Outcome::NOTHING);
     }

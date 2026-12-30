@@ -21,6 +21,14 @@ pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, U
         (Governed::CantCauseDiscardOrSacrifice | Governed::CantCauseSacrifice, When::Never) => {
             RuleKind::CantCauseDiscardOrSacrifice
         }
+        // "Triggered abilities you control": of the player who controls the permanent.
+        (Governed::ProtectTokensFromOwnTriggers, When::AsUsual) => {
+            return if matches!(rule.players, Players::You) {
+                Ok(RuleKind::ProtectsTokensFromOwnTriggers)
+            } else {
+                Err(Unchecked::Players)
+            };
+        }
         (Governed::SearchLibraries, When::Never) => RuleKind::CantSearchLibraries,
         (Governed::ControlSearchAndExileFound, When::AsUsual) => {
             RuleKind::ControlSearchAndExileFound

@@ -561,6 +561,9 @@ impl RuleChange {
             (Governed::CantCauseSacrifice, _) => {
                 "protected from opponents' spells and abilities causing sacrifices".to_owned()
             }
+            (Governed::ProtectTokensFromOwnTriggers, _) => {
+                "keeping their creature tokens from their own triggered abilities".to_owned()
+            }
             (Governed::CantBeTargetedByOpponents(_), _) => {
                 "with objects opponents' spells and abilities can't target".to_owned()
             }

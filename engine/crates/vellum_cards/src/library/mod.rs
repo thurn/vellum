@@ -338,6 +338,7 @@ mod opposing_lands;
 pub mod own_colors_and_differences;
 pub mod own_costs;
 mod own_subtypes;
+mod own_triggers;
 pub mod owned_deaths;
 pub mod owners_choice;
 pub mod owners_emblems_and_relics;

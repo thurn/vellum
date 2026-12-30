@@ -43,6 +43,7 @@ mod makers;
 mod more_blocks;
 pub(super) mod named;
 mod opponent_rules;
+mod own_triggers;
 mod permanent_rules;
 mod player;
 mod player_targets;
@@ -97,6 +98,7 @@ use opponent_rules::cant_search_own_library;
 pub(crate) use opponent_rules::{
     Targeting, asks_what_targets, cant_cause_discard, cant_cause_sacrifice, without_untargetable,
 };
+pub(crate) use own_triggers::without_protected_tokens;
 pub use permanent_rules::loyalty_as_instant;
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter, count_loyalty,

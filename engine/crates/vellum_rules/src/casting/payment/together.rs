@@ -132,7 +132,7 @@ fn choose_unless_sacrifices<L: Layout>(
         .in_zone(Zone::Battlefield)
         .filter(|slot| state.controller(slot) == player)
         & !excluded;
-    let controlled = rule_change::sacrificable(state, run.scene().t, controlled);
+    let controlled = run.sacrificable(controlled);
     let candidates = super::either::accepted(run, player, filter, controlled);
     let (game, resolution) = run.resolving();
     if n > 1 {

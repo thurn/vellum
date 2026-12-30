@@ -66,7 +66,7 @@ fn choose_either<L: Layout>(
         .in_zone(Zone::Battlefield)
         .filter(|slot| state.controller(slot) == player);
     // "Can't be sacrificed" (see CR 118.3).
-    let controlled = rule_change::sacrificable(state, run.scene().t, controlled);
+    let controlled = run.sacrificable(controlled);
     let mut candidates = Bitboard::EMPTY;
     // The fewest cards in hand that a discard among them takes.
     let mut fewest = u32::MAX;

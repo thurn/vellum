@@ -574,6 +574,7 @@ impl RuleKind {
                 Governed::CantSearchLibraryByOpponents
                 | Governed::CantCauseDiscardOrSacrifice
                 | Governed::CantCauseSacrifice
+                | Governed::ProtectTokensFromOwnTriggers
                 | Governed::SearchLibraries
                 | Governed::ControlSearchAndExileFound
                 | Governed::BlockSameSector

@@ -338,6 +338,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::SpendAsAnyColorForAnything
         | G::CantCauseDiscardOrSacrifice
         | G::CantCauseSacrifice
+        | G::ProtectTokensFromOwnTriggers
         | G::IgnoreOpponentHexproof
         | G::MustAttackYouOrPlaneswalkers
         | G::AllAttackIfAnyDoes

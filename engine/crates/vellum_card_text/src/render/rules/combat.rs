@@ -358,6 +358,7 @@ impl Ctx {
             | Governed::Ignored
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
+            | Governed::ProtectTokensFromOwnTriggers
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::CantBeTargetedByOpponentsAbilities { .. }

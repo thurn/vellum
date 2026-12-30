@@ -828,6 +828,10 @@ pub enum RuleKind {
     /// for each of them ([`vellum_card::Governed::BlockCostAgainst`], see CR 509.1d). Only a static
     /// ability makes it. Asked of the permanents that say it as blockers are declared.
     BlockCostAgainst,
+    /// Triggered abilities the player this applies to controls can't cause them to sacrifice or
+    /// exile creature tokens they control (see CR 101.2). Only a static ability makes it. Asked as
+    /// a triggered ability sacrifices or exiles, or offers to.
+    ProtectsTokensFromOwnTriggers,
 }
 
 impl RuleKind {
@@ -835,5 +839,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::BlockCostAgainst as usize + 1;
+    pub(super) const COUNT: usize = Self::ProtectsTokensFromOwnTriggers as usize + 1;
 }

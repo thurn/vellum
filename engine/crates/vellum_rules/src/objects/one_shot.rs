@@ -152,7 +152,7 @@ fn exile_each_until_leaves<L: Layout>(
     objects: Objects,
     until: ObjectRef<L>,
 ) -> Result<Outcome<L>, Full> {
-    let named = run.scene().objects(objects);
+    let named = run.without_protected_tokens(run.scene().objects(objects));
     let permanents = run.state().permanents_in(named);
     let held = named.filter(|slot| run.state().object(slot).zone() == Zone::Hand);
     if !held.is_empty() {

@@ -7,6 +7,8 @@ use vellum_card::ObjectAbility;
 use vellum_card::effect::build::{exile, modify, nth_target, target, target_player};
 use vellum_card::{Modification, Replacement, Rewrite, Zone as CardZone};
 
+pub(super) mod kept;
+
 /// A 2/2 with myriad.
 pub(super) static LEGION: CardDef = vellum_card::card(
     "Test Legion",
@@ -99,14 +101,13 @@ impl Pod {
             let d = self.decide();
             self.pick(&d, Opt::Player(player));
         }
-        if self.s.stack().len() == waiting {
-            let d = self.decide();
-            if d.kind == DecisionKind::Target {
-                let i = (0..d.len() as u16)
-                    .find(|&i| d.candidates.object(Choice(i)) == Some(creature))
-                    .expect("the creature is a legal target");
-                apply(&mut self.s, &self.t, &mut self.x, &mut Replay, Choice(i));
-            }
+        // An only legal target is not asked for.
+        let d = self.decide();
+        if d.kind == DecisionKind::Target {
+            let i = (0..d.len() as u16)
+                .find(|&i| d.candidates.object(Choice(i)) == Some(creature))
+                .expect("the creature is a legal target");
+            apply(&mut self.s, &self.t, &mut self.x, &mut Replay, Choice(i));
         }
         self.pass_down_to(waiting);
     }

@@ -4,11 +4,13 @@
 
 use super::Run;
 use crate::bitboard::Bitboard;
+use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{ObjectRef, Zone};
 use crate::table::Capability;
+use vellum_card::Objects;
 use vellum_kernel::Number as _;
 
 impl<L: Layout> Run<'_, '_, L> {
@@ -22,6 +24,28 @@ impl<L: Layout> Run<'_, '_, L> {
         for slot in exiled.sorted(|slot| slot) {
             self.registers.exiled.push(s.object_ref(slot));
         }
+    }
+
+    /// The objects `objects` names that an instruction to exile them moves: those not in exile
+    /// already that the resolving spell or ability can exile ([`Run::without_protected_tokens`]).
+    pub(crate) fn to_exile(&self, objects: Objects) -> Bitboard<L::Slot> {
+        self.without_protected_tokens(self.elsewhere_than(objects, Zone::Exile))
+    }
+
+    /// Those of `objects` that the resolving spell or ability can have sacrificed or exiled
+    /// ([`rule_change::without_protected_tokens`]).
+    #[inline]
+    pub(crate) fn without_protected_tokens(&self, objects: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        let resolving = &self.resolution().entry;
+        rule_change::without_protected_tokens(self.state(), self.scene().t, resolving, objects)
+    }
+
+    /// Those of `permanents` that the resolving spell or ability can have sacrificed: not one that
+    /// can't be ([`rule_change::cant_be_sacrificed`]), nor one that
+    /// [`Run::without_protected_tokens`] takes out.
+    pub(crate) fn sacrificable(&self, permanents: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        let able = rule_change::sacrificable(self.state(), self.scene().t, permanents);
+        self.without_protected_tokens(able)
     }
 
     /// Keeps a last-known row of each permanent among `leaving`, which an instruction is about

@@ -390,6 +390,7 @@ impl crate::RuleChange {
             | Governed::SpendOnlyAs { .. }
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
+            | Governed::ProtectTokensFromOwnTriggers
             | Governed::IgnoreOpponentHexproof
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayerBeAttacked

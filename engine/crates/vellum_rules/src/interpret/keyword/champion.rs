@@ -51,6 +51,7 @@ pub(super) fn instruction<L: Layout>(
         others.remove(source.slot);
     }
     let able = run.scene().passing(others, quality);
+    let able = run.without_protected_tokens(able);
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::ExileCost).most(1);
     if let Some(slot) = choices::may_pick(game, resolution, you, able, prompt)? {

@@ -168,6 +168,11 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
             "spells and abilities your opponents control can't cause you to sacrifice permanents"
                 .to_owned()
         }
+        Governed::ProtectTokensFromOwnTriggers => {
+            "triggered abilities you control can't cause you to sacrifice or exile creature tokens \
+             you control"
+                .to_owned()
+        }
         // "Creatures your opponents control can be the targets of spells and abilities as though
         // they didn't have hexproof."
         Governed::IgnoreHexproof(objects) => {

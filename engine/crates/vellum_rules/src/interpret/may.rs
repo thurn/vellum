@@ -171,7 +171,7 @@ pub(super) fn instruction<L: Layout>(
         }
         Effect::Exile(cards) | Effect::ExileLinked(cards) => {
             let whole_hand = cards.is_whole_hand();
-            let cards = run.elsewhere_than(cards, Zone::Exile);
+            let cards = run.to_exile(cards);
             if !cards.is_empty() {
                 (MAY_EXILE, cards)
             } else if whole_hand {

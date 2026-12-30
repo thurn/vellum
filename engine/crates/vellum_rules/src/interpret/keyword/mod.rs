@@ -75,7 +75,6 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::objects::linked;
 use crate::replacement::event::{Event, Impact, Reason};
-use crate::state::Zone;
 use crate::zones;
 
 /// Carries out one keyword-defined instruction. Out of line, so that a game whose cards use
@@ -402,7 +401,7 @@ fn exile_face_down<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let objects = run.elsewhere_than(objects, Zone::Exile);
+    let objects = run.to_exile(objects);
     if objects.is_empty() {
         return Ok(Outcome::NOTHING);
     }

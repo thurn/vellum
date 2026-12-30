@@ -96,6 +96,7 @@ pub(crate) fn instruction<L: Layout>(
     };
     let you = run.scene().subject.of.controller.seat();
     let them = Bitboard::single(source) | Bitboard::single(other);
+    let them = run.without_protected_tokens(them);
     run.remember(them)?;
     let opponents = run.scene().players(Players::EachOpponent);
     exile(run.game(), you, them)?;
