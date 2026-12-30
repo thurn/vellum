@@ -5844,7 +5844,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "af22e1aa70c5",
-      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `devoid_leaves_the_color_identity_alone` covers it."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. the Commander module's deck validator reads the card's color identity, and the test `devoid_leaves_the_color_identity_alone` covers it."
     },
     {
       "published_at": "2024-06-07",
@@ -8183,7 +8183,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "f760865603e1",
-      "untestable": "A rule of deck construction, which no game shows: the tests of `validate_commander` in `engine/crates/vellum_card_names/src/commander/tests.rs` check it."
+      "untestable": "A rule of deck construction, which no game shows: the tests of the Commander module's deck validator in `modules/commander/rules/tests/legality.rs` check it."
     },
     {
       "published_at": "2022-06-10",
@@ -8237,7 +8237,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "923f8aa413f5",
-      "untestable": "A rule of deck construction, which no game shows: the tests of `validate_commander` in `engine/crates/vellum_card_names/src/commander/tests.rs` check it."
+      "untestable": "A rule of deck construction, which no game shows: the tests of the Commander module's deck validator in `modules/commander/rules/tests/legality.rs` check it."
     },
     {
       "published_at": "2022-06-10",
@@ -8257,7 +8257,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "cccd711d9562",
-      "untestable": "A rule of deck construction, which no game shows: the tests of `validate_commander` in `engine/crates/vellum_card_names/src/commander/tests.rs` check it."
+      "untestable": "A rule of deck construction, which no game shows: the tests of the Commander module's deck validator in `modules/commander/rules/tests/legality.rs` check it."
     },
     {
       "published_at": "2022-06-10",
@@ -8288,7 +8288,7 @@
     {
       "published_at": "2025-09-19",
       "hash": "0680c28c1745",
-      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `both_faces_count_toward_color_identity` covers it."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. the Commander module's deck validator reads the card's color identity, and the test `both_faces_count_toward_color_identity` covers it."
     },
     {
       "published_at": "2025-09-19",
@@ -15537,7 +15537,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "af22e1aa70c5",
-      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `devoid_leaves_the_color_identity_alone` covers it."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. the Commander module's deck validator reads the card's color identity, and the test `devoid_leaves_the_color_identity_alone` covers it."
     },
     {
       "published_at": "2024-06-07",
@@ -16478,7 +16478,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "960f5acac5c6",
-      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `both_faces_count_toward_color_identity` covers it."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. the Commander module's deck validator reads the card's color identity, and the test `both_faces_count_toward_color_identity` covers it."
     },
     {
       "published_at": "2024-06-07",
@@ -18216,7 +18216,7 @@
     {
       "published_at": "2020-09-25",
       "hash": "0680c28c1745",
-      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `both_faces_count_toward_color_identity` covers it."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. the Commander module's deck validator reads the card's color identity, and the test `both_faces_count_toward_color_identity` covers it."
     },
     {
       "published_at": "2020-09-25",

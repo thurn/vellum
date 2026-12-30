@@ -607,10 +607,12 @@ something, so in version one no player sees one.
 
 The app reads `data/modules.json` when building the Single Player and Host Game
 menus. `core` names the modes covered by the core module gate. `main_menu`
-orders the promoted module modes. Dandân is available through the generated
-rules registry. During migration, `legacy_built_in` lists Commander, whose menu
-descriptor still comes from the built-in catalog. Constructed is a built-in
-choice. A mode without a supported descriptor on the current target is omitted.
+orders the promoted module modes. Dandân and Commander are available through
+the generated rules registry. Commander supplies the ordered decks, the solo
+and room assignments, and the deck-construction messages. Legacy requests and
+core tests can still read the frozen deck catalog. The core reconstructs the
+command zone and any pregame color choices from saved lists. Constructed is a
+built-in choice. A mode without a supported descriptor on the current target is omitted.
 Only the core file can promote a mode. The other eligible modes appear under
 More in catalog order. Single Player opens the selected setup page. Host Game
 opens a room. The
@@ -620,7 +622,7 @@ Settings row. Background registrations remain provisional.
 
 ```json
 {
-  "legacy_built_in": ["commander"],
+  "legacy_built_in": [],
   "core": ["commander", "dandan"],
   "main_menu": ["dandan", "commander"],
   "on_by_default": [],

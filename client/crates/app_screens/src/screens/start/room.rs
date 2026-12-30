@@ -6,7 +6,7 @@ use kit_scene::Context;
 use vellum_protocol::multiplayer::{RoomState, RoomView};
 
 use super::menu::MenuAction;
-use super::{Command, DeckPick, FormatPick, Request, State, Waiting};
+use super::{Command, DeckPick, FormatPick, ModeMenu, Request, State, Waiting};
 
 /// The room's messages: the room as the app last heard it, and the presses on its card.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,7 +24,7 @@ pub enum RoomMessage {
     /// Copy the invite link, or share it on a phone.
     Invite,
     /// The player picks this deck, and its dropdown closes.
-    Deck(DeckPick),
+    Deck(FormatPick, DeckPick),
     /// The guest says whether it is ready.
     Ready(bool),
     /// The guest leaves the room.
@@ -42,16 +42,17 @@ pub enum RoomCommand {
     Rename(String),
     Start,
     PlayAgain,
-    /// The player's deck, by key from `DECKS`.
+    /// The player's deck key in the room's mode.
     Deck(String),
     Ready(bool),
     Leave,
 }
 
 /// Recorded rooms can still identify their mode by a legacy format name.
-pub(super) fn mode(room: &RoomView) -> Option<FormatPick> {
-    let selected = room.normalized_mode(&vellum_protocol::DECKS).ok()?;
-    FormatPick::find(&selected.id)
+pub(super) fn mode(room: &RoomView, menu: &ModeMenu) -> Option<FormatPick> {
+    let id = room.requested_mode_id().ok()?;
+    // An existing room or recording may outlive a change to the new-game policy.
+    menu.find(id).or_else(|| FormatPick::find(id))
 }
 
 /// Handles the room's messages. Returns whether the screen changed.
@@ -94,12 +95,13 @@ pub(super) fn update(
             context.request(Request::ShareInvite(room.invite.clone()));
             state.multiplayer.copied = true;
         }
-        RoomMessage::Deck(pick) => {
+        RoomMessage::Deck(mode, pick) => {
             state.open = None;
-            let Some(mode) = state.room().and_then(mode) else {
-                return false;
-            };
-            if mode.setup == super::deck::Setup::Shared || mode.pick(pick.key()) != Some(*pick) {
+            let id = state.room().and_then(|room| room.requested_mode_id().ok());
+            if id != Some(mode.id())
+                || mode.setup == super::deck::Setup::Shared
+                || mode.pick(pick.key()) != Some(*pick)
+            {
                 return false;
             }
             command(context, RoomCommand::Deck(pick.key().to_owned()));

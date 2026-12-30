@@ -8064,7 +8064,6 @@ name = "vellum_card_names"
 version = "0.1.0"
 dependencies = [
  "vellum_card_build",
- "vellum_card_store",
  "vellum_workspace_hack",
 ]
 
@@ -8639,6 +8638,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_module_commander_rules"
+version = "0.1.0"
+dependencies = [
+ "vellum_messages_build",
+ "vellum_module",
+ "vellum_module_testing",
+]
+
+[[package]]
 name = "vellum_module_dandan_rules"
 version = "0.1.0"
 dependencies = [
@@ -8660,6 +8668,7 @@ version = "0.1.0"
 dependencies = [
  "vellum_messages_build",
  "vellum_module",
+ "vellum_module_commander_rules",
  "vellum_module_dandan_rules",
 ]
 
@@ -8668,7 +8677,9 @@ name = "vellum_module_testing"
 version = "0.1.0"
 dependencies = [
  "vellum_card",
+ "vellum_card_store",
  "vellum_kernel",
+ "vellum_module",
  "vellum_workspace_hack",
 ]
 

@@ -1,5 +1,5 @@
 {
-  "legacy_built_in": ["commander"],
+  "legacy_built_in": [],
   "core": ["commander", "dandan"],
   "main_menu": ["dandan", "commander"],
   "on_by_default": [],

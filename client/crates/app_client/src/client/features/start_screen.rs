@@ -202,7 +202,7 @@ impl Features {
 
     /// The start screen's new-game form as the player has set it.
     pub fn start_form(&self) -> start::Form {
-        self.state_of::<StartScreen>().form()
+        self.state_of::<StartScreen>().form(self.mode_menu)
     }
 
     pub fn resuming(&self) -> bool {

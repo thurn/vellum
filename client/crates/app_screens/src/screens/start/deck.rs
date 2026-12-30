@@ -23,6 +23,7 @@ pub struct FormatPick {
     id: &'static str,
     label: MessageId,
     shared_deck: Option<&'static str>,
+    installed_decks: Option<&'static [&'static str]>,
     pub(super) setup: Setup,
     pub(super) opening_seats: u8,
     pub(super) max_seats: u8,
@@ -86,6 +87,7 @@ impl FormatPick {
         id: DANDAN_MODE,
         label: MessageId::ScreenDandan,
         shared_deck: Some("forgetful-fish"),
+        installed_decks: None,
         setup: Setup::Shared,
         opening_seats: 2,
         max_seats: 2,
@@ -94,6 +96,7 @@ impl FormatPick {
         id: CONSTRUCTED_MODE,
         label: MessageId::ScreenConstructed,
         shared_deck: None,
+        installed_decks: None,
         setup: Setup::Match,
         opening_seats: 2,
         max_seats: *SEATS.end(),
@@ -102,6 +105,7 @@ impl FormatPick {
         id: COMMANDER_FORMAT,
         label: MessageId::ScreenCommander,
         shared_deck: None,
+        installed_decks: None,
         setup: Setup::Pod,
         opening_seats: DEFAULT_OPPONENTS + 1,
         max_seats: *SEATS.end(),
@@ -123,6 +127,16 @@ impl FormatPick {
         Self {
             shared_deck: Some(key),
             ..Self::DANDAN
+        }
+    }
+
+    /// Use the installed rules descriptor's Commander deck order and seat limit.
+    #[must_use]
+    pub const fn commander(decks: &'static [&'static str], max_seats: u8) -> Self {
+        Self {
+            installed_decks: Some(decks),
+            max_seats,
+            ..Self::COMMANDER
         }
     }
 
@@ -189,12 +203,23 @@ impl Catalog<'_> {
         let named = self
             .decks
             .iter()
-            .filter(move |deck| !deck.shared && deck.mode_id == mode.id)
+            .filter(move |deck| {
+                mode.installed_decks.is_none() && !deck.shared && deck.mode_id == mode.id
+            })
             .map(|deck| DeckPick {
                 mode: deck.mode_id,
                 key: deck.key,
             });
-        random.into_iter().chain(shared).chain(named)
+        let installed = mode
+            .installed_decks
+            .into_iter()
+            .flatten()
+            .map(move |&key| DeckPick { mode: mode.id, key });
+        random
+            .into_iter()
+            .chain(shared)
+            .chain(named)
+            .chain(installed)
     }
 }
 
@@ -238,7 +263,7 @@ impl State {
     pub(super) fn chosen(&self, mode: FormatPick) -> Option<DeckPick> {
         self.decks
             .get(mode.id)
-            .copied()
+            .and_then(|pick| mode.pick(pick.key))
             .or_else(|| mode.picks().next())
     }
 
@@ -256,7 +281,7 @@ impl State {
         }
     }
 
-    pub(super) fn restore_decks(&mut self, form: &super::Form) {
+    pub(super) fn restore_decks(&mut self, form: &super::Form, commander: FormatPick) {
         self.format = form.format;
         let constructed = FormatPick::CONSTRUCTED;
         if let Some(pick) = constructed.pick(&form.deck) {
@@ -265,7 +290,7 @@ impl State {
             // Older versions listed the shared deck under Constructed.
             self.format = FormatPick::DANDAN;
         }
-        if let Some(pick) = FormatPick::COMMANDER.pick(&form.commander) {
+        if let Some(pick) = commander.pick(&form.commander) {
             self.decks.insert(pick.mode, pick);
         }
         if let Some(pick) = constructed.pick(&form.opponent_deck) {
@@ -329,6 +354,16 @@ pub(super) mod stories {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn installed_commander_picks_follow_the_rules_order() {
+        let pod = FormatPick::commander(&["commander-reki", "commander-adeline"], 6);
+        assert_eq!(
+            pod.picks().map(DeckPick::key).collect::<Vec<_>>(),
+            ["commander-reki", "commander-adeline"]
+        );
+        assert!(pod.pick("commander-urza").is_none());
+    }
 
     #[test]
     fn menu_catalog_keeps_keys_across_reordering_and_omits_unsupported_modes() {

@@ -31,11 +31,9 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     let Some(room) = &state.multiplayer.room else {
         return (card.body(), None);
     };
-    // An existing room may outlive a change to the new-game policy.
-    let Some(mode) = mode(room) else {
+    let Some(mode) = mode(room, input.menu) else {
         return (card.body(), None);
     };
-    let mode = input.menu.find(mode.id()).unwrap_or(mode);
     let host = room.you == 0;
     let dealing = state.dealing();
     let gathering = room.state == RoomState::Gathering || dealing;
@@ -279,7 +277,7 @@ fn deck_picker(
         .map(|pick| {
             let mut row = MenuRow::new(&pick.title(words));
             row.checked = you.deck.as_deref() == Some(pick.key());
-            row.action = Some(Action::new(Message::Room(RoomMessage::Deck(pick))));
+            row.action = Some(Action::new(Message::Room(RoomMessage::Deck(mode, pick))));
             row
         })
         .collect();
