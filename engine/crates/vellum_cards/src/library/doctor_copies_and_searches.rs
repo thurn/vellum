@@ -123,61 +123,60 @@ const BOTH_ZONES: &[Scenario] = &[
         ]),
 ];
 
-const WITH_CASCADE: &[Scenario] =
-    &[
-        Scenario::new("The First Doctor grows as its controller casts a spell with cascade")
-            .interaction(&[ELF])
-            .battlefield(P0, &[FIRST, FOREST, FOREST, MOUNTAIN, MOUNTAIN])
-            .hand(P0, &[ELF])
-            .library(P0, &[FOREST, FOREST])
-            .actions(&[
-                ME.casts(ELF),
-                ME.chooses(DecisionKind::TriggerOrder, FIRST),
-                ME.counters(FIRST, CounterKind::PlusOne, 1),
-            ]),
-        Scenario::new("The First Doctor grows as a spell is cast with cascade that Quandrix gives")
-            .interaction(&[QUANDRIX, BOLT])
-            .battlefield(P0, &[FIRST, QUANDRIX, MOUNTAIN])
-            .hand(P0, &[BOLT])
-            .library(P0, &[FOREST, FOREST])
-            .actions(&[
-                ME.casts(BOLT),
-                ME.targets_player(THEM),
-                ME.chooses(DecisionKind::TriggerOrder, FIRST),
-                ME.targets(FIRST),
-                ME.counters(FIRST, CounterKind::PlusOne, 1),
-            ]),
-        Scenario::new("The First Doctor grows as Bloodbraid Marauder gives itself cascade")
-            .interaction(&[MARAUDER, BOLT, DIVINATION])
-            .battlefield(P0, &[FIRST, MOUNTAIN, MOUNTAIN])
-            .hand(P0, &[MARAUDER])
-            .graveyard(P0, &[FOREST, BOLT, CUB, DIVINATION])
-            .library(P0, &[FOREST, FOREST])
-            .actions(&[
-                ME.casts(MARAUDER),
-                ME.chooses(DecisionKind::TriggerOrder, FIRST),
-                ME.counters(FIRST, CounterKind::PlusOne, 1),
-            ]),
-        Scenario::new("The First Doctor grows as a spell is cast with the cascade TARDIS gives")
-            .interaction(&[TARDIS, DIVINATION])
-            .battlefield(P0, &[TARDIS, FIRST, ISLAND, ISLAND, ISLAND])
-            .hand(P0, &[DIVINATION])
-            .library(P0, &[FOREST, FOREST, FOREST, FOREST])
-            .actions(&[
-                ME.activates(TARDIS, 1),
-                Resolve,
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(TARDIS),
-                advance_to(1, TurnStep::DeclareAttackers),
-                Resolve,
-                advance_to(1, TurnStep::PostcombatMain),
-                ME.casts(DIVINATION),
-                ME.chooses(DecisionKind::TriggerOrder, FIRST),
-                ME.targets(FIRST),
-                ME.counters(FIRST, CounterKind::PlusOne, 1),
-            ]),
-    ];
+const WITH_CASCADE: &[Scenario] = &[
+    Scenario::new("The First Doctor grows as its controller casts a spell with cascade")
+        .interaction(&[ELF])
+        .battlefield(P0, &[FIRST, FOREST, FOREST, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[ELF])
+        .library(P0, &[FOREST, FOREST])
+        .actions(&[
+            ME.casts(ELF),
+            ME.chooses(DecisionKind::TriggerOrder, FIRST),
+            ME.counters(FIRST, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("The First Doctor grows as a spell is cast with cascade that Quandrix gives")
+        .interaction(&[QUANDRIX, BOLT])
+        .battlefield(P0, &[FIRST, QUANDRIX, MOUNTAIN])
+        .hand(P0, &[BOLT])
+        .library(P0, &[FOREST, FOREST])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.chooses(DecisionKind::TriggerOrder, FIRST),
+            ME.targets(FIRST),
+            ME.counters(FIRST, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("The First Doctor grows as Bloodbraid Marauder gives itself cascade")
+        .interaction(&[MARAUDER, BOLT, DIVINATION])
+        .battlefield(P0, &[FIRST, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[MARAUDER])
+        .graveyard(P0, &[FOREST, BOLT, CUB, DIVINATION])
+        .library(P0, &[FOREST, FOREST])
+        .actions(&[
+            ME.casts(MARAUDER),
+            ME.chooses(DecisionKind::TriggerOrder, FIRST),
+            ME.counters(FIRST, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("The First Doctor grows as a spell is cast with the cascade TARDIS gives")
+        .interaction(&[TARDIS, DIVINATION])
+        .battlefield(P0, &[TARDIS, FIRST, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[DIVINATION])
+        .library(P0, &[FOREST, FOREST, FOREST, FOREST])
+        .actions(&[
+            ME.activates(TARDIS, 1),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(TARDIS),
+            advance_to(1, TurnStep::DeclareAttackers),
+            Resolve,
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.casts(DIVINATION),
+            ME.chooses(DecisionKind::TriggerOrder, FIRST),
+            ME.targets(FIRST),
+            ME.counters(FIRST, CounterKind::PlusOne, 1),
+        ]),
+];
 
 /// Each other creature, whoever controls it, becomes a copy that isn't legendary, so the legend
 /// rule takes none of them, and each is itself again as the turn ends.

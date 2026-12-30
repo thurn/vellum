@@ -43,13 +43,12 @@ use crate::layout::Layout;
 use crate::replacement::damage::ability_of;
 use crate::replacement::lasting::next_resolve;
 use crate::stack::trigger;
-use vellum_kernel::memos::ObjectMarks;
 use crate::state::{
-    ObjectRef,
-    AbilityRef, Continuous, Duration, LastingReplacement, LastingReplacementAt, PendingTrigger,
-    RuleId, State, Subject, TriggerInfo, TriggeredAbility, Zone,
+    AbilityRef, Continuous, Duration, LastingReplacement, LastingReplacementAt, ObjectRef,
+    PendingTrigger, RuleId, State, Subject, TriggerInfo, TriggeredAbility, Zone,
 };
 use crate::table::GameTable;
+use vellum_kernel::memos::ObjectMarks;
 
 /// The game's number for [`CANT_BE_COUNTERED`], if a card of it protects a spell.
 fn protection(t: &GameTable) -> Option<RuleId> {
