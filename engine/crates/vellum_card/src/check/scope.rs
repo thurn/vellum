@@ -222,7 +222,7 @@ impl Scope<'_> {
             } else if let Modification::ReadColorWordsAsChosen = modification {
                 super::modifications::reads_words_as_chosen(layer)
             } else {
-                self.modification(modification)
+                self.static_modification(layer, modification)
             };
             modifications = both(modifications, checked);
             i += 1;

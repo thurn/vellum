@@ -304,6 +304,30 @@ impl Scope<'_> {
         }
     }
 
+    /// A modification that `layer`, of a static ability, gives. "As long as this creature is
+    /// attacking, it gets +X/+0, where X is the number of lands defending player controls" reads
+    /// the player this creature attacks (see CR 508.5), so a bonus to this creature alone may
+    /// count for that player where `layer` applies only while it attacks.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "only a bonus may count for the defending player"
+    )]
+    pub(super) const fn static_modification(
+        self,
+        layer: &crate::LayerSpec,
+        modification: &crate::Modification,
+    ) -> Checked {
+        let part = match (modification, &layer.affected, &layer.condition) {
+            (crate::Modification::ModifyPtBy { .. }, Objects::This, Some(condition))
+                if requires_attacking(condition) =>
+            {
+                super::Part::AttackingSize
+            }
+            _ => self.part,
+        };
+        Self { part, ..self }.modification(modification)
+    }
+
     /// "Enters with a counter on it for each time it was kicked" counts the payments of the
     /// face's kicker or multikicker costs, so it needs one.
     pub(super) const fn kicked_counters(self) -> Checked {

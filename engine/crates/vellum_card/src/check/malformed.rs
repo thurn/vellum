@@ -64,7 +64,8 @@ pub enum Malformed {
     /// [`Players::DefendingPlayer`] outside a triggered ability on one creature's attack or
     /// block ("Whenever this creature attacks", "Whenever a Sliver you control attacks"), which
     /// records the player that creature attacks, and outside the condition of a static ability
-    /// about this creature's own attack ("can't be blocked as long as ...").
+    /// about this creature's own attack ("can't be blocked as long as ..."), its power or
+    /// toughness while it attacks, and a bonus it gives itself while it attacks.
     DefendingPlayer,
     /// [`Condition::Paid`] of a kind of cost its face has no [`crate::CastingOption`] for
     /// (including [`crate::CastingKind::SecondKicker`] without two kicker options), a face
