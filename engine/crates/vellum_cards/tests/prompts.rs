@@ -189,7 +189,7 @@ fn may_mill(def: &CardDef) -> bool {
     def.faces
         .iter()
         .flat_map(|face| face.abilities)
-        .flat_map(|ability| ability.data_effects())
+        .flat_map(vellum_card::Ability::data_effects)
         .any(says)
 }
 
