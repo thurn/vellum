@@ -2,10 +2,12 @@
 //!
 //! Implements: none. Counts for the rules the parent module declares.
 
-use vellum_card::{Amount, Face, Filter, Players, SpellCost, Types, Words};
+use vellum_card::{Amount, ChosenKind, Face, Filter, Players, SpellCost, Words};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::layout::{Layout, UnsignedNumber as _};
 use vellum_kernel::trackers::Count;
 
+use super::super::rule_change::Spelled;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -43,14 +45,15 @@ pub(super) const fn is_fixed(change: SpellCost) -> bool {
                 | SpellCost::MoreBy(_)
                 | SpellCost::LessManaForEach(_)
                 | SpellCost::LessPerSharedCardType(_)
+                | SpellCost::LessPerChosenColor
                 | SpellCost::LessPerSameNameInGraveyard { .. }
         )
 }
 
 /// The dynamic amount, with the object in `slot` as "this", and as "you" its controller for a
-/// reduction and the caster for a tax. `types` are the spell's, for a reduction by shared types,
-/// and `cast` its card and face, for one by the cards that share its name: `None` while no card
-/// stands for the spell.
+/// reduction and the caster for a tax. `face` and `spelled` say the spell's types and colors, for a
+/// reduction by those it shares with something, and `spell` is its card, for one by the cards that
+/// share its name: `None` while no card stands for the spell.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 pub(super) fn count_of<L: Layout>(
@@ -59,8 +62,9 @@ pub(super) fn count_of<L: Layout>(
     slot: L::Slot,
     controller: Seat,
     caster: Seat,
-    cast: Option<(L::Slot, &Face)>,
-    types: Types,
+    spell: Option<L::Slot>,
+    face: &Face,
+    spelled: Option<&Spelled>,
     change: SpellCost,
 ) -> Result<u32, Full> {
     match change {
@@ -82,9 +86,11 @@ pub(super) fn count_of<L: Layout>(
         SpellCost::MoreBy(amount) => interpret::amount_for(s, t, slot, caster, *amount),
         SpellCost::LessPerSharedCardType(objects) => {
             let theirs = interpret::types_among_for(s, t, slot, controller, *objects);
+            let types = spelled.map_or(face.types, |c| c.types);
             Ok(types.intersection(theirs).0.count_ones())
         }
-        SpellCost::LessPerSameNameInGraveyard { whose } => Ok(cast.map_or(0, |(spell, face)| {
+        SpellCost::LessPerChosenColor => Ok(chosen_colors(s, slot, face, spelled)),
+        SpellCost::LessPerSameNameInGraveyard { whose } => Ok(spell.map_or(0, |spell| {
             super::changes::same_named_in_graveyards(s, t, spell, face, controller, whose)
         })),
         SpellCost::More(_)
@@ -104,6 +110,27 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::MorePerTarget(_)
         | SpellCost::LessIfTargetController { .. } => Ok(0),
     }
+}
+
+/// How many of the colors that the permanent in `source` chose as it entered the spell with `face`
+/// is ([`SpellCost::LessPerChosenColor`]): none while it has chosen no color. A spell is each of its
+/// colors ([CR 105.2]): "An object can be one or more of the five colors, or it can be no color at
+/// all."
+///
+/// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
+#[cold]
+#[inline(never)]
+fn chosen_colors<L: Layout>(
+    s: &State<L>,
+    source: L::Slot,
+    face: &Face,
+    spelled: Option<&Spelled>,
+) -> u32 {
+    let Some(ChosenValue::Color(chosen)) = s.chosen_of(source, ChosenKind::Color) else {
+        return 0;
+    };
+    let colors = spelled.map_or_else(|| face.defined_colors(), |c| c.colors);
+    (colors.0 & chosen.0).count_ones()
 }
 
 /// How many of the permanents `caster` controls `permanents` accepts, as the spell's total cost is

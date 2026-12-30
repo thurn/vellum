@@ -6,7 +6,7 @@
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Amount, Castings, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
-use vellum_card::{Comparison, Stat, StatValue, Types, Words};
+use vellum_card::{Comparison, Stat, StatValue, Words};
 use vellum_kernel::layout::{Layout, UnsignedNumber as _};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
@@ -339,11 +339,13 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::MoreOffTurn(_)
                     | SpellCost::LessManaForEach(_)
                     | SpellCost::LessPerSharedCardType(_)
+                    | SpellCost::LessPerChosenColor
                     | SpellCost::LessPerSameNameInGraveyard { .. } => {
                         let controller = s.derived(*source).controller;
-                        let types = types_of(face, spelled);
-                        let named = Some((spell, face));
-                        count_of(s, t, *source, controller, player, named, types, change)?
+                        let spell = Some(spell);
+                        count_of(
+                            s, t, *source, controller, player, spell, face, spelled, change,
+                        )?
                     }
                     SpellCost::LessPerTarget(_)
                     | SpellCost::LessPerCreatureTarget(_)
@@ -389,6 +391,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessPerCreatureTarget(_)
         | SpellCost::LessIfTargetController { .. }
         | SpellCost::LessPerSameNameInGraveyard { .. }
+        | SpellCost::LessPerChosenColor
         | SpellCost::LessPerSharedCardType(_) => !before && after,
         SpellCost::More(_)
         | SpellCost::MoreForKind(..)
@@ -631,12 +634,6 @@ fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells:
     accepted
 }
 
-/// The card types of the spell `face` would be.
-#[inline]
-fn types_of(face: &Face, spelled: Option<&Spelled>) -> Types {
-    spelled.map_or(face.types, |c| c.types)
-}
-
 #[inline]
 fn cost_rule_holds<L: Layout>(
     s: &State<L>,
@@ -780,15 +777,15 @@ fn changed_cost<L: Layout, S: SymbolCount>(
                 let by = if change.counts_targets() {
                     changes::counted_targets(s, chosen(s, spell), change)
                 } else {
-                    let types = types_of(face, spelled);
                     count_of(
                         s,
                         t,
                         slot,
                         d.controller,
                         player,
-                        Some((spell, face)),
-                        types,
+                        Some(spell),
+                        face,
+                        spelled,
                         change,
                     )?
                 };

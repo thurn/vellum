@@ -8,7 +8,7 @@ use vellum_kernel::layout::Layout;
 
 use super::changes::CostChanges;
 use super::raises::controller_satisfies;
-use super::{cast_from_its_zone, chosen, count_of, targeted, types_of, would_be_the_nth};
+use super::{cast_from_its_zone, chosen, count_of, targeted, would_be_the_nth};
 use crate::casting;
 use crate::continuous::rule_change::{Spelled, accepts_through};
 use crate::filter;
@@ -120,15 +120,15 @@ pub(super) fn own_changes<L: Layout>(
         }
         #[cfg(debug_assertions)]
         crate::coverage::hit(ability);
-        let types = types_of(face, spelled);
         let by = count_of(
             s,
             t,
             spell,
             player,
             player,
-            Some((spell, face)),
-            types,
+            Some(spell),
+            face,
+            spelled,
             change,
         )?;
         changes.add(change, by);

@@ -185,6 +185,15 @@ pub(super) fn spell_cost_neighbours(
                 nth,
             },
         )],
+        // {1} less, whatever colors the spell is.
+        SpellCost::LessPerChosenColor => vec![(
+            "one less for a spell of any color".to_owned(),
+            Governed::SpellCosts {
+                spells,
+                change: SpellCost::Less(1),
+                nth,
+            },
+        )],
         // {1} less, however many card types they share.
         SpellCost::LessPerSharedCardType(_) => vec![(
             "one less for any number of types".to_owned(),
@@ -289,6 +298,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::LessMana(_)
                 | SpellCost::LessColoredMana(_)
                 | SpellCost::LessPerSharedCardType(_)
+                | SpellCost::LessPerChosenColor
                 | SpellCost::LessManaForEach(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::LessIfTargetController { .. }

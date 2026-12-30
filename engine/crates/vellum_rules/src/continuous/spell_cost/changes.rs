@@ -158,6 +158,7 @@ impl CostChanges {
             | SpellCost::NextUndaunted
             | SpellCost::NextAffinity(_)
             | SpellCost::LessPerSharedCardType(_)
+            | SpellCost::LessPerChosenColor
             | SpellCost::LessPerSameNameInGraveyard { .. } => self.less += u64::from(by),
             SpellCost::LessMana(mana) => self.add_mana(mana, 1),
             SpellCost::LessColoredMana(mana) => add_symbols(&mut self.less_colored, mana, 1),
