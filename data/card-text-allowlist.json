@@ -72,6 +72,15 @@
     ],
     "order": "reveal, shuffle, shuffle -> shuffle, reveal, shuffle"
   },
+  "Denry Klin, Editor in Chief": {
+    "reason": "wording",
+    "note": "\"Put the same number of each kind of counter on that creature\" is rendered as \"put its counters on it\". Both put as many counters of each kind as Denry Klin has, and move none.",
+    "missing": [
+      "kind",
+      "same"
+    ],
+    "extra": []
+  },
   "Don't Make a Sound": {
     "reason": "wording",
     "note": "\"If they do, surveil 2\" tells the spell's controller to surveil; the renderer names that player as \"you\".",
