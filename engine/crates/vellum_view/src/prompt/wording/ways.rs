@@ -5,7 +5,7 @@ use vellum_engine::card::Purpose;
 use vellum_messages::Msg;
 use vellum_protocol::prompt::WayCaption;
 
-use crate::protocol::{CastingCost, CastingName, WayKeyword};
+use crate::protocol::{CastingCost, CastingName, WayKeyword, card_label};
 
 /// The name of the casting option `kind`, where Arena labels one.
 fn cast_name(kind: CastingName) -> Option<Msg> {
@@ -58,6 +58,27 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
         }
         _ => return None,
     })
+}
+
+/// The chooser has room for one line per card even when their names cannot share a line.
+pub(in crate::prompt) fn cast_captions(costs: &[CastingCost]) -> Vec<WayCaption> {
+    let mut captions = Vec::new();
+    for cost in costs {
+        if cost.kind == CastingName::Alternative && cost.mana.contains('\n') {
+            captions.extend(cast_caption(&CastingCost {
+                kind: cost.kind,
+                mana: String::new(),
+            }));
+            captions.extend(cost.mana.lines().map(|name| WayCaption {
+                heading: Msg::default(),
+                name: card_label(Some(name)),
+                casting: None,
+            }));
+        } else {
+            captions.extend(cast_caption(cost));
+        }
+    }
+    captions
 }
 
 /// The title and subtitle of the choice between casting a card and casting it as an Omen.

@@ -52,11 +52,8 @@ pub mod scenarios {
         costs: Castings::only(0),
     };
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new(
-                "Spinning Darkness exiles the top three black cards, passing over others",
-            )
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Spinning Darkness exiles the top three black cards, passing over others")
             .interaction(&[BLACK, Card::Necratog])
             .hand(P0, &[SPELL])
             .battlefield(P1, &[Prop::Vanilla])
@@ -80,5 +77,23 @@ pub mod scenarios {
                 THEM.controls(Prop::Vanilla, 0),
                 ME.life(23),
             ]),
-        ];
+        Scenario::new("Spinning Darkness offers mana and its three black cards")
+            .interaction(&[BLACK, Card::Necratog, Card::CirclingVultures])
+            .hand(P0, &[SPELL])
+            .battlefield(P0, &[Card::Swamp; 6])
+            .battlefield(P1, &[Prop::Vanilla])
+            .graveyard(
+                P0,
+                &[Card::Necratog, Card::Island, BLACK, Card::CirclingVultures],
+            )
+            .actions(&[
+                WITHOUT_MANA,
+                ME.has(Zone::Exile, Card::Necratog, 1),
+                ME.has(Zone::Exile, BLACK, 1),
+                ME.has(Zone::Exile, Card::CirclingVultures, 1),
+                ME.has(Zone::Graveyard, Card::Island, 1),
+                Resolve,
+                THEM.controls(Prop::Vanilla, 0),
+            ]),
+    ];
 }

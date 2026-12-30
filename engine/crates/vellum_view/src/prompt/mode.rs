@@ -20,7 +20,7 @@ mod actions;
 mod labels;
 
 use super::held::{Clicked, Run, Step, Want, labelled};
-use super::wording::{cast_caption, keyword_caption, payment_caption};
+use super::wording::{cast_captions, keyword_caption, payment_caption};
 use super::{ButtonId, ButtonKind, Click, Marked, Pile, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
 use crate::protocol::{EvidenceView, ObjectId, Side, WayKeyword};
@@ -382,7 +382,7 @@ impl Mode {
                 let Some(costs) = costs else {
                     return evidence.map(|_| ability());
                 };
-                let captions: Vec<_> = costs.iter().filter_map(cast_caption).collect();
+                let captions = cast_captions(costs);
                 // The badge and the line of the face say that a cast collects evidence, so Arena
                 // writes nothing over it (`vYdcbVfqAvQ 29:46`).
                 let evident = costs.iter().all(|cost| cost.kind == CastingName::Evidence);
@@ -730,7 +730,7 @@ fn cast_offer_displays(
                 // The madness cost is in the prompt. The exiled card itself answers Yes.
                 Candidate::Yes => Vec::new(),
                 Candidate::Cast { casting_costs, .. } => {
-                    let captions: Vec<_> = casting_costs.iter().filter_map(cast_caption).collect();
+                    let captions = cast_captions(casting_costs);
                     if captions.is_empty() && !show_plain_casts {
                         return None;
                     }

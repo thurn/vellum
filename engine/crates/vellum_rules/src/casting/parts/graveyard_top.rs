@@ -27,7 +27,7 @@ use crate::table::GameTable;
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 #[cold]
 #[inline(never)]
-pub(in crate::casting) fn cards<L: Layout>(
+pub fn cards<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

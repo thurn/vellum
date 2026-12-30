@@ -59,6 +59,18 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Hand, CAPSIZE, 1),
             ]),
+        Scenario::new("an extra spell tax leaves the reduced buyback price alone")
+            .interaction(&[CAPSIZE, Card::SphereOfResistance])
+            .battlefield(P0, &[CRYSTAL, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+            .battlefield(P1, &[Card::SphereOfResistance, Card::Forest])
+            .hand(P0, &[CAPSIZE])
+            .actions(&[
+                BOUGHT_BACK,
+                ME.targets(Card::Forest),
+                ME.tapped(ISLAND, 5),
+                Resolve,
+                ME.has(Zone::Hand, CAPSIZE, 1),
+            ]),
         Scenario::new("Memory Crystal leaves the cost of a spell cast without buyback")
             .interaction(&[CAPSIZE])
             .battlefield(P0, &[CRYSTAL, ISLAND, ISLAND, ISLAND])

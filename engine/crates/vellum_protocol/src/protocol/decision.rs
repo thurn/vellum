@@ -219,6 +219,7 @@ pub struct CastingCost {
     /// Empty for an option with no mana payment, such as exiling a card for evoke. For a
     /// promised gift, the gift as the card names it: "a Food". For a cost that beholds, what it
     /// beholds: "a Dragon".
+    /// A fixed graveyard payment names its cards here, one card per line.
     pub mana: String,
 }
 

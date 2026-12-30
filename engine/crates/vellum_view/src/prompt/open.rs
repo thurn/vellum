@@ -140,6 +140,16 @@ pub fn prompt_view<L: Layout>(
     {
         words.title = Msg::prompt_exile_cost_title(what);
     }
+    // The order of the graveyard already fixes which card will pay. Name it before
+    // the player accepts, including when another card covers it in the pile.
+    if d.prompt.purpose == Purpose::MayPay
+        && d.prompt.places == [Place::Exile, Place::None]
+        && d.prompt.count == 1
+        && holes.from == Some(Zone::Graveyard)
+        && let Some(name) = about.and_then(|slot| crate::protocol::name(t, obs, slot))
+    {
+        words.title = Msg::prompt_exile_cost_whether(name);
+    }
     let mut view = PromptView {
         about: slots(crate::protocol::slots_by_id(d.about)),
         from: shown_slot.zip(shown.as_ref()).map(|(slot, card)| Lies {

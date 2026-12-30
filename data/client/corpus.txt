@@ -1720,10 +1720,12 @@ cast-oculus
 casting-aftermath
 casting-aftermath-hand
 casting-buyback
+casting-buyback-reduced
 casting-foretell
 casting-foretell-granted
 casting-plot
 casting-plot-from-library
+casting-spinning-darkness-cost
 casting-splice
 casualty-chooser
 casualty-declined
