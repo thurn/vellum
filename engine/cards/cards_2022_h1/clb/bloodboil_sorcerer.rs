@@ -7,6 +7,7 @@
 //! next turn, that creature attacks each combat if able and attacks a player other than you if
 //! able.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

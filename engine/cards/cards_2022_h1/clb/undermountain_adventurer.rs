@@ -6,6 +6,7 @@
 //! When this creature enters, you take the initiative.
 //! {T}: Add {G}{G}. If you've completed a dungeon, add six {G} instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

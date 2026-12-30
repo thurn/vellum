@@ -1112,6 +1112,12 @@
     "gap": "Chapter III shuffles the library and then exiles from the top, so which cards may be played depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
   },
   {
+    "oracle": "forge",
+    "card": "White Plume Adventurer",
+    "scenario": "generated 15: to Upkeep of turn 4 on the battlefield with filter partners",
+    "gap": "Forge's UntapEffect offers only tapped creatures for \"untap a creature you control\", so the script's choice of an untapped creature, which changes nothing, can't be answered. XMage plays the scenario."
+  },
+  {
     "oracle": "xmage",
     "card": "Wildfire Devils",
     "scenario": "Wildfire Devils copies a card the opponent drawn at random exiles",

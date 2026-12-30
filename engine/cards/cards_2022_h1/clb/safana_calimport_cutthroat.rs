@@ -7,6 +7,7 @@
 //! three of those tokens instead if you've completed a dungeon.
 //! Choose a Background (You can have a Background as a second commander.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

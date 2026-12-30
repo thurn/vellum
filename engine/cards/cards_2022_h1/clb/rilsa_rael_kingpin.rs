@@ -8,6 +8,7 @@
 //! completed a dungeon, that creature also gets +5/+0 and gains first strike and menace until end
 //! of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! At the beginning of your end step, if you have the initiative, create a 1/1 blue Faerie Dragon
 //! creature token with flying.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PlayerDesignation;

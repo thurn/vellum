@@ -6,6 +6,7 @@
 //! Spiked Retribution — Whenever this creature becomes blocked by a creature, that creature's
 //! controller loses 5 life.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

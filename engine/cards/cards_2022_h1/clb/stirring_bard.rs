@@ -6,6 +6,7 @@
 //! When this creature enters, you take the initiative.
 //! Mantle of Inspiration — {T}: Target creature gains menace and haste until end of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
