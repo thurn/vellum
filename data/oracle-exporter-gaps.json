@@ -661,6 +661,12 @@
     "gap": "The script puts the starting token onto the battlefield without marking it as having entered this turn, so Forge finds no legal target for Romana II. Vellum counts it as entered this turn, and XMage plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Sicarian Infiltrator",
+    "scenario": "generated 15: cast from hand with mana for two squad payments",
+    "gap": "Forge asks the order of the squad and draw enters triggers, and the script names the draw trigger as \"enters the battlefield, draw\", which matches neither of Forge's texts, so the harness stops."
+  },
+  {
     "oracle": "xmage",
     "card": "Skyway Robber",
     "scenario": "Skyway Robber casts an artifact that its escape cost exiled",
@@ -701,6 +707,12 @@
     "card": "Spinning Darkness",
     "scenario": "Spinning Darkness exiles the top three black cards, passing over others",
     "gap": "Forge's AI never pays a cost that exiles the top cards of a graveyard (AiCostDecision.visit(CostExile) returns null for FromTopGrave), and the harness does not replay that cost, so the spell is not cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sporocyst",
+    "scenario": "generated 16: cast from hand with filter partners",
+    "gap": "XMage's search for up to X basic lands asks its test player for a target that the exporter does not supply. Forge plays the scenario."
   },
   {
     "oracle": "xmage",

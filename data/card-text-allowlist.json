@@ -22366,5 +22366,16 @@
     "extra": [
       "unless"
     ]
+  },
+  "Tallyman of Nurgle": {
+    "reason": "wording",
+    "note": "The renderer says the seven-or-more case first and the other with \"otherwise\" where the card says \"instead\"; either way a turn with seven or more deaths draws seven and loses 7, and a turn with one to six draws one and loses 1, once.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "draw, lose 1, draw 7, lose 7 -> draw 7, lose 7, draw, lose 1"
   }
 }
