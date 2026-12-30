@@ -73,6 +73,30 @@ static PET: CardDef = card(
     .only_if(&Condition::Paid(CastingKind::Kicker))])],
 );
 
+/// "Creatures you control enter as a copy of this creature.", with the first kicker of the volver.
+static ESSENCE: CardDef = card(
+    "Test Essence",
+    &[Face {
+        casting: &[kicker(&[CostPart::Life(1)])],
+        ..FREE
+    }
+    .types(Types::CREATURE)
+    .power_toughness(6, 6)
+    .abilities(&[
+        Ability::replacing(&Replacement::enter_as_copies_of_this(&Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ]))),
+        Ability::replacing(&Replacement::enters_with_counters_and_ability(
+            CounterKind::PlusOne,
+            &Amount::Fixed(2),
+            0,
+        ))
+        .only_if(&Condition::Paid(CastingKind::Kicker)),
+    ])
+    .grants(&[Ability::triggered(&Trigger::ENTERS).effect(&gain_life(you(), 3))])],
+);
+
 /// "All creatures lose all abilities."
 static PLAIN: CardDef = card(
     "Test Plain",
@@ -138,7 +162,7 @@ const fn half(name: &'static str, cost: ManaCost) -> Face {
 }
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &VOLVER, &PET, &PLAIN, &VOID, &TWIN, &MIRROR, &HYDRA, &SPLIT,
+    &LAND, &VOLVER, &PET, &PLAIN, &VOID, &TWIN, &MIRROR, &HYDRA, &SPLIT, &ESSENCE,
 ]);
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -149,6 +173,7 @@ const DECK: &Decklist = &[
     (2, TWIN.name),
     (2, MIRROR.name),
     (2, HYDRA.name),
+    (2, ESSENCE.name),
     (2, SPLIT.name),
 ];
 
@@ -266,6 +291,18 @@ fn a_copy_of_the_spell_was_kicked_and_a_copy_of_the_permanent_was_not() {
     let copy = token(&g);
     assert_eq!(plus_one(&g, copy), 3);
     assert!(flies(&mut g, copy));
+}
+
+/// A kicked creature that enters as a copy of another card paid its own kicker, not the copied one
+/// (see CR 607.2a), so it enters with neither the counters nor the ability of the copied card.
+#[test]
+fn a_kicked_creature_that_enters_as_a_copy_has_neither() {
+    let mut g = game();
+    g.give(g.me, ESSENCE.name, Zone::Battlefield);
+    let pet = discards(&mut g, HYDRA.name, Zone::Graveyard);
+    assert_eq!(settle(&mut g), 0);
+    assert_eq!(plus_one(&g, pet), 0);
+    assert_eq!(abilities(&mut g, pet), 2, "only what it copied");
 }
 
 /// Casts the discarding creature by discarding a card named `discarded`, which goes to `went`.

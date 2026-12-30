@@ -19,22 +19,21 @@ impl Scope<'_> {
         {
             return Err(malformed);
         }
-        match self.ability.replacement() {
-            Some(replacement) if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) => {
-                self.as_turned_up(replacement.rewrite)
-            }
-            Some(replacement) => self.entering(*replacement),
-            None => Ok(()),
-        }
+        self.rewritten(self.ability.replacement())
     }
 
-    /// [`Scope::rewrite`] of any replacement but one of turning face up.
+    /// [`Scope::rewrite`] of `replacement`, the ability's or the counters alone of one that enters
+    /// with something else too.
     #[expect(
         clippy::too_many_lines,
         reason = "one exhaustive match, a line per rewrite"
     )]
-    const fn entering(self, replacement: crate::Replacement) -> Checked {
-        match replacement.rewrite {
+    const fn rewritten(self, replacement: Option<&crate::Replacement>) -> Checked {
+        match replacement {
+            Some(replacement) if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) => {
+                self.as_turned_up(replacement.rewrite)
+            }
+            Some(replacement) => match replacement.rewrite {
                 Rewrite::EnterAsCopy {
                     except,
                     zone,
@@ -515,17 +514,25 @@ impl Scope<'_> {
                 Rewrite::EntersWithCountersAnd(kind, amount, _)
                     if matches!(replacement.replaces, Replaced::ThisEnters) =>
                 {
-                    self.entering(crate::Replacement::enters_with_counters(kind, amount))
+                    self.rewritten(Some(&crate::Replacement::enters_with_counters(kind, amount)))
                 }
                 Rewrite::EntersWithCountersAndAbility(_, _, grant)
                     if grant.index() >= self.face.grants.len() =>
                 {
                     Err(Malformed::Grant)
                 }
+                // Only a kicked permanent: one that enters as a copy of another card was not kicked,
+                // so the ability is always one its own card lists.
                 Rewrite::EntersWithCountersAndAbility(kind, amount, _)
-                    if matches!(replacement.replaces, Replaced::ThisEnters) =>
+                    if matches!(replacement.replaces, Replaced::ThisEnters)
+                        && matches!(
+                            self.ability.condition(),
+                            Some(crate::Condition::Paid(
+                                crate::CastingKind::Kicker | crate::CastingKind::SecondKicker
+                            ))
+                        ) =>
                 {
-                    self.entering(crate::Replacement::enters_with_counters(kind, amount))
+                    self.rewritten(Some(&crate::Replacement::enters_with_counters(kind, amount)))
                 }
                 // "It becomes a 7/7 Dinosaur creature in addition to its other types."
                 Rewrite::EnterModified(changes @ [_, ..])
@@ -545,7 +552,9 @@ impl Scope<'_> {
                 }
                 // Madness's discard works in the hand, and only with a madness cost to cast for.
                 Rewrite::Madness => self.madness(),
-            }
+            },
+            None => Ok(()),
+        }
     }
 
     /// Whether a permanent can enter as a copy so: with an exception that the face lists, of

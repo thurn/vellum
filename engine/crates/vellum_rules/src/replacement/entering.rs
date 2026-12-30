@@ -43,7 +43,7 @@ pub(crate) use modified::modified_as_entered;
 pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::{enters_with_additional, gained_types};
 
-use vellum_card::{Amount, ChosenKind, Objects, Types};
+use vellum_card::{Amount, CastingKind, ChosenKind, Condition, Objects, Types};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::enters_with::EntryCounters;
 use vellum_kernel::event::EnteringCopy;
@@ -203,6 +203,15 @@ pub(super) fn entering<L: Layout>(
         // Check bloodthirst's "If an opponent was dealt damage this turn" as it enters (see CR 702.54a).
         if ability.condition().is_some()
             && !condition::holds(s, t, slot, controller, &entry, ability)
+        {
+            continue;
+        }
+        // Kicked, which is about the kicker that the ability is linked to: a spell that enters as a
+        // copy of another card paid a kicker of its own card and none of the copied one's (see
+        // CR 607.2a and CR 702.33e).
+        if let Some(Condition::Paid(CastingKind::Kicker | CastingKind::SecondKicker)) =
+            ability.condition()
+            && copied.is_some_and(|copied| copied.record(t).0 != s.definition(slot).record(t).0)
         {
             continue;
         }
