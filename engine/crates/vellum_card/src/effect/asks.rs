@@ -36,6 +36,13 @@ impl Effect {
         )
     }
 
+    /// Whether carrying this out for one object and then another comes to the same in either
+    /// order, so an [`Effect::ForEachTarget`] of it asks for none: counters put on one permanent
+    /// change nothing about those put on the next.
+    pub const fn is_alike_in_any_order(&self) -> bool {
+        matches!(self, Effect::AddCounters { .. })
+    }
+
     /// Whether carrying this out may ask a player to choose
     /// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of a
     /// spell or ability offers any choices other than choices already made as part of
@@ -239,8 +246,11 @@ impl Effect {
             | Effect::ForLinkedPlayer(effect)
             | Effect::OwnersPut(effect)
             | Effect::ForEachColor(effect)
-            | Effect::WithSavedCount(_, effect)
-            | Effect::ForEachTarget { effect, .. } => effect.asks(),
+            | Effect::WithSavedCount(_, effect) => effect.asks(),
+            // The controller chooses which of one player's targets is next.
+            Effect::ForEachTarget { effect, .. } => {
+                !effect.is_alike_in_any_order() || effect.asks()
+            }
             // A player who controlled several of the objects chooses which is next.
             Effect::ForEachObject { effect, .. } => {
                 effect.is_by_each_controller() || effect.asks()

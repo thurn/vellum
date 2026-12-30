@@ -1231,6 +1231,12 @@
     "gap": "XMage asks for the number with a ChoiceImpl whose keys are the plain strings 0 to 7, and the exporter answers a chosen number as \"X=7\", the key of XMage's announced amounts. The other oracle plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Soulfire Eruption",
+    "scenario": "generated 147: use a casting permission from exile in your next turn from hand",
+    "gap": "Forge takes one player's targets in the order they were chosen and asks no order as the spell resolves, so the script's answer finds no question."
+  },
+  {
     "oracle": "xmage",
     "card": "Sparkshaper Visionary",
     "scenario": "generated 100: reach P1's BeginningOfCombat on the battlefield",
@@ -1458,6 +1464,12 @@
     "card": "Wildgrowth Archaic",
     "scenario": "Runadi's counters and the Archaic's add together",
     "gap": "With both entry effects waiting on Craw Wurm, XMage asks its player which to apply first, and the exporter writes no answer, so XMage fails with \"Missing CHOICE def\". The counters total the same in either order."
+  },
+  {
+    "oracle": "forge",
+    "card": "Winter's Chill",
+    "scenario": "Winter's Chill destroys an unpaid creature and stops the damage of one paid {1}",
+    "gap": "Forge asks the caster no order of one player's creatures, so the script's answer finds no question."
   },
   {
     "oracle": "forge",

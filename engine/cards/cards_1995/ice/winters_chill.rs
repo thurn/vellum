@@ -98,6 +98,8 @@ pub mod scenarios {
             ME.casts(CHILL),
             ME.x(2),
             ME.targets(Prop::GreenCreature),
+            // Both are one player's, so the caster says which is dealt with first (CR 608.2f).
+            ME.chooses(DecisionKind::ChooseObject, Prop::GreenCreature),
             THEM.chooses_number(0),
             THEM.chooses_number(1),
             advance_to(2, TurnStep::CombatDamage),

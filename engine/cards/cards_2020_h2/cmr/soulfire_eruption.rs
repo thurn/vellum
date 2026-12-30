@@ -37,3 +37,27 @@ pub static CARD: CardDef = Printed::SoulfireEruption
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // One target of one player, so no order is asked: XMage and Forge ask none either.
+        Scenario::new("Soulfire Eruption deals the exiled card's mana value and lets you cast it")
+            .interaction(&[Card::HillGiant])
+            .battlefield(P0, &[Card::Mountain; 13])
+            .hand(P0, &[Card::SoulfireEruption])
+            .library(P0, &[Card::HillGiant])
+            .actions(&[
+                ME.casts(Card::SoulfireEruption),
+                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(16),
+                ME.casts(Card::HillGiant),
+                Resolve,
+                ME.controls(Card::HillGiant, 1),
+            ]),
+    ];
+}

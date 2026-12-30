@@ -15,6 +15,7 @@ use crate::actions::{destroy, sacrifice};
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::casting::payment;
+use crate::decision::{DecisionKind, Opt};
 use crate::game::life;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, choices};
@@ -478,9 +479,12 @@ impl<L: Layout> Run<'_, '_, L> {
     /// Carries out `effect` once for each target of `spec` that was legal as the resolution
     /// began, those of each player in turn order from the active player, a permanent with its
     /// controller (see [CR 608.2f]): "APNAP order is used to make the primary determination of
-    /// the order of those actions." While it
-    /// is carried out for one, no other target of `spec` counts, so the effect's "that player or
-    /// planeswalker" names it.
+    /// the order of those actions. Secondarily, if the action is to be taken on both a player
+    /// and an object they control or on multiple objects controlled by the same player, the
+    /// player who controls the resolving spell or ability chooses the relative order of those
+    /// actions." Each of those choices is made as its turn comes, after what was done for the
+    /// targets before it. While the effect is carried out for one target, no other target of
+    /// `spec` counts, so the effect's "that player or planeswalker" names it.
     ///
     /// [CR 608.2f]: https://yawgatog.com/resources/magic-rules/#R6082f
     #[cold]
@@ -496,27 +500,63 @@ impl<L: Layout> Run<'_, '_, L> {
             .collect();
         let active = self.state().turn().active();
         let everyone = self.scene().players(Players::EachPlayer);
-        let mut ordered = Vec::new();
-        for player in self.state().players_in_turn_order_from(active, everyone) {
-            for &(place, target) in &mine {
-                let of = target.as_player().or_else(|| {
-                    let object = target.as_object()?;
-                    Some(self.state().controller(object.slot))
-                });
-                if of == Some(player) {
-                    ordered.push(place);
+        let ordered = !effect.is_alike_in_any_order();
+        let players: Vec<Seat> = (self.state())
+            .players_in_turn_order_from(active, everyone)
+            .collect();
+        for player in players {
+            let mut theirs: Vec<(TargetPlace, Target<L>)> = (mine.iter().copied())
+                .filter(|(_, target)| {
+                    let of = target.as_player().or_else(|| {
+                        let object = target.as_object()?;
+                        Some(self.state().controller(object.slot))
+                    });
+                    of == Some(player)
+                })
+                .collect();
+            while !theirs.is_empty() {
+                let next = if ordered && theirs.len() > 1 {
+                    self.next_target(&theirs)?
+                } else {
+                    0
+                };
+                let (place, _) = theirs.remove(next);
+                let mut only = TargetPlaces::default();
+                for &other in others.iter().chain([&place]) {
+                    only.insert(other);
                 }
+                self.registers.legal = only;
+                self.instruction(effect)?;
             }
-        }
-        for place in ordered {
-            let mut only = TargetPlaces::default();
-            for &other in others.iter().chain([&place]) {
-                only.insert(other);
-            }
-            self.registers.legal = only;
-            self.instruction(effect)?;
         }
         self.registers.legal = legal;
         Ok(())
+    }
+
+    /// Which of `targets`, players and permanents of one player, the effect is done for next, as
+    /// the controller of the spell or ability chooses (see CR 608.2f).
+    #[cold]
+    #[inline(never)]
+    fn next_target(&mut self, targets: &[(TargetPlace, Target<L>)]) -> Result<usize, Stop> {
+        let offered: Vec<Opt<L>> = (targets.iter())
+            .filter_map(|(_, target)| match target.as_player() {
+                Some(player) => Some(Opt::Player(player)),
+                None => target.as_object().map(|object| Opt::Object(object.slot)),
+            })
+            .collect();
+        let you = self.you();
+        let (game, resolution) = self.resolving();
+        let chosen = choices::option(
+            game,
+            resolution,
+            you,
+            DecisionKind::ChooseObject,
+            offered.iter().copied(),
+            Prompt::new(Purpose::Choose).most(1),
+            Bitboard::EMPTY,
+        )?;
+        Ok((offered.iter())
+            .position(|&option| option == chosen)
+            .expect("an offered target"))
     }
 }
