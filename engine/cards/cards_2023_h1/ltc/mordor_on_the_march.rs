@@ -70,6 +70,7 @@ pub mod scenarios {
                 ME.passes(),
                 ME.done_attacking(),
                 advance_to(1, TurnStep::End),
+                ME.chooses(DecisionKind::TriggerOrder, Card::HillGiant),
                 Resolve,
                 Resolve,
                 ME.controls(Card::GrizzlyBears, 0),

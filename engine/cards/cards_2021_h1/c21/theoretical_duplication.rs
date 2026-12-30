@@ -56,7 +56,6 @@ pub mod scenarios {
                 Resolve,
                 THEM.passes(),
                 ME.casts(Card::Murder),
-                ME.targets(Card::GrizzlyBears),
                 Resolve,
                 Resolve,
                 THEM.controls(Card::GrizzlyBears, 0),
