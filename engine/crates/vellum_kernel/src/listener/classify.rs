@@ -227,6 +227,8 @@ pub enum ClassifiedTrigger {
     /// The subject player milled at least one card in this instruction
     /// ([`TriggerEvent::MillsBatch`]).
     MillsBatch,
+    /// Players finished a vote ([`TriggerEvent::VotingFinished`]).
+    VotingFinished,
     DesignationTaken(PlayerDesignation),
     /// [`TriggerEvent::CombatDamageBatch`], or with `battles`
     /// [`TriggerEvent::CombatDamageBatchOrBattle`].
@@ -550,6 +552,7 @@ impl ClassifiedTrigger {
             TriggerEvent::PutIntoGraveyardByOpponent => Self::PutIntoGraveyardByOpponent,
             TriggerEvent::PutIntoLibrary => Self::PutIntoLibrary,
             TriggerEvent::MillsBatch => Self::MillsBatch,
+            TriggerEvent::VotingFinished => Self::VotingFinished,
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),
             TriggerEvent::BecomesTargetOfSpell => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpell)
@@ -779,7 +782,9 @@ impl ClassifiedTrigger {
             Self::Transformed => EventKind::Transformed,
             Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,
-            Self::Acted(_) | Self::Expended(_) | Self::MillsBatch => EventKind::Acted,
+            Self::Acted(_) | Self::Expended(_) | Self::MillsBatch | Self::VotingFinished => {
+                EventKind::Acted
+            }
             Self::TappedForMana => EventKind::TappedForMana,
             Self::ManaAbilityResolved => EventKind::ManaAbilityResolved,
             Self::ControlChanged { .. } => EventKind::ControlChanged,

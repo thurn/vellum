@@ -99,6 +99,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::CoinFlip { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::MillsBatch { .. }
+        | MatchedEvent::VotingFinished { .. }
         | MatchedEvent::TappedForMana { .. }
         | MatchedEvent::ManaAbilityResolved { .. }
         | MatchedEvent::ControlChanged { .. }
@@ -636,6 +637,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::CoinFlip { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::MillsBatch { .. }
+        | MatchedEvent::VotingFinished { .. }
         | MatchedEvent::TappedForMana { .. }
         | MatchedEvent::ManaAbilityResolved { .. } => ms.saturating_mul(base),
         // Counted in full, which `times` would cut at 255: one trigger for each event, in one

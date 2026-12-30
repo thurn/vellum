@@ -91,6 +91,8 @@ impl Defenders {
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
+            | Players::VotingWithYou(_)
+            | Players::YouAnd(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::WithNumber(_)

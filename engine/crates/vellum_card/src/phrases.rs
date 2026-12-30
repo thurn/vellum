@@ -515,47 +515,17 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         of(Players::Target(SpecIx::new(2))),
         of(Players::Target(SpecIx::new(3))),
     ];
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other group of players has no static rule here"
+    )]
     let rule = match players {
         Players::You => &YOU,
         Players::EachOpponent => &OPPONENTS,
         Players::EachPlayer => &EVERYONE,
         Players::ThatPlayer => &THAT_PLAYER,
         Players::Target(n) if (n.get() as usize) < TARGETS.len() => &TARGETS[n.get() as usize],
-        Players::Target(_)
-        | Players::YouAndTarget(_)
-        | Players::ControllerOf(_)
-        | Players::OpponentsOfController(_)
-        | Players::OwnerOf(_)
-        | Players::SubgameNonwinners
-        | Players::ClashOpponent
-        | Players::RightOfController
-        | Players::OneOfChosen
-        | Players::OtherChosen
-        | Players::YouAndChosen
-        | Players::Unable
-        | Players::OpponentsUnable
-        | Players::SacrificedThisWay
-        | Players::LostLifeThisTurn
-        | Players::TargetOrController(_)
-        | Players::DamagedOpponents
-        | Players::DamagedThisWay
-        | Players::Unpaid
-        | Players::WithNumber(_)
-        | Players::DidntDiscard(_)
-        | Players::DidntDiscardCount { .. }
-        | Players::DealtCombatDamageByThisThisTurn
-        | Players::AttackedByThisTurn(_)
-        | Players::OpponentsWhoAttackedYou
-        | Players::OpponentsWho(_)
-        | Players::OpponentsControllingMore(_)
-        | Players::EachOther(_)
-        | Players::Enchanted
-        | Players::DefendingPlayer
-        | Players::GiftRecipient
-        | Players::Chosen
-        | Players::MostLife
-        | Players::LeastLife
-        | Players::Who(..) => {
+        _ => {
             panic!("cant_gain_life has no rule change for these players")
         }
     };

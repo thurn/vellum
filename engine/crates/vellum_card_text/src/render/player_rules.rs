@@ -156,6 +156,8 @@ impl Ctx {
                 | Players::LostLifeThisTurn
                 | Players::TargetOrController(_)
                 | Players::DamagedOpponents
+                | Players::VotingWithYou(_)
+                | Players::YouAnd(_)
                 | Players::DamagedThisWay
                 | Players::Unpaid
                 | Players::WithNumber(_)
@@ -344,6 +346,8 @@ impl Ctx {
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
+            | Players::VotingWithYou(_)
+            | Players::YouAnd(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::WithNumber(_)

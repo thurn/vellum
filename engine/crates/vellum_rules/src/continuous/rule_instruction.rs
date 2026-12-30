@@ -193,6 +193,8 @@ fn players_of<L: Layout>(run: &mut Run<'_, '_, L>, rule: &RuleChange) -> PlayerS
             | Players::ControllerOf(_)
             | Players::ThatPlayer
             | Players::DamagedOpponents
+            | Players::VotingWithYou(_)
+            | Players::YouAnd(_)
             | Players::DamagedThisWay
     ) {
         run.scene().players(rule.players)

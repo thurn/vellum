@@ -24,8 +24,8 @@ pub(super) fn draw_facts(trigger: &Trigger) -> Capabilities {
 }
 
 /// Whether a trigger asks what a source of damage is ([`reads_damage_source`]), whether it waits
-/// for a combat its effect added ([`Trigger::beginning_of_that_combat`]), and whether it lasts while
-/// what it carries is exiled.
+/// for a combat its effect added ([`Trigger::beginning_of_that_combat`]), whether it lasts while
+/// what it carries is exiled, and whether it waits for the end of a vote.
 pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
     let mut found = Capabilities::NONE;
     if reads_damage_source(trigger) {
@@ -38,6 +38,10 @@ pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
         found |= Capability::DelaysWhileExiled.bit();
     }
     found
+        | Capabilities::when(
+            (trigger.events()).any(|event| event.event == TriggerEvent::VotingFinished),
+            Capability::WatchesVotes,
+        )
 }
 
 /// Whether `trigger` asks what a source of damage is, so that one which has left is matched by

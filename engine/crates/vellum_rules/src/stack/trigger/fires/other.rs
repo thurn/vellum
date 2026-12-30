@@ -268,6 +268,10 @@ pub(super) fn fires_other<L: Layout>(
             };
             whose(player).then(|| info(None, player, L::Count::ZERO))
         }
+        MatchedEvent::VotingFinished { votes } => {
+            matches!(classified, ClassifiedTrigger::VotingFinished)
+                .then(|| TriggerInfo::of_group(votes))
+        }
         MatchedEvent::FinalSagaChapter { saga, controller } => {
             let ClassifiedTrigger::FinalSagaChapter = classified else {
                 return Ok(None);

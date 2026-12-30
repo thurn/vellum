@@ -17810,5 +17810,43 @@
       "linked. The second ability refers only to a choice made as a result of ",
       "the first ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Erestor of the Council",
+    "scenario": [
+      "an opponent with two votes gets a Treasure and adds to Erestor's scry"
+    ],
+    "reason": [
+      "XMage gives a Treasure only to an opponent with no vote for a choice ",
+      "you didn't vote for, so an opponent whose two votes were one of each ",
+      "kind gets none."
+    ],
+    "code": "Mage.Sets/src/mage/cards/e/ErestorOfTheCouncil.java#apply",
+    "cr": [
+      "CR 701.38d (https://yawgatog.com/resources/magic-rules/#R70138d): \"If ",
+      "an effect gives a player multiple votes, those votes all happen at the ",
+      "same time the player would otherwise have voted.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Erestor of the Council",
+    "scenario": [
+      "Erestor's controller draws after a secret vote in which both players ",
+      "abstain"
+    ],
+    "reason": [
+      "XMage gives a Treasure to every opponent with no vote for a choice you ",
+      "didn't vote for, so an opponent who voted for nothing gets one."
+    ],
+    "code": "Mage.Sets/src/mage/cards/e/ErestorOfTheCouncil.java#apply",
+    "cr": [
+      "CR 701.38a (https://yawgatog.com/resources/magic-rules/#R70138a): ",
+      "\"Some spells and abilities instruct players to vote for one choice ",
+      "from a list of options to determine some aspect of the effect of that ",
+      "spell or ability. To vote, each player, starting with a specified ",
+      "player and proceeding in turn order, chooses one of those choices.\""
+    ]
   }
 ]

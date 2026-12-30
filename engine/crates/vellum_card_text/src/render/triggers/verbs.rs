@@ -267,6 +267,7 @@ impl Ctx {
             | TriggerEvent::PutIntoGraveyardByOpponent
             | TriggerEvent::PutIntoLibrary
             | TriggerEvent::MillsBatch
+            | TriggerEvent::VotingFinished
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::PermanentState { .. }
             | TriggerEvent::State(_) => String::new(),

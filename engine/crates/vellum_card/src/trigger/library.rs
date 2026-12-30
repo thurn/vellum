@@ -1,4 +1,4 @@
-//! Triggers on cards put into a library and on milling batches.
+//! Triggers on cards put into a library, on milling batches and on the end of a vote.
 
 use super::{Act, Acts, Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
@@ -36,6 +36,14 @@ impl Trigger {
         Trigger::of(TriggerEvent::MillsBatch, Subject::A(Filter::Any))
             .whose(whose)
             .batched()
+    }
+
+    /// "Whenever players finish voting" ([`TriggerEvent::VotingFinished`]): once for each
+    /// ballot, after its votes are revealed and before their results, even where "up to one" let
+    /// every player vote for nothing. Its
+    /// effect finds the voters with [`Players::VotingWithYou`]. Erestor of the Council.
+    pub const fn voting_finished() -> Trigger {
+        Trigger::of(TriggerEvent::VotingFinished, Subject::A(Filter::Any))
     }
 
     /// Watches each card that `filter` accepts of those that `whose` mill, or with `batch` all of

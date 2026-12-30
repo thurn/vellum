@@ -37,7 +37,7 @@ mod transform;
 mod triggered;
 mod yields;
 pub(crate) use carried::{CARRIED_OBJECTS, CarriedObject};
-pub use carried::{DelayedTrigger, TriggerInfo};
+pub use carried::{DelayedTrigger, TriggerInfo, VotesBeside};
 pub use damage::Shares;
 pub(crate) use damage::{STACK_SHARES_ROWS, StackShares};
 pub use item::{AbilityRef, StackItem};

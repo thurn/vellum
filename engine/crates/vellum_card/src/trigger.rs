@@ -837,4 +837,6 @@ pub enum TriggerEvent {
     ExiledFromLibrary { by: Players },
     /// The subject player milled at least one card in this instruction.
     MillsBatch,
+    /// "Whenever players finish voting": once per completed ballot, after any reveal.
+    VotingFinished,
 }

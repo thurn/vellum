@@ -59,15 +59,20 @@ fn other_players_matching(player: Players, valid: &dyn Fn(Players) -> bool) -> N
     out
 }
 
+/// Each of `players` with its name.
+fn named(players: impl IntoIterator<Item = Players>) -> Neighbours<Players> {
+    (players.into_iter())
+        .map(|p| (format!("Players::{p:?}"), p))
+        .collect()
+}
+
 /// [`players`], recording no site.
 fn other_players(player: Players) -> Neighbours<Players> {
     const SIMPLE: [Players; 3] = [Players::You, Players::EachOpponent, Players::EachPlayer];
     match player {
-        Players::You | Players::EachOpponent | Players::EachPlayer => SIMPLE
-            .into_iter()
-            .filter(|&p| p != player)
-            .map(|p| (format!("Players::{p:?}"), p))
-            .collect(),
+        Players::You | Players::EachOpponent | Players::EachPlayer => {
+            named(SIMPLE.into_iter().filter(|&p| p != player))
+        }
         Players::SubgameNonwinners
         | Players::ClashOpponent
         | Players::RightOfController
@@ -83,16 +88,12 @@ fn other_players(player: Players) -> Neighbours<Players> {
         | Players::Unpaid
         | Players::WithNumber(_)
         | Players::DidntDiscard(_)
-        | Players::DidntDiscardCount { .. } => SIMPLE
-            .into_iter()
-            .map(|p| (format!("Players::{p:?}"), p))
-            .collect(),
+        | Players::DidntDiscardCount { .. } => named(SIMPLE),
+        // Those who voted otherwise, and "you" or "the others" alone of "you and" the others.
+        Players::VotingWithYou(with) => named([Players::VotingWithYou(!with), Players::You]),
+        Players::YouAnd(others) => named([*others, Players::You]),
         // And whoever could not, the controller too.
-        Players::OpponentsUnable => SIMPLE
-            .into_iter()
-            .chain([Players::Unable])
-            .map(|p| (format!("Players::{p:?}"), p))
-            .collect(),
+        Players::OpponentsUnable => named(SIMPLE.into_iter().chain([Players::Unable])),
         // Every opponent, whether or not the source damaged them or they attacked.
         Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)

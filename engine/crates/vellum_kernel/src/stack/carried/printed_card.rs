@@ -95,6 +95,7 @@ impl<L: Layout> State<L> {
         let quantity = match row.what {
             Cargo::Fact(Fact::NotedLife(_)) => "the high bits of a carried life total",
             Cargo::Fact(Fact::PrintedCard(_)) => "the high bits of a carried printed card",
+            Cargo::Fact(Fact::VotedAlike(_) | Fact::VotedApart(_)) => "the voters of a ballot",
             Cargo::Object(_) | Cargo::Fact(_) => "the X of a carried permanent",
         };
         fits_number::<M::Count>(quantity, row.entrant.to_i64())?;

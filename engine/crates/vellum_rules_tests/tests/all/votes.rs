@@ -6,6 +6,7 @@ use vellum_card::prelude::*;
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
+use crate::facade::card::ObjectAbility;
 use crate::facade::ids::Seat;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, Choice, Opt, Profile};
@@ -97,9 +98,39 @@ static BALLOT: CardDef = card(
         ))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &COUNCIL, &PARTING, &PAUSING, &SPEAKER, &BALLOT]);
+/// "Whenever players finish voting, each opponent who voted for a choice you voted for gains 3 life.
+/// Each opponent who voted for a choice you didn't vote for gains 10 life."
+static WITNESS: CardDef = card(
+    "Test Witness",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::triggered(&Trigger::voting_finished()).effect(&sequence(&[
+                gain_life(Players::VotingWithYou(true), 3),
+                gain_life(Players::VotingWithYou(false), 10),
+            ])),
+        ])],
+);
+
+/// "{0}: Copy target activated or triggered ability."
+static ECHO: CardDef = card(
+    "Test Echo",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::ability())
+            .effect(&copy_spell(target()))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &COUNCIL, &PARTING, &PAUSING, &SPEAKER, &BALLOT, &WITNESS, &ECHO,
+]);
 const DECK: &[(u8, &str)] = &[
-    (16, LAND.name),
+    (13, LAND.name),
+    (2, WITNESS.name),
+    (1, ECHO.name),
     (3, SPEAKER.name),
     (2, BALLOT.name),
     (3, COUNCIL.name),
@@ -285,4 +316,68 @@ fn a_state_dealt_for_a_player_hides_the_other_votes_and_keeps_theirs() {
     assert_eq!(dealt(&g, me), [only(2), only(1), any(3)]);
     votes(&mut g, them, true, None);
     assert_eq!(g.current().prompt.purpose, Purpose::Priority);
+}
+
+/// Passes until the stack is empty, and says how much life `g.me` and `g.them` gained since
+/// `before`.
+fn gained(g: &mut Game, before: [i64; 2]) -> [i64; 2] {
+    // Whatever triggered goes on the stack before the next decision.
+    g.decide();
+    while !g.s.stack().is_empty() {
+        g.pick(Opt::Pass);
+    }
+    let now = lives(g);
+    [now[0] - before[0], now[1] - before[1]]
+}
+
+fn lives(g: &Game) -> [i64; 2] {
+    [g.me, g.them].map(|player| i64::from(g.s.player(player).life()))
+}
+
+/// An opponent with a vote of each kind is in both groups, and is in a group once (CR 701.38d).
+#[test]
+fn an_opponent_with_two_votes_voted_both_with_you_and_apart() {
+    for (second, expected) in [(Some(0), [1, 13]), (Some(2), [0, 3]), (None, [0, 3])] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        g.main(me);
+        g.give(me, WITNESS.name, Zone::Battlefield);
+        g.give(them, SPEAKER.name, Zone::Battlefield);
+        let before = lives(&g);
+        ballot(&mut g, me);
+        votes(&mut g, me, false, Some(2));
+        votes(&mut g, them, false, Some(2));
+        votes(&mut g, them, true, second);
+        assert_eq!(gained(&mut g, before), expected, "{second:?}");
+    }
+}
+
+/// "A copy of a spell or ability is controlled by the player under whose control it was put on the
+/// stack" (CR 707.10), so an opponent's copy compares the votes with that opponent's own.
+#[test]
+fn a_copy_compares_the_votes_with_those_of_its_own_controller() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+    let witness = g.give(me, WITNESS.name, Zone::Battlefield);
+    let echo = g.give(them, ECHO.name, Zone::Battlefield);
+    let before = lives(&g);
+    ballot(&mut g, me);
+    votes(&mut g, me, false, Some(2));
+    votes(&mut g, them, false, Some(0));
+    while g.decide().player != them {
+        g.pick(Opt::Pass);
+    }
+    g.pick(Opt::Activate {
+        slot: echo,
+        ability: ObjectAbility::own(0),
+    });
+    if g.current().prompt.purpose == Purpose::Target {
+        g.choose(Choice(0));
+    }
+    // The ballot is kept although the permanent that asked about it has left.
+    g.s.board().place(witness, Zone::Graveyard).unwrap();
+    // The opponent's vote gave the caster 1 life and the copy gave them 10. The original gave the
+    // opponent 10.
+    assert_eq!(gained(&mut g, before), [11, 10]);
 }

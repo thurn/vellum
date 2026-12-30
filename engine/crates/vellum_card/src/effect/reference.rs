@@ -582,6 +582,15 @@ pub enum Players {
     ///
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     DamagedOpponents,
+    /// "Opponents with at least one matching vote when true, at least one unmatched vote
+    /// otherwise": "each opponent who voted for a choice you voted for", or "a choice you didn't
+    /// vote for", in the ballot whose end made the ability trigger
+    /// ([`crate::Trigger::voting_finished`]). One with votes of both kinds is in both groups, and
+    /// each is in a group once, however many votes they cast (see CR 701.38d). A copy that another
+    /// player controls compares that player's votes. Erestor of the Council.
+    VotingWithYou(bool),
+    /// "You and [players]", who act together: "you and each opponent who ...". Model of Unity.
+    YouAnd(&'static Players),
     /// The players to whom the ability's source dealt combat damage this turn, only as whose
     /// permanents a filter accepts: "each nonland permanent ... whose controller was dealt combat
     /// damage by this creature this turn" (Steel Hellkite). A source that has left the

@@ -41,7 +41,7 @@ impl Players {
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects)
             | Players::AttackedByThisTurn(objects) => objects.names_paid(),
-            Players::EachOther(players) => players.names_paid(),
+            Players::EachOther(players) | Players::YouAnd(players) => players.names_paid(),
             Players::Who(players, condition) => players.names_paid() || condition.names_paid(),
             Players::You
             | Players::EachOpponent
@@ -61,6 +61,7 @@ impl Players {
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
+            | Players::VotingWithYou(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::WithNumber(_)

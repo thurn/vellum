@@ -88,6 +88,15 @@ impl Scope<'_> {
                     "the damaged opponents of anything but a trigger on sources damaging players, with no target, condition or limit",
                 )),
             },
+            // Only an ability that triggered as players finished voting carries their votes.
+            Players::VotingWithYou(_) => match self.ability.trigger() {
+                Some(trigger) if matches!(trigger.event, crate::TriggerEvent::VotingFinished) => {
+                    Ok(())
+                }
+                _ => Err(Malformed::NotYet(
+                    "the opponents who voted with you other than as players finish voting",
+                )),
+            },
             Players::TargetOrController(target) => match self.target(*target) {
                 Some(kind) if kind.permanent_or_player() => Ok(()),
                 _ => Err(Malformed::Target),
@@ -146,7 +155,7 @@ impl Scope<'_> {
             Players::ControllerOf(objects)
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects) => both(self.kept(objects), self.objects(objects)),
-            Players::EachOther(players) => self.players(players),
+            Players::EachOther(players) | Players::YouAnd(players) => self.players(players),
             Players::ThatPlayer if self.for_a_player => Ok(()),
             // The player who tapped the permanent for mana.
             Players::ThatPlayer if self.ability.after_added_mana().is_some() => Ok(()),

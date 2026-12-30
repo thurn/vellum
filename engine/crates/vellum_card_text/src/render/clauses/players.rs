@@ -23,8 +23,10 @@ impl Ctx {
         let state_you = std::mem::take(&mut self.state_you);
         // "Two target players each draw a card", where the targets are first named, and "you
         // and target opponent each create a Treasure token".
-        let several = matches!(player, Players::YouAndTarget(_) | Players::YouAndChosen)
-            || matches!(player, Players::Target(n)
+        let several = matches!(
+            player,
+            Players::YouAndTarget(_) | Players::YouAndChosen | Players::YouAnd(_)
+        ) || matches!(player, Players::Target(n)
                 if self.target_is_plural(n) && self.mentioned.get(n.index()) == Some(&false));
         let subject = (player != Players::You).then(|| self.player(player));
         self.other_subject |= subject.is_some();
@@ -134,6 +136,8 @@ impl Ctx {
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
+            | Players::VotingWithYou(_)
+            | Players::YouAnd(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::WithNumber(_)

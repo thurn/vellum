@@ -415,6 +415,11 @@ pub enum MatchedEvent<L: Layout> {
     MillsBatch {
         player: Seat,
     },
+    /// Players finished voting (see CR 701.38), and `votes` is the group that holds how they
+    /// voted ([`crate::State::carry_votes`]).
+    VotingFinished {
+        votes: L::Index,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -467,7 +472,9 @@ impl<L: Layout> MatchedEvent<L> {
             Self::DieRolled { .. } => EventKind::DieRolled,
             Self::CoinFlip { .. } => EventKind::FlipWon,
             Self::Copied { .. } => EventKind::SpellCopied,
-            Self::Acted { .. } | Self::MillsBatch { .. } => EventKind::Acted,
+            Self::Acted { .. } | Self::MillsBatch { .. } | Self::VotingFinished { .. } => {
+                EventKind::Acted
+            }
             Self::TappedForMana { .. } => EventKind::TappedForMana,
             Self::ManaAbilityResolved { .. } => EventKind::ManaAbilityResolved,
             Self::Played { .. } => EventKind::Played,

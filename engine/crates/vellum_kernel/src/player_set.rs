@@ -65,6 +65,16 @@ impl PlayerSet {
         set
     }
 
+    /// The set as one bit for each seat, for a record with room for a number alone.
+    pub(crate) const fn bits(self) -> u8 {
+        self.0
+    }
+
+    /// The set that [`PlayerSet::bits`] gave as `bits`.
+    pub(crate) const fn from_bits(bits: u8) -> PlayerSet {
+        PlayerSet(bits)
+    }
+
     /// The players in the first `count` seats.
     #[inline]
     pub(crate) const fn seats(count: usize) -> PlayerSet {

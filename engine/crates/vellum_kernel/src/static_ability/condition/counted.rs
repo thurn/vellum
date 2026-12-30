@@ -482,6 +482,8 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::LostLifeThisTurn
         | Players::TargetOrController(_)
         | Players::DamagedOpponents
+        | Players::VotingWithYou(_)
+        | Players::YouAnd(_)
         | Players::DamagedThisWay
         | Players::Unpaid
         | Players::WithNumber(_)

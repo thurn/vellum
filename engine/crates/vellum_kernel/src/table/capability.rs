@@ -371,4 +371,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::EnlistedThisCombat`]), so paying an enlist cost records
     /// [`crate::effects::damage_sources::TurnFact::Enlisted`].
     EnlistedThisCombat = 361,
+    /// An ability triggers whenever players finish voting
+    /// ([`vellum_card::TriggerEvent::VotingFinished`]), so the end of each ballot records who
+    /// voted alike ([`crate::State::carry_votes`]).
+    WatchesVotes = 363,
 }

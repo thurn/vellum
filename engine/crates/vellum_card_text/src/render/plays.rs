@@ -10,7 +10,7 @@ use crate::CounterKind;
 use crate::ability::{Ability, EachTurnCast, EachTurnSays};
 use crate::continuous::{Governed, LinkedCast, Modification, RuleChange, When};
 use crate::cost::{Cost, CostPart};
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -283,6 +283,9 @@ impl Ctx {
     pub(super) fn player_count(&mut self, players: Players) -> String {
         if players == Players::EachPlayer {
             "the number of players in the game".to_owned()
+        } else if let Players::VotingWithYou(_) = players {
+            let (_, voters) = self.players_who(players, Condition::All(&[]));
+            format!("the number of {voters}")
         } else {
             format!("the number of {}", self.player(players))
         }
