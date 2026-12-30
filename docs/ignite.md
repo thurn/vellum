@@ -6051,23 +6051,22 @@ When `ignite close` was refused, the release that follows says so
 upkeep then cannot prove that the change is back, for example because the fix is
 missing from one branch, it files a justiciar ticket at once.
 
-Any write that
-reopens a closed ticket (a reopen by the hub or a session, a defer, or an update
-of its status) drops its assignee unless the same write names one, because a
-claim refuses a ticket that names another session. Each upkeep pass also clears
-the assignee of any reopened ticket that still has one. A session already
-holding a ticket that depends on the reopened one is told, as `ignite tell`
-tells it, to release that ticket, which is handed out again when the reopened
-one lands. For ten minutes after a CLI landing is reopened or released, dispatch
-offers it to the machine and provider that ran the landing, where the worker can
-resume the transcript with the revert details. After that, or if that machine
-goes silent, any worker that meets the ticket's own machine, provider and
-platform requirements can take it. The brief of `ignite start` prints a
-`reverted` line right after the title, saying the work is no longer on the tip,
-with the revert commit, the command to apply it again and the checks. If the hub
-misses the report, the verifier sends it again at the start of the next round.
-Another eligible check that failed with the same landing is covered by the same
-revert once it passes at that revert commit.
+Any write that reopens a closed ticket (a reopen by the hub or a session, a
+defer, or an update of its status) drops its assignee unless the same write
+names one, because a claim refuses a ticket that names another session. Each
+upkeep pass also clears the assignee of any reopened ticket that still has one.
+A session already holding a ticket that depends on the reopened one is told, as
+`ignite tell` tells it, to release that ticket, which is handed out again when
+the reopened one lands. For ten minutes after a CLI landing is reopened or
+released, dispatch offers it to the machine and provider that ran the landing,
+where the worker can resume the transcript with the revert details. After that,
+or if that machine goes silent, any worker that meets the ticket's own machine,
+provider and platform requirements can take it. The brief of `ignite start`
+prints a `reverted` line right after the title, saying the work is no longer on
+the tip, with the revert commit, the command to apply it again and the checks.
+If the hub misses the report, the verifier sends it again at the start of the
+next round. Another eligible check that failed with the same landing is covered
+by the same revert once it passes at that revert commit.
 
 A round that sees a required check fail tells the hub at once
 (`POST /tips/failures`), and the hub then lets a newer `staging` tip replace the
