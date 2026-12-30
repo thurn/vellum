@@ -11,12 +11,17 @@ use crate::prelude::*;
 use vellum_card::SpecIx;
 
 static TARGETED: Players = Players::Target(SpecIx::new(0));
-static MINE: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
-static THEIRS: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&TARGETED)]);
+const fn mine() -> Objects {
+    permanents(creature_you_control())
+}
+
+const fn theirs() -> Objects {
+    permanents_controlled_by(&TARGETED, Filter::Types(Types::CREATURE))
+}
 
 /// The creatures of both players, to untap and to give haste.
 const fn both() -> Objects {
-    Objects::And(&const { permanents(MINE) }, &const { permanents(THEIRS) })
+    Objects::And(&const { mine() }, &const { theirs() })
 }
 
 pub static CARD: CardDef = Printed::ReinsOfPower
@@ -27,12 +32,12 @@ pub static CARD: CardDef = Printed::ReinsOfPower
             // The first takes the opponent's creatures, which the second then leaves out, so
             // that neither takes back what the other moved.
             modify(
-                permanents(THEIRS),
+                theirs(),
                 &[Modification::ControlBy(&Players::You)],
                 Duration::EndOfTurn,
             ),
             modify(
-                Objects::ExceptThose(&const { permanents(MINE) }),
+                Objects::ExceptThose(&const { mine() }),
                 &[Modification::ControlBy(&TARGETED)],
                 Duration::EndOfTurn,
             ),
