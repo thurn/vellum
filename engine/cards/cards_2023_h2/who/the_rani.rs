@@ -11,7 +11,7 @@
 
 use crate::prelude::*;
 use crate::tokens::investigate;
-use vellum_card::{DealtTo, Dealing, KeywordEffect, Subject};
+use vellum_card::{Dealing, DealtTo, KeywordEffect, Subject};
 
 static MARK: CardDef = Token::MarkOfTheRani
     .abilities(&[

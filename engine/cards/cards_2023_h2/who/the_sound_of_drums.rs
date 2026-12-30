@@ -39,43 +39,44 @@ pub static CARD: CardDef = Printed::TheSoundOfDrums
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("moving the Aura moves the goad and the doubled damage")
-            .interaction(&[Card::AuraGraft])
-            .at(1, P0, TurnStep::PrecombatMain)
-            .hand(P0, &[Card::TheSoundOfDrums, Card::AuraGraft])
-            .battlefield(
-                P0,
-                &[
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Island,
-                    Card::Island,
-                    Prop::Vanilla,
-                ],
-            )
-            .battlefield(P1, &[Card::GrizzlyBears])
-            .library(P0, &[Card::Mountain, Card::Mountain])
-            .library(P1, &[Card::Mountain, Card::Mountain])
-            .actions(&[
-                ME.casts(Card::TheSoundOfDrums),
-                ME.targets(Prop::Vanilla),
-                Resolve,
-                ME.casts(Card::AuraGraft),
-                Resolve,
-                // Your own creature is no longer goaded, so you may stay back.
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.done_attacking(),
-                advance_to(2, TurnStep::DeclareAttackers),
-                // The Bears now have to attack, for twice their power.
-                THEM.attacking(Card::GrizzlyBears, 1),
-                THEM.passes(),
-                ME.answers(DecisionKind::Blocker, Pick::Done),
-                advance_to(2, TurnStep::PostcombatMain),
-                ME.life(16),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("moving the Aura moves the goad and the doubled damage")
+                .interaction(&[Card::AuraGraft])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .hand(P0, &[Card::TheSoundOfDrums, Card::AuraGraft])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Island,
+                        Card::Island,
+                        Prop::Vanilla,
+                    ],
+                )
+                .battlefield(P1, &[Card::GrizzlyBears])
+                .library(P0, &[Card::Mountain, Card::Mountain])
+                .library(P1, &[Card::Mountain, Card::Mountain])
+                .actions(&[
+                    ME.casts(Card::TheSoundOfDrums),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.casts(Card::AuraGraft),
+                    Resolve,
+                    // Your own creature is no longer goaded, so you may stay back.
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(2, TurnStep::DeclareAttackers),
+                    // The Bears now have to attack, for twice their power.
+                    THEM.attacking(Card::GrizzlyBears, 1),
+                    THEM.passes(),
+                    ME.answers(DecisionKind::Blocker, Pick::Done),
+                    advance_to(2, TurnStep::PostcombatMain),
+                    ME.life(16),
+                ]),
+        ];
 }

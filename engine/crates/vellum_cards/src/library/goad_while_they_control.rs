@@ -77,41 +77,42 @@ pub const ENDS_FOR_GOOD: &[Scenario] = &[GIVEN
     ])];
 
 /// With two opponents, you choose who gains control, and it has to attack the other one.
-pub const ANOTHER_PLAYER: &[Scenario] = &[Scenario::new(
-    "the creature given to one of two opponents attacks the other",
-)
-.seats(3)
-.format(GameFormat::Commander)
-.at(1, P0, TurnStep::PrecombatMain)
-.command_zone(P0, &[names::GRIZZLY_BEARS])
-.command_zone(P1, &[names::GRIZZLY_BEARS])
-.command_zone(P2, &[names::GRIZZLY_BEARS])
-.library(P0, &[names::SWAMP, names::SWAMP])
-.library(P1, &[names::SWAMP, names::SWAMP])
-.library(P2, &[names::SWAMP, names::SWAMP])
-.hand(P0, &[VISLOR])
-.battlefield(
-    P0,
-    &[names::SWAMP, names::SWAMP, names::SWAMP, names::SWAMP],
-)
-.actions(&[
-    GIVE[0],
-    GIVE[1],
-    GIVE[2],
-    GIVE[3],
-    ME.answers(
-        DecisionKind::ChooseObject,
-        Pick::Player {
-            player: Player(P1).seat(),
-        },
-    ),
-    ME.controls(VISLOR, 0),
-    advance_to(2, TurnStep::DeclareAttackers),
-    Player(P1).attacking(VISLOR, 1),
-    advance_to(2, TurnStep::PostcombatMain),
-    Player(P0).life(40),
-    Player(P2).life(38),
-])];
+pub const ANOTHER_PLAYER: &[Scenario] =
+    &[
+        Scenario::new("the creature given to one of two opponents attacks the other")
+            .seats(3)
+            .format(GameFormat::Commander)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .command_zone(P0, &[names::GRIZZLY_BEARS])
+            .command_zone(P1, &[names::GRIZZLY_BEARS])
+            .command_zone(P2, &[names::GRIZZLY_BEARS])
+            .library(P0, &[names::SWAMP, names::SWAMP])
+            .library(P1, &[names::SWAMP, names::SWAMP])
+            .library(P2, &[names::SWAMP, names::SWAMP])
+            .hand(P0, &[VISLOR])
+            .battlefield(
+                P0,
+                &[names::SWAMP, names::SWAMP, names::SWAMP, names::SWAMP],
+            )
+            .actions(&[
+                GIVE[0],
+                GIVE[1],
+                GIVE[2],
+                GIVE[3],
+                ME.answers(
+                    DecisionKind::ChooseObject,
+                    Pick::Player {
+                        player: Player(P1).seat(),
+                    },
+                ),
+                ME.controls(VISLOR, 0),
+                advance_to(2, TurnStep::DeclareAttackers),
+                Player(P1).attacking(VISLOR, 1),
+                advance_to(2, TurnStep::PostcombatMain),
+                Player(P0).life(40),
+                Player(P2).life(38),
+            ]),
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's.
