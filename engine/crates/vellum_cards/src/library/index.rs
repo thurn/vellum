@@ -112,6 +112,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     control_changes::BY_CARD,
     copied_counters::BY_CARD,
     copied_from_exile::BY_CARD,
+    kept_counters_and_exiled_copies::BY_CARD,
     copies::BY_CARD,
     copies_for_each::BY_CARD,
     land_copies::BY_CARD,

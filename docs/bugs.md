@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature that "becomes a copy of this creature", as `Permeating Mass` says,
+  stayed as it was if the source had left the battlefield before its ability
+  resolved. `copied_off_battlefield` in `vellum_rules::continuous::become_copy`
+  read last-known information of targets, paid objects and triggering objects,
+  but not of the ability's own source, and the card table did not ask for the
+  source to be kept. Both now cover the source. Guard: the scenario "The Flood
+  of Mars is copied as it last was once it has left".
+
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
   tapped creature as the object it is about (`TriggerInfo::object`), but

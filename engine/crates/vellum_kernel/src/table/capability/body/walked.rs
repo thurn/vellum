@@ -104,6 +104,13 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         {
             // What it triggered on may have left by then (see CR 608.2h).
             walked.set(walked.get() | Capability::ReadsTriggeringController.bit());
+        } else if let Effect::BecomeCopy {
+            of: vellum_card::Objects::This,
+            ..
+        } = instruction
+        {
+            // The source copied may have left by then (see CR 608.2h).
+            walked.set(walked.get() | Capability::ReadsSourceStats.bit());
         } else if let Effect::Unattach(_) = instruction {
             // An unattached Equipment's state-based checks (see CR 704.5n).
             walked.set(walked.get() | Capability::AttachmentStateChecks.bit());

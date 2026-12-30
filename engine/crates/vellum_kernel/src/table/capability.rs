@@ -371,4 +371,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::EnlistedThisCombat`]), so paying an enlist cost records
     /// [`crate::effects::damage_sources::TurnFact::Enlisted`].
     EnlistedThisCombat = 361,
+    /// The counters on some card stay on it as it changes zones
+    /// ([`vellum_card::Ability::retain_counters_except`]), so each move looks for that ability, and
+    /// the counters on a card off the battlefield are read with its characteristics.
+    KeepsCounters = 362,
 }

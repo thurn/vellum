@@ -627,7 +627,11 @@ impl<L: Layout> State<L> {
             o.set_attachment(Some(host));
         }
         match how.counters {
-            Some((kind, n)) => self.set_counters(slot, kind, n),
+            Some((kind, n)) => {
+                // Counters that stayed on the card as it moved are there already.
+                let had = self.counters_of(slot, kind);
+                self.set_counters(slot, kind, had.checked_add(n).ok_or(Full::here())?)
+            }
             None => Ok(()),
         }
     }

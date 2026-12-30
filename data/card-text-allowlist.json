@@ -20691,5 +20691,13 @@
       "least"
     ],
     "extra": []
+  },
+  "Me, the Immortal": {
+    "reason": "wording",
+    "note": "\"Put your choice of a +1/+1, first strike, vigilance, or menace counter\" and \"put a +1/+1, first strike, vigilance, or menace counter\" both have the controller choose one of the four kinds as the ability resolves.",
+    "missing": [
+      "choice"
+    ],
+    "extra": []
   }
 }

@@ -11,6 +11,7 @@ use crate::mana::ManaRestriction;
 use crate::trigger::Trigger;
 
 mod each_turn;
+mod kept_counters;
 mod kinds;
 mod mulligan;
 mod reductions;
@@ -88,6 +89,7 @@ impl OfKind {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::KeepsCounters(_)
             | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..) => (None, None),
@@ -172,6 +174,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::KeepsCounters(_)
             | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
@@ -293,6 +296,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::KeepsCounters(_)
             | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
@@ -382,6 +386,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::KeepsCounters(_)
             | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
@@ -460,6 +465,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::KeepsCounters(_)
             | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
@@ -584,6 +590,7 @@ impl Ability {
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
+            | OfKind::KeepsCounters(_)
             | OfKind::CastSelfUsing(..) => None,
         }
     }
@@ -637,6 +644,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::KeepsCounters(_)
             | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..) => None,
@@ -692,6 +700,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::KeepsCounters(_)
             | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..) => None,
@@ -747,6 +756,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::KeepsCounters(_)
             | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..) => None,

@@ -233,13 +233,14 @@ pub(crate) fn parts<L: Layout>(
 #[inline(never)]
 pub(crate) fn parted<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
     parts: &[(L::Slot, Zone)],
     place: Place,
 ) -> Result<(), Full> {
     for &(card, zone) in parts {
         if s.object(card).zone() != zone {
-            s.move_object(sink, card, zone, place)?;
+            super::kept_counters::move_object(s, t, sink, card, zone, place)?;
         }
     }
     Ok(())

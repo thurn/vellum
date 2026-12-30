@@ -73,6 +73,7 @@ pub(crate) fn change_mana_instruction<L: Layout>(
 /// Or it is the card the ability triggered on as it was put into a graveyard
 /// ([`Objects::TriggeredOnIn`]), as it last was there: no copy effect reached it there, so its
 /// values are its card's wherever it has gone since.
+/// Or it is the ability's own source, as it last was on the battlefield (see CR 608.2h).
 /// With none of them, nothing happens. The exception at `except` of the resolving ability's face
 /// goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
@@ -180,6 +181,14 @@ fn copied_off_battlefield<L: Layout>(
         (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.inherited)))
     {
         return Ok(Some(moved));
+    }
+    // "It becomes a copy of this creature", once this creature has left the battlefield.
+    if of == Objects::This {
+        let source = run.resolution().entry.source();
+        return Ok(source
+            .and_then(|source| run.state().last_known(source))
+            .filter(|row| row.was_permanent())
+            .map(|row| (row.copiable, Inherited::NOTHING)));
     }
     if matches!(of, Objects::Paid(_)) {
         let Some(paid) = scene.paid_object() else {

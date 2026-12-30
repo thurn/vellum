@@ -40,6 +40,8 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                 // A characteristic-defining ability of subtypes is read of the card wherever
                 // it is (see CR 604.3).
                 || ability.defines_own_subtypes()
+                // A move reads whether the object keeps its counters in the zone it leaves.
+                || ability.loses_counters_in().is_some()
                 || (ability.permits_cast_while_searching()
                     && ability.zones() == ZoneSet::of(Zone::Library))
                 || ((ability.is_escape()

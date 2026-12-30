@@ -40,7 +40,7 @@ impl<L: Layout> State<L> {
     /// [CR 613.4a]: https://yawgatog.com/resources/magic-rules/#R6134a
     #[inline]
     pub(crate) fn pt_elsewhere(&self, t: &GameTable, slot: L::Slot) -> (L::Pt, L::Pt) {
-        if t.can(Capability::DefinesPt)
+        if t.can_either(Capability::DefinesPt, Capability::KeepsCounters)
             || (t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere())
         {
             self.trace_pt(t, slot, &mut |_, _, _| {})
@@ -94,13 +94,30 @@ impl<L: Layout> State<L> {
                     record,
                 );
             }
-            return (power, toughness);
+            return self.counted_elsewhere(t, slot, (power, toughness), record);
         }
         // see CR 108.4a: "If anything asks for the controller of a card that doesn't have one
         // (because it's not a permanent or spell), use its owner instead." A card in a shared
         // library or graveyard has no owner, so any count that depends on "you" is zero.
         let you = self.controller_or_owner(slot);
-        self.pt_of_values(t, values, (slot, zone, you), None, defined, record)
+        let pt = self.pt_of_values(t, values, (slot, zone, you), None, defined, record);
+        self.counted_elsewhere(t, slot, pt, record)
+    }
+
+    /// `pt` with what the counters on the card in `slot` add, in a game whose cards may keep
+    /// their counters as they leave the battlefield.
+    fn counted_elsewhere(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        pt: (L::Pt, L::Pt),
+        record: &mut dyn FnMut(vellum_card::Layer, L::Pt, L::Pt),
+    ) -> (L::Pt, L::Pt) {
+        if t.can(Capability::KeepsCounters) {
+            self.with_counters_elsewhere(slot, pt, record)
+        } else {
+            pt
+        }
     }
 
     /// The power and toughness that the copiable `values` of the object in `slot` give it off the

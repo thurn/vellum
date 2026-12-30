@@ -98,6 +98,7 @@ mod identity;
 mod instead;
 mod instead_of_cost;
 mod joins;
+mod kept_counters;
 mod keyword_effects;
 mod lent;
 mod mana_changes;

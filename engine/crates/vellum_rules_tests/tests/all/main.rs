@@ -321,6 +321,7 @@ mod invariants;
 mod keep_by_type;
 mod keep_in_hand_shuffle_rest;
 mod keep_tapped;
+mod kept_counters;
 mod kept_mana_in_colors;
 mod kept_objects;
 mod kept_restricted_mana;

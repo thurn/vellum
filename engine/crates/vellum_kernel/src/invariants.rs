@@ -4,6 +4,7 @@
 //! Implements: none. The checks validate the engine's internal state.
 
 use crate::bitboard::Bitboard;
+use crate::counters::Counters;
 use crate::ids::{CardId, Seat, SlotId, SlotPlace};
 use crate::layout::{Layout, Piles, Queue, Table};
 use crate::players::seated_entries;
@@ -12,7 +13,7 @@ use crate::state::{
     AbilityMask, AbilityTarget, DelayedTrigger, Flag, Object, ObjectRef, Pending, RuleKind, State,
     Zone, is_shared,
 };
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::{FaceIx, Governed, PlayerRules};
 
 /// Which invariant failed, and the slot or player it failed for.
@@ -235,7 +236,7 @@ impl<L: Layout> State<L> {
                 at,
             )?;
             if !matches!(o.zone, Zone::Battlefield | Zone::Stack) {
-                self.check_off_battlefield_status(slot)?;
+                self.check_off_battlefield_status(t, slot)?;
             }
             // A blocker blocks attackers, or nothing once they left combat (see CR 506.4).
             check(
@@ -364,8 +365,11 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    fn check_off_battlefield_status(&self, slot: L::Slot) -> Result<(), Violation> {
+    fn check_off_battlefield_status(&self, t: &GameTable, slot: L::Slot) -> Result<(), Violation> {
         let o = self.object(slot);
+        // Counters stay on a card only by its own ability, which every card that has it lets go
+        // of in a hidden zone.
+        let keeps_counters = t.can(Capability::KeepsCounters) && o.zone.is_public();
         // What may stay off the battlefield: being a token. What exiled a card is
         // a memo of it, held to the exile zone by the Memos store's own check.
         check(
@@ -386,6 +390,11 @@ impl<L: Layout> State<L> {
                     FaceIx::FRONT
                 },
                 flags: o.flags.kept_across_zones(),
+                counters: if keeps_counters {
+                    o.counters
+                } else {
+                    Counters::NONE
+                },
                 ..Object::EMPTY
             },
             "permanent status off the battlefield",

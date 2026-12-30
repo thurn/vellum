@@ -5,7 +5,7 @@ use crate::ability::Ability;
 use crate::continuous::{LayerSpec, ManaChange, Replacement};
 use crate::effect::Amount;
 use crate::filter::Filter;
-use crate::ids::Zone;
+use crate::ids::{Zone, ZoneSet};
 use crate::mana::ManaRestriction;
 use crate::trigger::Trigger;
 use crate::{Supertypes, Types};
@@ -131,6 +131,9 @@ pub(in crate::ability) enum OfKind {
     /// Static abilities: permission to cast this card from the named zone using one of its
     /// casting options, as disturb and retrace say from a graveyard.
     CastSelfUsing(Zone, crate::cost::OptionKind),
+    /// Static abilities: the counters on this object stay on it as it moves to any zone but these
+    /// ([`Ability::retain_counters_except`]).
+    KeepsCounters(ZoneSet),
     /// A keyword that lets a card be one of two commanders, which works in no zone of a game
     /// of two players ([`Ability::commander_keyword`]).
     Commander(super::super::commander::CommanderKeyword),

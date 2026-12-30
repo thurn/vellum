@@ -492,7 +492,7 @@ impl Scope<'_> {
         }
         // The engine ends a copy effect a permanent entered with at cleanup, or as the
         // permanent is turned face down.
-        if !matches!(zone, Zone::Battlefield | Zone::Graveyard)
+        if !matches!(zone, Zone::Battlefield | Zone::Graveyard | Zone::Exile)
             || !matches!(
                 duration,
                 Duration::Indefinite | Duration::EndOfTurn | Duration::UntilTurnedFaceDown
