@@ -30,6 +30,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         // Springjack Pasture's ability that sacrifices Goats makes nothing with none of them.
         Scenario::new("life pays both Phyrexian symbols beside Springjack Pasture")
+            .interaction(&[Card::SpringjackPasture])
             .battlefield(
                 P0,
                 &[

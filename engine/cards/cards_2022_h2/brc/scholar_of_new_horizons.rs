@@ -109,8 +109,13 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Card::Plains, 1),
                 ME.controls(Card::Plains, 0),
             ]),
-        searches("the Scholar's own counter pays when it is the only one")
-            .permanents(P1, &[Permanent::new(Card::Forest)])
+        Scenario::new("the Scholar's own counter pays when it is the only one")
+            .permanents(
+                P0,
+                &[Permanent::new(SCHOLAR).counters(CounterKind::PlusOne, 1)],
+            )
+            .library(P0, &[Card::Island, Card::Plains, Card::Island])
+            .battlefield(P1, &[Card::Forest])
             .actions(&[
                 ME.activates(SCHOLAR, 1),
                 Resolve,
