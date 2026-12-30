@@ -241,6 +241,16 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         // An optional sacrifice payment can name the permanent that owes the cost in
         // `about`. The chooser may sacrifice any of their permanents the cost accepts,
         // including the named permanent when the cost does not require another one.
+        (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::SacrificeByPower => {
+            // The count is the power needed. Only the maximum counts permanents left to pick.
+            let choices = offered(d);
+            assert_eq!(d.kind, DecisionKind::ChooseUpTo, "{at}");
+            assert_controlled_battlefield_candidates(state, d.player, choices, at);
+            assert!(
+                !choices.is_empty() && choices.count() <= u32::from(d.prompt.most),
+                "{at}"
+            );
+        }
         (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::MaySacrifice => {
             assert_controlled_battlefield_candidates(state, d.player, offered(d), at);
             assert_eq!(
