@@ -10,6 +10,7 @@ use crate::card::Stop;
 use crate::casting::payment;
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::interpret::scene::ThatMany;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::layout::Number as _;
@@ -32,9 +33,9 @@ pub(super) fn instruction<L: Layout>(
         total = total.checked_add(paid).ok_or(Full::here())?;
     }
     run.set_outcome(Outcome::of_count(Bitboard::EMPTY, total));
-    let outer = std::mem::replace(&mut run.registers.joined_total, true);
+    let outer = std::mem::replace(&mut run.registers.that_many, ThatMany::JoinedTotal);
     let done = run.carry_out(then);
-    run.registers.joined_total = outer;
+    run.registers.that_many = outer;
     done?;
     Ok(run.outcome())
 }
@@ -42,6 +43,6 @@ pub(super) fn instruction<L: Layout>(
 impl<L: Layout> Run<'_, '_, L> {
     /// Whether "that many" here is the card's X, the total that join forces raised.
     pub(crate) fn has_joined_total(&self) -> bool {
-        self.registers.joined_total
+        self.registers.that_many == ThatMany::JoinedTotal
     }
 }
