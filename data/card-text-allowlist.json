@@ -100,6 +100,14 @@
     ],
     "extra": []
   },
+  "Great Intelligence's Plan": {
+    "reason": "wording",
+    "note": "\"They\" after the villainous choice is the targeted opponent, whom the renderer names as \"that player\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",
@@ -252,6 +260,18 @@
     ],
     "extra": [],
     "order": "lose 1, draw -> lose, draw"
+  },
+  "Time Reaper": {
+    "reason": "wording",
+    "note": "A card the damaged player owns in exile is an exiled card they own, and a card can only be put into its owner's library.",
+    "missing": [
+      "exile"
+    ],
+    "extra": [
+      "exiled",
+      "owner"
+    ],
+    "order": "deal, exile -> deal"
   },
   "Time Spiral": {
     "reason": "wording",

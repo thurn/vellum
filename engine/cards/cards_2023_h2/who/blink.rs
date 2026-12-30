@@ -24,11 +24,13 @@ static ALIEN_ANGEL: CardDef = Token::AlienAngelToken
     ))])
     .card();
 
-/// "Its owner shuffles it into their library, then investigates."
-const SHUFFLE_AWAY: Effect = sequence(&[
+const SHUFFLE_STEPS: &[Effect] = &[
     shuffle_into(owner_of(target()), target()),
     create_tokens(owner_of(target()), &crate::tokens::CLUE, 1),
-]);
+];
+
+/// "Its owner shuffles it into their library, then investigates."
+const SHUFFLE_AWAY: Effect = sequence(SHUFFLE_STEPS);
 
 pub static CARD: CardDef = Printed::Blink
     .abilities(&[
