@@ -6839,8 +6839,8 @@ generation it has passed.
   used to fill.
 - The cheapest families that have waited more than half the bound run before the
   one that has waited longest, as long as they cost at most a tenth of all the
-  overdue work together. They delay that family little, and a train that ends
-  the sweep no longer leaves them unrun. On December 30, 2026 the sweeps of
+  overdue work together, or two CPU-hours where that is more. They delay that
+  family little, and a train that ends the sweep no longer leaves them unrun. On December 30, 2026 the sweeps of
   three machines ran `oracle` (139,532 checks) and `client-interface` (452,566)
   until trains ended them. `client-corpus-coverage` (43 checks), `client-test`
   (1,903) and `rust` (10,211) had waited an hour or two less, never had a turn,
@@ -6871,13 +6871,14 @@ generation it has passed.
   only the checks still without a verdict. A verifier that swept a `master` to
   the end does not sweep it again until `master` moves.
 - A sweep keeps one landing tree until it ends. When the replay of a landing
-  waits for a landing tree, the sweep finishes the batches under way, starts no
-  other and ends, and the next round sweeps the same `master` again for the
-  checks still without a verdict. It always finishes at least one batch first,
-  so a stream of landings cannot stop it from progressing. On December 23, 2026
-  a round held one of a machine's two landing trees for over two hours while
-  four finished landings waited for the other. A round that verifies a train
-  keeps its tree, because the train waits for it.
+  waits for a landing tree, the sweep stops its listing, builds and batches at
+  once and ends, and none starts while a replay waits. The next round sweeps the
+  same `master` again for the checks still without a verdict. On December 23,
+  2026 a round held one of a machine's two landing trees for over two hours
+  while four finished landings waited for the other. Until December 28 the sweep
+  finished the batches under way first, and landings on one machine waited 261
+  minutes for a tree in a day. A round that verifies a train keeps its tree,
+  because the train waits for it.
 - A tip round lists before `master` moves and runs its checks with the commands
   that listing resolved, though a run after the move is recorded in the
   `tipafter` stage. A family whose `list` or `run` names `{stage}` keys its

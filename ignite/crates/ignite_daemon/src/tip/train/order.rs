@@ -31,6 +31,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit};
+use ignite_core::score::BILLIONS_PER_CPU_SECOND;
 use ignite_core::time::Timestamp;
 
 use super::super::admission::Scores;
@@ -41,8 +42,14 @@ use super::select::{billions, family_costs};
 use crate::server::Context;
 
 /// How much of the cost of the overdue families may run before the family that has waited
-/// longest (see [`quick_families`]). It delays that family by at most this share of the work.
+/// longest (see [`quick_families`]). It delays that family by at most this share of the work, or
+/// by [`QUICK_CPU_S`] where that is more.
 const QUICK_SHARE: f64 = 0.1;
+
+/// The CPU seconds of overdue families that may always run first, however little is overdue. On
+/// December 30, 2026 `client-corpus-coverage` needed about 62 CPU-minutes, and `oracle` and
+/// `client-interface` together 524, so a tenth of the work was too little for it to go first.
+const QUICK_CPU_S: f64 = 7_200.0;
 
 /// A family's or check's place in a sweep; the lowest runs first.
 type Place = (u8, Timestamp);
@@ -185,8 +192,8 @@ fn waits(
 }
 
 /// The families that a sweep runs before the family that has waited longest: the cheapest of
-/// `overdue` (each overdue check's family and cost) that together cost at most
-/// [`QUICK_SHARE`] of them all.
+/// `overdue` (each overdue check's family and cost in billions of instructions) that together
+/// cost at most [`QUICK_SHARE`] of them all, or [`QUICK_CPU_S`] where that is more.
 ///
 /// On December 30, 2026 the sweeps of three machines spent their time on `oracle` (139,532
 /// checks) and `client-interface` (452,566), whose verdicts were an hour or two older than those
@@ -198,7 +205,8 @@ fn quick_families<'a>(overdue: impl Iterator<Item = (&'a str, f64)>) -> HashSet<
     for (family, cost) in overdue {
         *costs.entry(family).or_default() += cost;
     }
-    let mut room = costs.values().sum::<f64>() * QUICK_SHARE;
+    let share = costs.values().sum::<f64>() * QUICK_SHARE;
+    let mut room = share.max(QUICK_CPU_S * BILLIONS_PER_CPU_SECOND);
     let mut cheapest: Vec<(&str, f64)> = costs.into_iter().collect();
     cheapest.sort_by(|a, b| a.1.total_cmp(&b.1));
     cheapest
