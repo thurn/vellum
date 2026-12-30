@@ -22208,5 +22208,18 @@
       "player",
       "starting"
     ]
+  },
+  "The Girl in the Fireplace": {
+    "reason": "wording",
+    "note": "The renderer spells out the token's vanishing 3 again as vanishing and its sacrifice ability, which vanishing 3 already includes, so the token has the same abilities.",
+    "missing": [],
+    "extra": [
+      "counter",
+      "last",
+      "removed",
+      "sacrifice",
+      "time"
+    ],
+    "order": "create -> create, sacrifice"
   }
 }
