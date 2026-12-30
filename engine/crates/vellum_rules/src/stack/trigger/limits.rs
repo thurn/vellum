@@ -239,6 +239,10 @@ pub(super) fn first_time<L: Layout>(
             == amount.to_i64());
     }
     if let MatchedEvent::DiscardBatch { player, cards, .. } = *e {
+        let trigger = super::ability(t, of).trigger();
+        if let Some(filter) = trigger.and_then(vellum_card::Trigger::first_discards) {
+            return Ok(s.first_discards_of(t, filter, player, cards));
+        }
         return Ok(s
             .counted(
                 t,

@@ -57,9 +57,9 @@ pub(crate) use history::MOST_KINDS;
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub(crate) use places::HistoryFilters;
 pub use places::{
-    CAST_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES, MATCHING_PLACES, MET_PLACES,
-    MOVE_PLACES, REMOVED_KIND_PLACES, SACRIFICED_FILTER_PLACES, SMALL_PLACES, TALLY_PLACES,
-    Tallies,
+    CAST_FILTER_PLACES, DISCARDED_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES,
+    MATCHING_PLACES, MET_PLACES, MOVE_PLACES, REMOVED_KIND_PLACES, SACRIFICED_FILTER_PLACES,
+    SMALL_PLACES, TALLY_PLACES, Tallies,
 };
 
 /// The Trackers store: for each kind keyed by permanent, the permanents it is noted of; for

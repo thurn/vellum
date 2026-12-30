@@ -14,18 +14,19 @@
 //!
 //! Implements: none. Numbers the places of the per-turn counts that card abilities query.
 
-use vellum_card::{Filter, Span, Words, ZoneMoves};
+mod history_filters;
+mod state;
+
+pub(crate) use history_filters::HistoryFilters;
+use vellum_card::{Filter, Span, ZoneMoves};
 
 use super::{AsCast, Count};
 use crate::event::{EventKind, Listens};
-use crate::filter::Evaluate as _;
-use crate::fixed::Full;
-use crate::ids::Seat;
-use crate::layout::{Layout, Number as _};
 use crate::memos::Met;
 use crate::rule_changes::{RuleId, Rules};
-use crate::state::State;
-use crate::table::{Capability, GameTable};
+use crate::table::Capability;
+#[cfg(doc)]
+use crate::{state::State, table::GameTable};
 use vellum_card::CounterKind;
 #[cfg(doc)]
 use vellum_card::{Tally, trigger::CastNumber};
@@ -48,6 +49,10 @@ pub const ENTERED_FILTER_PLACES: usize = 8;
 /// How many different kinds of move between zones the cards of a game may count
 /// ([`Tally::ZoneMoves`]), each with a place for its count.
 pub const MOVE_PLACES: usize = 8;
+
+/// How many different filters the cards of a game may count the cards a player discarded by
+/// ([`vellum_card::Trigger::first_discards`]), each with a place for its count.
+pub const DISCARDED_FILTER_PLACES: usize = 4;
 
 /// How many kinds of counter the cards of a game may count the removals of
 /// ([`Tally::CountersRemoved`]), each with a place for its count.
@@ -75,6 +80,7 @@ pub const LARGE_PLACES: usize = TALLY_PLACES
     + REMOVED_KIND_PLACES
     + MET_PLACES
     + SACRIFICED_FILTER_PLACES
+    + DISCARDED_FILTER_PLACES
     + super::GREATEST_CAST_PLACES
     + super::PAID_FROM_PLACES;
 
@@ -130,6 +136,9 @@ pub struct Tallies {
     /// Each filter whose matching permanents a card counts as they are sacrificed
     /// ([`Tally::SacrificedMatching`]), with the place of their count.
     sacrificed: Vec<(&'static Filter, u8)>,
+    /// Each filter whose matching cards are counted as a player discards them
+    /// ([`Tallies::discarded_matching`]), with the place of their count.
+    discarded: Vec<(Filter, u8)>,
     /// Each filter whose spells' greatest mana value a card reads, with its place.
     pub(super) greatest_casts: Vec<(&'static Filter, u8)>,
     pub(super) paid_from: Vec<(vellum_card::Subtype, u8)>,
@@ -185,55 +194,6 @@ pub struct Tallies {
     pub(super) as_cast: Vec<AsCast>,
 }
 
-/// What the cards of a game ask about what happened earlier in the turn: the filters of each
-/// question, each once, in the order the cards name them.
-#[derive(Default)]
-pub(crate) struct HistoryFilters {
-    /// The kinds of spell cast, those of a "first spell" question among them.
-    pub(crate) cast: Vec<&'static Filter>,
-    /// The kinds of attacker declared.
-    pub(crate) attack: Vec<&'static Filter>,
-    /// The kinds of source that dealt a player combat damage.
-    pub(crate) damager: Vec<&'static Filter>,
-    /// The kinds of permanent that entered.
-    pub(crate) entry: Vec<&'static Filter>,
-    /// The kinds of permanent sacrificed.
-    pub(crate) sacrifice: Vec<&'static Filter>,
-    /// The kinds of creature that crewed the Vehicle that asks.
-    pub(crate) crewer: Vec<&'static Filter>,
-    /// The kinds of object that damaged a permanent or were in a block with it.
-    pub(crate) met: Vec<Met>,
-    /// The cards that ask how often a player cycled a card with their name, by their place in the
-    /// game's table.
-    pub(crate) cycled: Vec<usize>,
-    /// The cards that ask whether a player cast another spell with their name, by their place in
-    /// the game's table.
-    pub(crate) named_casts: Vec<usize>,
-    /// The moves between zones that tallies count, at most [`MOVE_PLACES`].
-    pub(crate) moves: Vec<ZoneMoves>,
-    /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
-    pub(crate) removed: Vec<CounterKind>,
-    pub(crate) paid_from: Vec<vellum_card::Subtype>,
-    /// The questions that count permanents, each once, at most [`MET_PLACES`]
-    /// ([`HistoryFilters::count_once`]).
-    pub(crate) met_counts: Vec<Met>,
-    /// The kinds of permanent a player put a counter on.
-    pub(crate) countered: Vec<&'static Filter>,
-    /// The kinds of permanent whose sacrifices are counted, at most
-    /// [`SACRIFICED_FILTER_PLACES`].
-    pub(crate) sacrificed: Vec<&'static Filter>,
-    /// The kinds of spell whose greatest mana value is read.
-    pub(crate) greatest_casts: Vec<&'static Filter>,
-    /// Whether some card asks whether another permanent entered.
-    pub(crate) ranks_entries: bool,
-    /// Whether some card asks whether a spell was the first of a kind.
-    pub(crate) first_casts: bool,
-    /// Whether some card asks that without counting the spell it was.
-    pub(crate) ranks_casts: bool,
-    /// What each face asks as its spell becomes cast.
-    pub(crate) as_cast: Vec<AsCast>,
-}
-
 /// The index of `count` of `span` in [`Tallies::places`]: none for [`Span::ThisGame`], which
 /// is kept apart, or [`Span::SinceYourLastTurn`], which has a count of its own
 /// ([`Count::CombatDamageSinceOwnTurn`]).
@@ -259,6 +219,7 @@ impl Tallies {
         removed: Vec::new(),
         met_counts: Vec::new(),
         sacrificed: Vec::new(),
+        discarded: Vec::new(),
         greatest_casts: Vec::new(),
         paid_from: Vec::new(),
         layers: false,
@@ -373,6 +334,12 @@ impl Tallies {
             tallies.sacrificed.push((filter, free));
             tallies.departures = true;
         }
+        for filter in history.discarded {
+            let free = tallies
+                .free()
+                .expect("a place for each filter that counts discards");
+            tallies.discarded.push((filter, free));
+        }
         tallies.place_greatest_casts(history.greatest_casts);
         tallies.place_paid_from(history.paid_from);
         tallies
@@ -404,6 +371,7 @@ impl Tallies {
             .chain(self.removed.iter().map(|&(_, at)| at))
             .chain(self.met_counts.iter().map(|&(_, at)| at))
             .chain(self.sacrificed.iter().map(|&(_, at)| at))
+            .chain(self.discarded.iter().map(|&(_, at)| at))
             .chain(self.greatest_casts.iter().map(|&(_, at)| at))
             .chain(self.paid_from.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
@@ -594,6 +562,13 @@ impl Tallies {
         &self.met_counts
     }
 
+    /// Each filter whose matching cards are counted as a player discards them, with the place
+    /// of their count ([`State::count_discarded`]).
+    #[inline]
+    pub fn discarded_matching(&self) -> &[(Filter, u8)] {
+        &self.discarded
+    }
+
     /// Each filter whose matching permanents a card counts as they are sacrificed
     /// ([`Tally::SacrificedMatching`]), with the place of their count ([`State::count_at`]).
     #[inline]
@@ -693,165 +668,5 @@ impl Tallies {
     #[inline]
     pub const fn ranks_casts(&self) -> bool {
         self.ranks_casts
-    }
-}
-
-impl GameTable {
-    /// Where the game keeps `player`'s `count` of `span` for each player
-    /// ([`crate::State::counted`]): `None` when no card of the game reads it, and so nothing
-    /// writes it. One load of the table.
-    #[inline]
-    pub fn tally_place(&self, count: Count, span: Span) -> Option<u8> {
-        self.tallies.place(count, span)
-    }
-
-    /// Each count the game keeps of last turn: its place of this turn, which the turn's end
-    /// copies to its place of last turn ([`crate::State::begin_turn`]).
-    #[inline]
-    pub fn last_turn_pairs(&self) -> &[(u8, u8)] {
-        self.tallies.last_turn_pairs()
-    }
-
-    /// Every place the game keeps.
-    #[inline]
-    pub fn tallies(&self) -> &Tallies {
-        &self.tallies
-    }
-
-    /// Keeps the counts of `reads` too, as a game whose cards read them would: for tests of
-    /// the rules that write a count before any card reads it. Call it before the game begins.
-    pub fn read_tallies(&mut self, reads: &[(Count, Span)]) {
-        self.tallies.read(reads);
-    }
-
-    /// Counts the cycles of these cards, as a game whose cards ask would, for tests.
-    #[cfg(test)]
-    pub(crate) fn ask_cycles(&mut self, cards: &[usize]) {
-        self.tallies.cycled = cards.to_vec();
-    }
-
-    /// Has the cards at these places ask whether a player cast another spell with their name.
-    #[cfg(test)]
-    pub(crate) fn ask_named_casts(&mut self, cards: &[usize]) {
-        self.tallies.named_casts = cards.to_vec();
-    }
-}
-
-impl<L: Layout> State<L> {
-    /// Counts the spell in `slot`, which `player` just cast, for each trigger's filter that
-    /// accepts it ([`CastNumber::counts_matching`]) and each tally's
-    /// ([`Tally::SpellsCastMatching`]), read for `player`. In a game whose cards have none it writes nothing, at the cost of one load of the table. [`Full`] as
-    /// [`State::count_by`] is.
-    #[inline]
-    pub fn count_cast_filters(
-        &mut self,
-        t: &GameTable,
-        player: Seat,
-        slot: L::Slot,
-    ) -> Result<(), Full> {
-        if t.tallies().counted_casts.is_empty() {
-            return Ok(());
-        }
-        self.count_counted_casts(t, player, slot)
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn count_counted_casts(
-        &mut self,
-        t: &GameTable,
-        player: Seat,
-        slot: L::Slot,
-    ) -> Result<(), Full> {
-        for &(filter, place) in &t.tallies().counted_casts {
-            if filter.matches(self, t, slot, player, &Words::NONE) {
-                let row = self.trackers.counts[player.index()].as_mut();
-                let n = row.get_mut(usize::from(place)).ok_or(Full::here())?;
-                *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
-            }
-        }
-        self.tally_changed(t);
-        Ok(())
-    }
-
-    /// How many spells `filter` accepts `player` cast this turn, each judged as it became
-    /// cast, for the filter of a trigger or a tally that counts them
-    /// ([`State::count_cast_filters`]).
-    pub fn casts_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
-        (t.tallies().counted_casts.iter())
-            .find(|(counted, _)| counted == filter)
-            .and_then(|&(_, place)| {
-                let row = self.trackers.counts[player.index()].as_ref();
-                row.get(usize::from(place)).copied()
-            })
-            .unwrap_or(L::Count::ZERO)
-    }
-
-    /// Adds `by` to `player`'s count at `place`, that of the permanents a filter accepts which
-    /// entered the battlefield this turn ([`Tallies::entered_matching`]) or of the moves
-    /// between zones of one kind ([`Tallies::moves`]) or of the counters removed
-    /// from permanents ([`Tallies::removed`]) or of the permanents a filter accepts that they
-    /// sacrificed ([`Tallies::sacrificed_matching`]) or of the permanents counted once each
-    /// ([`Tallies::met_counts`]). [`Full`] as [`State::count_by`] is.
-    pub fn count_at(
-        &mut self,
-        t: &GameTable,
-        place: u8,
-        player: Seat,
-        by: L::Count,
-    ) -> Result<(), Full> {
-        let row = self.trackers.counts[player.index()].as_mut();
-        let n = row.get_mut(usize::from(place)).ok_or(Full::here())?;
-        *n = n.checked_add(by).ok_or(Full::here())?;
-        self.tally_changed(t);
-        Ok(())
-    }
-
-    /// How many permanents `filter` accepts entered the battlefield under `player`'s control this
-    /// turn, each judged as it entered ([`State::count_at`]).
-    pub fn entered_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
-        (t.tallies().entered_matching.iter())
-            .find(|(counted, _)| *counted == filter)
-            .and_then(|&(_, place)| {
-                let row = self.trackers.counts[player.index()].as_ref();
-                row.get(usize::from(place)).copied()
-            })
-            .unwrap_or(L::Count::ZERO)
-    }
-
-    /// How many of the moves between zones that `moves` names count for `player` this turn, each
-    /// object judged as it moved ([`State::count_at`]).
-    pub fn moves_matching(&self, t: &GameTable, moves: &ZoneMoves, player: Seat) -> L::Count {
-        (t.tallies().moves.iter())
-            .find(|(counted, _)| counted == moves)
-            .and_then(|&(_, place)| {
-                let row = self.trackers.counts[player.index()].as_ref();
-                row.get(usize::from(place)).copied()
-            })
-            .unwrap_or(L::Count::ZERO)
-    }
-
-    /// How many counters of `kind` were removed this turn from permanents `player` controlled as
-    /// they were ([`State::count_at`]).
-    pub fn counters_removed(&self, t: &GameTable, kind: CounterKind, player: Seat) -> L::Count {
-        (t.tallies().removed.iter())
-            .find(|(counted, _)| *counted == kind)
-            .and_then(|&(_, place)| {
-                let row = self.trackers.counts[player.index()].as_ref();
-                row.get(usize::from(place)).copied()
-            })
-            .unwrap_or(L::Count::ZERO)
-    }
-
-    /// How many permanents `filter` accepts `player` sacrificed this turn, each judged just before
-    /// it left the battlefield ([`State::count_at`]).
-    pub fn sacrificed_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
-        (t.tallies().sacrificed.iter())
-            .find(|(counted, _)| *counted == filter)
-            .and_then(|&(_, place)| {
-                let row = self.trackers.counts[player.index()].as_ref();
-                row.get(usize::from(place)).copied()
-            })
-            .unwrap_or(L::Count::ZERO)
     }
 }

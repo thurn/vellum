@@ -480,6 +480,7 @@ pub(super) fn revealed_discards<L: Layout>(
 #[inline]
 pub(super) fn counts_discards(t: &GameTable) -> bool {
     (t.tally_place(Count::CardsDiscarded, Span::ThisTurn)).is_some()
+        || !t.tallies().discarded_matching().is_empty()
 }
 
 /// Counts each card of a batch of discards for the player whose hand it leaves (see
@@ -502,6 +503,7 @@ pub(super) fn note_discarded<L: Layout>(
             && let Some(player) = s.object(slot).owner()
         {
             s.count(t, Count::CardsDiscarded, player)?;
+            s.count_discarded(t, player, slot)?;
         }
     }
     Ok(())

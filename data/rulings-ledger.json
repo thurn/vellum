@@ -18398,6 +18398,25 @@
     }
   ],
   "Verdant Catacombs": [],
+  "Veronica, Dissident Scribe": [
+    {
+      "published_at": "2024-03-08",
+      "hash": "263a03ce4cd4",
+      "scenario": [
+        "Veronica's Junk exiles your top card, which you may play this turn"
+      ]
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "2b4e736df4e8",
+      "untestable": "Needs a second ability whose cost sacrifices a Junk token, such as Junk Jet's, which is not implemented."
+    },
+    {
+      "published_at": "2024-03-08",
+      "hash": "f7c0021d3999",
+      "untestable": "Veronica creates Junk with abilities that have no targets."
+    }
+  ],
   "Veteran Motorist": [
     {
       "published_at": "2016-09-20",
