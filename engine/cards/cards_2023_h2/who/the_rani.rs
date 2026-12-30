@@ -9,6 +9,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use crate::tokens::investigate;
 use vellum_card::{DealtTo, Dealing, KeywordEffect, Subject};
 
 static MARK: CardDef = Token::MarkOfTheRani
@@ -27,15 +28,12 @@ static MARK: CardDef = Token::MarkOfTheRani
     ])
     .card();
 
-static ANOTHER_CREATURE: TargetSpec = TargetSpec::one(
-    TargetKind::Permanent,
-    Filter::All(&[creature(), Filter::Other]),
-);
+const ENTERS_OR_ATTACKS: Trigger = Trigger::ENTERS.also(&Trigger::ATTACKS);
 
 pub static CARD: CardDef = Printed::TheRani
     .abilities(&[
-        Ability::triggered(&Trigger::ENTERS_OR_ATTACKS)
-            .target(&ANOTHER_CREATURE)
+        Ability::triggered(&ENTERS_OR_ATTACKS)
+            .target(&TargetSpec::creature().other())
             .effect(&Effect::Keyword(&KeywordEffect::CreateAttached {
                 player: Players::You,
                 token: &MARK,
@@ -49,7 +47,7 @@ pub static CARD: CardDef = Printed::TheRani
             )
             .whose(Players::EachOpponent),
         )
-        .effect(&investigate(you(), 1)),
+        .effect(&investigate()),
     ])
     .card()
     .creating(&[&MARK]);

@@ -10,6 +10,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::Replaced;
 
 pub static CARD: CardDef = Printed::TheSoundOfDrums
     .abilities(&[
