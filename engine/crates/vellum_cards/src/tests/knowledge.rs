@@ -544,6 +544,9 @@ fn a_face_down_permanent_that_becomes_a_copy_stays_hidden() {
                 names::ISLAND,
                 names::FOREST,
                 names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
                 names::ABHORRENT_OCULUS,
             ],
         )

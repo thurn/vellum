@@ -213,6 +213,7 @@ pub const DIED: &[Scenario] = &[
                 names::MOUNTAIN,
                 names::MOUNTAIN,
                 names::MOUNTAIN,
+                names::MOUNTAIN,
                 names::SWAMP,
                 names::SWAMP,
             ],

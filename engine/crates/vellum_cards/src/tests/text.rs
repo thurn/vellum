@@ -572,6 +572,7 @@ const EVOLUTION_ON_REPEL_THE_ABOMINABLE: Scenario =
                 names::PLAINS,
                 names::PLAINS,
                 names::ISLAND,
+                names::ISLAND,
                 names::PRODIGAL_SORCERER,
                 ELVES,
             ],

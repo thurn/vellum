@@ -2,8 +2,9 @@
 //! can be paid.
 
 use vellum_card::{
-    Ability, Amount, Behavior, CardDef, CastingOption, Condition, CostAction, CostPart, Effect,
-    Face, FaceIx, Filter, ManaColor, ManaCost, Node, PaidAmount, Types, Zone,
+    Ability, Amount, Behavior, CardDef, CastingOption, ChoiceEffect, Condition, CostAction,
+    CostPart, Effect, Face, FaceIx, Filter, ManaColor, ManaCost, Node, PaidAmount, PickLimit,
+    Players, TargetKind, Types, Zone,
 };
 
 use super::{LANDS, Place, without};
@@ -16,6 +17,7 @@ pub(super) fn starting_lands(def: &'static CardDef, place: Place) -> Vec<&'stati
     }
     let mut lands = without(LANDS, def.name);
     lands.extend(more_lands(def, place));
+    lands.extend(turn_up_lands(def));
     distinguish_sacrificable_lands(def, &mut lands);
     lands
 }
@@ -134,25 +136,32 @@ fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
     without(&lands, def.name)
 }
 
-/// Give scripts distinct names for the lands a spell can sacrifice after paying its mana: as its
-/// effect, after paying its X, or as a cost paid beside the mana cost, as entwine's. A tapped land
-/// and an untapped one of the same name can lead to different positions, and a script can't say
-/// which of them it picks.
+/// Give scripts distinct names for the lands a card can make a player sacrifice or choose to
+/// keep, by its effect or as a cost paid beside the mana cost, as entwine's. A tapped land and an
+/// untapped one of the same name can lead to different positions, so a script that names one of
+/// them does not say which it means.
 fn distinguish_sacrificable_lands(def: &CardDef, lands: &mut [&'static str]) {
-    let sacrifices = def
+    let chooses_among_lands = def
         .faces
         .iter()
-        .filter_map(Face::spell_ability)
+        .flat_map(|face| face.abilities)
         .any(|ability| {
             matches!(ability.body(), Behavior::Data(effect) if effect.any(&|instruction| {
-                matches!(
-                    instruction,
+                match instruction {
                     Effect::SacrificeChosen {
                         filter: Filter::Types(types),
                         count: Amount::X,
                         ..
-                    } if *types == Types::LAND
-                )
+                    } => *types == Types::LAND,
+                    // "Each player chooses six lands they control."
+                    Effect::ChooseCards {
+                        player: Players::ThatPlayer,
+                        limit: PickLimit::Exactly,
+                        ..
+                    }
+                    | Effect::Choice(ChoiceEffect::KeepAmountSacrificeRest { .. }) => true,
+                    _ => false,
+                }
             }))
         });
     let paid_beside_mana = def
@@ -175,9 +184,45 @@ fn distinguish_sacrificable_lands(def: &CardDef, lands: &mut [&'static str]) {
                     if chosen.filter == Filter::Types(Types::LAND)
             )
         });
-    if sacrifices || paid_beside_mana {
+    if chooses_among_lands || paid_beside_mana {
         distinguish_lands(lands);
     }
+}
+
+/// Three more lands of each color that turning `def` face up costs, for a card that then has a
+/// spell to target. Its run turns it up in response to a spell on the turn it was cast face
+/// down, and the {3} paid for that may have tapped three lands of one of those colors.
+fn turn_up_lands(def: &CardDef) -> Vec<&'static str> {
+    let targets_spells = (def.faces.iter().flat_map(|face| face.abilities))
+        .flat_map(crate::derive::instructions)
+        .any(|(_, targets)| {
+            targets
+                .iter()
+                .any(|t| matches!(t.kind, TargetKind::Spell | TargetKind::SpellOrPermanent))
+        });
+    let costs = def.faces.iter().flat_map(|face| face.casting);
+    let turn_up: Vec<ManaCost> = costs
+        .filter_map(|option| match *option {
+            CastingOption::Morph(cost)
+            | CastingOption::Megamorph(cost)
+            | CastingOption::Disguise(cost) => Some(cost.mana),
+            _ => None,
+        })
+        .collect();
+    let mut lands = Vec::new();
+    for (color, land) in [
+        (ManaColor::White, names::PLAINS),
+        (ManaColor::Blue, names::ISLAND),
+        (ManaColor::Black, names::SWAMP),
+        (ManaColor::Red, names::MOUNTAIN),
+        (ManaColor::Green, names::FOREST),
+    ] {
+        let needed = turn_up.iter().any(|cost| cost.symbols[color.index()] > 0);
+        if targets_spells && needed {
+            lands.extend([land; 3]);
+        }
+    }
+    lands
 }
 
 /// Replace repeated basic lands with differently named lands that make the same color.

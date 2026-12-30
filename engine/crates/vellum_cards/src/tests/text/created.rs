@@ -244,6 +244,9 @@ const EVOLUTION_ON_REALM_OF_KOH: [Scenario; 2] = [
                 names::SWAMP,
                 names::SWAMP,
                 names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
                 ELVES,
             ],
         )
