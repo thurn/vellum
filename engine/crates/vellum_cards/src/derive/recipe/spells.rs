@@ -269,16 +269,24 @@ pub(super) fn pay_from(
     Some(out)
 }
 
+/// The casts of `face` that wait for a point in combat.
+pub(super) fn combat_casts(face: &vellum_card::Face) -> impl Iterator<Item = super::Recipe> {
+    let during = face.cast_condition.and_then(cast_during_combat);
+    during
+        .into_iter()
+        .chain(cast_at_an_attacking_player(face.abilities))
+}
+
 /// A spell that targets "a player who attacked this turn" has no legal target until someone
 /// attacks, so let the opponent declare attackers before trying it.
-pub(super) fn cast_at_an_attacking_player(
+fn cast_at_an_attacking_player(
     abilities: &[vellum_card::Ability],
 ) -> Option<super::Recipe> {
     use vellum_card::{Filter, Players};
     abilities
         .iter()
         .filter(|ability| ability.kind() == AbilityKind::Spell)
-        .flat_map(|ability| ability.targets())
+        .flat_map(Ability::targets)
         .any(|target| target.filter == Filter::Whose(&Players::AttackedThisTurn))
         .then_some(super::Recipe::TargetAttacker {
             attacker: P1,
@@ -290,7 +298,7 @@ pub(super) fn cast_at_an_attacking_player(
 
 /// Even a spell that can target any creature may require a particular combat step.
 /// Let the opponent declare attackers before trying a defensive spell.
-pub(super) fn cast_during_combat(condition: &vellum_card::Condition) -> Option<super::Recipe> {
+fn cast_during_combat(condition: &vellum_card::Condition) -> Option<super::Recipe> {
     use vellum_card::{Condition, Players, TurnPhase, TurnPoint, TurnStep};
     let (attacker, step) = if condition.any(&|c| {
         matches!(
