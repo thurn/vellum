@@ -271,6 +271,13 @@ impl Ctx {
             })
             .collect();
         let counters = crate::render::words::list(&each, "and");
+        // "Choose target creature. Put ... on that creature."
+        let lead = match objects {
+            Objects::Target(spec) if self.says_target_first() => {
+                self.target(spec).map(|chosen| format!("choose {chosen}"))
+            }
+            _ => None,
+        };
         let rest = if let Objects::And(one, other) = objects {
             let first = self.each_of(*one);
             let second = self.each_of(*other);
@@ -278,7 +285,8 @@ impl Ctx {
         } else {
             format!("{counters} on {}", self.each_of(objects))
         };
-        vec![self.clause(Players::You, ("put", "puts"), |_| rest.clone())]
+        let put = self.clause(Players::You, ("put", "puts"), |_| rest.clone());
+        lead.into_iter().chain([put]).collect()
     }
 
     /// "Put your choice of a +1/+1 counter or two charge counters on up to one other target

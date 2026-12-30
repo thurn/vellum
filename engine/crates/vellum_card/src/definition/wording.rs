@@ -125,6 +125,8 @@ pub struct Wording {
     one_or_more: bool,
     and_spells: bool,
     time_last: bool,
+    others_together: bool,
+    target_first: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -174,6 +176,8 @@ impl Wording {
             one_or_more: false,
             and_spells: false,
             time_last: false,
+            others_together: false,
+            target_first: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -538,6 +542,36 @@ impl Wording {
     /// Whether the card records [`Wording::says_time_last`].
     pub const fn puts_time_last(&self) -> bool {
         self.time_last
+    }
+
+    /// "Other attacking creatures you control with flying get +2/+2", of a trigger where
+    /// another card says "each other attacking creature gets".
+    #[must_use]
+    pub const fn says_others_together(self) -> Wording {
+        Wording {
+            others_together: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_others_together`].
+    pub const fn names_others_together(&self) -> bool {
+        self.others_together
+    }
+
+    /// "Choose target creature. Put four +1/+1 counters ... on that creature", where another
+    /// card names the target in the instruction: "put ... on target creature".
+    #[must_use]
+    pub const fn says_target_first(self) -> Wording {
+        Wording {
+            target_first: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_target_first`].
+    pub const fn chooses_target_first(&self) -> bool {
+        self.target_first
     }
 
     /// "Double all damage that creatures you control would deal", where another card says

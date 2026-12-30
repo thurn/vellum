@@ -2522,9 +2522,10 @@ public final class VellumForgeHarness {
             // up, and the AI may keep it and not activate.
             boolean oneSource = ability.getPayCosts() != null
                     && ability.getPayCosts().getCostParts().stream()
-                    .anyMatch(part -> part instanceof CostRemoveAnyCounter && !part.payCostFromSource())
-                    && ability.getActivatingPlayer().getCardsIn(ZoneType.Battlefield).stream()
-                    .filter(card -> card.hasCounters()).count() == 1;
+                    .anyMatch(part -> part instanceof CostRemoveAnyCounter && !part.payCostFromSource()
+                            && CardLists.getValidCards(ability.getActivatingPlayer().getCardsIn(ZoneType.Battlefield),
+                                    part.getType().split(";"), ability.getActivatingPlayer(), ability.getHostCard(), ability)
+                            .stream().filter(card -> card.hasCounters()).count() == 1);
             boolean hasCounters = raisesCounters || paysXCounters || oneSource
                     || step.has("remove-counters-among");
             // `cast` has already scripted the exile an evoke or escape cost takes, and expects
