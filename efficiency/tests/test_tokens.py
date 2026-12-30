@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
@@ -140,6 +141,83 @@ def test_carrying_cost_stops_at_a_compaction(tmp_path: Path) -> None:
     # Read again by m3 and m4; m5 is a compaction, so it and m6 no longer carry it.
     assert cost["big"] == pytest.approx(6_000 * READ * 2)
     assert cost["small"] == pytest.approx(2_000 * READ * 2)
+
+
+def source_dollars(db: sqlite3.Connection) -> dict[str, float]:
+    return dict(
+        db.execute(
+            "SELECT name, sum(dollars) FROM window_dollars WHERE split = 'source' "
+            "GROUP BY name"
+        ).fetchall()
+    )
+
+
+def accounted(
+    root: Path, usages: tuple[tuple[int, int, int, int], ...]
+) -> dict[str, float]:
+    """The source split of a session holding one request for each of `usages`, whose cache
+    writes are all 1-hour ones."""
+    session = transcript(root)
+    for n, found in enumerate(usages):
+        session.request(at(n), f"m{n}", usage=found, model=OPUS, hour=found[1])
+    session.save()
+    return source_dollars(ingested(root))
+
+
+def split_of(
+    root: Path, usages: tuple[tuple[int, int, int, int], ...]
+) -> dict[str, float]:
+    """The dollars of each part of the context of the last of `usages`."""
+    after = accounted(root / "after", usages)
+    before = accounted(root / "before", usages[:-1]) if usages[:-1] else {}
+    parts: dict[str, float] = defaultdict(float)
+    for name, dollars in after.items():
+        parts[name.split(":")[0]] += dollars - before.get(name, 0.0)
+    return {part: dollars for part, dollars in parts.items() if dollars > 1e-12}
+
+
+FIRST = (0, 30_000, 0, 0)
+
+
+@pytest.mark.parametrize(
+    "usages, expected",
+    [
+        pytest.param(
+            (FIRST,),
+            {"fixed prefix": 30_000 * WRITE_HOUR},
+            id="first request",
+        ),
+        pytest.param(
+            (FIRST, (0, 70_000, 30_000, 0), (0, 10_000, 100_000, 0)),
+            {
+                "fixed prefix": 30_000 * READ,
+                "carried": 70_000 * READ,
+                "new": 10_000 * WRITE_HOUR,
+            },
+            id="cached prefix and carried content",
+        ),
+        pytest.param(
+            (FIRST, (0, 70_000, 30_000, 0), (0, 90_000, 20_000, 0)),
+            {
+                "fixed prefix": 20_000 * READ + 10_000 * WRITE_HOUR,
+                "carried": 70_000 * WRITE_HOUR,
+                "new": 10_000 * WRITE_HOUR,
+            },
+            id="expired cache",
+        ),
+        pytest.param(
+            (FIRST, (0, 70_000, 30_000, 0), (0, 15_000, 30_000, 0)),
+            {"fixed prefix": 30_000 * READ, "new": 15_000 * WRITE_HOUR},
+            id="compaction",
+        ),
+    ],
+)
+def test_each_part_of_the_context_pays_for_its_own_cache_class(
+    tmp_path: Path,
+    usages: tuple[tuple[int, int, int, int], ...],
+    expected: dict[str, float],
+) -> None:
+    assert split_of(tmp_path, usages) == pytest.approx(expected)
 
 
 def test_a_beads_splits_each_sum_to_its_dollars(tmp_path: Path) -> None:

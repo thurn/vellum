@@ -4,7 +4,9 @@ wake-ups, fixed-prefix, carried-logs, small-reads, tier-gap and outlier-beads.""
 from __future__ import annotations
 
 import bisect
+import sqlite3
 from collections import defaultdict
+from dataclasses import dataclass
 
 from .facts import Facts
 from .finding import (
@@ -26,6 +28,7 @@ from .finding import (
     window_role,
 )
 from .scope import Scope
+from .tokens import part_dollars
 
 # A tool result larger than this many tokens is a carried log.
 CARRIED_LOG_TOKENS = 2000
@@ -53,36 +56,82 @@ def wake_ups(c: Context) -> list[Item]:
     return grouped(rows)
 
 
-def priced_requests(
-    c: Context,
-) -> list[tuple[str, str, str, str, str, float, float, int, int, str | None]]:
-    """The priced requests in the scope: host, provider, transcript, message, time,
-    dollars, input-side dollars, context tokens, prefix tokens and ticket, oldest first.
-    """
+@dataclass(frozen=True)
+class Priced:
+    """One priced request. "Other" is its cache writes and uncached input together."""
+
+    host: str
+    provider: str
+    transcript: str
+    message: str
+    time: str
+    dollars: float
+    read_tokens: int
+    read_dollars: float
+    other_tokens: int
+    other_dollars: float
+    context: int
+    prefix: int
+    new: int
+    bead: str | None
+
+    def key(self) -> tuple[str, str, str]:
+        return (self.host, self.provider, self.transcript)
+
+    def parts(self) -> list[float]:
+        """The dollars of the fixed prefix, the carried content and the new content."""
+        fixed = min(self.prefix, self.context)
+        return part_dollars(
+            (fixed, self.context - fixed - self.new, self.new),
+            self.read_tokens,
+            self.read_dollars,
+            self.other_tokens,
+            self.other_dollars,
+        )
+
+
+PRICED_COLUMNS = """host, provider, transcript, message, time, dollars,
+    coalesce(cache_read_tokens, 0), coalesce(cache_read_dollars, 0),
+    coalesce(input_tokens, 0) + coalesce(cache_write_tokens, 0),
+    coalesce(input_dollars, 0) + coalesce(cache_write_dollars, 0),
+    coalesce(context_tokens, 0), coalesce(prefix_tokens, 0), coalesce(new_tokens, 0),
+    bead"""
+
+
+def priced(r: sqlite3.Row | tuple[object, ...]) -> Priced:
+    """A row of `PRICED_COLUMNS`."""
+    return Priced(
+        str(r[0]),
+        str(r[1]),
+        str(r[2]),
+        str(r[3]),
+        str(r[4]),
+        float(r[5] or 0.0),
+        int(r[6]),
+        float(r[7]),
+        int(r[8]),
+        float(r[9]),
+        int(r[10]),
+        int(r[11]),
+        int(r[12]),
+        None if r[13] is None else str(r[13]),
+    )
+
+
+def priced_requests(c: Context) -> list[Priced]:
+    """The priced requests in the scope, by transcript, oldest first."""
     clause, given = bounds("time", c.scope)
     keep = wanted(c.facts, c.scope)
-    return [
-        (
-            str(r[0]),
-            str(r[1]),
-            str(r[2]),
-            str(r[3]),
-            str(r[4]),
-            float(r[5]),
-            float(r[5]) - float(r[6] or 0.0),
-            int(r[7] or 0),
-            int(r[8] or 0),
-            r[9],
-        )
+    found = [
+        priced(r)
         for r in c.db.execute(
-            f"""SELECT host, provider, transcript, message, time, dollars, output_dollars,
-                context_tokens, prefix_tokens, bead
+            f"""SELECT {PRICED_COLUMNS}
             FROM requests WHERE dollars IS NOT NULL{clause}
             ORDER BY host, provider, transcript, time, message""",
             given,
         )
-        if keep(r[9])
     ]
+    return [r for r in found if keep(r.bead)]
 
 
 def fixed_prefix(c: Context) -> list[Item]:
@@ -91,40 +140,74 @@ def fixed_prefix(c: Context) -> list[Item]:
     requests = priced_requests(c)
     prefix: dict[tuple[str, str, str], int] = defaultdict(int)
     roles: dict[tuple[str, str, str], str] = {}
-    for host, provider, transcript, *_, fixed, bead in requests:
-        key = (host, provider, transcript)
-        prefix[key] = max(prefix[key], fixed)
-        roles.setdefault(key, role_of(c.facts, bead))
+    for r in requests:
+        prefix[r.key()] = max(prefix[r.key()], r.prefix)
+        roles.setdefault(r.key(), role_of(c.facts, r.bead))
     sizes: dict[str, list[float]] = defaultdict(list)
     for key, size in prefix.items():
         if size:
             sizes[roles[key]].append(float(size))
     low = {role: percentile(found, 0.1) for role, found in sizes.items()}
     rows: list[tuple[str, str | None, float, float, float | None]] = []
-    for host, provider, transcript, _, _, _, inputs, context, fixed, bead in requests:
-        key = (host, provider, transcript)
+    for r in requests:
+        key = r.key()
         size = prefix[key]
-        if not context or not fixed or not size:
+        if not r.context or not r.prefix or not size:
             continue
-        spent = inputs * fixed / context
+        spent = r.parts()[0]
         reference = spent * min(low[roles[key]] / size, 1.0)
-        rows.append((roles[key], bead, spent, reference, spent - reference))
+        rows.append((roles[key], r.bead, spent, reference, spent - reference))
     return grouped(rows)
 
 
+def write_rates(
+    c: Context, ends: dict[tuple[str, str, str], list[str]]
+) -> dict[tuple[str, str, str, str], float]:
+    """For each result, by host, provider, transcript and end time: the dollars per token
+    of new content in the first request after it ended, which is what writing it cost.
+    Zero where that request has no price or there is none."""
+    found: dict[tuple[str, str, str, str], float] = {}
+    for key, moments in ends.items():
+        rows = c.db.execute(
+            f"""SELECT {PRICED_COLUMNS} FROM requests
+            WHERE host = ? AND provider = ? AND transcript = ?
+            ORDER BY time, message""",
+            key,
+        ).fetchall()
+        requests = [priced(r) for r in rows]
+        times = [r.time for r in requests]
+        for end in moments:
+            reader = bisect.bisect_right(times, end)
+            first = requests[reader] if reader < len(requests) else None
+            rate = first.parts()[2] / first.new if first and first.new else 0.0
+            found[(*key, end)] = rate
+    return found
+
+
 def carried_logs(c: Context) -> list[Item]:
-    """The carrying cost of tool results over 2,000 tokens, by command kind, against the
-    same results at 2,000 tokens each."""
+    """The cost of tool results over 2,000 tokens, which is writing each one and then
+    carrying it, by command kind, against the same results at 2,000 tokens each."""
     clause, given = bounds("start", c.scope)
     keep = wanted(c.facts, c.scope)
+    results = [
+        r
+        for r in c.db.execute(
+            f"""SELECT coalesce(kind, 'other'), added_tokens,
+                coalesce(carrying_dollars, 0), bead, host, provider, transcript, end
+            FROM tool_calls WHERE added_tokens > ?{clause}""",
+            (CARRIED_LOG_TOKENS, *given),
+        )
+        if keep(r[3])
+    ]
+    ends: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+    for r in results:
+        ends[(str(r[4]), str(r[5]), str(r[6]))].append(str(r[7]))
+    rates = write_rates(c, ends)
     rows: list[tuple[str, str | None, float, float, float | None]] = []
-    for kind, added, carrying, bead in c.db.execute(
-        f"""SELECT coalesce(kind, 'other'), added_tokens, carrying_dollars, bead
-        FROM tool_calls WHERE added_tokens > ? AND carrying_dollars > 0{clause}""",
-        (CARRIED_LOG_TOKENS, *given),
-    ):
-        if keep(bead):
-            spent = float(carrying)
+    for kind, added, carrying, bead, host, provider, transcript, end in results:
+        rate = rates[(str(host), str(provider), str(transcript), str(end))]
+        spent = float(carrying) + float(added) * rate
+        if spent > 0:
             reference = spent * CARRIED_LOG_TOKENS / float(added)
             rows.append((str(kind), bead, spent, reference, spent - reference))
     return grouped(rows)
@@ -165,29 +248,29 @@ def read_only(c: Context, keys: set[tuple[str, str, str]]) -> dict[str, bool]:
 
 def small_reads(c: Context) -> list[Item]:
     """Runs of three or more consecutive requests whose only tool calls read, by role,
-    against the cost of each run's last request: one request could have asked for it
-    all."""
+    against one request that asks for it all. That saves the cache reads of the context by
+    every request of the run after the first; what they wrote would be written anyway.
+    """
     requests = priced_requests(c)
-    reads = read_only(c, {(r[0], r[1], r[2]) for r in requests})
+    reads = read_only(c, {r.key() for r in requests})
     rows: list[tuple[str, str | None, float, float, float | None]] = []
-    run: list[tuple[float, str | None]] = []
+    run: list[Priced] = []
     last: tuple[str, str, str] | None = None
 
     def close() -> None:
         if len(run) >= SMALL_READ_RUN:
-            spent = sum(d for d, _ in run)
-            bead = run[-1][1]
-            final = run[-1][0]
-            rows.append((role_of(c.facts, bead), bead, spent, final, spent - final))
+            spent = sum(r.dollars for r in run)
+            saved = sum(r.read_dollars for r in run[1:])
+            bead = run[-1].bead
+            rows.append((role_of(c.facts, bead), bead, spent, spent - saved, saved))
         run.clear()
 
-    for host, provider, transcript, message, _, dollars, *_, bead in requests:
-        key = (host, provider, transcript)
-        if key != last:
+    for r in requests:
+        if r.key() != last:
             close()
-            last = key
-        if reads.get("\t".join((*key, message))):
-            run.append((dollars, bead))
+            last = r.key()
+        if reads.get("\t".join((*r.key(), r.message))):
+            run.append(r)
         else:
             close()
     close()
@@ -278,7 +361,7 @@ def say_carried_logs(items: list[Item]) -> str:
     count = sum(i.count for i in items)
     return (
         f"{count} tool results over {CARRIED_LOG_TOKENS:,} tokens cost "
-        f"{money(total_cost(items))} a week to read again; cut to {CARRIED_LOG_TOKENS:,} "
+        f"{money(total_cost(items))} a week to write and read again; cut to {CARRIED_LOG_TOKENS:,} "
         f"tokens they would save {money(total_saving(items))}, most from {top(items)}"
     )
 
