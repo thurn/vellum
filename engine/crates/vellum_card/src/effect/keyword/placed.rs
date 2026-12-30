@@ -23,6 +23,10 @@ const COPIED: [CounterKind; 12] = [
 
 impl KeywordEffect {
     /// The kind of counter it places on an object or player, if any.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one match that names each keyword instruction, so a new one must answer it"
+    )]
     pub const fn placed_counter(&self) -> Option<CounterKind> {
         match self {
             KeywordEffect::Bolster { .. }
