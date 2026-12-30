@@ -45,6 +45,7 @@ pub mod build;
 mod by_choice;
 mod card_grant;
 mod changes;
+mod choice_rules;
 mod choices;
 mod coins;
 mod condition;
