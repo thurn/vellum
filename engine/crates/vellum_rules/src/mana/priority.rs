@@ -619,9 +619,11 @@ pub(crate) fn is_standalone_activate<L: Layout>(
             }))
         || (t.can(Capability::RemembersMana)
             && s.abilities(t, slot).any(|(a, p)| {
-                a == ability
-                    && s.abilities(t, slot)
-                        .any(|(_, o)| is_simple(o) && is_restricted_tap(p, o.produces().colors))
+                // The unrestricted mana may come from a land type alone (see CR 305.6).
+                let plain = s.abilities(t, slot).filter(|(_, o)| is_simple(o));
+                let intrinsic = s.intrinsic_mana(t, slot);
+                let kinds = plain.fold(intrinsic, |kinds, (_, o)| kinds | o.produces().colors);
+                a == ability && is_restricted_tap(p, kinds)
             }))
 }
 
