@@ -23013,5 +23013,13 @@
       "least",
       "otherwise"
     ]
+  },
+  "Crimson Honor Guard": {
+    "reason": "wording",
+    "note": "At a player's end step it is that player's turn, so \"a commander the player whose turn it is controls\" asks whether \"they control a commander\".",
+    "missing": [],
+    "extra": [
+      "attacking"
+    ]
   }
 }
