@@ -298,11 +298,7 @@ fn the_goal_is_counted_on_its_schedule_and_outlives_a_failed_run() {
     let repo = Repo::new("goal");
     repo.add("new/lea/a.rs");
     repo.add("new/lea/b.rs");
-    fs::write(
-        repo.0.join("goal.json"),
-        r#"{"count": 1200, "outside": 1}"#,
-    )
-    .unwrap();
+    fs::write(repo.0.join("goal.json"), r#"{"count": 1200, "outside": 1}"#).unwrap();
     repo.land("2026-12-05T12:00:00Z");
     // `git show` stands in for the repository's script.
     let command = ["git", "show", "{tip}:goal.json"];
@@ -324,7 +320,10 @@ fn the_goal_is_counted_on_its_schedule_and_outlives_a_failed_run() {
     assert!(show().contains("The goal is being counted."));
 
     let first = after(0.0);
-    assert!(first.contains(">2</span><span class=\"c-eff-change\">of 1,200<"), "{first}");
+    assert!(
+        first.contains(">2</span><span class=\"c-eff-change\">of 1,200<"),
+        "{first}"
+    );
     assert!(first.contains(
         "1,199 left to implement. 1 implemented card is outside the goal. \
          Every printed card. Counted Sun Dec 6 4:00 AM."
