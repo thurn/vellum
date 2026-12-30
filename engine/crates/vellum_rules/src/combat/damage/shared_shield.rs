@@ -64,7 +64,7 @@ fn split_while_shared<L: Layout>(
         && ((game.state()).shares_a_shield(
             game.state().controller(stack.slot),
             source,
-            preventable,
+            preventable.of(game.state(), game.table(), to),
         ) || apart)
     {
         let one = split_one(game.state, game.sink, stack.slot)?;

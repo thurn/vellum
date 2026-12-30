@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::AmphibiousKavu
     )
     .effect(&modify(
         this(),
-        Modification::ModifyPt(3, 3),
+        &[Modification::ModifyPt(3, 3)],
         Duration::EndOfTurn,
     ))])
     .card();
