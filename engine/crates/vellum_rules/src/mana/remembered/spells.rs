@@ -110,6 +110,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
@@ -313,6 +314,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)

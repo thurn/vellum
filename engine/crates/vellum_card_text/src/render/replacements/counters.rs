@@ -173,6 +173,12 @@ impl Ctx {
                 self.amount(n)
             );
         }
+        if matches!(n, Amount::RemovedFromDraft | Amount::HighestNotedInDraft) {
+            return format!(
+                "{this} enters with X {singular}s on it, where X is {}",
+                self.amount(n)
+            );
+        }
         if let Amount::Count(objects) = n {
             let each = self.one_of_counted(*objects);
             return format!(

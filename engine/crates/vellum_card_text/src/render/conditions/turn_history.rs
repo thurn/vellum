@@ -594,6 +594,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::NotedInDraft
             | Players::LeastLife
             | Players::Who(..)) => (self.player(other), if positive { "has" } else { "hasn't" }),
         }

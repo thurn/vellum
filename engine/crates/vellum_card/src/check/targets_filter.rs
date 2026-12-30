@@ -137,6 +137,7 @@ impl Scope<'_> {
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
@@ -547,6 +548,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)

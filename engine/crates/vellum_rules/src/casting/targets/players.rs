@@ -127,6 +127,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX

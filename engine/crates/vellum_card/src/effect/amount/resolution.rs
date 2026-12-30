@@ -20,7 +20,9 @@ impl Amount {
             )
             | Amount::NotedOnSpell(_)
             | Amount::PermanentAndSpellColorsThisTurn
-            | Amount::PlayersLost => false,
+            | Amount::PlayersLost
+            | Amount::RemovedFromDraft
+            | Amount::HighestNotedInDraft => false,
             Amount::X
             | Amount::TwoToTheX
             | Amount::ThatMany

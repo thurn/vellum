@@ -451,6 +451,7 @@ fn number_for(
         // attack the player who controls the enchanted creature is a static ability's.
         (true, false)
             if kind != RuleKind::AttacksHostsController
+                && rule.players != vellum_card::Players::NotedInDraft
                 && matches!(
                     rule.what,
                     Governed::AttacksPlayerIfAble(_)

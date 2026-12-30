@@ -323,6 +323,26 @@ const NAMELESS_ATTACKED_PLAYERS: &[Scenario] =
             ]),
     ];
 
+/// A requirement to attack a player the setup noted, obeyed by attacking that one.
+const NOTED_PLAYER: &[Scenario] =
+    &[
+        Scenario::new("A creature attacks a player its controller noted while drafting")
+            .seats(3)
+            .noted_draft(
+                P0,
+                vellum_card::DraftNotes {
+                    players: 1 << 2,
+                    ..vellum_card::DraftNotes::NONE
+                },
+            )
+            .battlefield(P0, &[names::COGWORK_TRACKER])
+            .actions(&[
+                advance_to(1, TurnStep::PostcombatMain),
+                Player(P1).life(20),
+                Player(P2).life(16),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -341,4 +361,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         by_opponent::TAXED_BY_COUNTERS,
     ),
     (names::SILVER_SURFER_GALACTUSS_HERALD, by_opponent::HERALD),
+    (names::COGWORK_TRACKER, NOTED_PLAYER),
 ];

@@ -101,6 +101,22 @@ fn format_name(setup: &Setup) -> &'static str {
     }
 }
 
+fn no_notes(notes: &vellum_card::DraftNotes) -> bool {
+    *notes == vellum_card::DraftNotes::NONE
+}
+
+fn draft_notes<S: Serializer>(notes: &vellum_card::DraftNotes, s: S) -> Result<S::Ok, S::Error> {
+    use serde::ser::SerializeStruct;
+    let mut out = s.serialize_struct("DraftNotes", 5)?;
+    out.serialize_field("names", notes.names)?;
+    out.serialize_field("removed", &notes.removed)?;
+    out.serialize_field("highest", &notes.highest)?;
+    out.serialize_field("players", &notes.players)?;
+    let colors = vellum_card::naming::colors(notes.mana_colors).join(" ");
+    out.serialize_field("mana_colors", &colors)?;
+    out.end()
+}
+
 /// The color a player chose for their commander, by name.
 #[allow(clippy::trivially_copy_pass_by_ref)] // serde's signature
 fn color_name<S: Serializer>(color: &vellum_card::Colors, s: S) -> Result<S::Ok, S::Error> {
@@ -259,6 +275,8 @@ struct PlayerSetupDef {
     commander_color: vellum_card::Colors,
     #[serde(skip_serializing_if = "no_color", serialize_with = "color_name")]
     draft_colors: vellum_card::Colors,
+    #[serde(skip_serializing_if = "no_notes", serialize_with = "draft_notes")]
+    draft_notes: vellum_card::DraftNotes,
     #[serde(skip_serializing_if = "is_zero")]
     commander_casts: u8,
     #[serde(

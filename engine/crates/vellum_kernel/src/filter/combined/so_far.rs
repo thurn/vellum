@@ -115,6 +115,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp

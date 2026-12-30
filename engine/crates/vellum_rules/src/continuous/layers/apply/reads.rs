@@ -166,7 +166,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 _,
             )
             | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
-            | Amount::PlayersLost
+            | Amount::PlayersLost | Amount::RemovedFromDraft | Amount::HighestNotedInDraft
             | Amount::CommanderCasts(vellum_card::Players::You)
             | Amount::GreatestCommanderManaValue(vellum_card::Players::You)
             | Amount::Devotion {

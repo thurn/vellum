@@ -113,6 +113,8 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
+        | Amount::RemovedFromDraft
+        | Amount::HighestNotedInDraft
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
@@ -262,6 +264,8 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
+        | Amount::RemovedFromDraft
+        | Amount::HighestNotedInDraft
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)

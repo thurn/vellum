@@ -117,7 +117,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::Speed(vellum_card::Players::You)
         | Amount::Party(vellum_card::Players::You)
         | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
-        | Amount::PlayersLost
+        | Amount::PlayersLost | Amount::RemovedFromDraft | Amount::HighestNotedInDraft
         | Amount::CommanderCasts(vellum_card::Players::You)
         | Amount::GreatestCommanderManaValue(vellum_card::Players::You)
         // No layer changes the counters a player has, and a change of them marks the results stale

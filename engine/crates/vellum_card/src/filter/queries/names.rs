@@ -32,7 +32,8 @@ impl Filter {
             | Filter::AttackingPlayer(
                 crate::Players::ThatPlayer
                 | crate::Players::DefendingPlayer
-                | crate::Players::MostLife,
+                | crate::Players::MostLife
+                | crate::Players::NotedInDraft,
             )
             | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
@@ -110,6 +111,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::NameFirstPrintedIn(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

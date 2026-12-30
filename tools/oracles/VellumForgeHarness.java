@@ -977,17 +977,60 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * The colors each seat noted as it drafted Regicide, the one card whose notes the
-         * scenarios give: Forge reads them under its name, as lower-case color names.
+         * What each seat noted as it drafted. Forge reads each card's notes under its name:
+         * colors as lower-case names split by commas, names and removed cards split by
+         * semicolons, numbers and players by commas.
          */
         private void applyDraftSetup() {
-            if (!scenario.has("draft_colors")) {
+            if (!scenario.has("draft_colors") && !scenario.has("draft_notes")) {
                 return;
             }
-            JsonArray seats = scenario.getAsJsonArray("draft_colors");
-            for (int seat = 0; seat < seats.size(); seat++) {
-                game.getRegisteredPlayers().get(seat).setDraftNotes(
-                        java.util.Map.of("Regicide", seats.get(seat).getAsString()));
+            for (int seat = 0; seat < game.getRegisteredPlayers().size(); seat++) {
+                java.util.Map<String, String> notes = new java.util.HashMap<>();
+                if (scenario.has("draft_colors")) {
+                    String colors = scenario.getAsJsonArray("draft_colors").get(seat).getAsString();
+                    if (!colors.isEmpty()) {
+                        notes.put("Regicide", colors);
+                    }
+                }
+                if (scenario.has("draft_notes")) {
+                    noteDraft(scenario.getAsJsonArray("draft_notes").get(seat), notes);
+                }
+                game.getRegisteredPlayers().get(seat).setDraftNotes(notes);
+            }
+        }
+
+        private void noteDraft(JsonElement element, java.util.Map<String, String> notes) {
+            if (!element.isJsonObject()) {
+                return;
+            }
+            JsonObject noted = element.getAsJsonObject();
+            String colors = noted.get("mana_colors").getAsString();
+            if (!colors.isEmpty()) {
+                notes.put("Paliano, the High City", colors.replace(' ', ','));
+            }
+            java.util.List<String> names = new java.util.ArrayList<>();
+            noted.getAsJsonArray("names").forEach(name -> names.add(name.getAsString()));
+            if (!names.isEmpty()) {
+                notes.put("Aether Searcher", String.join(";", names));
+            }
+            int removed = noted.get("removed").getAsInt();
+            if (removed > 0) {
+                notes.put("Cogwork Grinder", String.join(";", java.util.Collections.nCopies(removed, "card")));
+            }
+            int highest = noted.get("highest").getAsInt();
+            if (highest > 0) {
+                notes.put("Lurking Automaton", Integer.toString(highest));
+            }
+            int players = noted.get("players").getAsInt();
+            java.util.List<String> tracked = new java.util.ArrayList<>();
+            for (int other = 0; other < game.getRegisteredPlayers().size(); other++) {
+                if ((players & (1 << other)) != 0) {
+                    tracked.add(game.getRegisteredPlayers().get(other).toString());
+                }
+            }
+            if (!tracked.isEmpty()) {
+                notes.put("Cogwork Tracker", String.join(",", tracked));
             }
         }
 
@@ -5569,6 +5612,8 @@ public final class VellumForgeHarness {
                     continue;
                 }
                 if (part.isComboMana()) {
+                    // Colors a draft noted are read for the activating player.
+                    mana.setActivatingPlayer(card.getController());
                     for (String color : part.getComboColors(mana).split(" ")) {
                         options.add(Map.entry(mana, color));
                     }

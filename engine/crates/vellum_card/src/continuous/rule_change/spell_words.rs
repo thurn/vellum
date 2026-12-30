@@ -111,6 +111,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)

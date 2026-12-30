@@ -101,6 +101,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::NotedInDraft
             | Players::LeastLife
             | Players::Who(..)
             | Players::ThatPlayer
@@ -163,6 +164,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::NotedInDraft
             | Players::LeastLife
             | Players::Who(..)
             | Players::ThatPlayer

@@ -373,6 +373,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

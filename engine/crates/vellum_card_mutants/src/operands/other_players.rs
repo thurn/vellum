@@ -87,6 +87,7 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::NotedInDraft
         | Players::LeastLife
         | Players::Who(..) => Vec::new(),
     }

@@ -97,6 +97,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::ColorNotedInDraft
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::ManaCostHasColor(_)
@@ -367,6 +368,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp

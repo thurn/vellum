@@ -196,6 +196,12 @@ impl Ctx {
                 format!("that's {ONE_OR_MORE_COLORS}"),
                 format!("that are {ONE_OR_MORE_COLORS}"),
             ),
+            Filter::NameNotedInDraft => {
+                noun.suffix(format!(
+                    "with a name noted as you drafted cards named {}",
+                    self.name
+                ));
+            }
             Filter::ColorNotedInDraft => {
                 let chosen = self.noted_colors();
                 noun.numbered_suffix(

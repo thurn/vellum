@@ -204,6 +204,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::NotedInDraft
         | Players::LeastLife
         | Players::SubgameNonwinners
         | Players::ClashOpponent

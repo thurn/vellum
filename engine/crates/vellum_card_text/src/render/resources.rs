@@ -293,6 +293,8 @@ impl Ctx {
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
+            | Amount::RemovedFromDraft
+            | Amount::HighestNotedInDraft
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
@@ -441,6 +443,8 @@ impl Ctx {
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
+            | Amount::RemovedFromDraft
+            | Amount::HighestNotedInDraft
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
@@ -608,6 +612,8 @@ impl Ctx {
                         | Amount::CompletedDungeonsDistinct(_)
                         | Amount::PlayerCount(_)
                         | Amount::PlayersLost
+                        | Amount::RemovedFromDraft
+                        | Amount::HighestNotedInDraft
                         | Amount::NotedLifeTotal(_)
                         | Amount::StartingLife(_)
                         | Amount::LifeAsTurnBegan(_)

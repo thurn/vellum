@@ -6,6 +6,7 @@
 //! [CR 905.2c]: https://yawgatog.com/resources/magic-rules/#R9052c
 
 use super::{Ability, AbilityKind, OfKind};
+use crate::Colors;
 use crate::ids::ZoneSet;
 
 /// What a printed line about drafting says, one variant for each text.
@@ -24,6 +25,66 @@ pub enum Drafting {
     /// another color, then the player to your left chooses a third color." The colors are read
     /// by [`crate::Filter::ColorNotedInDraft`].
     RevealAndChooseColors,
+    /// "Reveal this card as you draft it. Reveal the next card you draft and note its name."
+    /// The names are read by [`crate::Filter::NameNotedInDraft`].
+    RevealAndNoteNextName,
+    /// "Each player passes the last card from each booster pack to a player who drafted a card
+    /// named [this card]."
+    ReceiveLastCards,
+    /// "As you draft a card, you may remove it from the draft face down. (Those cards aren't in
+    /// your card pool.)" The cards removed are counted by [`crate::Amount::RemovedFromDraft`].
+    RemoveDrafted,
+    /// "Reveal this card as you draft it. You may look at the next card drafted from this
+    /// booster pack."
+    RevealAndLookAtNext,
+    /// "Reveal this card as you draft it and note the player who passed it to you." The players
+    /// are read by [`crate::Players::NotedInDraft`].
+    RevealAndNotePasser,
+    /// "Immediately after the draft, you may reveal a card in your card pool. Each other player
+    /// may offer you one card in their card pool in exchange. You may accept any one offer."
+    ExchangeAfterDraft,
+    /// "Reveal this card as you draft it. After you draft this card, you may add a booster pack
+    /// to the draft. (Your next pick is from that booster pack. Pass it to the next player and
+    /// it's drafted this draft round.)"
+    AddBoosterPack,
+    /// "Reveal this card as you draft it and note how many cards you've drafted this draft
+    /// round, including this card." The numbers are read by
+    /// [`crate::Amount::HighestNotedInDraft`].
+    RevealAndNotePickNumber,
+    /// "During the draft, you may turn this card face down. If you do, look at any unopened
+    /// booster pack in the draft or any booster pack not being looked at by another player."
+    TurnDownToLookAtPack,
+}
+
+/// What a player noted as they drafted, which a scenario supplies and a game reads ([CR
+/// 905.2c]). Empty unless a setup says otherwise, since Vellum holds no draft that notes it.
+/// The colors a filter reads, as Regicide's does, are kept apart
+/// (`GameTable::noted_draft_colors`): notes are each card name's own.
+///
+/// [CR 905.2c]: https://yawgatog.com/resources/magic-rules/#R9052c
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DraftNotes {
+    /// The names noted for the cards that note names, as Aether Searcher does.
+    pub names: &'static [&'static str],
+    /// How many cards were removed from the draft, as Cogwork Grinder does.
+    pub removed: u16,
+    /// The highest number noted, as for Lurking Automaton.
+    pub highest: u16,
+    /// The players noted, as Cogwork Tracker does, one bit for each seat.
+    pub players: u8,
+    /// The colors noted for the cards whose mana reads them, as Paliano, the High City does.
+    pub mana_colors: Colors,
+}
+
+impl DraftNotes {
+    /// Nothing noted.
+    pub const NONE: DraftNotes = DraftNotes {
+        names: &[],
+        removed: 0,
+        highest: 0,
+        players: 0,
+        mana_colors: Colors::NONE,
+    };
 }
 
 impl Ability {

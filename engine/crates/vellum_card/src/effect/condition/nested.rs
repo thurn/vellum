@@ -17,6 +17,7 @@ impl Condition {
                 | Condition::SharesProducedColor(_)
                 | Condition::WasCastWith(..)
                 | Condition::PowerBecameThisWay(_)
+                | Condition::SearchedLibraryThisWay
                 | Condition::DealtDamageToPlayer
                 | Condition::Paid(_)
                 | Condition::SpentMana(_)

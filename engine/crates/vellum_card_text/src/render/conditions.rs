@@ -91,6 +91,7 @@ impl Ctx {
             ),
             Condition::DealtDamageToPlayer => "a player is dealt damage this way".to_owned(),
             Condition::PowerBecameThisWay(n) => format!("its power becomes {n} this way"),
+            Condition::SearchedLibraryThisWay => "you search your library this way".to_owned(),
             Condition::EchoDue => ECHO_DUE.to_owned(),
             Condition::HasAnotherActivatedAbility => {
                 format!("{} has another activated ability", self.this)

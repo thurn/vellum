@@ -36,6 +36,7 @@ const fn attacked(players: &Players) -> Checked {
             | Players::ThatPlayer
             | Players::DefendingPlayer
             | Players::MostLife
+            | Players::NotedInDraft
     ) {
         Ok(())
     } else {
@@ -278,7 +279,7 @@ impl Scope<'_> {
             // No resolution finds the player for a static ability.
             Filter::Whose(Players::ControllerOf(_))
             | Filter::AttackingPlayer(
-                Players::ThatPlayer | Players::DefendingPlayer | Players::MostLife,
+                Players::ThatPlayer | Players::DefendingPlayer | Players::MostLife | Players::NotedInDraft,
             ) if matches!(self.ability.kind(), crate::AbilityKind::Static) => {
                 Err(FOUND_BY_A_RESOLUTION)
             }
@@ -518,7 +519,7 @@ impl Scope<'_> {
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::NameFirstPrintedIn(_)
-            | Filter::Named(_)
+            | Filter::Named(_) | Filter::NameNotedInDraft
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
@@ -625,7 +626,11 @@ const fn of_ability_source(filter: &Filter) -> bool {
     } else {
         matches!(
             filter,
-            Filter::Any | Filter::Types(_) | Filter::SubtypeWord(_) | Filter::Named(_)
+            Filter::Any
+                | Filter::Types(_)
+                | Filter::SubtypeWord(_)
+                | Filter::Named(_)
+                | Filter::NameNotedInDraft
         )
     }
 }

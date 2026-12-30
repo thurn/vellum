@@ -205,6 +205,7 @@ impl Hasher {
             command,
             commander_color,
             draft_colors,
+            draft_notes,
             commander_casts,
             commander_damage,
             ring_level,
@@ -238,6 +239,13 @@ impl Hasher {
         }
         if draft_colors != vellum_card::Colors::NONE {
             self.u8(draft_colors.0);
+        }
+        if draft_notes != vellum_card::DraftNotes::NONE {
+            self.strs(draft_notes.names);
+            self.i16(draft_notes.removed.cast_signed());
+            self.i16(draft_notes.highest.cast_signed());
+            self.u8(draft_notes.players);
+            self.u8(draft_notes.mana_colors.0);
         }
         self.u8(commander_casts);
         self.0.update(commander_damage);

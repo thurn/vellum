@@ -434,6 +434,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
+            | Amount::RemovedFromDraft
+            | Amount::HighestNotedInDraft
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
@@ -643,6 +645,8 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
+        | Amount::RemovedFromDraft
+        | Amount::HighestNotedInDraft
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)

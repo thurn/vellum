@@ -61,6 +61,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Tapped
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::Stat {
             value: StatValue::Number(_) | StatValue::Odd | StatValue::Even,
             ..
@@ -144,6 +145,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::OpponentsOfController(_)
             | Players::OwnerOf(_)
             | Players::MostLife
+            | Players::NotedInDraft
             | Players::LeastLife
             | Players::Who(..)
             | Players::Target(_)

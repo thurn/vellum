@@ -44,6 +44,8 @@ pub struct PlayerSetup {
     /// The colors noted as this player drafted the cards that note colors
     /// ([`crate::Scenario::noted_draft_colors`]).
     pub draft_colors: vellum_card::Colors,
+    /// What else this player noted as they drafted ([`crate::Scenario::noted_draft`]).
+    pub draft_notes: vellum_card::DraftNotes,
     /// How many times this player has cast their one commander from the command zone before the
     /// scenario begins, which sets the commander tax (CR 903.8).
     pub commander_casts: u8,
@@ -101,6 +103,7 @@ impl PlayerSetup {
         command: &[],
         commander_color: vellum_card::Colors::NONE,
         draft_colors: vellum_card::Colors::NONE,
+        draft_notes: vellum_card::DraftNotes::NONE,
         commander_casts: 0,
         commander_damage: [0; Seat::MAX],
         ring_level: 0,

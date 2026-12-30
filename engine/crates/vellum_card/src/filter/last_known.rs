@@ -146,6 +146,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::OneOf(_)
             | Filter::CreatedWithThis
             | Filter::Owned(_)

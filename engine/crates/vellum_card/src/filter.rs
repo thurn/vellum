@@ -41,6 +41,10 @@ pub enum Filter {
     /// (Regicide): the colors the game's setup notes for the player who is "you", which are
     /// none in a game with no draft. [Rules](identity_docs#noted-in-draft).
     ColorNotedInDraft,
+    /// "With a name noted as you drafted cards with this name" (Aether Searcher): the names
+    /// the game's setup notes for the player who is "you", which are none in a game with no
+    /// draft. [Rules](identity_docs#noted-in-draft).
+    NameNotedInDraft,
     /// Controlled by one of these players, or owned by one off the battlefield and stack.
     /// [Rules](identity_docs#whose).
     Whose(&'static Players),

@@ -59,7 +59,10 @@ pub(super) fn requirements_among<L: Layout>(
             let Some(rule) = ability.rule() else {
                 continue;
             };
-            if !t.rule_id(rule).is_some_and(|id| ids.contains(id)) {
+            // One to attack some players counts only toward them ([`aimed_requirements`]).
+            if !t.rule_id(rule).is_some_and(|id| ids.contains(id))
+                || matches!(rule.what, Governed::AttacksPlayerIfAble(_))
+            {
                 continue;
             }
             let applies = if let Some(group) = rule.what.group() {
@@ -135,6 +138,27 @@ pub(super) fn aimed_requirements<L: Layout>(
             } else {
                 players == Players::EachPlayer && owner.is_some() && s.players().contains(player)
             }
+        })
+        .count()
+        + noted_requirements(s, t, slot, player)
+}
+
+/// The creature's own static requirements to attack a player its controller noted.
+fn noted_requirements<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> usize {
+    if t.draft_notes(s.controller(slot)).players & (1 << player.index()) == 0 {
+        return 0;
+    }
+    (s.abilities(t, slot))
+        .filter(|(_, ability)| {
+            ability.rule().is_some_and(|rule| {
+                rule.players == Players::NotedInDraft
+                    && matches!(rule.what, Governed::AttacksPlayerIfAble(_))
+            })
         })
         .count()
 }

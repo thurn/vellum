@@ -210,7 +210,10 @@ impl Filter {
     pub const fn attacks_a_player_an_ability_finds(&self) -> bool {
         match self {
             Filter::AttackingPlayer(
-                Players::ThatPlayer | Players::DefendingPlayer | Players::MostLife,
+                Players::ThatPlayer
+                | Players::DefendingPlayer
+                | Players::MostLife
+                | Players::NotedInDraft,
             ) => true,
             Filter::Not(filter) => filter.attacks_a_player_an_ability_finds(),
             Filter::All(filters) | Filter::AnyOf(filters) => {

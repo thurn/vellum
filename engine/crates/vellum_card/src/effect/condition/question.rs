@@ -751,4 +751,9 @@ pub enum Condition {
     /// themselves. A creature attacking a planeswalker or battle attacks no player (see
     /// [CR 508.1b](https://yawgatog.com/resources/magic-rules/#R5081b)). Nemesis Phoenix.
     DeclareAttackersWithMultipleDefenders,
+    /// "If you search your library this way": a search of this resolution looked through a
+    /// library ([CR 701.23]). Aether Searcher.
+    ///
+    /// [CR 701.23]: https://yawgatog.com/resources/magic-rules/#R70123
+    SearchedLibraryThisWay,
 }

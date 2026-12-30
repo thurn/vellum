@@ -23,6 +23,9 @@ impl Ctx {
             ),
             Condition::DealtDamageToPlayer => "no player is dealt damage this way".to_owned(),
             Condition::PowerBecameThisWay(n) => format!("its power doesn't become {n} this way"),
+            Condition::SearchedLibraryThisWay => {
+                "you don't search your library this way".to_owned()
+            }
             // "If you don't control a Ring-bearer": the negation of "you control a ...".
             Condition::Compare(Amount::Count(objects), Comparison::AtLeast, Amount::Fixed(1))
                 if self.controls_one(*objects).is_some() =>

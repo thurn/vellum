@@ -136,6 +136,9 @@ pub(super) fn passes<L: Layout>(
         Filter::Commander => s.is_commander(s.battlefield()[i]),
         // Names and mana costs are copiable values, settled before the layers this function serves.
         Filter::Named(name) => s.is_named(t, s.battlefield()[i], name),
+        Filter::NameNotedInDraft => {
+            (t.draft_notes(by.you).names.iter()).any(|name| s.is_named(t, s.battlefield()[i], name))
+        }
         Filter::NameFirstPrintedIn(set) => {
             (set.names.iter()).any(|name| s.is_named(t, s.battlefield()[i], name))
         }
@@ -530,6 +533,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
         | Filter::HasForetell

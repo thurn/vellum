@@ -136,6 +136,7 @@ pub(super) fn product_amount<L: Layout>(
                 changes::colors_you_control(s, t, player, &words) & (1 << color.index())
             }
             Kinds::CommanderIdentity => s.commander_identity(t, player),
+            Kinds::ColorsNotedInDraft => t.draft_notes(player).mana_colors.0,
             Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, player, *filter, &words)
             }

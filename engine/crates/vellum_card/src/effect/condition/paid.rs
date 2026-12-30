@@ -15,6 +15,7 @@ impl Condition {
             | Condition::SharesProducedColor(_)
             | Condition::CrewedThisTurnBy(_)
             | Condition::PowerBecameThisWay(_)
+            | Condition::SearchedLibraryThisWay
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash

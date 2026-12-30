@@ -206,6 +206,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         &mut *self.game
     }
 
+    /// Records for [`vellum_card::Condition::SearchedLibraryThisWay`] that a search looked
+    /// through a library.
+    pub(crate) fn note_library_searched(&mut self) {
+        self.registers.searched_library = true;
+    }
+
     /// The game and the resolution, for a library function that asks.
     pub(crate) fn resolving(&mut self) -> (&mut Game<'a, L>, &mut Resolution<'a, L>) {
         (&mut *self.game, &mut *self.resolving)

@@ -356,6 +356,8 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Speed(players) => self.marked(players, State::speed),
             Amount::CompletedDungeonsDistinct(players) => self.marked(players, dungeons_named),
             Amount::PlayersLost => i64::try_from(self.s.players_lost_count()).unwrap_or(i64::MAX),
+            Amount::RemovedFromDraft => self.t.draft_notes(self.you()).removed.into(),
+            Amount::HighestNotedInDraft => self.t.draft_notes(self.you()).highest.into(),
             Amount::CommanderCasts(players) => self.commander_casts(players),
             Amount::CastsOfCommander(objects) => self.casts_of_commander(objects),
             Amount::GreatestCommanderManaValue(players) => {

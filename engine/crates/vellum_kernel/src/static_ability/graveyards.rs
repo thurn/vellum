@@ -410,6 +410,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::DoubleFaced
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::SubtypeWord(_) => true,
         Filter::Not(filter) => reads_printed(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {

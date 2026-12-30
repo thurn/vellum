@@ -159,6 +159,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
@@ -353,6 +354,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
@@ -526,6 +528,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)

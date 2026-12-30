@@ -183,7 +183,7 @@ fn matches_spell<L: Layout>(
         | Filter::ColorNotedInDraft
         | Filter::ColorCount(_)
         | Filter::NameFirstPrintedIn(_)
-        | Filter::Named(_)
+        | Filter::Named(_) | Filter::NameNotedInDraft
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::ManaCostHasColor(_)

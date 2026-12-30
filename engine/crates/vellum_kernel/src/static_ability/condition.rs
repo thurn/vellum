@@ -88,6 +88,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DidEach
         | Condition::SharesProducedColor(_)
         | Condition::PowerBecameThisWay(_)
+        | Condition::SearchedLibraryThisWay
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
@@ -219,6 +220,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DidEach
         | Condition::SharesProducedColor(_)
         | Condition::PowerBecameThisWay(_)
+        | Condition::SearchedLibraryThisWay
         | Condition::DealtDamageToPlayer
         | Condition::Paid(_)
         | Condition::SpentMana(_)
@@ -582,6 +584,7 @@ pub fn holds<L: Layout>(
         | Condition::DidEach
         | Condition::SharesProducedColor(_)
         | Condition::PowerBecameThisWay(_)
+        | Condition::SearchedLibraryThisWay
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash

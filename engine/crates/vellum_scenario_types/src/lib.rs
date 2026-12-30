@@ -542,6 +542,14 @@ impl Scenario {
         self
     }
 
+    /// `notes` are what `player` noted as they drafted: names, numbers and players that
+    /// cards such as Aether Searcher read.
+    #[must_use]
+    pub const fn noted_draft(mut self, player: Seat, notes: vellum_card::DraftNotes) -> Scenario {
+        self.setup.players[self.seat(player)].draft_notes = notes;
+        self
+    }
+
     /// `player` has cast their one commander from the command zone `casts` times before the
     /// scenario begins, so the next cast costs {2} more for each (CR 903.8).
     #[must_use]

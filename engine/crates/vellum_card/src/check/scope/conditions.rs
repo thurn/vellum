@@ -74,6 +74,7 @@ impl Scope<'_> {
             | Condition::DidEach
             | Condition::SharesProducedColor(_)
             | Condition::PowerBecameThisWay(_)
+            | Condition::SearchedLibraryThisWay
             | Condition::DamageHistory(PlayerDamage::ByThis)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip

@@ -546,7 +546,15 @@ impl Ctx {
             | Governed::CombatCostOnBy(..)
             | Governed::ChooseBlocks(_)
             | Governed::AttackerChoosesBlocks
-            | Governed::ChooseAttackers(_) => return self.combat_rule(rule.what, &who),
+            | Governed::ChooseAttackers(_) => {
+                // A static requirement says when it holds, as "attacks each combat if able" does.
+                let who = if rule.players == Players::NotedInDraft {
+                    format!("{who} each combat")
+                } else {
+                    who
+                };
+                return self.combat_rule(rule.what, &who);
+            }
         };
         match (rule.when, rule.what) {
             (When::Never, _) => format!("{who} can't {what}"),

@@ -123,7 +123,9 @@ fn table_shared(
     cards: &'static CardTable,
     scenario: &Scenario,
 ) -> Result<std::sync::Arc<GameTable>, Failure> {
-    let noted = |p: &PlayerSetup| p.draft_colors != Colors::NONE;
+    let noted = |p: &PlayerSetup| {
+        p.draft_colors != Colors::NONE || p.draft_notes != vellum_card::DraftNotes::NONE
+    };
     if scenario.setup.shared.is_some()
         || scenario.setup.format == GameFormat::Commander
         || scenario.setup.players().iter().any(noted)
@@ -192,6 +194,7 @@ fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Fa
     let mut built = table_of_cards(cards, scenario)?;
     for (seat, player) in Seat::ALL.into_iter().zip(scenario.setup.players()) {
         built.note_draft_colors(seat, player.draft_colors);
+        built.note_draft(seat, player.draft_notes);
     }
     Ok(built)
 }

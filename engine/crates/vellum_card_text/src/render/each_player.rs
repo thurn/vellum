@@ -592,6 +592,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::NotedInDraft
             | Players::LeastLife
             | Players::Who(..) => return None,
         };

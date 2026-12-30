@@ -61,6 +61,7 @@ pub(crate) fn matches(
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::NotedInDraft
             | Players::LeastLife
             | Players::Who(..)
             | Players::EachOther(_)
@@ -329,6 +330,8 @@ pub(crate) fn printed(
         | Filter::Owned(_)
         | Filter::Not(_)
         | Filter::All(_)
+        // A position notes no names, so whether a partner has one is unknown.
+        | Filter::NameNotedInDraft
         | Filter::AnyOf(_) => return None,
     })
 }

@@ -98,6 +98,7 @@ impl<L: Layout> Scene<'_, L> {
                 }),
             Condition::DealtDamageToPlayer => self.registers.player_damaged,
             Condition::PowerBecameThisWay(n) => self.power_became(n.into()),
+            Condition::SearchedLibraryThisWay => self.registers.searched_library,
             Condition::Paid(kind) => self.paid(kind),
             // See CR 732.1: the game has day or night, or neither.
             Condition::ItIs(time) => self.s.day_night() == crate::turn::day_night::of_time(time),

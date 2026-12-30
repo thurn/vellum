@@ -334,6 +334,8 @@ fn matches_printed(
         | Filter::CastFrom(_)
         // A card that is no spell on the stack targets nothing.
         | Filter::Targets { .. }
-        | Filter::InZone(_) => false,
+        | Filter::InZone(_)
+        // A card read on its own has no game to say what was noted.
+        | Filter::NameNotedInDraft => false,
     }
 }

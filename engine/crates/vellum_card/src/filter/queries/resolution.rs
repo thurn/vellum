@@ -65,7 +65,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
-            | Filter::Named(_)
+            | Filter::Named(_) | Filter::NameNotedInDraft
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
             | Filter::ManaCostHasColor(_)

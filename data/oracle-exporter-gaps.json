@@ -12,6 +12,30 @@
     "gap": "The exporter has no concession for a player in the middle of a game, so XMage does not play the scenario. Forge plays it."
   },
   {
+    "oracle": "forge",
+    "card": "Aether Searcher",
+    "scenario": "A stolen Aether Searcher reads its new controller's noted names",
+    "gap": "Forge's script for Aether Searcher searches the hand first and the library only when nothing was found there, so it never asks which zones to search, and the answer that Vellum records for that question has no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aether Searcher",
+    "scenario": "It casts a card with a noted name from the library for free",
+    "gap": "Forge's script for Aether Searcher searches the hand first and the library only when nothing was found there, so it never asks which zones to search, and the answer that Vellum records for that question has no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aether Searcher",
+    "scenario": "Without a draft it may search, finds nothing and casts nothing",
+    "gap": "Forge's script for Aether Searcher searches the hand first and the library only when nothing was found there, so it never asks which zones to search, and the answer that Vellum records for that question has no counterpart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aether Searcher",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge's script for Aether Searcher searches the hand first and the library only when nothing was found there, so it never asks which zones to search, and the answer that Vellum records for that question has no counterpart."
+  },
+  {
     "oracle": "xmage",
     "card": "Agent Frank Horrigan",
     "scenario": "Agent Frank Horrigan put onto the battlefield attacking is not indestructible",

@@ -62,6 +62,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) outcome: Outcome<L>,
     /// What [`vellum_card::Condition::DealtDamageToPlayer`] reads.
     pub(crate) player_damaged: bool,
+    /// What [`vellum_card::Condition::SearchedLibraryThisWay`] reads: a search of this
+    /// resolution looked through a library.
+    pub(crate) searched_library: bool,
     /// The players the last instruction to deal damage dealt any to
     /// ([`vellum_card::Players::DamagedThisWay`]).
     pub(crate) damaged_players: PlayerSet,
@@ -252,6 +255,7 @@ impl<L: Layout> Default for Registers<L> {
             known: L::TargetRow::empty(),
             outcome: Outcome::default(),
             player_damaged: false,
+            searched_library: false,
             damaged_players: PlayerSet::NOBODY,
             power_before: None,
             excess: Vec::new(),

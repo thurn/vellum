@@ -422,7 +422,10 @@ impl<L: Layout> Scene<'_, L> {
             // "Attacking that player": a creature attacking a planeswalker or a battle attacks no
             // player (see CR 508.1b).
             Filter::AttackingPlayer(
-                &players @ (Players::ThatPlayer | Players::DefendingPlayer | Players::MostLife),
+                &players @ (Players::ThatPlayer
+                | Players::DefendingPlayer
+                | Players::MostLife
+                | Players::NotedInDraft),
             ) => {
                 matches!(self.s.object(slot).attack_target(), Some(AttackTarget::Player(attacked))
                     if self.players(players).contains(attacked))
@@ -529,6 +532,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::TargetedByAbilityOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

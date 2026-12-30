@@ -8,7 +8,7 @@ pub(super) const ONE_OR_MORE_OF: &str = "one or more of";
 
 impl Ctx {
     /// The paragraph of an ability that works only during a draft, or none for any other.
-    pub(super) fn drafting(ability: &Ability) -> Option<String> {
+    pub(super) fn drafting(&self, ability: &Ability) -> Option<String> {
         Some(
             match *ability.drafting_line()? {
                 Drafting::FaceUp => "Draft this card face up.",
@@ -20,6 +20,47 @@ impl Ctx {
                 Drafting::ExtraPick => {
                     "As you draft a card, you may draft an additional card from that booster \
                      pack. If you do, put this card into that booster pack."
+                }
+                Drafting::RevealAndNoteNextName => {
+                    "Reveal this card as you draft it. Reveal the next card you draft and note \
+                     its name."
+                }
+                Drafting::ReceiveLastCards => {
+                    return Some(format!(
+                        "Each player passes the last card from each booster pack to a player \
+                         who drafted a card named {}.",
+                        self.name
+                    ));
+                }
+                Drafting::RemoveDrafted => {
+                    "As you draft a card, you may remove it from the draft face down. (Those \
+                     cards aren't in your card pool.)"
+                }
+                Drafting::RevealAndLookAtNext => {
+                    "Reveal this card as you draft it. You may look at the next card drafted \
+                     from this booster pack."
+                }
+                Drafting::RevealAndNotePasser => {
+                    "Reveal this card as you draft it and note the player who passed it to you."
+                }
+                Drafting::ExchangeAfterDraft => {
+                    "Immediately after the draft, you may reveal a card in your card pool. Each \
+                     other player may offer you one card in their card pool in exchange. You may \
+                     accept any one offer."
+                }
+                Drafting::AddBoosterPack => {
+                    "Reveal this card as you draft it. After you draft this card, you may add a \
+                     booster pack to the draft. (Your next pick is from that booster pack. Pass \
+                     it to the next player and it's drafted this draft round.)"
+                }
+                Drafting::RevealAndNotePickNumber => {
+                    "Reveal this card as you draft it and note how many cards you've drafted \
+                     this draft round, including this card."
+                }
+                Drafting::TurnDownToLookAtPack => {
+                    "During the draft, you may turn this card face down. If you do, look at any \
+                     unopened booster pack in the draft or any booster pack not being looked at \
+                     by another player."
                 }
                 Drafting::RevealAndChooseColors => {
                     "Reveal this card as you draft it. The player to your right chooses a \

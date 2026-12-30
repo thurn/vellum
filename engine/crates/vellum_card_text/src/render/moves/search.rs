@@ -337,7 +337,7 @@ impl Ctx {
             }
             // Nothing is said of the cards found: the instructions after move them and shuffle.
             if found == Found::KeepWithoutShuffle {
-                let zones = list(&names, "and");
+                let zones = list(&names, if either { "and/or" } else { "and" });
                 return format!("{whose} {zones} for {cards}");
             }
             let it = if several { "them" } else { "it" };

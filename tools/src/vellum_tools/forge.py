@@ -758,6 +758,9 @@ def export(
             if any(colors := [cast(str, p.get("draft_colors", "")) for p in players]):
                 # The colors each seat noted in its draft, which GameState cannot say.
                 scenario["draft_colors"] = colors
+            if any(notes := [p.get("draft_notes") for p in players]):
+                # The rest of what each seat noted in its draft.
+                scenario["draft_notes"] = notes
             if marked := deck_colors_setup(setup, described.printed_name):
                 scenario["deck_colors"] = marked
             if (ring := ring_setup(setup)) is not None:

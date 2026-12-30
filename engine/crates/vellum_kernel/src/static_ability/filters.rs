@@ -80,7 +80,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Token
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
-        | Filter::Named(_)
+        | Filter::Named(_) | Filter::NameNotedInDraft
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::ManaCostHasColor(_)

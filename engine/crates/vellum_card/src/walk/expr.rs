@@ -99,6 +99,7 @@ impl Filter {
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
             | Filter::ManaCostHasColor(_)
@@ -384,6 +385,7 @@ impl Players {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::NotedInDraft
             | Players::LeastLife => {}
             Players::ControllerOf(objects)
             | Players::OpponentsOfController(objects)
@@ -465,7 +467,9 @@ impl Amount {
                 ..
             }
             | Amount::PlayersAttacked
-            | Amount::PlayersLost => {}
+            | Amount::PlayersLost
+            | Amount::RemovedFromDraft
+            | Amount::HighestNotedInDraft => {}
             Amount::WereAttached(filter)
             | Amount::WerePermanents(filter)
             | Amount::DestroyedMatching(filter)
@@ -618,6 +622,7 @@ impl Condition {
             Condition::Did
             | Condition::DidEach
             | Condition::PowerBecameThisWay(_)
+            | Condition::SearchedLibraryThisWay
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash

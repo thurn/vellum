@@ -386,6 +386,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::HasWarp

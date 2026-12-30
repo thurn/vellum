@@ -258,6 +258,9 @@ impl Evaluate for Filter {
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.is_named(t, slot, name),
+            Filter::NameNotedInDraft => {
+                (t.draft_notes(you).names.iter()).any(|name| s.is_named(t, slot, name))
+            }
             // The name it has now (see CR 201.2), so a copy counts and a face-down one doesn't.
             Filter::NameFirstPrintedIn(set) => {
                 set.names.iter().any(|name| s.is_named(t, slot, name))

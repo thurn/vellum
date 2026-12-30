@@ -163,6 +163,8 @@ pub fn search_zone_option(option: u8) -> Msg {
         Purpose::SEARCH_GRAVEYARD => Msg::prompt_search_zone_graveyard(),
         Purpose::SEARCH_HAND_GRAVEYARD => Msg::prompt_search_zone_hand_graveyard(),
         Purpose::SEARCH_ALL => Msg::prompt_search_zone_all(),
+        Purpose::SEARCH_HAND => Msg::prompt_search_zone_hand(),
+        Purpose::SEARCH_HAND_LIBRARY => Msg::prompt_search_zone_hand_library(),
         _ => Msg::prompt_search_zone_both(),
     }
 }

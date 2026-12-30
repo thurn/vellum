@@ -81,6 +81,9 @@ pub(crate) fn zones_instruction<L: Layout>(
         zones
     };
     let searching_library = !cant_search_library && zones.contains(&Zone::Library);
+    if searching_library {
+        run.note_library_searched();
+    }
     let portion = if searching_library {
         crate::replacement::library_searched(run.game(), searcher, owner)?
     } else {
@@ -414,7 +417,9 @@ fn pick_or_must<L: Layout>(
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 fn zones_without_library(zones: &[Zone]) -> &'static [Zone] {
-    if zones.contains(&Zone::Hand) {
+    if zones == [Zone::Hand, Zone::Library] {
+        &[Zone::Hand]
+    } else if zones.contains(&Zone::Hand) {
         &[Zone::Graveyard, Zone::Hand]
     } else {
         &[Zone::Graveyard]
@@ -441,7 +446,10 @@ fn zones_to_search<L: Layout>(
         Purpose::SEARCH_BOTH,
     ];
     const THREE: &[u8] = &[Purpose::SEARCH_HAND_GRAVEYARD, Purpose::SEARCH_ALL];
-    let options = if zones.contains(&Zone::Hand) {
+    const HAND: &[u8] = &[Purpose::SEARCH_HAND, Purpose::SEARCH_HAND_LIBRARY];
+    let options = if zones == [Zone::Hand, Zone::Library] {
+        HAND
+    } else if zones.contains(&Zone::Hand) {
         debug_assert_eq!(zones, [Zone::Graveyard, Zone::Hand, Zone::Library]);
         THREE
     } else {
@@ -457,6 +465,8 @@ fn zones_to_search<L: Layout>(
         Purpose::SEARCH_GRAVEYARD => &[Zone::Graveyard],
         Purpose::SEARCH_HAND_GRAVEYARD => &[Zone::Graveyard, Zone::Hand],
         Purpose::SEARCH_ALL => &[Zone::Graveyard, Zone::Hand, Zone::Library],
+        Purpose::SEARCH_HAND => &[Zone::Hand],
+        Purpose::SEARCH_HAND_LIBRARY => &[Zone::Hand, Zone::Library],
         _ => &[Zone::Library, Zone::Graveyard],
     })
 }

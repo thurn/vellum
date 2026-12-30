@@ -60,7 +60,12 @@ pub(crate) fn obeyed_by<L: Layout>(
     for id in rules.iter() {
         let rule = t.rule(id);
         let one = Rules::NONE.with(id);
-        let count = if matches!(
+        let count = if rule.players == Players::NotedInDraft {
+            // The permanent's own static ability, which no effect's entry counts. "You" is its
+            // controller, and any one of the players noted obeys it.
+            let noted = t.draft_notes(s.controller(slot)).players;
+            usize::from(noted & (1 << player.index()) != 0)
+        } else if matches!(
             rule.players,
             Players::ThatPlayer | Players::You | Players::Chosen | Players::Target(_)
         ) {

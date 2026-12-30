@@ -296,6 +296,8 @@ pub struct GameTable {
     protections: Vec<vellum_card::Protection>,
     /// [`GameTable::noted_draft_colors`].
     draft_colors: [vellum_card::Colors; Seat::MAX],
+    /// [`GameTable::draft_notes`].
+    draft_notes: [vellum_card::DraftNotes; Seat::MAX],
     /// The players' win goals and each card's relevance to them ([`GameTable::has_win_goal`]).
     goals: goals::Goals,
 }
@@ -628,6 +630,7 @@ impl GameTable {
             resolved_names,
             protections,
             draft_colors: Default::default(),
+            draft_notes: [vellum_card::DraftNotes::NONE; Seat::MAX],
             goals: goals::Goals::default(),
         };
         let shortcut_wins = goals::shortcut_wins(table.shortcuts());

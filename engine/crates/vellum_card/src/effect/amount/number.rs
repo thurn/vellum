@@ -674,4 +674,10 @@ pub enum Amount {
     /// ([CR 305.2a](https://yawgatog.com/resources/magic-rules/#R3052a)), summed over the
     /// players. A land put onto the battlefield was not played. Fastbond.
     LandsPlayedThisTurn(Players),
+    /// "The number of cards you removed from the draft with cards with this name" (Cogwork
+    /// Grinder): noted by the game's setup, and 0 in a game with no draft.
+    RemovedFromDraft,
+    /// "The highest number you noted for cards with this name" (Lurking Automaton): noted by
+    /// the game's setup, and 0 in a game with no draft.
+    HighestNotedInDraft,
 }

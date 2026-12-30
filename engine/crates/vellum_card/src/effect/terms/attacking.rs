@@ -118,6 +118,7 @@ impl Defenders {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::NotedInDraft
             | Players::LeastLife
             | Players::Who(..) => panic!("a token can attack only an opponent or that player"),
         }

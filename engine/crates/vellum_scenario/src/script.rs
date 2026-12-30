@@ -574,6 +574,14 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
         let rest = (rest.iter()).fold(String::new(), |all, color| all + ".union(" + color + ")");
         let _ = writeln!(text, "    .noted_draft_colors(P{p}, {first}{rest})");
     }
+    if player.draft_notes != vellum_card::DraftNotes::NONE {
+        let notes = player.draft_notes;
+        let _ = writeln!(
+            text,
+            "    .noted_draft(P{p}, DraftNotes {{ names: &{:?}, removed: {}, highest: {}, players: {}, mana_colors: Colors({}) }})",
+            notes.names, notes.removed, notes.highest, notes.players, notes.mana_colors.0
+        );
+    }
     if player.commander_casts > 0 {
         let _ = writeln!(
             text,

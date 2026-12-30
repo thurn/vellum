@@ -62,12 +62,13 @@ pub mod words;
 
 pub use ability::{
     Ability, AbilityKind, ActivationReduction, Behavior, CommanderKeyword, CounterKeyword, Custom,
-    DeckCondition, DeckRule, Designation, Drafting, EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED,
-    ENCORE_SACRIFICE_IX, ETERNALIZED, EachTurnAmong, EachTurnCast, EachTurnSays, ExtraModes,
-    GIVEN_MADNESS_CAST, GIVEN_MIRACLE_CAST, GRANTED_ENCORE_FOR_MANA_VALUE, GRANTED_ENCORE_IX,
-    GraveyardCopy, GraveyardLandPlay, GraveyardPlay, Limit, MADNESS_CAST, MOBILIZE_SACRIFICE,
-    MYRIAD_EXILE, Modal, Mode, ModeCount, ModePicks, OpeningHand, Rulebreaker, SUSPECTED_KEYWORDS,
-    SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says, Timing,
+    DeckCondition, DeckRule, Designation, DraftNotes, Drafting, EARTHBEND_BECOMES,
+    EARTHBEND_RETURN, EMBALMED, ENCORE_SACRIFICE_IX, ETERNALIZED, EachTurnAmong, EachTurnCast,
+    EachTurnSays, ExtraModes, GIVEN_MADNESS_CAST, GIVEN_MIRACLE_CAST,
+    GRANTED_ENCORE_FOR_MANA_VALUE, GRANTED_ENCORE_IX, GraveyardCopy, GraveyardLandPlay,
+    GraveyardPlay, Limit, MADNESS_CAST, MOBILIZE_SACRIFICE, MYRIAD_EXILE, Modal, Mode, ModeCount,
+    ModePicks, OpeningHand, Rulebreaker, SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST,
+    SUSPEND_UPKEEP, Says, Timing,
 };
 pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
@@ -230,8 +231,8 @@ pub mod prelude {
         Choose, ChooseTotal, Chosen, ChosenKind, ChosenManaAmount, CoinFlips, Colors, CombatSide,
         CommanderKeyword, Comparison, Condition, CopyChange, CopyException, Cost, CostAction,
         CostPart, CostedAbilities, CounterKeyword, CounterKind, CounteredTokens, CrewPower,
-        DamageMatch, DeckCondition, DeckRule, Declared, Departure, DieResult, Drafting, Duration,
-        EMBALMED, ETERNALIZED, EachTurnAmong, EachTurnCast, Effect, EquipRule, ExceptIx,
+        DamageMatch, DeckCondition, DeckRule, Declared, Departure, DieResult, DraftNotes, Drafting,
+        Duration, EMBALMED, ETERNALIZED, EachTurnAmong, EachTurnCast, Effect, EquipRule, ExceptIx,
         ExileMatch, ExtraModes, Face, FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed,
         GrantIx, GraveArrival, GraveyardLandPlay, GraveyardPlay, GroupRoll, HandSize, Join,
         KeepEffect, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder,

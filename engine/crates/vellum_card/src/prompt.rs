@@ -175,6 +175,8 @@ impl Purpose {
     pub const SEARCH_BOTH: u8 = 2;
     pub const SEARCH_HAND_GRAVEYARD: u8 = 3;
     pub const SEARCH_ALL: u8 = 4;
+    pub const SEARCH_HAND: u8 = 5;
+    pub const SEARCH_HAND_LIBRARY: u8 = 6;
 
     /// Whether it asks for cards of a reveal, up to one of each card type
     /// ([`Purpose::TakeByType`], [`Purpose::TakeByCastType`]).

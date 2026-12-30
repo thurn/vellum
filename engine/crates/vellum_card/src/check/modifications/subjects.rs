@@ -65,6 +65,7 @@ pub(in crate::check) const fn about_the_object(filter: &crate::Filter, permanent
             | Filter::Token
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
+            | Filter::NameNotedInDraft
             | Filter::Owned(Players::You)
     )
 }

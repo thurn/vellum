@@ -69,7 +69,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Did
         | Condition::DidEach
         | Condition::SharesProducedColor(_)
-        | Condition::PowerBecameThisWay(_)
+        | Condition::PowerBecameThisWay(_) | Condition::SearchedLibraryThisWay
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash

@@ -237,6 +237,9 @@ pub enum Kinds {
     DifferentColors,
     /// Any color marked on the source's deck entry ([`Term::deck_colors`]), or no mana.
     DeckColors,
+    /// "Any color chosen as you drafted cards with this name" (Paliano, the High City): the
+    /// colors the game's setup notes for the player, none in a game with no draft.
+    ColorsNotedInDraft,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

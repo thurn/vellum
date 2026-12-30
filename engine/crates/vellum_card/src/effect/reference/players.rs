@@ -294,6 +294,9 @@ pub enum Players {
     /// "That player or that planeswalker's controller", as last known once it has left
     /// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
     TargetOrController(SpecIx),
+    /// "A player you noted for cards with this name" (Cogwork Tracker): the players the game's
+    /// setup notes for the player who is "you", which are none in a game with no draft.
+    NotedInDraft,
 }
 
 /// What damage is dealt to

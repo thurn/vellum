@@ -50,7 +50,7 @@ pub use combat_triggers::{AFFLICT_MOST, POISONOUS_MOST};
 pub use commander::{CommanderKeyword, Rulebreaker};
 pub use companion::{DeckCondition, DeckRule};
 pub use designation::Designation;
-pub use drafting::Drafting;
+pub use drafting::{DraftNotes, Drafting};
 pub use graveyard_play::{GraveyardLandPlay, GraveyardPlay};
 pub use keywords::DEVOUR_MOST;
 pub use keywords::SUSPECTED;

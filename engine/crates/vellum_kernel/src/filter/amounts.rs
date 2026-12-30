@@ -244,6 +244,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::ChosenNumberIs(_)
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::NameNotedInDraft
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
