@@ -282,6 +282,12 @@
     "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Glacian, Powerstone Engineer",
+    "scenario": "generated 5: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks a choice as the X artifacts are tapped or a card is taken, which the exporter does not answer (Missing CHOICE def). Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Glistening Sphere",
     "scenario": "Glistening Sphere makes three of one color once corrupted",

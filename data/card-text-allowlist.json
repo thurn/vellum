@@ -23988,5 +23988,67 @@
       "whom",
       "your"
     ]
+  },
+  "Ludevic, Necro-Alchemist": {
+    "reason": "wording",
+    "note": "The players other than you are exactly your opponents, since no game here has teammates, so both check the life those players lost this turn.",
+    "missing": [
+      "other",
+      "you"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Belbe, Corrupted Observer": {
+    "reason": "wording",
+    "note": "\"That player\" is the player whose postcombat main phase it is, the active player, and twice the number of opponents who lost life in {C} is {C}{C} for each of them.",
+    "missing": [
+      "active",
+      "{c}"
+    ],
+    "extra": [
+      "amount",
+      "twice"
+    ]
+  },
+  "Gnostro, Voice of the Crags": {
+    "reason": "wording",
+    "note": "Each mode reads the number of spells you've cast this turn as it resolves, whether X is defined once in the header or beside the mode.",
+    "missing": [
+      "x",
+      "x"
+    ],
+    "extra": [],
+    "order": "scry x -> scry"
+  },
+  "Magus of the Order": {
+    "reason": "wording",
+    "note": "Both are sacrifices in one activation cost: this creature and another green creature.",
+    "missing": [],
+    "extra": [],
+    "order": "sacrifice, shuffle -> sacrifice, sacrifice, shuffle"
+  },
+  "Stoic Farmer": {
+    "reason": "wording",
+    "note": "Both branches search for a basic Plains card and shuffle; the card enters tapped if an opponent controls more lands and is revealed and put into your hand otherwise. A card put onto the battlefield is public without a separate reveal.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "instead"
+    ],
+    "order": "reveal, shuffle -> reveal, shuffle, shuffle"
+  },
+  "Grenzo, Dungeon Warden": {
+    "reason": "wording",
+    "note": "The bottom card of your library is yours, so it goes to your graveyard, and returning it from there under its owner's control puts it onto the battlefield under your control.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }
