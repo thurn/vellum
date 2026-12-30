@@ -10,11 +10,11 @@ impl Ctx {
         if let [
             Effect::Draw {
                 player: Players::You,
-                count: Amount::ThatMany,
+                count: Amount::Carried,
             },
             Effect::Draw {
                 player: Players::ThatPlayer,
-                count: Amount::ThatMany,
+                count: Amount::Carried,
             },
         ] = effects
         {

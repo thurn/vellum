@@ -42,7 +42,7 @@ pub mod scenarios {
             .permanents(P0, &[Permanent::new(DOCTOR).tapped()])
             .actions(&[advance_to(3, TurnStep::PrecombatMain), ME.life(18)]),
         counting_upkeeps("another permanent untapping gives no second upkeep")
-            .battlefield(P0, &[DOCTOR])
+            .battlefield(P0, &[ARENA, DOCTOR])
             .permanents(P0, &[Permanent::new(Prop::Vanilla).tapped()])
             .actions(&[advance_to(3, TurnStep::PrecombatMain), ME.life(19)]),
     ];
