@@ -118,6 +118,7 @@ fn counted(removed: Removed) -> Option<&'static str> {
         Removed::X => Some("X"),
         Removed::AnyNumber => Some("any number of"),
         Removed::All => Some("all"),
+        Removed::For(_) => Some("that many"),
     }
 }
 

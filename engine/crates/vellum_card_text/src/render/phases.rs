@@ -320,7 +320,21 @@ impl Ctx {
                                 | Effect::ReturnToBattlefield(Objects::Target(_))
                         )
                     });
+                    // "You may pay {3}. When you do, put a counter on that creature": the
+                    // attacker a reflexive ability carries.
+                    let attacker_made = (ability.trigger())
+                        .is_some_and(|made| made.event == crate::TriggerEvent::Attacks);
                     effect.any(&|instruction| {
+                        if attacker_made
+                            && let Effect::Reflexive {
+                                ability,
+                                object: Some(&Objects::TriggeredOn),
+                                ..
+                            } = *instruction
+                            && carries_this(ability)
+                        {
+                            carried.set(Some(Objects::TriggeredOn));
+                        }
                         if let Effect::Delay {
                             ability,
                             object: Some(object),

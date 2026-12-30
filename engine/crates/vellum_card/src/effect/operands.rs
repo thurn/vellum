@@ -212,7 +212,11 @@ impl Effect {
                     [
                         CostPart::GenericFor(amount)
                         | CostPart::LifeFor(amount)
-                        | CostPart::PayCountersFor(_, amount),
+                        | CostPart::PayCountersFor(_, amount)
+                        | CostPart::This(crate::CostAction::RemoveCounters(
+                            _,
+                            crate::Removed::For(amount),
+                        )),
                     ] => {
                         operands.amount(amount)
                     }

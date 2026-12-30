@@ -44,6 +44,13 @@ impl Ctx {
         {
             return format!("{} regenerated this turn", self.objects(of));
         }
+        // "If its mana value was 1 or greater": what the creature that died was.
+        if let (Amount::ManaValue(Objects::TriggeredOn), Comparison::AtLeast, Amount::Fixed(least)) =
+            (left, comparison, right)
+            && self.trigger.map(|trigger| trigger.event) == Some(crate::TriggerEvent::Dies)
+        {
+            return format!("its mana value was {least} or greater");
+        }
         if comparison == Comparison::Prime {
             return self.prime(left);
         }

@@ -148,6 +148,7 @@ pub(super) fn removed_words(removed: Removed, least: u8) -> String {
         Removed::X => "X".to_owned(),
         Removed::AnyNumber => "any number of".to_owned(),
         Removed::All => "all".to_owned(),
+        Removed::For(_) => "that many".to_owned(),
     }
 }
 

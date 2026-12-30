@@ -634,7 +634,10 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, mounts: bool, grant
                         Msg::prompt_candidate_remove_counters(Arg::Number(n.into()), kind.name())
                     }
                     Removed::X => Msg::prompt_candidate_remove_x_counters(kind.name()),
-                    Removed::AnyNumber => Msg::prompt_candidate_remove_number_counters(kind.name()),
+                    // Only an effect's payment takes `For`, which its own prompt asks.
+                    Removed::AnyNumber | Removed::For(_) => {
+                        Msg::prompt_candidate_remove_number_counters(kind.name())
+                    }
                     Removed::All => Msg::prompt_candidate_remove_all_counters(kind.name()),
                 });
             }

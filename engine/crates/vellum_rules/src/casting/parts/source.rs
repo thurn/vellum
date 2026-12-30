@@ -237,6 +237,7 @@ pub(super) fn pay_with_source<L: Layout>(
                     s.announce_x(all);
                     all
                 }
+                Removed::For(_) => unreachable!("only an effect asks for this payment"),
             };
             let by = Some(top(s).controller());
             counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, n, by)

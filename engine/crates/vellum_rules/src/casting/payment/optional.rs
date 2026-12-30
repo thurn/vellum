@@ -8,7 +8,7 @@
 //!
 //! Implements: CR 107.3f
 
-use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed};
+use vellum_card::{Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::color_for_life::payable;
@@ -28,11 +28,13 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
-use crate::zones::counters;
 use vellum_card::prompt::Place;
 
 mod any_mana;
+mod counter_payments;
 pub(crate) use any_mana::pay_any_mana;
+use counter_payments::may_remove_counters_for;
+pub(super) use counter_payments::{may_pay_counters, may_pay_counters_for, may_remove_counters};
 mod evidence;
 pub(super) use evidence::{may_collect_evidence, may_exile_card_types};
 pub(crate) use evidence::{may_collect_evidence_x, may_exile_and_collect_evidence};
@@ -40,6 +42,8 @@ mod forage;
 pub use forage::forage_objects;
 pub(in crate::casting) mod one_of;
 mod processing;
+mod repeated;
+pub(crate) use repeated::may_pay_repeated;
 mod sacrificing;
 pub(super) use sacrificing::may_give_up;
 mod times;
@@ -55,6 +59,7 @@ pub(crate) use times::may_give_up_times;
 /// whether they paid, for a following "if you do" or "when you do".
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_lines, reason = "one arm per shape of cost")]
 pub(crate) fn may_pay_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     who: Players,
@@ -113,6 +118,9 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::Exactly(n)))] => {
             return may_remove_counters(run, player, kind, n);
         }
+        [CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::For(amount)))] => {
+            return may_remove_counters_for(run, player, kind, *amount);
+        }
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
         [part] if part.is_forage() => return forage::may_forage(run, player),
         [CostPart::OneOf(costs)] => return one_of::may_pay_either(run, player, costs),
@@ -159,48 +167,6 @@ pub(crate) fn may_pay_instruction<L: Layout>(
     Ok(Outcome {
         did: paid,
         ..Outcome::NOTHING
-    })
-}
-
-/// "You may remove two oil counters from it" and "unless you remove two oil counters from it":
-/// `player` removes `count` counters of `kind` from the ability's source, or does not. A source
-/// that has left, or has too few, can't pay and its player is not asked ([CR 118.3]): "A player
-/// can't pay a cost without having the necessary resources to pay it fully." The counters leave
-/// together, and the outcome records whether they did.
-///
-/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-#[cold]
-#[inline(never)]
-pub(super) fn may_remove_counters<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    kind: CounterKind,
-    count: u8,
-) -> Result<Outcome<L>, Stop> {
-    let Some(source) = run.resolution().entry.object() else {
-        return Ok(Outcome::NOTHING);
-    };
-    let (game, resolution) = run.resolving();
-    if game.state.permanent(source).is_none()
-        || game.state.counters_of(source.slot, kind) < L::Count::from(count)
-        || crate::continuous::rule_change::permanent_cant_remove_counters(
-            game.state,
-            game.table,
-            source.slot,
-            kind,
-        )
-    {
-        return Ok(Outcome::NOTHING);
-    }
-    let about = Bitboard::single(source.slot);
-    let prompt = Prompt::remove_counters(kind, count);
-    if !choices::yes_no(game, resolution, player, prompt, about)? {
-        return Ok(Outcome::NOTHING);
-    }
-    counters::remove_from_object(game, source, kind, count.into(), Some(player))?;
-    Ok(Outcome {
-        did: true,
-        ..Outcome::of(Bitboard::EMPTY, u32::from(count))?
     })
 }
 
@@ -464,68 +430,6 @@ fn may_pay_x<L: Layout>(
     })
 }
 
-/// A payment of as many counters of `kind` as `amount` says now, as "you may pay an amount of {E}
-/// equal to that card's mana value" and "unless you pay an amount of {E} equal to its mana value"
-/// ask for ([`CostPart::PayCountersFor`]). A player with fewer counters is not asked (see
-/// CR 118.3). An amount of 0 is asked for too, since "it's not automatically paid"
-/// (see [CR 118.5]).
-///
-/// [CR 118.5]: https://yawgatog.com/resources/magic-rules/#R1185
-#[cold]
-#[inline(never)]
-pub(super) fn may_pay_counters_for<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: crate::ids::Seat,
-    kind: CounterKind,
-    amount: Amount,
-    about: Bitboard<L::Slot>,
-) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().amount(amount)?.to_u64();
-    if run.state().player_counters_of(player, kind).to_u64() < count {
-        return Ok(Outcome::NOTHING);
-    }
-    // The question keeps its count in a byte, and only a `Large` game has more counters.
-    let count = u8::try_from(count).map_err(|_| Full::here())?;
-    may_pay_counters(run, player, kind, count, about)
-}
-
-/// A player who can pay may remove their own counters (CR 118.12 and see CR 107.14). The question
-/// is about the objects `about`: none, or what the effect that a no lets happen would act on. The
-/// outcome records whether they paid, for an "if you do", an "unless" or a reflexive trigger.
-#[cold]
-#[inline(never)]
-pub(super) fn may_pay_counters<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: crate::ids::Seat,
-    kind: CounterKind,
-    count: u8,
-    about: Bitboard<L::Slot>,
-) -> Result<Outcome<L>, Stop> {
-    let (game, resolution) = run.resolving();
-    if !super::super::parts::counter_payment_fits(
-        game.state,
-        game.table,
-        player,
-        kind,
-        u32::from(count),
-    ) || !choices::yes_no(
-        game,
-        resolution,
-        player,
-        Prompt::pay_counters(kind, count),
-        about,
-    )? {
-        return Ok(Outcome::NOTHING);
-    }
-    super::super::parts::pay_player_counters(
-        game.state, game.table, game.sink, player, kind, count,
-    )?;
-    Ok(Outcome {
-        did: true,
-        ..Outcome::of(Bitboard::EMPTY, u32::from(count))?
-    })
-}
-
 /// A player may pay any amount of life, from none to their life total (see [CR 119.4]): "the
 /// player may do so only if their life total is greater than or equal to the amount of the
 /// payment". A player whose life total can't change may pay only 0 (see CR 119.8), and is not
@@ -671,177 +575,4 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
         item: resolution.entry.clone(),
     });
     Ok(true)
-}
-
-/// [`vellum_card::Effect::MayPayUpTo`], [`vellum_card::Effect::MayPayAnyTimes`] and
-/// [`vellum_card::Effect::MayPayBoundedX`], the payments that may be repeated or have an X. "X can't be greater than [max]" bounds the X that
-/// [`may_pay_x`] offers, with the bound read now (see CR 608.2h). Where it is 0 the only
-/// payment is {0}, which does nothing here, so nobody is asked.
-#[cold]
-#[inline(never)]
-pub(crate) fn may_pay_repeated<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    effect: vellum_card::Effect,
-) -> Result<Outcome<L>, Stop> {
-    if let vellum_card::Effect::MayPayUpTo { player, cost, most } = effect {
-        return may_pay_up_to(run, player, cost, most);
-    }
-    if let vellum_card::Effect::MayPayAnyTimes { player, cost } = effect {
-        return may_pay_any_times(run, player, cost.mana);
-    }
-    let vellum_card::Effect::MayPayBoundedX { player, cost, max } = effect else {
-        unreachable!("only the repeated and bounded payments are dispatched here")
-    };
-    let Some(player) = run.one(player) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let max = run.scene().amount(*max)?.to_u64();
-    if max == 0 || has_left(run.state(), player) {
-        return Ok(Outcome::NOTHING);
-    }
-    may_pay_x(run, player, cost, max)
-}
-
-/// A player pays the mana `cost` any number of times as an effect resolves (see CR 118.12 and
-/// see CR 608.2g): they are asked after each payment whether to pay again, until they say no or
-/// can't pay ([CR 118.3]): "A player can't pay a cost without having the necessary resources to
-/// pay it fully." The outcome's count is the number of payments, for [`Amount::ThatMany`], and
-/// `did` is one or more, so that "when you pay this cost one or more times" triggers once
-/// (see CR 603.12a). The load check refuses a cost of no mana, so the asking ends.
-///
-/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-#[cold]
-#[inline(never)]
-fn may_pay_any_times<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    who: Players,
-    cost: vellum_card::ManaCost,
-) -> Result<Outcome<L>, Stop> {
-    let Some(player) = run.one(who) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let (game, resolution) = run.resolving();
-    let none = Bitboard::EMPTY;
-    let prompt = Prompt::new(Purpose::MayPay);
-    let mut times = L::Count::ZERO;
-    while may_pay(game, resolution, player, cost, prompt, none)? {
-        times = times
-            .checked_add(L::Count::from(1u8))
-            .ok_or_else(Full::here)?;
-    }
-    Ok(Outcome {
-        did: times > L::Count::ZERO,
-        ..Outcome::of_count(none, times)
-    })
-}
-
-/// `cost` repeated `times` times, or `None` if any symbol count would overflow.
-fn repeated_mana_cost(cost: vellum_card::ManaCost, times: u8) -> Option<vellum_card::ManaCost> {
-    if times == 0 {
-        return Some(vellum_card::ManaCost::NONE);
-    }
-    let mut sum = vellum_card::ManaCost::NONE;
-    sum.generic = cost.generic.checked_mul(times)?;
-    for (slot, each) in sum.symbols.iter_mut().zip(cost.symbols) {
-        *slot = each.checked_mul(times)?;
-    }
-    sum.x = cost.x.checked_mul(times)?;
-    for (pair, count) in cost.hybrid.pairs() {
-        let index = vellum_card::Hybrid::pair(pair)?;
-        let total = count.checked_mul(times)?;
-        sum.hybrid = sum.hybrid.with_count(index, total);
-        if sum.hybrid.count(index) != total {
-            return None;
-        }
-    }
-    if cost.hybrid.has_monocolored() {
-        for _ in 0..times {
-            let (mono, more) = sum.hybrid.monocolored().plus(cost.hybrid.monocolored());
-            sum.hybrid = sum.hybrid.with_monocolored(mono);
-            sum.generic = sum.generic.checked_add(more)?;
-        }
-    }
-    if cost.hybrid.has_colorless_hybrid() {
-        let counts = std::array::from_fn(|color| {
-            (cost.hybrid.colorless_hybrid(color)).saturating_mul(times)
-        });
-        sum.hybrid = sum.hybrid.with_colorless_hybrid(counts);
-    }
-    if cost.hybrid.takes_colorless() {
-        sum.hybrid = sum.hybrid.with_colorless(true);
-    }
-    Some(sum)
-}
-
-/// A player may pay `cost` up to `most` times as an effect resolves (see CR 118.12 and see CR 608.2g).
-/// A player who cannot pay `cost` even once is not asked ([CR 118.3]): "A player can't pay a
-/// cost without having the necessary resources to pay it fully." Otherwise they choose a count
-/// from 0 to the most they can afford (at most `most`) via [`Purpose::PayUpTo`], pay `cost`
-/// that many times, and the outcome records both the count paid (for [`Amount::ThatMany`]) and
-/// whether they paid one or more times (`did: times > 0`). "Its controller may pay" is a question
-/// about that object, which tells it from the same question about the next one.
-///
-/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-#[cold]
-#[inline(never)]
-pub(crate) fn may_pay_up_to<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    who: Players,
-    cost: vellum_card::ManaCost,
-    most: u8,
-) -> Result<Outcome<L>, Stop> {
-    if most == 0 {
-        return Ok(Outcome::NOTHING);
-    }
-    let Some(player) = run.one(who) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let about = if let Players::ControllerOf(of) = who {
-        run.scene().objects(of)
-    } else {
-        Bitboard::EMPTY
-    };
-    let (game, resolution) = run.resolving();
-    if has_left(game.state, player) {
-        return Ok(Outcome::NOTHING);
-    }
-    let none = Bitboard::EMPTY;
-    let paying = mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&cost));
-    let mut max_affordable = 0_u8;
-    for k in 1..=most {
-        let Some(total) = repeated_mana_cost(cost, k) else {
-            break;
-        };
-        if !payable(game.state, game.table, player, total, none, paying)? {
-            break;
-        }
-        max_affordable = k;
-    }
-    if max_affordable == 0 {
-        return Ok(Outcome::NOTHING);
-    }
-    let prompt = Prompt::new(Purpose::PayUpTo)
-        .cost(cost)
-        .count(u16::from(most));
-    let times = choices::number_about(
-        game,
-        resolution,
-        player,
-        (0..=max_affordable).map(L::Count::from),
-        prompt,
-        about,
-    )?;
-    if times > L::Count::ZERO {
-        let n = u8::try_from(times.to_u64()).map_err(|_| Full::here())?;
-        let total = repeated_mana_cost(cost, n).ok_or_else(Full::here)?;
-        pay_owing(game, resolution, player, total, paying)?;
-        game.sink.note(Event::ResolutionPayment {
-            player,
-            item: resolution.entry.clone(),
-        });
-    }
-    Ok(Outcome {
-        did: times > L::Count::ZERO,
-        ..Outcome::of_count(none, times)
-    })
 }

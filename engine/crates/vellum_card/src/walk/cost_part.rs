@@ -1,13 +1,16 @@
 //! Walking a part of a cost.
 
 use super::{Node, Visit};
-use crate::cost::{Cost, CostAction, CostPart};
+use crate::cost::{Cost, CostAction, CostPart, Removed};
 use crate::effect::Objects;
 
 impl CostPart {
     pub fn walk(&self, visit: Visit) {
         match self {
             CostPart::This(CostAction::PutCounters(kind, _)) => visit(Node::PlacedCounter(*kind)),
+            CostPart::This(CostAction::RemoveCounters(_, Removed::For(amount))) => {
+                amount.walk(visit);
+            }
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::LoyaltyX

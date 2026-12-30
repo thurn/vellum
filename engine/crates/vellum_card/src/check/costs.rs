@@ -88,7 +88,10 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
             | CostPart::LifeFor(_)
             | CostPart::GenericFor(_)
             | CostPart::PayCountersFor(..)
-            | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..))),
+            | CostPart::This(CostAction::RemoveCounters(
+                Some(_),
+                Removed::Exactly(1..) | Removed::For(_),
+            )),
         ] if no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [part] if no_mana && (part.is_forage() || part.is_process()) => Ok(()),
