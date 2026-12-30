@@ -49,7 +49,6 @@ pub mod scenarios {
                 ME.x(3),
                 Resolve,
                 ME.chooses(DecisionKind::CastOffer, OUST),
-                ME.targets(WOLF),
                 Resolve,
                 ME.has(Zone::Hand, COUNTER, 1),
                 ME.has(Zone::Graveyard, OUST, 1),

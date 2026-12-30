@@ -53,7 +53,6 @@ pub mod scenarios {
             .battlefield(P1, &[BEARS])
             .actions(&[
                 ME.casts(HURL),
-                ME.targets(BEARS),
                 Resolve,
                 THEM.has(Zone::Exile, BEARS, 1),
                 ME.casts(BEARS),
@@ -66,9 +65,7 @@ pub mod scenarios {
             .battlefield(P1, &[BEARS])
             .actions(&[
                 ME.casts(HURL),
-                ME.targets(BEARS),
                 ME.casts(HURL),
-                ME.targets(BEARS),
                 Resolve,
                 Resolve,
                 ME.has(Zone::Graveyard, HURL, 2),

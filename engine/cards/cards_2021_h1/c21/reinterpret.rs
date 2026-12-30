@@ -45,7 +45,6 @@ pub mod scenarios {
             .hand(P1, &[REINTERPRET, WOLF, BLADE])
             .actions(&[
                 ME.casts(BEARS),
-                ME.passes(),
                 THEM.casts(REINTERPRET),
                 Resolve,
                 THEM.chooses(DecisionKind::CastOffer, WOLF),
@@ -57,16 +56,21 @@ pub mod scenarios {
         Scenario::new("A spell that can't be countered still sets the mana value")
             .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Mountain])
             .hand(P0, &[DEBATE])
-            .battlefield(P1, &LANDS)
-            .battlefield(P1, &[BEARS])
+            .battlefield(
+                P1,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Mountain,
+                    Card::Mountain,
+                    BEARS,
+                ],
+            )
             .hand(P1, &[REINTERPRET, BLADE])
             .interaction(&[DEBATE])
             .actions(&[
                 ME.casts(DEBATE),
-                ME.targets(BEARS),
-                ME.passes(),
                 THEM.casts(REINTERPRET),
-                THEM.targets(DEBATE),
                 Resolve,
                 THEM.chooses(DecisionKind::CastOffer, BLADE),
                 Resolve,

@@ -79,7 +79,7 @@ pub mod scenarios {
                 ME.answers(DecisionKind::CastOffer, Pick::Pass),
                 THEM.has(Zone::Exile, Card::Forest, 1),
                 THEM.has(Zone::Exile, BEARS, 1),
-                THEM.has(Zone::Library, Card::Island, 1),
+                THEM.has_cards(Zone::Exile, 2),
             ]),
     ];
 }

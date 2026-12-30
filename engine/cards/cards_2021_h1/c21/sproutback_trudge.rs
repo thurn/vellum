@@ -52,13 +52,23 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Sproutback Trudge is cast from the graveyard with the life discount")
-            .battlefield(P0, &LANDS)
-            .battlefield(P0, &[BEARS])
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    BEARS,
+                ],
+            )
             .hand(P0, &[OUST])
             .graveyard(P0, &[TRUDGE])
             .actions(&[
                 ME.casts(OUST),
-                ME.targets(BEARS),
                 Resolve,
                 ME.life(23),
                 advance_to(1, TurnStep::End),
