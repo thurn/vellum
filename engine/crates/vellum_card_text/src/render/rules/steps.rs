@@ -117,6 +117,17 @@ pub(super) fn no_graveyard_targets(players: Players) -> String {
     format!("cards in graveyards can't be the targets of spells or abilities{whose}")
 }
 
+/// "Players and permanents can't be the targets of spells or activated abilities"
+/// ([`Governed::TargetWithSpellsOrActivated`]), of every player's or of those `who` control.
+pub(super) fn untargetable_but_by_triggers(players: Players, who: &str) -> String {
+    let whose = if players == Players::EachPlayer {
+        String::new()
+    } else {
+        format!(" {who} control")
+    };
+    format!("players and permanents can't be the targets of spells or activated abilities{whose}")
+}
+
 /// "Players can't search libraries.", and what a player who ignores an effect is under, which no
 /// card says of a rule change by itself.
 pub(super) fn search_ban(rule: &RuleChange, who: &str) -> String {

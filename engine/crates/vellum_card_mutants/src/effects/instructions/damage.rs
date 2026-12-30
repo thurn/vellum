@@ -121,6 +121,23 @@ pub(super) fn preventing(
         // Nothing is dealt back.
         Prevention::NextTimeDealtBack => vec![("prevented alone".to_owned(), Prevention::NextTime)],
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
+        // More or less of it, and damage from any source.
+        Prevention::NextFrom(n, source) => {
+            let mut near = vec![
+                (
+                    format!("the next {}", n + 1),
+                    Prevention::NextFrom(n + 1, source),
+                ),
+                ("from any source".to_owned(), Prevention::Next(n)),
+            ];
+            if n > 1 {
+                near.push((
+                    format!("the next {}", n - 1),
+                    Prevention::NextFrom(n - 1, source),
+                ));
+            }
+            near
+        }
         Prevention::NextAndGainLife(n) => vec![("prevented alone".to_owned(), Prevention::Next(n))],
         Prevention::Next(n) => {
             let mut near = vec![

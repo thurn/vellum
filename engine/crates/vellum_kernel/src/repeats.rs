@@ -228,7 +228,7 @@ impl State<Large> {
             .map(|slot| self.objects[slot.index()].incarnation)
             .collect();
         let emblems = self.emblem_slots();
-        let buried = self.timestamped_in_graveyards();
+        let buried = self.timestamped_in_graveyards() | self.timestamped_on_stack();
         let encoded = self.encoded_cards();
         let mut live: Vec<u16> = self
             .battlefield

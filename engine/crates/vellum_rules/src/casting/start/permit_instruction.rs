@@ -83,6 +83,8 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::UntilTheirNextTurn(_)
         | vellum_card::Duration::WhileMonarch(_)
         | vellum_card::Duration::DuringTheirNextTurn
+        | vellum_card::Duration::EndOfNextTurn
+        | vellum_card::Duration::UntilTheirNextUntapStep(_)
         | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };
     permit_cards_with_expiry(run, player, cards, expiry, terms, free_matching)?;

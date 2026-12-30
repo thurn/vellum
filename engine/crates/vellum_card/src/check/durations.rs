@@ -284,6 +284,20 @@ impl Scope<'_> {
                 }
                 _ => Err(Malformed::WhileMonarch),
             },
+            // The turns are counted by the kernel for a rule change alone.
+            Some(Duration::EndOfNextTurn) if !matches!(effect, Effect::ChangeRule { .. }) => {
+                Err(Malformed::NotYet(
+                    "`Duration::EndOfNextTurn` on another instruction than a rule change",
+                ))
+            }
+            Some(Duration::UntilTheirNextUntapStep(players)) => match (effect, players) {
+                (Effect::Modify { .. }, Players::ControllerOf(Objects::Target(_))) => {
+                    self.players(players)
+                }
+                _ => Err(Malformed::NotYet(
+                    "`Duration::UntilTheirNextUntapStep` but on an `Effect::Modify`, for the controller of a target",
+                )),
+            },
             Some(Duration::WhileAttachedToIt(objects)) => {
                 let kept = if let Effect::Modify { modifications, .. } = effect {
                     only_control(modifications)

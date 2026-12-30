@@ -202,6 +202,7 @@ impl Scope<'_> {
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseByOpponent(_)
+                | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn

@@ -328,6 +328,7 @@ pub(super) fn can_tap<L: Layout>(
     d.controller == player
         && !o.is_tapped()
         && !crate::continuous::rule_change::too_new_to_tap(s, t, slot, d)
+        && !crate::continuous::rule_change::tap_abilities_banned(s, t, slot)
 }
 
 /// The permanents `player` controls, in battlefield order: read from their derived

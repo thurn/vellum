@@ -687,6 +687,8 @@ pub(super) const fn granted(
                             | Duration::WhileAttachedToIt(_)
                             | Duration::UntilTurnedFaceDown
                             | Duration::WhileAnyCarriedExiled
+                            | Duration::EndOfNextTurn
+                            | Duration::UntilTheirNextUntapStep(_)
                     )
                 )
                 && (!matches!(t.until, Some(Duration::WhilePlayerHas(_)))

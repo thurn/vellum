@@ -37,6 +37,72 @@ use crate::state::{State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use crate::zones::counters::{self, Putter};
 
+/// Records the value of `kind` the permanent in `slot` chooses as it enters under `player`'s
+/// control ([`choose_value`]), if it chooses one.
+pub(super) fn choose<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    chosen: (ChosenKind, Option<&'static Filter>),
+) -> Result<(), Full> {
+    if let Some(value) = choose_value(s, t, sink, slot, player, chosen)? {
+        sink.chosen.push((slot, value))?;
+    }
+    Ok(())
+}
+
+/// The value of `kind` that the permanent in `slot` chooses as it enters under `player`'s
+/// control ([`Rewrite::Choose`]), among the names of cards `among` accepts if it says, asked
+/// through the record of answers ([`answer`]). A catalog longer than one decision holds is
+/// asked a page at a time ([`catalog::entering_page`]), each page a question of its own. A
+/// player is one pick among the players offered ([`player`]), and none is chosen where
+/// none can be.
+fn choose_value<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    (kind, among): (ChosenKind, Option<&'static Filter>),
+) -> Result<Option<ChosenValue<L>>, Full> {
+    if matches!(kind, ChosenKind::Player | ChosenKind::Opponent) {
+        return self::player(s, sink, slot, player, kind);
+    }
+    if kind == ChosenKind::TwoPlayers {
+        return two_players(s, sink, slot, player);
+    }
+    if kind == ChosenKind::TwoColors {
+        return two_colors(s, t, sink, slot, player).map(Some);
+    }
+    if kind == ChosenKind::ColorAndCreatureType {
+        // Two questions, the color first, whose answers are one value.
+        let color = choose_value(s, t, sink, slot, player, (ChosenKind::Color, None))?;
+        let of = (ChosenKind::CreatureType, None);
+        let creature_type = choose_value(s, t, sink, slot, player, of)?;
+        return Ok(match (color, creature_type) {
+            (Some(ChosenValue::Color(color)), Some(chosen)) => {
+                Some(ChosenValue::ColorAndCreatureType {
+                    color,
+                    creature_type: chosen.number(),
+                })
+            }
+            _ => None,
+        });
+    }
+    let mut start = 0;
+    loop {
+        let (d, more) = catalog::entering_page(t, player, (kind, among), slot, start)?;
+        let chosen = d.candidates.option(answer(s, sink, &d)?);
+        if more && chosen == Some(Opt::Number(L::Count::from(ANOTHER))) {
+            start += catalog::PAGE;
+            continue;
+        }
+        return Ok(Some(catalog::value(kind, chosen)));
+    }
+}
+
 /// The player of `kind` that `chooser` chooses for the permanent in `slot` as it enters or
 /// transforms,
 /// asked through the record of answers, or `None` where no player can be chosen.
@@ -79,7 +145,42 @@ pub(crate) fn by_opponent<L: Layout>(
 ) -> Result<(), Full> {
     let opponent = player(s, sink, slot, controller, ChosenKind::Opponent)?;
     if let Some(ChosenValue::Player(opponent)) = opponent {
-        super::choose(s, t, sink, slot, opponent, (kind, None))?;
+        choose(s, t, sink, slot, opponent, (kind, None))?;
+    }
+    Ok(())
+}
+
+/// "As this enters, you and an opponent each choose a card name"
+/// ([`vellum_card::Rewrite::ChooseNamesWithOpponent`]), among the names of cards `among` accepts:
+/// `controller` picks which opponent, where there are several, and then each of the two chooses, the
+/// active player first (see CR 101.4), before the permanent enters (see CR 614.12a at
+/// [`by_opponent`]). The second may choose the first one's name again, since nothing says the two
+/// differ. With no opponent left, `controller` chooses alone.
+///
+/// Out of line: only a game with such a card comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn names_with_opponent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    controller: Seat,
+    among: &'static Filter,
+) -> Result<(), Full> {
+    let mut choosers = PlayerSet::only(controller);
+    let opponent = player(s, sink, slot, controller, ChosenKind::Opponent)?;
+    if let Some(ChosenValue::Player(opponent)) = opponent {
+        choosers.insert(opponent);
+    }
+    for chooser in s.players_in_turn_order(choosers) {
+        let name = (ChosenKind::CardName, Some(among));
+        // The permanent keeps each name once, so a name both players chose is stored once.
+        if let Some(value) = choose_value(s, t, sink, slot, chooser, name)?
+            && !sink.chosen.iter().any(|&had| had == (slot, value))
+        {
+            sink.chosen.push((slot, value))?;
+        }
     }
     Ok(())
 }

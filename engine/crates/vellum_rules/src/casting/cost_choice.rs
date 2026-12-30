@@ -254,7 +254,9 @@ pub(crate) fn parts_payable<L: Layout>(
             let o = s.object(itself);
             let d = s.derived(itself);
             let sick = crate::continuous::rule_change::too_new_to_tap(s, t, itself, d);
-            !o.is_tapped() && !sick
+            !o.is_tapped()
+                && !sick
+                && !crate::continuous::rule_change::tap_abilities_banned(s, t, itself)
         }),
         CostPart::This(CostAction::RemoveCounter(kind)) => {
             crate::zones::counters::any::removable(s, t, itself, *kind) >= 1

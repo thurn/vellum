@@ -523,12 +523,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CannotRepeatDefender
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
+        | Governed::ActivateTapAbilities(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterBy { .. }
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
+        | Governed::TargetWithSpellsOrActivated
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound

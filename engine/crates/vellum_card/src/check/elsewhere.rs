@@ -11,24 +11,27 @@ use crate::{Ability, AbilityKind, Face, ZoneSet};
 /// In a graveyard it is about the permanents a filter accepts, in one part: "As long as this card
 /// is in your graveyard and you control an Island, creatures you control have flying." On the stack
 /// it gives its own spell triggered abilities that work there: "This spell has cascade as long as
-/// there are four or more card types among cards in your graveyard."
+/// there are four or more card types among cards in your graveyard." Or it is about permanents, as
+/// one in a graveyard is: "As long as this is on the stack, each creature has [ability]."
 pub(super) const fn layer(ability: &Ability, face: &Face, layer: &LayerSpec) -> Checked {
     let zones = ability.zones();
     if zones.contains(Zone::Battlefield) {
         return Ok(());
     }
+    let of_permanents = matches!(
+        layer.affected,
+        Objects::All {
+            zone: Zone::Battlefield,
+            ..
+        }
+    ) && layer.modifications.len() == 1;
     let applies = if is_only(zones, ZoneSet::GRAVEYARD) {
-        matches!(
-            layer.affected,
-            Objects::All {
-                zone: Zone::Battlefield,
-                ..
-            }
-        ) && layer.modifications.len() == 1
+        of_permanents
     } else {
         is_only(zones, ZoneSet::STACK)
-            && matches!(layer.affected, Objects::This)
-            && gives_triggers(face, layer.modifications)
+            && (of_permanents
+                || matches!(layer.affected, Objects::This)
+                    && gives_triggers(face, layer.modifications))
     };
     if applies {
         Ok(())

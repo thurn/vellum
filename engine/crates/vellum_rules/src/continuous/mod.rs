@@ -565,15 +565,18 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // So does "until that player's next turn" (`rule_instruction::started`).
         // "For as long as they're the monarch" does too (`bound::of_modification`).
         // Only a delayed ability lasts while what it carries is exiled.
+        // "Until its controller's next untap step" too (`bound::of_modification`).
         vellum_card::Duration::EndOfTheirNextTurn
         | vellum_card::Duration::UntilTheirNextEndStep
         | vellum_card::Duration::UntilTheirNextTurn(_)
+        | vellum_card::Duration::UntilTheirNextUntapStep(_)
         | vellum_card::Duration::WhileMonarch(_)
         | vellum_card::Duration::DuringTheirNextTurn
         // So does "that combat", whose phase is found as the rule change starts (`that_combat`).
         | vellum_card::Duration::ThatCombat
         | vellum_card::Duration::WhileAnyCarriedExiled
         | vellum_card::Duration::WhilePlayerHas(_) => crate::interpret::no_primitive(&duration),
+        vellum_card::Duration::EndOfNextTurn => Duration::EndOfNextTurn,
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         // "Until you lose control of the spell or the permanent it becomes" (see CR 702.62a):
         // the state-based checks end it once someone else controls the object.

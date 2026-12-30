@@ -65,6 +65,11 @@ pub enum Prevention {
     /// ([`crate::effect::build::prevent_from_to`]). Both source and recipient identities are
     /// captured when the shield is created (see CR 615.1a).
     AllFrom(Objects),
+    /// "Prevent the next N damage that would be dealt to [permanent] by [object] this turn": as
+    /// [`Prevention::Next`], of the damage of the one object these name alone, a spell among them
+    /// ([`crate::effect::build::prevent_next_from_to`]). Both identities are kept as the shield
+    /// begins, as [`Prevention::AllFrom`] keeps them.
+    NextFrom(u8, Objects),
     /// As [`Prevention::All`], and this follows each time the shield prevents some of the damage
     /// ([`crate::effect::build::prevent_all_damage_for_counters`],
     /// [`crate::effect::build::prevent_all_damage_by_and_gain_life`]).
@@ -94,7 +99,7 @@ impl Prevention {
     pub(in crate::effect) const fn operands<'a>(&'a self, to: &'a Recipients) -> Operands<'a> {
         match self {
             Prevention::NextAmount(amount) => to.operands().amount(amount),
-            Prevention::AllFrom(source) => Operands {
+            Prevention::AllFrom(source) | Prevention::NextFrom(_, source) => Operands {
                 to: Some(source),
                 ..to.operands()
             },

@@ -272,6 +272,9 @@ impl crate::RuleChange {
                 sources: AbilitySources::Matching(filter) | AbilitySources::Others(filter),
                 ..
             }
+            | Governed::ActivateTapAbilities(
+                AbilitySources::Matching(filter) | AbilitySources::Others(filter),
+            )
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(
                 AbilitySources::Matching(filter) | AbilitySources::Others(filter),
             ) => filter.walk(visit),
@@ -323,6 +326,7 @@ impl crate::RuleChange {
                 ..
             }
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
+            | Governed::ActivateTapAbilities(_)
             | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
@@ -342,6 +346,7 @@ impl crate::RuleChange {
             | Governed::ExtraDevotion(_)
             | Governed::CounterAny
             | Governed::TargetGraveyardCards
+            | Governed::TargetWithSpellsOrActivated
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::ControlSearchAndExileFound

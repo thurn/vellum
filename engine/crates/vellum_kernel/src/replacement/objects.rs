@@ -313,6 +313,7 @@ pub(super) fn with_objects(
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::ChooseByOpponent(_)
+            | Rewrite::ChooseNamesWithOpponent { .. }
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::Multiply(_)
             | Rewrite::Plus(_)

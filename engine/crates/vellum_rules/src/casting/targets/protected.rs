@@ -16,7 +16,7 @@ use crate::state::{Casting, ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::timing::needs_flash_target;
-use super::{Itself, SpellPreview, player_matches};
+use super::{Chooser, Itself, SpellPreview, player_matches};
 
 /// Removes permanents with protection from the source (see CR 702.16b), with shroud
 /// ([CR 702.18a]): “This permanent or player can’t be the target of spells or abilities.”, and
@@ -218,7 +218,8 @@ pub(super) fn player_targetable<L: Layout>(
     itself: Itself<L>,
     source: Option<ObjectRef<L>>,
 ) -> bool {
-    player_matches(s, t, source, spec, player, you, itself.carried)
+    (itself.chooser == Chooser::Triggered || !rule_change::cant_target_on_battlefield(s, t, you))
+        && player_matches(s, t, source, spec, player, you, itself.carried)
         && !rule_change::player_targeting_blocked(
             s,
             t,

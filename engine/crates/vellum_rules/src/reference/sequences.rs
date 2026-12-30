@@ -256,7 +256,7 @@ fn activations<L: Layout>(
             return None;
         }
         let sick = crate::continuous::rule_change::too_new_to_tap(s, t, slot, d);
-        let can_tap = !(o.is_tapped() || sick);
+        let can_tap = !(o.is_tapped() || super::payment::tap_barred(s, t, slot));
         // A {Q} is paid only by a tapped source (see CR 107.6).
         let can_untap = o.is_tapped() && !sick && !cant_untap(s, t, slot);
         let changes = if can_tap {

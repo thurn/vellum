@@ -133,6 +133,7 @@ impl RuleKind {
                 | RuleKind::FirstEquipIsFree
                 | RuleKind::CantGetCounters
                 | RuleKind::CantTargetGraveyardCards
+                | RuleKind::CantTargetWithSpellsOrActivated
                 | RuleKind::VentureCap
                 | RuleKind::CantSearchLibraryByOpponents
                 | RuleKind::CantCauseDiscardOrSacrifice
@@ -315,6 +316,7 @@ impl RuleKind {
                 | RuleKind::CantActivateMana
                 | RuleKind::CantActivateNamedMana
                 | RuleKind::CantActivateExceptLoyalty
+                | RuleKind::CantActivateWithTap
                 | RuleKind::CantCastNamed
                 | RuleKind::AbilityCost
                 | RuleKind::UnlockCost

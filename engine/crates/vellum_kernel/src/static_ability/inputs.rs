@@ -109,6 +109,19 @@ impl Inputs {
     /// ([`crate::elsewhere::in_graveyard`]), beside [`Inputs::GRAVEYARDS`]. A card put into a
     /// graveyard then takes a timestamp, by which the layers order its effect.
     pub const GRAVEYARD_STATICS: Inputs = Inputs(32768);
+    /// The spells on the stack, some of which have static abilities that change permanents
+    /// ([`crate::elsewhere::on_the_stack_of_permanents`]). Every bit is taken, so it is the
+    /// bit for abilities in graveyards with those of the four zones a spell is cast from or goes to:
+    /// with all of them, a spell put on the stack or taken off it marks the results stale too, and
+    /// takes a timestamp. No card reads them all. A game whose cards together do recomputes the
+    /// layers a little more often, with the same results.
+    pub const STACK_STATICS: Inputs = Inputs(
+        Inputs::GRAVEYARD_STATICS.0
+            | Inputs::GRAVEYARDS.0
+            | Inputs::HAND.0
+            | Inputs::EXILE.0
+            | Inputs::LIBRARY.0,
+    );
 
     /// Both sets' inputs.
     #[inline]
@@ -663,6 +676,35 @@ impl<L: Layout> State<L> {
     pub(crate) fn timestamped_in_graveyards(&self) -> crate::bitboard::Bitboard<L::Slot> {
         if self.layer_inputs.contains(Inputs::GRAVEYARD_STATICS) {
             self.in_zone(vellum_card::Zone::Graveyard)
+        } else {
+            crate::bitboard::Bitboard::EMPTY
+        }
+    }
+
+    /// Whether a spell put on the stack or taken off it can change a layer result
+    /// ([`Inputs::STACK_STATICS`]).
+    #[inline]
+    pub(crate) fn layers_read_stack(&self) -> bool {
+        self.layer_inputs.contains(Inputs::STACK_STATICS)
+    }
+
+    /// Puts the card in `slot` on the stack, and marks the layer results stale if they read the
+    /// spells there, by whose timestamps the layers order their effects (see CR 613.7d).
+    #[inline]
+    pub(crate) fn enter_stack(&mut self, slot: L::Slot) {
+        self.zones.stack.insert(slot);
+        if self.layers_read_stack() {
+            self.flags.derived_dirty = true;
+            let timestamp = self.take_timestamp();
+            self.object_mut(slot).timestamp = timestamp;
+        }
+    }
+
+    /// The spells on the stack if the layers compare their timestamps
+    /// ([`Inputs::STACK_STATICS`]).
+    pub(crate) fn timestamped_on_stack(&self) -> crate::bitboard::Bitboard<L::Slot> {
+        if self.layers_read_stack() {
+            self.in_zone(vellum_card::Zone::Stack)
         } else {
             crate::bitboard::Bitboard::EMPTY
         }

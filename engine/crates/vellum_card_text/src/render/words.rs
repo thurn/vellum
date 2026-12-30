@@ -654,6 +654,10 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::UntilYourNextTurn => " until your next turn".to_owned(),
         crate::continuous::Duration::UntilYourNextEndStep => " until your next end step".to_owned(),
         crate::continuous::Duration::UntilYourNextUpkeep => " until your next upkeep".to_owned(),
+        crate::continuous::Duration::EndOfNextTurn => " this turn and next turn".to_owned(),
+        crate::continuous::Duration::UntilTheirNextUntapStep(_) => {
+            " until its controller's next untap step".to_owned()
+        }
         crate::continuous::Duration::UntilNextEndStep => " until the next end step".to_owned(),
         crate::continuous::Duration::EndOfYourNextTurn => {
             " until the end of your next turn".to_owned()

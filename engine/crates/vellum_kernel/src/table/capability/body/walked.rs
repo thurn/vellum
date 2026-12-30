@@ -323,6 +323,14 @@ fn duration_capabilities(duration: vellum_card::Duration, changes_control: bool)
             duration == Duration::UntilYourNextUpkeep,
             Capability::UntilYourNextUpkeep,
         )
+        | Capabilities::when(
+            duration == Duration::EndOfNextTurn,
+            Capability::EndsWithNextTurn,
+        )
+        | Capabilities::when(
+            matches!(duration, Duration::UntilTheirNextUntapStep(_)),
+            Capability::UntilNextUntapStep,
+        )
         | super::super::turn_facts::that_combat(duration)
 }
 

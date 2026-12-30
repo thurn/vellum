@@ -90,6 +90,7 @@ impl Count {
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::ChooseByOpponent(_)
+            | Rewrite::ChooseNamesWithOpponent { .. }
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::Madness
             | Rewrite::DealtTo(_)

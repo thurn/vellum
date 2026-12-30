@@ -1,4 +1,4 @@
-//! The rule change that keeps cards in graveyards from being targeted.
+//! The rule changes that keep cards in graveyards, or players and permanents, from being targeted.
 //!
 //! Implements: none. Filters targets under the rules that `casting::targets` declares.
 
@@ -32,4 +32,19 @@ pub(crate) fn targetable_in_graveyards<L: Layout>(
 #[inline(never)]
 fn stopped<L: Layout>(s: &State<L>, of_kind: Rules, you: Seat) -> bool {
     !s.rules_for(you).common(of_kind).is_empty()
+}
+
+/// Whether "players and permanents can't be the targets of spells or activated abilities" applies to
+/// what `you` control ([`vellum_card::Governed::TargetWithSpellsOrActivated`], see CR 101.2 at
+/// [`targetable_in_graveyards`]). The caller leaves out triggered abilities, which it does not stop.
+/// Targets are chosen, changed and checked again through this, so a spell with such a target already
+/// finds it illegal (see CR 608.2b). One test in a game whose cards have no such rule.
+#[inline]
+pub(crate) fn cant_target_on_battlefield<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    you: Seat,
+) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantTargetWithSpellsOrActivated);
+    !of_kind.is_empty() && stopped(s, of_kind, you)
 }

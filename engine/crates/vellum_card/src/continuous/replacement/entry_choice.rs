@@ -138,6 +138,21 @@ impl Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CreatureType, Some(types)))
     }
 
+    /// "As this enters, choose black or red" or "choose Island or Swamp": a value of `kind`, offered
+    /// only among those `among` lists. The kind is a color, with [`Filter::Colors`] of the colors
+    /// named, or a basic land type, with a [`Filter::AnyOf`] of [`Filter::Subtype`]s in the printed
+    /// order. The permanent remembers the value as one chosen among them all
+    /// ([`Replacement::choose_as_enters`]). Mangara's Equity, Roots of Life.
+    pub const fn choose_as_enters_among(kind: ChosenKind, among: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::Choose(kind, Some(among)))
+    }
+
+    /// "As this enters, you and an opponent each choose a card name", among the names of cards
+    /// `among` accepts ([`Rewrite::ChooseNamesWithOpponent`]). Null Chamber.
+    pub const fn choose_names_with_opponent_as_enters(among: Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ChooseNamesWithOpponent { among })
+    }
+
     /// "As this enters, an opponent chooses a [kind]" ([`Rewrite::ChooseByOpponent`]). The
     /// permanent remembers the value as one its controller chose would be
     /// ([`Replacement::choose_as_enters`]). Callous Oppressor.
@@ -420,6 +435,7 @@ impl Rewrite {
             self,
             Rewrite::Choose(..)
                 | Rewrite::ChooseByOpponent(_)
+                | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }

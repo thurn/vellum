@@ -20848,5 +20848,12 @@
     "extra": [
       "player"
     ]
+  },
+  "Mangara's Equity": {
+    "reason": "wording",
+    "note": "The renderer prints two triggers, one for damage to you and one for damage to a white creature you control. Each recipient triggers the one Oracle ability separately, so the same damage is dealt back.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, deal -> deal, deal, deal, deal"
   }
 }

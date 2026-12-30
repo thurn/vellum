@@ -88,6 +88,7 @@ impl Ctx {
             .or_else(|| self.attack_or_block_banned(effects))
             .or_else(|| self.joined_player_bans(effects))
             .or_else(|| self.joined_name_bans(effects))
+            .or_else(|| self.joined_bans_of_two_turns(effects))
     }
 
     /// "Sacrifice it unless you return a land you control to its owner's hand": a choice of

@@ -19,7 +19,6 @@ use crate::continuous::{ChosenKind, Duration, Replaced, Replacement, Rewrite};
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::{Supertypes, Types};
 
 mod count;
 mod counters;
@@ -282,6 +281,17 @@ impl Ctx {
             (_, Rewrite::Choose(ChosenKind::Color, Some(&Filter::Not(&Filter::ColorWords(w))))) => {
                 vec![super::chosen::as_enters_other_than(&this, w.printed())]
             }
+            // "As this enchantment enters, choose black or red".
+            (_, Rewrite::Choose(ChosenKind::Color, Some(&Filter::ColorWords(w)))) => {
+                let colors = super::chosen::one_of_colors(w.printed());
+                vec![format!("as {this} enters, choose {colors}")]
+            }
+            (_, Rewrite::ChooseNamesWithOpponent { among }) => {
+                let name = self.card_name_among(&among);
+                vec![format!(
+                    "as {this} enters, you and an opponent each choose {name}"
+                )]
+            }
             (_, Rewrite::ChooseByOpponent(kind)) => {
                 vec![super::chosen::as_enters_of_opponent(&this, kind)]
             }
@@ -334,36 +344,19 @@ impl Ctx {
                 )]
             }
             // "As this land enters, choose Elemental, Elf, or Goblin".
-            (_, Rewrite::Choose(ChosenKind::CreatureType, Some(among))) => {
+            (
+                _,
+                Rewrite::Choose(ChosenKind::CreatureType | ChosenKind::BasicLandType, Some(among)),
+            ) => {
                 vec![format!(
                     "as {this} enters, choose {}",
                     creature_type_among(among)
                 )]
             }
-            // "Choose a card name other than a basic land card name": no adjective says it.
-            (
-                _,
-                Rewrite::Choose(
-                    ChosenKind::CardName,
-                    Some(Filter::Not(Filter::All(
-                        [
-                            Filter::Supertypes(Supertypes::BASIC),
-                            Filter::Types(Types::LAND),
-                        ]
-                        | [
-                            Filter::Types(Types::LAND),
-                            Filter::Supertypes(Supertypes::BASIC),
-                        ],
-                    ))),
-                ),
-            ) => vec![format!(
-                "as {this} enters, choose a card name other than a basic land card name"
-            )],
             // "As this creature enters, choose a nonland card name", as Meddling Mage says.
             (_, Rewrite::Choose(_, Some(among))) => {
-                let kind = Kind::Card(None);
-                let what = self.noun(*among, kind).indefinite(kind);
-                vec![format!("as {this} enters, choose {what} name")]
+                let name = self.card_name_among(among);
+                vec![format!("as {this} enters, choose {name}")]
             }
             (_, Rewrite::EntersUnless { cost, may }) => self.enters_unless(&this, cost, may),
             (Replaced::ThisTurnedFaceUp, Rewrite::EnterAsCopy { of, except, .. }) => {

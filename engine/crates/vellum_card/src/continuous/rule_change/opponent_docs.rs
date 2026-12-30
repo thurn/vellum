@@ -84,6 +84,16 @@
 //! [`crate::When::Never`], and the players are those whose spells and abilities it stops. What
 //! affects a card in a graveyard without targeting it is not stopped. Dennick, Pious Apprentice.
 //!
+//! # `TargetWithSpellsOrActivated`
+//!
+//! "Players and permanents can't be the targets of spells or activated abilities." ([CR 115.1]).
+//! Made with [`crate::When::Never`], and the players are those whose spells and activated abilities
+//! it stops: [`crate::Players::EachPlayer`] here. It covers every player and permanent, those that
+//! arrive later among them ([CR 611.2c]), and an Aura spell, which targets what it would enchant
+//! ([CR 115.1b]). A spell or activated ability that has such a target already finds it illegal as it
+//! resolves ([CR 608.2b]). Triggered abilities can still target anything, and spells on the stack
+//! and cards in graveyards can still be targeted. Peace Talks.
+//!
 //! # `CantTargetWhenCasting`
 //!
 //! "You can't choose [a permanent the filter accepts] as this spell's target as you cast it." It

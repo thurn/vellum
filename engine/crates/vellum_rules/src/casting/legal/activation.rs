@@ -103,6 +103,9 @@ pub(super) fn tap_failure<L: Layout>(
     if rule_change::too_new_to_tap(s, t, slot, s.derived(slot)) {
         return Some(Failure::SummoningSickness);
     }
+    if rule_change::tap_abilities_banned(s, t, slot) {
+        return Some(Failure::RuleChange);
+    }
     None
 }
 

@@ -27,6 +27,16 @@
 //! "can't activate abilities that aren't mana abilities or loyalty abilities" says (see
 //! CR 602.5). Made with [`When::Never`], of [`AbilitySources::Any`]. Overwhelming Splendor.
 //!
+//! # `ActivateTapAbilities`
+//!
+//! "Their activated abilities with {T} in their costs can't be activated." ([CR 602.5]): "A player
+//! can't begin to activate an ability that's prohibited from being activated." Mana abilities are
+//! among them, and so are abilities that an effect gave the permanent. {Q} is not {T}, and a cost
+//! that taps other permanents, such as crew, has no {T} in it either ([CR 107.5]). The sources are
+//! the permanent an Aura is attached to ([`AbilitySources::AttachedTo`]) or the permanents a filter
+//! accepts ([`AbilitySources::Matching`]). Made with [`When::Never`] for [`Players::EachPlayer`] by a
+//! static ability. Serra Bestiary.
+//!
 //! # `Counter`
 //!
 //! Countering these spells ([CR 701.6a]): "To counter a spell or ability means to cancel
@@ -85,6 +95,7 @@
 //! These permanents can't become untapped (see CR 101.2): the ability's own, the enchanted one,
 //! or those a resolved effect names, with [`When::AsUsual`].
 //!
+//! [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
 //! [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
 //! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 //! [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512

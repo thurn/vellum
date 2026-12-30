@@ -311,12 +311,22 @@ pub enum Rewrite {
     /// remembers ([`Replacement::choose_as_enters`]). With a filter, the kind is a card name
     /// and only the names of cards the filter accepts are offered
     /// ([`Replacement::choose_name_as_enters_among`]), or the kind is a card type or a creature
-    /// type and only those the filter names are ([`Replacement::creature_type_from`]).
+    /// type and only those the filter names are ([`Replacement::creature_type_from`]). So it is of a
+    /// color or a basic land type ([`Replacement::choose_as_enters_among`]).
     Choose(ChosenKind, Option<&'static Filter>),
     /// An opponent its controller picks chooses a value of this kind as it enters, which the
     /// permanent remembers as for [`Rewrite::Choose`]
     /// ([`Replacement::choose_by_opponent_as_enters`]).
     ChooseByOpponent(ChosenKind),
+    /// "You and an opponent each choose a card name" as it enters, each among the names of cards
+    /// `among` accepts. Its controller picks the opponent, who is no target, and then both choose,
+    /// the active player first ([CR 101.4]): "If multiple players would make choices and/or take
+    /// actions at the same time, the active player (the player whose turn it is) makes any choices
+    /// required". The second may choose the same name. The permanent remembers both names, and
+    /// [`crate::Named::Chosen`] reads both.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    ChooseNamesWithOpponent { among: Filter },
     /// Multiplies the replaced number by N, whatever it counts (damage dealt, tokens created or
     /// counters placed): "twice that many" or "double that damage" is 2.
     Multiply(u8),

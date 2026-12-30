@@ -99,6 +99,9 @@ pub enum Governed {
     DrawDuringDrawStepOf(Players),
     /// Choosing a card in a graveyard as a target. [Rules](opponent_docs#targetgraveyardcards).
     TargetGraveyardCards,
+    /// "Players and permanents can't be the targets of spells or activated abilities."
+    /// [Rules](opponent_docs#targetwithspellsoractivated).
+    TargetWithSpellsOrActivated,
     /// The creature may block any number of attackers. [Rules](combat_docs#blockanynumber).
     BlockAnyNumber(Objects),
     /// Each may block this many attackers more. [Rules](combat_docs#blockadditional).
@@ -134,6 +137,9 @@ pub enum Governed {
     /// Activating other than mana and loyalty.
     /// [Rules](ability_docs#activateabilitiesexceptmanaandloyalty).
     ActivateAbilitiesExceptManaAndLoyalty(AbilitySources),
+    /// "Their activated abilities with {T} in their costs can't be activated."
+    /// [Rules](ability_docs#activatetapabilities).
+    ActivateTapAbilities(AbilitySources),
     /// "That spell can't be countered." [Rules](ability_docs#counter).
     Counter(Objects),
     /// Spells matching `by` can't counter these objects ([rules](opponent_docs#counterby)).

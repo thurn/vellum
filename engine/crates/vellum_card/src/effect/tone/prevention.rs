@@ -12,7 +12,7 @@ use crate::target::TargetTone;
 pub(super) fn tone(to: Recipients, prevention: Prevention, deals: bool, target: SpecIx) -> ToneAcc {
     if is_target_recipient(to, target) {
         ToneAcc::One(TargetTone::Beneficial)
-    } else if let Prevention::AllFrom(source) = prevention
+    } else if let Prevention::AllFrom(source) | Prevention::NextFrom(_, source) = prevention
         && is_target_obj(source, target)
     {
         ToneAcc::One(TargetTone::Harmful)

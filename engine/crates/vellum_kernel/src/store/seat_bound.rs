@@ -33,11 +33,14 @@ pub enum SeatBoundKind {
     /// "For as long as they're the monarch": it ends as that player is no longer the monarch
     /// (`State::take_designation`).
     Monarch,
+    /// "Until that player's next untap step": it ends as that player's next untap step begins, and
+    /// not as one is skipped.
+    NextUntapStep,
 }
 
 impl SeatBoundKind {
     /// Every kind, in order.
-    const ALL: [SeatBoundKind; 8] = [
+    const ALL: [SeatBoundKind; 9] = [
         SeatBoundKind::NextTurn,
         SeatBoundKind::NextEndStep,
         SeatBoundKind::YouControlSource,
@@ -46,6 +49,7 @@ impl SeatBoundKind {
         SeatBoundKind::DuringNextTurn,
         SeatBoundKind::NextUpkeep,
         SeatBoundKind::Monarch,
+        SeatBoundKind::NextUntapStep,
     ];
 }
 
@@ -107,6 +111,12 @@ pub enum SeatBound {
     MonarchP3,
     MonarchP4,
     MonarchP5,
+    NextUntapStepP0,
+    NextUntapStepP1,
+    NextUntapStepP2,
+    NextUntapStepP3,
+    NextUntapStepP4,
+    NextUntapStepP5,
 }
 
 impl SeatBound {
@@ -160,6 +170,12 @@ impl SeatBound {
         SeatBound::MonarchP3,
         SeatBound::MonarchP4,
         SeatBound::MonarchP5,
+        SeatBound::NextUntapStepP0,
+        SeatBound::NextUntapStepP1,
+        SeatBound::NextUntapStepP2,
+        SeatBound::NextUntapStepP3,
+        SeatBound::NextUntapStepP4,
+        SeatBound::NextUntapStepP5,
     ];
 
     /// The duration of `kind` that names `seat`.
@@ -260,6 +276,8 @@ mod tests {
             Duration::WhileStaticApplies,
             Duration::WhileMatches,
             Duration::UntilTurnedFaceDown,
+            Duration::AddedCombat,
+            Duration::EndOfNextTurn,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

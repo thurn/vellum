@@ -116,8 +116,7 @@ fn reference_units<L: Layout>(
         if super::sequences::life::life_added(s, t, slot) != 0 {
             return None;
         }
-        let can_tap =
-            !(o.is_tapped() || crate::continuous::rule_change::too_new_to_tap(s, t, slot, d));
+        let can_tap = !(o.is_tapped() || tap_barred(s, t, slot));
         // The intrinsic mana abilities of its basic land types make one mana each (see CR 305.6).
         let mut kinds = if can_tap {
             s.intrinsic_mana(t, slot)
@@ -282,4 +281,11 @@ pub(super) fn mana_locked<L: Layout>(
                 && applies()
         })
     })
+}
+
+/// Whether no ability of the permanent in `slot` with {T} in its cost can be activated: it came
+/// under its controller's control too recently, or a rule change forbids such abilities.
+pub(super) fn tap_barred<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    use crate::continuous::rule_change::{tap_abilities_banned, too_new_to_tap};
+    too_new_to_tap(s, t, slot, s.derived(slot)) || tap_abilities_banned(s, t, slot)
 }

@@ -19,7 +19,7 @@
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{ChosenKind, Colors, Filter, Types};
-use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
+use vellum_kernel::chosen::{ANOTHER, BASIC_LAND_TYPES, CARD_TYPES, ChosenValue};
 
 use crate::bitboard::Bitboard;
 use crate::card::Prompt;
@@ -38,7 +38,7 @@ use crate::table::GameTable;
 /// it accepts, as "choose a nonland card name" says
 /// ([`crate::interpret::named::card_kind_passes`]), with the purpose a resolution's choice of
 /// such a name has. Of creature types, only those it lists are offered, as "choose Elf or Goblin"
-/// says ([`is_listed_type`]).
+/// says ([`is_listed_type`]), and so of basic land types ([`is_listed_land_type`]).
 pub(crate) fn entering_page<L: Layout>(
     t: &GameTable,
     player: Seat,
@@ -71,6 +71,11 @@ pub(crate) fn entering_page<L: Layout>(
             let keep = |n| is_listed_type(t, filter, n);
             page(t, player, kind, (prompt, about), &keep, start)
         }
+        Some(filter) if kind == ChosenKind::BasicLandType => {
+            let prompt = Prompt::new(kind.purpose());
+            let keep = |n| is_listed_land_type(filter, n);
+            page(t, player, kind, (prompt, about), &keep, start)
+        }
         Some(&filter) => {
             let prompt = Prompt::new(Purpose::CardNameOfKind);
             let keep = |n| crate::interpret::named::card_kind_passes(t, filter, n, player);
@@ -79,14 +84,28 @@ pub(crate) fn entering_page<L: Layout>(
     }
 }
 
-/// Whether a choice of a color other than some printed ones offers `color`, as "choose a color
-/// other than red" offers the four others. The card table accepts only that filter for a color
-/// (`vellum_kernel`'s `replacement::check`).
+/// Whether a choice of a color among some offers `color`: "choose a color other than red" offers
+/// the four others, and "choose black or red" those two. The card table accepts only these filters
+/// for a color (`vellum_kernel`'s `replacement::check`).
 fn color_passes(filter: Filter, color: Colors) -> bool {
-    let Filter::Not(&Filter::ColorWords(words)) = filter else {
-        unreachable!("a choice of a color other than printed ones")
+    if let Filter::Not(&Filter::ColorWords(words)) = filter {
+        !words.printed().intersects(color)
+    } else if let Filter::ColorWords(words) = filter {
+        words.printed().intersects(color)
+    } else {
+        unreachable!("a choice of a color among printed ones or the others")
+    }
+}
+
+/// Whether the basic land type numbered `n` is one that `types` lists: "choose Island or Swamp".
+fn is_listed_land_type(types: &Filter, n: u8) -> bool {
+    let Filter::AnyOf(words) = types else {
+        unreachable!("a choice of a basic land type among a list of them")
     };
-    !words.printed().intersects(color)
+    let name = BASIC_LAND_TYPES[usize::from(n)];
+    words
+        .iter()
+        .any(|word| matches!(word, Filter::SubtypeWord(word) if word.printed().name() == name))
 }
 
 /// Whether the creature type numbered `n` is one that `types` lists: "choose Elemental, Elf, or

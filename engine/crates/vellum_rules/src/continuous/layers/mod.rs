@@ -258,11 +258,7 @@ fn recompute<L: Layout>(
         } else {
             granted_inputs
         };
-        let off_faces = if t.can(Capability::GraveyardStatics) {
-            off_faces.union(graveyards::inputs(&s, t))
-        } else {
-            off_faces
-        };
+        let off_faces = graveyards::with_inputs(&s, t, off_faces);
         let merges = t.can(Capability::Merges);
         s.battlefield().iter().fold(off_faces, |inputs, &slot| {
             let inputs = inputs.union(s.definition(slot).layer_inputs(t));
@@ -498,7 +494,7 @@ fn apply_layers<L: Layout>(
 
 /// Lists the effects that come from no ability printed on a permanent's face: the
 /// characteristic-defining colors of copies, the static abilities of the players' emblems and
-/// of cards in graveyards,
+/// of cards in graveyards and of spells on the stack,
 /// and the static abilities of `granted`. [`Full`] if the list had no place for one.
 #[inline]
 fn list_off_faces<L: Layout>(
@@ -516,6 +512,9 @@ fn list_off_faces<L: Layout>(
     }
     if t.can(Capability::GraveyardStatics) {
         listed = listed.and(graveyards::list(s, t, list));
+    }
+    if t.can(Capability::SpellStatics) {
+        listed = listed.and(graveyards::list_spells(s, t, list));
     }
     if let Some(granted) = granted {
         listed = listed.and(granted::list_static_effects(s, list, t, granted));

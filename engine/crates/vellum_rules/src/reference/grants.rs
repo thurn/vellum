@@ -8,7 +8,7 @@ use vellum_kernel::static_ability::attached_to_a;
 
 use crate::card::{Ability, Modification, ObjectAbility, Objects};
 use crate::filter::{Evaluate, Filter};
-use crate::ids::SlotId;
+use crate::ids::{Seat, SlotId};
 use crate::invariants::{At, Violation};
 use crate::layout::Layout;
 use crate::state::{Characteristics, Flag, GrantRef, LayerChange, Permanents, State};
@@ -141,7 +141,19 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
         granted_by_emblems(s, t, slot, &mut grants)?;
     }
     if t.can(Capability::GraveyardStatics) {
-        granted_from_graveyards(s, t, slot, &mut grants)?;
+        for you in s.players().in_seat_order() {
+            for &from in s.graveyard(you) {
+                let works = vellum_kernel::elsewhere::in_graveyard;
+                granted_from_elsewhere(s, t, slot, (you, from, works), &mut grants)?;
+            }
+        }
+    }
+    if t.can(Capability::SpellStatics) {
+        for from in s.in_zone(crate::state::Zone::Stack).sorted(|slot| slot) {
+            let you = s.controller_or_owner(from)?;
+            let works = vellum_kernel::elsewhere::on_the_stack_of_permanents;
+            granted_from_elsewhere(s, t, slot, (you, from, works), &mut grants)?;
+        }
     }
     for (e, on, change) in s.layer_effects() {
         let LayerChange::Grant(grant, words) = change else {
@@ -208,44 +220,43 @@ fn granted_by_emblems<L: Layout>(
     Some(())
 }
 
-/// Appends each ability that a card in a graveyard grants the permanent in `slot`, with "you" the
-/// player whose graveyard it is (see CR 113.6b). `None` for a condition or a filter the reference
+/// The continuous effect of a static ability that works in one zone other than the battlefield.
+type EffectThere = fn(&Ability) -> Option<&'static LayerSpec>;
+
+/// Appends each ability that the card in `from`, in the graveyard of `you` or a spell they control,
+/// grants the permanent in `slot` by the static abilities that `there` finds working there (see
+/// CR 113.6b). `None` for a condition or a filter the reference
 /// cannot read, as [`reference_grants`] says of a permanent's.
 #[allow(
     clippy::disallowed_methods,
-    reason = "a card in a graveyard has the abilities of its face there"
+    reason = "a card in a graveyard, or a spell, has the abilities of its face there"
 )]
-fn granted_from_graveyards<L: Layout>(
+fn granted_from_elsewhere<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
+    (you, from, there): (Seat, L::Slot, EffectThere),
     grants: &mut Grants<L>,
 ) -> Option<()> {
     let late = Characteristics::PT
         .union(Characteristics::ADDS_ABILITIES)
         .union(Characteristics::REMOVES_ABILITIES);
-    for you in s.players().in_seat_order() {
-        for &from in s.graveyard(you) {
-            let definition = s.definition(from);
-            let (card, face) = definition.record(t);
-            let specs = definition.face(t).abilities.iter();
-            for spec in specs.filter_map(vellum_kernel::elsewhere::in_graveyard) {
-                for &m in spec.modifications {
-                    let Modification::Grant(grant) = m else {
-                        continue;
-                    };
-                    let (Objects::All { filter, .. }, None) = (spec.affected, spec.condition)
-                    else {
-                        return None;
-                    };
-                    if crate::continuous::layers::filter_reads(filter).intersects(late) {
-                        return None;
-                    }
-                    let words = s.words_of(from);
-                    if filter.matches(s, t, slot, you, &words) {
-                        grants.push((GrantRef::<L>::on_face(t, card, face, grant), words));
-                    }
-                }
+    let definition = s.definition(from);
+    let (card, face) = definition.record(t);
+    for spec in definition.face(t).abilities.iter().filter_map(there) {
+        for &m in spec.modifications {
+            let Modification::Grant(grant) = m else {
+                continue;
+            };
+            let (Objects::All { filter, .. }, None) = (spec.affected, spec.condition) else {
+                return None;
+            };
+            if crate::continuous::layers::filter_reads(filter).intersects(late) {
+                return None;
+            }
+            let words = s.words_of(from);
+            if filter.matches(s, t, slot, you, &words) {
+                grants.push((GrantRef::<L>::on_face(t, card, face, grant), words));
             }
         }
     }

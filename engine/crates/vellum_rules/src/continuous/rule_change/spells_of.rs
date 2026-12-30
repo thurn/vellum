@@ -66,6 +66,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CannotRepeatDefender
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
+        | Governed::ActivateTapAbilities(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterBy { .. }
@@ -111,6 +112,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
+        | Governed::TargetWithSpellsOrActivated
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound

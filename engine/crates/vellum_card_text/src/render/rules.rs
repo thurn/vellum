@@ -288,6 +288,9 @@ impl Ctx {
                 return self.in_others_steps(rule.what);
             }
             Governed::TargetGraveyardCards => return steps::no_graveyard_targets(rule.players),
+            Governed::TargetWithSpellsOrActivated => {
+                return steps::untargetable_but_by_triggers(rule.players, &who);
+            }
             Governed::CantTargetWithAbilities(objects) => {
                 return steps::untargetable_by_abilities(self, rule.players, objects);
             }
@@ -379,16 +382,29 @@ impl Ctx {
                 sources,
                 mana_abilities,
             } => return self.activation_ban(rule, sources, mana_abilities, &who),
+            // "Enchanted creature's activated abilities with {T} in their costs can't be activated."
+            Governed::ActivateTapAbilities(sources) => {
+                let sources = self.activated_abilities_of(sources, &who);
+                let sources = format!("{sources} with {{T}} in their costs");
+                return abilities_of(&sources, rule.when, true);
+            }
             // "Its activated abilities can't be activated", of the permanents an effect named.
             Governed::ActivateAbilitiesOf(objects) => {
                 let whose = self.objects_possessive(objects);
                 return abilities_of(&format!("{whose} activated abilities"), rule.when, true);
             }
+            // "Spells with the chosen names can't be cast", of the names two players chose.
+            Governed::CastNamed(named @ crate::Named::Chosen)
+                if self.chosen_name_or_names(named) == "names" && rule.when == When::Never =>
+            {
+                return "spells with the chosen names can't be cast".to_owned();
+            }
             Governed::CastNamed(named) => {
                 return cast_named(named, rule, &who, &self.exiled_namesake());
             }
-            Governed::PlayLandsNamed(_) => {
-                return "lands with the chosen name can't be played".to_owned();
+            Governed::PlayLandsNamed(named) => {
+                let name = self.chosen_name_or_names(named);
+                return format!("lands with the chosen {name} can't be played");
             }
             // "This spell can't be countered": of the spells, not of who would counter them.
             Governed::Counter(objects) | Governed::CounterBy { objects, .. } => {

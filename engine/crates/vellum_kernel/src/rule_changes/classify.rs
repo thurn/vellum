@@ -334,6 +334,9 @@ impl RuleKind {
             (Governed::TargetGraveyardCards, When::Never) => {
                 for_players(RuleKind::CantTargetGraveyardCards)
             }
+            (Governed::TargetWithSpellsOrActivated, When::Never) => {
+                for_players(RuleKind::CantTargetWithSpellsOrActivated)
+            }
             // Which events cause triggered abilities to trigger again, or not at all.
             (
                 what @ (Governed::TriggersAgain { .. }
@@ -460,6 +463,9 @@ impl RuleKind {
                 if supported_players || rule.players == Players::Enchanted =>
             {
                 Ok(RuleKind::CantActivateExceptLoyalty)
+            }
+            (Governed::ActivateTapAbilities(sources), When::Never) => {
+                super::activation::of_tap_ban(rule.players, sources)
             }
             // "Its activated abilities can't be activated for as long as it remains tapped": asked of
             // the permanent a resolving effect named, whoever would activate them.
@@ -680,6 +686,7 @@ impl RuleKind {
                 | Governed::CannotRepeatDefender
                 | Governed::ActivateAbilities { .. }
                 | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
+                | Governed::ActivateTapAbilities(_)
                 | Governed::ActivateAbilitiesOf(_)
                 | Governed::CastNamed(_)
                 | Governed::CastFromZone { .. }
@@ -726,6 +733,7 @@ impl RuleKind {
                 | Governed::CounterAny
                 | Governed::DrawDuringDrawStepOf(_)
                 | Governed::TargetGraveyardCards
+                | Governed::TargetWithSpellsOrActivated
                 | Governed::PreventDamage { .. }
                 | Governed::PreventDamageBy { .. }
                 | Governed::TakeStep(_)
