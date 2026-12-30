@@ -357,6 +357,7 @@ fn place_chosen_from_look<L: Layout>(
 
 /// What [`choose_total`] may take: up to `count` cards `filter` accepts whose `stat`s add up
 /// to no more than `total`. A budget read in the game, not printed, is told to the prompt.
+#[derive(Clone, Copy)]
 pub(super) struct Within {
     filter: Filter,
     to: PutTo,

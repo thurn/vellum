@@ -436,7 +436,7 @@ mod revealed_copies;
 mod revealed_groups;
 mod revealed_names;
 mod revealed_power;
-mod revealed_totals;
+pub mod revealed_totals;
 pub mod ring_triggers;
 pub mod roles;
 mod rolled_results;
