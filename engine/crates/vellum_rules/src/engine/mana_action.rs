@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Uses the same answer recording as paused spells and turn actions.
 
-use crate::continuous::layers;
+use crate::continuous::{ability_cost_part, layers};
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -78,10 +78,12 @@ pub(super) fn start<L: Layout>(
 /// or life it has them gain, what its replacement asks ([`run_asks::replaced_payment_may_ask`]). Or that damage
 /// may have another player asked whether to prevent it ([`run_asks::prevention_may_ask`]). Or a
 /// permanent sacrificed for the cost, or put into a graveyard for the legend rule, may go on top of
-/// a library instead ([`run_asks::death_may_ask`]).
+/// a library instead ([`run_asks::death_may_ask`]). Or which permanents are sacrificed for what another
+/// permanent adds to an ability's cost (`casting::added_part`).
 #[inline]
 pub(super) fn payment_may_ask<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    madness::discard_may_ask(s, t, player)
+    ability_cost_part::possible(t)
+        || madness::discard_may_ask(s, t, player)
         || run_asks::replaced_payment_may_ask(s, t, player)
         || run_asks::prevention_may_ask(s, t)
         || run_asks::death_may_ask(s, t)

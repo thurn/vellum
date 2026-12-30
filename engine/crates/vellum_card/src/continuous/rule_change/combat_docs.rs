@@ -319,6 +319,16 @@
 //! player determines the total cost to attack." Attacking a battle costs nothing. Made with
 //! [`When::AsUsual`] for "you", as Archangel of Tithes says it while it is untapped.
 //!
+//! # `AttackCostAnywhereBy`
+//!
+//! "This turn, creatures can't attack unless their controller pays {X} for each attacking creature
+//! they control": a cost of the amount in generic mana for each creature that attacks, whatever
+//! player, planeswalker or battle it attacks ([CR 508.1h]). Only a resolving effect starts it, for
+//! each player, whose creatures owe it, the player who controlled the effect among them. The amount
+//! is worked out as the effect begins (see CR 608.2h), and creatures that arrive later owe it too.
+//! Several of them add up, an amount of 0 costs nothing, and no requirement makes a player pay
+//! ([CR 508.1d]). Made with [`When::AsUsual`]. War Tax.
+//!
 //! # `AttackTaxPerCounter`
 //!
 //! "Each creature with one or more counters on it can't attack you or planeswalkers you control
@@ -372,10 +382,20 @@
 //! each such creature they attack with, whatever it attacks ([CR 508.1h]): "Costs may include
 //! paying mana, tapping permanents, sacrificing permanents, discarding cards, and so on." The
 //! cost is one that [`crate::CostPart::paid_to_attack`] accepts: a number of permanents the
-//! player controls, returned or sacrificed. A creature whose cost can't be paid beside those of
+//! player controls, returned, sacrificed or tapped, and one that is tapped is never a creature that
+//! is attacking or blocking. A creature whose cost can't be paid beside those of
 //! the attackers already chosen can't be chosen, and a requirement to attack doesn't make a
 //! player pay ([CR 508.1d]). Made with [`When::AsUsual`] for "you" by a static ability about
 //! [`Objects::This`]. Floodtide Serpent.
+//!
+//! # `AttackOrBlockCostPart`
+//!
+//! "This creature can't attack or block unless you tap an untapped creature you control not
+//! declared as an attacking or blocking creature this combat": [`Governed::AttackCostPart`] of the
+//! creature with the ability, owed as it is declared as a blocker too ([CR 509.1d]). A creature
+//! whose cost can't be paid beside those of the blockers already chosen can't be chosen, nor can
+//! one that would have to pay for them, and a requirement to block doesn't make a player pay
+//! ([CR 509.1c]). Made with [`When::AsUsual`] for "you" by a static ability. Hollow Warrior.
 //!
 //! # `BlockCost`
 //!

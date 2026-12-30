@@ -117,6 +117,8 @@ pub enum CostPart {
     /// ([CR 119.7](https://yawgatog.com/resources/magic-rules/#R1197)): "a cost that involves
     /// having that player gain life can't be paid".
     OpponentGainsLife(u8),
+    /// "Each other player gains this much life" (see CR 119.7: none if one of them can't).
+    EachOtherPlayerGainsLife(u8),
     /// "Have target opponent draw N cards": the targeted opponent draws that many cards.
     TargetOpponentDraws(u8),
     /// "Pay {1} for each [counted object]": as much generic mana as the amount says when the
@@ -414,6 +416,7 @@ impl Cost {
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::OpponentGainsLife(_)
+                | CostPart::EachOtherPlayerGainsLife(_)
                 | CostPart::TargetOpponentDraws(_)
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
@@ -705,6 +708,7 @@ impl Cost {
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::OpponentGainsLife(_)
+                | CostPart::EachOtherPlayerGainsLife(_)
                 | CostPart::TargetOpponentDraws(_)
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
@@ -795,6 +799,7 @@ impl Cost {
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
+            | CostPart::EachOtherPlayerGainsLife(_)
             | CostPart::TargetOpponentDraws(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
@@ -839,6 +844,7 @@ impl Cost {
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
+            | CostPart::EachOtherPlayerGainsLife(_)
             | CostPart::TargetOpponentDraws(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)

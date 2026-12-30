@@ -321,6 +321,9 @@ impl<L: Layout> Scene<'_, L> {
                     .and_then(|source| self.s.player_chosen_by(source))
                     .map_or(PlayerSet::NOBODY, PlayerSet::only),
             },
+            // Read only as the generic mana of a cost is worked out, for one opponent at a time.
+            Players::ChosenForCost => (self.registers.chosen.and_then(ChosenValue::player))
+                .map_or(PlayerSet::NOBODY, PlayerSet::only),
             Players::YouAndChosen => self
                 .players(Players::You)
                 .union(self.players(Players::Chosen)),

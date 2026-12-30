@@ -142,7 +142,12 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
     if {"action": "Untap", "of": "This"} in parts:
         # CR 107.6: the untap symbol.
         words.append("{Q}")
+    if any(part["action"] == "GenericMana" for part in parts):
+        # Mana for an amount that the card counts is written "{X}", with what X is after the effect.
+        words.insert(0, "{X}")
     for part in parts:
+        if part["action"] == "GenericMana":
+            continue
         if part["action"] == "SpendOnlyOnX":
             # Both engines select the ability by the cost before the colon. The spending
             # restriction appears after the effect, and the activation still costs {X}.

@@ -162,6 +162,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::OneOfChosen
         | Players::OtherChosen
         | Players::WhoChose(_)
+        | Players::ChosenForCost
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
         | Players::YouAndDefendingPlayer

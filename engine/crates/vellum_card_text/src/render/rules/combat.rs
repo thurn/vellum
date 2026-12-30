@@ -6,6 +6,7 @@ use super::clauses::{combat_limit, creatures_numbering, limit_of};
 use super::requirements;
 use crate::ManaCost;
 use crate::continuous::{Duration, Governed, RuleChange};
+use crate::cost::CostAction;
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
 
@@ -228,6 +229,17 @@ impl Ctx {
                  controller pays {{X}} for each of those creatures, where X is {}",
                 self.amount(amount)
             ),
+            // Of every player's creatures, so it names no player.
+            Governed::AttackCostAnywhereBy(&amount) => {
+                let cost = match amount {
+                    Amount::X => "{X}".to_owned(),
+                    amount => format!("{{X}}, where X is {},", self.amount(amount)),
+                };
+                format!(
+                    "creatures can't attack unless their controller pays {cost} for each attacking \
+                     creature they control"
+                )
+            }
             Governed::AttackTaxPerCounter => format!(
                 "each creature with one or more counters on it can't attack {who} or planeswalkers \
                  {who} control unless its controller pays {{X}}, where X is the number of counters \
@@ -256,6 +268,18 @@ impl Ctx {
                 let creatures = self.objects(creatures);
                 let paid = self.cost_part(*cost).unwrap_or_default();
                 format!("{creatures} can't attack unless you {paid}")
+            }
+            // "This creature can't attack or block unless you tap an untapped creature you control
+            // not declared as an attacking or blocking creature this combat."
+            Governed::AttackOrBlockCostPart(cost) => {
+                let creature = self.objects(Objects::This);
+                let paid = self.cost_part(*cost).unwrap_or_default();
+                let undeclared = if matches!(cost.paid_to_attack(), Some((CostAction::Tap, _))) {
+                    " not declared as an attacking or blocking creature this combat"
+                } else {
+                    ""
+                };
+                format!("{creature} can't attack or block unless you {paid}{undeclared}")
             }
             // Of every player's creatures, so it names no player.
             Governed::BlockCost(cost) => format!(
@@ -371,6 +395,7 @@ impl Ctx {
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AbilityCostsBy { .. }
+            | Governed::AbilityCostPart { .. }
             | Governed::UnlockCosts(_)
             | Governed::MorphCost(_)
             | Governed::AlternativeCost { .. }

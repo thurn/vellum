@@ -483,6 +483,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::OneOfChosen
         | Players::OtherChosen
         | Players::WhoChose(_)
+        | Players::ChosenForCost
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
         | Players::YouAndDefendingPlayer

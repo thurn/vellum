@@ -563,7 +563,8 @@ pub(crate) fn reduced(cost: ManaCost<u64>, reduction: u64) -> ManaCost<u64> {
 /// Whether a static ability makes `ability` of the object in `source`, which may have no mana in
 /// its cost, cost `player` mana to activate: a mana ability is then never free, whatever its
 /// card says. A reduction of the first of the turn alone is left out, since the others cost mana
-/// all the same. One test in a game whose cards make no cost higher.
+/// all the same. Or whether one adds a sacrifice to its cost ([`super::ability_cost_part`]). One test in
+/// a game whose cards make no cost higher.
 #[inline]
 pub(crate) fn is_raised<L: Layout>(
     s: &State<L>,
@@ -572,18 +573,19 @@ pub(crate) fn is_raised<L: Layout>(
     source: L::Slot,
     ability: &Ability,
 ) -> bool {
-    t.can(Capability::ActivationTax)
-        && !changed_mana(
-            s,
-            t,
-            player,
-            source,
-            ability,
-            ability.cost().mana,
-            Begins::Later,
-        )
-        .is_zero()
-        && reductions_in_force(s, t, player, source, ability, &[], Begins::Later).more > 0
+    super::ability_cost_part::adds(s, t, player, source, ability)
+        || t.can(Capability::ActivationTax)
+            && !changed_mana(
+                s,
+                t,
+                player,
+                source,
+                ability,
+                ability.cost().mana,
+                Begins::Later,
+            )
+            .is_zero()
+            && reductions_in_force(s, t, player, source, ability, &[], Begins::Later).more > 0
 }
 
 /// The life that the static abilities of the permanent in `slot` add to the cost of each of its mana

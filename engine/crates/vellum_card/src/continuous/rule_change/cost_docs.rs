@@ -33,6 +33,17 @@
 //! 0. "This" of the amount is the permanent with the static ability, and "you" its
 //! controller. Made with [`RuleChange::ability_costs_less_by`].
 //!
+//! # `AbilityCostPart`
+//!
+//! "Activated abilities of [sources] cost an additional 'Sacrifice a land' to activate": each
+//! activation has `part` in its cost too ([CR 601.2f]): "The total cost is the mana cost or
+//! alternative cost ..., plus all additional costs and cost increases, and minus all cost
+//! reductions." `cost` says which abilities, whoever controls the sources, with no number of its
+//! own. The player who activates the ability pays with permanents of theirs, once for each
+//! permanent that says it, after the mana, so that a land may make mana first. An ability whose
+//! controller can't pay is not activated. Made with [`RuleChange::ability_costs_also`]. Brutal
+//! Suppression.
+//!
 //! # `AlternativeCost`
 //!
 //! Casting the spells a filter accepts from `from`, or from any zone where it is `None`,

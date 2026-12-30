@@ -11,7 +11,7 @@ impl Scope<'_> {
         match cost.paid_to_attack() {
             Some((_, chosen)) => self.filter(&chosen.filter),
             None => Err(Malformed::NotYet(
-                "a cost to attack other than returning or sacrificing permanents",
+                "a cost to attack other than returning, sacrificing or tapping permanents",
             )),
         }
     }

@@ -4,6 +4,7 @@
 use super::{Cost, CostAction, CostPart, Removed, kinds};
 use crate::Amount;
 use crate::counter::CounterKind;
+use crate::effect::Players;
 
 impl Cost {
     /// Whether its mana is the mana cost of the card with the ability ([`CostPart::ItsManaCost`]).
@@ -34,6 +35,18 @@ impl Cost {
             } else {
                 None
             }
+        })
+    }
+
+    /// Whether one of those amounts reads the opponent chosen as the ability is announced
+    /// ([`Players::ChosenForCost`]).
+    pub fn names_chosen_opponent(&self) -> bool {
+        self.generic_amounts().any(|amount| {
+            let mut names = false;
+            amount.walk(&mut |node| {
+                names |= matches!(node, crate::walk::Node::Players(Players::ChosenForCost));
+            });
+            names
         })
     }
 

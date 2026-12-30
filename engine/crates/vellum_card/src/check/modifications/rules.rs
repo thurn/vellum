@@ -142,7 +142,9 @@ impl Scope<'_> {
         if let Governed::ReachAgainst(_, attackers) = rule.what {
             return self.filter(attackers);
         }
-        if let Governed::AttackCostPart { cost, .. } = rule.what {
+        if let Governed::AttackCostPart { cost, .. } | Governed::AttackOrBlockCostPart(cost) =
+            rule.what
+        {
             return self.cost_to_attack(cost);
         }
         if let Governed::BlockCostAgainst {
@@ -189,6 +191,13 @@ impl Scope<'_> {
             && !cost.is_one_change(by)
         {
             return Err(Malformed::Rules);
+        }
+        if let Governed::AbilityCostPart { cost, part } = rule.what {
+            return if cost.adds_only_a_part() && part.adds_to_abilities().is_some() {
+                self.cost_to_attack(part)
+            } else {
+                Err(Malformed::Rules)
+            };
         }
         // Strive's increase is a spell's own: its static ability works only on the stack.
         if let Governed::SpellCosts {

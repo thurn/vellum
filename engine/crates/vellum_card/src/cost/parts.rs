@@ -86,6 +86,8 @@ impl CostPart {
         match self {
             Self::Chosen(CostAction::Tap, _) => self.required_tap().is_some(),
             // A Dragon may be sacrificed for mana, and then no longer be there to behold.
+            // Naming a creature type alone (`CostPart::choose_kind`) is asked by the same step, which
+            // only a game with such a part has.
             Self::Behold(_)
             | Self::BeholdAndExile(_)
             | Self::BeholdMany { .. }
@@ -150,6 +152,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::EachOtherPlayerGainsLife(_)
             | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
@@ -192,6 +195,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::EachOtherPlayerGainsLife(_)
             | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
@@ -265,6 +269,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::EachOtherPlayerGainsLife(_)
             | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)

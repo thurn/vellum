@@ -14,11 +14,13 @@
 //! [`CostPart::PaidCardManaCost`]: vellum_card::CostPart::PaidCardManaCost
 
 use crate::card::{Ability, Amount, ManaCost, Objects};
+use crate::casting::chosen_opponent;
 use crate::ids::Seat;
 use crate::interpret::amount_of_source;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, StackEntry, State};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::UnsignedNumber as _;
 
 /// The mana of `ability`'s cost before anything raises or reduces it, where `source` is the object
 /// with the ability and `player` activates it: the printed cost, with the generic mana that its
@@ -54,6 +56,11 @@ pub(crate) fn of_entry<L: Layout>(
         && let Some(card) = entry.paid()
     {
         return of_card(s, t, card.slot);
+    }
+    // The number for the opponent chosen, once one is.
+    if chosen_opponent::is_named_by(t, ability) {
+        let more = u8::try_from(entry.x.to_u64()).unwrap_or(u8::MAX);
+        return ability.cost().mana.map_generic(|n| n.saturating_add(more));
     }
     of(s, t, entry.controller(), entry.source(), ability)
 }
@@ -96,6 +103,11 @@ fn found<L: Layout>(
     if cost.is_its_mana_cost() {
         return of_card(s, t, source.slot);
     }
+    if cost.names_chosen_opponent() {
+        let least = chosen_opponent::least(s, t, player, source.slot, ability);
+        let more = least.unwrap_or(u8::MAX);
+        return cost.mana.map_generic(|n| n.saturating_add(more));
+    }
     let more = cost.generic_amounts().fold(0u8, |more, &amount| {
         let n = amount_of_source(s, t, source, player, amount).unwrap_or(u32::MAX);
         more.saturating_add(u8::try_from(n).unwrap_or(u8::MAX))
@@ -118,17 +130,19 @@ pub(super) fn has_none<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
 
 /// Whether the cost can't be paid whatever mana there is: it is the mana cost of the object with the
 /// ability, and it has none ([`has_none`]), or its generic mana is the mana value of the card exiled
-/// with that object, and none is. That X is undefined, not 0. A card in exile
+/// with that object, and none is, or a number of an opponent, and `player` has none. That X is undefined, not 0. A card in exile
 /// whose mana value is 0 makes a cost of {0}, which can be paid.
 #[inline]
 pub(super) fn unpayable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
     ability: &Ability,
 ) -> bool {
     t.can(Capability::GivesCardAbilities)
         && (ability.cost().is_its_mana_cost() && has_none(s, t, slot)
+            || s.opponents_of(player).is_empty() && ability.cost().names_chosen_opponent()
             || costs_missing_card(s, t, slot, ability))
 }
 

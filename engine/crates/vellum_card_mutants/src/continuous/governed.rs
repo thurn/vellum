@@ -12,8 +12,9 @@ use super::small::{
     skipped_steps, triggers_again, zone_governed,
 };
 use super::spells::{
-    ability_cost_neighbours, ability_costs_by_neighbours, alternative_cost_neighbours,
-    spell_cap_neighbours, spell_cost_neighbours, unlock_cost_neighbours, untap_limit_neighbours,
+    ability_cost_neighbours, ability_cost_part_neighbours, ability_costs_by_neighbours,
+    alternative_cost_neighbours, spell_cap_neighbours, spell_cost_neighbours,
+    unlock_cost_neighbours, untap_limit_neighbours,
 };
 use super::{
     activation, assigns, combat, exiled, filters, graveyard, keyed, library_top, protections,
@@ -263,6 +264,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::AbilityCosts(cost) if cost.only.free_costs().is_some() => Vec::new(),
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
         G::AbilityCostsBy { cost, less } => ability_costs_by_neighbours(cost, less),
+        G::AbilityCostPart { cost, part } => ability_cost_part_neighbours(cost, part),
         G::UnlockCosts(change) => unlock_cost_neighbours(change),
         G::AlternativeCost { .. } => alternative_cost_neighbours(what),
         G::KeyedCost {
@@ -462,12 +464,14 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackCost(_)
         | G::AttackCostWithPlaneswalkers(_)
         | G::AttackCostWithPlaneswalkersBy(_)
+        | G::AttackCostAnywhereBy(_)
         | G::AttackTaxPerCounter
         | G::WalkerAttackTax(_)
         | G::AttackLifeCost { .. }
         | G::AttackNearest(_)
         | G::AttackHighestLifeOpponent
         | G::AttackCostPart { .. }
+        | G::AttackOrBlockCostPart(_)
         | G::BlockCost(_)
         | G::BlockCostAgainst { .. }
         | G::CombatCostOn(_, _)

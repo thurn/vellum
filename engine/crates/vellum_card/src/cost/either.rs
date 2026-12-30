@@ -35,6 +35,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::EachOtherPlayerGainsLife(_)
             | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)

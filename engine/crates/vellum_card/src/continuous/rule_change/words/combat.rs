@@ -109,6 +109,9 @@ pub(super) fn combat_words(what: Governed) -> String {
             "attacked, with their planeswalkers, only by creatures whose controller pays \
              {amount:?} mana for each"
         ),
+        Governed::AttackCostAnywhereBy(amount) => {
+            format!("attacking only if they pay {amount:?} mana for each creature")
+        }
         Governed::AttackTaxPerCounter => {
             "attacked by creatures whose controller pays {1} for each counter on them".to_owned()
         }
@@ -129,6 +132,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::AttackCostPart { .. } => {
             "with creatures that attack only if their controller pays a cost".to_owned()
+        }
+        Governed::AttackOrBlockCostPart(_) => {
+            "with creatures that attack or block only if their controller pays a cost".to_owned()
         }
         Governed::BlockCost(cost) => {
             format!("with creatures that block only if their controller pays {cost:?} for each")
@@ -206,6 +212,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }
+        | Governed::AbilityCostPart { .. }
         | Governed::UnlockCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }

@@ -6,8 +6,12 @@
 //! Each attacker that says so owes its own cost, whatever it attacks, and one permanent pays for
 //! only one of them. A creature is offered as an attacker only while its cost can be paid beside
 //! those of the attackers already chosen ([`cant_pay`]), so a declaration never has to be undone.
+//! "Unless you tap an untapped creature you control not declared as an attacking or blocking creature
+//! this combat" ([`Governed::AttackOrBlockCostPart`]) takes a creature that then can't attack, so the
+//! last one left for it is not offered as an attacker either. Costs to block are in [`blocks`].
 //! Once the attackers have tapped and any mana they cost is paid ([`super::attack_cost`]), the
-//! active player chooses the permanents one at a time ([`decision`], [`answer`]). They pay
+//! active player chooses the permanents one at a time ([`decision`], [`answer`]), but creatures to tap
+//! are chosen and tapped before the mana, so that none of them is used up for it ([`tapped`]). They pay
 //! together, and then the attack is announced (see [CR 508.1j]): "Once the player has enough mana
 //! in their mana pool, they pay all costs in any order. Partial payments are not allowed."
 //!
@@ -17,6 +21,9 @@
 //! [CR 508.1j]: https://yawgatog.com/resources/magic-rules/#R5081j
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers.
+
+pub(crate) mod blocks;
+mod tapped;
 
 use vellum_card::{Chosen, CostAction, Governed, Measure};
 
@@ -30,10 +37,13 @@ use crate::continuous::layers;
 use crate::decision::{Decision, DecisionKind};
 use crate::engine::collapse;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{Pending, RuleKind, State};
 use crate::table::GameTable;
+use tapped::{any_way, taps};
+pub(super) use tapped::{leaves_mana, taps_first};
 
 /// One permanent owed: the attacker whose cost it is part of, what is done to it, and which
 /// permanents can pay it. A cost of two permanents is owed as two of these.
@@ -57,38 +67,92 @@ pub(crate) fn owes<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> boo
     !of_kind.is_empty() && !combat_rules_on(s, t, slot).common(of_kind).is_empty()
 }
 
-/// Whether the creature in `slot` owes such a cost that can't be paid beside those of the
-/// attackers already chosen (see [CR 508.1c]): "effects that say a creature can't attack, or that
-/// it can't attack unless some condition is met".
+/// Whether the creature in `slot` can't attack because a cost can't be paid beside those of the
+/// attackers already chosen (see [CR 508.1c]): "effects that say a creature can't attack, or that it
+/// can't attack unless some condition is met". It may owe the cost itself, or be the last creature that
+/// one already chosen could tap for its own.
 ///
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[inline]
 pub(super) fn cant_pay<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    owes(s, t, slot) && !payable_with(s, t, slot)
+    !t.rules_of(RuleKind::AttackCostPart).is_empty() && !payable_with(s, t, slot)
+}
+
+/// Whether every token of the stack in `slot` can attack at once beside the attackers already chosen,
+/// which leaves none of them to be tapped for another's cost.
+#[inline]
+pub(super) fn whole_stack_fits<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    t.rules_of(RuleKind::AttackCostPart).is_empty() || {
+        let mut attackers = listed(s, attacking(s));
+        attackers.push(slot);
+        let mut owed = owed_by(s, t, s.turn().active(), &attackers, false);
+        // Mana is owed for each token too, so where it may be, they are declared one by one.
+        if taps(&owed) && tapped::mana_possible(t) {
+            return false;
+        }
+        for one in &mut owed {
+            if one.action == CostAction::Tap {
+                one.able.remove(slot);
+            }
+        }
+        payable(s, &owed, None)
+    }
 }
 
 #[cold]
 #[inline(never)]
 fn payable_with<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let mut attackers = attacking(s);
-    attackers.insert(slot);
-    let owed = owed(s, t, attackers);
+    let mut attackers = listed(s, attacking(s));
+    attackers.push(slot);
+    let mut owed = owed_by(s, t, s.turn().active(), &attackers, false);
+    if owed.is_empty() {
+        return true;
+    }
+    // Tapping a creature that has to attack would leave a requirement unmet that costs nothing to obey
+    // (see CR 508.1d).
+    for one in &mut owed {
+        if one.action == CostAction::Tap {
+            one.able = (one.able)
+                .filter(|other| other == slot || !super::requirements::has_to_attack(s, t, other));
+        }
+    }
     let most = attack_cost_most(s);
     // No more than the active player has not refused to pay for this attack.
-    (most == u8::MAX || owed.len() <= usize::from(most)) && payable(s, &owed)
+    (most == u8::MAX || owed.len() <= usize::from(most))
+        && payable(s, &owed, Some(slot))
+        && tapped::leaves_mana_for(s, t, &owed, slot)
 }
 
 /// The permanents the creatures of `attackers` owe, in battlefield order of the attackers.
 fn owed<L: Layout>(s: &State<L>, t: &GameTable, attackers: Bitboard<L::Slot>) -> Vec<Owed<L>> {
+    owed_by(s, t, s.turn().active(), &listed(s, attackers), false)
+}
+
+/// The permanents that `player` owes for `creatures`, which attack or, with `blocking`, block: one of
+/// a stack of tokens that is not in combat yet. A creature that is tapped for the cost is none of them,
+/// nor any other that is attacking or blocking.
+fn owed_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    creatures: &[L::Slot],
+    blocking: bool,
+) -> Vec<Owed<L>> {
     let of_kind = t.rules_of(RuleKind::AttackCostPart);
     let mut owed = Vec::new();
     if of_kind.is_empty() {
         return owed;
     }
-    let player = s.turn().active();
-    for &attacker in (s.battlefield().iter()).filter(|&&slot| attackers.contains(slot)) {
-        for id in combat_rules_on(s, t, attacker).common(of_kind).iter() {
-            let Governed::AttackCostPart { cost, .. } = t.rule(id).what else {
+    for &creature in creatures {
+        for id in combat_rules_on(s, t, creature).common(of_kind).iter() {
+            let cost = if let Governed::AttackOrBlockCostPart(cost) = t.rule(id).what {
+                cost
+            } else if let Governed::AttackCostPart { cost, .. } = t.rule(id).what {
+                if blocking {
+                    continue;
+                }
+                cost
+            } else {
                 unreachable!("a rule of kind `AttackCostPart`");
             };
             let Some((action, chosen)) = cost.paid_to_attack() else {
@@ -97,10 +161,16 @@ fn owed<L: Layout>(s: &State<L>, t: &GameTable, attackers: Bitboard<L::Slot>) ->
             let Measure::Count(n) = chosen.measure else {
                 unreachable!("a cost to attack pays with a number of permanents");
             };
-            let able = parts::outside_casting(s, t, player, attacker, action, chosen);
+            let mut able = parts::outside_casting(s, t, player, creature, action, chosen);
+            if action == CostAction::Tap {
+                able = able.filter(|slot| {
+                    let declared = creatures.iter().filter(|&&other| other == slot).count() as u64;
+                    !super::in_combat_now(s, slot) && declared < s.multiplicity(slot)
+                });
+            }
             for _ in 0..n {
                 owed.push(Owed {
-                    attacker,
+                    attacker: creature,
                     action,
                     chosen,
                     able,
@@ -113,7 +183,7 @@ fn owed<L: Layout>(s: &State<L>, t: &GameTable, attackers: Bitboard<L::Slot>) ->
 
 /// Gives each of `rows` a column of its own that `fits` it, by augmenting paths: the row each of
 /// `columns` is given to, or `None` if some row has none left.
-fn matched(
+pub(crate) fn matched(
     rows: usize,
     columns: usize,
     fits: &dyn Fn(usize, usize) -> bool,
@@ -153,17 +223,20 @@ pub(super) fn count_owed<L: Layout>(
 
 /// Whether different permanents can pay each of `owed` (see [CR 118.3]): "A player can't pay a cost
 /// without having the necessary resources to pay it fully." A stack of tokens pays for as many as
-/// it has tokens.
+/// it has tokens, but for the one of `declared` that is about to attack and isn't tapped too.
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-fn payable<L: Layout>(s: &State<L>, owed: &[Owed<L>]) -> bool {
+fn payable<L: Layout>(s: &State<L>, owed: &[Owed<L>], declared: Option<L::Slot>) -> bool {
     let able = (owed.iter()).fold(Bitboard::EMPTY, |able, owed| able | owed.able);
     if s.count_objects(able) < owed.len() as u64 {
         return false;
     }
+    let taps = owed.iter().any(|owed| owed.action == CostAction::Tap);
     let permanents: Vec<L::Slot> = (listed(s, able).into_iter())
         .flat_map(|slot| {
-            let tokens = usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX);
+            let attacks = u64::from(taps && declared == Some(slot));
+            let tokens = s.multiplicity(slot) - attacks;
+            let tokens = usize::try_from(tokens).unwrap_or(usize::MAX);
             std::iter::repeat_n(slot, tokens.min(owed.len()))
         })
         .collect();
@@ -205,10 +278,22 @@ pub(super) fn pay_then_announce<L: Layout>(
     if t.rules_of(RuleKind::AttackCostPart).is_empty() {
         return super::finish::announce_attack(s, t, sink, attackers);
     }
-    if ask(s, t, sink)? {
+    if !taps(&owed(s, t, attackers)) && ask(s, t, sink)? {
         return Ok(());
     }
     super::finish::announce_attack(s, t, sink, attacking(s))
+}
+
+/// Whether what `attackers` owe can be paid, and their mana too where creatures are tapped before it.
+fn payable_now<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+) -> Result<bool, Full> {
+    Ok(payable(s, &owed(s, t, attackers), None)
+        && leaves_mana(s, t, attackers, &|tapped| {
+            super::attack_cost::pays_without(s, t, attackers, tapped)
+        })?)
 }
 
 /// Opens the question of what pays for the attackers, if they owe anything, once those that
@@ -221,13 +306,21 @@ fn ask<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result
         let Some(last) = owed.last() else {
             return Ok(false);
         };
-        if payable(s, &owed) {
+        let attackers = attacking(s);
+        if payable_now(s, t, attackers)? {
             s.ask(Pending::PayingPartsToAttack {
                 picked: Bitboard::EMPTY,
             });
             return Ok(true);
         }
-        let Some(permanent) = s.permanent_at(last.attacker) else {
+        let mut out = last.attacker;
+        for one in owed.iter().rev() {
+            if payable_now(s, t, attackers.filter(|slot| slot != one.attacker))? {
+                out = one.attacker;
+                break;
+            }
+        }
+        let Some(permanent) = s.permanent_at(out) else {
             return Ok(false);
         };
         s.remove_from_combat(permanent);
@@ -235,22 +328,45 @@ fn ask<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result
     }
 }
 
-/// The question of [`Pending::PayingPartsToAttack`]: the next permanent that pays, among those
+/// The question of [`Pending::PayingPartsToAttack`], or of [`Pending::PayingPartsToBlock`]: the next permanent that pays, among those
 /// that leave the rest payable. Nothing has moved since the first was asked for, so what is owed
 /// is what it was then.
 #[cold]
 #[inline(never)]
-pub(crate) fn decision<L: Layout>(
+pub(crate) fn decision<L: Layout>(s: &State<L>, t: &GameTable) -> Decision<L> {
+    if let Pending::PayingPartsToBlock { picked, done } = *s.pending() {
+        return blocks::decision(s, t, picked, done);
+    }
+    let Pending::PayingPartsToAttack { picked } = *s.pending() else {
+        unreachable!("a question about what pays for attackers or blockers");
+    };
+    let attackers = attacking(s);
+    let pays = |tapped| super::attack_cost::pays_without(s, t, attackers, tapped);
+    let pays: Option<tapped::Pays<'_, L>> = tapped::mana_possible(t).then_some(&pays);
+    question(s, s.turn().active(), &owed(s, t, attackers), picked, pays)
+}
+
+/// The question of which permanent of `player` pays next for `owed`, with those of `picked` chosen.
+/// Where creatures are tapped before mana is paid, only those that leave it payable (`pays`) are
+/// offered.
+fn question<L: Layout>(
     s: &State<L>,
-    t: &GameTable,
+    player: Seat,
+    owed: &[Owed<L>],
     picked: Bitboard<L::Slot>,
+    pays: Option<tapped::Pays<'_, L>>,
 ) -> Decision<L> {
-    let owed = owed(s, t, attacking(s));
     let able = (owed.iter()).fold(Bitboard::EMPTY, |able, owed| able | owed.able);
     let candidates = (able & !picked).filter(|slot| {
         let mut with = picked;
         with.insert(slot);
-        assigned(&owed, &listed(s, with)).is_some()
+        assigned(owed, &listed(s, with)).is_some()
+            && match pays {
+                Some(pays) if taps(owed) => any_way(s, owed, &[], &listed(s, with), &mut |way| {
+                    pays(way.iter().copied().collect()).unwrap_or(true)
+                }),
+                _ => true,
+            }
     });
     let left = owed.len().saturating_sub(picked.count() as usize);
     let purpose = (owed.first()).map_or(vellum_card::Purpose::ReturnToHandCost, |owed| {
@@ -259,7 +375,7 @@ pub(crate) fn decision<L: Layout>(
     let prompt = Prompt::new(purpose).most(u16::try_from(left).unwrap_or(1));
     let about = (owed.iter()).map(|owed| owed.attacker).collect();
     Decision::objects(
-        s.turn().active(),
+        player,
         DecisionKind::ChooseObject,
         collapse(s, candidates),
         prompt,
@@ -267,7 +383,7 @@ pub(crate) fn decision<L: Layout>(
     .about(about)
 }
 
-/// Answers [`Pending::PayingPartsToAttack`] with the permanent in `slot`: asks for the next one,
+/// Answers [`Pending::PayingPartsToAttack`], or [`Pending::PayingPartsToBlock`], with the permanent in `slot`: asks for the next one,
 /// or pays with all of them at once and announces the attack.
 #[cold]
 #[inline(never)]
@@ -275,9 +391,14 @@ pub(crate) fn answer<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    mut picked: Bitboard<L::Slot>,
     slot: L::Slot,
 ) -> Result<(), Full> {
+    if let Pending::PayingPartsToBlock { picked, done } = *s.pending() {
+        return blocks::answer(s, t, sink, (picked, done), slot);
+    }
+    let Pending::PayingPartsToAttack { mut picked } = *s.pending() else {
+        unreachable!("a question about what pays for attackers or blockers");
+    };
     picked.insert(crate::zones::tokens::stack::split_one(s, sink, slot)?);
     let owed = owed(s, t, attacking(s));
     if (picked.count() as usize) < owed.len() {
@@ -291,8 +412,8 @@ pub(crate) fn answer<L: Layout>(
     done
 }
 
-/// Pays `owed` with `picked`, each attacker's cost as one action, and announces the attack of the
-/// creatures still attacking: an attacker may itself have paid (see [CR 508.1k]): "Each chosen
+/// Pays `owed` with `picked` ([`pay_with`]), then any mana where creatures were tapped before it, and
+/// announces the attack of the creatures still attacking: an attacker may itself have paid (see [CR 508.1k]): "Each chosen
 /// creature still controlled by the active player becomes an attacking creature."
 ///
 /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
@@ -303,7 +424,24 @@ fn pay_all<L: Layout>(
     owed: &[Owed<L>],
     picked: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    let player = s.turn().active();
+    pay_with(s, t, sink, s.turn().active(), owed, picked)?;
+    layers::refresh(s, t, sink)?;
+    if taps(owed) {
+        return super::attack_cost::pay_mana_then_announce(s, t, sink);
+    }
+    super::finish::announce_attack(s, t, sink, attacking(s))
+}
+
+/// Pays `owed` with the permanents of `picked`, which are `player`'s, each creature's cost as one
+/// action.
+fn pay_with<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    owed: &[Owed<L>],
+    picked: Bitboard<L::Slot>,
+) -> Result<(), Full> {
     let permanents = listed(s, picked);
     let given = assigned(owed, &permanents).unwrap_or_default();
     let mut paying: Vec<(Owed<L>, Bitboard<L::Slot>)> = Vec::new();
@@ -326,8 +464,7 @@ fn pay_all<L: Layout>(
         sink.leave();
         paid?;
     }
-    layers::refresh(s, t, sink)?;
-    super::finish::announce_attack(s, t, sink, attacking(s))
+    Ok(())
 }
 
 /// Goes on with the question once a player has left the game. With no attacker left nothing is
@@ -341,6 +478,9 @@ pub(super) fn settle<L: Layout>(
     s.settle_question();
     if attackers.is_empty() {
         return Ok(());
+    }
+    if taps(&owed(s, t, attackers)) {
+        return super::attack_cost::pay_then_announce(s, t, sink);
     }
     pay_then_announce(s, t, sink, attackers)
 }

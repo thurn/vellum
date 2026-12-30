@@ -75,6 +75,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }
+        | Governed::AbilityCostPart { .. }
         | Governed::UnlockCosts(_)
         | Governed::MorphCost(_)
         | Governed::CycleCards
@@ -186,12 +187,14 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
+        | Governed::AttackCostAnywhereBy(_)
         | Governed::AttackTaxPerCounter
         | Governed::WalkerAttackTax(_)
         | Governed::AttackLifeCost { .. }
         | Governed::AttackNearest(_)
         | Governed::AttackHighestLifeOpponent
         | Governed::AttackCostPart { .. }
+        | Governed::AttackOrBlockCostPart(_)
         | Governed::BlockCost(_)
         | Governed::BlockCostAgainst { .. }
         | Governed::CombatCostOn(_, _)

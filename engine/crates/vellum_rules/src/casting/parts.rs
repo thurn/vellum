@@ -73,6 +73,7 @@ mod mill;
 mod moving;
 mod object_picks;
 mod opponent;
+pub(crate) use opponent::payable as life_given_payable;
 mod paid;
 pub(in crate::casting) mod paid_card;
 mod random_discard;
@@ -112,7 +113,7 @@ pub(crate) use player_counters::{
     counter_parts_fit, counter_payment_fits, pay_player_counter_count, pay_player_counters,
 };
 
-pub(super) use source::{pay_removing_source, reveal_activation_source};
+pub(super) use source::{keep_watched_source, pay_removing_source, reveal_activation_source};
 use source::{pay_with_granter, pay_with_source, removes, reveal_choice};
 
 pub(in crate::casting) use crew::has_crew;
@@ -411,7 +412,7 @@ fn spell_parts_payable<L: Layout>(
             }),
             CostPart::Choose(objects) => choose::payable(s, t, player, slot, objects),
             CostPart::DiscardAtRandom(n) => random_discard::covers(s, player, slot, (*n).into()),
-            CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
+            CostPart::OpponentGainsLife(_) | CostPart::EachOtherPlayerGainsLife(_) => opponent::payable(s, t, player, part),
             // Some alternative's parts can be paid: its mana is the total cost's
             // ([`super::cost_choice::spell_refusal`]).
             CostPart::OneOf(alternatives) => (alternatives.iter())
@@ -721,6 +722,7 @@ pub(super) fn pay<L: Layout>(
                     return Ok(());
                 }
             }
+            CostPart::EachOtherPlayerGainsLife(n) => opponent::give_each(s, t, sink, c.player, n)?,
             CostPart::TargetOpponentDraws(_) => {
                 unreachable!("TargetOpponentDraws is paid only as part of an unless cost")
             }

@@ -219,7 +219,12 @@ pub(super) fn attack_options<L: Layout>(
                 list_tokens(s, &mut payers, most_company(&board).max(2));
             }
         }
+        let taps = has_alone && !t.rules_of(RuleKind::AttackCostPart).is_empty();
         let allows = |pick: AttackPick<L::Slot>| {
+            // A creature that would have to tap this one is no company for it.
+            if taps && !attackable::payable(s, t, pick.slot)? {
+                return Ok(false);
+            }
             if only_attacks_alone(s, t, pick.slot) {
                 let best = solitary.best(s, t, Some(pick), costs)?;
                 return Ok(best.is_some_and(|n| n >= goal));
@@ -286,6 +291,7 @@ pub(super) fn attack_options<L: Layout>(
             // A stack may be too many for the one planeswalker that is free to attack.
             if mult > 1
                 && !owes_for_itself
+                && attack_parts::whole_stack_fits(s, t, slot)
                 && !(limits_possible(t) && (costs.is_some() || limits::possible(t)))
                 && count.saturating_add(usize::try_from(mult).unwrap_or(usize::MAX)) <= limit
             {
@@ -398,8 +404,10 @@ pub(super) fn can_declare_blockers<L: Layout>(s: &State<L>, t: &GameTable, playe
         .filter(|&slot| is_blockable(s.object(slot).attack_target()))
         .collect();
     block_cost::most(s, t, player) > 0
-        && blockers_against(s, t, player, attackers)
-            .any(|slot| block_cost::pays_for_a_block(s, t, player, slot, attackers))
+        && blockers_against(s, t, player, attackers).any(|slot| {
+            block_cost::pays_for_a_block(s, t, player, slot, attackers)
+                && attack_parts::blocks::payable_beside(s, t, player, &[slot])
+        })
 }
 
 fn is_blockable<L: Layout>(target: Option<AttackTarget<L>>) -> bool {
@@ -476,6 +484,18 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
 #[inline(never)]
 fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<u32, Full> {
     must_attack_count_at(s, t, slot, Aim::Best)
+}
+
+/// Whether the creature in `slot` could attack and has to, for free: no cost of another creature may
+/// tap it then ([`attack_parts`]).
+#[cold]
+#[inline(never)]
+pub(super) fn has_to_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let d = s.derived(slot);
+    (!s.object(slot).is_summoning_sick() || d.keywords.contains(crate::card::Keywords::HASTE))
+        && !crate::continuous::combat_rules::defender_stops(s, t, slot)
+        && !crate::continuous::rule_change::cant_attack(s, t, slot)
+        && must_attack_count(s, t, slot).is_ok_and(|count| count > 0)
 }
 
 /// What a creature whose requirements are counted attacks ([`must_attack_count_at`]).

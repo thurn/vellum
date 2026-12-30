@@ -322,6 +322,7 @@ impl<L: Layout> State<L> {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::WhoChose(_)
+            | Players::ChosenForCost
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
             | Players::YouAndDefendingPlayer

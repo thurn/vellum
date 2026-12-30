@@ -109,6 +109,7 @@ impl Players {
             | Players::RightOfController
             | Players::OneOfChosen
             | Players::OtherChosen
+            | Players::ChosenForCost
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
             | Players::YouAndDefendingPlayer

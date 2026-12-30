@@ -196,6 +196,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::AttackPlayer(_)
             | Governed::AttackPlayersOrPlaneswalkers(..)
+            | Governed::AttackCostAnywhereBy(_)
             | Governed::BeSacrificed(Objects::Those)
             | Governed::CantBeTargetedByOpponents(Objects::Target(_))
             | Governed::SpellCosts {

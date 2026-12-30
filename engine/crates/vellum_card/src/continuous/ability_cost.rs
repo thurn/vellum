@@ -2,6 +2,7 @@
 
 use super::rule_change::{AbilitySources, Governed, RuleChange, When};
 use crate::characteristics::Types;
+use crate::cost::CostPart;
 use crate::effect::{Amount, Players};
 use crate::filter::Filter;
 
@@ -259,6 +260,31 @@ impl AbilityCost {
         }
     }
 
+    /// "Activated abilities of `sources`", mana abilities among them, for a change that says something
+    /// else than an amount of mana ([`RuleChange::ability_costs_also`]).
+    pub const fn of(sources: AbilitySources) -> Self {
+        AbilityCost {
+            sources,
+            mana_abilities: true,
+            less: 0,
+            min_mana: 0,
+            more: 0,
+            only: CostedAbilities::Any,
+            targeting: None,
+        }
+    }
+
+    /// Whether it says no change of its own, and is about sources that are permanents
+    /// ([`Governed::AbilityCostPart`]).
+    pub(crate) const fn adds_only_a_part(&self) -> bool {
+        self.less == 0
+            && self.min_mana == 0
+            && self.more == 0
+            && matches!(self.only, CostedAbilities::Any)
+            && self.targeting.is_none()
+            && matches!(self.sources, AbilitySources::Matching(_))
+    }
+
     /// This change, made only to the first activated ability of an artifact that a player
     /// activates each turn ([`CostedAbilities::FirstEachTurn`]).
     #[must_use]
@@ -353,6 +379,16 @@ const fn of_the_target(amount: &Amount) -> bool {
 }
 
 impl RuleChange {
+    /// "Activated abilities of [`cost`'s sources] cost an additional [`part`] to activate" for every
+    /// player ([`Governed::AbilityCostPart`]).
+    pub const fn ability_costs_also(cost: AbilityCost, part: &'static CostPart) -> RuleChange {
+        RuleChange {
+            players: Players::EachPlayer,
+            what: Governed::AbilityCostPart { cost, part },
+            when: When::AsUsual,
+        }
+    }
+
     /// "[Sources'] activated abilities cost {`less`} less to activate. This effect can't
     /// reduce the mana in that cost to less than `min_mana` mana." for `players`
     /// ([`Governed::AbilityCosts`]).

@@ -187,7 +187,9 @@ impl<L: Layout> State<L> {
         // A mana ability that asks something pauses the payment of a cost to block.
         let declaring = matches!(
             self.pending(),
-            Pending::DeclareBlockers { .. } | Pending::PayingToBlock { .. }
+            Pending::DeclareBlockers { .. }
+                | Pending::PayingToBlock { .. }
+                | Pending::PayingPartsToBlock { .. }
         ) || matches!(self.pending(), Pending::ManaAction(action)
             if matches!(action.start, ManaActionStart::Blocking(..)));
         o.is_attacking()

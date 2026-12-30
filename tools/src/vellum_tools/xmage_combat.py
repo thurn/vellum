@@ -11,6 +11,7 @@ from .xmage_combat_costs import (
     costs_to_attack,
     costs_to_block,
     return_to_attack,
+    tap_for_combat,
 )
 from .xmage_commander import PLAYERS
 from .xmage_java import Faces, java_string
@@ -167,6 +168,9 @@ class Combat:
         for _ in range(costs):
             export.emit(f"setChoice({who}, true);")
         return_to_attack(export, self.faces.oracle, p, who, card, taxed=costs > 0)
+        tap_for_combat(
+            export, self.faces.oracle, p, who, card, "DeclareAttackers", taxed=costs > 0
+        )
 
         if any(
             later.turn == p.turn
@@ -255,10 +259,12 @@ class Combat:
                 f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
             )
         seat = cast(int, action["player"])
-        for _ in range(
-            costs_to_block(export, self.faces.oracle, attackers, card, seat)
-        ):
+        costs = costs_to_block(export, self.faces.oracle, attackers, card, seat)
+        for _ in range(costs):
             export.emit(f"setChoice({who}, true);")
+        tap_for_combat(
+            export, self.faces.oracle, p, who, card, "DeclareBlockers", taxed=costs > 0
+        )
         later = export.trace[export.index + 1 :]
         amount = queued_amount(self.faces, attacker, card, p, later)
         if amount is not None:

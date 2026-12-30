@@ -23,6 +23,9 @@ impl Ctx {
     /// "Behold three Elementals", or "choose a creature type and behold two creatures of that
     /// type".
     pub(super) fn beholds_many(&mut self, beheld: Beheld) -> String {
+        if beheld.count == 0 {
+            return "choose a creature type".to_owned();
+        }
         let objects = self.beheld_objects(beheld);
         if beheld.choose_type {
             format!("choose a creature type and behold {objects} of that type")

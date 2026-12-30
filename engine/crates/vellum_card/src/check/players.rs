@@ -43,6 +43,7 @@ impl Scope<'_> {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::WhoChose(_)
+            | Players::ChosenForCost
             | Players::GiftRecipient
                 if self.casting() =>
             {
@@ -58,6 +59,7 @@ impl Scope<'_> {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::WhoChose(_)
+            | Players::ChosenForCost
             | Players::YouAndChosen
             | Players::Unable
             | Players::OpponentsUnable

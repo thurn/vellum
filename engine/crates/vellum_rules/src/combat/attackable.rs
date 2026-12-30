@@ -459,9 +459,10 @@ pub(super) fn always_pays<L: Layout>(
     Ok(true)
 }
 
-/// Whether attacking some defending player costs the creature in `slot` mana for its counters.
+/// Whether attacking some defending player costs the creature in `slot` mana for its counters, or
+/// attacking anything costs every creature mana.
 pub(super) fn owes_for_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    combat_rules::tax_per_counter_in_force(s, t) && s.all_counters_on_each(slot) > 0
+    combat_rules::owes_apart(s, t, slot)
 }
 
 /// Whether the active player can pay for the creature in `slot`, one that [`always_pays`] or whose
@@ -472,6 +473,23 @@ pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> 
     let mut targets = targets_of::<L>(s, t, barred(s, t, slot))?;
     attack_cost::keep_targets_payable_for(s, t, slot, &mut targets)?;
     Ok(!targets.as_slice().is_empty())
+}
+
+/// Whether the active player can pay for the creature in `slot` to attack some target it may beside the
+/// creatures attacking already, when some of them, or it, tap another creature for their cost.
+#[cold]
+#[inline(never)]
+pub(super) fn pays_beside_tapped<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<bool, Full> {
+    for &target in targets(s, t, slot)?.as_slice() {
+        if attack_cost::pays_for_one(s, t, slot, attack_cost::target_of(s, target))? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Whether the creature in `slot` costs mana of its own to attack with ([`combat_rules::combat_cost_on`],

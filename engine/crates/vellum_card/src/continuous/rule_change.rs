@@ -169,6 +169,12 @@ pub enum Governed {
         cost: super::AbilityCost,
         less: &'static Amount,
     },
+    /// "Activated abilities of these cost this much more to activate: this cost part."
+    /// [Rules](cost_docs#abilitycostpart).
+    AbilityCostPart {
+        cost: super::AbilityCost,
+        part: &'static CostPart,
+    },
     /// What the players pay to unlock doors, by a fixed change ([`RuleChange::unlock_costs`]).
     UnlockCosts(SpellCost),
     /// "You may pay {0} rather than pay their mana costs." [Rules](cost_docs#alternativecost).
@@ -355,6 +361,9 @@ pub enum Governed {
     /// [`Governed::AttackCostWithPlaneswalkers`] of {X} generic mana, X the amount as it is when
     /// the cost is found: "unless their controller pays {X} for each of those creatures".
     AttackCostWithPlaneswalkersBy(&'static Amount),
+    /// "Creatures can't attack unless their controller pays that much for each attacking creature
+    /// they control". [Rules](combat_docs#attackcostanywhereby).
+    AttackCostAnywhereBy(&'static Amount),
     /// Pay separately for each attacker, by its own counters. [Rules](combat_docs#attacktaxpercounter).
     AttackTaxPerCounter,
     /// "Creatures can't attack planeswalkers you control unless their controller pays" that much
@@ -371,6 +380,9 @@ pub enum Governed {
         creatures: Objects,
         cost: &'static CostPart,
     },
+    /// "This creature can't attack or block unless you pay this cost".
+    /// [Rules](combat_docs#attackorblockcostpart).
+    AttackOrBlockCostPart(&'static CostPart),
     /// "Creatures can't block unless their controller pays [cost]". [Rules](combat_docs#blockcost).
     BlockCost(ManaCost),
     /// "These can't block a matching creature unless you pay this cost."

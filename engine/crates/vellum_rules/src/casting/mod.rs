@@ -13,10 +13,12 @@
 //! answers that leave the rest completable, so the machine never has to rewind.
 
 mod activation_payment;
+pub(crate) mod added_part;
 mod adventure;
 mod any_mana;
 mod any_number;
 mod card_stats;
+mod chosen_opponent;
 pub(crate) mod color_for_life;
 mod commander;
 mod convoke;

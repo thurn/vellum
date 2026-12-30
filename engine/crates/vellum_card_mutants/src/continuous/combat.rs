@@ -640,6 +640,11 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 G::AttackCostWithPlaneswalkers(ManaCost::generic(1)),
             )]
         }
+        // The neighbours of the amount.
+        G::AttackCostAnywhereBy(&amount) => operands::amounts(amount)
+            .into_iter()
+            .map(|(name, amount)| (name, G::AttackCostAnywhereBy(leak(amount))))
+            .collect(),
         // One mana for each creature, whatever counters it has.
         G::AttackTaxPerCounter => vec![(
             "fixed attack cost 1".to_owned(),
@@ -683,6 +688,22 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             G::MustAttack(vellum_card::Objects::This),
         )],
         // A cost of the other kind of permanent payment, and other permanents to pay with.
+        G::AttackOrBlockCostPart(cost) => {
+            let creatures = vellum_card::Objects::This;
+            let mut out = combat_neighbours(G::AttackCostPart { creatures, cost }, is_static)
+                .into_iter()
+                .map(|(name, what)| match what {
+                    G::AttackCostPart { cost, .. } => (name, G::AttackOrBlockCostPart(cost)),
+                    G::Attack(objects) => (name, G::AttackOrBlock(objects)),
+                    what => (name, what),
+                })
+                .collect::<Vec<_>>();
+            out.push((
+                "blocks for free".to_owned(),
+                G::AttackCostPart { creatures, cost },
+            ));
+            out
+        }
         G::AttackCostPart { creatures, cost } => {
             let Some((action, chosen)) = cost.paid_to_attack() else {
                 return Vec::new();

@@ -1,8 +1,9 @@
 """The costs to attack and to block that XMage asks about, one yes or no at a time.
 
 XMage asks whether to pay such a cost once for each attacker or blocker and each permanent that
-makes one, then pays it from the sources it chooses. A cost of an attacker's own, to return a permanent, it
-asks about as that creature is declared, and then asks which one."""
+makes one, then pays it from the sources it chooses. A cost of a creature's own, to return a permanent or
+to tap another creature, it asks about as that creature is declared, and then asks which one.
+"""
 
 import re
 from collections.abc import Mapping, Sequence
@@ -19,6 +20,12 @@ RETURN_COST = "return-to-hand-cost"
 OWN_ATTACK_COST: re.Pattern[str] = re.compile(
     r"^(?:This creature|[^.\n]*) can't attack unless you return an? [^.\n]* you control to its "
     r"owner's hand",
+    re.I | re.M,
+)
+
+TAP_COST = "tap-cost"
+OWN_TAP_COST: re.Pattern[str] = re.compile(
+    r"^[^.\n]* can't attack or block unless you tap an untapped creature you control",
     re.I | re.M,
 )
 
@@ -42,6 +49,11 @@ LASTING_COST: re.Pattern[str] = re.compile(
     r"until your next turn, creatures can't attack you( or planeswalkers you control)? "
     r"unless their controller pays",
     re.I,
+)
+# "This turn, creatures can't attack unless ...", which a resolved ability asks of every attacker,
+# whomever it attacks.
+TURN_COST: re.Pattern[str] = re.compile(
+    r"this turn, creatures can't attack unless their controller pays", re.I
 )
 ACTIVATED: re.Pattern[str] = re.compile(r'^[^:."\n]+: ')
 WHILE_UNTAPPED: re.Pattern[str] = re.compile(
@@ -151,30 +163,80 @@ def returns_to_attack(oracle: Mapping[str, str], attacker: str) -> bool:
     return OWN_ATTACK_COST.search(oracle.get(attacker, "")) is not None
 
 
-def next_return(
+def next_paid(
     actions: Sequence[Json],
     questions: Sequence[tuple[int, str, str | None, Sequence[Json]]],
     taken: set[int],
+    cost: str = RETURN_COST,
+    declaring: str = "DeclareAttackers",
 ) -> Json | None:
-    """The next permanent returned to pay for an attack, which Vellum asks for once every
-    attacker is declared. `questions` has the turn, step, purpose and unasked answers of each of
+    """The next permanent that pays the `cost` of an attack or a block, which Vellum asks for once
+    every creature is declared. `questions` has the turn, step, purpose and unasked answers of each of
     `actions`. The answer goes into `taken`, so that nothing else queues it."""
     turn = questions[0][0] if questions else 0
     for i, (at, step, purpose, forced) in enumerate(questions):
         for answer in forced:
-            if answer.get("purpose") == RETURN_COST and id(answer) not in taken:
+            if answer.get("purpose") == cost and id(answer) not in taken:
                 taken.add(id(answer))
                 return answer
         if at != turn or i >= len(actions):
             return None
         if (
-            (step, purpose) == ("DeclareAttackers", RETURN_COST)
+            (step, purpose) == (declaring, cost)
             and actions[i].get("action") == "Answer"
             and id(actions[i]) not in taken
         ):
             taken.add(id(actions[i]))
             return actions[i]
     return None
+
+
+def turn_costs(
+    oracle: Mapping[str, str],
+    actions: Sequence[Json],
+    turns: Sequence[int],
+    turn: int,
+) -> int:
+    """How many abilities activated on `turn` make every attack cost something until it ends, as "This
+    turn, creatures can't attack unless their controller pays {X}" does. `turns` has the turn of
+    each of `actions`."""
+    return sum(
+        1
+        for action, made in zip(actions, turns)
+        if action.get("action") == "Activate"
+        and made == turn
+        and TURN_COST.search(oracle.get(cast(str, action.get("card", "")), ""))
+    )
+
+
+def tap_for_combat(
+    export: Exporter,
+    oracle: Mapping[str, str],
+    p: Position,
+    who: str,
+    card: str,
+    declaring: str,
+    taxed: bool,
+) -> None:
+    """Answers XMage's questions of whether to tap a creature so that `card` attacks or blocks, and
+    which. `taxed` says that it costs mana too."""
+    if not OWN_TAP_COST.search(oracle.get(card, "")):
+        return
+    if taxed:
+        raise Unsupported(
+            "a mana cost beside a creature tapped to attack or block, whose order XMage asks"
+        )
+    questions = [
+        (t.turn, t.step, t.purpose, t.forced) for t in export.trace[export.index :]
+    ]
+    paid = next_paid(
+        export.actions[export.index :], questions, export.taken, TAP_COST, declaring
+    )
+    if paid is None:
+        raise Unsupported("a creature tapped to attack or block that the trace lacks")
+    tapped = cast(str, cast(Json, paid["pick"])["card"])
+    export.emit(f"setChoice({who}, true);")
+    export.emit(return_cost_choice(who, p.object_name(tapped)))
 
 
 def return_to_attack(
@@ -196,7 +258,7 @@ def return_to_attack(
     questions = [
         (t.turn, t.step, t.purpose, t.forced) for t in export.trace[export.index :]
     ]
-    paid = next_return(export.actions[export.index :], questions, export.taken)
+    paid = next_paid(export.actions[export.index :], questions, export.taken)
     if paid is None:
         raise Unsupported("a permanent returned to attack that the trace lacks")
     returned = cast(str, cast(Json, paid["pick"])["card"])
@@ -333,6 +395,9 @@ def costs_to_attack(
         [position.forced for position in seen],
         creature,
         ATTACK_COST_ON,
+    )
+    costs += turn_costs(
+        oracle, export.actions[: export.index], turns, turns[-1] if turns else 0
     )
     return costs + costs_on(export, oracle, creature)
 

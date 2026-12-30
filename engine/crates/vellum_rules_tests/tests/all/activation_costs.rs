@@ -1,5 +1,7 @@
 //! Chosen activation costs through the same decisions used to cast spells.
 
+mod added;
+
 use vellum_card::definition::card;
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::prelude::mana_value_is_x;

@@ -69,6 +69,9 @@ pub struct Entry<L: Layout = Small> {
     /// The keywords of the creature cards its spell's delve exiled, which the permanent remembers
     /// ([`Memo::DelvedKeywords`]) before the layers first apply to it.
     pub delved: Keywords,
+    /// The creature type its spell's caster chose for a cost ([`vellum_card::CostPart::choose_kind`]),
+    /// which the permanent remembers ([`Memo::Chosen`]) before the layers first apply to it.
+    pub chosen_type: Option<vellum_kernel::chosen::ChosenValue<L>>,
     /// The object an ability of this permanent is linked to.
     pub link: EntryLink<L>,
     /// The mana value of the permanent its spell's cost returned to its owner's hand, for "X
@@ -214,6 +217,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if !entry.delved.is_empty() {
         s.remember_delved(slot, entry.delved)?;
+    }
+    if let Some(chosen) = entry.chosen_type {
+        s.remember(slot, Memo::Chosen(chosen))?;
     }
     if let EntryLink::Creator(creator) = entry.link {
         s.remember(slot, Memo::CreatedBy(creator))?;

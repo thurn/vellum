@@ -19,6 +19,7 @@ use crate::replacement::event::Sink;
 use crate::state::{Casting, ObjectRef, RuleKind, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 
+use super::added_part::Owed;
 use super::cost_choice::parts_payable;
 use super::costs::spent_by_entry;
 use super::outlets::simulate;
@@ -125,6 +126,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     x: u64,
     /// What the ability reads of the mana spent to activate it ([`Paying::reads`]).
     reads: mana::MarksRead,
+    /// What other permanents add to the cost, which is paid after the mana too.
+    added: Option<Box<Owed<L>>>,
 }
 
 impl<L: Layout> ActivationPayment<L> {
@@ -155,11 +158,13 @@ impl<L: Layout> ActivationPayment<L> {
             cost,
             c.cost_choice(),
             c.lent_any_color(),
+            Owed::of_entry(s, t, entry, c),
         )
     }
 
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
     fn for_entry(
         s: &State<L>,
         t: &GameTable,
@@ -168,11 +173,12 @@ impl<L: Layout> ActivationPayment<L> {
         cost: PaymentCost<L>,
         choice: Option<u8>,
         lent_any_color: bool,
+        added: Option<Box<Owed<L>>>,
     ) -> Option<Self> {
         let ability = entry.ability_in(t)?;
         let has_removal = takes_objects(t, ability.cost());
         let any_color_applies = lent_any_color || has_spending_rule(t);
-        if !has_removal && (!any_color_applies || !has_symbols(cost)) {
+        if !has_removal && added.is_none() && (!any_color_applies || !has_symbols(cost)) {
             return None;
         }
         let mut payment = Self::new(
@@ -183,7 +189,8 @@ impl<L: Layout> ActivationPayment<L> {
             s.entry_words(entry),
         )
         .with_lent_any_color(lent_any_color)
-        .choosing(choice);
+        .choosing(choice)
+        .adding(added);
         payment.cards_first = !parts::mana_before_parts(s, t);
         payment.owes = owed::after_mana(s, t, entry);
         let paying = Paying::entry(s, t, entry, false);
@@ -272,7 +279,14 @@ impl<L: Layout> ActivationPayment<L> {
             lent_any_color: false,
             x: 0,
             reads: mana::MarksRead::default(),
+            added: None,
         }
+    }
+
+    /// This payment with what other permanents add to the ability's cost.
+    pub(super) fn adding(mut self, added: Option<Box<Owed<L>>>) -> Self {
+        self.added = added;
+        self
     }
 
     /// This payment for an ability lent with [`vellum_card::Lends::ActivatedAnyColor`].
@@ -441,7 +455,7 @@ impl<L: Layout> ActivationPayment<L> {
         greedy: bool,
     ) -> Result<Plans<L>, Full> {
         let paying = self.paying(s, t);
-        let keeps_others = self.removal.is_none() && self.hand.is_none();
+        let keeps_others = self.removal.is_none() && self.hand.is_none() && self.added.is_none();
         if matched == cost && !self.needs_source && keeps_others {
             return mana::plans(s, t, sink, self.player, cost, self.exclude, greedy, paying);
         }
@@ -499,10 +513,12 @@ impl<L: Layout> ActivationPayment<L> {
     /// be paid ([`ChosenRemoval::survives_taps`]).
     fn taps_keep_other_costs(&self) -> bool {
         (self.removal).is_none_or(|(part, _)| part.survives_taps())
+            && self.added.as_deref().is_none_or(Owed::survives_taps)
     }
 
     fn other_costs_available(&self, s: &State<L>, t: &GameTable) -> bool {
         (!self.needs_source || s.permanent(self.source).is_some())
+            && self.added.as_ref().is_none_or(|added| added.payable(s, t))
             && self.removal.is_none_or(|(part, words)| match part {
                 // X was announced, so a mana ability may not sacrifice one of the last X.
                 ChosenRemoval::Sacrifice(chosen) if chosen.measure == Measure::ExactlyX => {

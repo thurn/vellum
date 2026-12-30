@@ -42,7 +42,8 @@ pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::{one_blocker_requirements, refuses_blocker};
 pub(crate) use blockers::{blocks_only_allows, required_blockers, required_by_filter};
 pub(crate) use counter_tax::{
-    attacks_for_free, tax_per_counter, tax_per_counter_in_force, tax_per_counter_possible,
+    anywhere as attack_tax_anywhere, attacks_for_free, owes_apart, tax_per_counter,
+    tax_per_counter_in_force, tax_per_counter_possible,
 };
 pub(crate) use defender_against::{defender_waived_against, partial_defender_waiver};
 pub(crate) use landwalk::blocks_despite_landwalk;
@@ -424,6 +425,7 @@ pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
             t.rule(id).what,
             Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
+                | Governed::AttackCostAnywhereBy(_)
                 | Governed::AttackTaxPerCounter
                 | Governed::WalkerAttackTax(_)
                 | Governed::AttackLifeCost { .. }
