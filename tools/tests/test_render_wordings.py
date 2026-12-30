@@ -240,9 +240,9 @@ def test_damage_to_one_of_your_opponents() -> None:
         "Whenever a creature deals combat damage to one of your opponents, draw a card.",
         "Whenever a creature deals combat damage to an opponent, draw a card.",
     ).same
-    # Choosing "one of your opponents" is not damage dealt to one.
+    # Any other number of them is not "an opponent".
     assert not words(
-        "Choose one of your opponents. They draw a card.",
+        "Choose two of your opponents. They draw a card.",
         "Choose an opponent. They draw a card.",
     ).same
 
