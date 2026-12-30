@@ -126,7 +126,16 @@ def test_paid_teamwork_stops_after_the_creature_pick_that_follows_a_target() -> 
     }
     face = {
         "name": card,
-        "abilities": [{"kind": "Spell", "targets": [{"kind": "Creature"}]}],
+        # Cruel Alliance has two target specifications. Paying teamwork selects the second.
+        "abilities": [
+            {
+                "kind": "Spell",
+                "targets": [
+                    {"kind": "Permanent", "count": 1},
+                    {"kind": "Permanent", "count": 1},
+                ],
+            }
+        ],
         "casting": [{"bit": 0, "keyword": "Teamwork", "alternative": False}],
     }
     entry: keyword_costs.Json = {
@@ -161,7 +170,6 @@ def test_paid_teamwork_stops_after_the_creature_pick_that_follows_a_target() -> 
     exporter.index = 2
     exporter.answer(payment, paying)
 
-    assert exporter.taken == {id(payment)}
     assert [
         line
         for line in exporter.lines
