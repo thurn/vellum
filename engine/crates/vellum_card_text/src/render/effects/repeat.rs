@@ -58,11 +58,7 @@ impl Ctx {
             return vec![format!("{who} may play {count} additional lands this turn")];
         }
         let mut clauses = self.effect(body);
-        // A reflexive ability made once for every few counters put still reads "When you do"
-        // (see CR 603.12a): the count is left to the rulings.
-        if let (Stop::Times(Amount::DividedBy { of, .. }), Effect::Reflexive { .. }) = (stop, body)
-            && matches!(of, Amount::ThatMany)
-        {
+        if made_every_few(body, stop) {
             return clauses;
         }
         // "Repeat this process once", or "then repeat this process X more times": the passes
@@ -182,4 +178,19 @@ impl Ctx {
             clauses.join(" and ")
         )])
     }
+}
+
+/// A reflexive ability made once for every few counters put still reads "When you do" (see
+/// CR 603.12a): the count is left to the rulings.
+fn made_every_few(body: &Effect, stop: Stop) -> bool {
+    matches!(
+        (stop, body),
+        (
+            Stop::Times(Amount::DividedBy {
+                of: Amount::ThatMany,
+                ..
+            }),
+            Effect::Reflexive { .. }
+        )
+    )
 }
