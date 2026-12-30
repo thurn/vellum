@@ -98,6 +98,8 @@ fn a_short_recheck_holds_the_lease_after_one_lost_pass() {
     assert_eq!(world.trees.leased.lock().unwrap().len(), 1);
     let last = world.hub.acquired.lock().unwrap().last().cloned().unwrap();
     assert_eq!((&last["turn"], &last["lost"]), (&true.into(), &1.into()));
+    // The hub orders its queue by how long the recheck is expected to take.
+    assert!(last["recheck_s"].is_number(), "{last}");
     assert_eq!(world.hub.holder("staging"), None);
     assert_eq!(world.trees.landing.lock().unwrap().len(), 2);
 }

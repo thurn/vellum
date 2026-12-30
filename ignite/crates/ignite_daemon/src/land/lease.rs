@@ -478,7 +478,8 @@ impl super::Landing {
     /// landings that wait whether it is held for a turn. A holder that died is waited out: its
     /// lease expires within [`LEASE_TTL_S`] seconds.
     ///
-    /// While it waits, the landing may give its tree to another one (see [`Kept::give_way`]).
+    /// While it waits, the landing may give its tree to another one (see
+    /// [`super::kept_tree::Kept::give_way`]).
     /// `None` when it did, wants its turn, and is next: it has left the queue, so that the
     /// landing behind it goes first. While a round on this machine has the lease it stays.
     ///
