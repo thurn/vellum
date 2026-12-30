@@ -1,7 +1,7 @@
 //! Ways of casting that a card gives other cards, on test-only cards: delve, convoke and
 //! improvise for a player's spells, harmonize and suspend for one card, a next spell that can't be
 //! countered, the copy a cast trigger makes of a spell countered in response, and blitz for a creature
-//! spell's mana cost ([CR 702.152a]).
+//! spell's mana cost ([CR 702.152a]), and a replicate cost for spells of exactly three colors.
 //!
 //! [CR 702.152a]: https://yawgatog.com/resources/magic-rules/#R702152a
 
@@ -17,14 +17,14 @@ use super::LAND;
 use super::cast::{Game, cast, index_of};
 use super::events::with_game;
 use crate::facade::card::{
-    Ability, CardDef, CastingOption, Castings, Face, FaceIx, Keywords, ManaCost, Objects,
+    Ability, CardDef, CastingOption, Castings, Colors, Face, FaceIx, Keywords, ManaCost, Objects,
     TargetKind, TargetSpec, Trigger, Types,
 };
 use crate::facade::continuous;
 use crate::facade::filter::Filter;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::{self, Reason};
-use crate::facade::state::{CounterKind, Duration, TurnStep, Zone};
+use crate::facade::state::{CounterKind, Duration, TurnStep, Zone, ZoneKey};
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 const FREE_INSTANT: Face = Face {
@@ -178,8 +178,43 @@ static GOLEM: CardDef = vellum_card::card(
     }],
 );
 
+/// "Each spell you cast that's exactly three colors has replicate {3}."
+static REPLICATE_GIVER: CardDef = vellum_card::card(
+    "Grants Replicate",
+    &[Face {
+        abilities: &[Ability::rule_change(
+            &RuleChange::spells_have_replicate_for(Filter::ColorCount(3), mana("{3}")),
+        )],
+        ..ENCHANTMENT
+    }],
+);
+/// A creature of these colors with mana value 0, as a color indicator would make one.
+const fn colored(colors: Colors) -> Face {
+    Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        colors,
+        ..Face::EMPTY
+    }
+}
+static THREE_COLORS: CardDef = vellum_card::card(
+    "Grants Three Colors",
+    &[colored(
+        Colors::WHITE.union(Colors::BLUE).union(Colors::BLACK),
+    )],
+);
+static TWO_COLORS: CardDef = vellum_card::card(
+    "Grants Two Colors",
+    &[colored(Colors::WHITE.union(Colors::BLUE))],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
+    &REPLICATE_GIVER,
+    &THREE_COLORS,
+    &TWO_COLORS,
     &FREE_DRAIN,
     &DEAR_DRAIN,
     &IMPROVISED_DRAIN,
@@ -207,6 +242,9 @@ const DECK: &Decklist = &[
     (1, "Grants Delve"),
     (1, "Grants Convoke"),
     (4, "Grants Golem"),
+    (1, "Grants Replicate"),
+    (1, "Grants Three Colors"),
+    (1, "Grants Two Colors"),
 ];
 
 fn game() -> Game {
@@ -245,6 +283,33 @@ fn resolve_top(g: &mut Game) {
     while g.s.stack().len() >= height {
         pass(g);
     }
+}
+
+/// A granted replicate cost is the one written, whatever the spell costs, and each copy of a
+/// permanent spell becomes a token (see CR 608.3f).
+#[test]
+fn a_given_replicate_is_for_three_colors_and_paid_each_time() {
+    let mut g = game();
+    g.give(g.me, "Grants Replicate", Zone::Battlefield);
+    for _ in 0..6 {
+        g.give(g.me, "Test Land", Zone::Battlefield);
+    }
+    let two = g.give(g.me, "Grants Two Colors", Zone::Hand);
+    let three = g.give(g.me, "Grants Three Colors", Zone::Hand);
+    g.pick(cast(two));
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    resolve_top(&mut g);
+    let before = g.s.zone(ZoneKey::Of(g.me, Zone::Battlefield)).count();
+    g.pick(cast(three));
+    g.pick(Opt::Number(2));
+    while !g.s.stack().is_empty() {
+        match g.current().kind {
+            DecisionKind::Priority => pass(&mut g),
+            _ => g.choose(Choice(0)),
+        }
+    }
+    let after = g.s.zone(ZoneKey::Of(g.me, Zone::Battlefield)).count();
+    assert_eq!(after - before, 3);
 }
 
 #[test]

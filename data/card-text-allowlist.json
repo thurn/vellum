@@ -23158,5 +23158,33 @@
       "choice"
     ],
     "extra": []
+  },
+  "Audacious Swap": {
+    "reason": "wording",
+    "note": "The target's owner shuffles it into their library, exiles their top card, puts a land onto the battlefield or may cast anything else free; only the phrasing differs.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Jolene, the Plunder Queen": {
+    "reason": "wording",
+    "note": "\"A player attacks one or more of your opponents\" and \"one or more of your opponents are attacked\" both trigger once per declaration of attackers, and the attacking player is the one declaring.",
+    "missing": [
+      "attack"
+    ],
+    "extra": [
+      "attacked"
+    ]
+  },
+  "Oskar, Rubbish Reclaimer": {
+    "reason": "wording",
+    "note": "The discount counts each distinct mana value among the cards in your graveyard once, which the renderer words without \"different\".",
+    "missing": [
+      "different"
+    ],
+    "extra": []
   }
 }
