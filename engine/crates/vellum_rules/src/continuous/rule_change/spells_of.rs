@@ -174,6 +174,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttacksPermanentIfAble(..)
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::PlayersCreaturesAttackYouIfAble
+        | Governed::AttackEachOther
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::AtLeastOneAttacker

@@ -15204,5 +15204,12 @@
     "card": "The Face of Boe",
     "scenario": "The Face of Boe offers no spell whose suspend cost can't be paid",
     "gap": "XMage asks which card with suspend to cast even when the player cannot pay its suspend cost. The exporter has no answer to this extra choice, since Vellum offers no such cast (CR 118.3). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Maeve, Insidious Singer",
+    "scenario": "Your own goaded creature draws a card as it attacks an opponent",
+    "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
+    "gap": "XMage declares a creature that must attack itself and then asks its controller for the player it attacks. The exporter names the target with the attack, so the script has no answer to this separate question. Forge plays the scenario successfully."
   }
 ]

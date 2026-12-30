@@ -20792,5 +20792,77 @@
       "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
       "Activated Abilities.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Brothers' War",
+    "scenario": [
+      "neither player's creatures must attack once one of the two is an ",
+      "illegal target"
+    ],
+    "reason": [
+      "XMage's list of a resolving ability's targets keeps a player who has ",
+      "gained hexproof since they were targeted, because it checks only ",
+      "whether a targeted card has changed zones. The effect therefore still ",
+      "finds two chosen players and forces their creatures to attack."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/target/targetpointer/FirstTargetPointer.java",
+      "#getTargets"
+    ],
+    "cr": [
+      "CR 608.2b (https://yawgatog.com/resources/magic-rules/#R6082b): \"If ",
+      "the spell or ability specifies targets, it checks whether the targets ",
+      "are still legal. A target that's no longer in the zone it was in when ",
+      "it was targeted is illegal. Other changes to the game state may cause ",
+      "a target to no longer be legal; for example, its characteristics may ",
+      "have changed or an effect may have changed the text of the spell. If ",
+      "the source of an ability has left the zone it was in, its last known ",
+      "information is used during this process. If all its targets, for every ",
+      "instance of the word 'target,' are now illegal, the spell or ability ",
+      "doesn't resolve. It's removed from the stack and, if it's a spell, put ",
+      "into its owner's graveyard. Otherwise, the spell or ability will ",
+      "resolve normally. Illegal targets, if any, won't be affected by parts ",
+      "of a resolving spell's effect for which they're illegal. Other parts ",
+      "of the effect for which those targets are not illegal may still affect ",
+      "them. If the spell or ability creates any continuous effects that ",
+      "affect game rules (see rule 613.11), those effects don't apply to ",
+      "illegal targets. If part of the effect requires information about an ",
+      "illegal target, it fails to determine any such information. Any part ",
+      "of the effect that requires that information won't happen.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Brothers' War",
+    "scenario": [
+      "a creature that would have to pay to attack the other player may stay ",
+      "home"
+    ],
+    "reason": [
+      "XMage drops the chosen player, whom Propaganda taxes, from the players ",
+      "the creature is forced to attack. With none left it forces the ",
+      "creature to attack any player who can be attacked for free, here the ",
+      "Saga's controller. The requirement asks for an attack on the chosen ",
+      "player alone, so the creature may stay home."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/combat/Combat.java#checkAttackRequirements"
+    ],
+    "cr": [
+      "CR 508.1d (https://yawgatog.com/resources/magic-rules/#R5081d): \"The ",
+      "active player checks each creature they control to see whether it's ",
+      "affected by any requirements (effects that say a creature attacks if ",
+      "able, or that it attacks if some condition is met). If the number of ",
+      "requirements that are being obeyed is fewer than the maximum possible ",
+      "number of requirements that could be obeyed without disobeying any ",
+      "restrictions, the declaration of attackers is illegal. If a creature ",
+      "can't attack unless a player pays a cost, that player is not required ",
+      "to pay that cost, even if attacking with that creature would increase ",
+      "the number of requirements being obeyed. If a requirement that says a ",
+      "creature attacks if able during a certain turn refers to a turn with ",
+      "multiple combat phases, the creature attacks if able during each ",
+      "declare attackers step in that turn.\""
+    ]
   }
 ]

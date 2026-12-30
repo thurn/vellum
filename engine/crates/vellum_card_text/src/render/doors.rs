@@ -138,6 +138,7 @@ impl Ctx {
         duration: Duration,
     ) -> Option<String> {
         self.attack_next_turn(rule, duration)
+            .or_else(|| self.attack_each_other(rule, duration))
             .or_else(|| self.skips_next_turn(rule, duration))
     }
 

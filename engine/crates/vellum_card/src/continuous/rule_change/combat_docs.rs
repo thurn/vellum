@@ -769,6 +769,15 @@
 //! obeys none of it, and a creature that can't attack them, or only by paying, may attack anybody
 //! or nobody. Only a resolving effect starts it, for the player it targets. Taunt.
 //!
+//! # `AttackEachOther`
+//!
+//! "Choose two target players. Until your next turn, each creature they control attacks the other
+//! chosen player each combat if able.": [`Governed::PlayersCreaturesAttackYouIfAble`] of both players
+//! the rule names, with the other of them as the one to attack. Who they are is found as the effect
+//! begins, and which creatures they control as attackers are declared. If one of the two has become
+//! an illegal target, the effect does nothing (see CR 608.2b). Only a resolving effect starts it, for
+//! the two players of one target spec. The Brothers' War.
+//!
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 //! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 //!

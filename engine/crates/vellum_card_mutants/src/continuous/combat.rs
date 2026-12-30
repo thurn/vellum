@@ -539,12 +539,13 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         // block are the rule's, whose neighbours are found with it.
         // A player's creatures attacking a permanent has no neighbour either: the permanent is
         // `Objects::This`, and no other requirement is said of players. One to attack "you" names
-        // nobody else.
+        // nobody else, and each of two players has only the other to attack.
         G::ChooseBlocks(_)
         | G::ChooseAttackers(_)
         | G::BlocksByRandomPiles
         | G::PlayersCreaturesAttackPermanentIfAble(_)
-        | G::PlayersCreaturesAttackYouIfAble => Vec::new(),
+        | G::PlayersCreaturesAttackYouIfAble
+        | G::AttackEachOther => Vec::new(),
         // The other half of "attacks or blocks", and another creature.
         G::BlocksAnyIfAble(o) => {
             let mut out = vec![("must attack".to_owned(), G::MustAttack(o))];

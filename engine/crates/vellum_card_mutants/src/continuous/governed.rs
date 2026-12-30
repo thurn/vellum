@@ -489,6 +489,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttacksPermanentIfAble(..)
         | G::PlayersCreaturesAttackPermanentIfAble(_)
         | G::PlayersCreaturesAttackYouIfAble
+        | G::AttackEachOther
         | G::Alone { .. }
         | G::OnlyAttacksAlone(_)
         | G::CombatLimit { .. }

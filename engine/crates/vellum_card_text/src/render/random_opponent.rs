@@ -14,6 +14,11 @@ static ATTACKING_THAT_PLAYER: Objects = permanents(Filter::All(&[
     Filter::AttackingPlayer(&Players::ThatPlayer),
 ]));
 
+/// Whether `condition`, read with a player as "you", is that they are attacking "that player".
+pub(super) fn attacks_that_player(condition: &Condition) -> bool {
+    *condition == exists(&ATTACKING_THAT_PLAYER)
+}
+
 impl Ctx {
     /// "Choose an opponent at random", or one "that this creature didn't attack during your last
     /// combat".
@@ -91,7 +96,7 @@ impl Ctx {
         else {
             return None;
         };
-        if *attacking != exists(&ATTACKING_THAT_PLAYER)
+        if !attacks_that_player(attacking)
             || !std::ptr::eq(token, their_token)
             || count != their_count
             || arrival != their_arrival

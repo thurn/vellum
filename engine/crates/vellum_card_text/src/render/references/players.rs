@@ -280,6 +280,9 @@ impl Ctx {
             {
                 "the player with the most life".to_owned()
             }
+            _ if super::super::random_opponent::attacks_that_player(condition) => {
+                format!("{} attacking that player", self.player(players))
+            }
             // [`Players::Monarch`]
             crate::Condition::Holds(Players::You, crate::PlayerDesignation::Monarch)
                 if players == Players::EachPlayer =>

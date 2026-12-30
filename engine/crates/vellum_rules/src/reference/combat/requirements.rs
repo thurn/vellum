@@ -199,7 +199,7 @@ pub(super) fn once_any_attacks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::
 }
 
 /// How many effects ask the creatures of the controller of the one in `slot` to attack `player`, who
-/// controlled the effect, read of the effects themselves.
+/// controlled the effect or is the other player it named, read of the effects themselves.
 pub(super) fn of_controllers_effects<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -213,8 +213,10 @@ pub(super) fn of_controllers_effects<L: Layout>(
             continue;
         };
         count += u32::from(
-            matches!(t.rule(id).what, Governed::PlayersCreaturesAttackYouIfAble)
-                && effect.affected == Affects::Player(whose)
+            matches!(
+                t.rule(id).what,
+                Governed::PlayersCreaturesAttackYouIfAble | Governed::AttackEachOther
+            ) && effect.affected == Affects::Player(whose)
                 && !effect.duration.is_waiting()
                 && by as usize == player.index(),
         );

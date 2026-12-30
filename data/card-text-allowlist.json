@@ -22327,5 +22327,36 @@
     "extra": [
       "among"
     ]
+  },
+  "Ever-Watching Threshold": {
+    "reason": "wording",
+    "note": "\"If they attacked you and/or a planeswalker you control\" is settled as attackers are declared and stays true, so it is part of the trigger event: an opponent attacks with at least one creature that attacks you or your planeswalker.",
+    "missing": [
+      "attacked"
+    ],
+    "extra": [
+      "attacking",
+      "permanent"
+    ]
+  },
+  "Maeve, Insidious Singer": {
+    "reason": "wording",
+    "note": "\"One of your opponents\" is an opponent, and \"you draw a card\" is \"draw a card\", both said of the ability's controller.",
+    "missing": [
+      "1",
+      "every-opponent",
+      "you"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Blast-Furnace Hellkite": {
+    "reason": "wording",
+    "note": "A creature attacking \"your opponents\" attacks one of them, since each attacking creature attacks one player.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
   }
 }

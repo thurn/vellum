@@ -10,19 +10,9 @@
 // Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
+use vellum_card::phrases::OPPONENTS_ATTACKING_THAT_PLAYER;
 
 static GOLD: CardDef = Token::GoldToken.card();
-
-/// "Each opponent attacking that player": one who controls a creature that is attacking them as the
-/// ability resolves.
-const OPPONENTS_ATTACKING_THAT_PLAYER: Players = Players::Who(
-    &Players::EachOpponent,
-    &exists(&permanents(Filter::All(&[
-        creature(),
-        yours(),
-        Filter::AttackingPlayer(&Players::ThatPlayer),
-    ]))),
-);
 
 pub static CARD: CardDef = Printed::CurseOfOpulence
     .abilities(&[

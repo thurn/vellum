@@ -445,6 +445,7 @@ impl Governed {
             | Governed::AllAttackIfAnyDoes
             | Governed::AllAttackIfAnyMatchingDoes(_)
             | Governed::PlayersCreaturesAttackYouIfAble
+            | Governed::AttackEachOther
             | Governed::BlocksByRandomPiles
             | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }

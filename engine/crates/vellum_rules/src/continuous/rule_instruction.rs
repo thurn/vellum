@@ -225,6 +225,10 @@ fn on_players<L: Layout>(
         }
         return Ok(before);
     }
+    if matches!(rule.what, Governed::AttackEachOther) {
+        combat_rules::must_attack_each_other(run, rule, players, duration)?;
+        return Outcome::of(Bitboard::EMPTY, 1);
+    }
     if let Some(target) = rule.what.spared_target() {
         return beside_target(run, rule, target, players, duration);
     }
