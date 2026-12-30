@@ -22,6 +22,13 @@ use vellum_card::KeywordEffect;
 const MORE_THAN_MEETS_THE_EYE: &[CastingOption] =
     &[CastingOption::MoreThanMeetsTheEye(mana("{2}{R}"))];
 
+/// "It can't be sacrificed this turn", of the Slicer the handoff acted on.
+static CANT_SACRIFICE_IT: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::BeSacrificed(Objects::Those),
+    when: When::Never,
+};
+
 /// "At end of combat", of the Slicer that dealt the damage.
 const AT_END_OF_COMBAT: Trigger =
     Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next();
@@ -51,7 +58,7 @@ pub static CARD: CardDef = card_with_shape(
                     &sequence(&[
                         Effect::Untap(this()),
                         goad(this()),
-                        change_rule(&CANT_BE_SACRIFICED, Duration::EndOfTurn),
+                        change_rule(&CANT_SACRIFICE_IT, Duration::EndOfTurn),
                     ]),
                     &Effect::Keyword(&KeywordEffect::Convert(this())),
                 ),
@@ -71,3 +78,42 @@ pub static CARD: CardDef = card_with_shape(
             ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SLICER: &str = Card::SlicerHiredMuscle;
+    const BOMBARDMENT: &str = Card::GoblinBombardment;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The opponent whose upkeep it is takes Slicer and can't sacrifice it")
+            .interaction(&[BOMBARDMENT])
+            .battlefield(P0, &[SLICER])
+            .battlefield(P1, &[BOMBARDMENT])
+            .actions(&[
+                advance_to(2, TurnStep::Upkeep),
+                Resolve,
+                ME.yes(),
+                THEM.controls(SLICER, 1),
+                THEM.can_activate(BOMBARDMENT, false),
+                advance_to(3, TurnStep::Upkeep),
+                ME.controls(SLICER, 1),
+            ]),
+        Scenario::new("A declined Slicer converts, and converts back after combat damage")
+            .battlefield(P0, &[SLICER])
+            .actions(&[
+                advance_to(2, TurnStep::Upkeep),
+                Resolve,
+                ME.no(),
+                ME.controls(SLICER, 1),
+                ME.creature(SLICER, false),
+                advance_to(3, TurnStep::DeclareAttackers),
+                ME.attacks_with(SLICER),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::PostcombatMain),
+                THEM.life(17),
+                ME.pt(SLICER, 3, 4),
+            ]),
+    ];
+}

@@ -79,3 +79,51 @@ pub static CARD: CardDef = card_with_shape(
             .flavor_words(&[FlavorWord::new(1, "Formidable")]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const MAGNUS: &str = Card::UltraMagnusTactician;
+    const THOPTER: &str = Card::Ornithopter;
+    const WURM: &str = Card::CrawWurm;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Ultra Magnus brings an attacker and converts, then has too little power")
+            .interaction(&[THOPTER])
+            .battlefield(P0, &[MAGNUS])
+            .hand(P0, &[THOPTER])
+            .actions(&[
+                advance_to(1, TurnStep::DeclareAttackers),
+                ME.attacks_with(MAGNUS),
+                ME.done_attacking(),
+                Resolve,
+                ME.picks(THOPTER),
+                ME.attacking(THOPTER, 1),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.pt(MAGNUS, 4, 7),
+                advance_to(3, TurnStep::DeclareAttackers),
+                ME.attacks_with(MAGNUS),
+                ME.done_attacking(),
+                Resolve,
+                ME.pt(MAGNUS, 4, 7),
+            ]),
+        Scenario::new("Ultra Magnus converts when the attackers have 8 or more total power")
+            .interaction(&[THOPTER, WURM])
+            .battlefield(P0, &[MAGNUS, WURM])
+            .hand(P0, &[THOPTER])
+            .actions(&[
+                advance_to(1, TurnStep::DeclareAttackers),
+                ME.attacks_with(MAGNUS),
+                ME.done_attacking(),
+                Resolve,
+                ME.picks(THOPTER),
+                advance_to(3, TurnStep::DeclareAttackers),
+                ME.attacks_with(MAGNUS),
+                ME.attacks_with(WURM),
+                ME.done_attacking(),
+                Resolve,
+                ME.pt(MAGNUS, 7, 7),
+            ]),
+    ];
+}

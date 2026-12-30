@@ -22372,5 +22372,23 @@
       "otherwise"
     ],
     "order": "draw, lose 1, draw 7, lose 7 -> draw 7, lose 7, draw, lose 1"
+  },
+  "Slicer, Hired Muscle // Slicer, High-Speed Antagonist": {
+    "reason": "wording",
+    "note": "\"If you don't\" and \"Otherwise\" both convert Slicer when you do not hand it over.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Ultra Magnus, Tactician // Ultra Magnus, Armored Carrier": {
+    "reason": "wording",
+    "note": "\"Their power is 8 or greater\" reads the total power of the attacking creatures, as \"those creatures have total power 8 or greater\" does.",
+    "missing": [
+      "total"
+    ],
+    "extra": []
   }
 }
