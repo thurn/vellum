@@ -5925,5 +5925,10 @@
     "label": "The `module` check lints every selected module crate in one Clippy run instead of one per crate, so a run of both modules starts Cargo three times instead of four (N+1 instead of 2N). A failure runs each crate alone as before. Warm, each Cargo start cost 0.35 s on a cloud container.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`client-corpus-coverage` records and compares one card crate at a time. All crates used to share one pack, so no verdict appeared until every crate was compared, and a rerun of only the failed crates selected a new pack and computed their signatures again. A passing sweep of 43 crates on 2 cores took 690 s wall and 1225 CPU-seconds, against 705 and 1426 for the shared pack.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
