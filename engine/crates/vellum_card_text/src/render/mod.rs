@@ -158,6 +158,7 @@ mod ring;
 mod rules;
 mod same_is_true;
 mod sectors;
+mod sentence_pairs;
 mod several_targets;
 mod shared_draw;
 mod shared_phrases;

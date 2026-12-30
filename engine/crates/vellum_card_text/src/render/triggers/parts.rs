@@ -232,6 +232,13 @@ impl Ctx {
                     super::super::protection::ONE_OR_MORE_COLORS
                 )
             }
+            // "Whenever you cast your commander".
+            Subject::A(crate::Filter::All(
+                [
+                    crate::Filter::Commander,
+                    crate::Filter::Owned(crate::Players::You),
+                ],
+            )) if trigger.whose == Players::You => "your commander".to_owned(),
             Subject::A(crate::Filter::Chosen(crate::ChosenKind::CardName)) => {
                 "a spell with the chosen name".to_owned()
             }

@@ -107,6 +107,21 @@ impl Ctx {
         {
             *first = first.replacen("them phases out", &format!("{chosen} phase out"), 1);
         }
+        // "Whenever a creature dealt damage this way dies this turn": the delayed ability
+        // watches every creature the damage was divided among, each time one dies.
+        if object == Some(Objects::Those)
+            && self.divides_damage()
+            && delayed.trigger().is_some_and(|t| {
+                t.event == TriggerEvent::Dies && t.until == Some(Duration::EndOfTurn)
+            })
+            && let Some(first) = clauses.first_mut()
+        {
+            *first = first.replacen(
+                "when that creature dies",
+                "whenever a creature dealt damage this way dies",
+                1,
+            );
+        }
         if let Some(target) = &target
             && super::watched::when_unblocked(delayed, target, &mut clauses)
         {
@@ -168,6 +183,20 @@ impl Ctx {
             clauses.insert(0, format!("choose {}", self.player(player)));
         }
         clauses
+    }
+
+    /// Whether a spell or ability of this face divides damage among its targets.
+    fn divides_damage(&self) -> bool {
+        self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| {
+                    matches!(
+                        e,
+                        Effect::DealDamage { amount: Amount::Divided { .. }, .. }
+                    )
+                }))
+            })
+        })
     }
 
     /// A delayed triggered ability made in the middle of an effect: "at the beginning of the

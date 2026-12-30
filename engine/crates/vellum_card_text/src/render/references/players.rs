@@ -306,6 +306,30 @@ impl Ctx {
                     "each player who controls fewer {what} than the player who controls the most {what}"
                 )
             }
+            // "Each player who controls the most lands": as many as the most any of them has.
+            crate::Condition::Compare(
+                left @ crate::Amount::Count(Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    filter: Filter::All([Filter::Types(types), Filter::Whose(Players::You)]),
+                }),
+                crate::Comparison::AtLeast,
+                crate::Amount::Most(Players::EachPlayer, most),
+            ) if players == Players::EachPlayer && *most == left => {
+                let what = self
+                    .noun(Filter::Types(*types), Kind::Permanent)
+                    .plural(Kind::Permanent);
+                format!("each player who controls the most {what}")
+            }
+            // "Each opponent with no cards in hand".
+            crate::Condition::Compare(
+                crate::Amount::Count(Objects::InZoneOf {
+                    zone: crate::Zone::Hand,
+                    players: Players::You,
+                    filter: Filter::Any,
+                }),
+                crate::Comparison::Equal,
+                crate::Amount::Fixed(0),
+            ) => format!("{} with no cards in hand", self.player(players)),
             _ if super::super::random_opponent::attacks_that_player(condition) => {
                 format!("{} attacking that player", self.player(players))
             }

@@ -62,6 +62,11 @@ was not found and fixed in the same session. Newest first.
   counters when its creature damaged two blockers. Guard:
   `Trigger::deals_damage` makes `DealtTo::Anything` count the total once, so no
   card can be written the per-recipient way.
+- A delayed ability that watches several creatures die "this turn" triggered for
+  only one of them, so Ghired's Belligerence populated once however many of the
+  creatures it damaged died. The path for a creature that leaves the battlefield
+  removed the ability even when it had a stated duration (CR 603.7b). Guard: the
+  Ghired's Belligerence scenario in which two damaged creatures die at once.
 
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the

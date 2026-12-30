@@ -202,7 +202,16 @@ pub(crate) fn fire_on_leaving<L: Layout>(
         if silent {
             s.retain_delayed(|d| !due(d));
         } else {
-            s.fire_delayed(due)?;
+            // With a stated duration the ability waits on for the next of the objects it
+            // carries (see CR 603.7b), so it triggers for each creature that dies this turn,
+            // even those that die at one time.
+            let lasts = |d: &DelayedTrigger<L>| {
+                trigger::ability(t, &d.of).trigger().is_some_and(|trigger| {
+                    trigger.until.is_some()
+                        && matches!(trigger.subject, vellum_card::Subject::Carried(_))
+                })
+            };
+            s.fire_delayed_with(|d| due(d).then_some(d.info), lasts)?;
         }
     }
     Ok(())

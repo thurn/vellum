@@ -3,6 +3,7 @@
 use super::super::filters::Kind;
 use super::super::{Ctx, EachObject};
 use super::prefix;
+use crate::Behavior;
 use crate::effect::{Effect, Objects, Players};
 use crate::{CounterKind, Filter, Regeneration, SpecIx, TargetKind, Types, Zone};
 
@@ -196,6 +197,17 @@ impl Ctx {
         Some(format!("{noun} exiled this way"))
     }
 
+    /// Whether an ability of this face exiles cards from the top of a library, so that "those" are cards
+    /// "exiled this way".
+    fn exiles_top_cards(&self) -> bool {
+        self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                matches!(ability.body(), Behavior::Data(effect)
+                    if effect.any(&|one| matches!(one, Effect::Exile(Objects::LibraryTop { .. }))))
+            })
+        })
+    }
+
     /// What "for each" says of `objects`, and what one of them is called after it.
     pub(in crate::render) fn for_each_named(&mut self, objects: Objects) -> (String, &'static str) {
         // Targets already named are "those creatures", and one of them is "it": "for each of
@@ -216,6 +228,13 @@ impl Ctx {
             (format!("{each} {} controls", self.player(whose)), "it")
         } else if objects == Objects::Those {
             ("of those cards".to_owned(), "the card")
+        } else if let Objects::Matching(&Objects::Those, filter) = objects
+            && self.exiles_top_cards()
+        {
+            // "For each nonland card exiled this way".
+            let kind = Kind::Card(None);
+            let one = self.noun(filter, kind).singular(kind);
+            (format!("{one} exiled this way"), "it")
         } else {
             (format!("of {}", self.objects(objects)), "the card")
         }
