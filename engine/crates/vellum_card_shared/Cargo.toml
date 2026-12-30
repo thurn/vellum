@@ -6,6 +6,12 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+[lib]
+# No unit tests, so Cargo would compile the library a second time to run none
+# (tools/tests/test_shared_units.py).
+test = false
+bench = false
+
 [lints]
 workspace = true
 

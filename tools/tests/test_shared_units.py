@@ -121,6 +121,38 @@ def test_the_client_tests_build_compiles_the_shared_builds_libraries_alike() -> 
     )
 
 
+# Libraries with no unit test. Each turns `test` off, so that a build of the tests compiles it
+# once, for the targets that use it, and not a second time as a test program that runs nothing.
+LIBRARIES_WITHOUT_TESTS = {
+    "vellum_card_shared",
+    "vellum_console",
+    "vellum_exhaust",
+    "vellum_messages",
+    "vellum_messages_build",
+    "vellum_module",
+    "vellum_module_testing",
+    "vellum_scenario_types",
+}
+
+
+def test_a_library_without_tests_is_built_once_for_the_tests() -> None:
+    command = ["cargo", "build", "--locked", "--profile", "test", "--tests"]
+    graph = unit_graph([*command, *workspace.build_scope()], paths.ENGINE)
+    libraries = {
+        (package(unit["pkg_id"])[0], unit["mode"])
+        for unit in graph
+        if unit["target"]["kind"] == ["lib"]
+    }
+    for name in sorted(LIBRARIES_WITHOUT_TESTS):
+        # Whatever depends on the library, or tests it from outside, still builds it.
+        assert (name, "build") in libraries, name
+        assert (name, "test") not in libraries, name
+        # A test written in one of these libraries would never run.
+        for source in (paths.ENGINE / "crates" / name / "src").rglob("*.rs"):
+            text = source.read_text(encoding="utf-8")
+            assert "#[test]" not in text and "cfg(test)" not in text, source
+
+
 def test_each_side_builds_only_its_own_packages() -> None:
     # Each side's builds select its own packages, so neither compiles the other's crates.
     assert not set(workspace.side_packages(paths.ENGINE)) & set(

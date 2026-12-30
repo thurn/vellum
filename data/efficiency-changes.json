@@ -5705,5 +5705,10 @@
     "label": "`just set check` (`tools/src/vellum_tools/set_check.py`) runs the oracles and the interface step only on the cards that pass `build`, `render` and `play`, and builds the command line client only when a card reaches the interface step. A full run of one card with a failing scenario used 38 CPU seconds over 57 s before and 14 CPU seconds over 27 s after. In a batch where other cards pass, those cards still start both steps, so the CPU saving there is small.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A build of the engine's tests no longer compiles eight libraries a second time as test programs that hold no tests (`vellum_card_shared`, `vellum_console`, `vellum_exhaust`, `vellum_messages`, `vellum_messages_build`, `vellum_module`, `vellum_module_testing` and `vellum_scenario_types`). A build of the whole engine side compiles 8 fewer units, 5 of which every change to the card vocabulary had rebuilt. The same tests run.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
