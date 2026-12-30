@@ -974,6 +974,12 @@ environment = "env_01Dnm8s3xcKzerXoqkqrZaZH"
 # One session until a trial shows what the account's plan and container ceiling allow.
 max_sessions = 1
 
+# The third Claude account's own environment, with the same setup script and network access.
+[pool.cloud.accounts.claude-c]
+environment = "env_01EFaftrBBLA6WkcH6S6BNMi"
+# One session until a trial shows what the account's plan and container ceiling allow.
+max_sessions = 1
+
 # The first output of exhaust-tests selects this pack before Cargo runs. Its
 # release units fit independently of the fuzz builds in the shared target.
 [pool.cloud.packs.cloud-exhaust]
