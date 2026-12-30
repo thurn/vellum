@@ -95,52 +95,27 @@ fn returning_a_permanent_reads_the_basic_land_type_through_text_changes() {
     assert!(!g.offers_cast(spell));
     change_word(&mut g, swamp, Subtype::Swamp, Subtype::Island);
 
-    // Pause at payment even though only one permanent is eligible.
-    g.s.set_profile(Profile {
-        taps_mana: crate::facade::PlayerSet::only(g.me),
-        ..Profile::EXACT
-    });
+    // The only eligible permanent is returned without asking.
     let choice = super::cast::index_of(&g.decide(), alternative).unwrap();
     crate::facade::apply(&mut g.s, &g.t, &mut g.x, &mut crate::facade::Replay, choice);
-    let decision = g.decide();
-    assert_eq!(
-        decision.prompt.purpose,
-        vellum_card::Purpose::ReturnToHandCost
-    );
-    assert_eq!(
-        decision.candidates.object(crate::facade::Choice(0)),
-        Some(swamp)
-    );
-    assert_eq!(decision.len(), 1);
-    g.pick_object(swamp);
+    g.decide();
     assert_eq!(g.s.object(island).zone(), Zone::Battlefield);
     assert_eq!(g.s.object(swamp).zone(), Zone::Hand);
 }
 
 #[test]
-fn interchangeable_islands_share_one_return_choice() {
+fn interchangeable_islands_return_one_unasked() {
     let (mut g, _, alternative) = return_cost_game();
     let first = g.give(g.me, ISLAND.name, Zone::Battlefield);
     let second = g.give(g.me, ISLAND.name, Zone::Battlefield);
-    g.s.set_profile(Profile {
-        taps_mana: crate::facade::PlayerSet::only(g.me),
-        ..Profile::EXACT
-    });
     let choice = super::cast::index_of(&g.decide(), alternative).unwrap();
     crate::facade::apply(&mut g.s, &g.t, &mut g.x, &mut crate::facade::Replay, choice);
-    let decision = g.decide();
-    assert_eq!(
-        decision.prompt.purpose,
+    assert_ne!(
+        g.decide().prompt.purpose,
         vellum_card::Purpose::ReturnToHandCost
     );
-    assert_eq!(decision.len(), 1);
-    let chosen = decision
-        .candidates
-        .object(crate::facade::Choice(0))
-        .unwrap();
-    assert!([first, second].contains(&chosen));
-    g.pick_object(chosen);
-    assert_eq!(g.s.object(chosen).zone(), Zone::Hand);
+    let returned = [first, second].map(|island| g.s.object(island).zone() == Zone::Hand);
+    assert_eq!(returned.iter().filter(|&&hand| hand).count(), 1);
 }
 
 #[test]
