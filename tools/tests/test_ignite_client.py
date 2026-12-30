@@ -699,7 +699,8 @@ def test_a_headless_build_supplies_the_recorder_without_a_second_cold_build() ->
     # Reuse is sound only while the larger command builds all the smaller one does.
     smaller = client_build.RECORDER_BUILD
     assert client_build.HEADLESS_BUILD[: len(smaller)] == smaller
-    assert set(recorder["programs"]) <= set(headless["programs"])
+    programs = set(cast(list[str], headless["programs"]))
+    assert set(cast(list[str], recorder["programs"])) <= programs
     assert recorder["inputs"] == headless["inputs"]
 
 
