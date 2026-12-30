@@ -21513,5 +21513,28 @@
       "Once a token is on the battlefield, changing its name doesn't change ",
       "its subtype(s), and vice versa.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mutalith Vortex Beast",
+    "scenario": "An opponent who left before the trigger resolves gets no coin",
+    "reason": [
+      "getOpponents still returns a player who has left the game until the ",
+      "end of the turn, so XMage flips a coin for them too and asks for one ",
+      "more result than there are opponents."
+    ],
+    "code": "Mage/src/main/java/mage/game/Game.java#getOpponents",
+    "cr": [
+      "CR 800.4a (https://yawgatog.com/resources/magic-rules/#R8004a): \"When ",
+      "a player leaves the game, all objects (see rule 109) owned by that ",
+      "player leave the game and any effects which give that player control ",
+      "of any objects or players end. Then, if that player controlled any ",
+      "objects on the stack not represented by cards, those objects cease to ",
+      "exist. Then, if there are any objects still controlled by that player, ",
+      "those objects are exiled. This is not a state-based action. It happens ",
+      "as soon as the player leaves the game. If the player who left the game ",
+      "had priority at the time they left, priority passes to the next player ",
+      "in turn order who's still in the game.\""
+    ]
   }
 ]

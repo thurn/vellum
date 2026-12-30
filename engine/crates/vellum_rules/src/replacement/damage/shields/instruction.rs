@@ -47,6 +47,9 @@ pub(super) fn prevention_filter(
             both_heads,
             both_tails,
         }) => find(both_heads).or_else(|| find(both_tails)),
+        Effect::Choice(vellum_card::ChoiceEffect::FlipForOpponents { won, lost }) => {
+            find(won).or_else(|| find(lost))
+        }
         Effect::Choice(vellum_card::ChoiceEffect::AssignPair { first, other }) => {
             find(first).or_else(|| find(other))
         }

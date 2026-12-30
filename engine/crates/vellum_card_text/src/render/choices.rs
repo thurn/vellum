@@ -509,6 +509,7 @@ impl Ctx {
             }) => self.roll_group(players, (count, sides, highest_only), bonus, then),
             &ChoiceEffect::ResultTable(results) => self.result_rows(results),
             &ChoiceEffect::AssignPair { first, other } => self.assign_pair(first, other),
+            ChoiceEffect::FlipForOpponents { won, lost } => self.flip_for_opponents(won, lost),
             ChoiceEffect::FlipPair {
                 both_heads,
                 both_tails,
@@ -701,6 +702,9 @@ impl Ctx {
     /// onto the battlefield tapped, then shuffle."
     pub(super) fn chosen_for_each_player(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         if let Some(clauses) = self.others_sacrificed(effects) {
+            return Some(clauses);
+        }
+        if let Some(clauses) = self.one_chosen_destroyed_at_random(effects) {
             return Some(clauses);
         }
         if let Some(clauses) = self.copy_of_one_chosen(effects) {

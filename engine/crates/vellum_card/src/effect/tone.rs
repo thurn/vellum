@@ -390,7 +390,11 @@ impl Effect {
                     both_heads: one,
                     both_tails: other,
                 }
-                | crate::ChoiceEffect::AssignPair { first: one, other },
+                | crate::ChoiceEffect::AssignPair { first: one, other }
+                | crate::ChoiceEffect::FlipForOpponents {
+                    won: one,
+                    lost: other,
+                },
             )
             | Effect::FirstWilling(_, one, other)
             | Effect::FirstToPay {

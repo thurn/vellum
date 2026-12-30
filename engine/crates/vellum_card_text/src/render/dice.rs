@@ -4,8 +4,8 @@ use super::Ctx;
 use super::words::{number, plural, with_article};
 use crate::KeywordEffect;
 use crate::effect::{
-    Amount, ChoiceEffect, CoinFlips, Condition, DieResult, Effect, NextTime, Parity, Players, Roll,
-    Stop,
+    Amount, ChoiceEffect, CoinFlips, Condition, DieResult, Effect, NextTime, Parity, Players,
+    Recipients, Roll, Stop,
 };
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
@@ -146,6 +146,23 @@ impl Ctx {
             "you and {with} each flip a coin. {this} deals {damage} damage to each player whose \
              coin comes up tails. Repeat this process until both players' coins come up heads on \
              the same flip"
+        )
+    }
+
+    /// "Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip
+    /// you lose, this creature deals 3 damage to that player."
+    pub(super) fn flip_for_opponents(&mut self, won: &Effect, lost: &Effect) -> String {
+        let won = self.for_each_flip(won);
+        let lost = match *lost {
+            Effect::DealDamage {
+                to: Recipients::Players(Players::Unpaid),
+                amount: Amount::Fixed(n),
+            } => format!("{} deals {n} damage to that player", self.this),
+            _ => self.for_each_flip(lost),
+        };
+        format!(
+            "flip a coin for each opponent you have. For each flip you win, {won}. For each flip \
+             you lose, {lost}"
         )
     }
 

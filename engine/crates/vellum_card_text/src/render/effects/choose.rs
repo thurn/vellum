@@ -6,8 +6,9 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, number, types as type_words, with_article};
 use crate::Cost;
-use crate::characteristics::Types;
+use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players, Recipients};
+use crate::effect::{ChoiceEffect, Regeneration};
 use crate::filter::Filter;
 use vellum_card::KeepEffect;
 
@@ -479,6 +480,33 @@ impl Ctx {
         vec![self.clause(Players::You, ("put", "puts"), |c| {
             format!("your choice of a {which} counter on {}", c.each_of(objects))
         })]
+    }
+
+    /// "For each opponent, choose a nonland permanent that player controls. Destroy one of them
+    /// chosen at random." An indestructible permanent is never the one picked, by the card's
+    /// ruling, which its text does not say.
+    pub(in crate::render) fn one_chosen_destroyed_at_random(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(choice @ ChoiceEffect::ChooseOneForEachPlayer { .. }),
+            Effect::ChooseAtRandom(Objects::Matching(
+                &Objects::Those,
+                Filter::Not(&Filter::Keywords(Keywords::INDESTRUCTIBLE)),
+            )),
+            Effect::Destroy {
+                objects: Objects::Those,
+                regeneration: Regeneration::Allowed,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        Some(vec![
+            self.choice(&choice),
+            "destroy one of them chosen at random".to_owned(),
+        ])
     }
 }
 

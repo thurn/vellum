@@ -138,6 +138,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::DealDamageToCreatureOrPlayer { .. }
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
+        | ChoiceEffect::FlipForOpponents { .. }
         // What it follows is checked with the dice (`dice::ability`).
         | ChoiceEffect::AssignPair { .. }
         | ChoiceEffect::FlipUntilAllHeads { .. }

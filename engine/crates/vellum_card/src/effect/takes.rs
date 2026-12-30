@@ -73,6 +73,9 @@ impl Effect {
                 both_heads,
                 both_tails,
             }) => both_heads.takes(target, how) || both_tails.takes(target, how),
+            Effect::Choice(super::ChoiceEffect::FlipForOpponents { won, lost }) => {
+                won.takes(target, how) || lost.takes(target, how)
+            }
             Effect::Choice(super::ChoiceEffect::AssignPair { first, other }) => {
                 first.takes(target, how) || other.takes(target, how)
             }

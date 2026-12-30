@@ -67,6 +67,11 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             walk(both_heads, shape, out);
             walk(both_tails, shape, out);
         }
+        Effect::Choice(ChoiceEffect::FlipForOpponents { won, lost }) => {
+            out.push(instruction("FlipCoins", shape));
+            walk(won, shape, out);
+            walk(lost, shape, out);
+        }
         // "Choose one result", then what is done with it and with the other one.
         Effect::Choice(ChoiceEffect::AssignPair { first, other }) => {
             walk(first, shape, out);

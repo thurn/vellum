@@ -345,6 +345,72 @@ const DISCARDS_OF_SOME: &[Scenario] = &[POD
         ME.has_loyalty(RAL, 2),
     ])];
 
+const COMMANDERS_AND_BOLT: &[&str] = &[
+    names::ADELINE_RESPLENDENT_CATHAR,
+    names::URZA_LORD_HIGH_ARTIFICER,
+    names::REKI_THE_HISTORY_OF_KAMIGAWA,
+    names::LIGHTNING_BOLT,
+];
+const VORTEX: &str = names::MUTALITH_VORTEX_BEAST;
+
+/// "Flip a coin for each opponent you have", with two of them: the first flip, for the next player,
+/// is won and the second is lost, so one card is drawn and only the second opponent is damaged.
+const VORTEX_OF_THREE: &[Scenario] = &[
+    POD.titled("Each flip is paired with its opponent")
+        .seed(HEADS_TAILS)
+        .interaction(COMMANDERS)
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[VORTEX])
+        .library(P0, &[names::SWAMP])
+        .actions(&[
+            ME.casts(VORTEX),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Hand, names::SWAMP, 1),
+            ME.life(40),
+            Player(P1).life(40),
+            Player(P2).life(37),
+        ]),
+    POD.titled("An opponent who left before the trigger resolves gets no coin")
+        .seed(HEADS_TAILS)
+        .interaction(COMMANDERS_AND_BOLT)
+        .life(P1, 3)
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[VORTEX, names::LIGHTNING_BOLT])
+        .library(P0, &[names::SWAMP])
+        .actions(&[
+            ME.casts(VORTEX),
+            Resolve,
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Hand, names::SWAMP, 1),
+            Player(P2).life(40),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -355,4 +421,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TWINS, TWO_COINS),
     (RAL, TURNS_FOR_HEADS),
     (RAL, DISCARDS_OF_SOME),
+    (VORTEX, VORTEX_OF_THREE),
 ];

@@ -170,7 +170,30 @@ static UNTIL_LOSS: CardDef = card(
         ]))])],
 );
 
+/// "{0}: Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip
+/// you lose, this creature deals 3 damage to that player."
+static PER_OPPONENT: CardDef = card(
+    "Test Coin Per Opponent",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&Effect::flip_for_opponents(
+                &Effect::Draw {
+                    player: you(),
+                    count: Amount::ThatMany,
+                },
+                &Effect::DealDamage {
+                    to: Recipients::Players(Players::Unpaid),
+                    amount: Amount::Fixed(3),
+                },
+            )),
+        ])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &PER_OPPONENT,
     &DOUBLER,
     &UNTIL_LOSS,
     &LAND,
@@ -193,6 +216,7 @@ const DECK: &[(u8, &str)] = &[
     (1, THREE_COINS.name),
     (1, COUNT_HEADS.name),
     (3, WATCHER.name),
+    (1, PER_OPPONENT.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next coins falling as
@@ -316,6 +340,25 @@ fn a_flip_of_one_coin_triggers_only_for_the_winner() {
         settle_triggers(&mut game);
         assert_eq!(life(&game) - before.0, gained, "won {won}, mine {mine}");
         assert_eq!(game.s.player(game.them).life(), before.1);
+    }
+}
+
+/// A flip won draws and costs the opponent nothing; a flip lost damages that opponent and draws
+/// nothing. The controller wins or loses it, so a watcher of flips won sees only the first.
+#[test]
+fn a_coin_for_an_opponent_draws_or_damages() {
+    for (won, drawn, lost) in [(true, 1, 0), (false, 0, 3)] {
+        let (mut game, flipper) = game(PER_OPPONENT.name, &[won]);
+        let theirs = vellum_kernel::Number::to_i64(game.s.player(game.them).life());
+        let (hand, mine) = (hand_size(&game), life(&game));
+        activate(&mut game, flipper);
+        assert_eq!(hand_size(&game), hand + drawn, "won: {won}");
+        assert_eq!(life(&game), mine);
+        assert_eq!(
+            theirs - vellum_kernel::Number::to_i64(game.s.player(game.them).life()),
+            lost,
+            "won: {won}"
+        );
     }
 }
 

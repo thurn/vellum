@@ -77,6 +77,12 @@ impl Effect {
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips))
     }
 
+    /// [`ChoiceEffect::FlipForOpponents`]: "flip a coin for each opponent you have", and what is
+    /// done about the flips won and about the opponents whose flips were lost.
+    pub const fn flip_for_opponents(won: &'static Effect, lost: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::FlipForOpponents { won, lost })
+    }
+
     /// [`ChoiceEffect::FlipPair`]: "flip two coins", and what is done when they agree.
     pub const fn flip_pair(both_heads: &'static Effect, both_tails: &'static Effect) -> Effect {
         Effect::Choice(ChoiceEffect::FlipPair {

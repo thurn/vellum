@@ -415,6 +415,61 @@ pub(crate) fn flip_each_player<L: Layout>(
     Outcome::of(Bitboard::EMPTY, tails.count())
 }
 
+/// [`ChoiceEffect::FlipForOpponents`](vellum_card::ChoiceEffect::FlipForOpponents): the
+/// controller flips a coin for each of their opponents, in turn order, all of them before anything
+/// is done about any, since (see [CR 608.2c]) "The controller of the spell or ability follows its
+/// instructions in the order written." Each is won or lost (see [CR 705.2]): "If the call matches
+/// the result, the player wins the flip." Then `won` runs
+/// with the number won, and `lost` with the opponents whose flips were lost kept as
+/// [`Players::Unpaid`]. The outcome is the flips won.
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+/// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+#[cold]
+#[inline(never)]
+pub(crate) fn flip_for_opponents<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    won: &'static Effect,
+    lost: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let flips = replacement::flips(run.game(), player)?;
+    let mut landed = Vec::new();
+    for opponent in run.in_turn_order(Players::EachOpponent) {
+        landed.push((opponent, throw(run.game(), player, flips)?));
+    }
+    if landed.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut wins = 0;
+    let mut losers = PlayerSet::NOBODY;
+    for (opponent, landed) in certain_first(landed) {
+        let game = run.game();
+        let kept = keep(game, player, landed, false, Bitboard::EMPTY)?;
+        settle(game, player, source, kept)?;
+        if kept {
+            wins += 1;
+        } else {
+            losers.insert(opponent);
+        }
+    }
+    flipped(run.game(), player)?;
+    run.keep_unpaid(losers);
+    let outcome = Outcome::of(Bitboard::EMPTY, wins)?;
+    if wins > 0 {
+        run.carry_out_after(outcome, won)?;
+    }
+    if losers.count() > 0 {
+        run.carry_out_after(outcome, lost)?;
+    }
+    Ok(outcome)
+}
+
 /// The most passes [`flip_until_all_heads`] makes. Only an effect that keeps one player's coins
 /// from coming up heads could reach it, and no fair coins do.
 const MOST_PASSES: u32 = 100;

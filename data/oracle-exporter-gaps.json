@@ -278,6 +278,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Mutalith Vortex Beast",
+    "scenario": "Each flip is paired with its opponent",
+    "gap": "XMage flips for the opponents in its own player order, which in a three-player game is not the turn order the recorded results are given in, so the win and the loss reach the other opponents. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Nahiri, the Lithomancer",
     "scenario": "generated 6: activate ability 0 on the battlefield with filter partners",
     "gap": "XMage asks a separate yes-or-no question before the Equipment is chosen, and the exporter does not answer it, so no Equipment is attached to the token. Forge plays the scenario."

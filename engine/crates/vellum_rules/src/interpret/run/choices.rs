@@ -252,6 +252,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::FlipCoinForEach { among } => {
             Ok(crate::actions::coins::flip_for_each(run, among)?)
         }
+        ChoiceEffect::FlipForOpponents { won, lost } => {
+            crate::actions::coins::flip_for_opponents(run, won, lost)
+        }
         ChoiceEffect::RollGroup(vellum_card::GroupRoll {
             players,
             count,
