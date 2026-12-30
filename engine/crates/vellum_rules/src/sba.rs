@@ -539,8 +539,13 @@ impl<L: Layout> Suspects<L> {
             t.subtypes().has(Subtype::Aura),
             t.subtypes().has(Subtype::Saga),
         );
+        let either = aura.or(saga);
         for (slot, d) in s.permanents_with_derived() {
             let object = s.object(slot);
+            // Most permanents leave here.
+            if !(object.is_attached_or_deathtouched() || either.of(d.subtypes)) {
+                continue;
+            }
             if object.took_deathtouch_damage() {
                 found.deathtouched.insert(slot);
             }

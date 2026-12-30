@@ -73,7 +73,7 @@ use payability::each_pool_payment;
 use pays_dfs::pays_dfs;
 pub(super) use plans::{each_plan, plan_taps, plans};
 pub(super) use prune::added;
-pub(super) use reach::{most_reachable, out_of_reach};
+pub(super) use reach::{Reach, most_reachable, out_of_reach};
 use recount::pays_as_counted;
 pub(super) use recount::pays_with_sources;
 pub(super) use terms::{EvaluatedTerm, collect_extra};

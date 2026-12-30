@@ -499,6 +499,13 @@ impl GameSubtypes {
 pub struct HasSubtype(GameSubtypes);
 
 impl HasSubtype {
+    /// Whether a set has either subtype, in one test.
+    #[inline]
+    #[must_use]
+    pub fn or(self, other: HasSubtype) -> HasSubtype {
+        HasSubtype(self.0.union(other.0))
+    }
+
     /// Whether any set of the game can have the subtype: whether its cards name it, or it is
     /// a creature type.
     #[inline]

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Answers [`Funds`]' payability checks from what one decision found once.
 
-use std::cell::OnceCell;
+use std::cell::{Cell, OnceCell};
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::UnsignedNumber;
@@ -16,6 +16,7 @@ use crate::table::{Capability, GameTable};
 
 use super::super::firsts::reads_first;
 use super::super::remembered::Paying;
+use super::super::rich::Reach;
 use super::super::sources::Sources;
 use super::super::{approximate, rich};
 use super::{Funds, Outlets};
@@ -27,15 +28,16 @@ pub(crate) struct DecisionSources<L: Layout = Small> {
     /// Allocated only when a check needs the rich path. `None` once found if there are more classes
     /// of sources than the layout holds.
     sources: OnceCell<Option<Box<Sources<L>>>>,
-    /// The most mana the sources could make at once ([`rich::most_reachable`]), if that is known.
-    most: OnceCell<Option<u64>>,
+    /// What the checks so far found of the most mana the sources could make at once
+    /// ([`rich::most_reachable`]).
+    reach: Cell<Reach>,
 }
 
 impl<L: Layout> DecisionSources<L> {
     pub(crate) const fn new() -> Self {
         DecisionSources {
             sources: OnceCell::new(),
-            most: OnceCell::new(),
+            reach: Cell::new(Reach::AtLeast(0)),
         }
     }
 
@@ -59,10 +61,15 @@ impl<L: Layout> DecisionSources<L> {
         cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
     ) -> bool {
         // Life may pay for a Phyrexian symbol.
-        cost.hybrid.phyrexian() == 0
-            && (self.most)
-                .get_or_init(|| rich::most_reachable(funds, s, t, Paying::NOTHING, u64::MAX))
-                .is_some_and(|most| most < cost.total(0))
+        if cost.hybrid.phyrexian() > 0 {
+            return false;
+        }
+        let need = cost.total(0);
+        if matches!(self.reach.get(), Reach::AtLeast(least) if least < need) {
+            let found = rich::most_reachable(funds, s, t, Paying::NOTHING, need);
+            self.reach.set(found);
+        }
+        matches!(self.reach.get(), Reach::Most(most) if most < need)
     }
 }
 

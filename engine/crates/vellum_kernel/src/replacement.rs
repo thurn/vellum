@@ -67,32 +67,40 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
     Ok(mask | started)
 }
 
-/// Of the kinds `replaces` that the static abilities of each of `defs` replace, damage and moves
-/// whose replacement a player chooses, if each card that replaces one does so only from the
-/// battlefield ([`GameTable::replaces_only_in_play`](crate::GameTable::replaces_only_in_play)).
+/// Damage, and moves whose replacement a player chooses, each if every one of `defs` that replaces
+/// such an event does so only from the battlefield
+/// ([`GameTable::replaces_only_in_play`](crate::GameTable::replaces_only_in_play)). `replaces` holds
+/// the kinds of each.
 ///
-/// A replacement of a card's own move is read wherever the card is. The one kind of chosen move that
-/// is always of other objects is that of a card that exiles them and refers to them later
-/// ([`linked::exiled`]), so a card counts where that is its one replacement.
+/// A replacement of a card's own move is read wherever the card is, so a card counts only where it
+/// replaces what happens to others, or how it enters itself, which adds no kind.
 pub(crate) fn only_in_play(defs: &[&CardDef], replaces: &[Replaces]) -> Replaces {
-    let mut only = Replaces::kind(ReplacementKind::Damage) | ReplacementKind::MoveChoice;
-    for (def, &kinds) in defs.iter().zip(replaces) {
-        let of_card = || {
-            (def.faces.iter())
-                .flat_map(|face| face.abilities)
-                .filter(|ability| ability.replacement().is_some())
-        };
-        let in_play = || of_card().all(|ability| ability.zones() == ZoneSet::BATTLEFIELD);
-        if kinds.replaces(ReplacementKind::Damage) && !in_play() {
-            only = only.without(Replaces::kind(ReplacementKind::Damage));
-        }
-        if kinds.replaces(ReplacementKind::MoveChoice)
-            && !(kinds.replaces(ReplacementKind::ExileLink) && of_card().count() == 1 && in_play())
-        {
-            only = only.without(Replaces::kind(ReplacementKind::MoveChoice));
-        }
-    }
-    only
+    let looked_for = Replaces::kind(ReplacementKind::Damage) | ReplacementKind::MoveChoice;
+    let from_play = |ability: &Ability| {
+        ability.replacement().is_none_or(|r| {
+            ability.zones() == ZoneSet::BATTLEFIELD
+                && matches!(
+                    r.replaces,
+                    Replaced::PutInto(..)
+                        | Replaced::PutIntoNotCycled(..)
+                        | Replaced::Dies(_)
+                        | Replaced::OtherDies(_)
+                        | Replaced::Damage(_)
+                        | Replaced::DamageTo(_)
+                        | Replaced::ThisEnters
+                )
+        })
+    };
+    defs.iter()
+        .zip(replaces)
+        .fold(looked_for, |only, (def, &kinds)| {
+            let mut abilities = def.faces.iter().flat_map(|face| face.abilities);
+            if kinds.common(only) == Replaces::NONE || abilities.all(from_play) {
+                only
+            } else {
+                only.without(kinds)
+            }
+        })
 }
 
 /// The kinds of event that `abilities`, each of a face of `def` or granted by one, replace, or
