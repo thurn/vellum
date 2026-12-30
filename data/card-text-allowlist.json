@@ -1918,7 +1918,6 @@
       "least"
     ],
     "extra": [
-      "base",
       "card",
       "other",
       "type"
@@ -16954,11 +16953,9 @@
   },
   "Jace, Multiverse Architect": {
     "reason": "wording",
-    "note": "\"They\" is the opponent whose turn it is, whom the renderer calls that player. It also words the pick of one hand card as a choice among them; the card is put on the bottom of its owner's library, which is yours.",
+    "note": "\"They\" and \"that player\" both refer to the opponent whose turn it is.",
     "missing": [],
     "extra": [
-      "among",
-      "owner",
       "player"
     ]
   },
@@ -19123,8 +19120,7 @@
     "note": "Returning the target creature card to your hand unless its mana value is at most your experience counters (returning it to the battlefield under its owner's control instead) describes the same choice and result as the printed wording.",
     "missing": [
       "battlefield",
-      "otherwise",
-      "you"
+      "otherwise"
     ],
     "extra": [
       "control",
