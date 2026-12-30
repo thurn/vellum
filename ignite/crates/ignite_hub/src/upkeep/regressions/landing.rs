@@ -79,7 +79,6 @@ impl Pending {
 }
 
 /// How a failure's culprit search is queued.
-#[derive(Clone, Copy)]
 mod spread;
 pub(crate) use spread::abandon;
 
@@ -89,6 +88,7 @@ pub(crate) use spread::abandon;
 const WANTED: &str = "t.status != 'closed' AND (r.state IN (?1, ?2) OR (r.state = ?3 AND EXISTS (
     SELECT 1 FROM regressions o WHERE o.ticket = r.ticket AND o.state IN (?1, ?2))))";
 
+#[derive(Clone, Copy)]
 pub(super) struct Queued<'a> {
     pub baseline: &'a LandingRegression,
     /// The reporter already found a faster machine and did not search.
