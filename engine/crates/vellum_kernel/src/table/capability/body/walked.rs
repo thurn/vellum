@@ -220,9 +220,15 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         if (instruction.modifications().iter()).any(|m| m.sets_name().is_some()) {
             walked.set(walked.get() | Capability::SetsNames.bit());
         }
+        // A permanent with exchanged text has abilities of a face that is not its own, as a merged
+        // permanent has.
+        if matches!(instruction, Effect::ExchangeRulesText(..)) {
+            walked.set(walked.get() | Capability::Merges.bit());
+        }
         if let Effect::Modify { duration, .. }
         | Effect::ModifyByChoice(vellum_card::effect::ByChoice { duration, .. })
         | Effect::ChangeText { duration, .. }
+        | Effect::ExchangeRulesText(_, _, duration)
         | Effect::ChangeRule { duration, .. }
         | Effect::ChangeMana { duration, .. }
         | Effect::ReplaceDamage { duration, .. }

@@ -185,11 +185,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn has_merged(&self, t: &GameTable, slot: L::Slot, place: u8, ability: ObjectAbility) -> bool {
-        let o = self.object(slot);
-        o.on_battlefield()
-            && o.flags().has(Flag::Copy)
-            && self.copiable(slot).merged_face(place).is_some()
-            && self.keeps_merged(slot)
+        (self.merged_values(t, slot)).is_some_and(|values| values.merged_face(place).is_some())
             && (!self.lost_beyond_mana(slot) || self.merged_ability(t, slot, ability).is_some())
     }
 
@@ -197,15 +193,19 @@ impl<L: Layout> State<L> {
     /// of ([`Copiable::merged_faces`]): none for an object that is not one, after a test of
     /// the game's capability in a game with no card that merges. Only a copy effect makes
     /// a merged permanent's values ([`State::merge`]), so an object with no copy effect is
-    /// not one.
+    /// not one. A permanent that took the rules text of another in an exchange has its abilities
+    /// the same way ([`State::exchanged_text`]).
     #[inline]
     fn merged_values(&self, t: &GameTable, slot: L::Slot) -> Option<Copiable<L>> {
         if !t.can(Capability::Merges) {
             return None;
         }
         let o = self.object(slot);
-        (o.on_battlefield() && o.flags().has(Flag::Copy) && self.keeps_merged(slot))
-            .then(|| self.copiable(slot))
+        if !o.on_battlefield() || !self.keeps_merged(slot) {
+            return None;
+        }
+        self.exchanged_text(slot)
+            .or_else(|| o.flags().has(Flag::Copy).then(|| self.copiable(slot)))
     }
 
     /// The card, face and ability that `ability`, an ability of a card under the merged
@@ -473,7 +473,7 @@ impl<L: Layout> Abilities<'_, L> {
                 if defines_pt(ability)
                     && self
                         .state
-                        .copiable(self.slot)
+                        .text_values(self.slot)
                         .merged_faces_with_pt_omission(self.table)
                         .nth(usize::from(self.place - 1))
                         .is_some_and(|(_, _, omits_pt)| omits_pt)
@@ -482,7 +482,7 @@ impl<L: Layout> Abilities<'_, L> {
                 }
                 return Some((ObjectAbility::Merged(self.place - 1, index), ability));
             }
-            let next = self.state.copiable(self.slot).merged_face(self.place);
+            let next = self.state.text_values(self.slot).merged_face(self.place);
             let Some((card, face)) = next.filter(|_| self.place + 1 < HALF) else {
                 self.place = DONE;
                 return None;

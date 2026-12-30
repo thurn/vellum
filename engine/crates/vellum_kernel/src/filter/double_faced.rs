@@ -59,6 +59,8 @@ impl<L: Layout> State<L> {
             _ => FaceIx::FRONT,
         };
         let face = object.face();
-        !face.is_face_down() && face != front && self.merged_faces_now(t, slot).next().is_none()
+        !face.is_face_down()
+            && face != front
+            && self.copiable(slot).merged_faces(t).next().is_none()
     }
 }

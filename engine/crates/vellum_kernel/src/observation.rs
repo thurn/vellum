@@ -119,6 +119,18 @@ impl<'a, L: Layout> Observation<'a, L> {
         self.knows(slot).then(|| self.state.copiable(slot))
     }
 
+    /// The rules text an exchange gave the permanent in a slot ([`State::exchanged_text`]), which
+    /// every player saw happen.
+    pub fn exchanged_text(&self, slot: L::Slot) -> Option<crate::query::Copiable<L>> {
+        self.state.exchanged_text(slot)
+    }
+
+    /// The values whose abilities the object in a slot has beside those of its face
+    /// ([`State::text_values`]), if the viewer knows them.
+    pub fn text_values(&self, slot: L::Slot) -> Option<crate::query::Copiable<L>> {
+        self.exchanged_text(slot).or_else(|| self.copiable(slot))
+    }
+
     /// The object in a slot, with every field that could betray an unknown identity masked:
     /// its card, which only [`Observation::card`] reads, and the face up. Whether a
     /// permanent is face down is public: it is part of its status

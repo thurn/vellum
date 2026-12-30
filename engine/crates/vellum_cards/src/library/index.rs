@@ -453,6 +453,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     scry_and_triggers::BY_CARD,
     cycling_and_planeswalkers::BY_CARD,
     cipher::BY_CARD,
+    exchanged_text::BY_CARD,
     haunt::BY_CARD,
     epic::BY_CARD,
     watch_clauses::BY_CARD,

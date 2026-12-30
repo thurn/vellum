@@ -350,7 +350,12 @@ pub(super) fn stack_item_cast<L: Layout>(
         text.drain(..symbols.unwrap_or(0));
         Some(text)
     } else if let Some(id) = id {
-        super::rules_text::unprinted_read(t, e.card(), up, id, &words)
+        (e.source())
+            .filter(|&source| obs.shown().is_current(source))
+            .and_then(|r| {
+                super::exchanged_text::ability(t, obs, r.slot, (e.card(), up, id), &words)
+            })
+            .or_else(|| super::rules_text::unprinted_read(t, e.card(), up, id, &words))
     } else {
         Some(vellum_card_text::render_ability_read(ability, &words))
     };

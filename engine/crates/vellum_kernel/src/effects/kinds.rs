@@ -63,7 +63,7 @@ impl<L: Layout> Payload<L> {
             // one with a changed text.
             Payload::Copy(values) if values.words_kept() != AS_PRINTED => Kinds::COPY | Kinds::TEXT,
             Payload::Copy(_) => Kinds::COPY,
-            Payload::Text(_) | Payload::RuleWords(..) => Kinds::TEXT,
+            Payload::Text(_) | Payload::RulesText(_) | Payload::RuleWords(..) => Kinds::TEXT,
             Payload::Control(..) => Kinds::CONTROL,
             Payload::ExtraTurn(..) => Kinds::EXTRA_TURN,
             Payload::Mana(_) => Kinds::MANA,

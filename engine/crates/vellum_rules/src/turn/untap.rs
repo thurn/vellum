@@ -99,7 +99,7 @@ pub(super) fn untap_permanents<L: Layout>(
     {
         layers::refresh(s, t, sink)?;
         s.coalesce_tokens(|state, slot| {
-            crate::zones::tokens::stack::merge_policy(t, &state.copiable(slot))
+            crate::zones::tokens::stack::merge_policy(t, &state.text_values(slot))
         });
     }
     Ok(())

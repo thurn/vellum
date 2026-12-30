@@ -244,7 +244,7 @@ impl<L: Layout> LayerReport<L> {
                 Affects::Game => true,
                 Affects::Player(_) | Affects::Set(_) => false,
             };
-            if here && matches!(effect.payload, Payload::Text(_)) {
+            if here && matches!(effect.payload, Payload::Text(_) | Payload::RulesText(_)) {
                 self.push(
                     AppliedLayer::Text,
                     Source::Card {

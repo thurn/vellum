@@ -38,6 +38,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::Layer(permanent, _)
             | Continuous::Regeneration(permanent)
             | Continuous::EntryChoice(permanent, _)
+            | Continuous::RulesText(permanent, _)
             | Continuous::NextAdaptAsBare(permanent)
             | Continuous::KeepObjectTapped(permanent, _) => Affects::object(permanent.into()),
             Continuous::Cost(spell, _)
@@ -88,6 +89,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::Prevent(_, shield) => Payload::Prevent(shield),
             Continuous::Copy(_, values) => Payload::Copy(values),
             Continuous::Text(_, change) => Payload::Text(change),
+            Continuous::RulesText(_, values) => Payload::RulesText(values),
             Continuous::Control {
                 controller, span, ..
             } => Payload::Control(controller, Controlling::Waiting(span)),

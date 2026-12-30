@@ -200,8 +200,13 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         }
         let cost_rules = t.rules_of(RuleKind::SpellCost);
         let lost = s.any_abilities_lost();
+        let merges = t.can(Capability::Merges);
         for (slot, d) in s.permanents_with_derived() {
-            for id in s.definition(slot).rules(t).common(cost_rules).iter() {
+            let mut own = s.definition(slot).rules(t);
+            if merges {
+                own = own.union(super::merged_rules(s, t, slot));
+            }
+            for id in own.common(cost_rules).iter() {
                 let rule = t.rule(id);
                 let Governed::SpellCosts { spells, change, .. } = rule.what else {
                     unreachable!("a rule change about what a spell costs");

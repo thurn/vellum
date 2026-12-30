@@ -559,6 +559,8 @@ pub enum Effect {
     },
     /// "Exchange control of [first] and [second]". See `build::exchange_control`.
     ExchangeControl(Objects, Objects),
+    /// "Exchange both objects' current rules text for this duration" (`build::exchange_rules_text`).
+    ExchangeRulesText(Objects, Objects, Duration),
     /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.
     ExchangeLife { with: Players },
     /// "Exchange [player]'s life total with [object]'s power" (`build::exchange_life_and_power`).

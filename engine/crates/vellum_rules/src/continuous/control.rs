@@ -220,8 +220,25 @@ fn exchange_of<L: Layout>(
     first: Objects,
     second: Objects,
 ) -> Option<Exchange<L>> {
-    // One operand twice is "two target permanents": the two exchange with each other. With one
-    // of them an illegal target, one is left and nothing happens (see CR 701.12a).
+    let s = run.state();
+    if let Some((a, b)) = two_permanents(run, first, second) {
+        return (s.controller(a.slot()) != s.controller(b.slot()))
+            .then_some(Exchange::Permanents(a, b));
+    }
+    if first == second {
+        return None;
+    }
+    exchange_with_spell(run, first, second)
+}
+
+/// The two different permanents that `first` and `second` name, if each is one still there. One
+/// operand twice is "two target permanents": the two exchange with each other. With one of them an
+/// illegal target, one is left and nothing happens (see CR 701.12a).
+pub(super) fn two_permanents<L: Layout>(
+    run: &Run<'_, '_, L>,
+    first: Objects,
+    second: Objects,
+) -> Option<(Permanent<L>, Permanent<L>)> {
     let (a, b) = if first == second {
         let mut slots = run
             .permanents(first)
@@ -234,17 +251,13 @@ fn exchange_of<L: Layout>(
         }
     } else {
         let one = run.permanents(first).slots().sole();
-        match one.zip(run.permanents(second).slots().sole()) {
-            Some(both) => both,
-            None => return exchange_with_spell(run, first, second),
-        }
+        one.zip(run.permanents(second).slots().sole())?
     };
     let s = run.state();
     let (Some(a), Some(b)) = (s.permanent_at(a), s.permanent_at(b)) else {
         unreachable!("the permanents an instruction names are on the battlefield");
     };
-    (a != b && s.controller(a.slot()) != s.controller(b.slot()))
-        .then_some(Exchange::Permanents(a, b))
+    (a != b).then_some((a, b))
 }
 
 /// [`exchange_of`] a permanent and a spell on the stack, whichever of the two is named first:

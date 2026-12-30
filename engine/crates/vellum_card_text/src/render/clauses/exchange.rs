@@ -2,6 +2,7 @@
 
 use super::super::Ctx;
 use super::super::words::plural;
+use crate::continuous::Duration;
 use crate::effect::Objects;
 
 impl Ctx {
@@ -61,5 +62,29 @@ impl Ctx {
             return format!("exchange control of two target {both} that share a card type");
         }
         format!("exchange control of {first} and {second}")
+    }
+
+    /// "Choose two target creatures. For as long as this enchantment remains on the battlefield,
+    /// exchange the text boxes of those creatures." (CR 701.12h)
+    pub(in crate::render) fn exchange_rules_text(
+        &mut self,
+        first: Objects,
+        second: Objects,
+        duration: Duration,
+    ) -> Vec<String> {
+        let lasting = self.duration_prefix(duration);
+        // One operand twice names both permanents.
+        if first == second {
+            let both = self.objects(first);
+            let noun = both.rsplit(' ').next().unwrap_or("permanents").to_owned();
+            return vec![
+                format!("choose {both}"),
+                format!("{lasting}exchange the text boxes of those {noun}"),
+            ];
+        }
+        let (first, second) = (self.objects(first), self.objects(second));
+        vec![format!(
+            "{lasting}exchange the text boxes of {first} and {second}"
+        )]
     }
 }

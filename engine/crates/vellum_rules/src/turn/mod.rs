@@ -806,7 +806,7 @@ fn finish_cleanup<L: Layout>(
         && (s.has_stacks() || s.battlefield().len() > 32)
     {
         s.coalesce_tokens(|state, slot| {
-            crate::zones::tokens::stack::merge_policy(t, &state.copiable(slot))
+            crate::zones::tokens::stack::merge_policy(t, &state.text_values(slot))
         });
     }
     s.set_cleanup_check(true);

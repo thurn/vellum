@@ -127,12 +127,20 @@ fn type_line<L: Layout>(
     i: usize,
     face: &Face,
 ) -> Result<Changed, Full> {
-    let words = s.words_of(s.battlefield()[i]);
-    if !words.changes_subtypes() {
-        return Ok(Changed::default());
-    }
     let slot = s.battlefield()[i];
     let line = s.type_line_words(slot);
+    let text_words = s.words_of(slot);
+    // The type line of a permanent with exchanged text is still its own.
+    let words = if s.exchanged_text(slot).is_some() {
+        line
+    } else {
+        text_words
+    };
+    if !words.changes_subtypes() {
+        let d = &mut s.results()[i];
+        d.keywords = text_words.landwalk(d.keywords);
+        return Ok(Changed::default());
+    }
     // A copy keeps the subtypes its exceptions add (see CR 707.9b): they are not words of the
     // type line the copy took.
     let subtypes = if s.object(slot).flags().has(Flag::Copy) {
@@ -149,7 +157,7 @@ fn type_line<L: Layout>(
     };
     let d = &mut s.results()[i];
     d.subtypes = subtypes;
-    d.keywords = words.landwalk(d.keywords);
+    d.keywords = text_words.landwalk(d.keywords);
     if !face.types.intersects(Types::LAND) {
         return Ok(Changed::default());
     }

@@ -60,6 +60,7 @@ pub mod regeneration;
 mod replacing;
 mod resolved_spells;
 mod rule_partners;
+mod rules_text;
 mod sets;
 mod spell_names;
 mod store;
@@ -146,6 +147,8 @@ pub enum Continuous<L: Layout = Small> {
     Copy(ObjectRef<L>, Copiable<L>),
     /// A text change on a spell or a permanent ([`text`]).
     Text(ObjectRef<L>, TextChange),
+    /// The permanent has the rules text of these values in place of its own ([`rules_text`]).
+    RulesText(Permanent<L>, Copiable<L>),
     /// `controller` controls `controlled` during the turn or phase `span` names ([`control`]).
     Control {
         controlled: Seat,
@@ -373,6 +376,8 @@ pub enum Payload<L: Layout = Small> {
     /// Gives the affected card in a graveyard jump-start ([`Continuous::CardJumpStart`]).
     CardJumpStart,
     CastOncePerType(ObjectRef<L>, vellum_card::Types),
+    /// Gives the affected permanent the rules text of these values ([`Continuous::RulesText`]).
+    RulesText(Copiable<L>),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -547,7 +552,11 @@ impl<L: Layout> Effects<L> {
                 done.any = true;
                 done.layer_input |= matches!(
                     e.payload,
-                    Payload::Layer(_) | Payload::Copy(_) | Payload::Text(_) | Payload::Mana(_)
+                    Payload::Layer(_)
+                        | Payload::Copy(_)
+                        | Payload::Text(_)
+                        | Payload::RulesText(_)
+                        | Payload::Mana(_)
                 );
                 done.copy |= matches!(e.payload, Payload::Copy(_));
             }
@@ -706,6 +715,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Prevent(..)
                 | Continuous::Cast(..)
                 | Continuous::Text(..)
+                | Continuous::RulesText(..)
                 | Continuous::Control { .. }
                 | Continuous::InPhase(..)
                 | Continuous::Damage(..)
@@ -732,7 +742,10 @@ impl<L: Layout> State<L> {
                 | Continuous::ExtraTurn(..) => {}
             }
         }
-        if matches!(effect, Continuous::Layer(..) | Continuous::Text(..)) {
+        if matches!(
+            effect,
+            Continuous::Layer(..) | Continuous::Text(..) | Continuous::RulesText(..)
+        ) {
             self.flags.derived_dirty = true;
         }
         // The permission is what makes a card in exile a foretold one, which a layer may count.

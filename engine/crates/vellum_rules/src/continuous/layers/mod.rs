@@ -11,6 +11,7 @@ mod dependency;
 mod emblems;
 pub mod entering;
 mod entry_copies;
+mod exchanged_text;
 mod forbidden;
 mod granted;
 mod graveyards;
@@ -415,6 +416,12 @@ fn apply_layers<L: Layout>(
         }
     }
     trace.record(s, Stage::Base);
+    let mut exchanged = false;
+    if s.changes_text() && can_merge_permanents {
+        let full;
+        (exchanged, full) = exchanged_text::list(s, t, &mut list);
+        listed = listed.and(full);
+    }
     listed = listed.and(list_off_faces(s, t, &mut list, granted));
     if t.can(Capability::DesignatedAbilities) {
         match crate::objects::designation::withhold(s, t) {
@@ -430,6 +437,9 @@ fn apply_layers<L: Layout>(
     // above reads them (`apply::holds_from_base`).
     let text = if s.changes_text() {
         let (text, full) = text::type_lines(s, t);
+        if exchanged {
+            exchanged_text::define_types(s, t);
+        }
         trace.record(s, Stage::Text);
         listed = listed.and(full);
         text
@@ -438,8 +448,13 @@ fn apply_layers<L: Layout>(
     };
     listed = listed.and(stored::list(s, t, &mut list));
     let mut applied = Applied {
-        removed: text.removed || omitted || withheld,
-        printed_mana_changed: text.land_types || text.removed || omitted || merged || withheld_mana,
+        removed: text.removed || omitted || withheld || exchanged,
+        printed_mana_changed: text.land_types
+            || text.removed
+            || omitted
+            || merged
+            || withheld_mana
+            || exchanged,
         protection: false,
         listening,
         replacing,

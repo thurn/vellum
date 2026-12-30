@@ -63,6 +63,7 @@ mod entering_forms;
 mod escape_mark;
 mod evidence;
 mod exact_total;
+mod exchanged_text;
 mod exile_at_least;
 mod exiled_pair;
 mod exploit;

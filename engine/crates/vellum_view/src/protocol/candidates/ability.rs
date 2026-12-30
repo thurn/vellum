@@ -62,6 +62,12 @@ pub(super) fn ability_text<L: Layout>(
                     None => text,
                 });
             }
+            // The card that is shown does not print an ability of the text it took.
+            if let Some(text) =
+                super::super::exchanged_text::ability(t, obs, slot, (card, face, printed), &words)
+            {
+                return Some(text);
+            }
             (card, face, printed, words)
         }
         Opt::Trigger(index) => {

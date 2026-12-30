@@ -633,6 +633,7 @@ impl<L: Layout> State<L> {
                 | Payload::Copy(_)
                 | Payload::EntryChoice(_)
                 | Payload::Text(_)
+                | Payload::RulesText(_)
                 | Payload::RuleWords(..)
                 | Payload::Control(..)
                 | Payload::ExtraTurn(..)

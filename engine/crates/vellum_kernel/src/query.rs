@@ -385,8 +385,7 @@ impl<L: Layout> State<L> {
     fn keeps_printed_mana(&self, slot: L::Slot, d: &crate::object::Derived<L>) -> bool {
         d.lost.is_empty()
             && d.keywords.intrinsic_mana() == 0
-            && (!self.object(slot).flags.has(Flag::Copy)
-                || self.copiable(slot).merged_face(0).is_none())
+            && (!self.has_text_beyond_face(slot) || self.text_values(slot).merged_face(0).is_none())
     }
 
     /// The mana kinds a permanent whose face makes no mana can tap for from its grants,
@@ -440,7 +439,12 @@ impl<L: Layout> State<L> {
         printed: u8,
     ) -> u8 {
         // see CR 612.1: a text change may make its type line name other basic land types.
-        let words = self.words_of(slot);
+        let words = if self.exchanged_text(slot).is_some() {
+            // Its type line is not part of the text it took.
+            self.type_line_words(slot)
+        } else {
+            self.words_of(slot)
+        };
         let own = (self.object(slot).flags.has(Flag::Copy))
             .then(|| (self.copiable(slot)).own_land_types(t, &self.type_line_words(slot)))
             .flatten();

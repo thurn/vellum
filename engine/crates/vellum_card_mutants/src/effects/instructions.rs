@@ -594,6 +594,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Modify { .. } => modify::modify(effect, &mut add),
         Effect::ModifyByChoice(_) => modify::by_choice(effect, &mut add),
         Effect::ChangeText { .. } => modify::change_text(effect, &mut add),
+        Effect::ExchangeRulesText(..) => modify::exchange_rules_text(effect, &mut add),
         Effect::ExchangeControl(first, second) => {
             let exchange = |first| Effect::ExchangeControl(first, second);
             objects_of(first, exchange, &mut add);

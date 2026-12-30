@@ -35,8 +35,8 @@ pub(crate) fn can_turn_down<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slo
     };
     !s.object(slot).face().is_face_down()
         && !double_faced(s.card_really_is(slot))
-        && !s
-            .merged_faces_now(t, slot)
+        // A permanent that only has the text of a double-faced card is none.
+        && !(s.copiable(slot).merged_faces(t))
             .any(|(card, _)| double_faced(card))
 }
 

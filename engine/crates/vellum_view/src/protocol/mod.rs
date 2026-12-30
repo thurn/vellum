@@ -12,6 +12,7 @@ mod defined_pt;
 mod escape;
 mod event;
 pub(crate) mod evidence;
+mod exchanged_text;
 mod handling;
 mod keyword_line;
 pub(crate) mod optional;

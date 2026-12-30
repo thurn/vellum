@@ -311,6 +311,7 @@ impl Ctx {
                 effect,
                 Effect::Tap(_)
                     | Effect::ExchangeControl(..)
+                    | Effect::ExchangeRulesText(..)
                     | Effect::Dig {
                         player: Players::You,
                         ..

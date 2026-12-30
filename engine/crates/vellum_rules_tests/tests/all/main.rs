@@ -249,6 +249,7 @@ mod evasion;
 mod events;
 mod every_creature_type;
 mod exact_life_loss;
+mod exchanged_text;
 mod exert;
 mod exhaust_again;
 mod exile_this_costs;
