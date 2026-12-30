@@ -56,7 +56,8 @@ impl Effect {
             | Effect::OnStack(
                 super::StackEffect::CounterThenMayCopy { spell: objects, .. }
                 | super::StackEffect::CounterToLibraryEnd(objects)
-                | super::StackEffect::CounterOntoBattlefield(objects, _),
+                | super::StackEffect::CounterOntoBattlefield(objects, _)
+                | super::StackEffect::ExileRemembered { spell: objects, .. },
             )
             | Effect::CounterInto {
                 spells: objects, ..
@@ -569,6 +570,7 @@ impl Effect {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::RollAgain
+            | Effect::ReverseTurnOrder
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_) => ToneAcc::None,
         }

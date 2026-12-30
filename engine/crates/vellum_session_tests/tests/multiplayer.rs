@@ -300,3 +300,22 @@ fn best_of_three_worker_request_keeps_single_games_and_larger_tables_separate() 
     assert_eq!(table.players.seats.len(), 3);
     assert!(table.match_view.is_none());
 }
+
+/// Every player keeps the side they have for every viewer when the turn order is reversed, because
+/// nobody changes seats.
+#[test]
+fn a_reversed_turn_order_moves_no_side() {
+    use vellum_engine::{Decklist, GameTable, Large, Profile, State};
+    use vellum_session::protocol::side_in;
+
+    const DECK: &Decklist = &[(40, ISLAND)];
+    let table = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK; 4], &[]).unwrap();
+    let mut state = State::<Large>::deal(&table, 1, Profile::EXACT).unwrap();
+    let sides = |s: &State<Large>| -> Vec<Side> {
+        let seats = || s.players().in_seat_order();
+        (seats().flat_map(|viewer| seats().map(move |player| side_in(s, viewer, player)))).collect()
+    };
+    let before = sides(&state);
+    state.reverse_turn_order();
+    assert_eq!(sides(&state), before);
+}

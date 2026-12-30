@@ -527,7 +527,7 @@ impl<L: Layout> State<L> {
         for player in leaving.in_seat_order() {
             staying.remove(player);
         }
-        let heir = staying.in_turn_order(self.turn.active).next();
+        let heir = (self.players_in_turn_order(staying)).next();
         for player in leaving.in_seat_order() {
             self.player_marks.forget(player);
         }

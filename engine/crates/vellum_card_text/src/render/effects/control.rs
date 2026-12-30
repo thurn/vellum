@@ -4,7 +4,7 @@
 
 use super::super::Ctx;
 use super::super::filters::{Kind, Noun};
-use super::super::words::{mana_text, types as types_named, with_article};
+use super::super::words::{counted, mana_text, types as types_named, with_article};
 use crate::continuous::Modification;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
@@ -55,6 +55,30 @@ impl Ctx {
                      or bottom of its owner's library instead of into that player's graveyard"
                         .to_owned(),
                 ];
+            }
+            StackEffect::ExileRemembered { spell, kind, count } => {
+                let counters = if let Amount::Fixed(n) = *count {
+                    let kind = kind.name();
+                    counted(n, &format!("{kind} counter"), &format!("{kind} counters"))
+                } else {
+                    self.quantity(*count, &format!("{} counters", kind.name()))
+                };
+                format!(
+                    "{}'s controller exiles it with {counters} on it",
+                    self.taken_spell(spell)
+                )
+            }
+            StackEffect::PutRemembered { card, player } => {
+                // The player is the one whose upkeep the sentence before it named.
+                let player = if player == Players::ThatPlayer {
+                    "the player".to_owned()
+                } else {
+                    self.player(player)
+                };
+                format!(
+                    "{player} puts {} onto the stack as a copy of the original spell",
+                    self.objects(card)
+                )
             }
             StackEffect::CounterOntoBattlefield(spell, types) => {
                 return vec![
@@ -433,5 +457,26 @@ impl Ctx {
         let lost = self.condition(Condition::Not(&Condition::WonFlip));
         clauses.push(format!("if {lost}, counter that spell"));
         Some(clauses)
+    }
+}
+
+/// Names the card of an exiled spell as the delayed ability about it does: "if that card is
+/// exiled, remove a delay counter from it. If the card has no delay counters on it, the player puts
+/// it onto the stack".
+pub(in crate::render) fn name_exiled_spell(clauses: &mut [String]) {
+    const CARD: &str = "that card";
+    let mut named = false;
+    for clause in clauses {
+        if let Some((kind, rest)) = (clause.strip_prefix("if there are no "))
+            .and_then(|rest| rest.split_once(" counters on that card"))
+        {
+            *clause = format!("if the card has no {kind} counters on it{rest}");
+        }
+        if !named && let Some((first, rest)) = clause.split_once(CARD) {
+            *clause = format!("{first}{CARD}{}", rest.replace(CARD, "it"));
+            named = true;
+        } else {
+            *clause = clause.replace(CARD, "it");
+        }
     }
 }

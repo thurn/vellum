@@ -60,6 +60,13 @@ pub trait Seating: Item + Copy + Default {
     /// Records that `player` has left the game.
     fn leave(&mut self, player: Seat);
 
+    /// Whether the turn order runs the other way than it did as the game began
+    /// ([`crate::State::reverse_turn_order`]). Never in a game of two seats.
+    fn reversed(self) -> bool;
+
+    /// Turns the turn order around, in a game of more than two seats.
+    fn reverse(&mut self);
+
     /// The player after `player` in turn order among those still in the game
     /// ([`crate::State::next_player`]), or `None` if nobody is.
     #[inline]
@@ -68,14 +75,18 @@ pub trait Seating: Item + Copy + Default {
         for gone in self.left().in_seat_order() {
             players.remove(gone);
         }
-        players.after(player)
+        if self.reversed() {
+            players.before(player)
+        } else {
+            players.after(player)
+        }
     }
 
     /// The members of `players` in turn order from `first`
     /// ([`crate::State::players_in_turn_order_from`]).
     #[inline]
-    fn in_turn_order(players: PlayerSet, first: Seat) -> impl Iterator<Item = Seat> + Clone {
-        players.in_turn_order(first)
+    fn in_turn_order(self, players: PlayerSet, first: Seat) -> impl Iterator<Item = Seat> + Clone {
+        players.in_order(first, self.reversed())
     }
 }
 
@@ -132,6 +143,15 @@ impl Seating for () {
         panic!("a game of two ends when a player leaves, so Small records no departure");
     }
 
+    #[inline]
+    fn reversed(self) -> bool {
+        false
+    }
+
+    /// Nothing: with two players, the next in turn order is the other one either way.
+    #[inline]
+    fn reverse(&mut self) {}
+
     /// The other of the two seats, both always in the game.
     #[inline]
     fn next(self, player: Seat) -> Option<Seat> {
@@ -140,15 +160,15 @@ impl Seating for () {
 
     /// `first`, then the other of the two seats, as many as are in `players`.
     #[inline]
-    fn in_turn_order(players: PlayerSet, first: Seat) -> impl Iterator<Item = Seat> + Clone {
+    fn in_turn_order(self, players: PlayerSet, first: Seat) -> impl Iterator<Item = Seat> + Clone {
         [first, Seat::ALL[first.index() ^ 1]]
             .into_iter()
             .filter(move |&player| players.contains(player))
     }
 }
 
-/// [`crate::Large`]'s seating: the players dealt in, those of them who have left, and how
-/// many players began the current game.
+/// [`crate::Large`]'s seating: the players dealt in, those of them who have left, how
+/// many players began the current game, and which way its turn order runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LargeSeating {
     seated: PlayerSet,
@@ -157,6 +177,8 @@ pub struct LargeSeating {
     began_with: u8,
     /// [`Seating::starting_decks`].
     starting_decks: Option<[u16; Seat::MAX]>,
+    /// [`Seating::reversed`].
+    reversed: bool,
 }
 
 /// Two players, as [`crate::Small`] seats them: the seating of a game widened from it.
@@ -182,6 +204,9 @@ impl Hash for LargeSeating {
             if let Some(cards) = self.starting_decks {
                 cards.hash(h);
             }
+            if self.reversed {
+                self.reversed.hash(h);
+            }
         }
     }
 }
@@ -199,6 +224,7 @@ impl Seating for LargeSeating {
             lost: PlayerSet::NOBODY,
             began_with: seats,
             starting_decks: None,
+            reversed: false,
         }
     }
 
@@ -244,6 +270,8 @@ impl Seating for LargeSeating {
             lost: PlayerSet::NOBODY,
             began_with,
             starting_decks: None,
+            // A new game has the default turn order (see CR 103.1).
+            reversed: false,
         }
     }
 
@@ -260,6 +288,15 @@ impl Seating for LargeSeating {
     fn leave(&mut self, player: Seat) {
         debug_assert!(self.seated.contains(player), "only a seated player leaves");
         self.left.insert(player);
+    }
+
+    #[inline]
+    fn reversed(self) -> bool {
+        self.reversed
+    }
+
+    fn reverse(&mut self) {
+        self.reversed ^= self.seated.count() > 2;
     }
 }
 

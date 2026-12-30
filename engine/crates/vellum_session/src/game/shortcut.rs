@@ -721,14 +721,14 @@ pub(super) fn trial_count(shortcut: &ShortcutDef) -> Option<u32> {
     }
 }
 
-/// The seat at `side` as `viewer` sees the game `s`: the position `side` after them in turn
-/// order among every seated player, as [`crate::protocol::side_in`] counts.
+/// The seat at `side` as `viewer` sees the game `s`: the position `side` after them clockwise
+/// among every seated player, as [`crate::protocol::side_in`] counts.
 fn seat_at<L: vellum_engine::Layout>(
     s: &vellum_engine::State<L>,
     viewer: Seat,
     side: Side,
 ) -> Seat {
-    (s.players_in_turn_order_from(viewer, s.seated()))
+    s.seated_clockwise_from(viewer)
         .nth(side.index())
         .unwrap_or(viewer)
 }

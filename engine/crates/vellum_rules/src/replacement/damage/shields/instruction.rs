@@ -292,6 +292,7 @@ pub(super) fn prevention_filter(
         | Effect::AdditionalPhases { .. }
         | Effect::PhasesAfterSecondMain(_)
         | Effect::RollAgain
+        | Effect::ReverseTurnOrder
         | Effect::ExtraTurn(..) => None,
     }
 }

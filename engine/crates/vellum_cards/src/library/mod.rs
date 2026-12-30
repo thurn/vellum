@@ -230,6 +230,7 @@ pub mod exhaust;
 mod exile_for_life;
 mod exile_return;
 pub mod exiled_and_cast;
+mod exiled_and_put_back;
 pub mod exiled_and_returned;
 mod exiled_as_it_enters;
 pub mod exiled_by_type;

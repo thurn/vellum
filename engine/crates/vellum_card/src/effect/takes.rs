@@ -21,6 +21,7 @@ impl Effect {
                 super::Bring::ExileUntilLeaves { objects, .. }
                 | super::Bring::IntoCommandZone(objects),
             )
+            | Effect::OnStack(super::StackEffect::ExileRemembered { spell: objects, .. })
             | Effect::ExileLinked(objects)
             | Effect::Sacrifice(objects)
             | Effect::ReturnToHand(objects)
@@ -324,6 +325,7 @@ impl Effect {
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_)
             | Effect::RollAgain
+            | Effect::ReverseTurnOrder
             | Effect::ExtraTurn(..) => false,
         }
     }

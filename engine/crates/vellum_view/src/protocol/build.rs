@@ -196,12 +196,12 @@ pub fn player_view_after<L: Layout>(
         state
     };
     // Every seated player, those who left included, by side: the viewer, then each other
-    // player in turn order after them.
+    // player clockwise after them, wherever the turn order goes.
     let viewer = obs.viewer();
     let shown = obs.shown();
     let players = Players {
         seats: shown
-            .players_in_turn_order_from(viewer, shown.seated())
+            .seated_clockwise_from(viewer)
             .map(&mut player_state)
             .collect(),
     };

@@ -78,6 +78,8 @@ fn counter_onto_battlefield<L: Layout>(
     };
     let cards = Bitboard::single(spell.slot());
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    // The spell did not become this permanent, so what the spell was a copy of ends (see CR 400.7).
+    s.end_card_copy(spell);
     let (to, reason) = (Zone::Battlefield, Reason::Counter);
     event::move_batch_by(s, t, sink, you, cards, to, reason, entry)?;
     Ok(true)
@@ -85,7 +87,10 @@ fn counter_onto_battlefield<L: Layout>(
 
 /// `spell`, or one copy split from it where it stands for several copies of a spell.
 #[inline]
-fn one_copy<L: Layout>(game: &mut Game<'_, L>, spell: Spell<L>) -> Result<Spell<L>, Full> {
+pub(crate) fn one_copy<L: Layout>(
+    game: &mut Game<'_, L>,
+    spell: Spell<L>,
+) -> Result<Spell<L>, Full> {
     if !L::Batch::SUPPORTED {
         return Ok(spell);
     }

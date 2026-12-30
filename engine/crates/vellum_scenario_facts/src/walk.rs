@@ -128,6 +128,7 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             walk(then, shape, out);
         }
         Effect::RollAgain => out.push(instruction("RollAgain", shape)),
+        Effect::ReverseTurnOrder => out.push(instruction("ReverseTurnOrder", shape)),
         Effect::Repeat {
             body,
             stop: vellum_card::Stop::UnlessThen { then, .. },

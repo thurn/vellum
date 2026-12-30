@@ -385,6 +385,15 @@ impl Ctx {
                 step_name(step)
             );
         }
+        // Every such step of one player while it lasts, about the one card.
+        if trigger.until == Some(Duration::WhileAnyCarriedExiled)
+            && trigger.whose == Players::ThatPlayer
+        {
+            return format!(
+                "at the beginning of each of that player's {}s, if that card is exiled",
+                step_name(step)
+            );
+        }
         // Every such step while it lasts, not the next one alone.
         if trigger.until == Some(Duration::WhileAnyCarriedExiled) {
             return format!(

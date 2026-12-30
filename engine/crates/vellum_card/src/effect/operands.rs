@@ -104,6 +104,7 @@ impl Effect {
             | Effect::Adapt(_)
 
             | Effect::RollAgain
+            | Effect::ReverseTurnOrder
             | Effect::ForLinkedPlayer(_)
             | Effect::OwnersPut(_)
             | Effect::LinkChosen | Effect::NoteLifeLost

@@ -98,7 +98,8 @@ impl<L: Layout> State<L> {
     /// receives priority when `player` passes it (see [CR 117.3d]): "Then the next player in turn order
     /// receives priority."
     ///
-    /// Clockwise is ascending seat order, wrapping around. At a table of two that is the other
+    /// Clockwise is ascending seat order, wrapping around, and an effect may have reversed the
+    /// order ([`State::reverse_turn_order`]). At a table of two that is the other
     /// player. With more it is the next seat still in the game (see [CR 800.4a]: "priority passes
     /// to the next player in turn order who's still in the game"). It is defined for a player who
     /// has left too, as who comes after their seat: who takes the turn they would have begun
@@ -122,13 +123,47 @@ impl<L: Layout> State<L> {
     }
 
     /// The next player still in the game from `player`'s seat, to the left or to the right, or `None`
-    /// where no other player is left. The next player in turn order sits to a player's left (see
-    /// CR 101.4).
+    /// where no other player is left. The left is clockwise, where the next player of the default
+    /// turn order sits (see CR 103.1). It is about the seats alone, so it stays the same when an
+    /// effect reverses the turn order ([`State::reverse_turn_order`]).
     #[cold]
     #[inline(never)]
     pub fn seated_beside(&self, player: Seat, left: bool) -> Option<Seat> {
-        let mut others = self.players_in_turn_order_from(player, self.players().without(player));
-        if left { others.next() } else { others.last() }
+        let others = self.players().without(player);
+        if left {
+            others.after(player)
+        } else {
+            others.before(player)
+        }
+    }
+
+    /// Everyone dealt into the game, those who have left included, clockwise around the table from
+    /// `first`. Where a player sits never changes, whichever way the turn order runs, so this is
+    /// the order in which a client lays the players out.
+    pub fn seated_clockwise_from(
+        &self,
+        first: Seat,
+    ) -> impl Iterator<Item = Seat> + Clone + use<L> {
+        self.seated().clockwise_from(first)
+    }
+
+    /// Reverses the turn order (see [CR 103.1]): "The game's default turn order begins with the
+    /// starting player and proceeds clockwise." From now on it proceeds the other way around the
+    /// table, and a second reversal restores it. The seats stay, and so do the extra turns that
+    /// wait, which are taken before the order goes on from the last turn that was not extra. A
+    /// game that began with two seats has one order either way, and keeps nothing.
+    ///
+    /// [CR 103.1]: https://yawgatog.com/resources/magic-rules/#R1031
+    #[cold]
+    pub fn reverse_turn_order(&mut self) {
+        self.seating.reverse();
+    }
+
+    /// Whether the turn order is reversed ([`State::reverse_turn_order`]). Always false in a game
+    /// of two seats.
+    #[inline]
+    pub fn turn_order_is_reversed(&self) -> bool {
+        self.seating.reversed()
     }
 
     /// `players` in the order they act when several do (see [CR 101.4]): "If multiple players would
@@ -158,7 +193,7 @@ impl<L: Layout> State<L> {
         players: PlayerSet,
     ) -> impl Iterator<Item = Seat> + Clone + use<L> {
         debug_assert!(self.seated().contains(first));
-        L::Seating::in_turn_order(players, first)
+        self.seating.in_turn_order(players, first)
     }
 
     /// The defending players of this turn's combat (see [CR 506.2]): "During the combat phase of a

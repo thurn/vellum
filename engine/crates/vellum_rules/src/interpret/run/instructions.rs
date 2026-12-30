@@ -388,6 +388,10 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Throw(throw) => crate::actions::throw::instruction(self, throw)?,
             Effect::RollDie(roll) => dice::instruction(self, roll)?,
             Effect::RollAgain => self.roll_again(),
+            Effect::ReverseTurnOrder => {
+                self.game.state.reverse_turn_order();
+                self.registers.outcome
+            }
             Effect::DealDamageUnpreventable { to, amount } => {
                 damage::split::unpreventable(self, to, amount)?
             }

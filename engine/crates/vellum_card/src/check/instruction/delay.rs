@@ -30,6 +30,19 @@ impl Scope<'_> {
                 Err(Malformed::Delayed)
             };
         }
+        // "At the beginning of each of that player's upkeeps, if that card is exiled", of the spell the
+        // instruction before exiled and the player who controlled it.
+        if let (Some(Objects::ExiledThisWay), Some(_), None) = (object, player, carrying) {
+            return if ability.index() < abilities.len()
+                && matches!(abilities[ability.index()].trigger(), Some(t) if t.delayed
+                    && matches!(t.whose, Players::ThatPlayer)
+                    && trigger_checks::while_exiled(t))
+            {
+                Ok(())
+            } else {
+                Err(Malformed::Delayed)
+            };
+        }
         let delayed = beside_player(*player, *object, *carrying)
             && ability.index() < abilities.len()
             && match abilities[ability.index()].trigger() {

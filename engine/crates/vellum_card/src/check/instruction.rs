@@ -113,7 +113,8 @@ impl Scope<'_> {
                 | crate::StackEffect::CopyForEachPermanentOrPlayer(of)
                 | crate::StackEffect::CounterThenMayCopy { spell: of, .. }
                 | crate::StackEffect::CounterToLibraryEnd(of)
-                | crate::StackEffect::CounterOntoBattlefield(of, _),
+                | crate::StackEffect::CounterOntoBattlefield(of, _)
+                | crate::StackEffect::ExileRemembered { spell: of, .. },
             ) => {
                 if targets_a_spell(self.ability, of) {
                     Ok(())
@@ -771,12 +772,14 @@ impl Scope<'_> {
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_)
             | Effect::RollAgain
+            | Effect::ReverseTurnOrder
             | Effect::OnStack(
                 crate::StackEffect::CounterOpponentsUnlessPaid(_)
                 | crate::StackEffect::CounterOpposingEntries
                 | crate::StackEffect::CopyControlledExceptSelf
                 | crate::StackEffect::RetargetAnyOthers
-                | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
+                | crate::StackEffect::ExileOtherSpellsAndCounterAbilities
+                | crate::StackEffect::PutRemembered { .. },
             )
             | Effect::ExtraTurn(_, None) => Ok(()),
         };

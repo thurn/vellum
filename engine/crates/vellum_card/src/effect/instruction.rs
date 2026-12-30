@@ -735,6 +735,8 @@ pub enum Effect {
     /// waiting for the next end step waits for the next one that begins. Triggers from ending the
     /// turn go on the stack in cleanup, where priority is followed by another cleanup step.
     EndTurn,
+    /// "Reverse the game's turn order" (`build::reverse_turn_order`).
+    ReverseTurnOrder,
     /// Restarts the game with the linked cards that pass the filter kept (CR 728.4, CR 728.5).
     RestartGame { filter: Filter },
     /// "Reveal a [filter] card you own from outside the game" into your hand (see CR 400.11b).

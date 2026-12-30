@@ -5,7 +5,7 @@ use crate::Ability;
 use crate::Types;
 use crate::counter::CounterKind;
 use crate::effect::build::{permanents, return_to_hand};
-use crate::effect::{Condition, Objects, Players};
+use crate::effect::{Amount, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::mana::ManaCost;
@@ -251,6 +251,27 @@ pub enum StackEffect {
         of: Objects,
         silent: &'static Filter,
     },
+    /// "[Spell]'s controller exiles it with [count] [kind] counters on it", of one target spell,
+    /// keeping every choice made for it for [`StackEffect::PutRemembered`]. The spell is not
+    /// countered, so one that can't be countered leaves too. A copy of a spell ceases to exist (see
+    /// CR 111.6), and nothing is kept of it. [`Objects::ExiledThisWay`] is then the card, which a
+    /// delayed ability carries beside the spell's controller
+    /// ([`crate::effect::build::delay_with_player`]). What is kept ends as the card leaves exile.
+    /// Ertai's Meddling.
+    ExileRemembered {
+        spell: Objects,
+        kind: CounterKind,
+        count: &'static Amount,
+    },
+    /// "[Player] puts [card] onto the stack as a copy of the original spell", of a card that
+    /// [`StackEffect::ExileRemembered`] exiled and that is still in exile ([CR 707.10]): "A copy of a
+    /// spell or ability copies both the characteristics of the spell or ability and all decisions
+    /// made for it, including modes, targets, the value of X, and additional or alternative costs."
+    /// The card itself is the spell. It is not cast, so nothing that triggers on a cast does, no cost
+    /// is paid and no new target is chosen, and the player controls it. Ertai's Meddling.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    PutRemembered { card: Objects, player: Players },
 }
 
 impl StackEffect {
@@ -287,7 +308,9 @@ impl StackEffect {
             | StackEffect::CopyForPaidTargets(_)
             | StackEffect::CopyForOtherOpponents
             | StackEffect::RetargetAnyOthers
-            | StackEffect::RetargetByGreatestReveal { .. } => false,
+            | StackEffect::RetargetByGreatestReveal { .. }
+            | StackEffect::ExileRemembered { .. }
+            | StackEffect::PutRemembered { .. } => false,
         }
     }
 }

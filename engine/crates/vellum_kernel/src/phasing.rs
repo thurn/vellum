@@ -138,13 +138,7 @@ impl<L: Layout> State<L> {
     pub(crate) fn pass_departed_turns(&mut self, last: Seat, next: Seat) -> Result<(), Full> {
         let seats = self.seated().union(self.seating.left());
         let mut passed = PlayerSet::NOBODY;
-        let order = Seat::ALL.into_iter().filter(|&seat| seats.contains(seat));
-        for seat in order
-            .clone()
-            .chain(order)
-            .skip_while(|&seat| seat != last)
-            .skip(1)
-        {
+        for seat in self.seating.in_turn_order(seats, last).skip(1) {
             if seat == next {
                 break;
             }

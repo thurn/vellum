@@ -247,7 +247,7 @@ pub fn viewed(designation: vellum_card::PlayerDesignation) -> PlayerDesignation 
     }
 }
 
-/// Player `p` as the viewer of `obs` sees them: their position after the viewer in turn order
+/// Player `p` as the viewer of `obs` sees them: their position clockwise after the viewer
 /// among every seated player, those who left included, so that a player's side never changes
 /// during a game. The viewer is [`Side::YOU`], and at a table of two the other player is
 /// [`Side::OPPONENT`].
@@ -261,7 +261,7 @@ pub fn side_in<L: Layout>(s: &State<L>, viewer: Seat, p: Seat) -> Side {
         return Side::YOU;
     }
     let position = s
-        .players_in_turn_order_from(viewer, s.seated())
+        .seated_clockwise_from(viewer)
         .position(|seat| seat == p)
         .expect("a seated player");
     Side::new(u8::try_from(position).expect("a seat fits in u8"))

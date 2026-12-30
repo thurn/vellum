@@ -22694,5 +22694,59 @@
       "[a player]' if the first player declared one or more creatures as ",
       "attackers attacking the second player.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Aeon Engine",
+    "scenario": [
+      "Aeon Engine used in an extra turn counts from the last regular turn"
+    ],
+    "reason": [
+      "Forge stores who takes the next regular turn as the extra turn is ",
+      "created, so a turn order reversed afterwards does not change that ",
+      "turn. The Aeon Engine ruling of 2019-08-23 gives it to the next player ",
+      "in the new order after the last player who took a turn that was not ",
+      "extra."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/phase/PhaseHandler.java",
+      "#addExtraTurn"
+    ],
+    "cr": [
+      "CR 500.7 (https://yawgatog.com/resources/magic-rules/#R5007): \"Some ",
+      "effects can give a player extra turns. They do this by adding the ",
+      "turns directly after the specified turn. If a player is given multiple ",
+      "extra turns, the extra turns are added one at a time. If multiple ",
+      "players are given extra turns, the extra turns are added one at a ",
+      "time, in APNAP order (see rule 101.4). The most recently created turn ",
+      "will be taken first.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Aeon Engine",
+    "scenario": [
+      "a waiting extra turn is taken before the reversed order goes on"
+    ],
+    "reason": [
+      "Forge stores who takes the next regular turn as the extra turn is ",
+      "created, so a turn order reversed afterwards does not change that ",
+      "turn. The Aeon Engine ruling of 2019-08-23 gives it to the next player ",
+      "in the new order after the last player who took a turn that was not ",
+      "extra."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/phase/PhaseHandler.java",
+      "#addExtraTurn"
+    ],
+    "cr": [
+      "CR 500.7 (https://yawgatog.com/resources/magic-rules/#R5007): \"Some ",
+      "effects can give a player extra turns. They do this by adding the ",
+      "turns directly after the specified turn. If a player is given multiple ",
+      "extra turns, the extra turns are added one at a time. If multiple ",
+      "players are given extra turns, the extra turns are added one at a ",
+      "time, in APNAP order (see rule 101.4). The most recently created turn ",
+      "will be taken first.\""
+    ]
   }
 ]

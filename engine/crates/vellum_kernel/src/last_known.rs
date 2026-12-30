@@ -29,6 +29,7 @@ mod choice;
 mod departed_spell;
 mod departing;
 mod epic;
+mod exiled_spell;
 mod flags;
 mod gift;
 mod helped;
@@ -38,6 +39,7 @@ mod standing;
 pub use announced::Announced;
 pub use attackers::asks_of_attackers;
 pub use departed_spell::{DEPARTED_SPELLS, DepartedSpell};
+pub use exiled_spell::RememberedSpell;
 pub use flags::KnownFlags;
 pub use gift::ColorsAndGift;
 pub use helped::Helped;
@@ -506,7 +508,8 @@ impl<L: Layout> State<L> {
     /// trigger or stack entry names what its source was attached to, too, and the entrants it
     /// carries), that no cost of a kept spell or ability took, since a copy of it reads that too,
     /// and that no lasting replacement is about ([`State::replacing_about`]), and
-    /// the kept spells no waiting trigger or stack entry names and no epic ability copies: the rules
+    /// the kept spells no waiting trigger or stack entry names, no epic ability copies and no card in
+    /// exile was: the rules
     /// call it as a player would receive priority, when no resolution is under way. The objects
     /// carried by a delayed ability are kept until that same point.
     #[inline]

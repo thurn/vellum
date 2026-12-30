@@ -80,6 +80,13 @@ was not found and fixed in the same session. Newest first.
   battlefield with its ability on the stack: `Players::OwnerOf(Objects::This)`
   named nobody once the source was gone. Guard: the test
   `the_owner_of_a_departed_source_still_draws`.
+- When the active player left a game whose turn order had been reversed, the
+  monarchy and the initiative passed to the player on the wrong side.
+  `designations_leave` walked the seats clockwise itself instead of asking the
+  state for the turn order. The clockwise walk is now named
+  `PlayerSet::clockwise_from`, so a rule about turn order can't call it by
+  mistake. Guard: `the_monarchs_heir_follows_the_reversed_order` in
+  `vellum_kernel`.
 
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their

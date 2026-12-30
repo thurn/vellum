@@ -86,11 +86,7 @@ fn bar_others<L: Layout>(
     barred: &mut Barred,
 ) {
     let opponents = s.opponents_of(player);
-    let mut in_order = s.players_in_turn_order_from(player, opponents);
-    let nearest = match direction {
-        SeatDirection::Left => in_order.next(),
-        SeatDirection::Right => in_order.last(),
-    };
+    let nearest = s.seated_beside(player, matches!(direction, SeatDirection::Left));
     for opponent in opponents.in_seat_order() {
         if Some(opponent) != nearest {
             barred.players.insert(opponent);
