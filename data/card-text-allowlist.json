@@ -21506,5 +21506,54 @@
     "extra": [
       "chosen"
     ]
+  },
+  "Fell Beast's Shriek": {
+    "reason": "wording",
+    "note": "\"It\" is each creature just chosen, one per opponent, so the same creatures are tapped and goaded.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "For the Ancestors": {
+    "reason": "wording",
+    "note": "Revealing any number of cards allows revealing none, which is what \"you may\" says.",
+    "missing": [
+      "may",
+      "revealed",
+      "you"
+    ],
+    "extra": []
+  },
+  "Frodo, Adventurous Hobbit": {
+    "reason": "wording",
+    "note": "\"A Ring-bearer you control\" is your Ring-bearer: the check asks whether Frodo has your Ring-bearer designation.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Gandalf, Westward Voyager": {
+    "reason": "wording",
+    "note": "\"One or more of the revealed cards share a card type with it\" is \"any of those cards shares a card type with that spell\".",
+    "missing": [
+      "any"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "least",
+      "revealed"
+    ]
+  },
+  "Nahiri, the Lithomancer": {
+    "reason": "wording",
+    "note": "\"For each of those cards\" runs once, over the one Kor Soldier just created, and \"it\" is that token, so the same Equipment may be attached to the same token.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
   }
 }

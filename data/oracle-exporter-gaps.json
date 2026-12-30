@@ -102,6 +102,18 @@
     "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The harness finds no card in that answer, so Forge applies Debt of Loyalty's shield, the first."
   },
   {
+    "oracle": "xmage",
+    "card": "For the Ancestors",
+    "scenario": "generated 26: cast with options 1 from the graveyard",
+    "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "For the Ancestors",
+    "scenario": "generated 46: dig through 6 distinct cards and draw next turn from hand",
+    "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Kaervek's Spite",
     "scenario": "generated 1: cast from hand",
@@ -161,6 +173,24 @@
     "card": "Lim-Dûl's Vault",
     "scenario": "declining to pay keeps the cards in the order chosen",
     "gap": "The script does not pass Vellum's picks of the order of the cards put back by this effect to the oracle, which keeps its own order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nahiri, the Lithomancer",
+    "scenario": "generated 6: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks a separate yes-or-no question before the Equipment is chosen, and the exporter does not answer it, so no Equipment is attached to the token. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ob Nixilis of the Black Oath",
+    "scenario": "The emblem counts the sacrificed creature's power",
+    "gap": "The exporter's activate command finds no ability on an emblem in the command zone, so it cannot activate the emblem's sacrifice ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ob Nixilis of the Black Oath",
+    "scenario": "The emblem counts the sacrificed creature's power",
+    "gap": "The exporter finds no emblem of this name among the player's cards, so it cannot activate the emblem's sacrifice ability."
   },
   {
     "oracle": "xmage",
@@ -569,6 +599,18 @@
     "card": "Spinning Darkness",
     "scenario": "Spinning Darkness exiles the top three black cards, passing over others",
     "gap": "Forge's AI never pays a cost that exiles the top cards of a graveyard (AiCostDecision.visit(CostExile) returns null for FromTopGrave), and the harness does not replay that cost, so the spell is not cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Taigam, Sidisi's Hand",
+    "scenario": "generated 140: pay exact targeted cost for ability 2 on the battlefield",
+    "gap": "The exporter does not answer XMage's choice for Taigam's upkeep look at the top three cards in the form XMage's test player expects. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Taigam, Sidisi's Hand",
+    "scenario": "generated 170: act on another permanent on the battlefield and on to the next upkeep",
+    "gap": "The exporter does not answer XMage's choice for Taigam's upkeep look at the top three cards in the form XMage's test player expects. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
