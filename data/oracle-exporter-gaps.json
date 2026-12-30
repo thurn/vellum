@@ -15747,5 +15747,23 @@
     "card": "Master Chef",
     "scenario": "a commander that enters beside another creature gives the other no counter",
     "gap": "The scenario starts with the commander in its owner's graveyard. Vellum asks at once whether it goes to the command zone (CR 903.9a), and Forge, whose harness puts the card there as it sets the game up, never asks, so the scripted answer is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shattergang Brothers",
+    "scenario": "generated 11: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks each other player to choose what to sacrifice as a target, and the exporter adds no answer for that player when they have several candidates."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shattergang Brothers",
+    "scenario": "generated 12: activate ability 2 on the battlefield with filter partners",
+    "gap": "XMage asks each other player to choose what to sacrifice as a target, and the exporter adds no answer for that player when they have several candidates."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shattergang Brothers",
+    "scenario": "generated 13: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks each other player to choose what to sacrifice as a target, and the exporter adds no answer for that player when they have several candidates."
   }
 ]

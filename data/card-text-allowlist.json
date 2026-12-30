@@ -23534,5 +23534,30 @@
       "same"
     ],
     "extra": []
+  },
+  "Rug of Smothering": {
+    "reason": "wording",
+    "note": "Losing life equal to the number of spells that player cast this turn is losing 1 life for each of them.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "lose 1 -> lose"
+  },
+  "The Council of Four": {
+    "reason": "wording",
+    "note": "\"You\" is implied for the draw and the token, and \"each of their turns\" is the turn of the player who draws or casts.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Sewer Nemesis": {
+    "reason": "wording",
+    "note": "A player casts only spells that they control, so a spell the chosen player controls, cast by any player, is one the chosen player casts.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
   }
 }
