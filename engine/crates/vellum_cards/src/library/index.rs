@@ -366,6 +366,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     mutations_and_cycles::BY_CARD,
     discard_counts::BY_CARD,
     discarded_by::BY_CARD,
+    moved_for_player::BY_CARD,
     discards_and_named_casts::BY_CARD,
     names_and_origins::BY_CARD,
     revealed_names::BY_CARD,

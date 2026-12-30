@@ -323,6 +323,7 @@ pub mod monarch;
 pub mod mounted;
 pub mod moved_and_equipped;
 pub mod moved_and_noted;
+mod moved_for_player;
 pub mod multiplayer;
 pub mod mutations_and_cycles;
 mod named_groups;
