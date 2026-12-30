@@ -25,6 +25,13 @@ was not found and fixed in the same session. Newest first.
   amount without "other", and any amount it did not list counted the cards
   exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
   Acolyte with counters on creatures of both players.
+
+- A permanent that enters with a counter for each counter among other creatures
+  got none: the card check accepted the amount, but entering read only the same
+  amount without "other", and any amount it did not list counted the cards
+  exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
+  Acolyte with counters on creatures of both players.
+
 - A creature that Illithid Harvester turned into a face-down Horror did not
   count as face down, because `FaceIx::is_face_down` compares an index with the
   lowest one that is face down, and the new Horror face was one lower. Guard: a
