@@ -14222,3 +14222,11 @@ was not found and fixed in the same session. Newest first.
   shared one with it. `SharesCreatureTypeWithObjects` of the triggering creature
   did not keep its last-known information, as `SharesOneOf` of it does. Guard:
   the scenario of Conjurer's Mantle whose attacker is destroyed first.
+  `vellum_rules_tests`.
+
+- The Caves of Androzani's chapter put no counter on a token picked from a stack
+  of identical tokens. The pick splits one token into its own slot, and the
+  instruction then read only the slots it had offered. It now acts on the slots
+  the picks return. Guard:
+  `some_tokens_of_a_stack_get_another_counter_each_and_the_rest_do_not` in
+  `vellum_rules_tests`.

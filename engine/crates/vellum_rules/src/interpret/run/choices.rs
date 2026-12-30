@@ -231,6 +231,8 @@ pub(super) fn instruction<L: Layout>(
             not_attacked_last_combat: spared,
         } => Ok(random_opponent::choose(run, spared)?),
         ChoiceEffect::OtherOpponentAtRandom => Ok(random_opponent::choose_other(run)?),
+        ChoiceEffect::PlayerAtRandom => Ok(random_opponent::choose_player(run)?),
+        ChoiceEffect::AddOneCounterEach(among) => counters::each::add_one(run, among),
         ChoiceEffect::ChooseWithMostLife(among) => most_life::choose(run, among),
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
             crate::combat::damage::or_planeswalker::to_creature_or_player(run, amount)

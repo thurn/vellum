@@ -283,6 +283,14 @@ impl Ctx {
             &ChoiceEffect::OtherOpponentAtRandom => {
                 "choose another one of your opponents at random".to_owned()
             }
+            &ChoiceEffect::PlayerAtRandom => "choose a player at random".to_owned(),
+            &ChoiceEffect::AddOneCounterEach(among) => {
+                let each = self.each_of(crate::effect::build::permanents(among));
+                format!(
+                    "for {each}, choose a counter on it. You may put an additional counter of \
+                     that kind on that permanent"
+                )
+            }
             &ChoiceEffect::ChooseWithMostLife(among) => self.one_with_most_life(among),
             &ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
                 let amt = self.amount(amount);

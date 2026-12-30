@@ -493,6 +493,23 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }),
             );
         }
+        // Only an opponent in place of any player.
+        ChoiceEffect::PlayerAtRandom => {
+            add(
+                Kind::EffectPlayers,
+                "only an opponent".to_owned(),
+                Effect::Choice(ChoiceEffect::OpponentAtRandom {
+                    not_attacked_last_combat: false,
+                }),
+            );
+        }
+        ChoiceEffect::AddOneCounterEach(among) => {
+            let build = |filter| Effect::Choice(ChoiceEffect::AddOneCounterEach(filter));
+            let valid = |filter: Filter| accepted(build(filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+        }
         // Any of them, whatever their life totals.
         ChoiceEffect::ChooseWithMostLife(among) => {
             static ANY_OPPONENT: Filter = Filter::Whose(&Players::EachOpponent);

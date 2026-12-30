@@ -716,6 +716,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Strax, Sontaran Nurse",
+    "scenario": "Strax fights a creature of the opponent drawn at random",
+    "gap": "XMage draws a player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Strax, Sontaran Nurse",
+    "scenario": "Strax fights its controller's creature when they are drawn at random",
+    "gap": "XMage draws a player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Strax, Sontaran Nurse",
+    "scenario": "Strax fights nothing when the player drawn controls no other creature",
+    "gap": "XMage draws a player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Taigam, Sidisi's Hand",
     "scenario": "generated 140: pay exact targeted cost for ability 2 on the battlefield",
     "gap": "The exporter does not answer XMage's choice for Taigam's upkeep look at the top three cards in the form XMage's test player expects. Forge plays the scenario."

@@ -101,7 +101,7 @@ pub(crate) fn removable<L: Layout>(
 
 /// The kinds of the counters on the object in `slot` that a removal of `kind` may take, in
 /// [`CounterKind::ALL`] order.
-fn kinds<L: Layout>(
+pub(super) fn kinds<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     kind: Option<CounterKind>,

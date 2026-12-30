@@ -343,6 +343,7 @@ public final class VellumForgeHarness {
     static final class FlipRandom extends Random {
         private static final String ROLLER = "forge.game.ability.effects.RollDiceEffect";
         private static final String FLIPPER = "forge.game.ability.effects.FlipCoinEffect";
+        private static final String CHOOSER = "forge.game.ability.effects.ChoosePlayerEffect";
         private static final StackWalker WALKER = StackWalker.getInstance();
 
         private Boolean next;
@@ -372,6 +373,11 @@ public final class VellumForgeHarness {
             if (drawnBy(ROLLER)) {
                 return roll();
             }
+            // A player chosen at random is a die roll over the players in Vellum's trace. Without
+            // a roll left, the choice is one Vellum drew without a die.
+            if (rolls != null && !rolls.isEmpty() && drawnBy(CHOOSER)) {
+                return roll();
+            }
             if (drawnBy(FLIPPER)) {
                 return uncalledFlip();
             }
@@ -388,6 +394,7 @@ public final class VellumForgeHarness {
                     .map(StackWalker.StackFrame::getClassName)
                     .filter(c -> !c.equals(FlipRandom.class.getName())
                             && !c.startsWith("forge.util.MyRandom")
+                            && !c.equals("forge.util.Aggregates")
                             && !c.equals("java.util.Random")
                             && !c.startsWith("jdk.internal.util.random."))
                     .findFirst()

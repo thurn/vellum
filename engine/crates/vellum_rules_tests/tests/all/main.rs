@@ -153,6 +153,7 @@ mod cost_slots;
 mod costly_mana;
 mod countdowns;
 mod counted_added_mana;
+mod counter_each;
 mod counted_entries;
 mod counted_names;
 mod counter_durations;

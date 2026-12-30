@@ -110,6 +110,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         }
     }
 
+    /// Makes `player` "that player" for the instructions from here on.
+    pub(crate) fn set_that_player(&mut self, player: Seat) {
+        self.registers.that_player = Some(player);
+    }
+
     /// The same run with `player` as "that player": the player a replacement of draws runs
     /// its instructions for, who would have drawn.
     pub(crate) fn for_player(mut self, player: Seat) -> Self {
