@@ -9,13 +9,13 @@
 //!
 //! Implements: none. Classifies combat rule changes described by card definitions.
 
+mod attacking;
+mod blocking;
 mod costs;
 
-use vellum_card::{BlockedBy, Filter, Governed, Node, Objects, Players, RuleChange, When, Zone};
+use vellum_card::{Governed, Objects, Players, RuleChange, When};
 
-use super::filters::{
-    of_a_permanent, of_a_permanent_or_its_makers, of_a_permanent_or_the_chosen_type,
-};
+use super::filters::of_a_permanent;
 use super::{RuleKind, Unchecked};
 
 /// Whether `players` is allowed on a `Governed::CastSpells` rule with `when`. A resolving effect may
@@ -105,235 +105,44 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         return Err(Unchecked::Rule);
     }
     match rule.what {
-        // The combat requirements and restrictions are asked of the creature they are about,
-        // so each is for "you" or for nobody, as "This creature can't block." is.
-        // Or of the creature an effect names as it resolves ("all creatures able to block target
-        // creature this turn do so"): the card table refuses a static ability about it, as for
-        // `MustBeBlocked`.
-        Governed::MustBlock(Objects::This | Objects::AttachedTo | Objects::Target(_)) => {
-            for_controller(rule, RuleKind::MustBlock)
-        }
-        // Of the creature with the ability, or of the creature an effect names as it
-        // resolves: the card table refuses a static ability about another ([`super::registration::named_by`]).
-        Governed::MustBeBlocked(_) => for_controller(rule, RuleKind::MustBeBlocked),
-        Governed::RequireBlock { blockers, .. } => {
-            let Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            } = blockers
-            else {
-                return Err(Unchecked::Rule);
-            };
-            if !of_a_permanent(*filter)
-                || filter.needs_a_resolution()
-                || filter.reads_source_power()
-            {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::RequireBlock)
-        }
-        // Of the attacker with the ability, of the one that the permanent with it is attached to, of
-        // the one a trigger is about, for which an effect starts it, or of one an effect targets. The filter is read of each
-        // creature as blockers are declared.
-        Governed::MustBlockBy {
-            attackers:
-                Objects::This | Objects::AttachedTo | Objects::TriggeredOn | Objects::Target(_),
-            blockers,
-        } => {
-            if !of_a_permanent(*blockers)
-                || blockers.needs_a_resolution()
-                || blockers.reads_source_power()
-            {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::MustBlockBy)
-        }
-        // Of a group too: "Blue creatures you control can't be blocked.", whose filter is read as
-        // blockers are declared.
-        what @ Governed::BeBlocked(_) => {
-            if (what.group()).is_some_and(|group| !of_a_permanent(group.filter)) {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::BeBlocked)
-        }
-        // A target paired with the source is remembered at resolution. Other filters are read
-        // as blockers are declared, without the resolution's targets or the source's power.
-        Governed::BlockedBy {
-            attackers: Objects::This,
-            by,
-        } if by.targeted_blocker().is_some() => for_controller(rule, RuleKind::BlockedBy),
-        // Compared with the permanent that says it, so it is about a group of attackers: said of
-        // one creature by itself it is `BlockedBy::LesserPower`.
-        Governed::BlockedBy {
-            attackers: Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
-            by: BlockedBy::SourceLesserPower,
-        }
-        // A requirement of each attacker, which the declaration of blockers counts for the
-        // creatures a rule names, not for those a filter accepts.
-        | Governed::BlockedBy {
-            attackers: Objects::All { .. } | Objects::Other(_),
-            by: BlockedBy::ExactlyOneIfAble | BlockedBy::AtLeastIfAble(_),
-        } => Err(Unchecked::Rule),
-        // Only an effect on one creature remembers the player chosen.
-        Governed::BlockedBy {
-            attackers: Objects::All { .. } | Objects::Other(_),
-            by,
-        } if by.names_a_chosen_player() => Err(Unchecked::Rule),
-        Governed::BlockedBy { by, .. } => {
-            if by
-                .filter()
-                .is_some_and(|f| f.needs_a_resolution() || f.reads_source_power())
-            {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::BlockedBy)
-        }
-        Governed::BlocksOnly {
-            blockers,
-            attackers,
-        } => {
-            // The blocker's own power is there to compare as blockers are declared. That of
-            // another source is not.
-            let own_power =
-                blockers == Objects::This && *attackers == vellum_card::Filter::NO_STRONGER_THAN_THIS;
-            // So is the toughness of the creature that the permanent with the ability is attached to.
-            if blockers == Objects::AttachedTo
-                && *attackers == vellum_card::Filter::WEAKER_THAN_BLOCKERS_TOUGHNESS
-            {
-                return for_controller(rule, RuleKind::BlocksOnly);
-            }
-            if attackers.needs_a_resolution()
-                || (attackers.reads_source_power() && !own_power)
-                || matches!(
-                    blockers,
-                    Objects::All { filter, .. }
-                        if filter.needs_a_resolution() || filter.reads_source_power()
-                )
-            {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::BlocksOnly)
-        }
-        // Of the creature with the ability, of the one that the permanent with it is attached to,
-        // or of the creatures a filter accepts.
-        Governed::ReachAgainst(
-            Objects::This
-            | Objects::AttachedTo
-            | Objects::All {
-                zone: Zone::Battlefield,
-                ..
-            },
-            attackers,
-        ) => {
-            let unread = |filter: &vellum_card::Filter| {
-                filter.needs_a_resolution() || filter.reads_source_power()
-            };
-            if unread(attackers)
-                || matches!(rule.what.about(), Some(Objects::All { filter, .. }) if unread(&filter))
-            {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::ReachAgainst)
-        }
-        what @ (Governed::BlocksShadow(objects)
-        | Governed::BlocksAsThoughShadow(objects)
-        | Governed::BlockThoughTapped(objects)
-        | Governed::BlockDespiteLandwalk(objects))
-            if matches!(
-                objects,
-                Objects::This
-                    | Objects::AttachedTo
-                    | Objects::All {
-                        zone: Zone::Battlefield,
-                        ..
-                    }
-            ) =>
-        {
-            if let Objects::All { filter, .. } = objects
-                && (filter.needs_a_resolution() || filter.reads_source_power())
-            {
-                return Err(Unchecked::Filter);
-            }
-            let kind = if let Governed::BlocksShadow(_) | Governed::BlocksAsThoughShadow(_) = what
-            {
-                RuleKind::BlocksShadow
-            } else if let Governed::BlockThoughTapped(_) = what {
-                RuleKind::BlockThoughTapped
-            } else {
-                RuleKind::BlocksDespiteLandwalk
-            };
-            for_controller(rule, kind)
-        }
-        Governed::AttackDespiteDefender(objects) => {
-            if let Objects::All { filter, .. } = objects
-                && (filter.needs_a_resolution() || filter.reads_source_power())
-            {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::IgnoresDefender)
-        }
-        Governed::AttackAsThoughHasty {
-            creatures,
-            defenders,
-        } => {
-            if let Objects::All { filter, .. } = creatures
-                && (filter.needs_a_resolution() || filter.reads_source_power())
-            {
-                return Err(Unchecked::Filter);
-            }
-            if defenders.is_some_and(|players| players != Players::EachOpponent) {
-                return Err(Unchecked::Players);
-            }
-            for_controller(rule, RuleKind::AttacksAsThoughHasty)
-        }
-        Governed::AttackDespiteDefenderAgainst(players) => {
-            if players != Players::DefendingPlayer && players.needs_a_resolution() {
-                return Err(Unchecked::Players);
-            }
-            for_controller(rule, RuleKind::IgnoresDefenderAgainst)
-        }
-        // Of the creature with the ability, of the one that is enchanted or equipped by the
-        // permanent with it ("Enchanted creature attacks each combat if able."), or of the
-        // creatures an effect names as it resolves ("target creature attacks this turn if able",
-        // "that token attacks this combat if able"): the card table refuses a static ability
-        // about another, as for `MustBeBlocked`.
-        // "During that player's next turn, the chosen creatures attack if able": the player is the
-        // one whose turn the effect waits for.
-        Governed::MustAttack(Objects::Those) if matches!(rule.players, Players::Target(_)) => {
-            Ok(RuleKind::MustAttack)
-        }
-        Governed::MustAttack(
-            Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
-        ) => for_controller(rule, RuleKind::MustAttack),
-        // "Goblin creatures attack each combat if able.": the filter is read as attackers are
-        // declared.
-        // "Creatures of the creature type of your choice attack this turn if able": the type is
-        // kept with the rule as the effect begins.
-        what @ Governed::MustAttack(_) if let Some(group) = what.group() => {
-            if !of_a_permanent_or_the_chosen_type(group.filter) {
-                return Err(Unchecked::Filter);
-            }
-            // "Creatures target opponent controls attack this turn if able": the filter's "you" is
-            // the player the effect began for, whom a static ability can't name
-            // ([`super::number`]).
-            if matches!(rule.players, Players::Target(_)) {
-                return Ok(RuleKind::MustAttack);
-            }
-            for_controller(rule, RuleKind::MustAttack)
-        }
-        // Of the same creatures as `MustAttack`: "target creature blocks this turn if able",
-        // "Enchanted creature ... blocks each combat if able."
-        Governed::BlocksAnyIfAble(
-            Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
-        ) => for_controller(rule, RuleKind::BlocksAnyIfAble),
-        // "Creatures your opponents control block this turn if able": the filter is read as blockers
-        // are declared.
-        what @ Governed::BlocksAnyIfAble(_) if let Some(group) = what.group() => {
-            if !of_a_permanent(group.filter) {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::BlocksAnyIfAble)
-        }
+        Governed::MustBlock(..)
+        | Governed::MustBeBlocked(..)
+        | Governed::RequireBlock { .. }
+        | Governed::MustBlockBy { .. }
+        | Governed::BeBlocked(..)
+        | Governed::BlockedBy { .. }
+        | Governed::BlocksOnly { .. }
+        | Governed::ReachAgainst(..)
+        | Governed::BlocksShadow(..)
+        | Governed::BlocksAsThoughShadow(..)
+        | Governed::BlockThoughTapped(..)
+        | Governed::BlockDespiteLandwalk(..)
+        | Governed::BlocksAnyIfAble(..)
+        | Governed::AttackerChoosesBlocks
+        | Governed::BlocksIfAble { .. }
+        | Governed::BlocksByRandomPiles
+        | Governed::AssignsCombatDamage { .. } => blocking::of(rule),
+        Governed::AttackDespiteDefender(..)
+        | Governed::AttackAsThoughHasty { .. }
+        | Governed::AttackDespiteDefenderAgainst(..)
+        | Governed::MustAttack(..)
+        | Governed::AttacksPlayerIfAble(..)
+        | Governed::AttacksPermanentIfAble(..)
+        | Governed::PlayersCreaturesAttackPermanentIfAble(..)
+        | Governed::PlayersCreaturesAttackYouIfAble
+        | Governed::AttackEachOther
+        | Governed::AttacksOthersIfAble(..)
+        | Governed::MustAttackYouOrPlaneswalkers
+        | Governed::AtLeastOneAttacker
+        | Governed::AllAttackIfAnyDoes
+        | Governed::AllAttackIfAnyMatchingDoes(..)
+        | Governed::AllAttackIfThisDoes
+        | Governed::AttacksIfOthersAttack(..)
+        | Governed::Goaded
+        | Governed::GoadedMatching(..)
+        | Governed::AttackLimitAgainst(..)
+        | Governed::AttackNearest(..)
+        | Governed::AttackHighestLifeOpponent => attacking::of(rule),
         // "You choose how those creatures block" and "You choose which creatures attack this turn":
         // for the players whose creatures they are.
         what @ (Governed::ChooseBlocks(Players::You) | Governed::ChooseAttackers(Players::You)) => {
@@ -350,115 +159,6 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                 Err(Unchecked::Players)
             }
         }
-        Governed::AttackerChoosesBlocks if rule.players == Players::EachPlayer => {
-            Ok(RuleKind::ChooseBlocks)
-        }
-        // A requirement to attack some players, which the requirements to attack count with the
-        // others. Of the creatures an effect names as it resolves, never of a static ability's
-        // ([`super::number`]), and of players read for the creature's owner. "You" is the player who
-        // controls the effect ("Target creature an opponent controls attacks you this turn if
-        // able."), whom the effect keeps as it keeps "that player", a target and a chosen one.
-        Governed::AttacksPlayerIfAble(_)
-            if matches!(
-                rule.players,
-                Players::You
-                    | Players::EachOpponent
-                    | Players::EachPlayer
-                    | Players::ThatPlayer
-                    | Players::Chosen
-                    | Players::Target(_)
-            ) =>
-        {
-            Ok(RuleKind::MustAttack)
-        }
-        // "All creatures attack enchanted creature's controller each combat if able.": of the
-        // creatures a filter accepts as attackers are declared, and of the player who controls
-        // what the permanent with the ability is attached to then.
-        Governed::AttacksPlayerIfAble(Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        }) if matches!(rule.players, Players::ControllerOf(Objects::AttachedTo)) => {
-            if of_a_permanent(filter) {
-                Ok(RuleKind::AttacksHostsController)
-            } else {
-                Err(Unchecked::Filter)
-            }
-        }
-        Governed::AttacksPlayerIfAble(_) => Err(Unchecked::Players),
-        // Of a creature an effect names as it resolves and the permanent it must attack, never of a
-        // static ability's ([`super::number`]).
-        Governed::AttacksPermanentIfAble(
-            Objects::Target(_) | Objects::Those,
-            Objects::This | Objects::Target(_),
-        ) => for_controller(rule, RuleKind::AttacksPermanent),
-        // Of the creatures of the players an effect names as it resolves, never of a static
-        // ability's ([`super::number`]).
-        // The permanent is the source, or the player to attack is the one who controls the effect
-        // or the other of the two it names.
-        Governed::PlayersCreaturesAttackPermanentIfAble(Objects::This)
-        | Governed::PlayersCreaturesAttackYouIfAble
-        | Governed::AttackEachOther
-            if matches!(rule.players, Players::Target(_)) =>
-        {
-            Ok(RuleKind::AttacksPermanent)
-        }
-        // Of the creatures on the battlefield as attackers are declared, so the filter reads
-        // nothing of the resolution that started it.
-        Governed::AttacksOthersIfAble(Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        }) => {
-            if !of_a_permanent(filter) {
-                return Err(Unchecked::Filter);
-            }
-            for_controller(rule, RuleKind::AttacksOthers)
-        }
-        // Of the declaration of each opponent as a whole, read of the permanents that say it.
-        what @ (Governed::MustAttackYouOrPlaneswalkers
-        | Governed::AtLeastOneAttacker
-        | Governed::AllAttackIfAnyDoes) => {
-            if matches!(rule.players, Players::EachOpponent) {
-                Ok(if let Governed::AllAttackIfAnyDoes = what {
-                    RuleKind::AllAttackIfAnyDoes
-                } else {
-                    RuleKind::MustAttackYouOrPlaneswalkers
-                })
-            } else {
-                Err(Unchecked::Players)
-            }
-        }
-        // Of the creatures of whoever declares attackers that the filter accepts, read of the
-        // permanents that say it.
-        Governed::AllAttackIfAnyMatchingDoes(filter) => {
-            if !of_a_permanent(filter) {
-                Err(Unchecked::Filter)
-            } else if matches!(rule.players, Players::EachPlayer) {
-                Ok(RuleKind::AllAttackIfAnyDoes)
-            } else {
-                Err(Unchecked::Players)
-            }
-        }
-        // Of the creature with the ability, about every creature of its controller.
-        Governed::AllAttackIfThisDoes => for_controller(rule, RuleKind::AllAttackIfThisDoes),
-        // Of the creature with the ability, or of the one that the permanent with it is attached to.
-        Governed::AttacksIfOthersAttack(Objects::This | Objects::AttachedTo) => {
-            for_controller(rule, RuleKind::AttacksIfOthersAttack)
-        }
-        // Of the creature an effect goads, never of a static ability's ([`super::registration::named_by`]).
-        Governed::Goaded => for_controller(rule, RuleKind::Goaded),
-        // Of the creatures a filter accepts as attackers are declared, or of those that a static
-        // ability is about or an effect names. A filter that asks which creatures are goaded would
-        // read itself.
-        what @ Governed::GoadedMatching(objects) => match what.group() {
-            Some(group)
-                if !of_a_permanent_or_its_makers(group.filter)
-                    || asks_who_is_goaded(&group.filter) =>
-            {
-                Err(Unchecked::Filter)
-            }
-            None if !goads_these(objects) => Err(Unchecked::Rule),
-            _ => for_controller(rule, RuleKind::Goaded),
-        },
         // Of the creature with the ability, or of the one that the permanent with it is attached to
         // ("Enchanted creature ... can't attack alone."), whoever controls that creature.
         Governed::Alone {
@@ -499,12 +199,6 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             attackers: None,
             blockers: Some(_),
         } if matches!(rule.players, Players::EachOpponent) => Ok(RuleKind::CombatLimit),
-        // Of the attackers of any player, against the controller of the permanent that says it.
-        Governed::AttackLimitAgainst(Players::You, _)
-            if matches!(rule.players, Players::EachPlayer) =>
-        {
-            Ok(RuleKind::PlayerAttackersLimited)
-        }
         Governed::AttackCost(_)
         | Governed::AttackCostBy(_)
         | Governed::AttackCostWithPlaneswalkers(_)
@@ -521,66 +215,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CombatCostOn(..)
         | Governed::AttackCostOn(..)
         | Governed::CombatCostOnBy(..) => costs::of(rule),
-        // Of the creatures of the players it is for, as each player's attackers are declared.
-        Governed::AttackNearest(_) => {
-            if matches!(
-                rule.players,
-                Players::You | Players::EachOpponent | Players::EachPlayer
-            ) {
-                Ok(RuleKind::CantAttackYou)
-            } else {
-                Err(Unchecked::Players)
-            }
-        }
-        // Of the creature with the ability, and of the opponents of its controller who have the
-        // most life as attackers are declared.
-        Governed::AttackHighestLifeOpponent => {
-            for_controller(rule, RuleKind::AttacksHostsController)
-        }
-        // A set of attackers is read as blockers are declared, and only every attacker is.
-        what @ Governed::BlocksIfAble {
-            attackers: Objects::All { .. },
-            ..
-        } if !what.blocks_every_attacker() => Err(Unchecked::Filter),
-        Governed::BlocksByRandomPiles if rule.players == Players::EachPlayer => {
-            Ok(RuleKind::BlocksByRandomPiles)
-        }
-        // Of a blocker and an attacker an effect names as it resolves, never of a static
-        // ability's ([`super::number`]).
-        Governed::BlocksIfAble { .. } => for_controller(rule, RuleKind::BlocksIfAble),
-        // Of the creature with the ability or the one an effect names as it resolves, or of
-        // the creatures a filter accepts ([`super::number`]).
-        Governed::AssignsCombatDamage {
-            creatures: Objects::All { filter, .. },
-            ..
-        } if filter.needs_a_resolution() || filter.reads_source_power() => Err(Unchecked::Filter),
-        Governed::AssignsCombatDamage { .. } => for_controller(rule, RuleKind::AssignsCombatDamage),
         // About other creatures than a check finds it on, a restriction on nothing, or a
         // limit or a cost to block for some players only.
-        Governed::MustBlock(_)
-        | Governed::MustAttack(_)
-        | Governed::BlocksAnyIfAble(_)
-        | Governed::AttackerChoosesBlocks
-        | Governed::BlocksByRandomPiles
-        | Governed::AttacksOthersIfAble(_)
-        | Governed::AttacksPermanentIfAble(..)
-        | Governed::PlayersCreaturesAttackPermanentIfAble(_)
-        | Governed::PlayersCreaturesAttackYouIfAble
-        | Governed::AttackEachOther
-        | Governed::AttacksIfOthersAttack(_)
-        | Governed::MustBlockBy { .. }
-        | Governed::Alone { .. }
+        Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
         | Governed::UnlessOthers { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
-        | Governed::AttackLimitAgainst(..)
-        | Governed::ReachAgainst(..)
-        | Governed::BlocksShadow(_)
-        | Governed::BlocksAsThoughShadow(_)
-        | Governed::BlockThoughTapped(_)
         | Governed::PayManaValueInstead(_)
-        | Governed::BlockDespiteLandwalk(_)
         | Governed::ChooseBlocks(_)
         | Governed::ChooseAttackers(_)
         | Governed::CastSpells(_)
@@ -818,25 +460,4 @@ pub(super) fn of_more_blocks(what: Governed) -> Result<RuleKind, Unchecked> {
         return Err(Unchecked::Rule);
     }
     Ok(RuleKind::BlockAdditional)
-}
-
-/// Whether `objects` are creatures that [`Governed::GoadedMatching`] may be about besides a group:
-/// the permanent with the ability, the one it is attached to, or what an effect names as it
-/// resolves.
-fn goads_these(objects: Objects) -> bool {
-    if let Objects::And(one, other) = objects {
-        goads_these(*one) && goads_these(*other)
-    } else {
-        matches!(
-            objects,
-            Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those
-        )
-    }
-}
-
-/// Whether `filter` asks which creatures are goaded.
-fn asks_who_is_goaded(filter: &Filter) -> bool {
-    let mut asks = false;
-    filter.walk(&mut |node| asks |= matches!(node, Node::Filter(Filter::Goaded)));
-    asks
 }

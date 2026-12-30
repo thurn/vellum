@@ -2,21 +2,21 @@
 //! secret, for which players a permanent is chosen and which permanents, which tokens may be
 //! created, and which half of putting or removing a counter is done.
 
+mod cards;
 mod counters;
 mod joint;
 mod more;
+mod permanents;
 
 use more::in_each_graveyard;
+
 pub(super) use more::{asks_again, choose};
 
-use vellum_card::{
-    ChoiceEffect, Effect, Filter, KeywordEffect, LinkedChoice, Players, Prompt, Purpose, Zone,
-    ZoneSet,
-};
+use vellum_card::{ChoiceEffect, Effect, Filter, Players, Prompt, Purpose};
 
-use super::super::super::operands::{chooser, objects};
+use super::super::super::leak_slice;
+use super::super::super::operands::objects;
 use super::super::super::targets::{Scope, filters_matching};
-use super::super::super::{leak, leak_slice};
 use super::super::accepted;
 use super::{Kind, objects_in};
 
@@ -174,15 +174,6 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::CopyLandsOfChosenType { .. } => {}
         ChoiceEffect::Counters(choice) => counters::neighbours(choice, add),
         ChoiceEffect::Joint(choice) => joint::neighbours(choice, add),
-        ChoiceEffect::PhaseOutUnchosen { keep, except } => {
-            for near in [keep.saturating_sub(1), keep.saturating_add(1)] {
-                if near != keep {
-                    let changed =
-                        Effect::Choice(ChoiceEffect::PhaseOutUnchosen { keep: near, except });
-                    add(Kind::Amount, format!("keep {near}"), changed);
-                }
-            }
-        }
         ChoiceEffect::GuessChosenManaValue { player, over } => {
             for near in [over.saturating_sub(1), over.saturating_add(1)] {
                 if near != over {
@@ -225,101 +216,6 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             };
             add(Kind::EffectPlayers, "chosen by you alone".to_owned(), one);
         }
-        ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
-            let build = |players, keep| {
-                Effect::Choice(ChoiceEffect::KeepInGraveyardExileRest { players, keep })
-            };
-            let (name, others) = if players == Players::EachPlayer {
-                ("each opponent", Players::EachOpponent)
-            } else {
-                ("each player", Players::EachPlayer)
-            };
-            add(Kind::EffectPlayers, name.to_owned(), build(others, keep));
-            for near in [keep.saturating_sub(1), keep.saturating_add(1)] {
-                if near > 0 && near != keep {
-                    let name = format!("keep {near}");
-                    add(Kind::Amount, name, build(players, near));
-                }
-            }
-        }
-        // The same exile by other players, and with one zone fewer to choose from.
-        ChoiceEffect::ExileOneOfOwn { player, zones } => {
-            let build =
-                |player, zones| Effect::Choice(ChoiceEffect::ExileOneOfOwn { player, zones });
-            let (name, others) = if player == Players::You {
-                ("each opponent", Players::EachOpponent)
-            } else {
-                ("you", Players::You)
-            };
-            add(Kind::EffectPlayers, name.to_owned(), build(others, zones));
-            for zone in zones.iter() {
-                let fewer = build(player, zones.without(ZoneSet::of(zone)));
-                if accepted(fewer) {
-                    add(Kind::EffectObjects, format!("not from {zone:?}"), fewer);
-                }
-            }
-        }
-        ChoiceEffect::PutTappedFromEither {
-            player,
-            filter,
-            zones,
-        } => {
-            let build = |player, filter, zones| {
-                Effect::Choice(ChoiceEffect::PutTappedFromEither {
-                    player,
-                    filter,
-                    zones,
-                })
-            };
-            let (name, others) = if player == Players::You {
-                ("each opponent", Players::EachOpponent)
-            } else {
-                ("you", Players::You)
-            };
-            add(
-                Kind::EffectPlayers,
-                name.to_owned(),
-                build(others, filter, zones),
-            );
-            for zone in zones.iter() {
-                let fewer = build(player, filter, zones.without(ZoneSet::of(zone)));
-                if accepted(fewer) {
-                    add(Kind::EffectObjects, format!("not from {zone:?}"), fewer);
-                }
-            }
-        }
-        ChoiceEffect::Linked(LinkedChoice::ShuffleThenRevealOne { shuffled, matching }) => {
-            let build = |matching| {
-                Effect::Choice(ChoiceEffect::Linked(LinkedChoice::ShuffleThenRevealOne {
-                    shuffled,
-                    matching,
-                }))
-            };
-            let valid = |filter: Filter| accepted(build(filter));
-            for (name, changed) in filters_matching(matching, Scope::Card, &valid) {
-                add(Kind::SearchFilter, name, build(changed));
-            }
-        }
-        ChoiceEffect::Linked(LinkedChoice::ExileByCardType { player, zone }) => {
-            if player != Players::You {
-                let changed = ChoiceEffect::Linked(LinkedChoice::ExileByCardType {
-                    player: Players::You,
-                    zone,
-                });
-                add(
-                    Kind::EffectPlayers,
-                    "your graveyard".to_owned(),
-                    Effect::Choice(changed),
-                );
-            }
-        }
-        ChoiceEffect::RevealForDestroyed { matching } => {
-            let build = |matching| Effect::Choice(ChoiceEffect::RevealForDestroyed { matching });
-            let valid = |filter: Filter| accepted(build(filter));
-            for (name, changed) in filters_matching(matching, Scope::Card, &valid) {
-                add(Kind::SearchFilter, name, build(changed));
-            }
-        }
         // Divided as the ability's controller says instead.
         ChoiceEffect::DealDividedDamage {
             from,
@@ -357,214 +253,6 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             let damage = damage + 1;
             let changed = ChoiceEffect::FlipUntilAllHeads { with, damage };
             add(Kind::Amount, format!("{damage} damage"), Effect::Choice(changed));
-        }
-        ChoiceEffect::DraftExiled { tapped } => {
-            let changed = ChoiceEffect::DraftExiled { tapped: !tapped };
-            add(Kind::Amount, format!("tapped {}", !tapped), Effect::Choice(changed));
-        }
-        ChoiceEffect::MayRevealAnyNumberFromHand { filter } => {
-            if filter != Filter::Any {
-                let changed = ChoiceEffect::MayRevealAnyNumberFromHand {
-                    filter: Filter::Any,
-                };
-                add(Kind::SearchFilter, "any card".to_owned(), Effect::Choice(changed));
-            }
-        }
-        ChoiceEffect::RevealHandAndTopChooseBottom { player } => {
-            if player != Players::EachOpponent {
-                let changed = ChoiceEffect::RevealHandAndTopChooseBottom {
-                    player: Players::EachOpponent,
-                };
-                add(
-                    Kind::EffectPlayers,
-                    "each opponent".to_owned(),
-                    Effect::Choice(changed),
-                );
-            }
-        }
-        ChoiceEffect::ChooseByTypeSacrificeRest {
-            players,
-            choose_from,
-            among,
-            types,
-        } => {
-            for (name, players) in chooser(players) {
-                let changed = ChoiceEffect::ChooseByTypeSacrificeRest {
-                    players,
-                    choose_from,
-                    among,
-                    types,
-                };
-                add(Kind::EffectPlayers, name, Effect::Choice(changed));
-            }
-        }
-        ChoiceEffect::ChooseParty(players) => {
-            for (name, players) in chooser(players) {
-                let changed = ChoiceEffect::ChooseParty(players);
-                add(Kind::EffectPlayers, name, Effect::Choice(changed));
-            }
-        }
-        ChoiceEffect::PayItsReducedManaCostOrSacrifice { of, less } => {
-            if let Some(less) = less.checked_sub(1) {
-                let changed = ChoiceEffect::PayItsReducedManaCostOrSacrifice { of, less };
-                add(Kind::Amount, format!("reduced by {less}"), Effect::Choice(changed));
-            }
-        }
-        ChoiceEffect::DistinctByOpponentsAmong { among, filter } => {
-            if *filter != Filter::Any {
-                let changed = ChoiceEffect::DistinctByOpponentsAmong {
-                    among,
-                    filter: &Filter::Any,
-                };
-                add(Kind::SearchFilter, "any card".to_owned(), Effect::Choice(changed));
-            }
-        }
-        ChoiceEffect::EachChoosesUnchosenOfOthers(filter) => {
-            let build = |filter| Effect::Choice(ChoiceEffect::EachChoosesUnchosenOfOthers(filter));
-            let valid = |filter: Filter| accepted(build(filter));
-            for (name, changed) in filters_matching(filter, Scope::Battlefield, &valid) {
-                add(Kind::SearchFilter, name, build(changed));
-            }
-        }
-        ChoiceEffect::PayItsManaCostOrSacrifice { players, among } => {
-            for (name, players) in chooser(players) {
-                let changed = ChoiceEffect::PayItsManaCostOrSacrifice { players, among };
-                add(Kind::EffectPlayers, name, Effect::Choice(changed));
-            }
-            if let Filter::GreatestOfController(_, types) = among {
-                let among = Filter::Types(types);
-                let changed = ChoiceEffect::PayItsManaCostOrSacrifice { players, among };
-                add(Kind::EffectObjects, "any of them".to_owned(), Effect::Choice(changed));
-            }
-        }
-        ChoiceEffect::SacrificeInChosenOrder { players, filters } => {
-            for (name, players) in chooser(players) {
-                let changed = ChoiceEffect::SacrificeInChosenOrder { players, filters };
-                add(Kind::EffectPlayers, name, Effect::Choice(changed));
-            }
-        }
-        // By other players, and with each filter changed in turn.
-        ChoiceEffect::SacrificeByFilters { players, filters } => {
-            let build = |players, filters| {
-                Effect::Choice(ChoiceEffect::SacrificeByFilters { players, filters })
-            };
-            let (name, others) = if players == Players::EachPlayer {
-                ("each opponent", Players::EachOpponent)
-            } else {
-                ("each player", Players::EachPlayer)
-            };
-            add(Kind::EffectPlayers, name.to_owned(), build(others, filters));
-            for (i, &filter) in filters.iter().enumerate() {
-                let with = |changed| {
-                    let mut filters = filters.to_vec();
-                    filters[i] = changed;
-                    build(players, leak_slice(filters))
-                };
-                let valid = |changed: Filter| accepted(with(changed));
-                for (name, changed) in filters_matching(filter, Scope::Battlefield, &valid) {
-                    add(Kind::SearchFilter, name, with(changed));
-                }
-            }
-        }
-        ChoiceEffect::EachTakesFromRight { filter } => {
-            let build = |filter| Effect::Choice(ChoiceEffect::EachTakesFromRight { filter });
-            let valid = |filter: Filter| accepted(build(filter));
-            for (name, changed) in filters_matching(filter, Scope::Battlefield, &valid) {
-                add(Kind::SearchFilter, name, build(changed));
-            }
-        }
-        ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
-            let build =
-                |among| Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among });
-            let valid = |filter: Filter| accepted(build(filter));
-            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
-                add(Kind::SearchFilter, name, build(changed));
-            }
-        }
-        ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among } => {
-            let build =
-                |among| Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among });
-            let valid = |filter: Filter| accepted(build(filter));
-            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
-                add(Kind::SearchFilter, name, build(changed));
-            }
-        }
-        ChoiceEffect::ChooseOneForEachPlayer {
-            players,
-            among,
-            prompt,
-        } => {
-            let build = |players, among| {
-                Effect::Choice(ChoiceEffect::ChooseOneForEachPlayer {
-                    players,
-                    among,
-                    prompt,
-                })
-            };
-            let (name, others) = if players == Players::EachPlayer {
-                ("each opponent", Players::EachOpponent)
-            } else {
-                ("each player", Players::EachPlayer)
-            };
-            add(Kind::EffectPlayers, name.to_owned(), build(others, among));
-            let valid = |filter: Filter| accepted(build(players, filter));
-            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
-                add(Kind::SearchFilter, name, build(players, changed));
-            }
-        }
-        ChoiceEffect::ChooseCardInEachGraveyard {
-            players,
-            among,
-            prompt,
-        } => in_each_graveyard(players, among, prompt, add),
-        ChoiceEffect::AttachToEach {
-            recipients,
-            from,
-            filter,
-        } => {
-            // "Your hand and/or graveyard": each zone left out.
-            for zone in [Zone::Hand, Zone::Graveyard] {
-                if from.contains(zone) && from != ZoneSet::of(zone) {
-                    let changed = Effect::Choice(ChoiceEffect::AttachToEach {
-                        recipients,
-                        from: ZoneSet::of(zone),
-                        filter,
-                    });
-                    add(Kind::EffectObjects, format!("from {zone:?} alone"), changed);
-                }
-            }
-        }
-        ChoiceEffect::ChooseOwnedFrom {
-            from,
-            owners,
-            filter,
-        } => {
-            let build = |from, owners, filter| {
-                Effect::Choice(ChoiceEffect::ChooseOwnedFrom {
-                    from,
-                    owners,
-                    filter,
-                })
-            };
-            let (name, others) = if owners == Players::EachPlayer {
-                ("each opponent", Players::EachOpponent)
-            } else {
-                ("each player", Players::EachPlayer)
-            };
-            let changed = build(from, others, filter);
-            if accepted(changed) {
-                add(Kind::EffectPlayers, name.to_owned(), changed);
-            }
-            for (name, from) in objects(from) {
-                let changed = build(from, owners, filter);
-                if accepted(changed) {
-                    add(Kind::EffectObjects, name, changed);
-                }
-            }
-            let valid = |filter: Filter| accepted(build(from, owners, filter));
-            for (name, changed) in filters_matching(filter, Scope::Card, &valid) {
-                add(Kind::SearchFilter, name, build(from, owners, changed));
-            }
         }
         ChoiceEffect::ChooseUntilUnpaid {
             chooser,
@@ -681,23 +369,6 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectObjects, name, of(objects));
             }
         }
-        ChoiceEffect::ReturnOneOf { player, among } => {
-            let other = if player == Players::You {
-                Players::EachOpponent
-            } else {
-                Players::You
-            };
-            let changed = Effect::Choice(ChoiceEffect::ReturnOneOf {
-                player: other,
-                among,
-            });
-            add(Kind::EffectPlayers, format!("{other:?}"), changed);
-        }
-        // A copy of each of them, with no choice.
-        ChoiceEffect::CreateCopyOfOne { among } => {
-            let each = vellum_card::effect::build::create_copy(Players::You, among);
-            add(Kind::EffectObjects, "each of them".to_owned(), each);
-        }
         // One that the controller alone chooses.
         ChoiceEffect::VoteForOne { among } => {
             let each = Effect::Choose {
@@ -737,102 +408,38 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             };
             add(Kind::EffectObjects, "chosen by you alone".to_owned(), each);
         }
-        ChoiceEffect::ExilePiles { down, up, then } => {
-            if down > 0 {
-                let fewer = Effect::Choice(ChoiceEffect::ExilePiles {
-                    down: down - 1,
-                    up,
-                    then,
-                });
-                add(Kind::Amount, format!("top {} face down", down - 1), fewer);
-            }
-            if up > 0 {
-                let fewer = Effect::Choice(ChoiceEffect::ExilePiles {
-                    down,
-                    up: up - 1,
-                    then,
-                });
-                add(Kind::Amount, format!("top {} face up", up - 1), fewer);
-            }
-        }
-        ChoiceEffect::MayCopyCardThatLeft {
-            objects,
-            matching,
-            duration,
-        } => {
-            let other = if duration == vellum_card::Duration::EndOfTurn {
-                vellum_card::Duration::Indefinite
-            } else {
-                vellum_card::Duration::EndOfTurn
-            };
-            add(
-                Kind::ModifyDuration,
-                format!("{other:?}"),
-                Effect::Choice(ChoiceEffect::MayCopyCardThatLeft {
-                    objects,
-                    matching,
-                    duration: other,
-                }),
-            );
-        }
-        ChoiceEffect::ExileThroughValue { players, threshold } => {
-            if threshold > 0 {
-                let lower = Effect::Choice(ChoiceEffect::ExileThroughValue {
-                    players,
-                    threshold: threshold - 1,
-                });
-                add(Kind::Amount, format!("threshold {}", threshold - 1), lower);
-            }
-        }
-        ChoiceEffect::CastWithinOrHand { card, ceiling } => {
-            let _ = ceiling;
-            let to_hand = Effect::ReturnToHand(card);
-            add(
-                Kind::EffectObjects,
-                "always put into hand".to_owned(),
-                to_hand,
-            );
-        }
-        // Each way up without the choice, and the choice for other cards.
-        ChoiceEffect::ReturnEitherFace(cards) => {
-            let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));
-            let halves = [
-                ("face up only", Effect::ReturnToBattlefield(cards)),
-                ("face down only", down),
-            ];
-            for (name, half) in halves {
-                add(Kind::SearchFilter, name.to_owned(), half);
-            }
-            let either = |cards| Effect::Choice(ChoiceEffect::ReturnEitherFace(cards));
-            for (name, cards) in objects_in(cards, &either) {
-                add(Kind::EffectObjects, name, either(cards));
-            }
-        }
-        ChoiceEffect::SeparatePermanents {
-            separator,
-            whose,
-            among,
-            chooser,
-            consequence,
-        } => {
-            let build = |separator, among, chooser| {
-                Effect::Choice(ChoiceEffect::SeparatePermanents {
-                    separator,
-                    whose,
-                    among,
-                    chooser,
-                    consequence,
-                })
-            };
-            if separator != chooser {
-                let swapped = build(chooser, among, separator);
-                add(Kind::EffectPlayers, "roles swapped".to_owned(), swapped);
-            }
-            let valid = |filter: Filter| accepted(build(separator, filter, chooser));
-            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
-                add(Kind::SearchFilter, name, build(separator, changed, chooser));
-            }
-        }
+        other @ (ChoiceEffect::KeepInGraveyardExileRest { .. }
+        | ChoiceEffect::ExileOneOfOwn { .. }
+        | ChoiceEffect::PutTappedFromEither { .. }
+        | ChoiceEffect::Linked(..)
+        | ChoiceEffect::RevealForDestroyed { .. }
+        | ChoiceEffect::DraftExiled { .. }
+        | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
+        | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
+        | ChoiceEffect::EachTakesFromRight { .. }
+        | ChoiceEffect::ChooseCardInEachGraveyard { .. }
+        | ChoiceEffect::ChooseOwnedFrom { .. }
+        | ChoiceEffect::ReturnOneOf { .. }
+        | ChoiceEffect::CreateCopyOfOne { .. }
+        | ChoiceEffect::ExilePiles { .. }
+        | ChoiceEffect::MayCopyCardThatLeft { .. }
+        | ChoiceEffect::ExileThroughValue { .. }
+        | ChoiceEffect::CastWithinOrHand { .. }
+        | ChoiceEffect::ReturnEitherFace(..)) => cards::neighbours(other, add),
+        other @ (ChoiceEffect::PhaseOutUnchosen { .. }
+        | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
+        | ChoiceEffect::ChooseParty(..)
+        | ChoiceEffect::PayItsReducedManaCostOrSacrifice { .. }
+        | ChoiceEffect::DistinctByOpponentsAmong { .. }
+        | ChoiceEffect::EachChoosesUnchosenOfOthers(..)
+        | ChoiceEffect::PayItsManaCostOrSacrifice { .. }
+        | ChoiceEffect::SacrificeInChosenOrder { .. }
+        | ChoiceEffect::SacrificeByFilters { .. }
+        | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
+        | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }
+        | ChoiceEffect::ChooseOneForEachPlayer { .. }
+        | ChoiceEffect::AttachToEach { .. }
+        | ChoiceEffect::SeparatePermanents { .. }) => permanents::neighbours(other, add),
         other @ (ChoiceEffect::SeparateObjects { .. }
         | ChoiceEffect::SeparatePermanentsRandom { .. }
         | ChoiceEffect::LeftRight(_)
