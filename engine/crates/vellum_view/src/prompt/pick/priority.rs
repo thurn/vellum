@@ -30,8 +30,8 @@ pub struct Priority {
     pass: Option<u16>,
     /// The candidate that puts the revealed companion into hand.
     companion: Option<u16>,
-    /// The candidates that pay to stop a delayed triggered ability, or that pay life for mana, each
-    /// a button that says so. What lets the player pay is no card on the table to click.
+    /// Buttons to stop a delayed trigger, end an effect or pay life for mana. A player can
+    /// also end an effect by clicking the affected permanent.
     payments: Vec<PromptButton>,
     /// Whether the turn is the viewer's.
     yours: bool,
@@ -80,7 +80,7 @@ struct Used {
 }
 
 /// The card a candidate of a priority uses, and whether it does more than make mana.
-fn used(option: &Candidate) -> Option<(ObjectId, bool)> {
+fn used<L: Layout>(table: &Table<'_, L>, option: &Candidate) -> Option<(ObjectId, bool)> {
     match *option {
         Candidate::PlayLand { slot, .. }
         | Candidate::Cast { slot, .. }
@@ -88,6 +88,12 @@ fn used(option: &Candidate) -> Option<(ObjectId, bool)> {
         | Candidate::TurnFaceUp { slot }
         | Candidate::PlotTop { slot }
         | Candidate::Unlock { slot, .. } => Some((slot, true)),
+        // The player who started the effect can still end it after control of the
+        // permanent changes. Use the offered effect's object, even across the table.
+        Candidate::EndEffect { index } => table.shown.effects()[usize::from(index)]
+            .affected
+            .as_object()
+            .map(|on| (ObjectId::of(on.slot), true)),
         Candidate::Mana { slot, .. } => Some((slot, false)),
         _ => None,
     }
@@ -153,7 +159,7 @@ impl Priority {
                 }
                 _ => {}
             }
-            let Some((slot, plays)) = used(&candidate.option) else {
+            let Some((slot, plays)) = used(table, &candidate.option) else {
                 continue;
             };
             let way = Way::Offered {

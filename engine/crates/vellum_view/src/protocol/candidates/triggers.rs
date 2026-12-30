@@ -62,10 +62,8 @@ pub(super) fn cancel_delayed<L: Layout>(
     (label, Candidate::CancelDelayed { index })
 }
 
-/// Paying to end the effect whose mark is at `index` of the game's effects, "Pay {W}: end Calming
-/// Licid". Where another effect that the same card started is on a permanent attached to something
-/// else, it names what this one is attached to, so that the player can tell which they end. Effects
-/// are public.
+/// The cost and source of the effect at `index`, as in "{W} End this effect (Calming Licid)".
+/// When copies enchant different permanents, name the host so the player can tell them apart.
 pub(super) fn end_effect<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
