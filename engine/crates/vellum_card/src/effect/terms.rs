@@ -590,6 +590,11 @@ pub enum Taken {
     ///
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     ChooseRevealed(&'static Choose),
+    /// [`Taken::ChooseRevealed`] under a total mana value of `budget` or less, limiting the count too.
+    ChooseRevealedTotal {
+        choice: &'static Choose,
+        budget: &'static Amount,
+    },
     /// "From among those cards", of the ones the effect looked at with an earlier
     /// [`Effect::LookAt`] and not of the top of the library again, `look` of them: Birthing
     /// Ritual's "Look at the top seven cards of your library. Then you may sacrifice a creature.

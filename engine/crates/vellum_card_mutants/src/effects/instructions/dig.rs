@@ -88,6 +88,30 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         }
         // Its filter, and the same choice among cards only looked at.
         Taken::ChooseRevealed(choose) => revealed(choose, &with_take, add),
+        // Its filter, one card fewer, and a budget one more.
+        Taken::ChooseRevealedTotal { choice, budget } => {
+            let build = |filter| {
+                let choice = leak(Choose { filter, ..*choice });
+                with_take(Taken::ChooseRevealedTotal { choice, budget })
+            };
+            for (name, changed) in
+                filters_matching(choice.filter, Scope::Card, &|f| accepted(build(f)))
+            {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+            let count = choice.count.saturating_sub(1);
+            let fewer = leak(Choose { count, ..*choice });
+            let changed = with_take(Taken::ChooseRevealedTotal {
+                choice: fewer,
+                budget,
+            });
+            add(Kind::Amount, format!("up to {count}"), changed);
+            let changed = with_take(Taken::ChooseRevealedTotal {
+                choice,
+                budget: leak(Amount::Plus(1, budget)),
+            });
+            add(Kind::Amount, "a total one more".to_owned(), changed);
+        }
         Taken::FaceDownPile { chooser } => {
             let build = |chooser| with_take(Taken::FaceDownPile { chooser });
             pile_choosers(*chooser, &build, add);

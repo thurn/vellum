@@ -162,6 +162,7 @@ impl Ctx {
                 | Taken::RevealAllMatching { .. }
                 | Taken::RandomRevealed { .. }
                 | Taken::ChooseRevealed(_)
+                | Taken::ChooseRevealedTotal { .. }
                 | Taken::RevealMayCastFreeAtMost(_)
                 | Taken::ChooseThenRevealed(..)
                 | Taken::OneOfEach(..)
@@ -425,6 +426,18 @@ impl Ctx {
             }
             Taken::ChooseAmount(&choose, &amount) => self.dig_choose_amount(player, choose, amount),
             Taken::ChooseTotal(&choose) => self.dig_choose_total(player, choose),
+            Taken::ChooseRevealedTotal { choice, budget } => {
+                let total = format!(
+                    " with total mana value less than or equal to {} from among them",
+                    self.amount(*budget)
+                );
+                let takes =
+                    self.dig_choose(player, *choice)
+                        .replacen(" from among them", &total, 1);
+                let library = self.possessive(player);
+                let rest = dig_rest_place(rest, &library);
+                return vec![looks, format!("{takes} and the rest {rest}")];
+            }
             // "Put all land cards revealed this way into your hand and the rest into your
             // graveyard": a pick of every card that must be made takes them all.
             Taken::ChooseRevealed(&choose)

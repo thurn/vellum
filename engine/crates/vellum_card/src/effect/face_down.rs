@@ -136,7 +136,8 @@ impl Effect {
                 Taken::Choose(choose)
                 | Taken::ChooseAmount(choose, _)
                 | Taken::ChooseLooked(choose)
-                | Taken::ChooseRevealed(choose),
+                | Taken::ChooseRevealed(choose)
+                | Taken::ChooseRevealedTotal { choice: choose, .. },
             ..
         } = self
         {

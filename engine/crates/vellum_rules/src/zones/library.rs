@@ -152,6 +152,9 @@ pub fn put_on_bottom_in_random_order<L: Layout>(
 ///   under its total.
 /// - [`Taken::ChooseRevealed`]: reveal all the cards, then the picks of a [`Taken::Choose`]. A
 ///   card picked that can't enter the battlefield stays in the library, and goes with the rest.
+/// - [`Taken::ChooseRevealedTotal`]: reveal all the cards, then the picks of a
+///   [`Taken::ChooseTotal`], at most as many as its count, under a total read as the reveal
+///   is reached.
 /// - [`Taken::ChooseThen`]: the first pick, and then the second among the cards left
 ///   ([`put::choose_twice`]).
 /// - [`Taken::ChooseElse`]: the first pick, and the second only if the first took nothing
@@ -233,7 +236,7 @@ pub fn dig<L: Layout>(
             }
         }
         Taken::ChooseTotal(&choose) => {
-            taken = put::choose_total(run, player, looked, choose)?;
+            taken = put::choose_total(run, player, looked, put::Within::total(choose))?;
         }
         Taken::ChooseRevealed(&choose) => {
             // See CR 701.20a: "To reveal a card, show that card to all players for a brief time."
@@ -241,6 +244,13 @@ pub fn dig<L: Layout>(
             taken = put::choose_from_look(
                 run, player, looked, top_count, rest_place, choose, may_enter,
             )?;
+        }
+        Taken::ChooseRevealedTotal { choice, budget } => {
+            let total = run.scene().value(*budget)?;
+            // See CR 701.20a: "To reveal a card, show that card to all players for a brief time."
+            revealed::reveal_dig(run.resolving().0, owner, looked)?;
+            let within = put::Within::budget(*choice, total);
+            taken = put::choose_total(run, player, looked, within)?;
         }
         Taken::ChooseThenRevealed(&first, &then) => {
             revealed::reveal_dig(run.resolving().0, player, looked)?;
@@ -334,6 +344,7 @@ pub fn dig<L: Layout>(
     if !matches!(
         take,
         Taken::ChooseRevealed(_)
+            | Taken::ChooseRevealedTotal { .. }
             | Taken::RevealAllMatching { .. }
             | Taken::RandomRevealed { .. }
             | Taken::OneOfEach(..)
@@ -378,7 +389,7 @@ pub fn dig<L: Layout>(
     let rest_player = if matches!(
         (take, rest),
         (
-            Taken::ChooseRevealed(_),
+            Taken::ChooseRevealed(_) | Taken::ChooseRevealedTotal { .. },
             LibraryRest::Bottom(vellum_card::LibraryOrder::Random),
         ) | (Taken::None, LibraryRest::Graveyard)
     ) {

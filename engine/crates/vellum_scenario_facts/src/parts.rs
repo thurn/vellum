@@ -128,6 +128,13 @@ pub(crate) fn take_fact(take: Taken) -> Value {
             "to": format!("{:?}", choose.to),
             "total": choose.total,
         }),
+        Taken::ChooseRevealedTotal { choice, budget } => serde_json::json!({
+            "count": choice.count,
+            "up_to": choice.up_to,
+            "to": format!("{:?}", choice.to),
+            "total": format!("{budget:?}"),
+            "revealed": true,
+        }),
         // Each pick with the parts of a lone one.
         Taken::ChooseThen(first, then) => serde_json::json!({
             "first": take_fact(Taken::Choose(first)),

@@ -4,8 +4,8 @@
 //! Implements: none. Uses the zone mutators and the library's ordering.
 
 use vellum_card::{
-    Amount, Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality,
-    Taken, Types, prompt,
+    Amount, Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, ManaCost, PutTo,
+    Quality, Stat, Taken, Types, prompt,
 };
 use vellum_kernel::effects::LayerChange;
 use vellum_kernel::store::Duration;
@@ -355,8 +355,43 @@ fn place_chosen_from_look<L: Layout>(
     Ok(taken)
 }
 
-/// [`vellum_card::Taken::ChooseTotal`]: `player` takes any number of the cards `looked` at
-/// that its filter accepts and whose numbers add up to no more than its total, one pick at a
+/// What [`choose_total`] may take: up to `count` cards `filter` accepts whose `stat`s add up
+/// to no more than `total`. A budget read in the game, not printed, is told to the prompt.
+pub(super) struct Within {
+    filter: Filter,
+    to: PutTo,
+    stat: Stat,
+    total: i64,
+    count: u8,
+    prompted: bool,
+}
+
+impl Within {
+    pub(super) fn total(choose: ChooseTotal) -> Within {
+        Within {
+            filter: choose.filter,
+            to: choose.to,
+            stat: choose.stat,
+            total: i64::from(choose.total),
+            count: u8::MAX,
+            prompted: false,
+        }
+    }
+
+    pub(super) fn budget(choice: Choose, total: i64) -> Within {
+        Within {
+            filter: choice.filter,
+            to: choice.to,
+            stat: Stat::ManaValue,
+            total,
+            count: choice.count,
+            prompted: true,
+        }
+    }
+}
+
+/// [`vellum_card::Taken::ChooseTotal`] and [`vellum_card::Taken::ChooseRevealedTotal`]:
+/// `player` takes cards `looked` at [`Within`] the limits, one pick at a
 /// time, each offering the cards that still fit (see [CR 608.2d]): "the player announces these
 /// while applying the effect." They go where it names together. Returns them.
 ///
@@ -367,22 +402,33 @@ pub(super) fn choose_total<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
     looked: Bitboard<L::Slot>,
-    choose: ChooseTotal,
+    choose: Within,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut left = run.scene().passing(looked, choose.filter);
     let (game, resolution) = run.resolving();
     let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
     let prompt = Prompt::new(Purpose::Look)
         .count(count)
-        .most(u16::try_from(left.count()).unwrap_or(u16::MAX))
+        .most(
+            u16::try_from(left.count())
+                .unwrap_or(u16::MAX)
+                .min(u16::from(choose.count)),
+        )
         .places(place_of(choose.to), prompt::Place::None);
+    let prompt = if choose.prompted {
+        prompt.cost(ManaCost::generic(
+            u8::try_from(choose.total.max(0)).unwrap_or(u8::MAX),
+        ))
+    } else {
+        prompt
+    };
     let taken = resolution.described_by(choose.filter, |resolution| {
         let mut taken = Bitboard::EMPTY;
         let mut spent = 0_i64;
-        loop {
+        while taken.count() < u32::from(choose.count) {
             left = left.filter(|slot| {
                 let number = game.state.filter_stat(game.table, slot, choose.stat);
-                spent.saturating_add(number) <= i64::from(choose.total)
+                spent.saturating_add(number) <= choose.total
             });
             if left.is_empty() {
                 break;

@@ -56,6 +56,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     amounts::BY_CARD,
     ante::BY_CARD,
     amount_into_hand::BY_CARD,
+    revealed_totals::BY_CARD,
     attached_bans::BY_CARD,
     attack_parts_and_all_blockers::BY_CARD,
     attached_combat_rules::BY_CARD,

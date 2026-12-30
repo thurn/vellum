@@ -50,6 +50,7 @@ const fn reveals_on_top_or_attacks_outside_choose(take: &Taken) -> bool {
         | Taken::ChooseLooked(choose)
         | Taken::ChooseRevealed(choose) => on_top_or_attacking(choose.to),
         Taken::ChooseTotal(choose) => on_top_or_attacking(choose.to),
+        Taken::ChooseRevealedTotal { choice, .. } => on_top_or_attacking(choice.to),
         Taken::ChooseElse(first, then)
         | Taken::ChooseThen(first, then)
         | Taken::ChooseThenRevealed(first, then) => {
@@ -109,6 +110,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
         ),
         // [`misplaced_total`] and the check of one card of each kind name the places they allow.
         Taken::ChooseTotal(_)
+        | Taken::ChooseRevealedTotal { .. }
         | Taken::OneOfEach(..)
         | Taken::OneOfEachLooked(_)
         | Taken::None
@@ -139,10 +141,15 @@ const fn puts_on_bottom(take: &Taken) -> bool {
 /// Whether cards taken up to a total would go somewhere that asks more of them, or some would
 /// be kept on top: they go together, onto the battlefield or into the hand unrevealed.
 pub(super) const fn misplaced_total(take: &Taken, top: u8) -> bool {
-    if let Taken::ChooseTotal(choose) = take {
+    if let Taken::ChooseTotal(&crate::effect::ChooseTotal { to, .. })
+    | Taken::ChooseRevealedTotal {
+        choice: &Choose { to, .. },
+        ..
+    } = *take
+    {
         top > 0
             || !matches!(
-                choose.to,
+                to,
                 PutTo::Battlefield { .. } | PutTo::Hand { reveal: false }
             )
     } else {

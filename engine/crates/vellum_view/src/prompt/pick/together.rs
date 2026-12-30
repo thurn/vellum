@@ -83,7 +83,7 @@ impl Together {
         Some(Self {
             sharing: None,
             total: Some(Total {
-                limit: i64::from(choice.total),
+                limit: choice.total,
                 counts,
             }),
         })
