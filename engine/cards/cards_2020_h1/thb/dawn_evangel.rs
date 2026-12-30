@@ -77,18 +77,16 @@ pub mod scenarios {
         Scenario::new("Dawn Evangel ignores a creature under an opponent's Aura")
             .interaction(&[Card::HolyStrength, Card::Murder])
             .at(2, P1, TurnStep::PrecombatMain)
-            .battlefield(P0, &[EVANGEL, SWAMP, SWAMP, SWAMP])
-            .battlefield(P1, &[BEAR, Card::Plains])
-            .hand(P0, &[Card::Murder])
-            .hand(P1, &[Card::HolyStrength])
+            .battlefield(P0, &[EVANGEL])
+            .battlefield(P1, &[BEAR, Card::Plains, SWAMP, SWAMP, SWAMP])
+            .hand(P1, &[Card::HolyStrength, Card::Murder])
             .graveyard(P0, &[BEAR])
             .actions(&[
                 THEM.casts(Card::HolyStrength),
                 THEM.targets(BEAR),
                 Resolve,
-                THEM.passes(),
-                ME.casts(Card::Murder),
-                ME.targets(BEAR),
+                THEM.casts(Card::Murder),
+                THEM.targets(BEAR),
                 Resolve,
                 stack(0),
                 ME.has(Zone::Graveyard, BEAR, 1),

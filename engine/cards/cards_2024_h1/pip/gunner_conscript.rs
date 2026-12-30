@@ -76,6 +76,7 @@ pub mod scenarios {
                 ME.pt(GUNNER, 6, 7),
                 ME.casts(KILL),
                 Resolve,
+                ME.chooses(DecisionKind::TriggerOrder, GUNNER),
                 ME.has(Zone::Graveyard, AURA, 1),
                 stack(2),
                 Resolve,
