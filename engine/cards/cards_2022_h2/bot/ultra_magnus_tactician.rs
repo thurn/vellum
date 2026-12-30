@@ -85,6 +85,7 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const MAGNUS: &str = Card::UltraMagnusTactician;
+    const CARRIER: &str = "Ultra Magnus, Armored Carrier";
     const THOPTER: &str = Card::Ornithopter;
     const WURM: &str = Card::CrawWurm;
 
@@ -99,13 +100,13 @@ pub mod scenarios {
                 advance_to(1, TurnStep::PostcombatMain),
                 ME.tapped(THOPTER, 1),
                 THEM.life(13),
-                ME.pt(MAGNUS, 4, 7),
+                ME.pt(CARRIER, 4, 7),
                 advance_to(3, TurnStep::PrecombatMain),
                 ME.passes(),
-                ME.attacks_with(MAGNUS),
+                ME.attacks_with(CARRIER),
                 ME.done_attacking(),
                 Resolve,
-                ME.pt(MAGNUS, 4, 7),
+                ME.pt(CARRIER, 4, 7),
             ]),
         Scenario::new("Ultra Magnus converts when the attackers have 8 or more total power")
             .interaction(&[WURM])
@@ -119,7 +120,7 @@ pub mod scenarios {
                 ME.picks_up_to(THOPTER),
                 advance_to(3, TurnStep::PrecombatMain),
                 ME.passes(),
-                ME.attacks_with(MAGNUS),
+                ME.attacks_with(CARRIER),
                 ME.attacks_with(WURM),
                 ME.done_attacking(),
                 Resolve,
