@@ -269,6 +269,7 @@ impl Recorded {
             && self.cost_zones == other.cost_zones
             && self.attached_sacrifices == other.attached_sacrifices
             && question_of(&self.conditions[0]) == question_of(&other.conditions[0])
+            && question_of(&self.conditions[1]) == question_of(&other.conditions[1])
     }
 }
 
