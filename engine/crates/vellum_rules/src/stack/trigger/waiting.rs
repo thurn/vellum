@@ -251,7 +251,10 @@ fn same_last_known<L: Layout>(
     a: Option<ObjectRef<L>>,
     b: Option<ObjectRef<L>>,
 ) -> bool {
-    let known = |r: Option<ObjectRef<L>>| r.and_then(|r| s.last_known(r));
+    // Or of the permanent that a graveyard trigger's card was.
+    let known = |r: Option<ObjectRef<L>>| {
+        r.and_then(|r| s.last_known(r).or_else(|| s.last_known_before(r)))
+    };
     match (known(a), known(b)) {
         (None, None) => true,
         (Some(x), Some(y)) => x.alike(y),

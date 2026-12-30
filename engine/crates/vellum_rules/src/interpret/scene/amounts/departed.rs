@@ -2,7 +2,7 @@
 //! triggered abilities (see the rules on the individual queries).
 //! Implements: none. Reads the snapshots kept for resolving abilities.
 
-use vellum_card::{Colors, Filter, Objects};
+use vellum_card::{Amount, Colors, Filter, Objects};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::last_known::asks_of_attackers;
@@ -28,6 +28,49 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| scene.s.base_power(scene.t, slot).to_i64(),
                 |_| 0,
             )
+        }
+    }
+
+    /// The permanent that a "put into a graveyard from the battlefield" ability asks about, as it
+    /// last existed there. The ability carries the card the permanent became (see CR 400.7e), so
+    /// "that artifact's mana value" is read from the permanent's row and not from the card
+    /// (see [CR 603.10a]): "Some zone-change triggers look back in time." `None` for any other
+    /// ability and any other objects. A delayed ability carries the permanent itself.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    #[cold]
+    #[inline(never)]
+    pub(super) fn of_what_left_for_the_graveyard(
+        &self,
+        objects: Objects,
+    ) -> Option<&vellum_kernel::state::LastKnown<L>> {
+        if objects != Objects::TriggeredOn || self.subject.info.carries_group() {
+            return None;
+        }
+        let trigger = crate::stack::trigger::ability(self.t, &self.subject.of).trigger()?;
+        if trigger.delayed || !trigger.event.to_graveyard_from_battlefield() {
+            return None;
+        }
+        self.s.last_known_before(self.subject.info.object?)
+    }
+
+    /// The value of `amount`, one of those [`Scene::of_what_left_for_the_graveyard`] is asked
+    /// for, read from the permanent's row. Zero for any other.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn left_for_the_graveyard_number(&self, amount: Amount) -> i64 {
+        let Some(row) = self.of_what_left_for_the_graveyard(Objects::TriggeredOn) else {
+            return 0;
+        };
+        match amount {
+            Amount::Power(_) => row.derived.power.to_i64(),
+            Amount::Toughness(_) => row.derived.toughness.to_i64(),
+            Amount::BasePower(_) => row.base_power.to_i64(),
+            Amount::ManaValue(_) => known_mana_value(self.t, row),
+            Amount::ColorsOf(_) => color_count(row.derived.colors),
+            Amount::Counters(_, kind) => row.counters.get(kind).to_i64(),
+            Amount::AllCounters(_) => row.counters.total().to_i64(),
+            _ => 0,
         }
     }
 

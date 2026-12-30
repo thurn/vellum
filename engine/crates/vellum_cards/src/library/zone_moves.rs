@@ -7,6 +7,7 @@
 //!
 //! [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
 
+use vellum_card::CounterKind;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
@@ -19,6 +20,12 @@ const BARRIN: &str = names::BARRIN_TOLARIAN_ARCHMAGE;
 const CRAWLER: &str = names::GLEANCRAWLER;
 
 const BOLT: &str = names::LIGHTNING_BOLT;
+const JOVEN: &str = names::JOVEN_AND_CHANDLER;
+const STEEL: &str = names::SCULPTING_STEEL;
+const ICY: &str = names::ICY_MANIPULATOR;
+const SHATTER: &str = names::SHATTER;
+const GRIM_FEAST: &str = names::GRIM_FEAST;
+const ANTHEM: &str = names::GLORIOUS_ANTHEM;
 /// "Create two 1/1 red Goblin creature tokens."
 const FODDER: &str = names::DRAGON_FODDER;
 /// "Enchant creature. You control enchanted creature."
@@ -295,6 +302,56 @@ const DIED_THIS_TURN: &[Scenario] = &[
         ]),
 ];
 
+/// "That artifact's mana value" is the permanent's, though the card is in the graveyard. The
+/// Sculpting Steel copies a four-mana Icy Manipulator, so each of the two that dies gives four
+/// counters, where the Steel card's mana value is three.
+const COPY_THAT_DIED: &[Scenario] =
+    &[
+        Scenario::new(
+            "Joven and Chandler get the copied mana value of a Sculpting Steel that dies",
+        )
+        .interaction(&[STEEL, SHATTER, ICY])
+        .battlefield(
+            P0,
+            &[
+                JOVEN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[ICY])
+        .hand(P0, &[STEEL, SHATTER, SHATTER])
+        .actions(&[
+            ME.casts(STEEL),
+            Resolve,
+            ME.picks_up_to(ICY),
+            ME.casts(SHATTER),
+            ME.targets(ICY),
+            Resolve,
+            Resolve,
+            ME.counters(JOVEN, CounterKind::PlusOne, 4),
+            ME.casts(SHATTER),
+            Resolve,
+            Resolve,
+            ME.counters(JOVEN, CounterKind::PlusOne, 8),
+        ]),
+    ];
+
+/// "You gain life equal to its toughness": the creature's as it last was on the battlefield.
+const TOUGHNESS_THAT_DIED: &[Scenario] =
+    &[
+        Scenario::new("Grim Feast gains the toughness an anthem gave the creature that died")
+            .interaction(&[BOLT, ANTHEM])
+            .battlefield(P0, &[GRIM_FEAST, MOUNTAIN])
+            .battlefield(P1, &[BEARS, ANTHEM])
+            .hand(P0, &[BOLT])
+            .actions(&[
+                KILLS_BEARS[0],
+                KILLS_BEARS[1],
+                KILLS_BEARS[2],
+                Resolve,
+                ME.life(23),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as that card's
 /// ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -303,4 +360,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BARRIN, INTO_YOUR_HAND),
     (CRAWLER, PUT_THERE_FROM_THE_BATTLEFIELD),
     (CONTINUE, DIED_THIS_TURN),
+    (JOVEN, COPY_THAT_DIED),
+    (GRIM_FEAST, TOUGHNESS_THAT_DIED),
 ];

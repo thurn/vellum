@@ -25,6 +25,9 @@ impl<L: Layout> Scene<'_, L> {
         if matches!(objects, Objects::Paid(_)) && self.paid_gone() {
             return self.departed_paid(|row| of(row.copiable));
         }
+        if let Some(row) = self.of_what_left_for_the_graveyard(objects) {
+            return of(row.copiable);
+        }
         if objects == Objects::TriggeredOn && self.triggered_on().is_none() {
             return self.departed_triggered_on_copiable().map_or(0, of);
         }

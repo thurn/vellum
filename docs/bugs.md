@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A "put into a graveyard from the battlefield" trigger read the card in the
+  graveyard for "that permanent's" power, toughness, mana value, colors and
+  counters. Grim Feast gained 2 life, not 3, for a creature that an anthem made
+  3/3, and Joven and Chandler would have read a Sculpting Steel's own mana value
+  and not the copied one. The trigger carries the card (CR 400.7e), and the
+  permanent's last-known row was also forgotten at the next priority because
+  nothing named it. `of_what_left_for_the_graveyard` now reads the row, and the
+  kernel keeps it while the trigger waits. Guard: the scenarios for Joven and
+  Chandler and Grim Feast in `zone_moves`.
+
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A
   large game keeps identical tokens in one slot, and `chance::pick_at_random`
@@ -13579,6 +13589,7 @@ was not found and fixed in the same session. Newest first.
   now reads the subtypes of the face-down face. Guard: the Yedora scenario in
   `vellum_cards::library::face_down_lands_and_turns` asserts the Forest type,
   and those of `typed_face_down` assert the Cyberman type.
+
 - A card in exile that its player could play for its cost for as long as it
   stayed there, and also cast without paying its mana cost as "a spell from
   among" some cards, was offered for its cost alone. The rules read one
