@@ -372,7 +372,7 @@ pub(super) fn object_rules<L: Layout>(
         let subtypes = d.subtypes;
         let keywords = d.keywords;
         let prior = copy_subtypes.unwrap_or_else(|| t.subtypes().of(face.subtypes.read(&words)));
-        let prior_subtypes = super::exchanged_text::left_on_the_type_line(t, obs, slot, prior);
+        let prior_subtypes = obs.subtypes_without_text(t, slot, prior);
         if supertypes != face.supertypes || types != face.types || subtypes != prior_subtypes {
             // Omit arbitrary deck-numbered creature or nonbasic land subtypes when the permanent
             // has all of them (CR 702.73a, CR 205.3i).

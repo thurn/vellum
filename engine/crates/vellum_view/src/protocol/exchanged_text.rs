@@ -3,7 +3,6 @@
 use vellum_card_text::{render_ability_of_read, render_face_read};
 use vellum_engine::card::{FaceAbility, FaceIx, Keywords, Words};
 use vellum_engine::state::StackEntry;
-use vellum_engine::subtypes::GameSubtypes;
 use vellum_engine::{GameTable, Layout, Observation};
 
 use super::rules_text::{printed_text, unprinted_read};
@@ -80,21 +79,6 @@ pub(super) fn words_of_the_face<L: Layout>(obs: Observation<'_, L>, slot: L::Slo
         obs.type_line_words(slot)
     } else {
         obs.words_of(slot)
-    }
-}
-
-/// `printed`, the subtypes the permanent in `slot` has before type-changing effects, without every
-/// creature type if its changeling went with its text box.
-pub(super) fn left_on_the_type_line<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    slot: L::Slot,
-    printed: GameSubtypes,
-) -> GameSubtypes {
-    if obs.exchanged_text(slot).is_some() {
-        printed.without_printed_changeling(t.subtypes())
-    } else {
-        printed
     }
 }
 

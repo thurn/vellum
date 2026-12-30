@@ -20,6 +20,7 @@ use crate::state::{
     Derived, Flag, Object, Pending, PendingTrigger, Player, StackEntry, State, Turn, Zone, ZoneKey,
 };
 use crate::subgame::OuterGame;
+use crate::subtypes::GameSubtypes;
 use crate::table::{Capability, GameTable};
 use vellum_card::{Ability, Behavior, FaceIx, ObjectAbility, Objects, Words};
 
@@ -123,6 +124,21 @@ impl<'a, L: Layout> Observation<'a, L> {
     /// every player saw happen.
     pub fn exchanged_text(&self, slot: L::Slot) -> Option<crate::query::Copiable<L>> {
         self.state.exchanged_text(slot)
+    }
+
+    /// `printed`, the subtypes the permanent in a slot has before type-changing effects, without
+    /// every creature type if its changeling went with its text box in an exchange.
+    pub fn subtypes_without_text(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        printed: GameSubtypes,
+    ) -> GameSubtypes {
+        if self.exchanged_text(slot).is_some() {
+            printed.without_printed_changeling(t.subtypes())
+        } else {
+            printed
+        }
     }
 
     /// The values whose abilities the object in a slot has beside those of its face
