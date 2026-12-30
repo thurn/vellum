@@ -594,6 +594,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     planeswalking::BY_CARD,
     bounded_permissions::BY_CARD,
     assist::BY_CARD,
+    zone_greatest::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

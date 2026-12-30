@@ -157,6 +157,7 @@ impl Ctx {
                     one
                 }
             }
+            Objects::And(..) if let Some(one) = Self::one_in_exile_or_graveyard(objects) => one,
             // "For each suspended card you own and each other permanent you control": a
             // suspended card is in exile, so its zone goes unsaid.
             Objects::And(&Objects::All { zone, filter }, &other) if matches!(filter, Filter::All(parts) if parts.contains(&Filter::Suspended)) =>
