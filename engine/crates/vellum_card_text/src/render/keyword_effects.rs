@@ -674,6 +674,7 @@ impl Ctx {
             Amount::PlayersWho(players, condition) => {
                 format!("for each {}", self.players_who(players, *condition).0)
             }
+            Amount::X => "X times".to_owned(),
             Amount::NontokensExiledThisWay => {
                 "for each nontoken permanent exiled this way".to_owned()
             }

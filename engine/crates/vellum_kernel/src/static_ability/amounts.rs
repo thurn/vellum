@@ -202,6 +202,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)
         | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)

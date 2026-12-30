@@ -393,6 +393,7 @@ pub mod replacement;
 pub mod replicate_counters;
 pub mod resolution_effects;
 pub mod resolving_choices;
+pub mod results_passed_on;
 pub mod retarget;
 mod returned_and_turned_up;
 mod returned_as_creatures;

@@ -8,7 +8,7 @@ from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_java import ORDER, Export, Faces, battlefield_card
 from vellum_tools.xmage_optional import optional_graveyard_exile
 from vellum_tools.xmage_start import entry_choices
-from vellum_tools.xmage_take import look_take
+from vellum_tools.xmage_looks import look_take
 from vellum_tools.xmage_trace import Position
 
 Json = dict[str, object]

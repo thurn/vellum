@@ -487,6 +487,23 @@ impl Ctx {
     /// "Return two creatures you control to their owner's hand": chosen as the instruction is
     /// carried out, and said in one sentence.
     fn chosen_returned_to_hand(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        // "You may put a creature card and/or a land card from among them into your hand",
+        // of the cards the instruction before moved.
+        if let &[
+            Effect::ChooseCards {
+                player: Players::You,
+                among: Objects::Matching(&Objects::Those, Filter::AnyOf(kinds)),
+                limit: PickLimit::OneOfEach,
+                ..
+            },
+            Effect::ReturnToHand(Objects::Those),
+        ] = effects
+        {
+            let each = self.one_of_each_kind(kinds, "and/or");
+            return Some(vec![format!(
+                "you may put {each} from among them into your hand"
+            )]);
+        }
         let &[
             Effect::ChooseCards {
                 player: Players::You,

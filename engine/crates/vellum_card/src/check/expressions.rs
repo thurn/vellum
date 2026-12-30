@@ -230,6 +230,10 @@ impl Scope<'_> {
                 "Amount::Votes of no option of a vote that the instruction is part of",
             )),
             // What `Effect::WithSavedCount` found, which its body reads.
+            Amount::GreatestMovedManaValue => match self.ability.trigger() {
+                Some(trigger) if trigger.is_batched_graveyard_departure() => Ok(()),
+                _ => Err(Malformed::Carried),
+            },
             Amount::Carried if self.in_saved_count => Ok(()),
             Amount::Carried => match self.ability.trigger() {
                 // "That much damage" would be the damage to every recipient, creature or not.

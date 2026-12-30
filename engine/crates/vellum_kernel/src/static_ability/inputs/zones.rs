@@ -28,6 +28,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)
         | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
@@ -163,6 +164,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)
         | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)

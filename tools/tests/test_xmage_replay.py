@@ -29,9 +29,8 @@ from vellum_tools.xmage_assert import leave_stack_unscripted
 from vellum_tools.xmage_automatic import AutomaticTake
 from vellum_tools.xmage_optional import optional_pick, pays_without_asking
 from vellum_tools.xmage_guards import refuse_card_bugs, refuse_copied_changeling
+from vellum_tools.xmage_looks import automatic_take, exiles_one_looked_at
 from vellum_tools.xmage_take import (
-    automatic_take,
-    exiles_one_looked_at,
     queue_discard,
     returns_as_target,
     take_leading_permanent,

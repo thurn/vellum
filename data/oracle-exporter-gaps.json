@@ -602,6 +602,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Unexplained Absence",
+    "scenario": "generated 9: cast from hand with a stolen creature",
+    "gap": "XMage asks the caster one 0..1 target for each player. The exporter does not say which players have a candidate, so it supplies no skip for a player that Vellum chose nothing for, and the test player finds no answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Vault 112: Sadistic Simulation",
     "scenario": "generated 15: reach chapter 3 on the battlefield with player counters",
     "gap": "Chapter III shuffles the library and then exiles from the top, so which cards may be played depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."

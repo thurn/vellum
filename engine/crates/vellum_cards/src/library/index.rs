@@ -238,6 +238,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     face_down_looked::BY_CARD,
     face_up_costs::BY_CARD,
     cloaks_and_exiles::BY_CARD,
+    results_passed_on::BY_CARD,
     seen_and_stolen::BY_CARD,
     separate_returns::BY_CARD,
     counted_casts_and_face_up_exiles::BY_CARD,

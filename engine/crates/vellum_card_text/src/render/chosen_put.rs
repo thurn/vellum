@@ -307,7 +307,7 @@ impl Ctx {
                 tapped,
                 linked: false,
                 attacking: None,
-                counters: &[],
+                counters,
                 changed: &[],
                 attacking_if: None,
                 counters_if: None,
@@ -315,6 +315,15 @@ impl Ctx {
         ) = (choose, next)
         else {
             return None;
+        };
+        // Only a return to your own battlefield is worded with counters.
+        if !counters.is_empty() && !matches!((players, under), (Players::You, None)) {
+            return None;
+        }
+        let counters = if counters.is_empty() {
+            String::new()
+        } else {
+            format!(" with {} on it", self.arrival_counters(counters))
         };
         let tapped = if tapped { " tapped" } else { "" };
         if matches!((players, under), (Players::You, None)) {
@@ -325,7 +334,7 @@ impl Ctx {
             return Some(self.clause(Players::You, ("return", "returns"), |c| {
                 let kind = Kind::Card(None);
                 let noun = c.noun(filter, kind).indefinite(kind);
-                format!("{noun} from your graveyard to the battlefield{tapped}")
+                format!("{noun} from your graveyard to the battlefield{tapped}{counters}")
             }));
         }
         if let (Players::Target(_) | Players::ThatPlayer, Some(Players::You)) = (*players, under) {

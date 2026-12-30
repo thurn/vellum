@@ -9,7 +9,7 @@ from . import xmage_behold, xmage_exile, xmage_forced, xmage_retarget
 from .card_facts import Json
 from .xmage_retarget import unchanged_targets
 from .xmage_stack import ward_triggers
-from .xmage_take import automatic_take
+from .xmage_looks import automatic_take
 from .xmage_trace import Position
 
 if TYPE_CHECKING:

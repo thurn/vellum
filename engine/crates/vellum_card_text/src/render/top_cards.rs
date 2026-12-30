@@ -241,6 +241,7 @@ impl Ctx {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)
             | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)

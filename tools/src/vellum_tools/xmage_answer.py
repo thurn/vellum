@@ -73,25 +73,29 @@ from .xmage_java import (
 from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom, start_scry
 from .xmage_gives_up import emit_choice, queue_exiles_own, queue_gives_up
 from .xmage_cast_choices import offered_cast_choices, plays_offer, splice_pick
-from .xmage_take import (
+from .xmage_looks import (
     bottoms_second_pick,
-    choice_command,
     conditionally_takes,
-    decline,
-    discards_together,
     exiles_one_looked_at,
-    hidden_picks_as_one_choice,
-    keep_by_power,
-    keep_up_to,
     look_take,
     looks_else,
     pick_down_to_the_last,
-    picks_hand_targets,
     puts_one_looked_at,
+    take,
+)
+from .xmage_take import (
+    choice_command,
+    decline,
+    discards_together,
+    hidden_picks_as_one_choice,
+    keep_by_power,
+    keep_up_to,
+    picks_hand_targets,
     queue_discard,
     queue_hidden_pick,
+    queue_joined,
     queue_sacrifice_target,
-    take,
+    takes_one_of_each_milled,
     taking_card,
     zone_pick,
 )
@@ -346,6 +350,9 @@ def queue_answer(
     exporter.last_answer = (source, kind)
     if purpose_of(action, p) == "keep-up-to":
         keep_up_to(exporter, who, card, p)
+        return
+    if kind == "ChooseUpTo" and takes_one_of_each_milled(source or ""):
+        queue_joined(exporter, who, "setChoice", card, p)
         return
     if purpose_of(action, p) == "keep-by-power":
         keep_by_power(exporter, who, card, p)

@@ -462,6 +462,11 @@ impl Trigger {
     /// ([`TriggerEvent::ExiledToCraft`]).
     pub const EXILED_TO_CRAFT: Trigger = Trigger::of(TriggerEvent::ExiledToCraft, Subject::This);
 
+    /// Whether this is a "one or more cards leave a graveyard" trigger.
+    pub const fn is_batched_graveyard_departure(&self) -> bool {
+        self.batched && matches!(self.event, TriggerEvent::LeavesGraveyard)
+    }
+
     /// Whether this is "whenever one or more ... are put into exile"
     /// ([`TriggerEvent::PutIntoExile`], [`TriggerEvent::PermanentOrCardPutIntoExile`]) or "causes one
     /// or more cards to be exiled from [a library]" ([`TriggerEvent::ExiledFromLibrary`]).

@@ -12,6 +12,7 @@ from vellum_tools import (
     xmage_classes,
     xmage_forced,
     xmage_piles,
+    xmage_looks,
     xmage_take,
 )
 from vellum_tools.card_facts import Cards, Json, Unsupported
@@ -36,10 +37,10 @@ def queued(library: list[str], picks: list[str], before: list[Json]) -> list[str
         emit=lines.append,
         index=0,
     )
-    assert xmage_take.bottoms_second_pick(cards, "Look")
+    assert xmage_looks.bottoms_second_pick(cards, "Look")
     for i, card in enumerate(picks):
         exporter.index = len(before) + i
-        xmage_take.pick_down_to_the_last(exporter, "playerA", "Look", card)
+        xmage_looks.pick_down_to_the_last(exporter, "playerA", "Look", card)
     return lines
 
 
@@ -226,8 +227,8 @@ def test_a_singleton_pile_has_a_separate_choice_for_the_card_to_keep(
             index=2,
         ),
     )
-    xmage_take.look_take(exporter, "playerA", cast(Position, separate), "Island", name)
-    xmage_take.look_take(exporter, "playerA", cast(Position, separate), None, name)
+    xmage_looks.look_take(exporter, "playerA", cast(Position, separate), "Island", name)
+    xmage_looks.look_take(exporter, "playerA", cast(Position, separate), None, name)
     assert xmage_piles.answered(exporter, "playerB", pile, reveal, reveal.purpose)
     assert lines == [
         'setChoice(playerA, "Island");',
@@ -330,7 +331,7 @@ def test_a_look_answers_whether_to_pick_before_its_cards(
         last_answer=("Look", None),
         emit=lines.append,
     )
-    xmage_take.flush_look_take(exporter, stopped=True)
+    xmage_looks.flush_look_take(exporter, stopped=True)
     assert lines == expected
 
 

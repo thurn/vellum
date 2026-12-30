@@ -13,19 +13,18 @@ from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_guards import refuse_declined_siege_cast
 from .xmage_java import STEPS, java_string
 from .xmage_rooms import chosen_name
+from .xmage_looks import conditionally_takes, queue_take
 from .xmage_take import (
     chooses_creature,
     chooses_put_back,
     chooses_to_counter,
-    exiles_as_target,
-    returns_as_target,
-    searches_a_target_library,
-    conditionally_takes,
     discards_together,
+    exiles_as_target,
     hidden_pick_directly,
     opponent_picks_revealed,
     queue_discard,
-    queue_take,
+    returns_as_target,
+    searches_a_target_library,
 )
 from .xmage_trace import (
     FORCED_ASKED,

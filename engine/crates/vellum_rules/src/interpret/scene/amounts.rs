@@ -286,6 +286,7 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::PlayersAttacked
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
+            | Amount::GreatestMovedManaValue
             | Amount::ManaSpentOnEntrants
             | Amount::UpkeepManaSpent(_) => self.subject.info.amount.to_i64(),
             Amount::GreatestDamageThisTurn => self.s.greatest_damage(self.t).to_i64(),
