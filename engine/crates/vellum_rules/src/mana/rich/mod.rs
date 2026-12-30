@@ -64,6 +64,7 @@ pub(super) use super::units::RichSupply;
 pub(super) use activation::RichActivation;
 pub(super) use carry::{activate_extra_step, pay};
 pub(crate) use extra::Extra;
+pub(super) use prune::added;
 pub(super) use manual::{manual_can_spend_after, manual_extra_options, manual_pay_extra};
 pub(super) use marked::{all_spent, spent as marked_spent, watched_extras};
 pub(super) use objects::pays_with_objects;

@@ -26,6 +26,9 @@ const COUNTERSPELL: &str = names::COUNTERSPELL;
 const TUTOR: &str = names::DEMONIC_TUTOR;
 const TWINCAST: &str = names::TWINCAST;
 const VALLEY: &str = names::MOSSFIRE_VALLEY;
+const TOWER: &str = names::PHYREXIAN_TOWER;
+const GROWTH: &str = names::WILD_GROWTH;
+const RITUAL: &str = names::DARK_RITUAL;
 
 /// The caster's pick from the hand they look at.
 const fn commands(card: &'static str) -> Action {
@@ -195,6 +198,54 @@ pub const SCENARIOS: &[Scenario] = &[
             Resolve,
             commands(BLAZE),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+            Resolve,
+            THEM.life(17),
+        ]),
+    COMMANDING
+        .titled("Phyrexian Tower sacrifices a creature for mana under Word of Command")
+        .interaction(&[TOWER, TUTOR])
+        .battlefield(P1, &[TOWER, BEARS])
+        .hand(P1, &[TUTOR, FOREST])
+        .library(P1, &[PLAINS, ISLAND, FOREST])
+        .actions(&[
+            CAST,
+            Resolve,
+            commands(TUTOR),
+            THEM.controls(BEARS, 0),
+            THEM.tapped(TOWER, 1),
+            Resolve,
+            Action::answer(P0, DecisionKind::ChooseObject, Pick::Card { card: PLAINS }),
+            THEM.has(Zone::Hand, PLAINS, 1),
+        ]),
+    COMMANDING
+        .titled("Phyrexian Tower's mana can't be left over under Word of Command")
+        .interaction(&[TOWER, RITUAL])
+        .battlefield(P1, &[TOWER, BEARS])
+        .hand(P1, &[RITUAL, FOREST])
+        .actions(&[
+            CAST,
+            Resolve,
+            commands(RITUAL),
+            THEM.has(Zone::Hand, RITUAL, 1),
+            THEM.tapped(TOWER, 0),
+            THEM.controls(BEARS, 1),
+        ]),
+    COMMANDING
+        .titled("Mana that Wild Growth adds may stay unspent under Word of Command")
+        .interaction(&[GROWTH, BOLT])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[FOREST, MOUNTAIN])
+        .hand(P1, &[GROWTH, BOLT, ISLAND])
+        .actions(&[
+            THEM.casts(GROWTH),
+            THEM.targets(MOUNTAIN),
+            Resolve,
+            THEM.passes(),
+            CAST,
+            Resolve,
+            commands(BOLT),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+            THEM.tapped(MOUNTAIN, 1),
             Resolve,
             THEM.life(17),
         ]),

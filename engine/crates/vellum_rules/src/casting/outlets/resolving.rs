@@ -3,23 +3,25 @@
 //! Implements: none. Carries out an outlet's activation during a payment (CR 605.3a).
 
 use crate::bitboard::Bitboard;
-use crate::card::{ManaColor, ObjectAbility};
-use crate::decision::Opt;
+use crate::card::{ManaColor, ManaCost, ObjectAbility, Part, Prompt, Purpose};
+use crate::decision::{OPTIONS, Opt};
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue as _};
-use crate::mana::{self, Made, Paying};
+use crate::layout::{Layout, Queue as _, index};
+use crate::mana::{self, Made, Paying, Plans};
 use crate::profile::Payment;
 use crate::resolution::Resolution;
-use crate::state::FirstColors;
+use crate::state::{FirstColors, State};
 use crate::zones::tokens::stack::split_one;
+use vellum_kernel::Number as _;
 use vellum_kernel::layout::PaymentCost;
 
 use super::picks::forced_pick;
 use super::{
-    Keeps, color_decision, color_of, colors, evidence, outcome_keeping, paid_whole, pick_decision,
-    takes, ways,
+    Found, Keeps, color_decision, color_of, colors, evidence, is_outlet, manual_options_keeping,
+    outcome_keeping, paid_life, paid_whole, pick_decision, step_options, takes, ways,
 };
+use crate::casting::mana_payment;
 
 /// Asks `player` for the objects and the colors of the outlet that ability `outlet.1` of the
 /// permanent in `outlet.0` is, each leaving `remaining` payable, and activates it. `paying` is
@@ -101,4 +103,110 @@ pub(super) fn activate_resolving<L: Layout>(
     sink.leave();
     done?;
     Ok(())
+}
+
+/// `player` pays `cost` while a spell or ability resolves ([`super::payment::pay`]), where
+/// they control an outlet: by hand under [`Payment::Manual`], else by plan, with the outlets
+/// and the mana abilities of the permanents they could sacrifice among the options. Each
+/// option keeps the rest payable, so the loop ends with the cost paid.
+#[allow(clippy::too_many_lines)]
+pub(in crate::casting) fn pay_resolving<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    cost: PaymentCost<L>,
+    paying: Paying<L>,
+) -> Result<[L::Mana; mana::KINDS], crate::card::Stop> {
+    let (t, none) = (game.table, Bitboard::EMPTY);
+    let payment = game.state.profile().payment;
+    let greedy = payment == Payment::Greedy;
+    let mut remaining = cost;
+    let mut spent = [L::Mana::ZERO; mana::KINDS];
+    loop {
+        let mut plans = Plans::default();
+        let matched = crate::continuous::rule_change::as_paid(game.state, t, player, remaining)?;
+        let keeps = |after: &State<L>, left: PaymentCost<L>| {
+            let printed = crate::continuous::rule_change::unpaid(remaining, matched, left);
+            let cost = crate::continuous::rule_change::as_paid(after, t, player, printed)?;
+            mana::payable(after, t, player, cost, Bitboard::EMPTY, paying)
+        };
+        let mut as_paid = matched;
+        let option = if payment == Payment::Manual {
+            if remaining.is_zero() {
+                return Ok(spent);
+            }
+            let options =
+                manual_options_keeping(game.state, t, player, matched, none, paying, &keeps)?;
+            let step = Prompt::new(Purpose::Mana).cost(remaining.prompt_cost());
+            crate::interpret::choices::pay(game, resolution, player, options.as_slice(), step)?
+        } else {
+            plans =
+                mana::plans_matching(game.state, t, player, &mut as_paid, none, paying, |cost| {
+                    mana::plans(game.state, t, game.sink, player, cost, none, greedy, paying)
+                })?;
+            let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+            for i in 0..plans.len() {
+                options.push(Opt::Plan(index::<L>(i)))?;
+            }
+            if !greedy || options.is_empty() {
+                step_options(
+                    game.state,
+                    t,
+                    player,
+                    matched,
+                    none,
+                    paying,
+                    &keeps,
+                    Found::All(&mut options),
+                )?;
+                paid_life::options(game.state, t, player, matched, &keeps, &mut options)?;
+            }
+            if let Some(option) = mana_payment::taken_alone(game.state, t, &options, greedy) {
+                option
+            } else {
+                let step = Prompt::new(Purpose::Mana)
+                    .cost(cost.prompt_cost())
+                    .part(Part::Plan);
+                crate::interpret::choices::pay(game, resolution, player, options.as_slice(), step)?
+            }
+        };
+        let (s, sink) = (&mut *game.state, &mut *game.sink);
+        if let Opt::Plan(i) = option {
+            let plan = plans.get(i.into()).expect("an offered plan");
+            sink.enter_action(player);
+            let paid = mana::pay(s, t, sink, player, as_paid, Bitboard::EMPTY, plan, paying);
+            sink.leave();
+            let paid = paid?;
+            for (total, &n) in spent.iter_mut().zip(&paid) {
+                *total = total.checked_add(n).ok_or(crate::fixed::Full::here())?;
+            }
+            return Ok(spent);
+        }
+        if let Opt::Activate { slot, ability } = option
+            && is_outlet(s, t, slot, ability)
+        {
+            let game = &mut *game;
+            let outlet = (slot, ability);
+            activate_resolving(game, resolution, player, outlet, matched, paying, &keeps)?;
+        } else {
+            let owed = if payment == Payment::Manual {
+                matched
+            } else {
+                ManaCost::default()
+            };
+            let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
+            sink.enter_action(player);
+            let left = mana::manual_pay(s, t, sink, player, owed, option, paying);
+            sink.leave();
+            let (unpaid, color) = left?;
+            if let Some(color) = color {
+                spent[color.index()] = spent[color.index()]
+                    .checked_add(L::Mana::ONE)
+                    .ok_or(crate::fixed::Full::here())?;
+            }
+            if payment == Payment::Manual {
+                remaining = crate::continuous::rule_change::unpaid(remaining, matched, unpaid);
+            }
+        }
+    }
 }

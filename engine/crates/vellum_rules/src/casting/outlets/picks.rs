@@ -226,7 +226,7 @@ fn pick<L: Layout>(
         if let Some((o, n)) = evidence::collecting(&ways) {
             let cost = payment.remaining();
             let options =
-                evidence::options(s, t, c.player, o, n, paid, cost, &casting_keeps(t, &c))?;
+                evidence::options(s, t, c.player, o, n, paid, cost, &casting_keeps(s, t, &c)?)?;
             match evidence::forced(options.as_slice(), greedy) {
                 Some(Opt::Object(next)) => {
                     paid.insert(next);
@@ -278,7 +278,7 @@ fn pick<L: Layout>(
             &ways,
             paid,
             payment.remaining(),
-            &casting_keeps(t, &c),
+            &casting_keeps(s, t, &c)?,
         )?;
         let Some(next) = forced_pick(s, &ways, able, paid, greedy) else {
             c.step = CastStep::Outlet {
