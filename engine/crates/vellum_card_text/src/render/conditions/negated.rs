@@ -155,6 +155,7 @@ impl Ctx {
             Condition::FaceDownPlay(players) => self.face_down_play(players, false),
             Condition::DrewInDrawStep(_)
             | Condition::HadNoCardsInHandAtTurnStart(_)
+            | Condition::BeganAsMonarch(_)
             | Condition::PlayerCastSameNameThisTurn(..) => self.noted_this_turn(condition, false),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
             Condition::PlayedLandThisTurn => "you didn't play a land this turn".to_owned(),

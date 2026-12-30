@@ -307,6 +307,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::RolledAtLeast(_)
         | Condition::DrewInDrawStep(_)
         | Condition::HadNoCardsInHandAtTurnStart(_)
+        | Condition::BeganAsMonarch(_)
         | Condition::PlayerCastSameNameThisTurn(..)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)

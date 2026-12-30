@@ -140,6 +140,7 @@ impl Scope<'_> {
             }
             | Condition::DrewInDrawStep(players)
             | Condition::HadNoCardsInHandAtTurnStart(players)
+            | Condition::BeganAsMonarch(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
             | Condition::DealtExcessDamage(players)

@@ -405,6 +405,9 @@ impl<L: Layout> State<L> {
         if t.can(Capability::BeganEmptyHanded) {
             self.note_empty_hands(t);
         }
+        if t.can(Capability::BeganAsMonarch) {
+            self.note_monarch(t);
+        }
         self.effects.forget_turn_notes();
         if t.tallies().ranks_last_entries() {
             self.age_first_entries();

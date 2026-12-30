@@ -21,6 +21,11 @@ impl Ctx {
         {
             return Some("a player has more cards in hand than each other player".to_owned());
         }
+        if left == crate::Amount::PlayersWho(Players::EachPlayer, &crate::phrases::HOLDS_MOST_LIFE)
+            && (comparison, right) == (crate::Comparison::AtLeast, crate::Amount::Fixed(1))
+        {
+            return Some("a player has more life than each other player".to_owned());
+        }
         if comparison != Comparison::AtLeast {
             return None;
         }

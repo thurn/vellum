@@ -43,6 +43,8 @@ mod deaths;
 pub use deaths::another_owned_creature_dies;
 mod most_cards;
 pub use most_cards::{A_PLAYER_HAS_MOST_CARDS, HOLDS_MOST_CARDS, THE_PLAYER_WITH_MOST_CARDS};
+mod most_life;
+pub use most_life::{A_PLAYER_HAS_MOST_LIFE, HOLDS_MOST_LIFE, THE_PLAYER_WITH_MOST_LIFE};
 mod spell_mastery;
 pub use spell_mastery::spell_mastery;
 

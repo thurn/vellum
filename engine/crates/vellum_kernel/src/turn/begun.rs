@@ -104,6 +104,15 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Notes who is the monarch as the turn begins, if anyone is ([`TurnFlag::BeganAsMonarch`]).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn note_monarch(&mut self, t: &GameTable) {
+        if let Some(monarch) = self.holder(vellum_card::PlayerDesignation::Monarch) {
+            self.flag_turn(t, TurnFlag::BeganAsMonarch, monarch);
+        }
+    }
+
     /// The turns of the game `player` has begun, this one included: extra turns count, and a
     /// skipped turn does not. Right only in a game with [`Capability::TurnsBegun`].
     pub fn turns_begun(&self, player: Seat) -> u16 {

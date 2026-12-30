@@ -628,6 +628,10 @@ vellum_card::bit_kinds! {
         ///
         /// [CR 701.22a]: https://yawgatog.com/resources/magic-rules/#R70122a
         Scried,
+        /// The player was the monarch as the turn began, before its first step (see CR 726.1).
+        /// [`crate::State::begin_turn`] notes it. `vellum_card`'s `Condition::BeganAsMonarch` reads
+        /// it.
+        BeganAsMonarch,
     }
     /// The flag's bit in a player's mask.
     pub(crate) const fn bit(self) -> u16;
@@ -650,6 +654,7 @@ impl TurnFlag {
             TurnFlag::Surveiled => Capability::Surveiled,
             TurnFlag::BeganEmptyHanded => Capability::BeganEmptyHanded,
             TurnFlag::Scried => Capability::Scried,
+            TurnFlag::BeganAsMonarch => Capability::BeganAsMonarch,
         }
     }
 }

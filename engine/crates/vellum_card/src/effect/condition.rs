@@ -829,6 +829,10 @@ pub enum Condition {
     /// "If you had no cards in hand at the beginning of this turn": each of the players had an empty
     /// hand as the turn began, before its first step ([CR 500.1](https://yawgatog.com/resources/magic-rules/#R5001)). Mindstorm Crown.
     HadNoCardsInHandAtTurnStart(Players),
+    /// "If you were the monarch as the turn began" ([CR 726.1](https://yawgatog.com/resources/magic-rules/#R7261)): there is such a player, and
+    /// each held the designation as this turn began, before its first step, whoever has been the
+    /// monarch since. Knights of the Black Rose.
+    BeganAsMonarch(Players),
     /// "Who cast a spell this turn with the same name as that card" (see CR 201.2a): each of the
     /// players cast a spell this turn, whatever became of it, that has a name in common with one of
     /// the objects. A copy that was not cast does not count (see CR 707.10). Grim Reminder.

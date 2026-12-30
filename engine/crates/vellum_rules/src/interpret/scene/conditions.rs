@@ -631,6 +631,9 @@ impl<L: Layout> Scene<'_, L> {
             Condition::HadNoCardsInHandAtTurnStart(players) => self.every(players, |s, player| {
                 s.turn_flagged(vellum_kernel::trackers::TurnFlag::BeganEmptyHanded, player)
             }),
+            Condition::BeganAsMonarch(players) => self.every(players, |s, player| {
+                s.turn_flagged(vellum_kernel::trackers::TurnFlag::BeganAsMonarch, player)
+            }),
             // See CR 201.2a: "Two or more objects have the same name if they have at least one name
             // in common".
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
