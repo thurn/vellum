@@ -14,6 +14,15 @@ pub(in crate::mana) struct Instead {
     pub(in crate::mana) amount: u64,
 }
 
+impl Instead {
+    /// It as a term of an activation: its kinds, its amount, and whether that is all of one kind that
+    /// is still to be chosen.
+    pub(in crate::mana) fn term(self) -> (u8, u64, bool) {
+        let chosen = self.amount > 1 && !self.colors.is_power_of_two();
+        (self.colors, self.amount, chosen)
+    }
+}
+
 impl Product {
     /// This product for each kind that its player may choose for it.
     pub(in crate::mana) fn each_kind(self) -> impl Iterator<Item = Product> {

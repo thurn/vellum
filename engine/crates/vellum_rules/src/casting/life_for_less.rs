@@ -20,8 +20,9 @@ use vellum_card::{Governed, ManaColor};
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::card::{Face, ManaCost};
-use crate::continuous::rule_change;
+use crate::card::{Castings, Face, ManaCost};
+use crate::continuous::rule_change::{self, Less};
+use crate::continuous::spell_cost::least_spell_cost;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter;
 use crate::fixed::Full;
@@ -99,6 +100,77 @@ impl Offers {
     }
 }
 
+/// What some payments leave of a spell's cost before the rule changes, and what is still to be taken
+/// off once those have added their own symbols: "Blue spells you cast cost {U} more to cast." adds one
+/// to a spell cast without paying its mana cost, and a payment may take that one too.
+#[derive(Clone, Copy)]
+pub(super) struct Left {
+    pub(super) base: ManaCost<u64>,
+    after: ManaCost,
+    /// How many symbols the rule changes add, by [`ManaColor::index`].
+    added: [u64; 6],
+}
+
+impl Left {
+    /// `less` and what is still to be taken off, or `None` where nothing is.
+    pub(super) fn less(self, less: Less) -> Option<Less> {
+        (!self.after.is_zero()).then(|| less.and_symbols(self.after))
+    }
+
+    /// This once `n` symbols of `color` are paid for. The symbols that only that color pays for go
+    /// first, the added ones among them, and hybrid and Phyrexian ones last, as
+    /// [`ManaCost::less_symbols_of`] takes them from a total cost.
+    fn paying(mut self, color: ManaColor, n: u8) -> Left {
+        let at = color.index();
+        let phyrexian = if self.base.phyrexian_color() == Some(at) {
+            self.base.phyrexian()
+        } else {
+            0
+        };
+        let plain = self.base.symbols[at].saturating_sub(phyrexian);
+        let after = most(n.saturating_sub(plain), self.added[at]);
+        self.base = self.base.less_symbols_of(color, n - after);
+        self.after.symbols[at] = after;
+        self
+    }
+}
+
+impl Offers {
+    /// [`Offers::any`] of the cost `base` that a cast of `face` has before the rule changes and
+    /// before `less` is taken off. The payments take only symbols that are in the total cost: those
+    /// a colored increase adds, and none that a reduction takes away.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn any_before_changes<L: Layout>(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        (face, costs, x): (&Face, Castings, u64),
+        base: ManaCost<u64>,
+        less: &Less,
+        pays: &mut dyn FnMut(Left, u8) -> Result<bool, Full>,
+    ) -> Result<bool, Full> {
+        let total = if self.is_empty() {
+            base
+        } else {
+            rule_change::reduced_spell_cost(s, t, player, slot, face, costs, x, base, less)?
+        };
+        let more = |color| (total.symbols_of(color)).saturating_sub(base.symbols_of(color));
+        let left = Left {
+            base,
+            after: ManaCost::NONE,
+            added: ManaColor::ALL.map(more),
+        };
+        self.any(
+            left,
+            &|_, color| total.symbols_of(color),
+            &|left, color, n| left.paying(color, n),
+            pays,
+        )
+    }
+}
+
 /// How many of the `offered` payments of a color have one of its `symbols` to take.
 fn most(offered: u8, symbols: u64) -> u8 {
     offered.min(u8::try_from(symbols).unwrap_or(u8::MAX))
@@ -164,7 +236,7 @@ pub(super) fn undecided<L: Layout>(t: &GameTable, c: &Casting<L>) -> bool {
 
 /// The least a spell can cost, whatever its mana cost: a minimum such as Trinisphere's "Each spell
 /// that would cost less than three mana to cast costs three mana to cast." applies after the
-/// reductions (see CR 601.2f). It is what the rule changes in force make of a cost of nothing.
+/// reductions (see CR 601.2f).
 #[cold]
 #[inline(never)]
 #[allow(
@@ -182,14 +254,10 @@ fn least_total<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) ->
     else {
         return Ok(0);
     };
-    if t.rules_of(RuleKind::SpellCost).is_empty() {
-        return Ok(0);
-    }
     let face = t.def(card).face(face);
-    let none = ManaCost::NONE.map_generic(u64::from);
     let player = entry.controller();
     let x = entry.x.to_u64();
-    rule_change::spell_cost(s, t, player, object.slot, face, costs, x, none).map(|c| c.total(0))
+    least_spell_cost(s, t, player, object.slot, face, costs, x)
 }
 
 /// `cost`, a spell's total cost, with `times` fewer symbols of `color`, and as much generic mana as

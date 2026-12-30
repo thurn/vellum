@@ -64,8 +64,29 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     if of_kind.is_empty() {
         Ok(cost)
     } else {
-        changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, None)
+        Ok(cost_changes(s, t, of_kind, player, spell, face, costs, x)?.apply(cost))
     }
+}
+
+/// The least mana that `spell` can cost however much is taken off its cost, as "Each spell that would
+/// cost less than three mana to cast costs three mana to cast." sets one: none without such a rule.
+/// An increase is no minimum, since a reduction can take it away.
+#[cold]
+#[inline(never)]
+pub(crate) fn least_spell_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    costs: Castings,
+    x: u64,
+) -> Result<u64, Full> {
+    let of_kind = t.rules_of(RuleKind::SpellCost);
+    if of_kind.is_empty() {
+        return Ok(0);
+    }
+    cost_changes(s, t, of_kind, player, spell, face, costs, x).map(|changes| changes.least())
 }
 
 /// [`spell_cost`] with `less` taken off as well, which the caster chose a reduction
@@ -91,21 +112,11 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
 ) -> Result<ManaCost<u64, S>, Full> {
     let of_kind = t.rules_of(RuleKind::SpellCost);
     if !of_kind.is_empty() {
-        return changed_cost(
-            s,
-            t,
-            of_kind,
-            player,
-            spell,
-            face,
-            costs,
-            x,
-            cost,
-            Some(less),
-        );
+        let changes = cost_changes(s, t, of_kind, player, spell, face, costs, x)?;
+        return Ok(changes.apply_with(cost, Some(less)));
     }
     if less.mana.is_some() {
-        return Ok(CostChanges::of(Some(less), &cost).apply(cost));
+        return Ok(CostChanges::default().apply_with(cost, Some(less)));
     }
     if cost.hybrid.has_monocolored() {
         Ok(crate::mana::reduced_cost(
@@ -286,7 +297,7 @@ impl<L: Layout> SpellCosts<L> {
     ) -> Result<ManaCost<u64>, Full> {
         if self.overflow {
             let rules = t.rules_of(RuleKind::SpellCost);
-            return changed_cost(s, t, rules, player, spell, face, costs, x, cost, None);
+            return Ok(cost_changes(s, t, rules, player, spell, face, costs, x)?.apply(cost));
         }
         let mut changes = self.any;
         let own = t.can(Capability::SelfCostReduction);
@@ -360,6 +371,7 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::AtLeast(_)
                     | SpellCost::LessMana(_)
                     | SpellCost::LessColoredMana(_)
+                    | SpellCost::MoreColoredMana(_)
                     | SpellCost::PerExtraTarget(_)
                     | SpellCost::LessIfTargetController { .. }
                     | SpellCost::NextUndaunted
@@ -394,6 +406,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessPerChosenColor
         | SpellCost::LessPerSharedCardType(_) => !before && after,
         SpellCost::More(_)
+        | SpellCost::MoreColoredMana(_)
         | SpellCost::MoreForKind(..)
         | SpellCost::MoreOffTurn(_)
         | SpellCost::MoreBy(_)
@@ -700,7 +713,7 @@ fn first_spell_has_no_tax<L: Layout>(
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn changed_cost<L: Layout, S: SymbolCount>(
+fn cost_changes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     rules: Rules,
@@ -709,10 +722,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     face: &Face,
     costs: Castings,
     x: u64,
-    cost: ManaCost<u64, S>,
-    less: Option<&Less>,
-) -> Result<ManaCost<u64, S>, Full> {
-    let mut changes = CostChanges::of(less, &cost);
+) -> Result<CostChanges, Full> {
+    let mut changes = CostChanges::default();
     let spelled = Spelled::of(s, t, player, spell, face, costs);
     let spelled = spelled.as_ref();
     if t.can(Capability::SelfCostReduction) {
@@ -724,7 +735,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     }
     if first_spell_has_no_tax(s, t, player, rules) {
         changes.settle_buyback(t, face, costs);
-        return Ok(changes.apply(cost));
+        return Ok(changes);
     }
     // Whether the rule may change this cost, its words read through `words`. What asks its maker or
     // the targets is read of each maker below.
@@ -745,7 +756,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     let matching = if worded { rules } else { printed };
     if matching.is_empty() {
         changes.settle_buyback(t, face, costs);
-        return Ok(changes.apply(cost));
+        return Ok(changes);
     }
     if t.can(Capability::GrantsRule) {
         granted::apply(s, t, player, spell, face, costs, spelled, x, &mut changes);
@@ -800,5 +811,5 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         add_emblem_changes(s, t, player, printed, &mut changes);
     }
     changes.settle_buyback(t, face, costs);
-    Ok(changes.apply(cost))
+    Ok(changes)
 }

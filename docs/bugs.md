@@ -20,6 +20,23 @@ was not found and fixed in the same session. Newest first.
   once its first declare blockers step begins. `TurnPoint::InPhaseBefore` now
   says it of the current phase. Guard: the scenario "Melee is cast in a second
   combat and lasts for one", for the same words.
+- Life paid for blue mana could not pay for the `{U}` that "blue spells you cast
+  cost {U} more to cast" adds to a spell cast without paying its mana cost, and
+  a player who paid it anyway still owed `{1}`. The check of whether a spell can
+  be cast took the symbols paid for with life off the cost before the increase
+  was added. The payment kept the cost at a minimum that it found by pricing a
+  cost of nothing, which counted the increase as a minimum. The check now takes
+  off added symbols too (`Offers::any_before_changes`), and `least_spell_cost`
+  reads only effects that set a minimum. Guard:
+  `spell_costs::life_pays_for_an_added_symbol` in `vellum_rules_tests`.
+
+- A `{1}{U}` spell was offered to a player with no mana whose blue spells cost
+  `{U}` less and who could pay 2 life for a blue symbol. The check of whether it
+  can be cast let life pay for the `{U}` first, so the reduction took the `{1}`.
+  While casting, the reduction takes the `{U}` and leaves nothing for life to
+  pay for. The check now lets life pay only for symbols that are in the total
+  cost. Guard: `spell_costs::life_pays_for_no_symbol_that_a_reduction_took` in
+  `vellum_rules_tests`.
 
 - Two identical tokens that can't attack alone could not attack together, nor
   block together, while the engine held them as one stack. The search for a

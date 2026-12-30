@@ -228,11 +228,16 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                 return refusal;
             }
             let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
-            let payable = life_for_less::offers(s, t, player, face).any(
+            let payable = life_for_less::offers(s, t, player, face).any_before_changes(
+                s,
+                t,
+                player,
+                slot,
+                (face, costs, x),
                 base,
-                &|base, color| base.symbols_of(color),
-                &|base, color, n| base.less_symbols_of(color, n),
-                &mut |base, less| {
+                &by,
+                &mut |left, less| {
+                    let (base, by) = (left.base, left.less(by).unwrap_or(by));
                     let paid = 2 * u16::from(less);
                     let beside = beside + u64::from(paid);
                     if less > 0 && !life_for_less::has_life(s, t, player, beside) {

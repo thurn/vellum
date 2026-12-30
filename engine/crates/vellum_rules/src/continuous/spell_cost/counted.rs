@@ -103,6 +103,7 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::AtLeast(_)
         | SpellCost::LessMana(_)
         | SpellCost::LessColoredMana(_)
+        | SpellCost::MoreColoredMana(_)
         | SpellCost::PerExtraTarget(_)
         | SpellCost::Life(_)
         | SpellCost::LessPerTarget(_)

@@ -1,5 +1,6 @@
 //! Effects that replace what a tap of a land makes: "one mana of a color of your choice instead of
-//! any other type and amount" ([`ManaChange::ReplaceWithChosen`]) and "colorless mana instead of any
+//! any other type and amount" and "mana of a color of your choice instead of any other type"
+//! ([`ManaChange::ReplaceWithChosen`]), and "colorless mana instead of any
 //! other type" ([`ManaChange::ReplaceTypeColorless`]).
 
 use vellum_card::effect::build::change_mana;
@@ -31,6 +32,11 @@ static CHOICE: ManaChange = ManaChange::ReplaceWithChosen {
     tapped: LAND,
     amount: ChosenManaAmount::One,
 };
+static RECOLOR: ManaChange = ManaChange::ReplaceWithChosen {
+    tapped: LAND,
+    amount: ChosenManaAmount::Same,
+};
+static MORE_OF_IT: ManaChange = ManaChange::adds(Tapped::A(LAND), Added::TypeProduced);
 static PALE: ManaChange = ManaChange::ReplaceTypeColorless {
     tapped: nonbasic_land(),
 };
@@ -104,6 +110,34 @@ static PALENESS: CardDef = card(
         ..Face::EMPTY
     }],
 );
+/// "If a land you control is tapped for mana, it produces mana of a color of your choice instead of
+/// any other type."
+static RECOLORER: CardDef = card(
+    "Test Recolorer",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&RECOLOR)],
+        ..Face::EMPTY
+    }],
+);
+/// "Whenever a player taps a land for mana, that player adds one mana of any type that land
+/// produced."
+static FLARE: CardDef = card(
+    "Test Flare",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&MORE_OF_IT)],
+        ..Face::EMPTY
+    }],
+);
+/// "{T}: Add {C}{C}."
+static RUIN: CardDef = card(
+    "Test Ruin",
+    &[Face::EMPTY.types(Types::LAND).abilities(&[Ability::mana(
+        Cost::TAP,
+        ManaSet::of(ManaColor::Colorless, 2),
+    )])],
+);
 /// "{1}, {T}: Add {W}{U}."
 static SIGNET: CardDef = card(
     "Test Prism",
@@ -144,6 +178,7 @@ static BARREN: CardDef = card(
     )])],
 );
 static RED_WHITE: CardDef = card("Test Red White", &[sorcery(cost("{R}{W}"))]);
+static REDS: CardDef = card("Test Reds", &[sorcery(cost("{R}{R}"))]);
 static RED: CardDef = card("Test Red", &[sorcery(cost("{R}"))]);
 static ONE: CardDef = card("Test One", &[sorcery(cost("{1}"))]);
 static TWO: CardDef = card("Test Two", &[sorcery(cost("{2}"))]);
@@ -151,7 +186,7 @@ static GREENS: CardDef = card("Test Greens", &[sorcery(cost("{G}{G}"))]);
 
 static CARDS: CardTable = CardTable::new(&[
     &MAGE, &MOON, &GROWTH, &DOUBLER, &CHOOSER, &PALENESS, &SIGNET, &LAKE, &GROVE, &BARREN,
-    &RED_WHITE, &RED, &ONE, &TWO, &GREENS,
+    &RED_WHITE, &RED, &ONE, &TWO, &GREENS, &RECOLORER, &FLARE, &RUIN, &REDS,
 ]);
 const DECK: &Decklist = &[
     (4, "Test Mage"),
@@ -169,6 +204,10 @@ const DECK: &Decklist = &[
     (4, "Test One"),
     (4, "Test Two"),
     (4, "Test Greens"),
+    (4, "Test Recolorer"),
+    (4, "Test Flare"),
+    (4, "Test Ruin"),
+    (4, "Test Reds"),
 ];
 
 fn game() -> Game {
@@ -369,6 +408,59 @@ fn doubled_mana_is_all_of_the_chosen_color() {
     assert_eq!(made, [1, 3]);
 }
 
+/// The amount stays, all of it is of the one color, and a trigger on the type produced sees that
+/// color (CR 106.12b). The other player's lands are not changed.
+#[test]
+fn mana_of_a_chosen_color_keeps_its_amount() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    by_hand(&mut g);
+    let ruin = g.give(me, RUIN.name, Zone::Battlefield);
+    let grove = g.give(me, GROVE.name, Zone::Battlefield);
+    let theirs = g.give(them, GROVE.name, Zone::Battlefield);
+    for _ in 0..2 {
+        // The second has nothing left to change, so nobody is asked for an order.
+        g.give(me, RECOLORER.name, Zone::Battlefield);
+    }
+    g.main(me);
+    let d = g.current();
+    let colorless = tap(ruin, ManaColor::Colorless);
+    let one = if index_of(&d, colorless).is_some() {
+        colorless
+    } else {
+        activate(ruin)
+    };
+    take(&mut g, one);
+    choose_color(&mut g, ManaColor::Red, 5);
+    assert_eq!(pool(&g, me), [0, 0, 0, 2, 0, 0]);
+    g.give(me, FLARE.name, Zone::Battlefield);
+    tap_grove(&mut g, grove);
+    choose_color(&mut g, ManaColor::Blue, 5);
+    assert_eq!(pool(&g, me), [0, 3, 0, 2, 0, 0]);
+    g.main(them);
+    tap_grove(&mut g, theirs);
+    assert_eq!(pool(&g, them), [0, 0, 0, 0, 3, 0]);
+}
+
+/// The solver offers each color for all of a land's mana, and never two colors from one land.
+#[test]
+fn a_payment_counts_all_of_a_lands_mana_as_one_color() {
+    let mut g = game();
+    let me = g.me;
+    let grove = g.give(me, GROVE.name, Zone::Battlefield);
+    let [reds, greens, red_white] =
+        [REDS.name, GREENS.name, RED_WHITE.name].map(|name| g.give(me, name, Zone::Hand));
+    g.main(me);
+    assert!(!g.offers_cast(reds));
+    g.give(me, RECOLORER.name, Zone::Battlefield);
+    assert!(g.offers_cast(reds) && g.offers_cast(greens));
+    assert!(!g.offers_cast(red_white));
+    g.pick(cast(reds));
+    assert_eq!(g.s.object(reds).zone(), Zone::Stack);
+    assert!(g.s.object(grove).is_tapped());
+    assert_eq!(pool(&g, me), [0; 6]);
+}
+
 /// The type changes and the amount does not, for each player's nonbasic lands alone.
 #[test]
 fn a_nonbasic_land_makes_as_much_colorless_mana() {
@@ -458,7 +550,14 @@ fn payments_agree_with_the_reference_on_seeded_boards() {
             let lands = [LAKE.name, GROVE.name, SIGNET.name];
             placed.push(lands[rng.below(3) as usize]);
         }
-        for change in [CHOOSER.name, PALENESS.name, GROWTH.name, DOUBLER.name] {
+        for change in [
+            CHOOSER.name,
+            RECOLORER.name,
+            PALENESS.name,
+            GROWTH.name,
+            FLARE.name,
+            DOUBLER.name,
+        ] {
             if rng.below(3) == 0 {
                 placed.push(change);
             }

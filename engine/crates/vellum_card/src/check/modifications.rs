@@ -253,12 +253,11 @@ impl Scope<'_> {
         if !self.target_life_checked(rule.what) {
             return Err(Malformed::TargetLife);
         }
-        // What a target takes off is found before the spell's own symbols are looked at, so it can't
-        // tell how much a reduction of colored mana alone is worth.
+        // What a target changes is found before the spell's own symbols are looked at, so it can't
+        // tell how much a change of colored mana alone is worth.
         if let Governed::SpellCosts { spells, change, .. } = rule.what
             && (!change.takes_its_symbols()
-                || (matches!(change, SpellCost::LessColoredMana(_))
-                    && spells.reads_spell_targets()))
+                || (change.is_of_colored_mana() && spells.reads_spell_targets()))
         {
             return Err(Malformed::ReductionSymbols);
         }

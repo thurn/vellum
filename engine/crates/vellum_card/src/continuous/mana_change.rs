@@ -59,7 +59,8 @@ pub enum ManaChange {
         replacement: ManaSet,
     },
     /// "If you tap a matching permanent for mana, it produces one mana of a color of your choice
-    /// instead of any other type and amount." It changes only the taps of the player who controls
+    /// instead of any other type and amount.", or as much mana as it would, all of the one color
+    /// ([`ChosenManaAmount`]). It changes only the taps of the player who controls
     /// the change, who chooses the color for each tap. A tap that would make no mana makes none
     /// ([CR 106.12b]): the effect modifies "the mana production event while such an ability is
     /// resolving and producing mana". Harvest Mage.
@@ -80,6 +81,10 @@ pub enum ManaChange {
 pub enum ChosenManaAmount {
     /// "One mana of a color of your choice instead of any other type and amount."
     One,
+    /// "It produces mana of a color of your choice instead of any other type." The amount stays as
+    /// it was, and so does a restriction on what the mana may be spent on. All of it is of the one
+    /// color. Pulse of Llanowar.
+    Same,
 }
 
 impl ManaChange {

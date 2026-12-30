@@ -211,6 +211,10 @@ impl Ctx {
             SpellCost::LessColoredMana(mana) => {
                 format!("{plural} cost {}", less_colored(mana))
             }
+            SpellCost::MoreColoredMana(mana) => format!(
+                "{plural} cost {} more to cast",
+                super::super::words::mana_text(*mana)
+            ),
             SpellCost::LessManaForEach((mana, amount)) => {
                 let less = self.less_mana_for_each(mana, *amount);
                 format!("{plural} cost {less}")
@@ -395,6 +399,10 @@ impl Ctx {
                 super::super::words::mana_text(*mana)
             ),
             SpellCost::LessColoredMana(mana) => format!("{one} {}", less_colored(mana)),
+            SpellCost::MoreColoredMana(mana) => format!(
+                "{one} {} more to cast",
+                super::super::words::mana_text(*mana)
+            ),
             SpellCost::LessManaForEach((mana, amount)) => {
                 format!("{one} {}", self.less_mana_for_each(mana, *amount))
             }
@@ -688,6 +696,10 @@ impl Ctx {
             SpellCost::LessColoredMana(mana) => {
                 format!("this spell costs {}", less_colored(mana))
             }
+            SpellCost::MoreColoredMana(mana) => format!(
+                "this spell costs {} more to cast",
+                super::super::words::mana_text(*mana)
+            ),
             SpellCost::LessManaForEach((mana, amount)) => {
                 format!(
                     "this spell costs {}",

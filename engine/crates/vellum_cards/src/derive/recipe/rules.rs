@@ -464,8 +464,13 @@ fn cost_openings(
             names::FOREST,
             names::WASTES,
         ];
-        for (land, symbols) in lands.into_iter().zip(cost.symbols) {
-            for _ in 0..symbols {
+        // Lands for an increase in colored mana too, which the spell's own lands may not pay.
+        let more = match change {
+            SpellCost::MoreColoredMana(more) => more.symbols,
+            _ => [0; 6],
+        };
+        for ((land, symbols), more) in lands.into_iter().zip(cost.symbols).zip(more) {
+            for _ in 0..symbols + more {
                 out.permanent(player, land);
             }
         }

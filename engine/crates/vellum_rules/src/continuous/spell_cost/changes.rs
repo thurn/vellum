@@ -31,6 +31,9 @@ pub(super) struct CostChanges {
     /// The generic mana that reductions of buyback costs may take off one
     /// ([`SpellCost::LessForBuyback`]), before [`Self::settle_buyback`] counts what they do take.
     less_buyback: u32,
+    /// The colored mana of the increases ([`SpellCost::MoreColoredMana`]), counted as
+    /// `less_symbols` is.
+    more_colored: u128,
     /// The greatest minimum.
     floor: u8,
 }
@@ -59,6 +62,15 @@ impl Less {
     pub(crate) const fn and(self, generic: u64) -> Less {
         Less {
             generic: self.generic.saturating_add(generic),
+            ..self
+        }
+    }
+
+    /// This and `symbols`, which are colored ones alone.
+    #[must_use]
+    pub(crate) fn and_symbols(self, symbols: ManaCost) -> Less {
+        Less {
+            mana: Some(self.mana.map_or(symbols, |mana| mana.plus(symbols))),
             ..self
         }
     }
@@ -102,7 +114,7 @@ impl CostChanges {
     #[inline]
     pub(super) fn is_none(&self) -> bool {
         (self.more | self.less | u64::from(self.floor)) == 0
-            && (self.less_symbols | self.less_colored) == 0
+            && (self.less_symbols | self.less_colored | self.more_colored) == 0
             && self.less_buyback == 0
     }
 
@@ -162,6 +174,7 @@ impl CostChanges {
             | SpellCost::LessPerSameNameInGraveyard { .. } => self.less += u64::from(by),
             SpellCost::LessMana(mana) => self.add_mana(mana, 1),
             SpellCost::LessColoredMana(mana) => add_symbols(&mut self.less_colored, mana, 1),
+            SpellCost::MoreColoredMana(mana) => add_symbols(&mut self.more_colored, mana, 1),
             SpellCost::LessManaForEach((mana, _)) => self.add_mana(mana, by),
             SpellCost::AtLeast(n) => self.floor = self.floor.max(n),
             // Strive's colored increase is added with the spell's other costs, before the rule
@@ -174,22 +187,6 @@ impl CostChanges {
             }
             SpellCost::MorePerTarget(n) => self.more += u64::from(n) * u64::from(by),
         }
-    }
-
-    /// The changes of a spell of the total cost `cost` that only `less`, if anything, reduces so far.
-    #[inline]
-    pub(super) fn of<S: SymbolCount>(less: Option<&Less>, cost: &ManaCost<u64, S>) -> CostChanges {
-        let Some(less) = less else {
-            return CostChanges::default();
-        };
-        let mut changes = CostChanges {
-            less: less.generic,
-            ..CostChanges::default()
-        };
-        if let Some(mana) = &less.mana {
-            changes.add_mana(&mana.halves_reducing(cost), 1);
-        }
-        changes
     }
 
     /// Adds a reduction by `mana`, `times` times.
@@ -206,9 +203,38 @@ impl CostChanges {
         self.less + symbols.into_iter().flat_map(counts).sum::<u64>()
     }
 
+    /// The greatest minimum of the total cost.
+    pub(super) fn least(&self) -> u64 {
+        self.floor.into()
+    }
+
+    /// `cost` with the changes made, and with `less` taken off too, if anything. The halves of the
+    /// hybrid symbols in `less` are chosen for the cost as the increases leave it (see CR 118.7e).
+    pub(super) fn apply_with<S: SymbolCount>(
+        mut self,
+        mut cost: ManaCost<u64, S>,
+        less: Option<&Less>,
+    ) -> ManaCost<u64, S> {
+        if let Some(less) = less {
+            self.less = self.less.saturating_add(less.generic);
+            if let Some(mana) = &less.mana {
+                if self.more_colored != 0 {
+                    raise_symbols(&mut cost, counts(self.more_colored));
+                    self.more_colored = 0;
+                }
+                self.add_mana(&mana.halves_reducing(&cost), 1);
+            }
+        }
+        self.apply(cost)
+    }
+
     /// `cost` with the changes made.
     #[inline]
     pub(super) fn apply<S: SymbolCount>(&self, mut cost: ManaCost<u64, S>) -> ManaCost<u64, S> {
+        // Every increase comes before the reductions (see CR 601.2f).
+        if self.more_colored != 0 {
+            raise_symbols(&mut cost, counts(self.more_colored));
+        }
         let mut less = self.less;
         // The caster may apply reductions in any order (see CR 601.2f). The one that reduces
         // colored mana alone comes first, since any other can still reduce generic mana.
@@ -246,6 +272,27 @@ fn add_symbols(sum: &mut u128, mana: &ManaCost, times: u32) {
 /// The counts in `sum` ([`CostChanges::less_symbols`]), by [`vellum_card::ManaColor`] index.
 fn counts(sum: u128) -> [u64; 6] {
     core::array::from_fn(|color| ((sum >> (color * SYMBOL_BITS)) & MOST_SYMBOLS) as u64)
+}
+
+/// Adds the colored symbols `more` to `cost`. Its Phyrexian symbols stay of the color they were, and
+/// the added ones are not Phyrexian.
+#[cold]
+#[inline(never)]
+fn raise_symbols<S: SymbolCount>(cost: &mut ManaCost<u64, S>, more: [u64; 6]) {
+    if let Some(phyrexian) = cost.phyrexian_color()
+        && (more.iter().enumerate()).any(|(color, &n)| n > 0 && color != phyrexian)
+    {
+        let named = u8::try_from(phyrexian).ok();
+        cost.hybrid = cost.hybrid.naming_phyrexian_color(named);
+    }
+    for (symbols, n) in cost.symbols.iter_mut().zip(more) {
+        if let Ok(sum) = S::try_from((*symbols).into().saturating_add(n)) {
+            *symbols = sum;
+        } else {
+            // More symbols than the cost can hold: as much mana, though of any type.
+            cost.generic = cost.generic.saturating_add(n);
+        }
+    }
 }
 
 /// Takes the symbols `left` from the symbols of `cost`, and returns how many are left over to
@@ -586,6 +633,52 @@ mod tests {
         changes.add(SpellCost::Less(1), 0);
         let cost = changes.apply(mana("{3}{R}").map_generic(u64::from));
         assert_eq!(cost, mana("{1}").map_generic(u64::from));
+    }
+
+    /// Generic reductions leave the added symbols, and a reduction of their color takes them away.
+    #[test]
+    fn an_increase_of_colored_mana_comes_before_the_reductions() {
+        static WHITE: ManaCost = mana("{W}");
+        let changed = |cost, changes_made: &[SpellCost]| {
+            let mut changes = CostChanges::default();
+            for &change in changes_made {
+                changes.add(change, 0);
+            }
+            assert!(!changes.is_none());
+            changes.apply(mana(cost).map_generic(u64::from))
+        };
+        let more = SpellCost::MoreColoredMana(&WHITE);
+        for (cost, changes, left) in [
+            ("{0}", &[more][..], "{W}"),
+            ("{1}{W}", &[more, more], "{1}{W}{W}{W}"),
+            ("{1}{W}", &[SpellCost::Less(3), more], "{W}{W}"),
+            ("{2}{U}", &[SpellCost::LessMana(&WHITE), more], "{2}{U}"),
+            (
+                "{2}{U}",
+                &[SpellCost::LessColoredMana(&WHITE), more],
+                "{2}{U}",
+            ),
+            ("{W/U}", &[more], "{W}{W/U}"),
+            ("{1}{B/P}", &[more], "{1}{W}{B/P}"),
+            ("{1}{W/P}", &[more, SpellCost::AtLeast(4)], "{2}{W}{W/P}"),
+        ] {
+            let left = mana(left).map_generic(u64::from);
+            assert_eq!(changed(cost, changes), left, "{cost}");
+        }
+    }
+
+    /// A hybrid symbol of a sacrificed permanent's cost takes away a symbol that an increase added.
+    #[test]
+    fn a_hybrid_reduction_is_read_for_the_raised_cost() {
+        static BLUE: ManaCost = mana("{U}");
+        let less = Less {
+            generic: 0,
+            mana: Some(mana("{W/U}")),
+        };
+        let mut changes = CostChanges::default();
+        changes.add(SpellCost::MoreColoredMana(&BLUE), 0);
+        let cost = changes.apply_with(mana("{3}{B}").map_generic(u64::from), Some(&less));
+        assert_eq!(cost, mana("{3}{B}").map_generic(u64::from));
     }
 
     #[test]

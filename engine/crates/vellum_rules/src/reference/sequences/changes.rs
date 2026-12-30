@@ -36,8 +36,8 @@ pub(in crate::reference) struct ReferenceChanges {
 enum ReferenceReplacement {
     Multiply(u8),
     Replace(u8, ManaSet),
-    /// Colorless mana, as much as there was.
-    Colorless,
+    /// As much mana as there was, all of one of these kinds.
+    Type(u8),
 }
 
 /// Reads fixed additions, same-type additions, multipliers, and replacements independently
@@ -154,7 +154,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             ManaChange::ReplaceTypeColorless { tapped }
                 if tapped.matches(s, t, slot, effect.controller, &words) =>
             {
-                replacements.push(ReferenceReplacement::Colorless);
+                replacements.push(ReferenceReplacement::Type(COLORLESS));
             }
             ManaChange::Adds { .. }
             | ManaChange::AddsChosenColor { .. }
@@ -271,7 +271,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                 ManaChange::ReplaceTypeColorless { tapped } => {
                     let words = s.words_of(source_slot);
                     if tapped.matches(s, t, slot, source_controller, &words) {
-                        replacements.push(ReferenceReplacement::Colorless);
+                        replacements.push(ReferenceReplacement::Type(COLORLESS));
                     }
                 }
                 ManaChange::Multiplies { tapped, by } => {
@@ -294,10 +294,14 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
     })
 }
 
-/// "It produces one mana of a color of your choice instead of any other type and amount."
+/// "It produces one mana of a color of your choice instead of any other type and amount.", or "mana
+/// of a color of your choice instead of any other type".
 fn any_color(amount: ChosenManaAmount) -> ReferenceReplacement {
-    let ChosenManaAmount::One = amount;
-    ReferenceReplacement::Replace(1, ManaSet::any_color(1))
+    let any = ManaSet::any_color(1);
+    match amount {
+        ChosenManaAmount::One => ReferenceReplacement::Replace(1, any),
+        ChosenManaAmount::Same => ReferenceReplacement::Type(any.colors),
+    }
 }
 
 pub(in crate::reference) fn intrinsic_activations(
@@ -504,7 +508,7 @@ pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, 
                     (Some(mana.colors), usize::from(mana.amount))
                 }
                 ReferenceReplacement::Replace(..) => continue,
-                ReferenceReplacement::Colorless => (Some(COLORLESS), total),
+                ReferenceReplacement::Type(kinds) => (Some(kinds), total),
                 ReferenceReplacement::Multiply(by) => (made, total * usize::from(by)),
             };
             applied = true;
@@ -549,8 +553,8 @@ pub(in crate::reference) fn changed_activation(
                     vec![(mana.colors, mana.amount, false)]
                 }
                 ReferenceReplacement::Replace(..) => continue,
-                ReferenceReplacement::Colorless => {
-                    vec![(COLORLESS, u8::try_from(total).ok()?, false)]
+                ReferenceReplacement::Type(kinds) => {
+                    vec![(kinds, u8::try_from(total).ok()?, true)]
                 }
                 ReferenceReplacement::Multiply(by) => {
                     let mut next = Vec::new();

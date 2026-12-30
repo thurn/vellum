@@ -233,6 +233,30 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        // One symbol of each color fewer, and as much generic mana.
+        SpellCost::MoreColoredMana(more) => (0..more.symbols.len())
+            .filter(|&i| more.symbols[i] > 0)
+            .map(|i| {
+                let mut fewer = *more;
+                fewer.symbols[i] -= 1;
+                let name = format!("one {:?} less", vellum_card::ManaColor::ALL[i]);
+                (name, SpellCost::MoreColoredMana(leak(fewer)))
+            })
+            .chain([(
+                "generic mana instead".to_owned(),
+                SpellCost::More(more.mana_value()),
+            )])
+            .map(|(name, change)| {
+                (
+                    name,
+                    Governed::SpellCosts {
+                        spells,
+                        change,
+                        nth,
+                    },
+                )
+            })
+            .collect(),
         SpellCost::MoreForKind(kind, n) => costs::unsigned(n)
             .map(|n| {
                 (
@@ -297,6 +321,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::NextAffinity(_)
                 | SpellCost::LessMana(_)
                 | SpellCost::LessColoredMana(_)
+                | SpellCost::MoreColoredMana(_)
                 | SpellCost::LessPerSharedCardType(_)
                 | SpellCost::LessPerChosenColor
                 | SpellCost::LessManaForEach(_)

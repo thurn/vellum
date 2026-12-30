@@ -142,6 +142,17 @@ impl Ctx {
                     "if you tap {what} for mana, it produces one mana of a color of your choice instead of any other type and amount"
                 )
             }
+            ManaChange::ReplaceWithChosen {
+                tapped,
+                amount: ChosenManaAmount::Same,
+            } => {
+                let what = self
+                    .noun(tapped, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!(
+                    "if {what} is tapped for mana, it produces mana of a color of your choice instead of any other type"
+                )
+            }
             ManaChange::ReplaceTypeColorless { tapped } => {
                 let what = self
                     .noun(tapped, Kind::Permanent)

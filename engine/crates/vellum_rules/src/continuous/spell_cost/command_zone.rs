@@ -66,7 +66,7 @@ fn each_rule<L: Layout>(
 
 /// Adds the rules that emblems ([`super::emblems`]) and cards in the command zone make for
 /// `player`, to `any` where they are for every spell and else to `active`. Returns `false` if
-/// `active` overflows, so that the caller falls back to [`super::changed_cost`].
+/// `active` overflows, so that the caller falls back to [`super::cost_changes`].
 #[cold]
 #[inline(never)]
 pub(super) fn add_rules<L: Layout>(

@@ -112,6 +112,16 @@ pub enum SpellCost {
     /// [CR 118.7b]: https://yawgatog.com/resources/magic-rules/#R1187b
     /// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
     LessColoredMana(&'static ManaCost),
+    /// "Cost {W} more to cast": a cost increase by colored symbols, added to a mana cost, to an
+    /// alternative cost and to a spell cast without paying its mana cost alike. It is added before
+    /// any reduction ([CR 601.2f]): "The total cost is the mana cost or alternative cost (as
+    /// determined in rule 601.2b), plus all additional costs and cost increases, and minus all cost
+    /// reductions." So [`SpellCost::Less`] leaves it, and a reduction of its color takes it away.
+    /// The spell's mana value stays what it was. It has only symbols of the five colors, and its
+    /// filter reads no target. Derelor.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    MoreColoredMana(&'static ManaCost),
     /// "Cost {U} less to cast for each [object]": [`SpellCost::LessMana`] of this mana, once for
     /// each of the amount, which is read as [`SpellCost::LessBy`]'s is. A colored symbol the cost
     /// lacks reduces its generic mana ([CR 118.7b]): "If a cost is reduced by an amount of colored
@@ -249,15 +259,24 @@ impl SpellCost {
 }
 
 impl SpellCost {
-    /// Whether each symbol of a reduction by symbols is one the reduction can take away: none is
-    /// an {X}, a hybrid or a Phyrexian symbol, whose choice no rule would make, and a reduction of
+    /// Whether the change is to a spell's colored symbols alone. What a target changes of the cost is
+    /// found before the spell's own symbols are looked at, so no such change reads a target.
+    pub(crate) const fn is_of_colored_mana(self) -> bool {
+        matches!(
+            self,
+            SpellCost::LessColoredMana(_) | SpellCost::MoreColoredMana(_)
+        )
+    }
+
+    /// Whether each symbol of a change by symbols is one the change can add or take away: none is
+    /// an {X}, a hybrid or a Phyrexian symbol, whose choice no rule would make, and a change of
     /// colored mana alone has none but colored ones. True of every other change.
     pub(crate) const fn takes_its_symbols(self) -> bool {
         match self {
             SpellCost::LessMana(mana) | SpellCost::LessManaForEach((mana, _)) => {
                 mana.x == 0 && mana.hybrid.is_empty()
             }
-            SpellCost::LessColoredMana(mana) => {
+            SpellCost::LessColoredMana(mana) | SpellCost::MoreColoredMana(mana) => {
                 mana.x == 0
                     && mana.hybrid.is_empty()
                     && mana.generic == 0
@@ -329,6 +348,7 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::LessMana(_) | SpellCost::LessColoredMana(_) | SpellCost::LessManaForEach(_) => {
             format!("paying less mana for {spells}")
         }
+        SpellCost::MoreColoredMana(_) => format!("paying more mana for {spells}"),
         SpellCost::AtLeast(n) => format!("paying at least {n} for {spells}"),
         SpellCost::PerExtraTarget(_) => format!("paying more for {spells} for each extra target"),
         SpellCost::Life(n) => format!("paying {n} more life for {spells}"),

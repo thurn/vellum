@@ -191,6 +191,7 @@ fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
                         | vellum_card::SpellCost::More(_)
                         | vellum_card::SpellCost::LessMana(_)
                         | vellum_card::SpellCost::LessColoredMana(_)
+                        | vellum_card::SpellCost::MoreColoredMana(_)
                         | vellum_card::SpellCost::AtLeast(_),
                     ..
                 } if !spells.reads_spell_targets()

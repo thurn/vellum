@@ -88,8 +88,9 @@ enum Replacement {
     Multiply(u8),
     /// [`ManaChange::ReplaceIfAtLeast`], or of any amount, [`ManaChange::ReplaceWithChosen`].
     Replace(u8, ManaSet),
-    /// [`ManaChange::ReplaceTypeColorless`].
-    Colorless,
+    /// As much mana of one of these kinds: [`ManaChange::ReplaceTypeColorless`], or of any color,
+    /// [`ChosenManaAmount::Same`].
+    Type(u8),
 }
 
 /// The resulting product. If a threshold effect replaced the original kinds, subsequent
@@ -120,11 +121,8 @@ impl Replacement {
                 multiplier: 1,
             }),
             Self::Replace(..) => None,
-            Self::Colorless => Some(Product {
-                mana: Some(Instead {
-                    colors: 1 << ManaColor::Colorless.index(),
-                    amount,
-                }),
+            Self::Type(colors) => Some(Product {
+                mana: Some(Instead { colors, amount }),
                 ..product
             }),
         }
@@ -617,16 +615,16 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
                 out.replacements
                     .push((change.source, Replacement::Replace(min_amount, replacement)));
             }
-            ManaChange::ReplaceWithChosen {
-                amount: ChosenManaAmount::One,
-                ..
-            } => {
-                let any = Replacement::Replace(1, ManaSet::any_color(1));
+            ManaChange::ReplaceWithChosen { amount, .. } => {
+                let any = match amount {
+                    ChosenManaAmount::One => Replacement::Replace(1, ManaSet::any_color(1)),
+                    ChosenManaAmount::Same => Replacement::Type(ANY_COLOR_KINDS),
+                };
                 out.replacements.push((change.source, any));
             }
             ManaChange::ReplaceTypeColorless { .. } => {
-                out.replacements
-                    .push((change.source, Replacement::Colorless));
+                let colorless = Replacement::Type(1 << ManaColor::Colorless.index());
+                out.replacements.push((change.source, colorless));
             }
             ManaChange::Multiplies { by, .. } => {
                 out.multiplier = out.multiplier.saturating_mul(u64::from(by));

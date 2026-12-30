@@ -1,6 +1,8 @@
 //! Neighbours of a change to the mana a permanent makes ([`ManaChange`]).
 
-use vellum_card::{Ability, Added, Filter, ManaChange, ManaColor, ManaSet, Tapped, Types};
+use vellum_card::{
+    Ability, Added, ChosenManaAmount, Filter, ManaChange, ManaColor, ManaSet, Tapped, Types,
+};
 
 use super::{Kind, costs, leak};
 
@@ -169,6 +171,15 @@ pub(super) fn mana_changes(
                 "colorless mana, as much as it was".to_owned(),
                 ManaChange::ReplaceTypeColorless { tapped },
             );
+            if amount == ChosenManaAmount::Same {
+                push(
+                    "one mana, however much it was".to_owned(),
+                    ManaChange::ReplaceWithChosen {
+                        tapped,
+                        amount: ChosenManaAmount::One,
+                    },
+                );
+            }
             for (name, tapped) in super::filters(tapped) {
                 push(name, ManaChange::ReplaceWithChosen { tapped, amount });
             }

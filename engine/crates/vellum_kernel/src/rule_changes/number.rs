@@ -140,7 +140,8 @@ fn prices_without_its_maker(rule: &RuleChange) -> bool {
                 | SpellCost::NextAffinity(_)
                 | SpellCost::AtLeast(_)
                 | SpellCost::LessMana(_)
-                | SpellCost::LessColoredMana(_),
+                | SpellCost::LessColoredMana(_)
+                | SpellCost::MoreColoredMana(_),
             ..
         } if !spells.reads_spell_targets()
             && !spells.reads_chosen()

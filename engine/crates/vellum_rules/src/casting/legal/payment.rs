@@ -499,7 +499,8 @@ fn least_symbols<L: Layout, const TARGETS: bool>(
     }
     let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
     // Of the symbols left of `base`, once life paid for a lower cost has taken `less` of them.
-    let least = |base: ManaCost<u64>, less: u8| {
+    let least = |left: life_for_less::Left, less: u8| {
+        let base = left.base;
         // One question covers the Phyrexian symbols of the rule's own color.
         let others = if color.is_some_and(|c| base.phyrexian_color() == Some(c.index())) {
             0
@@ -513,10 +514,12 @@ fn least_symbols<L: Layout, const TARGETS: bool>(
                 if paid > 0 && !life_for_less::has_life(s, t, player, beside) {
                     return None;
                 }
-                let cost = now
-                    .apply_spell_cost(s, t, slot, face, costs, x, base.paying_life(phyrexian))
-                    .and_then(costs::fit_cost::<L>)
-                    .ok()?;
+                let base = base.paying_life(phyrexian);
+                let cost = match left.less(rule_change::Less::NONE) {
+                    None => now.apply_spell_cost(s, t, slot, face, costs, x, base),
+                    Some(by) => now.reduce_spell_cost(s, t, slot, face, costs, x, base, by),
+                };
+                let cost = cost.and_then(costs::fit_cost::<L>).ok()?;
                 let Some(color) = color else {
                     return pays(cost, 2 * u16::from(paid)).then_some(paid);
                 };
@@ -531,13 +534,18 @@ fn least_symbols<L: Layout, const TARGETS: bool>(
     };
     let mut fewest: Option<u8> = None;
     // Every choice is tried, since a later one may take less life in all.
-    let _ = offers.any(
+    let cast = (face, costs, x);
+    let _ = offers.any_before_changes(
+        s,
+        t,
+        player,
+        slot,
+        cast,
         base,
-        &|cost, color| cost.symbols_of(color),
-        &|cost, color, n| cost.less_symbols_of(color, n),
-        &mut |base, less| {
+        &rule_change::Less::NONE,
+        &mut |left, less| {
             if fewest.is_none_or(|fewest| less < fewest)
-                && let Some(n) = least(base, less)
+                && let Some(n) = least(left, less)
             {
                 fewest = Some(fewest.map_or(n, |fewest| fewest.min(n)));
             }

@@ -15,7 +15,7 @@ use crate::table::GameTable;
 
 /// Adds the spell-cost rule changes of each player's emblems that apply to `player` (see
 /// [CR 114.4]): "Abilities of emblems function in the command zone." Returns `false` if `active`
-/// overflows so the caller falls back to [`super::changed_cost`].
+/// overflows so the caller falls back to [`super::cost_changes`].
 ///
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
 #[cold]

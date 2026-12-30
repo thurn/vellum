@@ -448,7 +448,7 @@ impl Malformed {
                 "`SpellCost::Life` takes some life for the spells a static ability's filter accepts for what they target (`Filter::Targets`, alone or in `Filter::All`): file a ticket for any other life cost"
             }
             Malformed::ReductionSymbols => {
-                "`SpellCost::LessMana` takes generic, colored and colorless symbols alone, and `SpellCost::LessColoredMana` colored ones: file a ticket for a reduction with an {X}, hybrid or Phyrexian symbol"
+                "`SpellCost::LessMana` takes generic, colored and colorless symbols alone, and `SpellCost::LessColoredMana` and `SpellCost::MoreColoredMana` colored ones, for spells whose filter reads no target: file a ticket for a change with an {X}, hybrid or Phyrexian symbol"
             }
             Malformed::CastInstead => {
                 "`CastTerms::instead` is the whole cost of the cast, of generic mana alone: drop `free` or `waterbends_mana_value`, or the colored, hybrid or {X} part of the cost"
