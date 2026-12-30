@@ -173,6 +173,49 @@ fn a_priced_storage_ability_spends_only_the_counters_needed() {
     run(&CARDS, &BOARD).unwrap();
 }
 
+/// The shared-deck counter-removal game reached this mix of stocked storage lands and
+/// ordinary mana sources. The cheaper payment uses plains and islands and keeps the counters.
+#[test]
+fn ordinary_lands_pay_beside_four_stocked_storage_lands() {
+    const BOARD: Scenario = Scenario::new("Plain mana saves the storage counters")
+        .hand(P0, &[names::SUPREME_VERDICT])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::MOLTEN_SLAGHEAP).counters(CounterKind::Storage, 15),
+                Permanent::new(names::MOLTEN_SLAGHEAP).counters(CounterKind::Storage, 9),
+                Permanent::new(names::FOUNTAIN_OF_CHO).counters(CounterKind::Storage, 18),
+                Permanent::new(names::FOUNTAIN_OF_CHO).counters(CounterKind::Storage, 3),
+            ],
+        )
+        .battlefield(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::SWAMP,
+                names::SWAMP,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::FOREST,
+                names::FOREST,
+            ],
+        )
+        .actions(&[
+            ME.casts(names::SUPREME_VERDICT),
+            ME.counters(names::MOLTEN_SLAGHEAP, CounterKind::Storage, 15),
+            ME.counters(names::FOUNTAIN_OF_CHO, CounterKind::Storage, 18),
+            ME.tapped(names::FOUNTAIN_OF_CHO, 0),
+            Resolve,
+            ME.has(Zone::Graveyard, names::SUPREME_VERDICT, 1),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}
+
 /// Fountain of Cho removes any number of storage counters to add that much {W}. Damping Sphere
 /// turns two or more mana from a land into one {C}, so with two counters only the removal of
 /// one of them pays {W} for Savannah Lions. The reference once removed every counter, since
