@@ -267,21 +267,8 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         {
             return Err(Malformed::TargetsTogether);
         }
-        // "Their opponents control" names the one player an earlier target chose.
-        if let Some(of) = targets[i].controlled_by_opponent_of_target
-            && !((of as usize) < i
-                && matches!(targets[i].kind, TargetKind::Permanent)
-                && matches!(targets[of as usize].kind, TargetKind::Player)
-                && names_one_player(&targets[of as usize]))
-        {
-            return Err(Malformed::TargetsTogether);
-        }
-        // The player is offered whether or not their opponents control one, so none may be
-        // required.
-        if targets[i].controlled_by_opponent_of_target.is_some() && targets[i].required() > 0 {
-            return Err(Malformed::NotYet(
-                "a required target that another player's opponents control",
-            ));
+        if let Err(malformed) = opposing(targets, i) {
+            return Err(malformed);
         }
         // "That shares a card type with it" and "with equal or lesser mana value" name the one
         // permanent an earlier target chose, for one other permanent.
@@ -339,6 +326,29 @@ const fn compares_card_types(filter: &Filter) -> bool {
         }
     }
     matches!(filter, Filter::SharesCardTypeWith(_))
+}
+
+/// "Their opponents control" ([`TargetSpec::controlled_by_opponent_of_target`]) of the spec at
+/// `i` names the one player an earlier target chose. That player is offered whether or not their
+/// opponents control a permanent, so none may be required.
+const fn opposing(targets: &[TargetSpec], i: usize) -> Checked {
+    let Some(of) = targets[i].controlled_by_opponent_of_target else {
+        return Ok(());
+    };
+    let of = of as usize;
+    if !(of < i
+        && matches!(targets[i].kind, TargetKind::Permanent)
+        && matches!(targets[of].kind, TargetKind::Player)
+        && names_one_player(&targets[of]))
+    {
+        return Err(Malformed::TargetsTogether);
+    }
+    if targets[i].required() > 0 {
+        return Err(Malformed::NotYet(
+            "a required target that another player's opponents control",
+        ));
+    }
+    Ok(())
 }
 
 /// Whether `spec` is compared with an earlier target in two ways of which [`TargetSpec::follows`]
