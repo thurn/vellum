@@ -679,6 +679,12 @@
     "gap": "XMage asks for the number with a ChoiceImpl whose keys are the plain strings 0 to 7, and the exporter answers a chosen number as \"X=7\", the key of XMage's announced amounts. The other oracle plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Sparkshaper Visionary",
+    "scenario": "generated 100: reach P1's BeginningOfCombat on the battlefield",
+    "gap": "On the way to the next beginning of combat XMage asks the test player for a target during the combat damage step, which the exporter does not answer."
+  },
+  {
     "oracle": "forge",
     "card": "Spinning Darkness",
     "scenario": "Spinning Darkness exiles the top three black cards, passing over others",
@@ -755,6 +761,12 @@
     "card": "Umbilicus",
     "scenario": "generated 10: to Upkeep of turn 4 on the battlefield",
     "gap": "XMage's Umbilicus asks the player who does not pay to target the permanent to return, and the exporter does not supply that target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urborg",
+    "scenario": "Urborg takes swampwalk, so the creature can be blocked",
+    "gap": "XMage asks which ability is lost with a yes-or-no chooseUse, and the exporter answers the choice between the two instructions as a numbered branch, which XMage leaves unused."
   },
   {
     "oracle": "forge",

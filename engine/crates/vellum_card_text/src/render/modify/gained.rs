@@ -103,6 +103,7 @@ pub(in crate::render) fn join_loss(
         Modification::LoseKeywords(set) => keywords(set),
         Modification::LoseProtection => vec!["protection".to_owned()],
         Modification::LoseWard => vec!["ward".to_owned()],
+        Modification::LoseLandwalk => vec!["all landwalk abilities".to_owned()],
         _ => return false,
     };
     if *after_lose && let Some(last) = predicates.last_mut() {

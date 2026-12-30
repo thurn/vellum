@@ -29,6 +29,7 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
         M::CantHaveKeywords(keywords) => add(M::LoseKeywords(keywords)),
         M::LoseProtection => add(M::LoseWard),
         M::LoseWard => add(M::LoseProtection),
+        M::LoseLandwalk => add(M::LoseKeywords(Keywords::ANY_LANDWALK)),
         M::LoseProtectionFrom(words) => {
             let colors = words.read(&vellum_card::Words::NONE);
             add(M::lose_protection_from(if colors == Colors::WHITE {

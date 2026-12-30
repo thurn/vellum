@@ -56,6 +56,7 @@ impl Modification {
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
             | Modification::LoseWard
+            | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)

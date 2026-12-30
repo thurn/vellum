@@ -405,6 +405,7 @@ impl Ctx {
                 | Modification::LoseProtectionFrom(_)
                 | Modification::LoseProtection
                 | Modification::LoseWard
+                | Modification::LoseLandwalk
                 | Modification::CantHaveKeywords(_)
                 | Modification::AddColorWords(_)
                 | Modification::Chosen { .. }
@@ -645,6 +646,9 @@ impl Ctx {
             Modification::LoseProtection => format!("{} protection", verb("loses", "lose")),
             Modification::LoseProtectionFrom(set) => self.loses_protection_from(set, plural),
             Modification::LoseWard => format!("{} ward", verb("loses", "lose")),
+            Modification::LoseLandwalk => {
+                format!("{} all landwalk abilities", verb("loses", "lose"))
+            }
             // "Creatures your opponents control lose first strike and can't have or gain first
             // strike", as Archetype of Courage says.
             Modification::CantHaveKeywords(set) => {

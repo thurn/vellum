@@ -141,6 +141,7 @@ impl Scope<'_> {
                 | Modification::LoseProtectionFrom(_)
                 | Modification::LoseProtection
                 | Modification::LoseWard
+                | Modification::LoseLandwalk
                 | Modification::CantHaveKeywords(_)
                 | Modification::SetColorWords(_)
                 | Modification::AddColorWords(_)
@@ -334,6 +335,7 @@ impl Scope<'_> {
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
             | Modification::LoseWard
+            | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)

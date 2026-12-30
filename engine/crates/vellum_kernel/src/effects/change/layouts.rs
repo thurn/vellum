@@ -65,6 +65,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseProtection
             | LayerChange::LoseProtectionFrom(_)
             | LayerChange::LoseWard
+            | LayerChange::LoseLandwalk
             | LayerChange::ForbidKeywords(_)
             | LayerChange::SwitchPt
             | LayerChange::Read { .. }
@@ -126,6 +127,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::LoseProtection => LayerChange::LoseProtection,
             LayerChange::LoseProtectionFrom(c) => LayerChange::LoseProtectionFrom(c),
             LayerChange::LoseWard => LayerChange::LoseWard,
+            LayerChange::LoseLandwalk => LayerChange::LoseLandwalk,
             LayerChange::ForbidKeywords(k) => LayerChange::ForbidKeywords(k),
             LayerChange::DefinedPower(p) => LayerChange::DefinedPower(number(p)),
             LayerChange::DefinedToughness(t) => LayerChange::DefinedToughness(number(t)),

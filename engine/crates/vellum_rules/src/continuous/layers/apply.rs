@@ -11,6 +11,7 @@ mod filtering;
 mod hone;
 mod host_quality;
 mod land_types;
+mod landwalk;
 mod members;
 mod nonmana;
 mod positions;
@@ -247,6 +248,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::LoseProtection
         | LayerChange::LoseWard
+        | LayerChange::LoseLandwalk
         | LayerChange::ForbidKeywords(_)
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
@@ -404,6 +406,7 @@ fn read<L: Layout>(
         | Modification::LoseProtectionFrom(_)
         | Modification::LoseProtection
         | Modification::LoseWard
+        | Modification::LoseLandwalk
         | Modification::CantHaveKeywords(_)
         | Modification::SetColorWords(_)
         | Modification::AddColorWords(_)
@@ -467,6 +470,7 @@ pub(super) fn apply<L: Layout>(
         LayerChange::LoseNonManaAbilities => return nonmana::lose(s, t, i),
         LayerChange::LoseProtection => return lose_protection(s, t, i),
         LayerChange::LoseWard => return lose_ward(s, t, i),
+        LayerChange::LoseLandwalk => return landwalk::lose(s, t, i),
         LayerChange::Control(_)
         | LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
@@ -798,7 +802,8 @@ fn modify<L: Layout>(
         LayerChange::LoseAbility(_)
         | LayerChange::LoseNonManaAbilities
         | LayerChange::LoseProtection
-        | LayerChange::LoseWard => unreachable!("applied by `apply`"),
+        | LayerChange::LoseWard
+        | LayerChange::LoseLandwalk => unreachable!("applied by `apply`"),
         // CR 613.1f: "Layer 6: ... ability-removing effects, and effects that say an object
         // can't have an ability are applied." Losing hexproof loses every "hexproof from"
         // too (see CR 702.11e). The key puts a "can't have or gain" after every grant

@@ -772,6 +772,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::LoseProtection
         | LayerChange::LoseWard
+        | LayerChange::LoseLandwalk
         | LayerChange::ForbidKeywords(_)
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)

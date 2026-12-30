@@ -42,7 +42,7 @@ fn in_force<L: Layout>(s: &State<L>, t: &GameTable, blocker: L::Slot, of_kind: R
 /// supertypes."
 ///
 /// [CR 702.14a]: https://yawgatog.com/resources/magic-rules/#R70214a
-pub(super) fn is_landwalk(filter: &Filter) -> bool {
+pub(in crate::continuous) fn is_landwalk(filter: &Filter) -> bool {
     if let Filter::All(filters) = filter {
         filters.iter().any(is_landwalk)
     } else {

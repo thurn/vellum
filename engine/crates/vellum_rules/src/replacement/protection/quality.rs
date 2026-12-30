@@ -216,6 +216,9 @@ impl<L: Layout> Qualities<L> {
             Filter::InZone(Zone::Stack) => self.is_spell,
             Filter::WithCounter(Some(kind)) => self.source.is_permanent_with(s, kind),
             Filter::Whose(players) => self.is_of(s, players, reader),
+            Filter::RingBearer(players) => {
+                self.source.is_ring_bearer(s) && self.is_of(s, players, reader)
+            }
             Filter::Chosen(kind @ (ChosenKind::CardType | ChosenKind::CreatureType)) => reader
                 .chosen(s, kind)
                 .is_some_and(|value| value.is_of(t, self.types, self.colors, self.subtypes)),

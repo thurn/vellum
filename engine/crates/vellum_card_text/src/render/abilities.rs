@@ -518,6 +518,9 @@ impl Ctx {
             Modification::LoseProtection => format!("{} protection", verb("loses", "lose")),
             Modification::LoseProtectionFrom(set) => self.loses_protection_from(set, plural),
             Modification::LoseWard => format!("{} ward", verb("loses", "lose")),
+            Modification::LoseLandwalk => {
+                format!("{} all landwalk abilities", verb("loses", "lose"))
+            }
             // "... and can't have or gain first strike", as Archetype of Courage says.
             Modification::CantHaveKeywords(set) => {
                 format!("can't have or gain {}", list(&keywords(set), "and"))

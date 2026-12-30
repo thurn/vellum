@@ -220,6 +220,7 @@ impl Settled {
                     | Modification::LoseProtectionFrom(_)
                     | Modification::LoseProtection
                     | Modification::LoseWard
+                    | Modification::LoseLandwalk
             )
         };
         let mut modifications = spec.modifications.iter();

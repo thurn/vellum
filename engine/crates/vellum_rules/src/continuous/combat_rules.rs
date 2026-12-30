@@ -48,6 +48,7 @@ pub(crate) use counter_tax::{
 };
 pub(crate) use defender_against::{defender_waived_against, partial_defender_waiver};
 pub(crate) use landwalk::blocks_despite_landwalk;
+pub(in crate::continuous) use landwalk::is_landwalk;
 pub(crate) use named_player::{cant_attack_named_players, must_attack_named_player};
 pub(crate) use partners::{Partner, partners_needed, partners_possible};
 pub(crate) use reach::reaches;

@@ -206,6 +206,9 @@ pub enum LayerChange<L: Layout = Small> {
     /// permanent has then (printed or granted) in timestamp order. Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
     LoseWard,
+    /// Layer 6: "loses all landwalk abilities" ([`Modification::LoseLandwalk`]), in timestamp
+    /// order: the landwalk keywords, and the permanent's own abilities that say another landwalk.
+    LoseLandwalk,
     /// Layer 4: "isn't an Equipment" ([`Modification::RemoveSubtype`]). Last, for the same
     /// reason as [`LayerChange::SetSubtype`].
     RemoveSubtype(Subtype),
@@ -331,6 +334,7 @@ impl<L: Layout> LayerChange<L> {
                 LayerChange::LoseProtectionFrom(colors.read(words))
             }
             Modification::LoseWard => LayerChange::LoseWard,
+            Modification::LoseLandwalk => LayerChange::LoseLandwalk,
             Modification::CantHaveKeywords(keywords) => LayerChange::ForbidKeywords(keywords),
             Modification::SetBasePt(&Amount::Fixed(power), &Amount::Fixed(toughness)) => {
                 LayerChange::SetBasePt(
@@ -539,6 +543,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseProtection
             | LayerChange::LoseProtectionFrom(_)
             | LayerChange::LoseWard
+            | LayerChange::LoseLandwalk
             | LayerChange::ForbidKeywords(_) => Layer::Ability,
             LayerChange::DefinedPower(_)
             | LayerChange::DefinedToughness(_)
@@ -567,6 +572,7 @@ impl<L: Layout> LayerChange<L> {
                 | LayerChange::SetLandTypes(_)
                 | LayerChange::LoseProtection
                 | LayerChange::LoseWard
+                | LayerChange::LoseLandwalk
         )
     }
 
@@ -661,6 +667,9 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetLandTypes(_) => Characteristics::SUBTYPES
                 .union(Characteristics::ADDS_ABILITIES)
                 .union(Characteristics::REMOVES_ABILITIES),
+            LayerChange::LoseLandwalk => {
+                Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
+            }
             LayerChange::SetColors(_) | LayerChange::AddColors(_) => Characteristics::COLORS,
             // A keyword has no effect in the layers, so losing one ends no static ability:
             // like a grant, it changes only which keywords the permanent has, which an effect of
@@ -746,6 +755,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::LoseProtectionFrom(_)
         | Modification::LoseProtection
         | Modification::LoseWard
+        | Modification::LoseLandwalk
         | Modification::CantHaveKeywords(_)
         | Modification::SetColorWords(_)
         | Modification::AddColorWords(_)

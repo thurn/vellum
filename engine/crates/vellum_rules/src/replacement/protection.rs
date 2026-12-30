@@ -210,6 +210,18 @@ impl<L: Layout> Source<L> {
             && s.counters_of(self.slot, kind) != none
     }
 
+    /// Whether it is a permanent that is its controller's Ring-bearer (see [CR 701.54e]). A
+    /// spell, a card elsewhere and a permanent that has left are none.
+    ///
+    /// [CR 701.54e]: https://yawgatog.com/resources/magic-rules/#R70154e
+    fn is_ring_bearer(self, s: &State<L>) -> bool {
+        self.object.is_none_or(|object| s.is_current(object))
+            && !self.casting
+            && self.face.is_none()
+            && s.permanent_at(self.slot).is_some()
+            && s.ring_bearer(s.controller(self.slot)) == Some(self.slot)
+    }
+
     /// Whether it is a permanent that was cast this turn, or was one as it left. A spell never
     /// stays on the stack into another turn, so a permanent that was cast and entered this turn
     /// was cast this turn.

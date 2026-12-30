@@ -260,6 +260,12 @@ pub enum Modification {
     /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
     /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
     LoseWard,
+    /// Layer 6: "loses all landwalk abilities" ([CR 702.14a]): the five basic landwalk keywords,
+    /// and each ability of the permanent's own that says another, as nonbasic landwalk. One
+    /// granted later stays.
+    ///
+    /// [CR 702.14a]: https://yawgatog.com/resources/magic-rules/#R70214a
+    LoseLandwalk,
     /// Layer 6: "[objects] can't have or gain [keywords]" ([CR 101.2]): "When a rule or effect
     /// allows or directs something to happen, and another effect states that it can't happen,
     /// the 'can't' effect takes precedence." It removes the keywords after every grant in
@@ -696,6 +702,7 @@ impl Modification {
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
             | Modification::LoseWard
+            | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)
@@ -770,6 +777,7 @@ impl Modification {
             | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
             | Modification::LoseWard
+            | Modification::LoseLandwalk
             | Modification::CantHaveKeywords(_)
             | Modification::SetColorWords(_)
             | Modification::AddColorWords(_)

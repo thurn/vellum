@@ -360,6 +360,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::LoseProtection
         | LayerChange::LoseWard
+        | LayerChange::LoseLandwalk
         | LayerChange::ForbidKeywords(_)
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)

@@ -317,6 +317,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     attached_auras::BY_CARD,
     enchanted_by_another::BY_CARD,
     layer_amounts::BY_CARD,
+    layered_changes::BY_CARD,
     successive_types::BY_CARD,
     layer_conditions::BY_CARD,
     library::BY_CARD,

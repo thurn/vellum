@@ -21990,5 +21990,67 @@
       "until"
     ],
     "extra": []
+  },
+  "Cacophony Unleashed": {
+    "reason": "wording",
+    "note": "The renderer says \"in addition to its other types\" for \"it's still an enchantment\": it stays an enchantment as it gains the creature type.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "other",
+      "type"
+    ]
+  },
+  "Urborg": {
+    "reason": "wording",
+    "note": "The renderer says each of the two choices in full. The controller still loses exactly one of first strike or swampwalk, chosen as the ability resolves.",
+    "missing": [],
+    "extra": [],
+    "order": "lose -> lose, lose"
+  },
+  "Song of the Dryads": {
+    "reason": "wording",
+    "note": "The renderer says the color, the land type and the loss of other card types apart. A colorless Forest land has no other card type.",
+    "missing": [],
+    "extra": [
+      "card",
+      "lose",
+      "other",
+      "type"
+    ],
+    "order": " -> lose"
+  },
+  "Lord of the Nazgûl": {
+    "reason": "wording",
+    "note": "\"Ring-bearers a player controls\" is every player's Ring-bearer.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Rukarumel, Biologist": {
+    "reason": "wording",
+    "note": "The renderer names the zones outside the battlefield before the permanents. It reaches the same Slivers and nontoken creatures you control, creature spells you control and creature cards you own.",
+    "missing": [
+      "own",
+      "same",
+      "true"
+    ],
+    "extra": [
+      "your",
+      "zone"
+    ]
+  },
+  "Sparkshaper Visionary": {
+    "reason": "wording",
+    "note": "The renderer drops \"choose\" and says the 3/3 as base power and toughness after the creature type.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
   }
 }
