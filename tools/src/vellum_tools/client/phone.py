@@ -243,13 +243,9 @@ def install_ios(
     else:
         if pending:
             pending.unlink(missing_ok=True)
-        try:
-            bundle = ios_app(
-                "iphoneos", release=True, sign=not args.no_sign, commit=device_stamp()
-            )
-        except subprocess.TimeoutExpired:
-            print(f"ios-device: the build waited {phone_build.XCODE_LIMIT_S} s")
-            return 1
+        bundle = ios_app(
+            "iphoneos", release=True, sign=not args.no_sign, commit=device_stamp()
+        )
     print(f"ios-device: {bundle}")
     if paired is None:
         return 0
