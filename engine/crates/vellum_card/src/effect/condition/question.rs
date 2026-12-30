@@ -74,14 +74,7 @@ pub enum Condition {
     ///
     /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
     Paid(CastingKind),
-    /// "If that creature was cast for its warp cost": there is such an object, and each one's
-    /// own spell was cast with this kind of cost, whoever cast it. It reads of any permanent
-    /// what [`Condition::Paid`] reads of the ability's own source. A permanent that was not cast,
-    /// as a token or a copy of a permanent, paid nothing ([CR 707.2]): "Other effects
-    /// (including type-changing and text-changing effects), status, counters, and stickers are
-    /// not copied." Full Bore says it of its target.
-    ///
-    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    /// "If that creature was cast for its warp cost." [Rules](super::casting_docs#wascastwith).
     WasCastWith(Objects, CastingKind),
     /// One amount against another: "if you control three or more artifacts", "if it has a
     /// time counter on it".
@@ -194,40 +187,24 @@ pub enum Condition {
     ///
     /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
     IsExtraTurn,
-    /// "If you've been attacked this step" on Defiant Stand and Heavy Fog. In the
-    /// declare attackers step, a creature attacks the player, a planeswalker they
-    /// control or a battle they protect (see [CR 506.2](https://yawgatog.com/resources/magic-rules/#R5062)).
+    /// "If you've been attacked this step." [Rules](super::combat_docs#beenattackedthisstep).
     BeenAttackedThisStep(Players),
-    /// "If they didn't attack you that turn" with [`Condition::Not`]: one of `attacker` attacked
-    /// one of `defender` this turn ([CR 508.6]): "A player has “attacked [a player]” if the first
-    /// player declared one or more creatures as attackers attacking the second player". An attack
-    /// on a planeswalker or a battle attacks no player. Kept only in a game with a card that reads
-    /// it. Faramir, Prince of Ithilien.
-    ///
-    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    /// One of these players attacked the other this turn.
+    /// [Rules](super::combat_docs#attackedplayerthisturn).
     AttackedPlayerThisTurn {
         attacker: Players,
         defender: Players,
     },
-    /// "If they were attacked this turn by an Assassin you controlled": as
-    /// [`Condition::AttackedPlayerThisTurn`], with a creature that `filter` accepted as it was
-    /// declared ([CR 508.6]), whatever became of it or of either player since. Ramses.
+    /// The same, with such a creature. [Rules](super::combat_docs#attackedplayerthisturnwith).
     AttackedPlayerThisTurnWith {
         attacker: Players,
         filter: &'static Filter,
         defender: Players,
     },
-    /// "If a player attacked you during their last turn": one of these players attacked the
-    /// ability's controller in the most recent turn of that player's own to have ended (see CR 508.6).
-    /// Turns of other players in between change nothing, an extra turn of that player is their last
-    /// one, and an attack on a planeswalker or a battle attacks no player. Kept only in a game with a
-    /// card that reads it. Avenge.
+    /// "If a player attacked you during their last turn."
+    /// [Rules](super::combat_docs#attackedyoulastturn).
     AttackedYouLastTurn(Players),
-    /// "If none of those creatures attacked you" with [`Condition::Not`]: one of these players
-    /// declared an attacker attacking the ability's controller this combat (see CR 508.6), whatever
-    /// became of the creature since. An attack on a planeswalker or a battle attacks no player, and
-    /// an earlier combat of the turn is not read. Kept only in a game with a card that reads it.
-    /// Firemane Commando.
+    /// They attacked you this combat. [Rules](super::combat_docs#attackedyouthiscombat).
     AttackedYouThisCombat(Players),
     /// "If that opponent has more life than another of your opponents": one of these players has more
     /// life (see CR 119.1) than some opponent of the ability's controller. Never true in a game with
@@ -268,17 +245,7 @@ pub enum Condition {
     ///
     /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
     IsPlayer(Players, Players),
-    /// "If you cast it": there is such an object, and every one is a permanent that was a
-    /// spell its controller cast, which became that permanent as it resolved. A copy of a
-    /// spell was not cast ([CR 707.10]): "a copy of a spell isn't cast". A permanent that was
-    /// put onto the battlefield, or that left and came back, is a new object that was not
-    /// (see [CR 400.7]). An ability whose source has left the battlefield asks what the source
-    /// was ([CR 608.2h]): "the effect uses the object's last known information." Kept only in a
-    /// game with a card that asks (`vellum_kernel`'s `Memo::Cast`).
-    ///
-    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
-    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
-    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    /// "If you cast it." [Rules](super::casting_docs#cast).
     Cast(Objects),
     /// "If you cast it from your hand": [`Condition::Cast`], and the spell was cast from this
     /// zone ([CR 601.2a]): "a player first moves that card (or that copy of a card) from
@@ -305,30 +272,14 @@ pub enum Condition {
     ///
     /// [CR 701.37b]: https://yawgatog.com/resources/magic-rules/#R70137b
     Monstrous(Objects),
-    /// "If it's attacking a battle": there is such an object, and every one is an attacking
-    /// creature whose attack is on a battle now. One put onto the battlefield attacking a battle
-    /// counts, and one stops counting as the battle leaves combat (see [CR 506.4c]): "It
-    /// continues to be an attacking creature, although it is not attacking any player,
-    /// planeswalker, or battle." Rampaging Geoderm.
-    ///
-    /// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
+    /// "If it's attacking a battle." [Rules](super::combat_docs#attackingbattle).
     AttackingBattle(Objects),
-    /// "As long as it's attacking alone": there is such an object, and it is the only attacking
-    /// creature now ([CR 506.5]): "A creature is attacking alone if it's attacking but no other
-    /// creatures are." It may have been declared with others that have since left combat.
-    /// [`crate::Trigger::attacks_alone`] asks how many were declared instead.
-    ///
-    /// [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
+    /// "As long as it's attacking alone." [Rules](super::combat_docs#attackingalone).
     AttackingAlone(Objects),
-    /// "As long as it attacked a battle this turn": there is such an object, and every one was
-    /// declared as an attacker attacking a battle this turn, whatever became of the battle or
-    /// of the attack since ([CR 508.1b]): "the active player announces which player,
-    /// planeswalker, or battle each of the chosen creatures is attacking." A creature put onto
-    /// the battlefield attacking never "attacked" ([CR 508.4]). Kept only in a game with a card
-    /// that asks (`vellum_kernel`'s `Memo::AttackedBattle`). War Historian.
-    ///
-    /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
-    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    /// "If it was attacking or blocking alone." [Rules](super::combat_docs#foughtalone).
+    FoughtAlone(Objects),
+    /// "As long as it attacked a battle this turn."
+    /// [Rules](super::combat_docs#attackedbattlethisturn).
     AttackedBattleThisTurn(Objects),
     /// An object named here dealt combat damage to a creature this turn (see CR 510.2).
     DealtCombatDamageToCreatureThisTurn(Objects),
@@ -389,23 +340,9 @@ pub enum Condition {
     CompletedDungeon(Players),
     /// Whether the player has completed the dungeon with this printed name.
     CompletedDungeonNamed(Players, &'static str),
-    /// "If {R}{R} was spent to cast it": at least each colored or colorless mana symbol in
-    /// `ManaCost`, and at least its total mana, was spent to cast this spell or the spell that
-    /// became this permanent. Vibrance checks `{R}{R}` and `{G}{G}` on its enters triggers (both
-    /// at trigger time and on resolution, [CR 603.4]). A copy of a spell was not cast and
-    /// fails the check (see CR 707.10). Kept only in a game with a card that reads it
-    /// (`vellum_kernel`'s `Capability::ManaSpent`).
-    ///
-    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+    /// "If {R}{R} was spent to cast it." [Rules](super::casting_docs#spentmana).
     SpentMana(ManaCost),
-    /// "If mana from a [subtype] was spent to activate this ability", of the activated ability that
-    /// asks. The permanent is judged as it makes the mana ([CR 106.3]): "If mana is produced by an
-    /// ability, the source of that mana is the source of that ability". So a Treasure sacrificed
-    /// for the mana counts. A copy of the ability was put on the stack and not activated, so the
-    /// condition fails for it. Only an ability with no X asks it, because the ability's stack
-    /// entry keeps the answer where it would keep X. Jetmir's Fixer.
-    ///
-    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    /// Mana from such a permanent paid for it. [Rules](super::casting_docs#activationspentfrom).
     ActivationSpentFrom(crate::Subtype),
     /// "If {S} was spent to cast this spell", of the object itself, on the stack or as the permanent
     /// enters: whether [`Amount::SnowManaSpent`] is one or more. Berg Strider.
@@ -415,24 +352,9 @@ pub enum Condition {
     /// one of the colors the spell had as its cost was paid. A colorless spell has none. Boreal
     /// Outrider.
     SpentSnowManaOfSpellsColor,
-    /// "If that spell's mana cost or that ability's activation cost contains {X}", the intervening
-    /// "if" of an ability that triggers on a spell being cast or an ability being activated: an
-    /// {X} symbol is in the spell's mana cost, or in the ability's activation cost
-    /// ([CR 602.2b]): "An activated ability's analog to a spell's mana cost (as referenced in rule
-    /// 601.2f) is its activation cost." X announced as 0 is still an {X}. "−X" and "Pay X life"
-    /// have no {X} symbol, and an additional cost is no part of a mana cost. The cost does not
-    /// change, so the ability need not ask again as it resolves
-    /// ([`Condition::settled_by_event`]). Unbound Flourishing.
-    ///
-    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    /// The cost contains {X}. [Rules](super::casting_docs#activationcosthasx).
     ActivationCostHasX,
-    /// "Whenever a player activates an ability ... with {T} in its activation cost", the
-    /// intervening "if" of an ability that triggers on an ability being activated: the {T}
-    /// symbol is in that ability's activation cost ([CR 107.5]): "The tap symbol is {T}." A
-    /// cost that taps other permanents, or has {Q}, has none. The cost does not change, so the
-    /// ability need not ask again as it resolves ([`Condition::settled_by_event`]). Imprison.
-    ///
-    /// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
+    /// The activation cost has {T}. [Rules](super::casting_docs#activationcosthastap).
     ActivationCostHasTap,
     /// "If you removed two or more loyalty counters to activate it", the intervening "if" of an
     /// ability that triggers on a loyalty ability being activated: its whole cost, with X as
@@ -466,86 +388,35 @@ pub enum Condition {
     /// "If an opponent has cast a blue or black spell this turn": at least one of
     /// the named players cast a spell with any of these colors this turn.
     CastSpellOfColor(Players, Colors),
-    /// "If you've cast a spell with mana value 4 or greater this turn" (Rhino, Barreling
-    /// Brute): at least one of the named players cast a spell this turn that the filter
-    /// accepted as it became cast, whatever happened to the spell afterwards. A spell's mana
-    /// value then includes the value chosen for X ([CR 202.3e]). The filter is read for the
-    /// player who cast the spell and as the card prints it, without the asking object's
-    /// text changes.
-    ///
-    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    /// They cast such a spell this turn. [Rules](super::casting_docs#castspellthisturn).
     CastSpellThisTurn(Players, &'static Filter),
-    /// "If you attacked with a Spacecraft this turn" (Thaumaton Torpedo): at least one of the
-    /// named players declared as an attacker this turn a creature that the filter accepted as
-    /// it was declared, whatever happened to it afterwards. A creature put onto the battlefield
-    /// attacking never "attacked" for effects (see CR 508.4). The filter is read for the player
-    /// who attacked and as the card prints it, without the asking object's text changes.
+    /// They attacked with such a creature this turn. [Rules](super::combat_docs#attackedwith).
     AttackedWith(Players, &'static Filter),
-    /// "As long as you attacked with three or more Merfolk this turn" (Deepway Navigator):
-    /// at least one of the named players attacked this turn with this many different creatures
-    /// that the filter accepted as they became attacking creatures ([CR 508.1k]). One that attacks
-    /// in two combats is one creature, and one that has left the battlefield since still counts,
-    /// but the new object it returns as is another one (see CR 400.7). The filter is read as
-    /// [`Condition::AttackedWith`] reads its own.
-    ///
-    /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
+    /// They attacked with this many such creatures.
+    /// [Rules](super::combat_docs#attackedwithatleast).
     AttackedWithAtLeast(Players, &'static Filter, u8),
-    /// "If a Pirate and a Vehicle attacked this combat" (Fearless Swashbuckler), which is two of
-    /// these in [`Condition::All`]: [`Condition::AttackedWith`], asked of the current combat
-    /// phase alone. One creature that both filters accept satisfies both, and one that has left
-    /// combat or the battlefield since it was declared still attacked.
+    /// The same as of one combat. [Rules](super::combat_docs#attackedwiththiscombat).
     AttackedWithThisCombat(Players, &'static Filter),
-    /// "If you attacked with creatures with total power 6 or greater this combat" (pack tactics):
-    /// at least one of the named players declared attackers this combat phase whose powers added
-    /// up to this much as they became attacking creatures (see CR 508.1k). What becomes of the
-    /// attackers or of their power afterwards changes nothing, and a creature put onto the
-    /// battlefield attacking never "attacked" (see CR 508.4).
+    /// "If you attacked with total power 6 or greater."
+    /// [Rules](super::combat_docs#attackedwithtotalpower).
     AttackedWithTotalPower(Players, u8),
-    /// "You attacked with this creature this turn" (Goblin Researcher): one of these players declared
-    /// this object as an attacker. As the condition of a permission ([`crate::CastTerms::only_if`]),
-    /// it is of a card exiled with the creature by
-    /// [`exile_linked`](crate::effect::build::exile_linked), which remembers the attack after the
-    /// creature has left. A new object it becomes hasn't attacked (see CR 400.7).
+    /// "You attacked with this creature this turn." [Rules](super::combat_docs#attackedwiththis).
     AttackedWithThis(Players),
-    /// "An opponent was dealt combat damage by a legendary creature this turn" (Blitzball): at
-    /// least one of the named players was dealt combat damage this turn by a source that the
-    /// filter accepted as it dealt the damage, whatever became of it since and whoever controls
-    /// it ([CR 608.2i]). The filter is read for the source's controller and as the card prints
-    /// it, without the asking object's text changes.
-    ///
-    /// [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
+    /// Such a source dealt them combat damage. [Rules](super::combat_docs#dealtcombatdamageby).
     DealtCombatDamageBy {
         players: Players,
         sources: &'static Filter,
     },
-    /// "An opponent was dealt combat damage by this creature this turn": the ability's source dealt
-    /// at least one of the named players combat damage this turn. A source that has left the
-    /// battlefield is read as it last existed there ([CR 608.2h]): "the effect uses the object's
-    /// last known information." One that returned is a new object, which dealt none (see CR
-    /// 400.7). Beside [`Condition::DealtCombatDamageBy`] in a [`Condition::Any`] and counted with
-    /// [`crate::Amount::PlayersWho`], it is "the number of your opponents who were dealt combat
-    /// damage by this creature or a Dragon this turn" (Estinien Varlineau).
-    ///
-    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    /// This source dealt them combat damage. [Rules](super::combat_docs#dealtcombatdamagebythis).
     DealtCombatDamageByThis(Players),
-    /// "If you dealt combat damage to a player this turn with an Assassin or commander"
-    /// (freerunning, [`crate::CostKeyword::Freerunning`], [CR 702.173a]): at least one of the
-    /// named players dealt combat damage to a player this turn with a source that they
-    /// controlled and that the filter accepted as it dealt the damage, whatever became of it
-    /// since (see CR 608.2i). The player dealt the damage may be anyone. The filter is read as
-    /// [`Condition::DealtCombatDamageBy`] reads it.
-    ///
-    /// [CR 702.173a]: https://yawgatog.com/resources/magic-rules/#R702173a
+    /// Such a source of theirs dealt it (freerunning).
+    /// [Rules](super::combat_docs#dealtcombatdamagewith).
     DealtCombatDamageWith {
         players: Players,
         sources: &'static Filter,
     },
-    /// "If you dealt combat damage to a player this turn with a [creature type]" of the card
-    /// itself (prowl, [`crate::CostKeyword::Prowl`], [CR 702.76a]): the damage was dealt by a
-    /// source that you controlled and that had, as it dealt it, a creature type that this card has
-    /// now. A game notes the types that the cards with prowl print.
-    ///
-    /// [CR 702.76a]: https://yawgatog.com/resources/magic-rules/#R70276a
+    /// A source of its type dealt it (prowl).
+    /// [Rules](super::combat_docs#dealtcombatdamagewithtypeofthis).
     DealtCombatDamageWithTypeOfThis,
     /// "If you win", and with [`Condition::Not`], "if you don't win" or "if you lose": the
     /// instruction before was a clash ([`crate::KeywordEffect::Clash`]) and the ability's
@@ -642,20 +513,10 @@ pub enum Condition {
     ///
     /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
     CycledThisNameAtLeast(u8),
-    /// "If you've cast another spell named [this spell's name] this game", asked by a spell as it
-    /// resolves: its controller cast a spell with that name at any time this game, other than this
-    /// one, whatever became of it ([CR 601.2i]): "then the spell becomes cast." A copy that was not
-    /// cast never counts ([CR 707.10]): "a copy of a spell isn't cast".
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    /// You cast another spell of this name this game.
+    /// [Rules](super::casting_docs#castanotherofthisname).
     CastAnotherOfThisName,
-    /// "If you've cast another [filter] spell this turn": the controller cast a spell that the
-    /// filter accepted as it became cast (see CR 601.2i), before or after this object and whatever
-    /// became of it, other than this object itself. A copy of a spell never counts
-    /// (see CR 707.10). An object that wasn't cast needs only one such spell, and so does a card
-    /// that asks before it is cast ([`crate::Face::cast_only_if`]). Asked by a spell, or as a
-    /// permanent enters or by its own "when this enters". Dream Thief, Talara's Battalion.
+    /// "If you've cast another such spell this turn." [Rules](super::casting_docs#castanother).
     CastAnother(&'static Filter),
     /// "If you controlled it": each of the objects is, or was as it last existed on the
     /// battlefield, controlled by one of the players. An object an earlier instruction moved
@@ -738,14 +599,8 @@ pub enum Condition {
     ///
     /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
     PutCounterOnThisTurn(Players, &'static Filter),
-    /// "If a creature or planeswalker an opponent controlled was dealt excess damage this turn"
-    /// (Rith, Liberated Primeval): one that any of these players controlled as it was dealt the
-    /// damage, by one source or by several at once, in combat or not ([CR 120.10]): "If those
-    /// sources together dealt an amount of damage to a creature greater than lethal damage, excess
-    /// damage equal to the difference was dealt to that creature." Whatever became of it since
-    /// changes nothing.
-    ///
-    /// [CR 120.10]: https://yawgatog.com/resources/magic-rules/#R12010
+    /// A permanent of theirs was dealt excess damage.
+    /// [Rules](super::combat_docs#dealtexcessdamage).
     DealtExcessDamage(Players),
     /// "If this ability has been activated four or more times this turn" (Dragon Whelp): players
     /// began to activate this ability of its source at least this many times this turn, this
@@ -794,27 +649,12 @@ pub enum Condition {
         /// The number that must share a name.
         count: u8,
     },
-    /// "If it's the first instant spell, the first sorcery spell, or the first Otter spell other
-    /// than Alania you've cast this turn" (Alania, Divergent Storm): the spell that triggered
-    /// the ability was, for one of `filters`, the first its caster cast this turn that the
-    /// filter accepted as it became cast ([CR 601.2i]): "the spell becomes cast." With
-    /// `besides_this`, the spell that became the asking permanent is not counted. It is a fact
-    /// of the event that cannot change, so the ability says it with
-    /// [`crate::Ability::triggers_while`].
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// It is the first such spell this turn. [Rules](super::casting_docs#firstcastthisturn).
     FirstCastThisTurn {
         filters: &'static [Filter],
         besides_this: bool,
     },
-    /// "If [condition] as you cast this spell": whether the condition held as this spell became
-    /// cast ([CR 601.2i]): "the spell becomes cast." Its costs were paid by then, and nothing
-    /// that happens later changes the answer. A copy of the spell was never cast, so it answers
-    /// no ([CR 707.10]): "a copy of a spell isn't cast". Only a spell's own ability asks it.
-    /// Steer Clear asks it of "you controlled a Mount".
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    /// "If [condition] as you cast this spell." [Rules](super::casting_docs#ascast).
     AsCast(&'static Condition),
     /// "If any of those results was [n] or higher" (CR 706.2): whether the triggering die-rolling
     /// event had a non-ignored final result of at least `n`. Farideh, Devil's Chosen. Of a trigger

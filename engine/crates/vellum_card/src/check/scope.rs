@@ -304,6 +304,15 @@ impl Scope<'_> {
         let mut scope = self;
         let mut i = 0;
         while i < effects.len() {
+            if matches!(
+                effects[i],
+                Effect::Keyword(crate::KeywordEffect::CombatOnly(_))
+            ) && !(i > 0 && adds_combat(&effects[i - 1]))
+            {
+                return Err(Malformed::NotYet(
+                    "`KeywordEffect::CombatOnly` anywhere but right after the instruction that adds the combat phase",
+                ));
+            }
             match scope.effect(&effects[i]) {
                 Ok(moved) => {
                     scope = Scope {
@@ -620,5 +629,16 @@ const fn of_one_ability_quality(filter: Filter) -> bool {
     matches!(
         filter,
         Filter::Whose(Players::You | Players::EachOpponent) | Filter::Types(_) | Filter::Colorless
+    )
+}
+
+/// Whether `effect` adds phases to the turn of which the first is a combat phase.
+const fn adds_combat(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::AdditionalPhases {
+            phases: [crate::TurnPhase::Combat, ..],
+            ..
+        }
     )
 }

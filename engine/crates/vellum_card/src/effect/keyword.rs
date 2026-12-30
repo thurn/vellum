@@ -808,6 +808,13 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.26c]: https://yawgatog.com/resources/magic-rules/#R70226c
     PhaseIn(Objects),
+    /// "Only [objects] can attack during that combat phase" ([CR 508.1c]), of the combat phase that
+    /// the [`Effect::AdditionalPhases`] just before it added. The creatures are those it names now,
+    /// so one that leaves and returns is not among them, and no other creature can attack then
+    /// ([`crate::ONLY_CHOSEN_ATTACK`]). Nothing happens if no combat was added. Last Night Together.
+    ///
+    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+    CombatOnly(Objects),
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures

@@ -690,17 +690,21 @@ fn forbidden_for_controller<L: Layout>(
 /// Whether a restriction that came with this combat phase says the creature in `slot` can't
 /// attack, as "Only land creatures can attack during that combat phase." says of the creatures
 /// that aren't lands (see CR 508.1c). The filter is read for the player whose spell or ability
-/// added the phase.
+/// added the phase. "Only the chosen creatures can attack during that combat phase" spares those that
+/// keep the phase's number ([`vellum_card::KeywordEffect::CombatOnly`]).
 fn forbidden_in_this_phase<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     of_kind: Rules,
 ) -> bool {
-    s.phase_rules().any(|(you, id)| {
+    s.phase_rules().any(|(you, id, step)| {
         let Governed::Attack(vellum_card::Objects::All { filter, .. }) = t.rule(id).what else {
             return false;
         };
-        of_kind.contains(id) && filter.matches(s, t, slot, you, &vellum_card::Words::NONE)
+        of_kind.contains(id)
+            && filter.matches(s, t, slot, you, &vellum_card::Words::NONE)
+            && !(s.object_rule_numbers(s.object_ref(slot), Rules::NONE.with(id)))
+                .any(|spared_in| spared_in == step)
     })
 }

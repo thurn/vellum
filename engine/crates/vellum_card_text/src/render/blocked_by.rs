@@ -186,6 +186,9 @@ impl Ctx {
             BlockedBy::AllDefendingCreatures => {
                 "unless all creatures defending player controls block it".to_owned()
             }
+            BlockedBy::UnlessAttackingOwner => {
+                "unless it's attacking its owner or a permanent its owner controls".to_owned()
+            }
             BlockedBy::SourceLesserPower
             | BlockedBy::DefendingPlayerControls(_)
             | BlockedBy::ExactlyOneIfAble => {

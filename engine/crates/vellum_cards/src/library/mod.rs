@@ -71,6 +71,7 @@ mod chaos_and_replicas;
 pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
+mod chosen_and_lone_attackers;
 mod chosen_as_attached;
 mod chosen_blocks;
 mod chosen_color_mana;

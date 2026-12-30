@@ -61,6 +61,7 @@ impl Condition {
                 | Condition::Monstrous(_)
                 | Condition::AttackingBattle(_)
                 | Condition::AttackingAlone(_)
+                | Condition::FoughtAlone(_)
                 | Condition::AttackedOrBlockedThisCombat(_)
                 | Condition::AttackedAlongside(..)
                 | Condition::AttackedBattleThisTurn(_)

@@ -84,6 +84,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
+            | KeywordEffect::CombatOnly(_)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::GoadNamedHere

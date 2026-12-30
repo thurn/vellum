@@ -61,6 +61,26 @@ pub(in crate::check) const fn first_counters_of_kind(
     }
 }
 
+/// "If it was attacking or blocking alone" is about the creature whose death made the ability
+/// trigger, read just before it left: it is the whole intervening "if" of a dies trigger.
+pub(in crate::check) const fn fought_alone(ability: &Ability, objects: &Objects) -> Checked {
+    let whole = match ability.condition() {
+        Some(condition) => condition.settled_by_event(),
+        None => false,
+    };
+    let dies = match ability.trigger() {
+        Some(trigger) => matches!(trigger.event, TriggerEvent::Dies) && !trigger.batched,
+        None => false,
+    };
+    if whole && dies && matches!(objects, Objects::TriggeredOn) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "Condition::FoughtAlone anywhere but as the whole `only_if` of a trigger on a creature dying",
+        ))
+    }
+}
+
 /// "If you chose a creature other than [this] as your Ring-bearer" is about the choice of the
 /// temptation that made the ability trigger: it is the whole intervening "if" of a "whenever the
 /// Ring tempts you" trigger.

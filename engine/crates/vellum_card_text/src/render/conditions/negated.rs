@@ -126,6 +126,7 @@ impl Ctx {
             Condition::AttackingAlone(objects) => {
                 self.designated(objects, "attacking alone", false)
             }
+            Condition::FoughtAlone(objects) => self.fought_alone(objects, false),
             Condition::AttackedOrBlockedThisCombat(objects) => {
                 self.combat_declaration(objects, false)
             }

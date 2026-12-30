@@ -55,6 +55,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
+            | KeywordEffect::CombatOnly(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
@@ -168,6 +169,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
+            | KeywordEffect::CombatOnly(_)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::GoadNamedHere

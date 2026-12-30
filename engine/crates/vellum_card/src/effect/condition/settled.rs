@@ -33,6 +33,7 @@ impl Condition {
                 | Condition::FirstCountersOfKindThisTurn(..)
                 | Condition::EnteredOrCastFromYour(_)
                 | Condition::EnteredUncast
+                | Condition::FoughtAlone(_)
                 | Condition::EnteredWithThisAbility
                 | Condition::ChoseOtherRingBearer
                 | Condition::ActivationCostHasX
@@ -53,6 +54,7 @@ impl Condition {
                         | Condition::FirstCountersOfKindThisTurn(..)
                         | Condition::EnteredOrCastFromYour(_)
                         | Condition::EnteredUncast
+                        | Condition::FoughtAlone(_)
                         | Condition::EnteredWithThisAbility
                         | Condition::ChoseOtherRingBearer
                         | Condition::ActivationCostHasX

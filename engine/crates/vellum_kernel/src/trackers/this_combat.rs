@@ -110,6 +110,20 @@ impl<L: Layout> State<L> {
                 .any(|&other| other != slot && self.object(other).is_attacking())
     }
 
+    /// Whether the creature in `slot` is blocking alone now (see [CR 506.5]): "A creature is
+    /// blocking alone if it's blocking but no other creatures are." The creatures of every
+    /// defending player count, and a stack of tokens is several creatures.
+    ///
+    /// [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
+    #[cold]
+    #[inline(never)]
+    pub fn is_blocking_alone(&self, slot: L::Slot) -> bool {
+        self.object(slot).is_blocking()
+            && self.multiplicity(slot) == 1
+            && !(self.battlefield().iter())
+                .any(|&other| other != slot && self.object(other).is_blocking())
+    }
+
     /// Forgets the kinds of attacker declared this combat, their total power, which creatures
     /// they were, which of them enlisted a creature, and which cards were put into a graveyard, as the combat phase ends. In a game
     /// whose cards do not ask it costs a few loads of the table.

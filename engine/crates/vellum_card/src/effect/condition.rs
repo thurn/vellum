@@ -1,5 +1,7 @@
 //! Conditions: whether an instruction is carried out, or an ability triggers.
 
+pub mod casting_docs;
+pub mod combat_docs;
 mod comparison;
 mod nested;
 mod paid;

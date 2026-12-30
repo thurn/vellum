@@ -64,6 +64,13 @@ pub enum BlockedBy {
     /// While that player controls a creature that doesn't block the attacker, such as a tapped
     /// one, blocking it is illegal. Only the creatures of the player it attacks count.
     AllDefendingCreatures,
+    /// "Can't be blocked unless it's attacking its owner or a permanent its owner controls"
+    /// ([CR 509.1b]): evasive while the creature attacks anyone else. Its owner is asked, whoever
+    /// controls it or the permanent that says this. Such a permanent is a planeswalker or a battle,
+    /// and a battle counts for the player who controls it, not for its protector. Become the Pilot.
+    ///
+    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    UnlessAttackingOwner,
     /// "Must be blocked by exactly one creature if able": a requirement ([CR 509.1c]), not a
     /// restriction, obeyed while one creature and no more blocks the attacker. A declaration that
     /// can't obey it, as when the attacker has menace, may block with several creatures or with
@@ -112,8 +119,8 @@ impl BlockedBy {
     /// Whether this restriction is about each blocker on its own rather than about how many
     /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`],
     /// [`BlockedBy::OnlyMatchingOrInPile`],
-    /// [`BlockedBy::GreaterPower`], [`BlockedBy::LesserPower`], [`BlockedBy::SourceLesserPower`]
-    /// and [`BlockedBy::DefendingPlayerControls`].
+    /// [`BlockedBy::GreaterPower`], [`BlockedBy::LesserPower`], [`BlockedBy::SourceLesserPower`],
+    /// [`BlockedBy::DefendingPlayerControls`] and [`BlockedBy::UnlessAttackingOwner`].
     pub const fn is_per_blocker(self) -> bool {
         matches!(
             self,
@@ -124,6 +131,7 @@ impl BlockedBy {
                 | BlockedBy::LesserPower
                 | BlockedBy::SourceLesserPower
                 | BlockedBy::DefendingPlayerControls(_)
+                | BlockedBy::UnlessAttackingOwner
         )
     }
 
@@ -141,6 +149,7 @@ impl BlockedBy {
             | BlockedBy::LesserPower
             | BlockedBy::SourceLesserPower
             | BlockedBy::AllDefendingCreatures
+            | BlockedBy::UnlessAttackingOwner
             | BlockedBy::ExactlyOneIfAble => None,
         }
     }
@@ -169,6 +178,9 @@ pub(super) fn blocked_by_words(by: BlockedBy) -> String {
         }
         BlockedBy::AllDefendingCreatures => {
             "with creatures that only all of a player's creatures together can block".to_owned()
+        }
+        BlockedBy::UnlessAttackingOwner => {
+            "with creatures that can be blocked only while they attack their owner".to_owned()
         }
         BlockedBy::ExactlyOneIfAble => {
             "with creatures that must be blocked by exactly one creature if able".to_owned()

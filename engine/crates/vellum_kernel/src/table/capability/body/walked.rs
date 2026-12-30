@@ -171,7 +171,9 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             // "Spend this mana only to activate abilities", of the mana an instruction adds,
             // kept as steps and phases end (`ManaGain::KeptRestricted`) or not.
             walked.set(walked.get() | restriction_capabilities(restriction));
-        } else if let Effect::AdditionalPhases { only: Some(_), .. } = instruction {
+        } else if let Effect::AdditionalPhases { only: Some(_), .. }
+        | Effect::Keyword(vellum_card::KeywordEffect::CombatOnly(_)) = instruction
+        {
             // The added phase's restriction ends as that combat phase does.
             walked.set(walked.get() | Capability::BoundDurations.bit());
         } else if let Effect::ItBecomes(_) = instruction {

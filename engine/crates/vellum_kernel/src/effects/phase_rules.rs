@@ -16,9 +16,9 @@ use crate::state::State;
 
 impl<L: Layout> State<L> {
     /// The rule changes in force for the phase being played alone, each with the player whose
-    /// spell or ability added the phase.
+    /// spell or ability added the phase and the number of the phase's first step.
     #[inline]
-    pub fn phase_rules(&self) -> impl Iterator<Item = (Seat, RuleId)> + '_ {
+    pub fn phase_rules(&self) -> impl Iterator<Item = (Seat, RuleId, u32)> + '_ {
         self.effects
             .of(Kinds::IN_PHASE)
             .iter()
@@ -26,7 +26,7 @@ impl<L: Layout> State<L> {
                 (Affects::Player(player), Payload::InPhase(rule, step))
                     if !self.turn_plan.schedules(step) =>
                 {
-                    Some((player, rule))
+                    Some((player, rule, step))
                 }
                 _ => None,
             })

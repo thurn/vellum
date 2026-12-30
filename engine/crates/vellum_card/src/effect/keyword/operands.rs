@@ -94,6 +94,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::Convert(objects)
             | KeywordEffect::PhaseIn(objects)
+            | KeywordEffect::CombatOnly(objects)
             | KeywordEffect::ReturnConverted(objects)
             | KeywordEffect::Ungoad(objects)
             | KeywordEffect::RepeatDamageWatch(objects, _)

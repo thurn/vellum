@@ -20,7 +20,7 @@ use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::interpret::amount_for;
 use crate::layout::Layout;
-use crate::state::{RuleId, RuleKind, Rules, State};
+use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::GameTable;
 
 /// Whether a restriction on `attacker` refuses `blocker` as one of its blockers: "can't be
@@ -120,6 +120,7 @@ fn refused_in_force<L: Layout>(
             | BlockedBy::AtMost(_)
             | BlockedBy::AllDefendingCreatures
             | BlockedBy::ExactlyOneIfAble => false,
+            BlockedBy::UnlessAttackingOwner => !attacks_its_owner(s, attacker),
             BlockedBy::DefendingPlayerControls(filter) => {
                 !(blocks_despite_landwalk(s, t, blocker) && is_landwalk(filter))
                     && defender_controls(s, t, attacker, filter, (you, words))
@@ -155,6 +156,20 @@ fn defender_controls<L: Layout>(
             .iter()
             .any(|&p| s.controller(p) == defender && filter.matches(s, t, p, you, words))
     })
+}
+
+/// Whether `attacker` attacks its owner, or a planeswalker or a battle that its owner controls
+/// ([`BlockedBy::UnlessAttackingOwner`]). One whose planeswalker or battle has left combat attacks
+/// nothing (see CR 506.4c).
+fn attacks_its_owner<L: Layout>(s: &State<L>, attacker: L::Slot) -> bool {
+    let defender = match s.object(attacker).attack_target() {
+        Some(AttackTarget::Player(player)) => player,
+        Some(AttackTarget::Planeswalker(permanent) | AttackTarget::Battle(permanent)) => {
+            s.controller(permanent)
+        }
+        Some(AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_)) | None => return false,
+    };
+    s.object(attacker).owner() == Some(defender)
 }
 
 /// How many creatures the player `attacker` attacks controls, or whose planeswalker or battle it
@@ -209,6 +224,7 @@ fn bounds_in_force<L: Layout>(
             | BlockedBy::LesserPower
             | BlockedBy::SourceLesserPower
             | BlockedBy::DefendingPlayerControls(_)
+            | BlockedBy::UnlessAttackingOwner
             | BlockedBy::ExactlyOneIfAble => {}
         }
         false

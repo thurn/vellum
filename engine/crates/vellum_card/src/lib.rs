@@ -80,9 +80,9 @@ pub use continuous::{
     GOADED, Governed, GraveyardCasts, Group, HandSize, IGNORED, Layer, LayerSpec, Lends, Lent,
     LentFrom, LinkedCast, MODIFY_PARTS, ManaChange, Modification, NEXT_SPELL_COSTS_LESS,
     NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST, NEXT_SPELL_OF_TYPE_FREE, NEXT_SPELL_REDUCTION, Named,
-    PermanentRule, PlayerRules, Protection, PtSigns, RedirectedAmount, Replaced, Replacement,
-    Rewrite, RuleChange, SeatDirection, SparedAuras, SpellCost, Tapped, TriggerCause,
-    TriggerSources, UnspentMana, When, names_maker, next_spell_of_type_free_rule,
+    ONLY_CHOSEN_ATTACK, PermanentRule, PlayerRules, Protection, PtSigns, RedirectedAmount,
+    Replaced, Replacement, Rewrite, RuleChange, SeatDirection, SparedAuras, SpellCost, Tapped,
+    TriggerCause, TriggerSources, UnspentMana, When, names_maker, next_spell_of_type_free_rule,
 };
 pub use continuous::{AddedToken, SourceBound};
 pub use cost::{

@@ -17,6 +17,7 @@ mod change_loyalty;
 mod choose_sector;
 mod cipher;
 mod clash;
+mod combat_only;
 mod connive;
 mod destroy_then_damage;
 mod detain;
@@ -142,6 +143,7 @@ pub(crate) fn keyword<L: Layout>(
             objects,
             way.face(),
         )?),
+        KeywordEffect::CombatOnly(objects) => Ok(combat_only::instruction(run, objects)?),
         KeywordEffect::Detain(objects) => Ok(detain::instruction(run, objects)?),
         KeywordEffect::CopyKeywordCounters { from, to, keywords } => Ok(
             crate::zones::counters::copied_keywords::instruction(run, from, to, keywords)?,

@@ -56,6 +56,7 @@ impl KeywordEffect {
             | KeywordEffect::Champion { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::CombatOnly(_)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Unsuspect(_)

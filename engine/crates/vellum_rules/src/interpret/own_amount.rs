@@ -302,6 +302,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
+        | Condition::FoughtAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)

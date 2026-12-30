@@ -49,8 +49,8 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
             .filter(|&n| n > 0)
             .map(|n| with(format!("at most {n} blockers"), BlockedBy::AtMost(n)))
             .collect(),
-        // Evasive only against greater power, or against every creature.
-        BlockedBy::GreaterPower => vec![(
+        // Evasive only against greater power or while it attacks another player, or always.
+        BlockedBy::GreaterPower | BlockedBy::UnlessAttackingOwner => vec![(
             "can't be blocked".to_owned(),
             Governed::BeBlocked(attackers),
         )],

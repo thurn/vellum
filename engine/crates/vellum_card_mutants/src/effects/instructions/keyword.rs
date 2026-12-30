@@ -194,6 +194,17 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             "stays phased out".to_owned(),
             Effect::NOTHING,
         ),
+        KeywordEffect::CombatOnly(objects) => {
+            add(
+                Kind::SequenceStep,
+                "any creature can attack in the added combat".to_owned(),
+                Effect::NOTHING,
+            );
+            let of = |objects| Effect::Keyword(leak(KeywordEffect::CombatOnly(objects)));
+            for (name, objects) in objects_in(objects, &of) {
+                add(Kind::EffectObjects, name, of(objects));
+            }
+        }
         KeywordEffect::Convert(objects) => status(objects, KeywordEffect::Convert, add),
         KeywordEffect::Unsuspect(objects) => status(objects, KeywordEffect::Unsuspect, add),
         KeywordEffect::Ungoad(objects) => status(objects, KeywordEffect::Ungoad, add),

@@ -11,6 +11,8 @@ impl KeywordEffect {
     pub(crate) const fn shared_rules(&self) -> &'static [crate::RuleChange] {
         if let KeywordEffect::Detain(_) = self {
             &crate::DETAINED
+        } else if let KeywordEffect::CombatOnly(_) = self {
+            core::slice::from_ref(&crate::ONLY_CHOSEN_ATTACK)
         } else if let KeywordEffect::IgnoreThis = self {
             core::slice::from_ref(&crate::IGNORED)
         } else if let KeywordEffect::MayPayToEnd(rule) = self {

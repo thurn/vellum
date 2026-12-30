@@ -34,6 +34,7 @@ mod attacked_permanent;
 mod barred;
 mod by_opponent;
 mod chooser;
+mod chosen_or_alone;
 mod crowded;
 mod defending;
 mod enchanted;
@@ -341,9 +342,14 @@ fn pod_from(seats: usize, active: Seat) -> Pod {
 
 /// [`pod_from`] with a deck of `deck` for each seat.
 fn pod_with(deck: &'static Decklist, seats: usize, active: Seat) -> Pod {
+    pod_of(&CARDS, deck, seats, active)
+}
+
+/// [`pod_with`] with the cards of `cards`.
+fn pod_of(cards: &'static CardTable, deck: &'static Decklist, seats: usize, active: Seat) -> Pod {
     let decks = vec![deck; seats];
     let sideboards: Vec<&Decklist> = vec![&[]; seats];
-    let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &decks, &sideboards).unwrap();
+    let t = GameTable::for_seats(Format::CONSTRUCTED, cards, &decks, &sideboards).unwrap();
     let mut s = State::<Large>::deal(&t, 5, Profile::EXACT).unwrap();
     s.board().begin_at(1, active, TurnStep::PrecombatMain);
     Pod {

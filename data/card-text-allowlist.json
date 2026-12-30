@@ -21746,5 +21746,13 @@
       "choice",
       "during"
     ]
+  },
+  "The Second Doctor": {
+    "reason": "wording",
+    "note": "The renderer says \"each player has\" for \"players have\", and asks \"if you do and each player is each opponent\" within the per-player draw, which is \"each opponent who does\": the restriction starts for each player who drew and is an opponent.",
+    "missing": [],
+    "extra": [
+      "if-done"
+    ]
   }
 }

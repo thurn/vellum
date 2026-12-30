@@ -269,6 +269,10 @@ impl Scope<'_> {
                 trigger::entered_or_cast(self.ability),
                 self.objects(&Objects::TriggeredOn),
             ),
+            Condition::FoughtAlone(objects) => both(
+                trigger::fought_alone(self.ability, objects),
+                self.objects(objects),
+            ),
             Condition::ChoseOtherRingBearer => trigger::chose_other_ring_bearer(self.ability),
             Condition::ActivationCostHasX => trigger::activation_cost_has_x(self.ability),
             Condition::ActivationCostHasTap => trigger::activation_cost_has_tap(self.ability),

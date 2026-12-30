@@ -5,7 +5,7 @@ use super::{Governed, RuleChange, SpellCost, When};
 use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
-use crate::ids::ZoneSet;
+use crate::ids::{Zone, ZoneSet};
 use crate::mana::ManaCost;
 
 /// The rule change [`crate::Effect::Goad`] starts on each creature it goads ([`Governed::Goaded`]).
@@ -48,6 +48,17 @@ pub static DETAINED: [RuleChange; 3] = [
         Governed::ActivateAbilitiesOf(Objects::Those),
     ),
 ];
+
+/// What [`crate::KeywordEffect::CombatOnly`] starts for the combat phase it is about: "Only the
+/// chosen creatures can attack during that combat phase." Each creature it spares keeps this rule
+/// change itself, with the number of the phase.
+pub static ONLY_CHOSEN_ATTACK: RuleChange = never(
+    Players::You,
+    Governed::Attack(Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Types(Types::CREATURE),
+    }),
+);
 
 const fn never(players: Players, what: Governed) -> RuleChange {
     RuleChange {
