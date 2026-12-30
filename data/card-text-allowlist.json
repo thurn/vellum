@@ -22185,5 +22185,28 @@
       "when-done"
     ],
     "order": "sacrifice, sacrifice, tap, draw -> sacrifice, tap, draw"
+  },
+  "The Parting of the Ways": {
+    "reason": "wording",
+    "note": "\"Each of the nonland cards among them\" is each nonland card among the five just exiled, and the renderer calls it \"the card\" where the text says \"that card\" and \"it\".",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "The Wedding of River Song": {
+    "reason": "wording",
+    "note": "The renderer says the steps once for you and then the target opponent, starting with you, where the card says that the opponent then does the same. Each exiles the card chosen from their own hand and puts the time counters on it at once.",
+    "missing": [
+      "exiled",
+      "same",
+      "your"
+    ],
+    "extra": [
+      "player",
+      "starting"
+    ]
   }
 }
