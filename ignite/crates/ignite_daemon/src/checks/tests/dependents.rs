@@ -15,7 +15,7 @@ use crate::land::env::{ChecksGate, GateTree, LandGate as _};
 
 /// A Rust test family over a workspace in `rust/`, scoped to the edited packages and the test
 /// packages that depend on them.
-const MANIFEST: &str = r#"
+pub(super) const MANIFEST: &str = r#"
 [product.rust-tests]
 build = "cargo build --tests {packages}"
 dir = "rust"
@@ -74,7 +74,7 @@ const PACKAGES: &[&str] = &[
     "cards_tests",
 ];
 
-fn workspace(manifest: &str, changed: &[&str]) -> World {
+pub(super) fn workspace(manifest: &str, changed: &[&str]) -> World {
     let mut world = world(manifest, &[], FakeHistory::default());
     world.ctx.config.gate.zero_extra_builds = true;
     // Every check the gate may build for is chosen, so what is left out is left out by scope.
@@ -118,7 +118,7 @@ fn workspace(manifest: &str, changed: &[&str]) -> World {
     world
 }
 
-fn land(world: &World) -> GateRun {
+pub(super) fn land(world: &World) -> GateRun {
     let options = RunOptions {
         verb: "land".to_owned(),
         class: Class::Land,

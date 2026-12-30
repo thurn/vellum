@@ -2,6 +2,7 @@
 //! planned to build. A family whose listing needs any other product is left to tip
 //! verification, even when the gate finds out only while listing it.
 
+use super::dependents::{MANIFEST, land, workspace};
 use super::*;
 use ignite_core::protocol::Usage;
 use ignite_core::protocol::hub::RunStage;
@@ -329,5 +330,119 @@ fn named_candidate_retries_recheck_failures_and_changed_inputs() {
         commands
             .iter()
             .all(|args| { args.len() == 2 && [ALLOCATION, FIXTURE].contains(&args[1].as_str()) })
+    );
+}
+
+const REPAIRED: &str = "suite:menu_tests::the_exit_quits_once";
+
+/// A machine that keeps no listing, as a new container does. `suite` is a `nextest` family held
+/// for the candidate, with test binaries of its own, over the same packages as the gate's `rust`.
+fn new_container() -> World {
+    let manifest = format!(
+        "{MANIFEST}{}stage = \"candidate\"\n",
+        MANIFEST
+            .replace("rust-tests", "suite-tests")
+            .replace("[family.rust]", "[family.suite]")
+    );
+    let mut world = workspace(&manifest, &["rust/crates/menu/src/lib.rs"]);
+    world.ctx.config.gate.family_shares = true;
+    world.ctx.config.candidate.enabled = true;
+    *world.launcher.nextest_run.lock().unwrap() = [
+        "menu_tests::menu_tests$the_exit_quits_once",
+        "inspect_tests::inspect_tests$keyboard_cancels_the_list",
+        "cards_tests::cards_tests$exile",
+    ]
+    .map(|test| format!(r#"{{"type":"test","event":"ok","name":"{test}"}}"#))
+    .join("\n");
+    world
+}
+
+/// The products `world` asked to have built, each with every package it was asked for.
+fn requested(world: &World) -> BTreeMap<String, BTreeSet<String>> {
+    let mut products: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (_, product, packages) in world.builds.requests() {
+        products.entry(product).or_default().extend(packages);
+    }
+    products
+}
+
+fn suite_outcomes(gated: &GateRun) -> Vec<(CheckName, Outcome)> {
+    let mut outcomes = gated.run.outcomes.clone();
+    outcomes.retain(|(check, _)| check.family() == "suite");
+    outcomes
+}
+
+/// Landings in new containers built a held family's test binaries only to list their tests.
+#[test]
+fn a_new_container_builds_no_held_test_binaries_for_an_ordinary_landing() {
+    let world = new_container();
+
+    let gated = land(&world);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(
+        requested(&world).into_keys().collect::<Vec<_>>(),
+        ["rust-tests"]
+    );
+    assert_eq!(gated.run.unselectable, ["suite"]);
+    assert!(suite_outcomes(&gated).is_empty(), "{gated:?}");
+}
+
+#[test]
+fn a_new_container_builds_and_runs_the_held_check_its_ticket_repairs() {
+    let world = new_container();
+    world
+        .hub
+        .set_open_regressions(vec![ignite_core::protocol::hub::OpenRegression {
+            check: name(REPAIRED),
+            ticket: "tk.7".parse().unwrap(),
+            off: false,
+            retiring: false,
+        }]);
+
+    let gated = land(&world);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert!(gated.run.unselectable.is_empty(), "{gated:?}");
+    let products = requested(&world);
+    assert_eq!(
+        products.keys().collect::<Vec<_>>(),
+        ["rust-tests", "suite-tests"]
+    );
+    assert!(
+        products["suite-tests"].contains("menu_tests"),
+        "{products:?}"
+    );
+    assert!(
+        !products["suite-tests"].contains("cards_tests"),
+        "{products:?}"
+    );
+    assert!(
+        suite_outcomes(&gated).contains(&(name(REPAIRED), Outcome::Pass)),
+        "{gated:?}"
+    );
+}
+
+#[test]
+fn a_candidate_sweep_still_builds_and_lists_every_held_test() {
+    let world = new_container();
+    let gated = land(&world);
+    assert_eq!(gated.run.unselectable, ["suite"]);
+
+    let sweep = world.checks.regression_checks(&world.ctx, &tree()).unwrap();
+
+    assert!(requested(&world).contains_key("suite-tests"));
+    let held: BTreeSet<CheckName> = (sweep.checks.into_iter())
+        .filter(|check| check.runnable && check.check.family() == "suite")
+        .map(|check| check.check)
+        .collect();
+    assert_eq!(
+        held,
+        [
+            name(REPAIRED),
+            name("suite:inspect_tests::keyboard_cancels_the_list"),
+            name("suite:cards_tests::exile"),
+        ]
+        .into()
     );
 }
