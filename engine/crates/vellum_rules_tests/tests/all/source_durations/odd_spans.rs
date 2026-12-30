@@ -54,6 +54,12 @@ static OLD_MAN: CardDef = permanent!(
     )],
 );
 
+/// A free instant: "You gain 1 life."
+static HELD: CardDef = vellum_card::card(
+    "Test Held",
+    &[FREE.types(Types::INSTANT).abilities(ONE_LIFE)],
+);
+
 /// A free instant: "Target creature gets +1/+0 until end of turn."
 static PUMP: CardDef = vellum_card::card(
     "Test Pump",
@@ -217,6 +223,7 @@ static ALTAR: CardDef = vellum_card::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
+    &HELD,
     &NO_UPKEEP,
     &CLEANUP_WATCH,
     &ALTAR,
@@ -244,6 +251,7 @@ static CARDS: CardTable = CardTable::new(&[
 
 const DECK: &[(u8, &str)] = &[
     (20, LAND.name),
+    (3, HELD.name),
     (3, NO_UPKEEP.name),
     (3, CLEANUP_WATCH.name),
     (3, ALTAR.name),
@@ -268,8 +276,14 @@ const DECK: &[(u8, &str)] = &[
     (3, TRINKET.name),
 ];
 
+/// A game in which each player holds an instant they may always cast, so that no priority passes
+/// unseen.
 fn game() -> Game {
-    Game::with(&CARDS, DECK, Profile::EXACT)
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    for player in [g.me, g.them] {
+        g.give(player, HELD.name, Zone::Hand);
+    }
+    g
 }
 
 /// Casts the free instant `spell` of `player`'s at `at` and resolves it.

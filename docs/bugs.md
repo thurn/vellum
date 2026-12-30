@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature with phasing also had hexproof from artifacts, and one given
+  hexproof from artifacts phased out. Two changes that landed on the same day
+  gave the keywords the same bit of `Keywords`. Guard: the `bitset!` macro in
+  `vellum_card` no longer compiles when two members share a bit.
+
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your
   next upkeep", "until your next end step" or "until its controller's next untap

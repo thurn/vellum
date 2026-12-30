@@ -10,7 +10,7 @@
 //! double-faced card's land goes last, because a player who can return it to hand would rather
 //! have it untapped than one of the lands that are only lands.
 
-use vellum_card::{CardDef, Types};
+use vellum_card::{CardDef, Face, Types};
 
 use super::GameTable;
 use crate::ids::Seat;
@@ -38,8 +38,10 @@ impl SourceOrder {
                 }
             }
             for (index, def) in defs.iter().enumerate() {
-                let front_is_land = def.front().types.contains(Types::LAND);
-                if !front_is_land && def.faces.iter().any(|f| f.types.contains(Types::LAND)) {
+                let is_land = |face: &Face| face.types.contains(Types::LAND);
+                // A test's definition may have no face at all.
+                let front_is_land = def.faces.first().is_some_and(is_land);
+                if !front_is_land && def.faces.iter().any(is_land) {
                     places[index] += deck.len() + defs.len();
                 }
             }
