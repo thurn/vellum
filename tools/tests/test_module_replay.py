@@ -12,6 +12,7 @@ from vellum_tools import paths
 from vellum_tools.ignite import modules
 from vellum_tools.modules import manifest, sync
 
+ON_WINDOWS: bool = sys.platform == "win32"
 API = "engine/crates/vellum_module/src/lib.rs"
 
 
@@ -23,7 +24,7 @@ def crate(root: Path, directory: str, name: str, extra: str, source: str) -> Non
     (root / directory / "src/lib.rs").write_text(source)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows lints in its own build")
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
 def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -24,6 +24,7 @@ from vellum_tools import (
     count_relative,
     draft,
     draft_scope,
+    git_changes,
     nearest,
     paths,
     provisional,
