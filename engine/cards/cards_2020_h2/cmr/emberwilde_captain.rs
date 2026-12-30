@@ -60,6 +60,8 @@ pub mod scenarios {
             .battlefield(P1, &[Prop::Vanilla])
             .hand(P1, &[Card::HillGiant, Card::Island])
             .actions(&[
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
                 THEM.attacks_with(Prop::Vanilla),
                 stack(0),
                 THEM.life(20),

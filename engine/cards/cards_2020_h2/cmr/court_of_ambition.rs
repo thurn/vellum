@@ -133,13 +133,13 @@ pub mod scenarios {
                 THEM.no(),
                 Player(P2).yes(),
                 Player(P2).picks(SECOND),
-                Player(P2).picks(Card::Plains),
                 THEM.life(14),
                 Player(P2).life(20),
             ]),
         no_monarch("Without the monarch, discarding one card keeps the opponent's life").actions(&[
             advance_to(3, TurnStep::Upkeep),
             Resolve,
+            THEM.yes(),
             THEM.picks(FIRST),
             THEM.has(Zone::Graveyard, FIRST, 1),
             THEM.life(20),
@@ -147,7 +147,7 @@ pub mod scenarios {
         no_monarch("Without the monarch, an opponent who declines loses 3 life").actions(&[
             advance_to(3, TurnStep::Upkeep),
             Resolve,
-            THEM.done_picking(),
+            THEM.no(),
             THEM.has(Zone::Hand, FIRST, 1),
             THEM.life(17),
         ]),
