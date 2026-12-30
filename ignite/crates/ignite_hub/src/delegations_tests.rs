@@ -323,6 +323,7 @@ fn a_fleet_run_lives_on_its_progress_and_its_result_is_kept_for_hours() {
             state: DelegationState::Running,
             machine: Some("mac".to_owned()),
             progress: Some("game 39 of 40".to_owned()),
+            last_report_ms: Some(at(now).millis()),
         })
     );
     // A busy machine asks again only when the run ends, so the hub still counts it as serving.
@@ -349,6 +350,55 @@ fn a_fleet_run_lives_on_its_progress_and_its_result_is_kept_for_hours() {
         result_of(hub.read(&id, &a, Duration::ZERO, at(now + 3.0 * 3600.0))),
         done
     );
+}
+
+#[test]
+fn a_restarted_runner_cannot_finish_its_previous_attempt_over_the_new_one() {
+    let hub = Delegations::default();
+    let session = session("cse_aaaaaaaaaaaaaaaaaaaa");
+    let names = names(&[RUN_DELEGATE]);
+    let request = fleet_run(6 * 3600);
+    let submit = |now| {
+        hub.submit(&ticket(), &session, &request, &[], None, at(now))
+            .unwrap()
+    };
+    let ask = |machine, now| hub.ask(&names, None, machine, None, at(now));
+    let first = submit(0.0);
+    assert_eq!(ask("mac", 1.0).unwrap().id, first);
+    hub.progress(&first, "mac", "compiling", at(60.0)).unwrap();
+    assert!(ask("other", 61.0).is_none());
+    assert!(
+        hub.ask(&["video".into()], None, "mac", None, at(62.0))
+            .is_none()
+    );
+    assert!(ask("mac", 59.0).is_none());
+    hub.progress(&first, "mac", "compiling", at(120.0)).unwrap();
+
+    // A fresh fleet ask after a restart ends the abandoned attempt even with no queued work.
+    assert!(ask("mac", 121.0).is_none());
+    let second = submit(122.0);
+    assert_eq!(ask("mac", 123.0).unwrap().id, second);
+    let done = DelegationResult {
+        exit: Some(0),
+        ..Default::default()
+    };
+    assert_eq!(
+        hub.finish(&first, "mac", encode(&done, &[]), at(124.0)),
+        Err(NotTaken::Unknown)
+    );
+    assert_eq!(
+        hub.progress(&first, "mac", "late", at(125.0)),
+        Err(NotTaken::Unknown)
+    );
+    let failed = result_of(hub.read(&first, &session, Duration::ZERO, at(126.0)));
+    assert!(failed.error.unwrap().contains("restarted"));
+    hub.finish(&second, "mac", encode(&done, &[]), at(127.0))
+        .unwrap();
+    assert_eq!(
+        result_of(hub.read(&second, &session, Duration::ZERO, at(128.0))),
+        done
+    );
+    assert!(ask("mac", 129.0).is_none());
 }
 
 #[test]

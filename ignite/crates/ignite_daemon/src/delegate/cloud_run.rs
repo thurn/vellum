@@ -154,6 +154,7 @@ pub fn wait(
         state: ignite_core::protocol::delegation::DelegationState::Queued,
         machine: None,
         progress: None,
+        last_report_ms: None,
     };
     loop {
         let pending = match hub.read(id) {
@@ -166,9 +167,12 @@ pub fn wait(
                 );
             }
         };
-        if pending.machine != last.machine || pending.progress != last.progress {
+        // A poll or a cloud session beat alone is no evidence that the runner is alive.
+        let changed = pending.machine != last.machine || pending.progress != last.progress;
+        if changed || pending.last_report_ms > last.last_report_ms {
+            let status = if changed { "" } else { " (still running)" };
             say(&format!(
-                "fleet    {}{}",
+                "fleet    {}{}{status}",
                 pending.machine.as_deref().map_or_else(
                     || "waiting for a fleet machine".to_owned(),
                     |m| format!("on {m}")

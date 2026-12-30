@@ -306,6 +306,30 @@ impl Delegations {
     pub fn take(&self, names: &[String], machine: &str, now: Timestamp) -> Option<DelegationJob> {
         let mut state = lock(&self.state);
         state.expire(now);
+        // Each machine has one synchronous fleet runner. It asks again only after sending
+        // its result or losing it (for example on a daemon restart). The separate loop for
+        // ordinary delegates can ask at any time and says nothing about a fleet run.
+        if names.iter().any(|name| name == RUN_DELEGATE) {
+            for job in state.jobs.values_mut() {
+                if job.run.is_some()
+                    && matches!(&job.stage, Stage::Running { machine: owner } if owner == machine)
+                {
+                    // An ask received before the latest report cannot supersede it.
+                    if now <= job.since {
+                        return None;
+                    }
+                    let failed = DelegationResult::failed(format!(
+                        "{machine} asked for another fleet run without returning this run's result. \
+                         Its daemon may have restarted."
+                    ));
+                    job.stage = Stage::Done {
+                        body: encode(&failed, &[]),
+                    };
+                    job.since = now;
+                    self.finished.notify_all();
+                }
+            }
+        }
         let (id, job) = state
             .jobs
             .iter_mut()
@@ -406,11 +430,13 @@ impl Delegations {
                     state: DelegationState::Queued,
                     machine: None,
                     progress: None,
+                    last_report_ms: None,
                 },
                 Stage::Running { machine } => DelegationPending {
                     state: DelegationState::Running,
                     machine: Some(machine.clone()),
                     progress: job.progress.clone(),
+                    last_report_ms: job.run.as_ref().map(|_| job.since.millis()),
                 },
             };
             let left = deadline.saturating_duration_since(Instant::now());

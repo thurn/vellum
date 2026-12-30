@@ -173,6 +173,9 @@ pub struct DelegationPending {
     /// A fleet run's last progress line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress: Option<String>,
+    /// When the hub last heard from the fleet runner, even if the line did not change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_report_ms: Option<i64>,
 }
 
 /// `POST /delegations/next`: the delegates this machine runs.
