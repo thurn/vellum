@@ -777,7 +777,7 @@ def test_coverage_reports_each_crate_again_after_shared_input_edit(
 def test_coverage_reports_a_failed_crate_before_recording_the_next(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    results = tmp_path / "results.jsonl"
+    results: Path = tmp_path / "results.jsonl"
     monkeypatch.setenv("IGNITE_RESULTS", str(results))
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
     listed = tmp_path / "data" / "client" / "corpus.txt"
