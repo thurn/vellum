@@ -56,7 +56,7 @@ impl Ctx {
             ),
             DividedTotal::Fixed(n) => format!("{n} damage"),
             DividedTotal::X => "X damage".to_owned(),
-            DividedTotal::Of(amount) => {
+            DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => {
                 self.announce_x(*amount);
                 "X damage".to_owned()
             }
