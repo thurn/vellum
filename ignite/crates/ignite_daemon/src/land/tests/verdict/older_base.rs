@@ -770,3 +770,39 @@ fn a_pass_lost_in_its_second_part_keeps_only_the_checks_left_to_the_replay() {
         ],
     );
 }
+
+/// Both checks left to the replay fail there and on `staging`, so the next pass runs them on
+/// `staging` first. One is fixed there by then, and its turn ends before the other finishes. Its
+/// pass says nothing of the change, so it still runs on the replay.
+#[test]
+fn a_check_that_passed_only_on_staging_still_runs_on_the_replay() {
+    let world = two_left_one_stopped();
+    let broken = [("unit:a", "ra.txt", "bad"), ("unit:b", "rb.txt", "bad")];
+    world.gate.broken_by.lock().unwrap().extend(broken);
+    world
+        .git
+        .land_other(&[("x.txt", "fixed"), ("ra.txt", "bad"), ("rb.txt", "bad")]);
+    let (git, clock) = (world.git.clone(), world.clock.clone());
+    let runs = std::sync::atomic::AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        match runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst) {
+            // The replay of pass 1, so its comparison cannot file the failures.
+            0 => git.land_other(&[("c.txt", "moved")]),
+            // The run on `staging` of pass 2.
+            2 => {
+                git.land_other(&[("ra.txt", "good"), ("rb.txt", "good")]);
+                clock.advance(LONG_S);
+                let activity = steps::current().expect("the landing's activity");
+                // Only a hang ends this wait without a stop.
+                assert!(activity.wait_stop_requested(std::time::Duration::from_secs(120)));
+            }
+            _ => {}
+        }
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    println!("{}\n{:?}\n{:?}", reply.text, replayed(&world), rechecks(&world));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(replayed(&world).last().unwrap()[0], "unit:a");
+}
