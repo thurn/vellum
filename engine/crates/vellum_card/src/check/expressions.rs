@@ -16,6 +16,7 @@ impl Scope<'_> {
             | Amount::CastsOfCommander(_)
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
+            | Amount::EmergeToughness
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::CrewersThisTurn
@@ -122,6 +123,23 @@ impl Scope<'_> {
             Amount::TimesKicked => Err(Malformed::Paid),
             Amount::SacrificedForSpell | Amount::NotedOnSpell(_) => Err(Malformed::NotYet(
                 "Amount::SacrificedForSpell or Amount::NotedOnSpell outside the counters a permanent enters with",
+            )),
+            // "The sacrificed creature's toughness" is what the permanent remembers of its emerge
+            // spell, and its own enters ability keeps it as it triggers.
+            Amount::EmergeToughness
+                if matches!(
+                    self.ability.trigger(),
+                    Some(Trigger {
+                        event: TriggerEvent::Enters,
+                        subject: Subject::This,
+                        ..
+                    })
+                ) =>
+            {
+                Ok(())
+            }
+            Amount::EmergeToughness => Err(Malformed::NotYet(
+                "Amount::EmergeToughness outside its permanent's enters ability",
             )),
             // "The number of times that spell was kicked" is read of the spell on the stack, or
             // from the row kept as it left.

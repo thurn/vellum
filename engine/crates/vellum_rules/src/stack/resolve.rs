@@ -793,6 +793,9 @@ pub(super) fn enter_battlefield<L: Layout>(
     if t.can(Capability::ReadsConvokers) {
         how.convoked = s.convoked_by(spell.slot);
     }
+    if t.can(Capability::ReadsEmergeToughness) {
+        how.emerge_toughness = s.emerge_toughness(spell.slot);
+    }
     if t.can(Capability::PaysWithObjects) {
         how.delved = s.delved_keywords(spell.slot);
     }

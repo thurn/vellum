@@ -277,6 +277,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Amount(Amount::PermanentAndSpellColorsThisTurn) => Capability::SpellColorsCast.bit(),
         Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
+        Node::Amount(Amount::EmergeToughness) => Capability::ReadsEmergeToughness.bit(),
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
             Capability::ReadsDepartedSpell.bit()
         }
@@ -493,6 +494,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::SharesColorWithObjects(Objects::This)
             | Filter::CouldEnchant(Objects::This),
         ) => Capability::SameName.bit() | Capability::ReadsSourceStats.bit(),
+        Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::Convoked)) => {
+            Capability::SameName.bit() | Capability::ReadsDepartedConvokers.bit()
+        }
         // The matchers of a cast and an entry compare names with cards elsewhere.
         Node::Filter(filter @ (Filter::SameNameAs(_) | Filter::SharesOneOf(..)))
             if filter.compares_with_cards() =>

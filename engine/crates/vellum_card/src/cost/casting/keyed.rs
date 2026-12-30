@@ -450,6 +450,15 @@ impl ReducingKeyword {
         }
     }
 
+    /// The kind of cost an effect asks about, "if this creature's emerge cost was paid": emerge's
+    /// alone, since no card asks whether harmonize or offering was paid.
+    pub const fn kind(self) -> Option<CastingKind> {
+        match self {
+            ReducingKeyword::Emerge => Some(CastingKind::Emerge),
+            ReducingKeyword::Harmonize | ReducingKeyword::Offering => None,
+        }
+    }
+
     /// Whether the object may be left unchosen: harmonize taps "up to one" creature, while
     /// emerge must sacrifice one ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)),
     /// and so must a spell cast with offering.

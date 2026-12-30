@@ -298,6 +298,14 @@ was not found and fixed in the same session. Newest first.
   `State::exiled_by_abilities_of`, which reads both memos. Guard: the scenarios
   of Idris, Soul of the TARDIS in
   `engine/crates/vellum_cards/src/library/chosen_as_attached.rs`.
+- A copy of a spell that creatures had convoked treated no creature as having
+  convoked it, so a copied Lethal Scheme had no creature connive. `put_copy`
+  copied the choices made for the original and left out the objects that paid
+  for it, which the copy's effects read too (CR 707.10). `State::copy_what_paid`
+  now gives the copy the original's convoking creatures and their number, and
+  the toughness of the creature its emerge cost sacrificed. Guard: the scenarios
+  "a copy of the spell spares what the original does" and "a copy of the spell
+  counts the same creature" in `library/costs/what_paid.rs`.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

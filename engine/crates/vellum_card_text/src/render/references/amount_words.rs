@@ -142,6 +142,7 @@ impl Ctx {
             Amount::ManaValue(Objects::RevealedBy(Players::EachPlayer)) => {
                 "the total mana value of all cards revealed this way".to_owned()
             }
+            Amount::EmergeToughness => "the sacrificed creature's toughness".to_owned(),
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),
             Amount::ActivationColorsSpent => {
                 "the number of colors of mana spent to activate this ability".into()

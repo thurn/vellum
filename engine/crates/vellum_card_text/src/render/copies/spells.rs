@@ -108,6 +108,7 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
+            | Amount::EmergeToughness
             | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)

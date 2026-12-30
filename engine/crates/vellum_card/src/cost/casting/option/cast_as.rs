@@ -52,13 +52,13 @@ impl CastingOption {
             }
             CastingOption::FromGraveyardAlt { .. }
             | CastingOption::FromGraveyardAltExiled { .. } => CastingKind::FromGraveyard,
+            CastingOption::Reduced { keyword, .. } => return keyword.kind(),
             CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
             | CastingOption::DisguiseReduced { .. }
             | CastingOption::Fuse
             | CastingOption::Prototype { .. }
-            | CastingOption::Reduced { .. }
             | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
             | CastingOption::FromExile

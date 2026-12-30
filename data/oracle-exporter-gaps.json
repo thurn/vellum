@@ -1,6 +1,12 @@
 [
   {
     "oracle": "xmage",
+    "card": "Adipose Offspring",
+    "scenario": "a creature sacrificed with no toughness makes no tokens",
+    "gap": "XMage does not offer the emerge cast, so the test player finds no such ability: the cast can be paid for only with mana from the Workhorse that is then sacrificed for it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Agent Frank Horrigan",
     "scenario": "Agent Frank Horrigan put onto the battlefield attacking is not indestructible",
     "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step. Forge plays the scenario."

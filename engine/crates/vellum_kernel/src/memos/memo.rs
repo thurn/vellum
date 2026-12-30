@@ -505,7 +505,7 @@ pub enum Memo<L: Layout = Small> {
     /// (see [CR 702.51a]), for a count of [`vellum_card::Objects::Convoked`]. Never 0. Each
     /// creature has its own [`Memo::Convoked`], which ends as it leaves the battlefield, so this
     /// also counts those that have left. Written only in a game with
-    /// [`crate::Capability::ReadsConvokers`]; a copy of the spell has none.
+    /// [`crate::Capability::ReadsConvokers`]; a copy of the spell has the original's.
     ///
     /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
     ConvokedBy(L::Count),
@@ -724,4 +724,14 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::AlsoPays::LastExiledWithThis`]). Written only for a permanent whose mana pays
     /// for that card alone. The link stays when the card leaves exile, and then names no object.
     LastExiled(Link<L>),
+    /// The toughness, as it last existed on the battlefield (see CR 608.2h), of the creature
+    /// sacrificed to pay this spell's emerge cost, or of the spell that became this permanent
+    /// ([`vellum_card::Amount::EmergeToughness`]; see CR 702.119a). Never 0: a creature of 0 or
+    /// less toughness leaves none, and [`vellum_card::CastingKind::Emerge`] says whether the cost
+    /// was paid. A copy of the spell has it too ([`State::copy_what_paid`]). Written only with
+    /// [`crate::Capability::ReadsEmergeToughness`].
+    EmergeToughness(L::Count),
+    /// A creature that convoked this spell and has left the battlefield since ([`State::keep_convoker`]),
+    /// one memo for each. Written only with [`crate::Capability::ReadsDepartedConvokers`].
+    ConvokerLeft(Link<L>),
 }

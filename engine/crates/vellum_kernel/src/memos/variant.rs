@@ -23,6 +23,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpentFrom(_, x)
             | Memo::NumberForSpell(x)
             | Memo::ConvokedBy(x)
+            | Memo::EmergeToughness(x)
             | Memo::DamageTaken(x)
             | Memo::Attacks(_, x)
             | Memo::AmountAsCast(_, x)
@@ -77,6 +78,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
             | Memo::ExilesAsResolves(_)
+            | Memo::ConvokerLeft(_)
             | Memo::WasBlocking(_)
             | Memo::BlockedEarlierBy(_)
             | Memo::InBlockThisTurnWith(_)
@@ -202,6 +204,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::ManaSpentFrom(_, _)
                     | Memo::NumberForSpell(_)
                     | Memo::ConvokedBy(_)
+                    | Memo::EmergeToughness(_)
                     | Memo::DelvedKeywords(_)
                     | Memo::DelvedHexproof(_)
                     | Memo::Cast
@@ -255,6 +258,7 @@ impl<L: Layout> Memo<L> {
             // Two objects may each have one spell exiled as it resolves.
             | (Memo::ExilesAsResolves(a), Memo::ExilesAsResolves(b))
             | (Memo::Convoked(a), Memo::Convoked(b))
+            | (Memo::ConvokerLeft(a), Memo::ConvokerLeft(b))
             // The mana of two permanents may each offer to exile one spell.
             | (Memo::ExileOfferedBy(a), Memo::ExileOfferedBy(b))
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
@@ -378,6 +382,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExileOfferedTo(player) => Memo::ExileOfferedTo(player),
             Memo::ExileOfferedBy(link) => Memo::ExileOfferedBy(link.relayout()),
             Memo::ExilesAsResolves(link) => Memo::ExilesAsResolves(link.relayout()),
+            Memo::ConvokerLeft(link) => Memo::ConvokerLeft(link.relayout()),
             Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
             Memo::EmblemOf(link) => Memo::EmblemOf(link.relayout()),
             Memo::WasBlocking(link) => Memo::WasBlocking(link.relayout()),
@@ -408,6 +413,7 @@ impl<L: Layout> Memo<L> {
             Memo::ManaSpentFrom(mark, count) => Memo::ManaSpentFrom(mark, number(count)),
             Memo::ConvokedBy(creatures) => Memo::ConvokedBy(number(creatures)),
             Memo::NumberForSpell(count) => Memo::NumberForSpell(number(count)),
+            Memo::EmergeToughness(toughness) => Memo::EmergeToughness(number(toughness)),
             Memo::DelvedKeywords(packed) => Memo::DelvedKeywords(packed),
             Memo::DelvedHexproof(packed) => Memo::DelvedHexproof(packed),
             Memo::Drawn => Memo::Drawn,
@@ -551,6 +557,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpentFrom(_, _)
             | Memo::NumberForSpell(_)
             | Memo::ConvokedBy(_)
+            | Memo::EmergeToughness(_)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)
             | Memo::PairedWith(_)
@@ -624,6 +631,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReturnSource(_)
             | Memo::ExileOfferedBy(_)
             | Memo::ExilesAsResolves(_)
+            | Memo::ConvokerLeft(_)
             | Memo::PhyrexianLife(_)
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)

@@ -148,6 +148,7 @@ impl Ctx {
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
+            | Amount::EmergeToughness
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)

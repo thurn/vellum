@@ -7,9 +7,12 @@
 use super::{Link, Memo, generation};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::last_known::LastKnown;
 use crate::layout::{Layout, Queue};
 use crate::memos::Kinds;
 use crate::object::ObjectRef;
+use crate::reference::Permanent;
+use crate::state::StackEntry;
 
 impl<L: Layout> crate::state::State<L> {
     /// The original source of a spell's delayed return, even after that source
@@ -74,6 +77,98 @@ impl<L: Layout> crate::state::State<L> {
         let age = generation(object.incarnation).wrapping_sub(link.generation);
         object.incarnation -= u16::from(age);
         object
+    }
+
+    /// Keeps the row of the permanent `convoker`, which is about to leave the battlefield, for each
+    /// spell on the stack that it convoked, and has the spell remember it
+    /// ([`Memo::ConvokerLeft`]). See [CR 608.2h]: "if it's no longer in that zone ... the effect
+    /// uses the object's last known information."
+    ///
+    /// # Errors
+    ///
+    /// If the memo store or the table of last-known information has no room.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub fn keep_convoker(&mut self, convoker: Permanent<L>) -> Result<(), Full> {
+        let left = Memo::ConvokerLeft(Link::to(convoker.into()));
+        let spells: Bitboard<L::Slot> = (self.stack.iter())
+            .filter_map(StackEntry::spell)
+            .filter(|&spell| {
+                let tapped_for = Memo::Convoked(Link::to(spell));
+                (self.memos).has(Kinds::CONVOKED, convoker.slot(), tapped_for)
+            })
+            .map(|spell| spell.slot)
+            .collect();
+        if spells.is_empty() {
+            return Ok(());
+        }
+        self.record_last_known(convoker)?;
+        for spell in spells.iter() {
+            // A move that did not happen may have left the memo of this same object.
+            if !self.memos.has(Kinds::CONVOKED, spell, left) {
+                self.remember(spell, left)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The creatures that convoked `spell` and have left the battlefield since, each as it last
+    /// existed there ([`State::keep_convoker`]).
+    pub fn departed_convokers(&self, spell: L::Slot) -> impl Iterator<Item = &LastKnown<L>> + '_ {
+        (self.memos.of(Kinds::CONVOKED).iter()).filter_map(move |e| {
+            if let Memo::ConvokerLeft(link) = e.memo {
+                (e.slot == spell)
+                    .then(|| self.last_known(self.object_linked(link)))
+                    .flatten()
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Has `copy`, a copy of the spell `original` that is still on the stack, remember what paid
+    /// for the original: the creatures that convoked it, those that have left among them, and the
+    /// toughness of the one its emerge cost sacrificed. See [CR 707.10]: "If an effect of the
+    /// copy refers to objects used to pay its costs, it uses the objects used to pay the costs of
+    /// the original spell or ability."
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    #[cold]
+    #[inline(never)]
+    pub fn copy_what_paid(
+        &mut self,
+        original: ObjectRef<L>,
+        copy: ObjectRef<L>,
+    ) -> Result<(), Full> {
+        let convoked = Memo::Convoked(Link::to(original));
+        let paid: Vec<(L::Slot, Memo<L>)> = (self.memos.entries.iter())
+            .filter_map(|e| match e.memo {
+                memo if memo == convoked => Some((e.slot, Memo::Convoked(Link::to(copy)))),
+                Memo::ConvokedBy(_) | Memo::ConvokerLeft(_) | Memo::EmergeToughness(_)
+                    if e.slot == original.slot =>
+                {
+                    Some((copy.slot, e.memo))
+                }
+                _ => None,
+            })
+            .collect();
+        for (slot, memo) in paid {
+            self.remember(slot, memo)?;
+        }
+        Ok(())
+    }
+
+    /// Whether a spell on the stack remembers `object` as a creature that convoked it and left
+    /// ([`Memo::ConvokerLeft`]). With no such memo in the game, one AND.
+    pub(crate) fn is_departed_convoker(&self, object: ObjectRef<L>) -> bool {
+        let left = Memo::ConvokerLeft(Link::to(object));
+        (self.memos.of(Kinds::CONVOKED).iter()).any(|e| e.memo == left)
     }
 
     /// Re-points every [`Memo::Convoked`] naming `spell` at the `permanent` it resolved into.

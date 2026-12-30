@@ -408,7 +408,10 @@ def record_payment_pick(
             raise Unsupported("a choice of costs answered with other than a number")
         paying["cost-choice"] = pick["n"]
         return True
-    if exile:
+    if purpose == "exile-cost" and "escape-permanent" in paying:
+        # "Exile a land you control", beside the other cards from the graveyard.
+        key = "escape-permanent"
+    elif exile:
         key = "exile-cost"
     elif purpose == "sacrifice":
         key = "sacrifice-cost"

@@ -2191,6 +2191,15 @@ public final class VellumForgeHarness {
                 chosen.setPayCosts(payment);
                 exilePayment = new ExilePayment(escape ? new JsonArray() : null, picks);
             }
+            if (step.has("escape-permanent")) {
+                // "Exile a land you control" of an escape cost: the AI would choose the land.
+                ArrayDeque<JsonObject> picks = costPicks(step, "escape-permanent");
+                Cost payment = chosen.getPayCosts().copy();
+                payment.getCostParts().replaceAll(part -> part instanceof CostExile exile
+                        && exile.getFrom().equals(List.of(ZoneType.Battlefield)) && !exile.payCostFromSource()
+                        ? new ScriptedExile(exile, picks) : part);
+                chosen.setPayCosts(payment);
+            }
             prepare(player, chosen, divided);
             if (step.has("delve")) {
                 exilePayment = new ExilePayment(step.getAsJsonArray("delve"),

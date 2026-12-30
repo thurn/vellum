@@ -544,6 +544,7 @@ impl<L: Layout> State<L> {
                 || self.next_draw_by(r)
                 // So does what happens instead of a later loss.
                 || self.next_loss_by(r)
+                || self.is_departed_convoker(r)
         };
         let mut kept: L::Queue<LastKnown<L>, LAST_KNOWN> = Default::default();
         for row in self.last_known.iter().filter(|row| named(row.object())) {

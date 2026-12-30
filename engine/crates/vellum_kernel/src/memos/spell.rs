@@ -604,8 +604,9 @@ impl<L: Layout> State<L> {
 
     /// How many creatures convoked the spell in `slot`, or the spell that became the permanent
     /// in `slot`, those that have since left the battlefield among them ([`Memo::ConvokedBy`];
-    /// see CR 702.51a); 0 for a copy of the spell and for a permanent that was not cast. Kept
-    /// only in a game with [`crate::Capability::ReadsConvokers`].
+    /// see CR 702.51a); 0 for a permanent that no spell became. A copy of the spell has the
+    /// original's ([`State::copy_what_paid`]). Kept only in a game with
+    /// [`crate::Capability::ReadsConvokers`].
     #[inline]
     pub fn convoked_by(&self, slot: L::Slot) -> L::Count {
         let creatures = |memo| {
@@ -616,6 +617,22 @@ impl<L: Layout> State<L> {
             }
         };
         (self.memos.find(Kinds::MANA_SPENT, slot, creatures)).unwrap_or(L::Count::ZERO)
+    }
+
+    /// The toughness of the creature sacrificed for the emerge cost of the spell in `slot`, or of
+    /// the spell that became the permanent in `slot`, as it last existed on the battlefield
+    /// ([`Memo::EmergeToughness`]; see CR 702.119a); 0 where it had none and for a permanent that
+    /// no spell became. A copy of the spell has the original's ([`State::copy_what_paid`]). Kept
+    /// only in a game with [`crate::Capability::ReadsEmergeToughness`].
+    pub fn emerge_toughness(&self, slot: L::Slot) -> L::Count {
+        let toughness = |memo| {
+            if let Memo::EmergeToughness(toughness) = memo {
+                Some(toughness)
+            } else {
+                None
+            }
+        };
+        (self.memos.find(Kinds::MANA_SPENT, slot, toughness)).unwrap_or(L::Count::ZERO)
     }
 
     /// Counts one more creature that convoked the spell in `slot` ([`Memo::ConvokedBy`]).

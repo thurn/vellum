@@ -17,6 +17,8 @@ use crate::table::{Capability, GameTable};
 /// ([`Amount::TimesKicked`]), that count, which the ability needs once the creature has left
 /// (see CR 608.2h). Galadhrim Brigade's ruling: "If the spell resolves but the creature with squad
 /// leaves the battlefield before its squad ability resolves, you'll still create the token copies."
+/// An ability that reads the toughness of the creature its creature's emerge cost sacrificed
+/// ([`Amount::EmergeToughness`]) keeps that number the same way.
 #[inline]
 pub(super) fn entered_amount<L: Layout>(
     s: &State<L>,
@@ -50,6 +52,11 @@ pub(super) fn entered_amount<L: Layout>(
         && let Some(devoured) = devoured_read(s, t, of, object)
     {
         devoured
+    } else if t.can(Capability::ReadsEmergeToughness)
+        && of.source == Some(object)
+        && super::ability(t, of).reads_emerge_toughness_as_it_enters()
+    {
+        s.emerge_toughness(object.slot)
     } else if t.can(Capability::EntersCountingKicks) && t.can(Capability::Replicate) {
         kicks_or_x(s, t, of, object)
     } else {

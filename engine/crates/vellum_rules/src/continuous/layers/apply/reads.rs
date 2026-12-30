@@ -266,6 +266,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
+            | Amount::EmergeToughness
             | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)

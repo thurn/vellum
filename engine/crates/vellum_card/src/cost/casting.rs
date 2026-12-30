@@ -431,6 +431,9 @@ impl Castings {
         if self.has_granted_mayhem() {
             kinds = kinds.with(CastingKind::Mayhem);
         }
+        if self.has_granted_emerge() {
+            kinds = kinds.with(CastingKind::Emerge);
+        }
         if let Some(kind) = self
             .granted_keyed()
             .and_then(|number| grants.get(number))

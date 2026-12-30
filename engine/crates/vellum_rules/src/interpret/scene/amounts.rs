@@ -295,6 +295,12 @@ impl<L: Layout> Scene<'_, L> {
                 Some(spell) => self.kicks(self.s.times_kicked(spell.slot)),
                 None => self.departed_kicks(),
             },
+            // What the source remembers of the creature its emerge cost sacrificed (see
+            // CR 702.119a), which its enters ability kept as it triggered (`trigger::entered`).
+            Amount::EmergeToughness => match self.source() {
+                Some(this) => self.s.emerge_toughness(this.slot).to_i64(),
+                None => self.subject.info.amount.to_i64(),
+            },
             Amount::SacrificedForSpell | Amount::NotedOnSpell(_) => {
                 (self.source()).map_or(0, |s| self.s.number_for_spell(s.slot).to_i64())
             }

@@ -131,6 +131,7 @@ impl<L: Layout> State<L> {
                 | Memo::ManaSpentFrom(_, _)
                 | Memo::NumberForSpell(_)
                 | Memo::ConvokedBy(_)
+                | Memo::EmergeToughness(_)
                 | Memo::DelvedKeywords(_)
                 | Memo::DelvedHexproof(_)
                 | Memo::Drawn
@@ -164,6 +165,7 @@ impl<L: Layout> State<L> {
                 | Memo::ReturnSource(_)
                 | Memo::ExileOfferedBy(_)
                 | Memo::ExilesAsResolves(_)
+                | Memo::ConvokerLeft(_)
                 | Memo::WasBlocking(_)
                 | Memo::BlockedEarlierBy(_)
                 | Memo::InBlockThisTurnWith(_)

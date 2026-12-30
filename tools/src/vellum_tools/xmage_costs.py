@@ -8,6 +8,7 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
+from .additional_costs import escape_exiles_permanent
 from .card_facts import EFFECT_WORDS, Cards, Json, Unsupported
 from .keyword_costs import alternate_crew_power
 from .mana_symbols import cost_text, equip_line
@@ -119,7 +120,10 @@ def _cast_object_costs(exporter: Exporter, action: Json, p: Position) -> None:
         option["keyword"] == "ReducingExileFromHand"
         for option in exporter.cards.casting(card, face)
     )
-    if not (sacrifice or exile):
+    escape = escape_exiles_permanent(
+        exporter.cards, card, face, cast(int, action["costs"])
+    )
+    if not (sacrifice or exile or escape):
         return
 
     exiled = 0
@@ -143,6 +147,13 @@ def _cast_object_costs(exporter: Exporter, action: Json, p: Position) -> None:
                     exporter.taken.add(id(answer))
             if answer["kind"] == "X":
                 announced_x = True
+            # XMage reads the permanent and then the graveyard cards from the one queue.
+            if (
+                escape
+                and purpose in ("exile-cost", "exile-other-cost")
+                and pick["pick"] == "Card"
+            ):
+                exporter.cost_choices.add(id(answer))
             if sacrifice and purpose == "sacrifice" and pick["pick"] == "Card":
                 sacrificed += 1
                 exporter.cost_choices.add(id(answer))

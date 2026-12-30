@@ -407,6 +407,7 @@ impl Amount {
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
+            | Amount::EmergeToughness
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
