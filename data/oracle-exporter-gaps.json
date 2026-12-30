@@ -15161,5 +15161,12 @@
     "card": "Explosion of Riches",
     "scenario": "Explosion of Riches asks each other player in turn order",
     "gap": "Each trigger of Explosion of Riches draws its target at random from two opponents. Vellum and Forge use independent random number generators, so the damage falls on another opponent in Forge. The scenarios with one opponent play in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Intellect Devourer",
+    "scenario": "nothing is exiled once it has left in response",
+    "failure": "(Targets of PlayerB) Count are not equal (found [Grizzly Bears]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "XMage doesn't ask which card to exile once Intellect Devourer has left, since none can be exiled. Vellum still asks, so the exporter queues an answer that XMage never uses. The game ends the same."
   }
 ]

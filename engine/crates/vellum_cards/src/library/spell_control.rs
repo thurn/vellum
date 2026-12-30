@@ -18,7 +18,7 @@ const SAMBAR: &str = props::VANILLA.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
 
 /// A seed whose first coin flip is won.
-const WON_SEED: u64 = 0;
+pub(super) const WON_SEED: u64 = 0;
 /// A seed whose first two coin flips are won.
 const WON_TWICE_SEED: u64 = 1;
 /// A seed whose first coin flip is lost.

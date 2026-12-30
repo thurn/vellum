@@ -22079,5 +22079,44 @@
     "extra": [
       "amount"
     ]
+  },
+  "Alaundo the Seer": {
+    "reason": "wording",
+    "note": "The ability works only in exile, which is what \"if it's exiled\" asks, and the haste goes only to the creature spell cast this way.",
+    "missing": [
+      "spell"
+    ],
+    "extra": [
+      "if-done",
+      "while"
+    ]
+  },
+  "Elder Brain": {
+    "reason": "wording",
+    "note": "The player a creature you control attacks is an opponent, and playing the exiled cards is playing their lands and casting their spells, each with mana as though of any color.",
+    "missing": [
+      "among",
+      "land",
+      "spell"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Intellect Devourer": {
+    "reason": "wording",
+    "note": "Each opponent chooses the card and all are exiled at once, and playing the exiled cards is playing their lands and casting their spells, each with mana as though of any color.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Mirror of Life Trapping": {
+    "reason": "wording",
+    "note": "The permanent cards among the other cards exiled with it are all other permanent cards exiled with it.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }

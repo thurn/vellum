@@ -71,8 +71,8 @@ fn permitted<L: Layout>(
 }
 
 /// The cards in exile each permanent lets `player` cast as often as they like, with what it says of
-/// casting them: those it exiled itself, or those its filter accepts, read for its controller ("cards
-/// you don't own").
+/// casting them: those it exiled itself, for good or until it leaves the battlefield, or those its
+/// filter accepts, read for its controller ("cards you don't own").
 /// A permission for only some spells ([`ExiledCasts::owned`]) lets a card be cast as those of its
 /// faces that it accepts: as `face`, or as any of them if none is given. One for a single card on
 /// each of the player's turns ([`ExiledCasts::once_on_your_turn`]) allows none on another player's
@@ -110,7 +110,7 @@ fn any_number<L: Layout>(
             {
                 return None;
             }
-            let mut cards = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
+            let mut cards = s.exiled_by_abilities_of(s.object_ref(maker));
             if terms.own {
                 // The player who exiled a card is the one who may look at it.
                 cards = cards.filter(|slot| s.may_look_in_exile(player, slot));
@@ -154,7 +154,7 @@ fn lands_after_spell<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
                 && rule_change::unused_by(s, t, maker, id, player).is_none()
         })
         .fold(Bitboard::EMPTY, |all, (maker, ..)| {
-            all | s.linked(LinkKind::ExiledWith, s.object_ref(maker))
+            all | s.exiled_by_abilities_of(s.object_ref(maker))
         })
 }
 
@@ -194,7 +194,7 @@ fn use_spell_permit<L: Layout>(
         rule_change::makers(s, t, RuleKind::CastExiledWithThis).find_map(|(maker, id, you)| {
             let limited =
                 (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.one_spell_each_turn);
-            let exiled = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
+            let exiled = s.exiled_by_abilities_of(s.object_ref(maker));
             (limited && you == player && exiled.contains(slot))
                 .then(|| rule_change::unused_by(s, t, maker, id, player))
                 .flatten()
@@ -635,7 +635,7 @@ pub(super) fn use_once<L: Layout>(
     let used =
         rule_change::makers(s, t, RuleKind::CastExiledWithThis).find_map(|(maker, id, you)| {
             let terms = t.rule(id).what.exiled_casts()?;
-            let exiled = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
+            let exiled = s.exiled_by_abilities_of(s.object_ref(maker));
             if you != player || !exiled.contains(slot) {
                 return None;
             }

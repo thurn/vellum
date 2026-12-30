@@ -649,12 +649,17 @@ public final class VellumForgeHarness {
          * The setup both imprints and remembers the cards a permanent exiled, since scripts read
          * one list or the other. A script that offers its imprinted cards that are not remembered,
          * as Knowledge Pool's does, remembers only the spell it is exiling, so it must start with
-         * none remembered.
+         * none remembered. One that returns the cards exiled with it that are not imprinted, as
+         * Mirror of Life Trapping's does, imprints only the card it is exiling, so it must start
+         * with none imprinted.
          */
         private void forgetRememberedImprints() {
             for (Card card : game.getCardsIn(ZoneType.Battlefield)) {
                 if (card.getSVars().values().stream().anyMatch(svar -> svar.contains("IsImprinted+!IsRemembered"))) {
                     card.clearRemembered();
+                }
+                if (card.getSVars().values().stream().anyMatch(svar -> svar.contains("ExiledWithSource+!IsImprinted"))) {
+                    card.clearImprintedCards();
                 }
             }
         }

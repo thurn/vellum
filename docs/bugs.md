@@ -28,6 +28,17 @@ was not found and fixed in the same session. Newest first.
   the new `ManaChange::ChosenColorInstead` was missing from the list. Guard: the
   play step of `just set check`, which builds a table with every card that a
   change touches.
+- A creature spell cast during a resolution that then "gains haste until end of
+  turn" entered without haste. `continuous::instruction` started such an effect
+  on a spell only for a longer duration or for the object a trigger was about,
+  and dropped it for `Objects::Those`, the spell just cast. Guard: the scenario
+  of Alaundo the Seer in `exiled_groups` of the rules library, in which the
+  creature attacks at once.
+- "You may play lands and cast spells from among cards exiled with this
+  creature" offered none of the cards that the creature had exiled "until this
+  creature leaves the battlefield". `casting::exiled` read only the links of
+  cards exiled for good. It now asks `State::exiled_by_abilities_of`, which has
+  both. Guard: the scenarios of Intellect Devourer in `exiled_groups`.
 
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either

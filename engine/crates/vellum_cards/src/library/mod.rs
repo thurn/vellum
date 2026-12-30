@@ -214,6 +214,7 @@ pub mod exiled_and_cast;
 pub mod exiled_and_returned;
 mod exiled_as_it_enters;
 pub mod exiled_by_type;
+mod exiled_groups;
 pub mod expend;
 mod exploring;
 mod extended_instructions;
