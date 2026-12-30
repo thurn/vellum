@@ -6,6 +6,12 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+# The library has no tests of its own, so Clippy's `--all-targets` would only check the same
+# code a second time under `cfg(test)`.
+[lib]
+test = false
+bench = false
+
 [lints]
 workspace = true
 
