@@ -8,6 +8,7 @@
 //! planeswalk gets more votes, planeswalk. If chaos gets more votes or the vote is tied, chaos
 //! ensues.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -35,3 +36,24 @@ pub static CARD: CardDef = Printed::PathOfThePyromancer
         WILL,
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "a tied vote ensues chaos after two discards make two mana and three draws",
+    )
+    .battlefield(P0, &[Card::Mountain; 5])
+    .hand(P0, &[Card::PathOfThePyromancer, Card::Forest, Card::Forest])
+    .library(P0, &[Card::Island; 4])
+    .actions(&[
+        ME.casts(Card::PathOfThePyromancer),
+        Resolve,
+        ME.chooses_number(0),
+        THEM.chooses_number(1),
+        ME.mana(ManaColor::Red, 2),
+        ME.has_cards(Zone::Hand, 3),
+        ME.has(Zone::Graveyard, Card::Forest, 2),
+    ])];
+}

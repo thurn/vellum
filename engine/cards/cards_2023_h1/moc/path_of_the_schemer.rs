@@ -8,6 +8,7 @@
 //! planeswalk gets more votes, planeswalk. If chaos gets more votes or the vote is tied, chaos
 //! ensues.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -41,3 +42,28 @@ pub static CARD: CardDef = Printed::PathOfTheSchemer
         WILL,
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("an opponent's milled creature returns under your control")
+                .battlefield(P0, &[Card::Swamp; 5])
+                .hand(P0, &[Card::PathOfTheSchemer])
+                .library(P0, &[Card::Island; 2])
+                .library(
+                    P1,
+                    &[Prop::Vanilla, Card::Island, Card::Island, Card::Island],
+                )
+                .actions(&[
+                    ME.casts(Card::PathOfTheSchemer),
+                    Resolve,
+                    ME.chooses_number(1),
+                    THEM.chooses_number(1),
+                    ME.controls(Prop::Vanilla, 1),
+                    THEM.has(Zone::Graveyard, Prop::Vanilla, 0),
+                ]),
+        ];
+}

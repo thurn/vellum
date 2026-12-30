@@ -9,6 +9,7 @@
 //! attacking creature. After this phase, there is an additional combat phase.
 //! Equip {3}{R}
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{REBEL, for_mirrodin};
@@ -39,3 +40,34 @@ pub static CARD: CardDef = Printed::HexplateWallbreaker
     ])
     .card()
     .creating(&[&REBEL]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const REBEL: &str = "Rebel Token";
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the equipped Rebel attacks again in one added combat only")
+                .battlefield(P0, &[Card::Mountain; 5])
+                .hand(P0, &[Card::HexplateWallbreaker])
+                .library(P0, &[Card::Island; 3])
+                .library(P1, &[Card::Island; 3])
+                .actions(&[
+                    ME.casts(Card::HexplateWallbreaker),
+                    Resolve,
+                    Resolve,
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(REBEL),
+                    Resolve,
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    THEM.life(16),
+                    ME.passes(),
+                    ME.attacks_with(REBEL),
+                    advance_to(3, TurnStep::PostcombatMain),
+                    THEM.life(12),
+                ]),
+        ];
+}

@@ -7,6 +7,7 @@
 //! planeswalkers you control on any player's turn any time you could cast an instant.'"
 //! Whenever you draw a card, put a loyalty counter on enchanted planeswalker.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

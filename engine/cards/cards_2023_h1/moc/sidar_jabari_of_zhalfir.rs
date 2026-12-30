@@ -8,6 +8,7 @@
 //! Whenever Sidar Jabari deals combat damage to a player, return target Knight creature card from
 //! your graveyard to the battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Declared;

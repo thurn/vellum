@@ -7,6 +7,7 @@
 //! Whenever you activate a loyalty ability of enchanted planeswalker, creatures you control get
 //! +2/+2 and gain vigilance until end of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Act, Acts, Subject};

@@ -8,6 +8,7 @@
 //! Whenever you activate a loyalty ability of enchanted planeswalker, copy that ability. You may
 //! choose new targets for the copy.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Act, Acts, Subject};

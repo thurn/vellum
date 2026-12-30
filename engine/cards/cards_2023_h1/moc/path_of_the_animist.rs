@@ -8,6 +8,7 @@
 //! planeswalk gets more votes, planeswalk. If chaos gets more votes or the vote is tied, chaos
 //! ensues.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
