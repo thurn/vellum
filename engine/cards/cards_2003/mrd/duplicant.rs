@@ -49,22 +49,42 @@ pub mod scenarios {
     const DUPLICANT: &str = Card::Duplicant;
     const BEARS: &str = Card::GrizzlyBears;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "it takes the exiled creature card's numbers and types and stays a Shapeshifter",
-    )
-    .battlefield(P0, &[Card::Swamp; 6])
-    .hand(P0, &[DUPLICANT])
-    .battlefield(P1, &[BEARS])
-    .actions(&[
-        ME.casts(DUPLICANT),
-        Resolve,
-        ME.pt(DUPLICANT, 2, 4),
-        ME.targets(BEARS),
-        Resolve,
-        ME.yes(),
-        THEM.has(Zone::Exile, BEARS, 1),
-        ME.pt(DUPLICANT, 2, 2),
-        ME.has_subtype(DUPLICANT, Subtype::Bear, true),
-        ME.has_subtype(DUPLICANT, Subtype::Shapeshifter, true),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "it takes the exiled creature card's numbers and types and stays a Shapeshifter",
+        )
+        .battlefield(P0, &[Card::Swamp; 6])
+        .hand(P0, &[DUPLICANT])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(DUPLICANT),
+            Resolve,
+            ME.pt(DUPLICANT, 2, 4),
+            ME.targets(BEARS),
+            Resolve,
+            ME.yes(),
+            THEM.has(Zone::Exile, BEARS, 1),
+            ME.pt(DUPLICANT, 2, 2),
+            ME.has_subtype(DUPLICANT, Subtype::Bear, true),
+            ME.has_subtype(DUPLICANT, Subtype::Shapeshifter, true),
+        ]),
+        Scenario::new("a second Duplicant takes its types while the first one reads its own")
+            .battlefield(P0, &[Card::Swamp; 12])
+            .hand(P0, &[DUPLICANT, DUPLICANT])
+            .battlefield(P1, &[BEARS, Prop::Flier])
+            .actions(&[
+                ME.casts(DUPLICANT),
+                Resolve,
+                ME.targets(BEARS),
+                Resolve,
+                ME.yes(),
+                ME.casts(DUPLICANT),
+                Resolve,
+                ME.targets(Prop::Flier),
+                Resolve,
+                ME.yes(),
+                THEM.has(Zone::Exile, BEARS, 1),
+                THEM.has(Zone::Exile, Prop::Flier, 1),
+            ]),
+    ];
 }
