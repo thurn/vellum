@@ -90,7 +90,7 @@ pub mod scenarios {
                 Resolve,
                 ME.done_picking(),
                 ME.controls(ELEMENTAL_TOKEN, 1),
-                THEM.life(10),
+                THEM.life(1),
             ]),
     ];
 }
