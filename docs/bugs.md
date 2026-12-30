@@ -7,10 +7,11 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - `Purpose::RepeatedCost` was added in the middle of the prompt purposes, which
-  renumbered every later one and so changed the hash of each game state with such
-  a question pending. It is now last, after the two purposes for assist, which
-  had not been added to the test's list. Introduced in a36d7ac513. Guard: the
-  existing test `purposes_keep_their_numbers`, which failed on the release train.
+  renumbered every later one and so changed the hash of each game state with
+  such a question pending. It is now last, after the two purposes for assist,
+  which had not been added to the test's list. Introduced in a36d7ac513. Guard:
+  the existing test `purposes_keep_their_numbers`, which failed on the release
+  train.
 
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
@@ -77,7 +78,6 @@ was not found and fixed in the same session. Newest first.
   amount without "other", and any amount it did not list counted the cards
   exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
   Acolyte with counters on creatures of both players.
-
 
 - A land sacrificed for its own mana did not count as tapped for mana: a player
   who used Crystal Vein's second ability took no damage from Manabarbs. The
