@@ -7,7 +7,7 @@
 use vellum_kernel::{StepPosition, StepTarget};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Measure, Part, Purpose};
+use crate::card::{CostAction, Measure, Part, Purpose};
 use crate::casting::outlets::asks_to_give;
 use crate::combat;
 use crate::decision::{Candidates, Decision, DecisionKind};
@@ -60,7 +60,9 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// or a costed mode or payment even when only one is available to the human. So is the only
 /// card in hand to behold, as beholding it reveals it (see CR 701.4a); a lone permanent is not.
 /// So is the only permanent a human can sacrifice for bargain or casualty, so that they see what they give
-/// up before it is gone. Any other sacrifice cost with one candidate is paid unasked, but a human is
+/// up before it is gone. A lone permanent, or one of several just alike, that a spell's printed
+/// alternative cost returns is returned unasked, but a lone card in hand that such a cost
+/// discards or exiles is asked for, as paying with it shows it. Any other sacrifice cost with one candidate is paid unasked, but a human is
 /// asked for the first of "one or more" objects when several are left and all are just alike, since
 /// they still choose how many ([`any_number_alike`]).
 /// So is the only number of multikicker payments of a spell that must be kicked to be paid for,
@@ -92,10 +94,11 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
     asks_revealed_pick(s, d)
         || (profile.taps_mana.contains(d.player) && any_number_alike(s, t, d))
         || (profile.taps_mana.contains(d.player)
-            && (matches!(
-                d.prompt.purpose,
-                Purpose::Waterbend | Purpose::ReturnToHandCost
-            ) || matches!(d.prompt.part, Part::CostedMode)
+            && (d.prompt.purpose == Purpose::Waterbend
+                || d.prompt.purpose == Purpose::ReturnToHandCost
+                    && alternative_paid(s, t)
+                        != Some((CostAction::ReturnToHand, Measure::Count(1)))
+                || matches!(d.prompt.part, Part::CostedMode)
                 || d.prompt.purpose == Purpose::Sacrifice
                     && matches!((s.pending(), s.stack().last()), (Pending::Casting(c), Some(entry))
                     if crate::casting::parts::pays_offered_sacrifice(s, t, entry, c))))
@@ -118,6 +121,8 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                 })
         || d.prompt.purpose == Purpose::Multikicker && profile.asks_targets.contains(d.player)
         || (d.prompt.purpose == Purpose::Behold
+            || matches!(d.prompt.purpose, Purpose::Discard | Purpose::ExileCost)
+                && alternative_paid(s, t).is_some()
             || d.prompt.purpose == Purpose::Choose
                 && crate::casting::objects_being_chosen(s, t).is_some())
             && profile.asks_targets.contains(d.player)
@@ -129,6 +134,15 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                 // A lone retarget is already answered inside the resolution. A paused
                 // lone target here belongs to a cast asking under this stop setting.
                 || matches!(s.pending(), Pending::Resolving(_)))
+}
+
+/// [`printed_alternative_paid`](crate::casting::parts::printed_alternative_paid) of the casting
+/// that is being asked, if any.
+fn alternative_paid<L: Layout>(s: &State<L>, t: &GameTable) -> Option<(CostAction, Measure)> {
+    let (Pending::Casting(c), Some(entry)) = (s.pending(), s.stack().last()) else {
+        return None;
+    };
+    crate::casting::parts::printed_alternative_paid(s, t, entry, c)
 }
 
 /// Whether `d` has one candidate only because the objects that could pay a cost of "one or more"

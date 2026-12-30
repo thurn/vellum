@@ -120,8 +120,8 @@ pub(in crate::casting) use crew::has_crew;
 pub use crew::may_tap_more;
 pub(crate) use moving::pay_with_all;
 use paid::keyword_purpose;
-pub(crate) use paid::pays_offered_sacrifice;
 pub(super) use paid::{casualty_x, keeps_paid, record_paid};
+pub(crate) use paid::{pays_offered_sacrifice, printed_alternative_paid};
 
 /// The part at `index` of the cost of the spell or ability `entry`, counting its parts that
 /// are not mana from 0 in the order printed; at [`DELVE_PART`], delve's, and convoke's or

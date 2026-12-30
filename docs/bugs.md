@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player casting Daze with one Island was asked to pick it, beside a disabled
+  "Submit 0", though there was no other answer: the stop rules asked a human
+  about every lone return-to-hand cost. A lone permanent that a spell's printed
+  alternative cost returns is now taken unasked. Guard:
+  `returning_a_permanent_cost_uses_an_on_table_picker_for_either_seat` covers
+  one and two permanents.
+
+- The reverse held for the hand: the only Swamp card that could pay for Outbreak
+  was discarded unasked, which showed it to the opponents without its player
+  picking it (see CR 601.2h). A lone card in hand that a spell's printed
+  alternative cost discards or exiles is now asked for. Guard:
+  `a_lone_card_in_hand_is_still_picked_to_pay_an_alternative_cost`.
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the

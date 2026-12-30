@@ -23,3 +23,44 @@ pub static CARD: CardDef = Printed::OrimsCure
         &[CostPart::tap_n(creature(), 1)],
     )])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CURE: Action = Action::Cast {
+        player: P0,
+        card: Card::OrimsCure,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    };
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Orim's Cure taps a chosen creature instead of costing mana")
+            .interaction(&[Card::WalkingCorpse, Card::LightningBolt])
+            .battlefield(P0, &[Card::Plains, Card::GrizzlyBears, Card::WalkingCorpse])
+            .hand(P0, &[Card::OrimsCure])
+            .battlefield(P1, &[Card::Mountain])
+            .hand(P1, &[Card::LightningBolt])
+            .actions(&[
+                ME.passes(),
+                THEM.casts(Card::LightningBolt),
+                THEM.targets(Card::GrizzlyBears),
+                CURE,
+                ME.targets(Card::GrizzlyBears),
+                ME.picks(Card::WalkingCorpse),
+                ME.tapped(Card::WalkingCorpse, 1),
+                ME.tapped(Card::Plains, 0),
+                ME.controls(Card::GrizzlyBears, 1),
+            ]),
+        Scenario::new("Orim's Cure taps a lone creature to protect a player")
+            .battlefield(P0, &[Card::Plains, Card::GrizzlyBears])
+            .hand(P0, &[Card::OrimsCure])
+            .actions(&[
+                CURE,
+                ME.targets_player(ME),
+                ME.tapped(Card::GrizzlyBears, 1),
+                ME.tapped(Card::Plains, 0),
+            ]),
+    ];
+}

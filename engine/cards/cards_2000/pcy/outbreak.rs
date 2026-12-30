@@ -26,3 +26,33 @@ pub static CARD: CardDef = Printed::Outbreak
         &[CostPart::discard(Filter::Subtype(Subtype::Swamp))],
     )])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Outbreak can be cast without mana by discarding a Swamp card")
+                .interaction(&[Card::BloodCrypt])
+                .hand(
+                    P0,
+                    &[Card::Outbreak, Card::Swamp, Card::BloodCrypt, Card::Plains],
+                )
+                .battlefield(P1, &[Card::GrizzlyBears])
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: Card::Outbreak,
+                        face: FaceIx::FRONT,
+                        costs: Castings::only(0),
+                    },
+                    ME.picks(Card::Swamp),
+                    ME.chooses_named("Bear"),
+                    ME.has(Zone::Graveyard, Card::Swamp, 1),
+                    ME.has(Zone::Hand, Card::BloodCrypt, 1),
+                    ME.has(Zone::Hand, Card::Plains, 1),
+                    THEM.pt(Card::GrizzlyBears, 1, 1),
+                ]),
+        ];
+}
