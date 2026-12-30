@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   tests in `vellum_rules_tests`' `counter_stacks`. No type ties the list to the
   events that count a trigger once per token, because the count matches the
   event that happened and the list matches the trigger.
+
 - "Becomes the color of your choice" did nothing to a spell: the color was asked
   for and settled only for permanents, so a card that targeted a spell compiled
   and had no effect. The color is now chosen once for spells and permanents
