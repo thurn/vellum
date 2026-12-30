@@ -760,8 +760,9 @@ purposes! {
     ///
     /// [CR 702.136a]: https://yawgatog.com/resources/magic-rules/#R702136a
     Riot = "riot" => YesNo,
-    /// Of several spells copied at the same time, the one whose copy goes on the stack next, under
-    /// the copies made after it (see CR 405.3). Asked while two or more are left to copy.
+    /// Of several spells or abilities copied at the same time, the one whose copy goes on the stack
+    /// next, under the copies made after it (see CR 405.3). Asked while two or more are left to
+    /// copy.
     CopyOrder = "copy-order" => Pick,
     /// The order in which the copies of one spell go on the stack, where each copy has a target of
     /// its own (see CR 405.3). The candidates are the permanents that still need their copy. The

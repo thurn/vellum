@@ -6203,6 +6203,51 @@ def test_xmage_refuses_a_copy_order_it_cannot_play(
     assert other is not None and "doesn't take from targets" in other
 
 
+@pytest.mark.parametrize(
+    ("picks", "taken"),
+    [
+        (["Shock", "Bolt", "Pinger"], True),
+        (["Bolt"], False),
+        (["Shock", "Bolt", "Herald"], False),
+    ],
+)
+def test_xmage_copies_all_of_a_players_spells_then_abilities_from_the_top(
+    picks: list[str], taken: bool
+) -> None:
+    def item(name: str, *, spell: bool, controller: int = 0) -> card_facts.Json:
+        return {"name": name, "spell": spell, "controller": controller}
+
+    originals = [
+        item("Growth", spell=True),
+        item("Bolt", spell=True),
+        item("Herald", spell=False),
+        item("Pinger", spell=False),
+        item("Shock", spell=True),
+        item("Counterspell", spell=True, controller=1),
+    ]
+    copied = [item(name, spell=True) for name in ("Shock", "Bolt", "Growth")]
+    trace = []
+    for index in range(len(picks)):
+        # The two asks of the spells come before the one of the abilities.
+        copies = copied[:index] if index < 2 else copied
+        trace.append(
+            SimpleNamespace(
+                purpose="copy-order",
+                decider=0,
+                stack=[*originals, *copies, item("Echo", spell=False)],
+            )
+        )
+    exporter = SimpleNamespace(
+        index=len(picks) - 1,
+        trace=trace,
+        actions=[{"pick": {"pick": "Card", "card": name}} for name in picks],
+    )
+    found = xmage_order.copied_from_the_top(
+        cast(Any, exporter), picks[-1], cast(Any, trace[-1])
+    )
+    assert found is taken
+
+
 def test_waterbend_picks_next_skips_assertions_before_x() -> None:
     exporter = SimpleNamespace(
         index=0,

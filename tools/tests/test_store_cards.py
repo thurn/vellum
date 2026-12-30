@@ -83,6 +83,7 @@ def test_a_creature_with_no_text_or_only_keywords_is_complete(
         "{G}{G/P}{G/P}",
         "{G}{G/U/P}{U}",
         "{S}",
+        "{2}{C/W}{C/U}{W}",
     ):
         assert store_cards.complete(creature("Bear", cost=cost), known) == [], cost
     for text in ("Bushido 0", "Bushido 16"):
@@ -94,6 +95,8 @@ def test_anything_more_needs_a_file(known: dict[str, str]) -> None:
         creature("Trampler", "Trample"),
         creature("Drawer", "Flying\nWhen this creature enters, draw a card."),
         creature("Two Kinds of Hybrid", cost="{2/G}{G/W}"),
+        creature("Colorless Hybrid Beside It", cost="{C/G}{G/W}"),
+        creature("Colorless and Monocolored Hybrid", cost="{C/G}{2/W}"),
         creature("Hybrid Phyrexian", cost="{G/W}{G/P}"),
         creature("Two Hybrid Phyrexian", cost="{G/U/P}{G/U/P}"),
         creature("Hybrid Beside It", cost="{G/U/P}{W/B}"),

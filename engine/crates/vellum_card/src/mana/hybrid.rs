@@ -3,8 +3,8 @@
 use super::Monocolored;
 use crate::iterate::OneAtATime;
 use crate::mana_notation::{
-    HYBRID_PHYREXIAN, MODE_SHIFT, MONOCOLORED_MODE, PHYREXIAN_COLOR, PHYREXIAN_COLOR_SHIFT,
-    PHYREXIAN_MODE, SNOW,
+    COLORLESS_HYBRID, HYBRID_PHYREXIAN, MODE_SHIFT, MONOCOLORED_MODE, MOST_COLORLESS_HYBRID,
+    PHYREXIAN_COLOR, PHYREXIAN_COLOR_SHIFT, PHYREXIAN_MODE, SNOW,
 };
 
 /// The bits that say how many {S} symbols there are.
@@ -29,9 +29,9 @@ const fn snow_symbols(word: u32) -> u8 {
 /// {W/U} can be paid with either white or blue mana".
 ///
 /// The four bytes keep [`super::ManaCost`] small enough for a decision's prompt (`Prompt`) and
-/// an ability to keep their sizes. No printed cost has symbols of two of the four kinds below,
-/// so the two top bits say which kind the other thirty count, with a flag that tells the last kind
-/// from the second:
+/// an ability to keep their sizes. No printed cost has symbols of two of the five kinds below,
+/// so the two top bits say which kind the other thirty count, with a flag that tells each of the
+/// last two kinds from the second:
 ///
 /// - Two-color symbols: three bits for each of the ten pairs of [`Hybrid::PAIRS`], up to seven
 ///   symbols of a pair. Figure of Destiny's six {R/W} are the most a printed cost has.
@@ -44,6 +44,10 @@ const fn snow_symbols(word: u32) -> u8 {
 /// - Monocolored symbols, such as {2/W}: a [`Monocolored`].
 /// - Snow symbols, {S}: how many there are ([`Hybrid::snow`]). They are no hybrid symbols, and are
 ///   kept here because the cost has room for them nowhere else.
+/// - Colorless hybrid symbols, such as {C/W}: how many of the symbols of each color are such
+///   ([`Hybrid::colorless_hybrid`]). The cost's `symbols` hold them too, as symbols of their color,
+///   so whatever reads its colors, its mana value or its devotion needs nothing more, and only a
+///   payment asks whether {C} pays them as well.
 ///
 /// Whether colorless mana may pay the cost's colored symbols ([`Hybrid::takes_colorless`]) is
 /// kept here too, of a cost whose Phyrexian symbols are settled: the fourth value of the two top
@@ -76,6 +80,13 @@ impl std::fmt::Debug for Hybrid {
         if self.snow() > 0 {
             write!(f, " S: {}", self.snow())?;
         }
+        if self.has_colorless_hybrid() {
+            for (color, letter) in LETTERS.into_iter().enumerate() {
+                if self.colorless_hybrid(color) > 0 {
+                    write!(f, " C/{letter}: {}", self.colorless_hybrid(color))?;
+                }
+            }
+        }
         f.write_str(" }")
     }
 }
@@ -98,6 +109,29 @@ const _: () = assert!(
     SNOW & (Hybrid::PHYREXIAN_COUNT | Hybrid::PHYREXIAN_PAIR) == 0
         && (SNOW | SNOW_COUNT)
             & (HYBRID_PHYREXIAN | Hybrid::COLORLESS_MONOCOLORED | !Hybrid::COUNTS)
+            == 0
+);
+
+// Nor does the flag of the one color whose mana can't pay {C}, or that color.
+const _: () = assert!(
+    Hybrid::ONLY_COLOR & (0b111 << ONLY_SHIFT) == 0
+        && (Hybrid::ONLY_COLOR | 0b111 << ONLY_SHIFT)
+            & (HYBRID_PHYREXIAN
+                | SNOW
+                | COLORLESS_HYBRID
+                | Hybrid::COLORLESS_MONOCOLORED
+                | Hybrid::PHYREXIAN_COUNT
+                | PHYREXIAN_COLOR
+                | !Hybrid::COUNTS)
+            == 0
+);
+
+// Nor does the flag of colorless hybrid symbols or their counts.
+const _: () = assert!(
+    COLORLESS_HYBRID & (Hybrid::COLORLESS_HYBRID_COUNTS | PHYREXIAN_COLOR | SNOW_COUNT) == 0
+        && Hybrid::ONLY_COLOR & Hybrid::COLORLESS_HYBRID_COUNTS == 0
+        && (COLORLESS_HYBRID | Hybrid::COLORLESS_HYBRID_COUNTS)
+            & (HYBRID_PHYREXIAN | SNOW | Hybrid::COLORLESS_MONOCOLORED | !Hybrid::COUNTS)
             == 0
 );
 
@@ -130,10 +164,13 @@ impl Hybrid {
 
     /// Among the bits below [`PHYREXIAN_MODE`], that the cost has no symbol kept here, and that mana
     /// of every color but one may pay its {C} symbols: the bits from [`ONLY_SHIFT`] say which.
-    const ONLY_COLOR: u32 = 1 << 26;
+    const ONLY_COLOR: u32 = 1 << 25;
 
     /// The bits that say how many symbols are Phyrexian.
     const PHYREXIAN_COUNT: u32 = 0b11;
+
+    /// The bits that say how many symbols of each color are colorless hybrid ones.
+    const COLORLESS_HYBRID_COUNTS: u32 = (1 << 15) - 1;
 
     /// The bits that say the pair of a hybrid Phyrexian symbol.
     const PHYREXIAN_PAIR: u32 = 0b1111;
@@ -202,6 +239,56 @@ impl Hybrid {
         }
     }
 
+    /// Whether some of the cost's colored symbols are colorless hybrid ones, such as {C/W}.
+    #[inline]
+    pub const fn has_colorless_hybrid(self) -> bool {
+        let raw = self.raw();
+        // Of the monocolored symbols kept under the same mode, the flag's bit is a count.
+        raw >> MODE_SHIFT == PHYREXIAN_MODE
+            && raw & Hybrid::COLORLESS_MONOCOLORED == 0
+            && raw & COLORLESS_HYBRID != 0
+    }
+
+    /// How many symbols of the color at `color`, by [`super::ManaColor`] index, are colorless
+    /// hybrid ones ([CR 107.4e]): "A hybrid mana symbol is also a colored mana symbol, even if one
+    /// of its components is colorless." A payment that takes a symbol from the cost's `symbols`
+    /// may leave this count higher than theirs, so [`super::ManaCost::colorless_payable`] is what
+    /// a payment asks.
+    ///
+    /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
+    pub const fn colorless_hybrid(self, color: usize) -> u8 {
+        if self.has_colorless_hybrid() && color < 5 {
+            ((self.raw() >> (3 * color)) & 0b111) as u8
+        } else {
+            0
+        }
+    }
+
+    /// The same where `counts` of the symbols of each color, W, U, B, R, G, are colorless hybrid
+    /// ones, at most [`crate::mana_notation::MOST_COLORLESS_HYBRID`] of each. They take the place
+    /// of symbols of any other kind, and with none, symbols of another kind stay.
+    #[must_use]
+    pub const fn with_colorless_hybrid(self, counts: [u8; 5]) -> Hybrid {
+        let mut word = 0;
+        let mut c = 0;
+        while c < 5 {
+            let n = if counts[c] > MOST_COLORLESS_HYBRID {
+                MOST_COLORLESS_HYBRID
+            } else {
+                counts[c]
+            };
+            word |= (n as u32) << (3 * c);
+            c += 1;
+        }
+        if word > 0 {
+            Hybrid::of_word((PHYREXIAN_MODE << MODE_SHIFT) | COLORLESS_HYBRID | word)
+        } else if self.has_colorless_hybrid() {
+            Hybrid::NONE
+        } else {
+            self
+        }
+    }
+
     /// Whether its two top bits and the bit below them say that it is the monocolored symbols of
     /// a cost whose colored symbols colorless mana may pay.
     const fn is_colorless_monocolored(self) -> bool {
@@ -249,7 +336,8 @@ impl Hybrid {
         let raw = self.raw();
         if raw >> MODE_SHIFT == PHYREXIAN_MODE
             && raw & Hybrid::ONLY_COLOR != 0
-            && raw & (Hybrid::COLORLESS_MONOCOLORED | HYBRID_PHYREXIAN | SNOW) == 0
+            && raw & (Hybrid::COLORLESS_MONOCOLORED | HYBRID_PHYREXIAN | SNOW | COLORLESS_HYBRID)
+                == 0
         {
             Some(((raw >> ONLY_SHIFT) & 0b111) as u8)
         } else {
@@ -288,7 +376,8 @@ impl Hybrid {
     #[inline]
     pub const fn phyrexian(self) -> u8 {
         let raw = self.raw();
-        if raw >> MODE_SHIFT == PHYREXIAN_MODE && raw & (Hybrid::COLORLESS_MONOCOLORED | SNOW) == 0
+        if raw >> MODE_SHIFT == PHYREXIAN_MODE
+            && raw & (Hybrid::COLORLESS_MONOCOLORED | SNOW | COLORLESS_HYBRID) == 0
         {
             if raw & HYBRID_PHYREXIAN != 0 {
                 return 1;
@@ -346,6 +435,7 @@ impl Hybrid {
             || self.has_monocolored()
             || self.takes_colorless()
             || self.snow() > 0
+            || self.has_colorless_hybrid()
             || self.only_color().is_some()
         {
             return self;
@@ -527,6 +617,9 @@ impl Hybrid {
         if self.is_empty() {
             return (other, 0);
         }
+        if self.has_colorless_hybrid() || other.has_colorless_hybrid() {
+            return (self.plus_colorless_hybrid(other), 0);
+        }
         if self.snow() > 0 || other.snow() > 0 {
             return self.plus_snow(other);
         }
@@ -543,6 +636,24 @@ impl Hybrid {
             i += 1;
         }
         (sum, 0)
+    }
+
+    /// [`Hybrid::plus`] where one of them has colorless hybrid symbols and neither is empty. Beside
+    /// symbols of another kind, those are ordinary symbols of their color.
+    const fn plus_colorless_hybrid(self, other: Hybrid) -> Hybrid {
+        if !self.has_colorless_hybrid() {
+            return self;
+        }
+        if !other.has_colorless_hybrid() {
+            return other;
+        }
+        let mut counts = [0; 5];
+        let mut c = 0;
+        while c < 5 {
+            counts[c] = self.colorless_hybrid(c) + other.colorless_hybrid(c);
+            c += 1;
+        }
+        Hybrid::NONE.with_colorless_hybrid(counts)
     }
 
     /// [`Hybrid::plus`] where one of them has {S} symbols and neither is empty.

@@ -27,12 +27,13 @@ KEYWORDS_SOURCE: Path = paths.REPO / KEYWORDS_SOURCE_REL
 CONSTANT: re.Pattern[str] = re.compile(r"^\s*([A-Z][A-Z0-9_]*) = \d+,\s*$")
 # A mana symbol `vellum_card::mana` can hold (`mana_notation.rs`): a number, W, U, B, R, G, C or
 # X, the snow symbol S, a two-color hybrid symbol such as W/U, a monocolored one such as 2/W, a
-# Phyrexian symbol such as B/P, or a hybrid Phyrexian one such as R/G/P.
+# colorless one such as C/W, a Phyrexian symbol such as B/P, or a hybrid Phyrexian one such as R/G/P.
 SYMBOL: re.Pattern[str] = re.compile(
-    r"\{(\d+|[WUBRGCXS]|[WUBRG]/[WUBRGP]|2/[WUBRG]|[WUBRG]/[WUBRG]/P)\}"
+    r"\{(\d+|[WUBRGCXS]|[WUBRG]/[WUBRGP]|[2C]/[WUBRG]|[WUBRG]/[WUBRG]/P)\}"
 )
 # The most hybrid symbols of one pair or one color, and the most Phyrexian symbols, a cost holds
-# (`mana_notation.rs`'s `MOST_HYBRID`, `MOST_MONOCOLORED` and `MOST_PHYREXIAN`).
+# (`mana_notation.rs`'s `MOST_HYBRID`, `MOST_MONOCOLORED`, `MOST_COLORLESS_HYBRID` and
+# `MOST_PHYREXIAN`).
 MOST_HYBRID = 7
 MOST_PHYREXIAN = 3
 # A power or toughness the engine can hold: a number, or `*`, which needs rules text anyway.
@@ -106,9 +107,9 @@ def complete(record: Json, known: dict[str, str] | None = None) -> list[str] | N
 
 def holds_cost(cost: str) -> bool:
     """Whether `vellum_card::mana` can hold the mana cost `cost`, as `mana_notation.rs`'s `read`
-    decides: hybrid symbols, all of two colors or all monocolored as {2/G} is, and up to three
-    Phyrexian symbols in a cost whose other colored symbols are all of their color and which
-    has no hybrid symbol, or one hybrid Phyrexian symbol as {R/G/P} is with neither of those, and
+    decides: hybrid symbols, all of two colors, all monocolored as {2/G} is or all colorless as
+    {C/G} is, and up to three Phyrexian symbols in a cost whose other colored symbols are all of
+    their color and which has no hybrid symbol, or one hybrid Phyrexian symbol as {R/G/P} is with neither of those, and
     snow symbols in a cost with no hybrid or Phyrexian symbol.
     """
     symbols = SYMBOL.findall(cost)
@@ -129,7 +130,7 @@ def holds_cost(cost: str) -> bool:
         pairs[pair] = pairs.get(pair, 0) + 1
     if any(count > MOST_HYBRID for count in pairs.values()):
         return False
-    if len({"2" in pair for pair in pairs}) > 1:
+    if len({"".join(pair & {"2", "C"}) for pair in pairs}) > 1:
         return False
     if not phyrexian:
         return True

@@ -1456,6 +1456,13 @@
       "where": ["prompt enter-order"]
     },
     {
+      "name": "choice-copy-ability-order",
+      "board": "choice-copy-ability-order",
+      "stops": { "autoOrder": false },
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt copy-order"]
+    },
+    {
       "name": "choice-copy-order",
       "board": "choice-copy-order",
       "until": "first chooseObject decision for seat 0",

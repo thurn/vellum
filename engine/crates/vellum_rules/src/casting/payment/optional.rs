@@ -746,6 +746,12 @@ fn repeated_mana_cost(cost: vellum_card::ManaCost, times: u8) -> Option<vellum_c
             sum.generic = sum.generic.checked_add(more)?;
         }
     }
+    if cost.hybrid.has_colorless_hybrid() {
+        let counts = std::array::from_fn(|color| {
+            (cost.hybrid.colorless_hybrid(color)).saturating_mul(times)
+        });
+        sum.hybrid = sum.hybrid.with_colorless_hybrid(counts);
+    }
     if cost.hybrid.takes_colorless() {
         sum.hybrid = sum.hybrid.with_colorless(true);
     }

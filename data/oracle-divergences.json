@@ -18767,5 +18767,55 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Ulalek, Fused Atrocity",
+    "scenario": [
+      "Ulalek copies two spells, then an activated and a triggered ability"
+    ],
+    "reason": [
+      "Forge copies the resolving ability of Ulalek itself with the other ",
+      "abilities. The copies are of the abilities that are not the resolving ",
+      "one, but the ability on the stack is a wrapper with an id of its own, ",
+      "so Forge does not see that it is the same one. The stack then holds ",
+      "one more ability than in Vellum. XMage agrees with Vellum. The ",
+      "resolving ability is still on the stack while it makes the copies, and ",
+      "“all other activated and triggered abilities you control” leaves it ",
+      "out."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/spellability/SpellAbilityProperty",
+      ".java#otherAbility"
+    ],
+    "cr": [
+      "CR 608.2n (https://yawgatog.com/resources/magic-rules/#R6082n): \"As ",
+      "the final part of an ability’s resolution, the ability is removed from ",
+      "the stack and ceases to exist.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Ulalek, Fused Atrocity",
+    "scenario": "a copy of an ability whose target died is given a new target",
+    "reason": [
+      "Forge copies the resolving ability of Ulalek itself with the other ",
+      "abilities. The copies are of the abilities that are not the resolving ",
+      "one, but the ability on the stack is a wrapper with an id of its own, ",
+      "so Forge does not see that it is the same one. The stack then holds ",
+      "one more ability than in Vellum. XMage agrees with Vellum. The ",
+      "resolving ability is still on the stack while it makes the copies, and ",
+      "“all other activated and triggered abilities you control” leaves it ",
+      "out."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/spellability/SpellAbilityProperty",
+      ".java#otherAbility"
+    ],
+    "cr": [
+      "CR 608.2n (https://yawgatog.com/resources/magic-rules/#R6082n): \"As ",
+      "the final part of an ability’s resolution, the ability is removed from ",
+      "the stack and ceases to exist.\""
+    ]
   }
 ]

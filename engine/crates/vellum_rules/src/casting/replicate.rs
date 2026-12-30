@@ -268,6 +268,14 @@ pub(super) fn add_cost<S: SymbolCount>(
             cost.generic = add(cost.generic, more)?;
         }
     }
+    if rep.hybrid.has_colorless_hybrid() {
+        let times = u8::try_from(replicates).unwrap_or(u8::MAX);
+        let counts = std::array::from_fn(|color| {
+            let more = rep.hybrid.colorless_hybrid(color).saturating_mul(times);
+            cost.hybrid.colorless_hybrid(color).saturating_add(more)
+        });
+        cost.hybrid = cost.hybrid.with_colorless_hybrid(counts);
+    }
     Ok(cost)
 }
 

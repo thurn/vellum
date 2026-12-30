@@ -29,7 +29,8 @@ fn unheld_decision<'a>(prompt: &PromptView, input: &'a HudIn<'_>) -> Option<&'a 
 }
 
 /// Whether the player answers with `candidate` by pressing it on the stack: a spell or an
-/// ability there that `prompt` may target. Every other candidate has a button in the bar.
+/// ability there that `prompt` may target, or that the player copies next. Every other candidate
+/// has a button in the bar.
 pub(in crate::prompts) fn on_stack(
     prompt: &PromptView,
     candidate: &CandidateView,
@@ -37,7 +38,7 @@ pub(in crate::prompts) fn on_stack(
 ) -> bool {
     matches!(
         prompt.purpose,
-        Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget
+        Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget | Purpose::CopyOrder
     ) && match candidate.option {
         Candidate::Ability { .. } => true,
         Candidate::Object { slot } => (view.objects.iter())

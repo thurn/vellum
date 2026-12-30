@@ -199,7 +199,7 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
     let probes = PROBES
         .iter()
         .copied()
-        .filter(|cost| !(rich && cost.hybrid.has_monocolored()));
+        .filter(|cost| !(rich && cost.has_other_ways()));
     for cost in probes.chain(hand).chain(abilities) {
         let Some(scan) = &scan else { break };
         // X is announced before payment, as 0 here.
@@ -688,8 +688,21 @@ fn reference_pays(units: &[u8], cost: ManaCost) -> bool {
 }
 
 /// `cost` with one of its monocolored hybrid symbols paid with its color and with two generic
-/// mana (see CR 107.4e), or `None` with no such symbol.
+/// mana, or one such as {C/W} with its color and with {C} (see CR 107.4e), or `None` with no such
+/// symbol.
 fn halves(cost: ManaCost) -> Option<[ManaCost; 2]> {
+    if let Some(color) = (0..5).find(|&color| cost.hybrid.colorless_hybrid(color) > 0) {
+        let mut counts = std::array::from_fn(|c| cost.hybrid.colorless_hybrid(c));
+        counts[color] -= 1;
+        let colored = ManaCost {
+            hybrid: cost.hybrid.with_colorless_hybrid(counts),
+            ..cost
+        };
+        let mut colorless = colored;
+        colorless.symbols[color] -= 1;
+        colorless.symbols[5] += 1;
+        return Some([colored, colorless]);
+    }
     let symbols = cost.hybrid.monocolored();
     let color = (0..5).find(|&color| symbols.count(color) > 0)?;
     let mut counts = std::array::from_fn(|c| symbols.count(c));

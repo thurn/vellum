@@ -98,10 +98,12 @@ def forge_color_sets(steps: list[Json]) -> list[Json]:
 
 
 def refuse_like_spells(pick: Json, stack: list[Json]) -> None:
-    """Refuses a choice of the spell to copy next where the stack holds two of its name. The
-    trace names the spell and says no more, so an oracle could copy the other one."""
+    """Refuses a choice of the spell or ability to copy next where the stack holds two of its name.
+    The trace names the spell, or the source of the ability, and says no more, so an oracle could
+    copy the other one."""
     name = pick.get("card")
-    if sum(1 for item in stack if item.get("spell") and item["name"] == name) != 1:
+    alike = [bool(item.get("spell")) for item in stack if item["name"] == name]
+    if (sum(alike) or len(alike)) != 1:
         raise Unsupported("the order of copies of spells that share a name")
 
 

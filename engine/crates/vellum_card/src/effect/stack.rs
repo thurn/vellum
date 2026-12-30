@@ -132,6 +132,16 @@ pub enum StackEffect {
     ///
     /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
     CopyForEachPermanentOrPlayer(Objects),
+    /// "Copy your spells, then your other activated and triggered abilities", those you control,
+    /// with new targets if you choose ([CR 707.10]): "To copy a spell, activated ability, or
+    /// triggered ability means to put a copy of it onto the stack". Both groups are read before
+    /// any copy is made, and the ability that says this is in neither. The copies of the
+    /// abilities go on the stack over those of the spells, and you order each group's
+    /// ([`crate::Purpose::CopyOrder`]). [`Objects::Those`] is then the copies of the spells.
+    /// Ulalek, Fused Atrocity.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    CopyControlledExceptSelf,
     /// Exile each other spell, then counter every counterable ability on the stack
     /// ([CR 701.6a]): "To counter a spell or ability means to cancel it, removing it from the
     /// stack." A spell that can't be countered is exiled all the same, the resolving spell stays,

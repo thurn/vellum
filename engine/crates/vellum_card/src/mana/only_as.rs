@@ -10,15 +10,27 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     /// mana was actually spent to pay that cost." So only mana of `color` pays a colored or hybrid
     /// symbol, whichever color that names, and each becomes a symbol of `color`. Any other mana pays
     /// the {C} symbols, which mana of `color` doesn't ([`super::Hybrid::only_color`]), and all mana
-    /// pays the generic part.
+    /// pays the generic part. Mana of `color` pays the colored half of a symbol such as {C/U} and
+    /// any other mana its colorless half, so each of those is one generic mana.
     ///
     /// A cost with more colored symbols than its numbers hold stays as it is.
     ///
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     #[must_use]
-    pub fn paid_only_as(mut self, color: ManaColor) -> Self {
+    pub fn paid_only_as(mut self, color: ManaColor) -> Self
+    where
+        N: From<u8> + std::ops::AddAssign,
+    {
         const COLORLESS: usize = ManaColor::Colorless as usize;
         let own = color as usize;
+        if own < COLORLESS && self.hybrid.has_colorless_hybrid() {
+            for color in 0..COLORLESS {
+                let halves = u8::try_from(self.colorless_payable(color)).unwrap_or(u8::MAX);
+                self.symbols[color] -= S::from(halves);
+                self.generic += N::from(halves);
+            }
+            self.hybrid = self.hybrid.with_colorless_hybrid([0; 5]);
+        }
         let (phyrexian, monocolored) = (self.phyrexian(), self.hybrid.monocolored());
         let pairs = self.hybrid.pairs().map(|(_, n)| n);
         let colored = (self.symbols[..COLORLESS].iter().map(|&n| n.into()))
@@ -61,6 +73,7 @@ mod tests {
             ("{W}{U/R}", "{W}{W}"),
             ("{2/B}{2/G}", "{2/W}{2/W}"),
             ("{S}{G}", "{S}{W}"),
+            ("{1}{B}{C/U}{C/W}", "{3}{W}"),
         ] {
             assert_eq!(with_white(cost), mana(paid), "{cost}");
         }

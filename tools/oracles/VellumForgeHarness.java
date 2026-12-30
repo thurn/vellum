@@ -8168,8 +8168,10 @@ public final class VellumForgeHarness {
                 ordered.add(copy);
             }
             // What is added to a frozen stack goes on from the last added to the first
-            // (MagicStack.unfreezeStack).
-            if (getGame().getStack().isFrozen()) {
+            // (MagicStack.unfreezeStack), but for a copy that goes on it at once
+            // (CopySpellAbilityEffect).
+            if (getGame().getStack().isFrozen()
+                    && ordered.stream().noneMatch(copy -> copy.hasParam("IgnoreFreeze"))) {
                 Collections.reverse(ordered);
             }
             for (SpellAbility copy : ordered) {

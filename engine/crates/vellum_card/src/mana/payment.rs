@@ -86,6 +86,16 @@ pub trait HybridCounts: Copy + Debug + Eq + Default + Hash + Send + Sync + 'stat
     /// The same with `n` {S} symbols, which take the place of any others.
     #[must_use]
     fn with_snow(self, n: u8) -> Self;
+    /// Whether some of the cost's colored symbols are colorless hybrid ones
+    /// ([`Hybrid::has_colorless_hybrid`]).
+    fn has_colorless_hybrid(self) -> bool;
+    /// How many symbols of the color at `color` are colorless hybrid ones
+    /// ([`Hybrid::colorless_hybrid`]).
+    fn colorless_hybrid(self, color: usize) -> u8;
+    /// The same where `counts` of the symbols of each color are colorless hybrid ones
+    /// ([`Hybrid::with_colorless_hybrid`]).
+    #[must_use]
+    fn with_colorless_hybrid(self, counts: [u8; 5]) -> Self;
     /// Whether colorless mana may pay the colored symbols of the cost
     /// ([`ManaCost::paid_with_colorless`]).
     fn takes_colorless(self) -> bool;
@@ -182,6 +192,16 @@ impl HybridCounts for Hybrid {
         self.with_snow(n)
     }
     #[inline]
+    fn has_colorless_hybrid(self) -> bool {
+        self.has_colorless_hybrid()
+    }
+    fn colorless_hybrid(self, color: usize) -> u8 {
+        self.colorless_hybrid(color)
+    }
+    fn with_colorless_hybrid(self, counts: [u8; 5]) -> Self {
+        self.with_colorless_hybrid(counts)
+    }
+    #[inline]
     fn takes_colorless(self) -> bool {
         self.takes_colorless()
     }
@@ -234,8 +254,8 @@ pub struct WideHybrid {
     /// The pair of its hybrid Phyrexian symbol, which `counts` count too, in bytes the struct
     /// would otherwise leave unused.
     phyrexian_pair: Option<u8>,
-    /// Its monocolored or snow symbols alone, as a printed cost holds them, in bytes the struct
-    /// would otherwise leave unused.
+    /// Its monocolored, snow or colorless hybrid symbols alone, as a printed cost holds them, in
+    /// bytes the struct would otherwise leave unused.
     monocolored: Hybrid,
     takes_colorless: bool,
 }
@@ -317,6 +337,16 @@ impl HybridCounts for WideHybrid {
         self.monocolored = self.monocolored.with_snow(n);
         self
     }
+    fn has_colorless_hybrid(self) -> bool {
+        self.monocolored.has_colorless_hybrid()
+    }
+    fn colorless_hybrid(self, color: usize) -> u8 {
+        self.monocolored.colorless_hybrid(color)
+    }
+    fn with_colorless_hybrid(mut self, counts: [u8; 5]) -> Self {
+        self.monocolored = self.monocolored.with_colorless_hybrid(counts);
+        self
+    }
     fn takes_colorless(self) -> bool {
         self.takes_colorless
     }
@@ -374,6 +404,10 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         if self.hybrid.snow() > 0 {
             hybrid = hybrid.with_snow(self.hybrid.snow());
         }
+        if self.hybrid.has_colorless_hybrid() {
+            let counts = std::array::from_fn(|color| self.hybrid.colorless_hybrid(color));
+            hybrid = hybrid.with_colorless_hybrid(counts);
+        }
         if self.hybrid.takes_colorless() {
             hybrid = hybrid.with_colorless(true);
         }
@@ -410,6 +444,10 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         if self.hybrid.snow() > 0 {
             hybrid = hybrid.with_snow(self.hybrid.snow());
         }
+        if self.hybrid.has_colorless_hybrid() {
+            let counts = std::array::from_fn(|color| self.hybrid.colorless_hybrid(color));
+            hybrid = hybrid.with_colorless_hybrid(counts);
+        }
         if self.hybrid.takes_colorless() {
             hybrid = hybrid.with_colorless(true);
         }
@@ -430,8 +468,8 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     /// color ([CR 609.4b]): each symbol of another color becomes the hybrid symbol of the two, so
     /// that one mana of either color pays it ([CR 107.4e]). `{C}` symbols are untouched, since
     /// colorless is no color (see CR 107.4c). A cost can't say that three colors pay a symbol, nor
-    /// keep two-color symbols beside {S} or monocolored ones, so those symbols stay as they are, as
-    /// do the symbols past the most of one pair that a cost counts:
+    /// keep two-color symbols beside {S}, monocolored ones or colorless hybrid ones, so those
+    /// symbols stay as they are, as do the symbols past the most of one pair that a cost counts:
     /// [`ManaCost::ways_with_color_as_any`] gives the costs that together say what pays them.
     ///
     /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
@@ -439,7 +477,11 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     #[must_use]
     pub fn with_color_as_any(mut self, color: super::ManaColor) -> Self {
         let own = color as usize;
-        if own >= 5 || self.hybrid.snow() > 0 || self.hybrid.has_monocolored() {
+        if own >= 5
+            || self.hybrid.snow() > 0
+            || self.hybrid.has_monocolored()
+            || self.hybrid.has_colorless_hybrid()
+        {
             return self;
         }
         for other in (0..5).filter(|&other| other != own) {
@@ -532,6 +574,13 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         }
         if kind < COLORS {
             self.symbols[kind] = S::try_from(self.symbols[kind].into().checked_sub(n)?).ok()?;
+            if self.hybrid.has_colorless_hybrid() {
+                // The plain symbols are replaced first. No symbol added below is a hybrid one.
+                let counts = std::array::from_fn(|color| {
+                    u8::try_from(self.colorless_payable(color)).unwrap_or(u8::MAX)
+                });
+                self.hybrid = self.hybrid.with_colorless_hybrid(counts);
+            }
         } else {
             let pair = kind - 2 * COLORS;
             let left = self.hybrid.count(pair).checked_sub(n)?;
@@ -571,6 +620,11 @@ mod tests {
         );
         assert_eq!(with_blue("{S}{R}"), ["{S}{R}", "{S}{U}"].map(mana));
         assert_eq!(with_blue("{S}{U}{C}"), [mana("{S}{U}{C}")]);
+        assert_eq!(with_blue("{C/R}"), ["{C/R}", "{U}"].map(mana));
+        assert_eq!(
+            with_blue("{R}{C/R}"),
+            ["{R}{C/R}", "{U}{C/R}", "{U}{U}"].map(mana)
+        );
     }
 
     /// Symbols past the seven of one pair that a cost counts are ways apart too.

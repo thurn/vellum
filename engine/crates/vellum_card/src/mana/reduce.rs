@@ -35,6 +35,9 @@ impl ManaCost {
             *have -= taken;
             excess += u32::from(less - taken);
         }
+        if by.hybrid.has_colorless_hybrid() || cost.hybrid.has_colorless_hybrid() {
+            excess -= cost.take_colorless_halves(self, by);
+        }
         for (pair, n) in by.hybrid.pairs() {
             for _ in 0..n {
                 if Hybrid::pair(pair).is_some_and(|i| cost.hybrid.count(i) > 0) {
@@ -53,6 +56,41 @@ impl ManaCost {
         }
         cost.generic = u8::try_from(u32::from(cost.generic).saturating_sub(excess)).unwrap_or(0);
         cost.with_phyrexian_among(phyrexian)
+    }
+
+    /// The rest of [`ManaCost::reduced_by`] where either cost has colorless hybrid symbols, such as
+    /// {C/W}, once `by`'s symbols took those of their own kind from `before`, which left this cost.
+    /// A {C/W} of `by` that found no {W} takes a {C}, and a {C} that found none takes a colorless
+    /// hybrid symbol of this cost, as the half that its payer chooses ([CR 118.7e]): "If a colored
+    /// or colorless half is chosen, the cost is reduced by one mana of that type." How many were
+    /// taken so, which reduce no generic mana.
+    ///
+    /// [CR 118.7e]: https://yawgatog.com/resources/magic-rules/#R1187e
+    #[cold]
+    #[inline(never)]
+    fn take_colorless_halves(&mut self, before: ManaCost, by: &ManaCost) -> u32 {
+        const COLORLESS: usize = super::ManaColor::Colorless.index();
+        // The {C} that `by` has left, its unused {C/W} symbols among them.
+        let mut left = by.symbols[COLORLESS].saturating_sub(before.symbols[COLORLESS]);
+        for color in 0..COLORLESS {
+            let unused = by.symbols[color].saturating_sub(before.symbols[color]);
+            left += unused.min(by.hybrid.colorless_hybrid(color));
+        }
+        let mut taken = 0;
+        while left > 0 {
+            if self.symbols[COLORLESS] > 0 {
+                self.symbols[COLORLESS] -= 1;
+            } else if let Some(fewer) =
+                (0..COLORLESS).find_map(|color| self.paying_half_with_colorless(color))
+            {
+                *self = fewer;
+            } else {
+                break;
+            }
+            left -= 1;
+            taken += 1;
+        }
+        taken
     }
 
     /// This mana, which reduces `cost`, as plain symbols and generic mana: each {S} as one generic
@@ -81,6 +119,16 @@ impl ManaCost {
                     .or_else(|| halves().next());
                 if let Some(color) = half {
                     plain.symbols[color] = plain.symbols[color].saturating_add(1);
+                }
+            }
+        }
+        for color in 0..5 {
+            // A {C/W} that finds no {W} is the {C} that `cost` still has.
+            for _ in 0..self.hybrid.colorless_hybrid(color) {
+                let has: u64 = cost.symbols[color].into();
+                if u64::from(plain.symbols[color]) > has && left(&plain, 5) > 0 {
+                    plain.symbols[color] -= 1;
+                    plain.symbols[5] += 1;
                 }
             }
         }
@@ -157,6 +205,19 @@ mod tests {
         assert_eq!(mana("{5}{W}").reduced_by(&by), mana("{1}{W}"));
         assert_eq!(mana("{3}{W}").reduced_by(&by), mana("{1}"));
         assert_eq!(mana("{1}{U}").reduced_by(&by), mana("{U}"));
+    }
+
+    #[test]
+    fn a_colorless_hybrid_symbol_reduces_and_is_reduced_as_either_half() {
+        assert_eq!(mana("{1}{W}").reduced_by(&mana("{C/W}")), mana("{1}"));
+        assert_eq!(mana("{1}{C}").reduced_by(&mana("{C/W}")), mana("{1}"));
+        assert_eq!(mana("{1}{U}").reduced_by(&mana("{C/W}")), mana("{U}"));
+        assert_eq!(mana("{1}{C/W}").reduced_by(&mana("{W}")).total(0), 1);
+        assert_eq!(mana("{1}{C/W}").reduced_by(&mana("{C}")), mana("{1}"));
+        assert_eq!(mana("{1}{C/W}").reduced_by(&mana("{U}")), mana("{C/W}"));
+        let halves = |by, cost| mana(by).halves_reducing(&mana(cost).map_generic(u64::from));
+        assert_eq!(halves("{C/W}", "{1}{C}"), mana("{C}"));
+        assert_eq!(halves("{C/W}", "{1}{C}{W}"), mana("{W}"));
     }
 
     #[test]

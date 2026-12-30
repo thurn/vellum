@@ -67,6 +67,14 @@ impl Ctx {
             StackEffect::CopyForEachPermanentOrPlayer(of) => {
                 return self.copy_for_each_other(of);
             }
+            StackEffect::CopyControlledExceptSelf => {
+                return vec![
+                    "copy all spells you control, then copy all other activated and triggered \
+                     abilities you control"
+                        .to_owned(),
+                    "you may choose new targets for the copies".to_owned(),
+                ];
+            }
             StackEffect::ExileOtherSpellsAndCounterAbilities => {
                 "exile all other spells and counter all abilities".to_owned()
             }

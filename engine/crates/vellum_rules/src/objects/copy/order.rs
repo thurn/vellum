@@ -1,11 +1,12 @@
-//! The order in which copies made together go on the stack: those of several spells ("copy each of
-//! those spells twice"), and those of one spell that each have a target of their own ("copy that
-//! spell for each other creature you control that the spell could target").
+//! The order in which copies made together go on the stack: those of several spells or abilities
+//! ("copy each of those spells twice"), and those of one spell that each have a target of their own
+//! ("copy that spell for each other creature you control that the spell could target").
 //!
 //! Implements: none. The parent module declares the copying of spells (see CR 405.3).
 
 use vellum_card::ModePicks;
-use vellum_kernel::{Number as _, UnsignedNumber as _};
+use vellum_kernel::Number as _;
+use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::{Copies, TARGETED_BATCH_CAP};
 use crate::PlayerSet;
@@ -15,14 +16,17 @@ use crate::decision::{Candidates, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Run, choices};
-use crate::layout::{Layout, Queue as _};
+use crate::layout::{Layout, Queue as _, index};
 use crate::query::Copiable;
-use crate::state::{Shares, StackEntry};
+use crate::state::{AbilityTarget, Shares, StackEntry, State, Target};
 
-/// A spell on the stack that is copied, as it was before any of the copies was made.
+/// A spell or ability on the stack that is copied, as it was before any of the copies was made.
 pub(super) struct Original<L: Layout> {
     entry: StackEntry<L>,
-    what: Copiable<L>,
+    /// Its place on the stack, counted from the bottom.
+    place: usize,
+    /// The copiable values of a spell. An ability has none.
+    what: Option<Copiable<L>>,
     modes: ModePicks,
     shares: Shares<L>,
     /// How many of its copies are still to make.
@@ -30,35 +34,98 @@ pub(super) struct Original<L: Layout> {
 }
 
 impl<L: Layout> Original<L> {
+    /// The spell or ability `entry` at `place`, copied `times` times.
     pub(super) fn new(
-        entry: StackEntry<L>,
-        what: Copiable<L>,
+        (place, entry): (usize, StackEntry<L>),
+        what: Option<Copiable<L>>,
         modes: ModePicks,
         shares: Shares<L>,
+        times: u64,
     ) -> Self {
         Original {
             entry,
+            place,
             what,
             modes,
             shares,
-            left: 0,
+            left: times,
         }
     }
 
     fn slot(&self) -> Option<L::Slot> {
         self.entry.spell().map(|spell| spell.slot)
     }
+
+    /// Whether the copies of both do the same, so that their order changes nothing. How many
+    /// alike abilities each entry stands for makes no difference.
+    fn is_like(&self, other: &Self) -> bool {
+        self.slot().is_none()
+            && self.entry.batch.per_member() == other.entry.batch.per_member()
+            && self.shares == other.shares
+            && {
+                let mut entry = self.entry.clone();
+                entry.batch = other.entry.batch;
+                entry == other.entry
+            }
+    }
+
+    /// Follows the entry past one put on the stack at `inserted`, below or among the entries
+    /// there, which moves up what was there.
+    fn moved_up_from(&mut self, inserted: usize) {
+        if self.place >= inserted {
+            self.place += 1;
+        }
+        for target in self.entry.targets.as_mut_slice() {
+            if let Some(AbilityTarget::At(place)) = target.as_ability()
+                && place >= inserted
+            {
+                *target = Target::ability(target.spec(), place + 1);
+            }
+        }
+    }
 }
 
-/// Makes the copies of each of `originals`, which `copies` counts for each, in an order that their
+/// How many triggers or copies each entry on the stack stands for, from the bottom, in a layout
+/// where one entry may stand for several.
+struct Counts(Vec<u64>);
+
+impl Counts {
+    fn of<L: Layout>(s: &State<L>) -> Counts {
+        if !L::Batch::SUPPORTED {
+            return Counts(Vec::new());
+        }
+        Counts(s.stack().iter().map(|entry| entry.batch.count()).collect())
+    }
+
+    /// Follows `originals` to where they are now. A new target that is one of several alike
+    /// abilities becomes an entry of its own just above the rest
+    /// ([`State::peel_stack_entry`]), and that is all that changes the entries below the copies.
+    fn follow<L: Layout>(&mut self, s: &State<L>, originals: &mut [&mut Vec<Original<L>>]) {
+        let now = Counts::of(s);
+        while let Some(place) =
+            (0..self.0.len()).find(|&place| now.0.get(place) != Some(&self.0[place]))
+        {
+            debug_assert!(self.0[place] > 1, "only an entry of several is parted");
+            self.0[place] -= 1;
+            self.0.insert(place + 1, 1);
+            for original in originals.iter_mut().flat_map(|group| group.iter_mut()) {
+                original.moved_up_from(place + 1);
+            }
+        }
+        *self = now;
+    }
+}
+
+/// Makes the copies of each of `originals`, in an order that their
 /// controller chooses (see [CR 405.3]): "If an effect puts two or more objects on the stack at the
 /// same time, those controlled by the active player are put on lowest, followed by each other
 /// player's objects in APNAP order (see rule 101.4). If a player controls more than one of these
-/// objects, that player chooses their relative order on the stack." The player says which spell to
-/// copy next, and chooses that copy's targets, while two or more have copies left to make, so the
-/// copies of one may go between those of another. Each goes over the copies before it.
+/// objects, that player chooses their relative order on the stack." The player says which spell or
+/// ability to copy next, and chooses that copy's targets, while two or more have copies left to
+/// make, so the copies of one may go between those of another. Each goes over the copies before it.
+/// The copies of `then` go over all of them, in an order chosen the same way.
 ///
-/// Past [`TARGETED_BATCH_CAP`] copies of each, all of one spell's go on the stack together: a player
+/// Past [`TARGETED_BATCH_CAP`] copies of one, all of one's go on the stack together: a player
 /// asked for each would never finish.
 ///
 /// [CR 405.3]: https://yawgatog.com/resources/magic-rules/#R4053
@@ -68,52 +135,99 @@ pub(super) fn make<L: Layout>(
     run: &mut Run<'_, '_, L>,
     copies: &Copies<L>,
     mut originals: Vec<Original<L>>,
+    mut then: Vec<Original<L>>,
     made: &mut Bitboard<L::Slot>,
 ) -> Result<(), Stop> {
-    let total = copies.count.to_u64();
-    if total == 0 || originals.is_empty() {
+    if originals.is_empty() && then.is_empty() {
         return Ok(());
     }
-    for original in &mut originals {
-        original.left = total;
-    }
-    let apart = total <= TARGETED_BATCH_CAP;
+    let mut counts = Counts::of(run.state());
+    make_group(run, copies, &mut originals, &mut then, &mut counts, made)?;
+    make_group(run, copies, &mut then, &mut Vec::new(), &mut counts, made)
+}
+
+/// The copies of `originals`, while those of `later` wait.
+fn make_group<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    copies: &Copies<L>,
+    originals: &mut Vec<Original<L>>,
+    later: &mut Vec<Original<L>>,
+    counts: &mut Counts,
+    made: &mut Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    originals.retain(|original| original.left > 0);
+    let apart = (originals.iter()).all(|original| original.left <= TARGETED_BATCH_CAP);
     while !originals.is_empty() {
-        let place = if originals.len() == 1 {
-            0
-        } else {
-            let mut candidates = Bitboard::EMPTY;
-            for slot in originals.iter().filter_map(Original::slot) {
-                candidates.insert(slot);
-            }
-            let (game, resolution) = run.resolving();
-            let prompt = Prompt::new(Purpose::CopyOrder).most(1);
-            let next = choices::pick(game, resolution, copies.controller, candidates, prompt)?;
-            (originals.iter())
-                .position(|original| original.slot() == Some(next))
-                .expect("one of the spells left to copy")
+        let next = next(run, copies.controller, originals)?;
+        // A new target among alike abilities moves the entries above it, and so may move a target
+        // of the next copy.
+        let aims_at_ability = |original: &Original<L>| {
+            (original.entry.targets.as_slice().iter()).any(|target| target.as_ability().is_some())
         };
-        let number = if apart && originals.len() > 1 {
+        let number = if apart && (originals.len() > 1 || aims_at_ability(&originals[next])) {
             1
         } else {
-            originals[place].left
+            originals[next].left
         };
-        let original = &mut originals[place];
-        let count = L::Count::try_from_u64(number).ok_or_else(Full::here)?;
-        copies.of_count(count).make(
-            run,
-            &original.entry,
-            original.what,
-            original.modes,
-            &original.shares,
-            made,
-        )?;
+        let original = &mut originals[next];
+        if let Some(what) = original.what {
+            let count = L::Count::try_from_u64(number).ok_or_else(Full::here)?;
+            copies.of_count(count).make(
+                run,
+                &original.entry,
+                what,
+                original.modes,
+                &original.shares,
+                made,
+            )?;
+        } else {
+            let (modes, shares) = (original.modes, &original.shares);
+            copies.make_abilities(run, &original.entry, modes, shares, number)?;
+        }
         original.left -= number;
         if original.left == 0 {
-            originals.remove(place);
+            originals.remove(next);
+        }
+        if L::Batch::SUPPORTED {
+            counts.follow(run.state(), &mut [&mut *originals, &mut *later]);
         }
     }
     Ok(())
+}
+
+/// The place in `originals`, all spells or all abilities, of the one that `controller` copies next.
+/// Nothing is asked where only one is left, or where all are alike.
+fn next<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    controller: Seat,
+    originals: &[Original<L>],
+) -> Result<usize, Stop> {
+    let (first, rest) = originals.split_first().expect("one left to copy");
+    if rest.iter().all(|other| other.is_like(first)) {
+        return Ok(0);
+    }
+    let prompt = Prompt::new(Purpose::CopyOrder).most(1);
+    if first.slot().is_none() {
+        // The top of the stack first, as an ability's targets among abilities are listed.
+        let options =
+            (originals.iter().rev()).map(|original| Opt::Ability(index::<L>(original.place)));
+        let (game, resolution) = run.resolving();
+        let kind = DecisionKind::ChooseObject;
+        let none = Bitboard::EMPTY;
+        let next = choices::option(game, resolution, controller, kind, options, prompt, none)?;
+        return Ok((originals.iter())
+            .position(|original| Opt::Ability(index::<L>(original.place)) == next)
+            .expect("one of the abilities left to copy"));
+    }
+    let mut candidates = Bitboard::EMPTY;
+    for slot in originals.iter().filter_map(Original::slot) {
+        candidates.insert(slot);
+    }
+    let (game, resolution) = run.resolving();
+    let next = choices::pick(game, resolution, controller, candidates, prompt)?;
+    Ok((originals.iter())
+        .position(|original| original.slot() == Some(next))
+        .expect("one of the spells left to copy"))
 }
 
 /// What the next copy of a spell targets.

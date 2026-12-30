@@ -210,6 +210,14 @@ fn add_times<S: SymbolCount>(
                 .ok_or_else(Full::here)?;
         }
     }
+    if rep.hybrid.has_colorless_hybrid() {
+        let times = u8::try_from(times).unwrap_or(u8::MAX);
+        let counts = std::array::from_fn(|color| {
+            let more = rep.hybrid.colorless_hybrid(color).saturating_mul(times);
+            cost.hybrid.colorless_hybrid(color).saturating_add(more)
+        });
+        cost.hybrid = cost.hybrid.with_colorless_hybrid(counts);
+    }
     Ok(cost)
 }
 

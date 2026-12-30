@@ -26,7 +26,8 @@ const COLORLESS: usize = ManaColor::Colorless.index();
 /// symbol adds "that much colorless mana" ([CR 106.10]), and each snow symbol one colorless mana
 /// ([CR 106.11]). {X} is 0 on the battlefield (see CR 107.3g). For each hybrid symbol "that player
 /// chooses one half of that symbol" ([CR 106.8]): a color, or for a symbol such as {2/W}, "If a generic
-/// half is chosen, an amount of colorless mana represented by that half’s number is added". The
+/// half is chosen, an amount of colorless mana represented by that half’s number is added", or for
+/// one such as {C/W}, one colorless mana. The
 /// choices come first, one after another (see CR 608.2d). The outcome is the mana added.
 ///
 /// [CR 106.8]: https://yawgatog.com/resources/magic-rules/#R1068
@@ -66,6 +67,19 @@ pub(crate) fn add_mana_cost_of<L: Layout>(
         let place = color.0.trailing_zeros() as usize;
         Ok(place.min(COLORLESS))
     };
+    for color in 0..COLORLESS {
+        for _ in 0..hybrid.colorless_hybrid(color) {
+            let halves = (1 << color) | (1 << COLORLESS);
+            let chosen = half(
+                ChosenKind::ColorOrColorless,
+                Purpose::ColorOrColorless,
+                halves,
+            )?;
+            // `symbols` counts it as its color.
+            added[color] -= 1;
+            added[chosen] += 1;
+        }
+    }
     for (pair, count) in hybrid.pairs() {
         for _ in 0..count {
             added[half(ChosenKind::Color, Purpose::ManaColor, pair)?] += 1;

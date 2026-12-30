@@ -44,10 +44,12 @@ use crate::state::{
 use crate::table::Capability;
 use crate::table::GameTable;
 
+mod controlled;
 mod countered;
 mod order;
 mod put;
 mod targeting;
+pub(crate) use controlled::instruction as controlled_instruction;
 pub(crate) use countered::instruction as countered_instruction;
 use put::{copied, put_copy};
 pub(crate) use targeting::{AimedAt, CopiedBy, could_target, instruction as targeting_instruction};
@@ -156,10 +158,18 @@ pub(crate) fn instruction<L: Layout>(
         if chosen.sole().is_some() {
             copies.make(run, &original, what, modes, &shares, &mut made)?;
         } else {
-            several.push(order::Original::new(original, what, modes, shares));
+            let times = copies.count.to_u64();
+            let original = (place, original);
+            several.push(order::Original::new(
+                original,
+                Some(what),
+                modes,
+                shares,
+                times,
+            ));
         }
     }
-    order::make(run, &copies, several, &mut made)?;
+    order::make(run, &copies, several, Vec::new(), &mut made)?;
     // CR 707.10: "A copy of a spell or ability copies both the characteristics of the spell
     // or ability and all decisions made for it". The resolving spell is still in the stack
     // zone, but resolution holds its entry and damage division until its instructions finish.
@@ -316,10 +326,8 @@ struct Copies<L: Layout> {
 }
 
 impl<L: Layout> Copies<L> {
-    /// CR 707.10: "A copy of a spell or ability copies both the characteristics of the spell
-    /// or ability and all decisions made for it, including modes, targets, the value of X,
-    /// and additional or alternative costs." An ability keeps its source and the information
-    /// it triggered on. Putting the copy directly on the stack never triggers it again.
+    /// Puts `count` copies of the ability whose entry is `original` on the stack, each an entry of
+    /// its own with targets of its own.
     fn make_ability(
         &self,
         run: &mut Run<'_, '_, L>,
@@ -327,32 +335,9 @@ impl<L: Layout> Copies<L> {
         modes: ModePicks,
         shares: &Shares<L>,
     ) -> Result<(), Stop> {
+        let asks = self.new_targets && !original.targets.is_empty();
         for _ in 0..self.count.to_u64() {
-            let (game, resolution) = run.resolving();
-            let mut copy = original.clone();
-            if !hand_to(&mut copy, self.controller) {
-                return Ok(());
-            }
-            // A copy of an ability is put on the stack, not activated, so no mana was spent on it.
-            if game
-                .table
-                .can_either(Capability::MarksMana, Capability::ColorsSpent)
-                && matches!(copy.item, StackItem::Activated { .. })
-                && (copy.ability_in(game.table))
-                    .is_some_and(vellum_card::Ability::reads_activation_mana)
-            {
-                copy.forget_activation_spent();
-            }
-            copy.batch = L::Batch::ONE;
-            if self.new_targets && !copy.targets.is_empty() {
-                retarget_copy(game, resolution, self.controller, &mut copy, modes, None, 0)?;
-            }
-            game.state
-                .put_on_stack_with_words(game.sink, copy, Some(original.words))?;
-            game.state.keep_stack_shares(shares.clone())?;
-            if game.table.listens_anywhere().hears(EventKind::Targeted) {
-                casting::top_targeted(game.state, game.table)?;
-            }
+            self.put_abilities(run, original, modes, shares, 1, asks)?;
         }
         Ok(())
     }

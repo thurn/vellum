@@ -330,9 +330,8 @@ fn pays_hybrid(
 
 /// [`pays_hybrid`] for a cost with monocolored hybrid symbols ([CR 107.4e]): "a monocolored
 /// hybrid symbol such as {2/B} can be paid with either one black mana or two mana of any type".
-/// Or for one whose colored symbols colorless mana may pay, or whose {C} symbols colored mana may.
-/// The cost is paid when one of the plain
-/// costs it can be paid as is.
+/// Or for one with colored symbols that colorless mana may pay, such as {C/W}, or whose {C} symbols
+/// colored mana may. The cost is paid when one of the plain costs it can be paid as is.
 ///
 /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
 #[cold]
@@ -544,7 +543,7 @@ pub(crate) fn helps<S: SymbolCount>(
     remaining.symbols[kind] != S::NO_SYMBOLS
         || !remaining.generic.is_zero()
         || (!remaining.hybrid.is_empty() && helps_hybrid(remaining, kind))
-        || (colorless::may_take(&remaining, kind) && remaining.has_colored_symbols())
+        || (colorless::may_take(&remaining, kind) && colorless::has_payable(&remaining))
 }
 
 /// [`pay_unit`] toward the hybrid symbols of `remaining`, out of line.

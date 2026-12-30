@@ -120,6 +120,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::CopyTargeting { .. }
             | crate::StackEffect::CopyForEachLegal { .. }
             | crate::StackEffect::CopyForEachPermanentOrPlayer(_)
+            | crate::StackEffect::CopyControlledExceptSelf
             | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
         )
         | Effect::Sequence(_)

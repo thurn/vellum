@@ -11,7 +11,10 @@ impl<N: std::fmt::Debug, S: SymbolCount> std::fmt::Debug for ManaCost<N, S> {
         d.field("generic", &self.generic)
             .field("symbols", &self.symbols)
             .field("x", &self.x);
-        if self.hybrid.has_pairs() || self.hybrid.has_monocolored() {
+        if self.hybrid.has_pairs()
+            || self.hybrid.has_monocolored()
+            || self.hybrid.has_colorless_hybrid()
+        {
             d.field("hybrid", &self.hybrid);
         }
         if self.phyrexian() > 0 {
@@ -23,7 +26,7 @@ impl<N: std::fmt::Debug, S: SymbolCount> std::fmt::Debug for ManaCost<N, S> {
         if self.snow() > 0 {
             d.field("snow", &self.snow());
         }
-        if self.colorless_pays_colored() {
+        if self.hybrid.takes_colorless() {
             d.field("colorless_pays_colored", &true);
         }
         if let Some(color) = self.hybrid.only_color() {

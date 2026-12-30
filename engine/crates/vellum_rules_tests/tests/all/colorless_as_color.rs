@@ -77,3 +77,27 @@ fn colorless_mana_pays_the_symbol_that_leaves_the_rest_payable() {
         "a cost that only colored mana pays"
     );
 }
+
+/// {C/W} takes one white or one colorless mana. CR 107.4e: "Each one represents a cost that can be
+/// paid in one of two ways, as represented by the two halves of the symbol." Whichever land is
+/// tapped first, the rest of the cost stays payable.
+#[test]
+fn a_colorless_hybrid_symbol_takes_its_color_or_colorless_mana() {
+    for cost in [
+        "{C/W}",
+        "{C/U}",
+        "{C/W}{C/W}",
+        "{C/W}{C/U}",
+        "{C/U}{C/W}",
+        "{C/W}{C}",
+        "{C/W}{W}",
+        "{1}{C/U}",
+    ] {
+        for first in [0, 1] {
+            assert!(pays(mana(cost), first), "{cost}");
+        }
+    }
+    for cost in ["{C/U}{C/U}", "{C/U}{C/B}", "{C/U}{C}", "{C/W}{U}"] {
+        assert!(!pays(mana(cost), 0), "{cost}");
+    }
+}

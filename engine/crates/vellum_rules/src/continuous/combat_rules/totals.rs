@@ -42,6 +42,11 @@ pub(crate) fn times<N: vellum_kernel::UnsignedNumber>(
     }
     let snow = u64::from(cost.snow()).saturating_mul(n);
     hybrid = hybrid.with_snow(u8::try_from(snow).map_err(|_| Full::here())?);
+    if cost.hybrid.has_colorless_hybrid() {
+        let each = |color| u64::from(cost.hybrid.colorless_hybrid(color)).saturating_mul(n);
+        let counts = std::array::from_fn(|color| u8::try_from(each(color)).unwrap_or(u8::MAX));
+        hybrid = hybrid.with_colorless_hybrid(counts);
+    }
     let x = u64::from(cost.x)
         .checked_mul(n)
         .and_then(|v| u8::try_from(v).ok())
@@ -62,7 +67,11 @@ pub(crate) fn add_checked(a: ManaCost, b: ManaCost) -> Result<ManaCost, Full> {
     for (i, symbol) in sum.symbols.iter_mut().enumerate() {
         *symbol = fits(a.symbols[i], b.symbols[i])?;
     }
-    if a.hybrid.has_monocolored() || b.hybrid.has_monocolored() {
+    if a.hybrid.has_monocolored()
+        || b.hybrid.has_monocolored()
+        || a.hybrid.has_colorless_hybrid()
+        || b.hybrid.has_colorless_hybrid()
+    {
         let (hybrid, more) = a.hybrid.plus(b.hybrid);
         sum.hybrid = hybrid;
         sum.generic = fits(sum.generic, more)?;

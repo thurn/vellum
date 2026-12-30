@@ -328,6 +328,14 @@ fn take_symbols<S: SymbolCount>(cost: &mut ManaCost<u64, S>, mut left: [u64; 6])
         cost.hybrid = cost.hybrid.without_one(pair);
         left[color] -= 1;
     }
+    // A {C} left over takes a symbol such as {C/W}, as its colorless half.
+    while left[5] > 0
+        && cost.hybrid.has_colorless_hybrid()
+        && let Some(fewer) = (0..5).find_map(|color| cost.paying_half_with_colorless(color))
+    {
+        *cost = fewer;
+        left[5] -= 1;
+    }
     if cost.hybrid.has_monocolored() {
         let mut symbols = cost.hybrid.monocolored();
         for (color, left) in left.iter_mut().enumerate().take(5) {

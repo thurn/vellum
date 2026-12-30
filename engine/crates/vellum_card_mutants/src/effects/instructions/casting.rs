@@ -66,6 +66,7 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
             vellum_card::prelude::copy_spell_keeping_targets(of),
         );
     }
+    copy_controlled(instruction, add);
     if let StackEffect::ChangeTargets { of, how } = instruction {
         let change = |of, how| Effect::OnStack(StackEffect::ChangeTargets { of, how });
         let alternatives = valid_objects(of, &|o| change(o, how));
@@ -614,4 +615,16 @@ pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, 
         }
     }
     add(Kind::SequenceStep, omitted, Effect::NOTHING);
+}
+
+/// In place of a copy of everything its controller has on the stack, the copy of the spell that
+/// made the ability trigger, and of nothing else.
+fn copy_controlled(instruction: StackEffect, add: &mut impl FnMut(Kind, String, Effect)) {
+    if matches!(instruction, StackEffect::CopyControlledExceptSelf) {
+        add(
+            Kind::SequenceStep,
+            "copy the triggering spell alone".to_owned(),
+            vellum_card::prelude::copy_spell(vellum_card::Objects::TriggeredOn),
+        );
+    }
 }

@@ -92,9 +92,23 @@ fn mana_refuses_two_kinds_of_hybrid() {
 }
 
 #[test]
-#[should_panic(expected = "a mana symbol a cost cannot hold")]
-fn mana_refuses_colorless_hybrid() {
-    mana("{C/W}");
+fn mana_reads_colorless_hybrid_beside_no_other_kind() {
+    let cost = mana("{2}{W}{C/W}{C/G}");
+    assert_eq!(cost.symbols, [2, 0, 0, 0, 1, 0]);
+    let counts = std::array::from_fn(|color| cost.hybrid.colorless_hybrid(color));
+    assert_eq!(counts, [1, 0, 0, 0, 1]);
+    for refused in [
+        "{C/W}{W/U}",
+        "{C/W}{2/W}",
+        "{C/W}{B/P}",
+        "{C/W}{G/U/P}",
+        "{C/W}{S}",
+        "{C/C}",
+        "{W/C}",
+        "{C/2}",
+    ] {
+        assert!(super::parse_mana(refused).is_err(), "{refused}");
+    }
 }
 
 /// A Phyrexian symbol is a symbol of its color, counted as Phyrexian: Dismember's

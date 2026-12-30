@@ -499,11 +499,12 @@ fn pay_monocolored(rest: &mut ManaCost, kind: Option<usize>) {
 }
 
 /// Takes one colorless mana off a cost whose colored symbols it may pay, as "you may spend
-/// colorless mana as though it were mana of any color" lets it: its first colored symbol, else
-/// generic mana.
+/// colorless mana as though it were mana of any color" lets it, or as the colorless half of a
+/// symbol such as {C/W} is paid: the first such symbol, else generic mana.
 fn pay_colored(rest: &mut ManaCost) {
-    if let Some(color) = (0..COLORLESS).find(|&color| rest.symbols[color] > 0) {
-        rest.symbols[color] -= 1;
+    let paid = (0..COLORLESS).find_map(|color| rest.paying_half_with_colorless(color));
+    if let Some(paid) = paid {
+        *rest = paid;
     } else if let Some((pair, _)) = rest.hybrid.pairs().next() {
         rest.hybrid = rest.hybrid.without_one(pair);
     } else if let Some(color) =

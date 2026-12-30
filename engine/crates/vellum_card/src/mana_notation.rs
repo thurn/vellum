@@ -16,8 +16,9 @@ pub struct Notation {
     /// [`PHYREXIAN_MODE`] for how many of the symbols are Phyrexian, with their color
     /// ([`PHYREXIAN_COLOR`]) where the symbols don't settle it, or with
     /// [`HYBRID_PHYREXIAN`] for the pair of the one hybrid Phyrexian symbol, or with [`SNOW`] for
-    /// how many snow symbols there are, and [`MONOCOLORED_MODE`] for monocolored hybrid symbols, three bits a color in the order W, U,
-    /// B, R, G.
+    /// how many snow symbols there are, or with [`COLORLESS_HYBRID`] for how many of the symbols of
+    /// each color are colorless hybrid ones, and [`MONOCOLORED_MODE`] for monocolored hybrid
+    /// symbols, three bits a color in the order W, U, B, R, G.
     pub hybrid: u32,
 }
 
@@ -50,8 +51,15 @@ pub const HYBRID_PHYREXIAN: u32 = 1 << 28;
 /// Beside [`PHYREXIAN_MODE`], that the word counts {S} symbols and no Phyrexian ones: the low eight
 /// bits are then how many.
 pub const SNOW: u32 = 1 << 27;
+/// Beside [`PHYREXIAN_MODE`], that the word counts colorless hybrid symbols, such as {C/W}, and no
+/// Phyrexian ones: the low fifteen bits are then how many of the symbols of each color are such,
+/// three bits a color in the order W, U, B, R, G.
+pub const COLORLESS_HYBRID: u32 = 1 << 26;
 /// The word counts monocolored hybrid symbols.
 pub const MONOCOLORED_MODE: u32 = 2;
+
+/// The most colorless hybrid symbols of one color a cost holds.
+pub const MOST_COLORLESS_HYBRID: u8 = 7;
 
 /// The most Phyrexian symbols a cost holds. No printed cost has more.
 const MOST_PHYREXIAN: u32 = 3;
@@ -87,16 +95,18 @@ const fn pair_of(colors: u8) -> Option<u32> {
 /// ([CR 107.4](https://yawgatog.com/resources/magic-rules/#R1074)), the colored and
 /// colorless symbols `{W}`, `{U}`, `{B}`, `{R}`, `{G}` and `{C}`, numerical symbols such as
 /// `{3}`, the variable symbol `{X}`, the two-color hybrid symbols such as `{W/U}`, with
-/// their halves in either order, the monocolored hybrid symbols such as `{2/W}`, and the
-/// Phyrexian symbols such as `{B/P}`
-/// ([CR 107.4f](https://yawgatog.com/resources/magic-rules/#R1074f)), up to three of one color
-/// in a cost, beside ordinary symbols of any color, as in `{W}{U}{B/P}{R}{G}`, or one hybrid Phyrexian symbol such as `{R/G/P}` beside symbols of any color, and the snow symbol `{S}`
+/// their halves in either order, the monocolored hybrid symbols such as `{2/W}`, the colorless
+/// hybrid symbols such as `{C/W}` ([CR 107.4e](https://yawgatog.com/resources/magic-rules/#R1074e))
+/// beside ordinary symbols of any color, and the Phyrexian symbols such as `{B/P}`
+/// ([CR 107.4f](https://yawgatog.com/resources/magic-rules/#R1074f)), up to three of one color in a
+/// cost, beside ordinary symbols of any color, as in `{W}{U}{B/P}{R}{G}`, or one hybrid Phyrexian
+/// symbol such as `{R/G/P}` beside symbols of any color, and the snow symbol `{S}`
 /// ([CR 107.4h](https://yawgatog.com/resources/magic-rules/#R1074h)) beside those with no slash.
 ///
 /// # Errors
 ///
-/// What is wrong, on anything else: colorless hybrid such as `{C/W}` included, a snow symbol
-/// beside one with a slash,
+/// What is wrong, on anything else: a snow symbol beside one with a slash,
+/// colorless hybrid symbols beside hybrid symbols of another kind or Phyrexian ones,
 /// Phyrexian symbols of two colors or beside hybrid symbols, a second hybrid Phyrexian symbol or one
 /// beside a hybrid or Phyrexian symbol of another kind, and monocolored hybrid symbols beside
 /// two-color or Phyrexian ones, which no printed cost has.
@@ -113,6 +123,7 @@ pub const fn read(notation: &str) -> Result<Notation, &'static str> {
         phyrexian: [0; 5],
         hybrid_phyrexian: None,
         monocolored: 0,
+        colorless: [0; 5],
         snow: 0,
     };
     let mut i = 0;
@@ -206,6 +217,8 @@ struct Halved {
     hybrid_phyrexian: Option<u32>,
     /// Monocolored hybrid symbols, three bits for each color, W, U, B, R, G.
     monocolored: u32,
+    /// Colorless hybrid symbols by color, W, U, B, R, G.
+    colorless: [u8; 5],
     /// Snow symbols.
     snow: u8,
 }
@@ -230,6 +243,14 @@ impl Halved {
                 return Err("more hybrid symbols of one color than a cost holds");
             }
             more.monocolored += 1 << shift;
+            return Ok(more);
+        }
+        if a == b'C' {
+            let color = second.trailing_zeros() as usize;
+            if self.colorless[color] == MOST_COLORLESS_HYBRID {
+                return Err("more hybrid symbols of one color than a cost holds");
+            }
+            more.colorless[color] += 1;
             return Ok(more);
         }
         let Some(first) = color_bit(a) else {
@@ -306,6 +327,19 @@ impl Halved {
                 return Err("hybrid symbols of one kind");
             }
             read.hybrid = (MONOCOLORED_MODE << MODE_SHIFT) | self.monocolored;
+        }
+        let mut colorless = 0;
+        c = 0;
+        while c < 5 {
+            read.symbols[c] += self.colorless[c];
+            colorless |= (self.colorless[c] as u32) << (3 * c);
+            c += 1;
+        }
+        if colorless > 0 {
+            if read.hybrid != 0 {
+                return Err("hybrid symbols of one kind");
+            }
+            read.hybrid = (PHYREXIAN_MODE << MODE_SHIFT) | COLORLESS_HYBRID | colorless;
         }
         if self.snow > 0 {
             if read.hybrid != 0 {

@@ -29,6 +29,22 @@ fn devoid_renders_before_kicker_and_other_keywords() {
     assert_eq!(lines[2..], ["Flying"]);
 }
 
+/// {C/W} counts as a white symbol of the cost, and is written as itself after the plain ones.
+#[test]
+fn a_cost_with_colorless_hybrid_symbols_is_written_in_color_order() {
+    static CARD: CardDef = one_face(
+        "Test Creature",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .casting(&[CastingOption::Kicker {
+                cost: mana("{1}{W}{C/W}{C/U}{C/U}"),
+                min_x: 0,
+                parts: &[],
+            }])],
+    );
+    assert!(render(&CARD).starts_with("Kicker {1}{W}{C/W}{C/U}{C/U}"));
+}
+
 #[test]
 fn dual_kicker_renders_combined_line_and_cost_specific_conditions() {
     use crate::effect::build::{draw, gain_life, you};

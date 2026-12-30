@@ -99,6 +99,7 @@ mod copied_counters;
 mod copied_from_exile;
 pub mod copies;
 mod copies_for_each;
+mod copies_of_all_controlled;
 mod copies_of_exiled;
 pub mod copies_of_graveyard_cards;
 mod copy_exceptions;

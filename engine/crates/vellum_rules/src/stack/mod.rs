@@ -138,6 +138,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
             let to = crate::objects::copy::AimedAt::EveryOther;
             return crate::objects::copy::targeting_instruction(run, of, to, by).map(Some);
         }
+        StackEffect::CopyControlledExceptSelf => {
+            return crate::objects::copy::controlled_instruction(run).map(Some);
+        }
         StackEffect::CounterToLibraryEnd(spells) => {
             return crate::actions::counter::to_library_end_instruction(run, spells).map(Some);
         }

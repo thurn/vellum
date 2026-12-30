@@ -87,6 +87,9 @@ mod tests {
         assert!(pays("{2}", &[W, R]));
         assert!(pays("{2/B}", &[W]) && pays("{2/B}", &[B, G]) && !pays("{2/B}", &[B]));
         assert!(pays("{U/R}", &[W]) && !pays("{U/R}", &[U]));
+        for kind in [W, U, G, C] {
+            assert!(pays("{C/U}", &[kind]), "{kind:b}");
+        }
     }
 
     #[test]

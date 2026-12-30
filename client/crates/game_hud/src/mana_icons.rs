@@ -129,6 +129,17 @@ mod tests {
         assert_eq!(second.background, icon("G").background);
     }
 
+    /// {C/W} is the colorless symbol beside the white one.
+    #[test]
+    fn a_colorless_hybrid_symbol_shows_both_its_halves() {
+        let both = icon("C/W");
+        let second = both.other.as_deref().expect("a second half");
+        assert_eq!(both.glyph, icon("C").glyph);
+        assert_eq!(both.background, icon("C").background);
+        assert_eq!(second.glyph, icon("W").glyph);
+        assert_eq!(second.background, icon("W").background);
+    }
+
     /// {S} was the same gray disc as {1}.
     #[test]
     fn a_snow_symbol_has_colors_of_its_own() {

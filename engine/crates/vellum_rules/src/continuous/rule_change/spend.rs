@@ -139,6 +139,10 @@ impl SpendsToActivate {
                 out.push((symbol, rest));
             }
         }
+        if kind == 5 && cost.hybrid.has_colorless_hybrid() {
+            let halves = (0..5).filter_map(|of| cost.paying_half_with_colorless(of));
+            out.extend(halves.map(|rest| (symbol, rest)));
+        }
         for (pair, _) in cost.hybrid.pairs() {
             if self.takes(kind, pair) {
                 let hybrid = cost.hybrid.without_one(pair);

@@ -269,7 +269,7 @@ fn mana_text_in_order<S: SymbolCount>(
     cost.generic += u64::from(generic);
     let mut text = "{X}".repeat(usize::from(cost.x));
     if cost.generic > 0
-        || (cost.x == 0 && cost.symbols == [S::NO_SYMBOLS; 6] && cost.hybrid.is_empty())
+        || (cost.x == 0 && cost.symbols == [S::NO_SYMBOLS; 6] && cost.hybrid.total() == 0)
     {
         text.push('{');
         text.push_str(&cost.generic.to_string());
@@ -294,7 +294,15 @@ fn mana_text_in_order<S: SymbolCount>(
         if phyrexian == Some(color.index()) {
             n -= u64::from(cost.phyrexian());
         }
+        // A symbol such as {C/W} is counted among those of its color.
+        let colorless = n.min(cost.hybrid.colorless_hybrid(color.index()).into());
+        n -= colorless;
         text.push_str(&symbol(color).repeat(usize::try_from(n).expect("symbol count fits usize")));
+        if colorless > 0 {
+            let letter = &symbol(color)[1..2];
+            let count = usize::try_from(colorless).expect("symbol count fits usize");
+            text.push_str(&format!("{{C/{letter}}}").repeat(count));
+        }
         if phyrexian == Some(color.index()) {
             let letter = &symbol(color)[1..2];
             text.push_str(&format!("{{{letter}/P}}").repeat(usize::from(cost.phyrexian())));

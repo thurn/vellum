@@ -28,7 +28,8 @@ pub(super) fn printed_symbols(t: &GameTable, face: &Face) -> u8 {
         | (u8::from(contains_colorless(t, face, none, false)) * COLORLESS)
 }
 
-/// Whether `cost` has a `{C}` mana symbol (see [CR 107.4c]).
+/// Whether `cost` has a `{C}` mana symbol (see [CR 107.4c]). A symbol such as {C/W} is a colored
+/// symbol of its own, not a `{C}` (see CR 107.4e).
 ///
 /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
 #[inline]

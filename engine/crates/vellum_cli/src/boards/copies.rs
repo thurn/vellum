@@ -1,12 +1,13 @@
 //! Boards where spells or permanents become copies.
 
 use vellum_card_names::names::{
-    DOUBLE_VISION, GRIZZLY_BEARS, IRAXXA_EMPRESS_OF_MARS, ISLAND, LIGHTNING_BOLT, LLANOWAR_ELVES,
-    MARCH_FROM_VELIS_VEL, MOTHER_OF_RUNES, MOUNTAIN, ORNITHOPTER, PLAINS, PLANAR_NEXUS, RADIATE,
+    BEAST_WHISPERER, DOUBLE_VISION, DROWNYARD_BEHEMOTH, GRIZZLY_BEARS, IRAXXA_EMPRESS_OF_MARS,
+    ISLAND, LIGHTNING_BOLT, LLANOWAR_ELVES, MARCH_FROM_VELIS_VEL, MOTHER_OF_RUNES, MOUNTAIN,
+    OKETRAS_MONUMENT, ORNITHOPTER, PLAINS, PLANAR_NEXUS, RADIATE, ULALEK_FUSED_ATROCITY, WASTES,
     WRENNS_RESOLVE,
 };
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
 use super::shorthand::LANDS;
 
@@ -27,7 +28,9 @@ pub(super) const COPIES: &[Scenario] = &[
             P0,
             &[
                 IRAXXA_EMPRESS_OF_MARS,
+                BEAST_WHISPERER,
                 DOUBLE_VISION,
+                DROWNYARD_BEHEMOTH,
                 MOUNTAIN,
                 MOUNTAIN,
                 MOUNTAIN,
@@ -69,5 +72,23 @@ pub(super) const COPIES: &[Scenario] = &[
             Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
             Action::cast(P0, RADIATE),
             Action::Resolve,
+        ]),
+    // The human casts Drownyard Behemoth, puts Ulalek's trigger above those of two other
+    // permanents, pays {C}{C} and picks which of the two other abilities to copy first.
+    Scenario::new("choice-copy-ability-order")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[BEAST_WHISPERER, OKETRAS_MONUMENT, ULALEK_FUSED_ATROCITY],
+        )
+        .permanents(P0, &[Permanent::new(WASTES); 11])
+        .hand(P0, &[DROWNYARD_BEHEMOTH])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, DROWNYARD_BEHEMOTH),
+            Action::order_trigger(P0, BEAST_WHISPERER, 0),
+            Action::order_trigger(P0, OKETRAS_MONUMENT, 1),
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
         ]),
 ];

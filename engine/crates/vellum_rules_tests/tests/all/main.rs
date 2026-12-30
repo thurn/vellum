@@ -137,6 +137,7 @@ mod convoke;
 mod copied_counters;
 mod copies_for_every_target;
 mod copies_for_others;
+mod copies_of_all_controlled;
 mod copies_of_this;
 mod copies_offered;
 mod copy_changeling;

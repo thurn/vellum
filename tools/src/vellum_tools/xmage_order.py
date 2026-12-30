@@ -23,6 +23,12 @@ COPIES_EACH_TARGET = (
     "getTargetPointer().getTargets(game, source)",
     ".createCopyOnStack(game, source, source.getControllerId(), true)",
 )
+# What an XMage class says that copies every spell, and then every other ability, of its controller,
+# each from the top of the stack down.
+COPIES_FROM_THE_TOP = (
+    "castStream(game.getStack().stream(), Spell.class)",
+    ".createCopyOnStack(game, source, source.getControllerId(), true)",
+)
 
 
 def trigger_choice(
@@ -112,6 +118,46 @@ def copied_target(exporter: Exporter, source: str | None, card: str) -> str:
     return ordered[names.index(card)]
 
 
+def copied_from_the_top(exporter: Exporter, card: str, p: Position) -> bool:
+    """Whether `card` names the topmost of the spells, or of the abilities, that the player at `p`
+    has left to copy, where one effect copies them all."""
+    before: list[Position] = []
+    for earlier in reversed(exporter.trace[: exporter.index]):
+        if earlier.purpose not in (oracle_choices.COPY_ORDER, "retarget"):
+            break
+        if earlier.purpose == oracle_choices.COPY_ORDER:
+            before.insert(0, earlier)
+
+    def left(at: Position, spells: bool) -> list[str]:
+        """The names of the player's spells or abilities below the resolving ability, top first."""
+        return [
+            cast(str, item["name"])
+            for item in reversed(at.stack[:-1])
+            if bool(item.get("spell")) == spells
+            and item.get("controller") == at.decider
+        ]
+
+    # The spells are all copied before the first ability is, so the stack where the player is first
+    # asked of the abilities still holds each of those once.
+    picked = [
+        cast(
+            str, cast(Json, exporter.actions[exporter.trace.index(at)]["pick"])["card"]
+        )
+        for at in before
+    ]
+    asks = [*zip(before, picked, strict=True), (p, card)]
+    first = asks[0][0]
+    spells = left(first, True)
+    if card in spells:
+        order = spells
+    else:
+        asks = [ask for ask in asks if ask[1] not in spells]
+        order = left(asks[0][0], False)
+    if len(set(order)) != len(order):
+        raise Unsupported("the order of copies of spells that share a name")
+    return [name for _, name in asks] == order[: len(asks)]
+
+
 def orders_copies(
     exporter: Exporter, purpose: object, source: str | None, pick: Json, p: Position
 ) -> bool:
@@ -123,11 +169,21 @@ def orders_copies(
         )
     if purpose != oracle_choices.COPY_ORDER:
         return False
+
+    def says(parts: tuple[str, ...]) -> bool:
+        return source is not None and all(
+            xmage_classes.uses(source, part) for part in parts
+        )
+
+    if says(COPIES_FROM_THE_TOP) and not says(COPIES_EACH_TARGET):
+        if not copied_from_the_top(exporter, cast(str, pick["card"]), p):
+            raise Unsupported("an order of copies other than from the top of the stack")
+        return True
     oracle_choices.refuse_like_spells(pick, p.stack)
     if (
         source is None
         or cast_place(exporter, source) is None
-        or not all(xmage_classes.uses(source, part) for part in COPIES_EACH_TARGET)
+        or not says(COPIES_EACH_TARGET)
     ):
         raise Unsupported("the order of copies that XMage doesn't take from targets")
     return True
