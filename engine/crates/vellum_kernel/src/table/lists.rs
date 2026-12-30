@@ -7,8 +7,9 @@ use std::ops::RangeInclusive;
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CardDef, Colors, DeckEntry, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_COPY,
-    FACE_DOWN_LAND_CARDS, FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx,
+    CardDef, Colors, DeckEntry, Effect, FACE_DOWN_ARTIFACT_5_5_CARD, FACE_DOWN_ARTIFACT_SUBTYPES,
+    FACE_DOWN_COPY, FACE_DOWN_LAND_CARDS, FACE_DOWN_TYPED_ARTIFACT_CARDS, FACE_DOWN_WARD_CARD,
+    FaceDownWay, FaceIx,
 };
 
 use crate::command_zone::COMMANDERS;
@@ -379,6 +380,15 @@ pub(super) fn gather_extra(
     if (defs.iter()).any(|def| turns_face_down(def, FaceDownWay::ArtifactCreature5_5)) {
         defs.push(&FACE_DOWN_ARTIFACT_5_5_CARD);
     }
+    for (subtype, card) in FACE_DOWN_ARTIFACT_SUBTYPES
+        .into_iter()
+        .zip(&FACE_DOWN_TYPED_ARTIFACT_CARDS)
+    {
+        let way = FaceDownWay::TypedArtifactCreature(subtype);
+        if defs.iter().any(|def| turns_face_down(def, way)) {
+            defs.push(card);
+        }
+    }
     for (i, card) in FACE_DOWN_LAND_CARDS.iter().enumerate() {
         if defs.iter().any(|def| returns_face_down_land(def, i)) {
             defs.push(card);
@@ -415,7 +425,8 @@ fn has_face_down_ward(def: &CardDef) -> bool {
     }) || turns_face_down(def, FaceDownWay::Cloak)
 }
 
-/// Whether an ability of `def` puts cards onto the battlefield face down in the way `asked`.
+/// Whether an ability of `def` puts cards onto the battlefield face down, or turns permanents face
+/// down, in the way `asked`.
 fn turns_face_down(def: &CardDef, asked: FaceDownWay) -> bool {
     let turns = |e: &Effect| e.turns_face_down(|way| way == asked);
     def.faces.iter().any(|face| {

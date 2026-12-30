@@ -13515,3 +13515,19 @@ was not found and fixed in the same session. Newest first.
   defending player, through `defenders::removed_defender`. Guard: the scenarios
   `an_attacker_whose_planeswalker_left_can_be_blocked` in
   `vellum_rules_tests::combat`.
+- In a game with a card that returns creatures face down as basic lands, such as
+  Yedora, Grave Gardener, a player who was asked to choose a card name was
+  offered an empty name. The game's table holds a nameless definition for what
+  such a permanent is, and the catalog of names skipped only the three older
+  definitions of this kind that it listed one by one. It now skips every
+  definition without a name. Guard:
+  `typed_face_down::a_face_down_definition_adds_no_name_to_choose` in
+  `vellum_rules_tests`.
+
+- A creature that Yedora, Grave Gardener returned face down as a Forest land was
+  a land without the Forest type, so nothing that counts or finds Forests saw
+  it. The game's table answered that every face-down permanent has no subtypes,
+  which is true of a plain 2/2 and not of one whose effect lists a subtype. It
+  now reads the subtypes of the face-down face. Guard: the Yedora scenario in
+  `vellum_cards::library::face_down_lands_and_turns` asserts the Forest type,
+  and those of `typed_face_down` assert the Cyberman type.

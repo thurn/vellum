@@ -67,6 +67,8 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
             | AnteEffect::ExchangeWithLibraryTop(_)
             | AnteEffect::ExchangeOwnership { .. }),
         )
+        // Whether losing its text helps or harms depends on the creature.
+        | KeywordEffect::TurnFaceDownAs(..)
         | KeywordEffect::Bolster { .. }
         | KeywordEffect::Recruit { .. }
         | KeywordEffect::Learn(_)

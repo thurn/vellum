@@ -339,6 +339,17 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add,
             );
         }
+        KeywordEffect::TurnFaceDownAs(objects, way) => {
+            add(
+                Kind::Keyword,
+                "turn face down as a plain 2/2".to_owned(),
+                Effect::TurnFaceDown(objects),
+            );
+            let down = |o| Effect::Keyword(leak(KeywordEffect::TurnFaceDownAs(o, way)));
+            for (name, objects) in objects_in(objects, &down) {
+                add(Kind::EffectObjects, name, down(objects));
+            }
+        }
         KeywordEffect::Detain(objects) => status(objects, KeywordEffect::Detain, add),
         KeywordEffect::NextTime(NextTime::AdaptAsBare(objects)) => {
             let adapts = |objects| KeywordEffect::NextTime(NextTime::AdaptAsBare(objects));

@@ -91,6 +91,20 @@ pub(super) fn copy<L: Layout>(
     Some([power, toughness])
 }
 
+/// The type line of a face-down permanent that the effect listed a subtype for: "Artifact Creature
+/// — Cyberman", or "Land — Forest". Every face-down face is public, whichever card it hides.
+pub(super) fn face_down_type<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> Option<String> {
+    let object = obs.object(slot);
+    if !object.on_battlefield() || !object.face().is_face_down() {
+        return None;
+    }
+    let face = vellum_engine::card::FACE_DOWN_COPY.face(object.face());
+    let subtypes = face.subtypes.read(&vellum_card::Words::NONE);
+    (subtypes.iter().next().is_some()).then(|| {
+        super::rules_text::effective_type_line(face.supertypes, face.types, subtypes.iter())
+    })
+}
+
 /// The name a permanent has in place of its card's: the one an effect set
 /// ([`vellum_card::Modification::SetName`]), as Honest Work names a creature Humble Merchant, or
 /// a face-up copy's own ([`vellum_card::CopyChange::Name`]), as Superior Spider-Man keeps his.

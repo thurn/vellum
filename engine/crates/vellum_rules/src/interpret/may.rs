@@ -322,7 +322,8 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, turning)
         }
-        Effect::TurnFaceDown(objects) => {
+        Effect::TurnFaceDown(objects)
+        | Effect::Keyword(&KeywordEffect::TurnFaceDownAs(objects, _)) => {
             let turning = run.permanents(objects).slots();
             let game = run.game();
             let turning = turning.filter(|slot| {

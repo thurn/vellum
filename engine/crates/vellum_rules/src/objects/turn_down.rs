@@ -4,8 +4,8 @@
 //!
 //! Implements: CR 708.2b, CR 712.13, CR 731.2f, CR 731.2j
 
-use vellum_card::Objects;
 use vellum_card::definition::Shape;
+use vellum_card::{FaceIx, Objects};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
@@ -40,7 +40,7 @@ pub(crate) fn can_turn_down<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slo
             .any(|(card, _)| double_faced(card))
 }
 
-/// Turns each of `named` that can be turned face down, in the order their new timestamps take
+/// Turns each of `named` that can be turned face down to the face-down face `face`, in the order their new timestamps take
 /// (see CR 613.7m), and returns those. Every card of a merged permanent is turned with it
 /// ([CR 731.2f]): "If a merged permanent is turned face down, each face-up component that
 /// represents it is turned face down."
@@ -51,13 +51,14 @@ fn turn_down<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     named: Bitboard<L::Slot>,
+    face: FaceIx,
 ) -> Result<Bitboard<L::Slot>, Full> {
     let mut turned = Bitboard::EMPTY;
     for &slot in s.in_game_order(t, named)?.iter() {
         if let Some(permanent) = s.permanent_at(slot)
             && can_turn_down(s, t, slot)
         {
-            s.turn_face_down(permanent)?;
+            s.turn_face_down(permanent, face)?;
             turned.insert(slot);
         }
     }
@@ -68,15 +69,17 @@ fn turn_down<L: Layout>(
     Ok(turned)
 }
 
-/// [`vellum_card::Effect::TurnFaceDown`]: "turn [permanents] face down". The outcome is the
-/// permanents turned.
+/// [`vellum_card::Effect::TurnFaceDown`]: "turn [permanents] face down", and
+/// [`vellum_card::KeywordEffect::TurnFaceDownAs`], whose effect lists the characteristics of
+/// `face`. The outcome is the permanents turned.
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
+    face: FaceIx,
 ) -> Result<Outcome<L>, Full> {
     let named = run.permanents(objects).slots();
     let game = run.game();
-    let turned = turn_down(game.state, game.table, game.sink, named)?;
+    let turned = turn_down(game.state, game.table, game.sink, named, face)?;
     Ok(Outcome::acted_on(run.state(), turned))
 }
 
@@ -95,6 +98,6 @@ pub(crate) fn as_enters<L: Layout>(
     objects: Objects,
 ) -> Result<(), Full> {
     let named = interpret::objects_for(s, t, slot, player, objects);
-    turn_down(s, t, sink, named)?;
+    turn_down(s, t, sink, named, FaceIx::DOWN)?;
     Ok(())
 }

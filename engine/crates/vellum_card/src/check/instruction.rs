@@ -69,6 +69,7 @@ impl Scope<'_> {
                 Err(Malformed::EndTurn)
             }
             Effect::Keyword(keyword) => self.check_keyword(keyword),
+            Effect::Manifest(manifest) => manifest.way.check(),
             Effect::PutOneOfEachTriggeredCounterKind(_) | Effect::PutTriggeredCounters(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)
             }
@@ -643,7 +644,6 @@ impl Scope<'_> {
             | Effect::DiscardAtRandom { .. }
             | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }
-            | Effect::Manifest(_)
             | Effect::Fateseal { .. }
             | Effect::Scry { .. }
             | Effect::Surveil { .. }

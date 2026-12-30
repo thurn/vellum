@@ -111,6 +111,15 @@ impl KeywordEffect {
             | KeywordEffect::ChangeLoyalty(_) => Ok(()),
             KeywordEffect::CumulativeUpkeepAction(upkeep) => upkeep_limit(&upkeep.limit),
             KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),
+            KeywordEffect::TurnFaceDownAs(_, way) => {
+                if way.enter_together() {
+                    way.check()
+                } else {
+                    Err(crate::Malformed::NotYet(
+                        "a permanent on the battlefield manifested or cloaked in place",
+                    ))
+                }
+            }
             KeywordEffect::ExileOnResolve(_) => Err(crate::Malformed::NotYet(
                 "a spell exiled as it resolves other than \"that spell\"",
             )),

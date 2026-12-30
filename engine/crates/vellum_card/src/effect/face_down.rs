@@ -1,7 +1,9 @@
 //! Putting cards onto the battlefield face down by an effect: manifest, cloak, and "Put [cards]
-//! onto the battlefield face down. They're 5/5 artifact creatures."
+//! onto the battlefield face down" with what they are there: "They're 5/5 artifact creatures",
+//! "They're 2/2 Cyberman artifact creatures".
 
 use super::{Choose, Effect, Objects, Players, Taken};
+use crate::characteristics::Subtype;
 
 /// "[Player] manifests [cards]" or "[player] cloaks [cards]" ([`Effect::Manifest`]): each card
 /// becomes a 2/2 face-down creature and is put onto the battlefield under that player's
@@ -37,6 +39,13 @@ pub enum FaceDownWay {
     /// Machinist (see CR 708.2). They are not manifested, so none can be turned face up for its
     /// mana cost.
     ArtifactCreature5_5,
+    /// A nameless colorless 2/2 artifact creature of this subtype with no abilities, as on
+    /// Cybership: "They're 2/2 Cyberman artifact creatures." The effect lists these
+    /// characteristics (see CR 708.2a), so they are what a copy of the permanent copies. Cards put
+    /// onto the battlefield this way enter together, and none is manifested, so none can be
+    /// turned face up for its mana cost. The subtype is one of
+    /// [`crate::FACE_DOWN_ARTIFACT_SUBTYPES`].
+    TypedArtifactCreature(Subtype),
 }
 
 impl FaceDownWay {
@@ -46,13 +55,36 @@ impl FaceDownWay {
             FaceDownWay::Manifest => crate::FaceIx::DOWN,
             FaceDownWay::Cloak => crate::FaceIx::DOWN_WARD,
             FaceDownWay::ArtifactCreature5_5 => crate::FaceIx::DOWN_ARTIFACT_5_5,
+            FaceDownWay::TypedArtifactCreature(subtype) => crate::FaceIx::down_artifact(subtype)
+                .expect("a subtype that `FACE_DOWN_ARTIFACT_SUBTYPES` lists"),
+        }
+    }
+
+    /// What the definition check asks of it: a subtype needs a face of its own
+    /// ([`crate::FACE_DOWN_ARTIFACT_SUBTYPES`]), without which [`FaceDownWay::face`] has none.
+    pub(crate) const fn check(self) -> Result<(), crate::Malformed> {
+        match self {
+            FaceDownWay::TypedArtifactCreature(subtype)
+                if crate::FaceIx::down_artifact(subtype).is_none() =>
+            {
+                Err(crate::Malformed::NotYet(
+                    "a face-down artifact creature of a type that has no face-down face",
+                ))
+            }
+            FaceDownWay::Manifest
+            | FaceDownWay::Cloak
+            | FaceDownWay::ArtifactCreature5_5
+            | FaceDownWay::TypedArtifactCreature(_) => Ok(()),
         }
     }
 
     /// Whether the cards enter at the same time and are only face down, where those that are
     /// manifested or cloaked enter one at a time and may be turned face up for their mana costs.
     pub const fn enter_together(self) -> bool {
-        matches!(self, FaceDownWay::ArtifactCreature5_5)
+        matches!(
+            self,
+            FaceDownWay::ArtifactCreature5_5 | FaceDownWay::TypedArtifactCreature(_)
+        )
     }
 
     /// Another way: manifest for cloak, and cloak for manifest.
@@ -60,7 +92,9 @@ impl FaceDownWay {
     pub const fn other(self) -> FaceDownWay {
         match self {
             FaceDownWay::Manifest => FaceDownWay::Cloak,
-            FaceDownWay::Cloak | FaceDownWay::ArtifactCreature5_5 => FaceDownWay::Manifest,
+            FaceDownWay::Cloak
+            | FaceDownWay::ArtifactCreature5_5
+            | FaceDownWay::TypedArtifactCreature(_) => FaceDownWay::Manifest,
         }
     }
 
@@ -70,7 +104,9 @@ impl FaceDownWay {
         match self {
             FaceDownWay::Manifest => ("manifest", "manifests"),
             FaceDownWay::Cloak => ("cloak", "cloaks"),
-            FaceDownWay::ArtifactCreature5_5 => ("put", "puts"),
+            FaceDownWay::ArtifactCreature5_5 | FaceDownWay::TypedArtifactCreature(_) => {
+                ("put", "puts")
+            }
         }
     }
 }
@@ -80,11 +116,14 @@ impl Effect {
     /// a way `asked` accepts: [`Effect::Manifest`], a pile cloaked
     /// ([`super::KeywordEffect::CloakShuffled`], [`super::KeywordEffect::ManifestShuffled`],
     /// [`super::KeywordEffect::CloakShuffledTapped`]), or a look that puts the cards chosen onto the battlefield
-    /// face down ([`crate::PutTo::BattlefieldFaceDown`]).
+    /// face down ([`crate::PutTo::BattlefieldFaceDown`]). So does one that turns permanents face
+    /// down where they are ([`super::KeywordEffect::TurnFaceDownAs`]).
     pub fn turns_face_down(&self, asked: impl Fn(FaceDownWay) -> bool) -> bool {
         let puts = |choose: &Choose| choose.to.face_down().is_some_and(&asked);
         if let Effect::Manifest(manifest) = self {
             asked(manifest.way)
+        } else if let Effect::Keyword(super::KeywordEffect::TurnFaceDownAs(_, way)) = self {
+            asked(*way)
         } else if let Effect::Keyword(
             super::KeywordEffect::CloakShuffled(_) | super::KeywordEffect::CloakShuffledTapped(_),
         ) = self
@@ -151,6 +190,17 @@ impl Effect {
             player: Players::You,
             cards,
             way: FaceDownWay::ArtifactCreature5_5,
+        })
+    }
+
+    /// "Put [cards] onto the battlefield face down under your control. They're 2/2 [subtype]
+    /// artifact creatures", by the ability's controller, as on Cybership and The Cyber-Controller
+    /// ([`FaceDownWay::TypedArtifactCreature`]).
+    pub const fn put_face_down_as_typed_artifacts(cards: Objects, subtype: Subtype) -> Effect {
+        Effect::Manifest(Manifest {
+            player: Players::You,
+            cards,
+            way: FaceDownWay::TypedArtifactCreature(subtype),
         })
     }
 

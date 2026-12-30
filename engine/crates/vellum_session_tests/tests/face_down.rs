@@ -104,6 +104,31 @@ fn a_card_tezzeret_put_face_down_is_a_nameless_five_five_artifact_to_the_opponen
     }
 }
 
+const CONVERSION_ON_AN_OPPONENTS_CREATURE: &Scenario =
+    &Scenario::new("Cyber Conversion turns the opponent's creature face down")
+        .battlefield(P0, &[names::ISLAND, names::ISLAND])
+        .battlefield(vellum_scenario::P1, &[props::VANILLA.card])
+        .hand(P0, &[names::CYBER_CONVERSION, names::ISLAND])
+        .actions(&[
+            ME.casts(names::CYBER_CONVERSION),
+            Resolve,
+            // A decision at which each player's view is read.
+            ME.plays(names::ISLAND),
+        ]);
+
+/// Both players are told what the effect made the permanent, beside its card's back.
+#[test]
+fn both_players_see_that_a_converted_creature_is_a_cyberman() {
+    for o in seen_in(CONVERSION_ON_AN_OPPONENTS_CREATURE) {
+        assert_eq!(o.controller == Side::YOU, o.owner == Side::YOU);
+        assert_eq!(
+            o.face_down_type.as_deref(),
+            Some("Artifact Creature \u{2014} Cyberman")
+        );
+        assert!(o.types.contains(&CardType::Artifact) && o.types.contains(&CardType::Creature));
+    }
+}
+
 /// Player 1 attacks player 2 with one of its two face-down creatures, player 2 blocks with a
 /// face-down creature, and player 0 looks with Revealing Wind.
 const WIND_LOOKS_AT_A_COMBAT: &Scenario = &Scenario::new("Revealing Wind looks at a combat")

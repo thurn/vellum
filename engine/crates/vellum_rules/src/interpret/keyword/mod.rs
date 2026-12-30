@@ -132,6 +132,11 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::DestroyThenDamageByPower { objects, player } => {
             Ok(destroy_then_damage::instruction(run, objects, player)?)
         }
+        KeywordEffect::TurnFaceDownAs(objects, way) => Ok(crate::objects::turn_down::instruction(
+            run,
+            objects,
+            way.face(),
+        )?),
         KeywordEffect::Detain(objects) => Ok(detain::instruction(run, objects)?),
         KeywordEffect::CopyKeywordCounters { from, to, keywords } => Ok(
             crate::zones::counters::copied_keywords::instruction(run, from, to, keywords)?,

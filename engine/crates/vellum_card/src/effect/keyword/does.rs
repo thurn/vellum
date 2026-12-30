@@ -47,6 +47,7 @@ impl KeywordEffect {
             | KeywordEffect::Champion { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
@@ -147,6 +148,7 @@ impl KeywordEffect {
             | KeywordEffect::Champion { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)

@@ -69,9 +69,30 @@ pub static FACE_DOWN_LANDS: [Face; 5] = [
     face_down_land(Subtype::Forest),
 ];
 
+/// The creature types of [`FACE_DOWN_TYPED_ARTIFACTS`], in the same order. A card that turns cards
+/// face down as artifact creatures of another type adds it here, with its face, its
+/// [`FaceIx`] and its card in [`crate::FACE_DOWN_TYPED_ARTIFACT_CARDS`].
+///
+/// [`FaceIx`]: crate::FaceIx
+pub const FACE_DOWN_ARTIFACT_SUBTYPES: [Subtype; 1] = [Subtype::Cyberman];
+
+/// What a card is that an effect made a face-down 2/2 artifact creature of one creature type
+/// ([`crate::FaceDownWay::TypedArtifactCreature`]): "It's a 2/2 Cyberman artifact creature." The
+/// effect lists those characteristics, and the rest are [`FACE_DOWN`]'s ([CR 708.2a]): no text,
+/// no name and no mana cost, so it has no color.
+///
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+pub static FACE_DOWN_TYPED_ARTIFACTS: [Face; 1] = [Face {
+    types: Types::ARTIFACT.union(Types::CREATURE),
+    subtypes: SubtypeWords::new(Subtypes::of(&[FACE_DOWN_ARTIFACT_SUBTYPES[0]])),
+    power: Some(2),
+    toughness: Some(2),
+    ..Face::EMPTY
+}];
+
 /// Whether `face` is what a face-down spell or permanent is, [`FACE_DOWN`],
-/// [`FACE_DOWN_WARD`], [`FACE_DOWN_ARTIFACT_5_5`] or one of [`FACE_DOWN_LANDS`]: the face a spell
-/// cast face down has, which "face-down spells" asks of it ([CR 708.4]): "effects that care about
+/// [`FACE_DOWN_WARD`], [`FACE_DOWN_ARTIFACT_5_5`], one of [`FACE_DOWN_LANDS`] or one of
+/// [`FACE_DOWN_TYPED_ARTIFACTS`]: the face a spell cast face down has, which "face-down spells" asks of it ([CR 708.4]): "effects that care about
 /// the characteristics of a spell will see only the face-down spell’s characteristics".
 ///
 /// [CR 708.4]: https://yawgatog.com/resources/magic-rules/#R7084
@@ -79,5 +100,7 @@ pub fn is_face_down_face(face: &Face) -> bool {
     std::ptr::eq(face, &raw const FACE_DOWN)
         || std::ptr::eq(face, &raw const FACE_DOWN_WARD)
         || std::ptr::eq(face, &raw const FACE_DOWN_ARTIFACT_5_5)
-        || FACE_DOWN_LANDS.iter().any(|land| std::ptr::eq(face, land))
+        || (FACE_DOWN_LANDS.iter())
+            .chain(&FACE_DOWN_TYPED_ARTIFACTS)
+            .any(|down| std::ptr::eq(face, down))
 }

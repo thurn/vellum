@@ -20,6 +20,7 @@ impl Ctx {
         self.hidden_put(effect, next)
             .or_else(|| self.discards_one_of_their_choice(effect, next))
             .or_else(|| self.hidden_put_face_down(effect, next))
+            .or_else(|| self.mill_then_exile_graveyard(effect, next))
             .or_else(|| self.hidden_put_blocking(effect, next))
             .or_else(|| self.hidden_put_counted(effect, next))
             .or_else(|| self.commander_put(effect, next))

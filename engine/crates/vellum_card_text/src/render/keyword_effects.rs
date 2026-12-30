@@ -93,6 +93,9 @@ impl Ctx {
                     "they enter tapped".to_owned(),
                 ]
             }
+            KeywordEffect::TurnFaceDownAs(objects, way) => {
+                vec![self.turned_down_as(objects, way)]
+            }
             KeywordEffect::Detain(objects) => vec![format!("detain {}", self.objects(objects))],
             KeywordEffect::IgnoreThis => {
                 vec!["that player ignores this effect until end of turn".to_owned()]

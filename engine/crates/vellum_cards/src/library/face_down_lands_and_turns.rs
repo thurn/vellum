@@ -10,7 +10,7 @@
 //! [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
 //! [CR 709.5c]: https://yawgatog.com/resources/magic-rules/#R7095c
 
-use vellum_card::{CounterKind, DecisionKind, FaceIx, TurnStep, Zone};
+use vellum_card::{CounterKind, DecisionKind, FaceIx, Subtype, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -60,6 +60,7 @@ pub const YEDORA_FORESTS: &[Scenario] = &[
             ME.has(Zone::Graveyard, VANILLA, 0),
             ME.face_down(VANILLA, 1),
             ME.creature(VANILLA, false),
+            ME.has_subtype(VANILLA, Subtype::Forest, true),
             ME.controls(VANILLA, 1),
         ]),
     Scenario::new(

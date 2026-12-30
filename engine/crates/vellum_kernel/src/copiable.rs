@@ -790,6 +790,8 @@ impl<L: Layout> Copiable<L> {
             t.face_down_artifact::<L>()
         } else if let Some(index) = face.down_land_index() {
             t.face_down_land::<L>(index)
+        } else if let Some(index) = face.down_artifact_index() {
+            t.face_down_typed_artifact::<L>(index)
         } else {
             t.face_down_copy::<L>()
         }

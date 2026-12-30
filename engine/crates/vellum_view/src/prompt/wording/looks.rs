@@ -11,7 +11,9 @@ pub(super) fn turned_face_down(way: FaceDownWay, most: i64) -> Msg {
     match way {
         FaceDownWay::Manifest => Msg::prompt_look_battlefield_manifest(most),
         FaceDownWay::Cloak => Msg::prompt_look_battlefield_cloak(most),
-        FaceDownWay::ArtifactCreature5_5 => Msg::prompt_look_battlefield_title(most),
+        FaceDownWay::ArtifactCreature5_5 | FaceDownWay::TypedArtifactCreature(_) => {
+            Msg::prompt_look_battlefield_title(most)
+        }
     }
 }
 

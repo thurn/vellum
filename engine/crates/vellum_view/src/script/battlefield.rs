@@ -205,6 +205,7 @@ impl Builder<'_> {
         object.ward.clone_from(&next.ward);
         object.pt = next.pt;
         object.copy_pt = next.copy_pt;
+        object.face_down_type.clone_from(&next.face_down_type);
         object.copy_name.clone_from(&next.copy_name);
         let coming = |counter| counted(&next.counters, counter) - counted(&now.counters, counter);
         let raised = coming(Counter::PlusOne) - coming(Counter::MinusOne);

@@ -29,30 +29,55 @@ const ORDINARY: [i8; 2] = [2, 2];
 pub(super) struct FaceDown {
     ward: Option<String>,
     way: bool,
-    body: Body,
+    artifact: bool,
+    type_line: Option<String>,
+    pt: Option<[i8; 2]>,
     face: FaceId,
+}
+
+impl FaceDown {
+    fn body(&self) -> Body<'_> {
+        Body {
+            artifact: self.artifact,
+            type_line: self.type_line.as_deref(),
+            pt: self.pt,
+        }
+    }
 }
 
 /// What everyone sees a face-down card is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Body {
+struct Body<'a> {
     artifact: bool,
-    pt: [i8; 2],
+    /// The type line, where it has a subtype.
+    type_line: Option<&'a str>,
+    /// None for a land.
+    pt: Option<[i8; 2]>,
 }
 
-impl Body {
+impl<'a> Body<'a> {
     /// A 2/2 creature.
-    const ORDINARY: Body = Body {
+    const ORDINARY: Body<'static> = Body {
         artifact: false,
-        pt: ORDINARY,
+        type_line: None,
+        pt: Some(ORDINARY),
     };
 
     /// The body of the face-down `object`. Only one that an effect put onto the battlefield as
     /// something else than a 2/2 creature has another.
-    fn of(object: &ObjectView) -> Body {
+    fn of(object: &'a ObjectView) -> Body<'a> {
+        if let Some(line) = object.face_down_type.as_deref() {
+            let creature = line.split(' ').any(|word| word == "Creature");
+            return Body {
+                artifact: false,
+                type_line: Some(line),
+                pt: creature.then(|| object.copy_pt.unwrap_or(ORDINARY)),
+            };
+        }
         object.copy_pt.map_or(Body::ORDINARY, |pt| Body {
             artifact: object.types.contains(&CardType::Artifact),
-            pt,
+            type_line: None,
+            pt: Some(pt),
         })
     }
 }
@@ -138,12 +163,18 @@ impl FaceList {
         self.add_face_down(ward.as_deref(), true, Body::ORDINARY, words)
     }
 
-    fn add_face_down(&mut self, ward: Option<&str>, way: bool, body: Body, words: &Words) -> bool {
+    fn add_face_down(
+        &mut self,
+        ward: Option<&str>,
+        way: bool,
+        body: Body<'_>,
+        words: &Words,
+    ) -> bool {
         let name = words.format(&Msg::hud_inspector_face_down_card());
         let at = self
             .face_down
             .iter()
-            .position(|f| f.ward.as_deref() == ward && f.way == way && f.body == body);
+            .position(|f| f.ward.as_deref() == ward && f.way == way && f.body() == body);
         // A change of language names the face again.
         if let Some(at) = at
             && self
@@ -155,21 +186,20 @@ impl FaceList {
         let (Some(face), Some(back)) = (self.next_id(), self.get(CARD_BACK)) else {
             return false;
         };
-        let type_line = if body.artifact {
-            Msg::hud_inspector_face_down_artifact_type()
-        } else {
-            Msg::hud_inspector_face_down_type()
+        let type_line = match body.type_line {
+            Some(line) => line.to_owned(),
+            None if body.artifact => words.format(&Msg::hud_inspector_face_down_artifact_type()),
+            None => words.format(&Msg::hud_inspector_face_down_type()),
         };
-        let [power, toughness] = body.pt;
         let listed = ListedFace {
             names: vec![name],
-            printed: Some(body.pt.map(i32::from)),
+            printed: body.pt.map(|pt| pt.map(i32::from)),
             text: PrintedText {
                 mana_cost: way.then(|| FACE_DOWN_COST.to_owned()),
-                type_line: words.format(&type_line),
+                type_line,
                 rules: ward.map(str::to_owned),
-                power: Some(power.to_string()),
-                toughness: Some(toughness.to_string()),
+                power: body.pt.map(|[power, _]| power.to_string()),
+                toughness: body.pt.map(|[_, toughness]| toughness.to_string()),
                 ..PrintedText::default()
             },
             half: true,
@@ -180,7 +210,9 @@ impl FaceList {
         let entry = FaceDown {
             ward,
             way,
-            body,
+            artifact: body.artifact,
+            type_line: body.type_line.map(str::to_owned),
+            pt: body.pt,
             face,
         };
         match at {
@@ -230,11 +262,11 @@ impl FaceList {
     fn find_face_down(
         &self,
         way: bool,
-        body: Body,
+        body: Body<'_>,
         ward: impl Fn(Option<&str>) -> bool,
     ) -> Option<FaceId> {
         (self.face_down.iter())
-            .find(|entry| entry.way == way && entry.body == body && ward(entry.ward.as_deref()))
+            .find(|entry| entry.way == way && entry.body() == body && ward(entry.ward.as_deref()))
             .map(|entry| entry.face)
     }
 }

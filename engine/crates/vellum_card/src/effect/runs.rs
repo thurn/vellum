@@ -468,14 +468,15 @@ impl Ability {
     /// How the ability's effect turns face down the cards chosen from a look, if it does
     /// ([`PutTo::BattlefieldFaceDown`](crate::PutTo)), as Hide in Plain Sight cloaks two.
     pub fn looks_and_turns_face_down(&self) -> Option<crate::FaceDownWay> {
-        use crate::FaceDownWay::{ArtifactCreature5_5, Cloak, Manifest};
-        [Cloak, Manifest, ArtifactCreature5_5]
-            .into_iter()
-            .find(|&way| {
-                self.runs_effect(&|effect| {
-                    matches!(effect, Effect::Dig { .. }) && effect.turns_face_down(|w| w == way)
+        let found = std::cell::Cell::new(None);
+        self.runs_effect(&|effect| {
+            matches!(effect, Effect::Dig { .. })
+                && effect.turns_face_down(|way| {
+                    found.set(Some(way));
+                    true
                 })
-            })
+        });
+        found.get()
     }
 
     /// Whether the ability's effect, or one of its modes, tells `objects` to endure
