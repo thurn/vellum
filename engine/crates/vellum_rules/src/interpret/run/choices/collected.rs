@@ -82,9 +82,10 @@ fn answer<L: Layout>(
     let place = usize::from(choices::number_among(
         game, resolution, asked, places, prompt,
     )?);
-    // Every player learns an answer, and who gave it, before the next is given.
+    // Every player learns an answer, and whom it is about, before the next is given. As with a vote
+    // that another player chooses, it is told of the player it is for, not of the one who chose it.
     run.game().sink.note(Event::Voted {
-        player: asked,
+        player,
         option: options[place],
     });
     Ok(place)
