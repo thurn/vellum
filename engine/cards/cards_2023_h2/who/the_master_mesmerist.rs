@@ -57,5 +57,21 @@ pub static CARD: CardDef = Printed::TheMasterMesmerist
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const MASTER: &str = Card::TheMasterMesmerist;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the targeted creature is goaded and must attack")
+                .battlefield(P0, &[MASTER])
+                .battlefield(P1, &[Prop::Vanilla])
+                .library(P0, &[Card::Island; 3])
+                .library(P1, &[Card::Island; 3])
+                .actions(&[
+                    ME.activates(MASTER, 0),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    advance_to(2, TurnStep::DeclareBlockers),
+                    THEM.tapped(Prop::Vanilla, 1),
+                ]),
+        ];
 }

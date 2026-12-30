@@ -24,5 +24,25 @@ pub static CARD: CardDef = Printed::TheNinthDoctor
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const DOCTOR: &str = Card::TheNinthDoctor;
+    const ARENA: &str = Card::PhyrexianArena;
+
+    /// P0 has an upkeep trigger that costs 1 life, so their life counts their upkeeps.
+    const fn counting_upkeeps(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .interaction(&[ARENA])
+            .battlefield(P0, &[ARENA])
+            .library(P0, &[Card::Island; 6])
+            .library(P1, &[Card::Island; 6])
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        counting_upkeeps("untapping in your untap step gives a second upkeep")
+            .permanents(P0, &[Permanent::new(DOCTOR).tapped()])
+            .actions(&[advance_to(3, TurnStep::PrecombatMain), ME.life(18)]),
+        counting_upkeeps("another permanent untapping gives no second upkeep")
+            .battlefield(P0, &[DOCTOR])
+            .permanents(P0, &[Permanent::new(Prop::Vanilla).tapped()])
+            .actions(&[advance_to(3, TurnStep::PrecombatMain), ME.life(19)]),
+    ];
 }

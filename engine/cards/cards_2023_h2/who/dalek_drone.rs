@@ -30,5 +30,36 @@ pub static CARD: CardDef = Printed::DalekDrone
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the controller of a stolen creature loses the life, not its owner")
+                .interaction(&[Card::ControlMagic])
+                .at(2, P1, TurnStep::PrecombatMain)
+                .hand(P1, &[Card::ControlMagic])
+                .battlefield(P1, &[Card::Island; 4])
+                .hand(P0, &[Card::DalekDrone])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Prop::Vanilla,
+                    ],
+                )
+                .library(P0, &[Card::Swamp; 3])
+                .actions(&[
+                    THEM.casts(Card::ControlMagic),
+                    Resolve,
+                    advance_to(3, TurnStep::PrecombatMain),
+                    ME.casts(Card::DalekDrone),
+                    Resolve,
+                    Resolve,
+                    ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                    THEM.life(17),
+                    ME.life(20),
+                ]),
+        ];
 }

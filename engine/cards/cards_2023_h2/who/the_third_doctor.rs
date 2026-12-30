@@ -40,5 +40,46 @@ pub static CARD: CardDef = Printed::TheThirdDoctor
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const DOCTOR: &str = Card::TheThirdDoctor;
+
+    /// P0 casts The Third Doctor with mana left to sacrifice what it creates.
+    const fn casting_him(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .hand(P0, &[DOCTOR])
+            .library(P0, &[Card::Island; 3])
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        casting_him("the Clue he creates draws a card").actions(&[
+            ME.casts(DOCTOR),
+            Resolve,
+            Resolve,
+            ME.chooses_token(Token::ClueToken),
+            ME.activates(Token::ClueToken, 0),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+        casting_him("the Food he creates gains 3 life").actions(&[
+            ME.casts(DOCTOR),
+            Resolve,
+            Resolve,
+            ME.chooses_token(Token::FoodToken),
+            ME.activates(Token::FoodToken, 0),
+            Resolve,
+            ME.life(23),
+        ]),
+    ];
 }

@@ -418,11 +418,7 @@ impl Ctx {
             }
             // Of several permanents, "the number of +1/+1 counters on lands you control".
             Amount::Counters(objects @ (Objects::All { .. } | Objects::InZoneOf { .. }), kind) => {
-                let on = if self.says_among() {
-                    "among"
-                } else {
-                    "on"
-                };
+                let on = if self.says_among() { "among" } else { "on" };
                 format!(
                     "the number of {} counters {on} {}",
                     kind.name(),
