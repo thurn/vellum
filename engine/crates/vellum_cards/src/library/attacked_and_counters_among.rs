@@ -247,7 +247,6 @@ const COUNTERS_AMONG_YOURS: &[Scenario] = &[
             ME.pt(BEARS, 4, 4),
             advance_to(2, TurnStep::PrecombatMain),
             THEM.casts(STEAL_ARTIFACT),
-            THEM.targets(GUIDE),
             Resolve,
             THEM.controls(GUIDE, 1),
             ME.pt(BEARS, 6, 6),
