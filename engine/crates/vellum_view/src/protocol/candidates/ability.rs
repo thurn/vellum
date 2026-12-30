@@ -3,7 +3,7 @@
 use vellum_engine::{GameTable, Layout, Observation, Opt};
 
 use super::super::{mana_text, reconfigure_choices, special_action_words};
-use super::{activation_mana, face_ability};
+use super::activate::{activation_mana, costs_nothing, face_ability};
 
 /// [`CandidateView::text`](super::CandidateView::text).
 pub(super) fn ability_text<L: Layout>(
@@ -43,7 +43,7 @@ pub(super) fn ability_text<L: Layout>(
             // Changing just the mana would leave that payment on the chooser's face.
             if activated.is_cycling()
                 && activated.cost().parts().len() > 1
-                && super::costs_nothing(t, obs, slot, activated)
+                && costs_nothing(t, obs, slot, activated)
             {
                 let free = vellum_card::Ability::cycling(vellum_card::ManaCost::NONE);
                 return Some(vellum_card_text::render_ability_read(&free, &words));
