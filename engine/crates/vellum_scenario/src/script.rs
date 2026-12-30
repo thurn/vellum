@@ -237,6 +237,7 @@ pub(crate) fn value_name<L: Layout>(
         ChosenValue::Artifacts => "Artifacts",
         ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)],
         ChosenValue::NonbasicLandType(n) => vellum_engine::chosen::nonbasic_land_type(n)?.name(),
+        ChosenValue::LandType(n) => vellum_engine::chosen::land_type(n)?.name(),
         ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1,
         ChosenValue::Parity(n) => PARITIES[usize::from(n)],
         ChosenValue::Anchor(n) => t.anchor(n)?.word(),

@@ -398,6 +398,11 @@ impl Scope<'_> {
                     self.given_to_cards(*grant, crate::ZoneSet::GRAVEYARD)
                 }
             }
+            // A nonbasic land type is given as the face's grant of its landwalk.
+            Modification::Chosen {
+                kind: crate::ChosenKind::LandType,
+                set: false,
+            } if self.face.grants.len() == crate::phrases::NONBASIC_LANDWALK_TYPES.len() => Ok(()),
             Modification::Chosen { .. } => Err(Malformed::ChosenColor),
             Modification::ColorOfManaProduced => Err(Malformed::NotYet(
                 "a static ability that reads the color of the mana an ability produced",

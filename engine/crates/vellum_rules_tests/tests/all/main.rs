@@ -572,6 +572,7 @@ mod search_one_of_each;
 mod search_zones;
 mod second_main;
 mod secret_choices;
+mod secret_numbers_kept;
 mod sectors;
 mod self_counters;
 mod self_shuffle;

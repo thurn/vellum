@@ -291,6 +291,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         ChosenKind::TwoPlayers => "two players".to_owned(),
         ChosenKind::BasicLandType => "a basic land type".to_owned(),
         ChosenKind::NonbasicLandType => "a nonbasic land type".to_owned(),
+        ChosenKind::LandType => "a land type".to_owned(),
         ChosenKind::CardType => "a card type".to_owned(),
         ChosenKind::Parity => "odd or even".to_owned(),
         // The face's own words are listed instead ([`anchors`]).
@@ -325,6 +326,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         | ChosenKind::PlaneswalkerType
         | ChosenKind::BasicLandType
         | ChosenKind::NonbasicLandType
+        | ChosenKind::LandType
         | ChosenKind::CardType => "of the chosen type",
         ChosenKind::CardName => "with that name",
         // `check` refuses a filter of these: a chosen player is `Filter::Whose`.
@@ -348,6 +350,11 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         let have = if plural { "have" } else { "has" };
         return format!("{have} each of the chosen abilities");
     }
+    // "Enchanted creature has landwalk of the chosen type."
+    if kind == ChosenKind::LandType {
+        let have = if plural { "have" } else { "has" };
+        return format!("{have} landwalk of the chosen type");
+    }
     let (noun, others) = match kind {
         ChosenKind::Color
         | ChosenKind::ColorOrColorless
@@ -358,6 +365,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         | ChosenKind::PlaneswalkerType
         | ChosenKind::BasicLandType
         | ChosenKind::NonbasicLandType
+        | ChosenKind::LandType
         | ChosenKind::CardType => ("type", "types"),
         ChosenKind::CardName => ("name", "names"),
         ChosenKind::Word | ChosenKind::Anchor | ChosenKind::WordOfEach => ("word", "words"),

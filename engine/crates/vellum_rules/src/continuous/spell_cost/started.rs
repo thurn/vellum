@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Reads the amount such a change starts with, and adds up the entries.
 
-use vellum_card::{Amount, ChosenKind, Face, Governed, Named, Objects, RuleChange, SpellCost};
+use vellum_card::{
+    Amount, ChosenKind, Face, Filter, Governed, Named, Objects, RuleChange, SpellCost,
+};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::Rules;
@@ -43,7 +45,16 @@ pub(super) fn add<L: Layout>(
         let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
-        if accepts_through(spells, face, spelled, x, &words)
+        // "Spells with the chosen name": the effect keeps the name in place of an amount, so two
+        // effects keep two names and each takes its own {1} off (see CR 611.2a).
+        let accepted = if matches!(spells, Filter::Chosen(ChosenKind::CardName)) {
+            ChosenValue::<L>::of_x(ChosenKind::CardName, by)
+                .and_then(|value| value.card_name(t))
+                .is_some_and(|name| face.name == name)
+        } else {
+            accepts_through(spells, face, spelled, x, &words)
+        };
+        if accepted
             && cast_from_its_zone(s, t, player, spell, spells)
             && would_be_the_nth(s, t, id, player)
         {
@@ -81,6 +92,17 @@ pub(in super::super) fn amount<L: Layout>(
     run: &mut Run<'_, '_, L>,
     rule: &RuleChange,
 ) -> Result<Option<u32>, Full> {
+    // The name chosen earlier in the same resolution, as `ChosenValue::x` numbers it, which a ban
+    // or a change of cost keeps in place of an amount.
+    if let Governed::CastNamed(Named::SpellChosen)
+    | Governed::PlayLandsNamed(Named::SpellChosen)
+    | Governed::SpellCosts {
+        spells: Filter::Chosen(ChosenKind::CardName),
+        ..
+    } = rule.what
+    {
+        return Ok(Some(u32::from(run.chosen_name_number()) + 1));
+    }
     let amount = if let Governed::SpellCosts {
         change: SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount),
         ..
@@ -90,20 +112,19 @@ pub(in super::super) fn amount<L: Layout>(
     } else if let Governed::AttackCostAnywhereBy(amount) | Governed::BlockCostBy(amount) = rule.what
     {
         *amount
-    } else if let Governed::CastNamed(Named::SpellChosen)
-    | Governed::PlayLandsNamed(Named::SpellChosen) = rule.what
-    {
-        // The name chosen earlier in the same resolution, as `ChosenValue::x` numbers it.
-        return Ok(Some(u32::from(run.chosen_name_number()) + 1));
     } else if let Governed::MoreSpellsThisTurn(more) = rule.what {
         let you = run.resolution().entry.controller();
         let table = run.game().table;
         return Ok(Some(total_after(run.state(), table, you, more)));
     } else if let Governed::PlayOpponentLibraryTop { opponent, .. }
-    | Governed::PlayFromHandOf { opponent } = rule.what
+    | Governed::PlayFromHandOf { opponent }
+    | Governed::CastOnceFromGraveyardOf {
+        player: opponent, ..
+    } = rule.what
     {
-        // The seat of the player whose library or hand it is, which `casting::legal::their_library`
-        // and `casting::legal::their_hand` read.
+        // The seat of the player whose library, hand or graveyard it is, which
+        // `casting::legal::their_library`, `casting::legal::their_hand` and
+        // `casting::graveyard::theirs` read.
         return Ok(run.one(opponent).map(|player| u32::from(player.get()) + 1));
     } else if let Governed::ChooseBlocks(chooser) | Governed::ChooseAttackers(chooser) = rule.what {
         // The seat of the player who chooses, which `combat::defenders` reads.

@@ -6242,10 +6242,14 @@ public final class VellumForgeHarness {
                 return word;
             }
             // Vellum's basic land type (purpose "basic-land-type"), nonbasic land type (purpose
-            // "nonbasic-land-type"), and card type (purpose "card-type"), each picked by its name.
+            // "nonbasic-land-type"), any land type (purpose "land-type"), and card type (purpose
+            // "card-type"), each picked by its name.
             JsonObject typePick = run.takeFollowingFor(player, "basic-land-type");
             if (typePick == null) {
                 typePick = run.takeFollowingFor(player, "nonbasic-land-type");
+            }
+            if (typePick == null) {
+                typePick = run.takeFollowingFor(player, "land-type");
             }
             if (typePick == null) {
                 typePick = run.takeFollowingFor(player, "card-type");

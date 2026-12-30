@@ -438,6 +438,7 @@ impl Governed {
             | Governed::PlayOpponentLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
+            | Governed::CastOnceFromGraveyardOf { .. }
             | Governed::CastFromOwnGraveyardExiling(_)
             | Governed::CastTopOfOwnGraveyardExiling(_)
             | Governed::CastFromGraveyardForLife(_)

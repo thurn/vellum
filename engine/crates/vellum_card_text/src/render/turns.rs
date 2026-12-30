@@ -21,6 +21,18 @@ pub(super) fn revealing_numbers() -> String {
         .to_owned()
 }
 
+/// "Each player hides at least one item", and what the numbers of items then cost.
+pub(super) fn hiding_items(least: u16) -> String {
+    let count = u8::try_from(least).map_or_else(|_| least.to_string(), super::words::number);
+    let items = if least == 1 { "item" } else { "items" };
+    format!(
+        "each player hides at least {count} {items}, then all players reveal them \
+         simultaneously. Each player loses life equal to the number of items they revealed. The \
+         player who revealed the fewest items then loses half their life, rounded up. If two or \
+         more players are tied for fewest, each loses half their life, rounded up"
+    )
+}
+
 impl Ctx {
     /// "[This] deals damage equal to the highest number to each player who chose that number", after
     /// the numbers are revealed, and the instructions that follow it.

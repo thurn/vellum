@@ -144,6 +144,12 @@ pub const fn rotate_nonlands(left: bool) -> Effect {
     Effect::Choice(ChoiceEffect::RotateNonlands(left))
 }
 
+/// [`ChoiceEffect::EachTakesFromRight`]: "each player gains control of a [permanent] of your choice
+/// controlled by the player to their right".
+pub const fn each_takes_from_right(filter: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::EachTakesFromRight { filter })
+}
+
 /// [`ChoiceEffect::DistributeControlToOpponents`]: "for each of [permanents], choose a different
 /// opponent. Each opponent gains control of the permanent for which they were chosen".
 pub const fn distribute_control_to_opponents(permanents: Objects) -> Effect {

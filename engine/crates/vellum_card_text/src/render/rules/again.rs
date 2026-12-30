@@ -49,6 +49,10 @@ pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
     matches!(
         what,
         Governed::AttackYou(_)
+            | Governed::SpellCosts {
+                spells: crate::Filter::Chosen(crate::ChosenKind::CardName),
+                ..
+            }
             | Governed::PreventDamage { .. }
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::CantAttackMatchingPlaneswalkers { .. }

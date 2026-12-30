@@ -9,7 +9,7 @@ use vellum_kernel::reference::{Permanent, Permanents, Spell};
 mod rotated;
 mod to_opponents;
 
-pub(crate) use rotated::rotate_nonlands;
+pub(crate) use rotated::{each_takes_from_right, rotate_nonlands};
 pub(crate) use to_opponents::to_opponents;
 
 use super::{bound, control_changes, layers, rule_change, start};

@@ -583,6 +583,7 @@ impl RuleKind {
                 | Governed::CastFromGraveyardForLife(_)
                 | Governed::GraveyardKeyed { .. }
                 | Governed::CastOnceFromGraveyard { .. }
+                | Governed::CastOnceFromGraveyardOf { .. }
                 | Governed::CastFromOwnGraveyardExiling(_)
                 | Governed::CastTopOfOwnGraveyardExiling(_)
                 | Governed::CastFromAnyGraveyard { .. },

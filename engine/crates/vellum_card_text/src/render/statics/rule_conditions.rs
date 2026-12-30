@@ -14,7 +14,9 @@ impl Ctx {
         rule: &RuleChange,
         duration: crate::Duration,
     ) -> Option<String> {
-        if !matches!(rule.what, Governed::SpellCosts { .. })
+        // "Spells with the chosen name cost {1} less to cast this turn." says it last.
+        if !matches!(rule.what, Governed::SpellCosts { spells, .. }
+                if spells != Filter::Chosen(crate::ChosenKind::CardName))
             || duration != crate::Duration::EndOfTurn
         {
             return None;

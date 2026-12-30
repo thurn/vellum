@@ -123,6 +123,15 @@ impl Ctx {
             &ChoiceEffect::RotateNonlands(left) => {
                 self.rotated_nonlands(if left { "to the left" } else { "to the right" })
             }
+            &ChoiceEffect::EachTakesFromRight { filter } => {
+                let kind = Kind::Permanent;
+                let what = self.noun(filter, kind).indefinite(kind);
+                self.plural = true;
+                format!(
+                    "each player gains control of {what} of your choice controlled by the player \
+                     to their right"
+                )
+            }
             &ChoiceEffect::ControlAtRandom(objects) => {
                 let each = self.each_of(objects);
                 self.plural = true;
@@ -565,6 +574,7 @@ impl Ctx {
             }
             ChoiceEffect::EachPlayerRevealsSecretNumber => super::turns::revealing_numbers(),
             ChoiceEffect::SecretNumbers { players, max } => self.secret_numbers(*players, *max),
+            ChoiceEffect::SecretNumbersKept { least, .. } => super::turns::hiding_items(*least),
             ChoiceEffect::SecretSelections { choosers, among } => {
                 self.secret_selections(*choosers, *among)
             }

@@ -201,6 +201,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        ChoiceEffect::SecretNumbersKept { players, least } => {
+            for near in [least.saturating_sub(1), least.saturating_add(1)] {
+                let changed = Effect::Choice(ChoiceEffect::SecretNumbersKept {
+                    players,
+                    least: near,
+                });
+                if near != least && accepted(changed) {
+                    add(Kind::Amount, format!("at least {near}"), changed);
+                }
+            }
+        }
         // One of the choosers alone, by which nothing is secret.
         ChoiceEffect::SecretSelections { among, .. } => {
             let one = Effect::Choose {
@@ -429,6 +440,13 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 for (name, changed) in filters_matching(filter, Scope::Battlefield, &valid) {
                     add(Kind::SearchFilter, name, with(changed));
                 }
+            }
+        }
+        ChoiceEffect::EachTakesFromRight { filter } => {
+            let build = |filter| Effect::Choice(ChoiceEffect::EachTakesFromRight { filter });
+            let valid = |filter: Filter| accepted(build(filter));
+            for (name, changed) in filters_matching(filter, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(changed));
             }
         }
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {

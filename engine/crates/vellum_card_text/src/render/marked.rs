@@ -25,6 +25,12 @@ impl Ctx {
             .is_some_and(|wording| wording.names_others_together())
     }
 
+    /// Whether the card says [`Wording::says_yours_attack`](crate::Wording).
+    pub(super) fn says_yours_attack(&self) -> bool {
+        self.wording
+            .is_some_and(|wording| wording.names_yours_attack())
+    }
+
     /// Whether the card says [`Wording::says_target_first`](crate::Wording).
     pub(super) fn says_target_first(&self) -> bool {
         self.wording

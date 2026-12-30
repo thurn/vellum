@@ -130,6 +130,7 @@ pub struct Wording {
     target_first: bool,
     losses_last: bool,
     you_spend: bool,
+    yours_attack: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -184,6 +185,7 @@ impl Wording {
             target_first: false,
             losses_last: false,
             you_spend: false,
+            yours_attack: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -655,6 +657,21 @@ impl Wording {
     /// Whether the card records [`Wording::says_you_spend`].
     pub const fn names_you_spending(&self) -> bool {
         self.you_spend
+    }
+
+    /// "Whenever three or more creatures you control with flying attack", where another card
+    /// says "whenever you attack with three or more creatures with flying".
+    #[must_use]
+    pub const fn says_yours_attack(self) -> Wording {
+        Wording {
+            yours_attack: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_yours_attack`].
+    pub const fn names_yours_attack(&self) -> bool {
+        self.yours_attack
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a

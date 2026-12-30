@@ -221,6 +221,10 @@ macro_rules! with_later_purposes {
             /// How much of the spell's generic mana the player chosen for assist pays, from 0 (see
             /// CR 702.132a). The question is about the spell.
             AssistPay = "assist-pay" => Number,
+            /// "Choose a land type.", basic or not ([CR 205.3i]).
+            ///
+            /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+            LandType = "land-type" => Catalog,
         }
     };
 }

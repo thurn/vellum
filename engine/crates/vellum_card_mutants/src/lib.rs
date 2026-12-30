@@ -600,6 +600,18 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
                     covered(&at, |visit| ability.walk(visit), || ());
                     continue;
                 }
+                // The landwalks of the nonbasic land types are the vocabulary's list, one for
+                // each value a player may choose, not the card's own words.
+                if granted
+                    && std::ptr::eq(
+                        face.grants.as_ptr(),
+                        vellum_card::phrases::NONBASIC_LANDWALKS.as_ptr(),
+                    )
+                {
+                    let at = format!("{face_name}granted ability {i}");
+                    covered(&at, |visit| ability.walk(visit), || ());
+                    continue;
+                }
                 let what = if granted {
                     "granted ability"
                 } else {

@@ -120,7 +120,7 @@ fn searchable_space(prompt: &PromptView, input: &HudIn, bar: &Element) -> Rect {
         space.height = (foot - top).max(0.0);
         space.y = top;
     }
-    if prompt.is(Purpose::NonbasicLandType) {
+    if prompt.is(Purpose::NonbasicLandType) || prompt.is(Purpose::LandType) {
         leave_stack_visible(&mut space, input);
     }
     space

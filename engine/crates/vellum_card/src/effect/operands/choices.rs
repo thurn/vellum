@@ -9,6 +9,8 @@ use crate::filter::Filter;
 
 /// The expressions `choice` holds.
 #[allow(clippy::too_many_lines)] // A line or five per entry.
+// A filter held by value can't join the arm of one held by reference.
+#[allow(clippy::match_same_arms)]
 pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     match choice {
         ChoiceEffect::ChooseSecretly { .. }
@@ -51,6 +53,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             ..Operands::of_players(player)
         },
         ChoiceEffect::DistinctByOpponents(filter) => Operands::NONE.filter(Some(filter)),
+        ChoiceEffect::EachTakesFromRight { filter } => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::ChooseParty(players) => {
             Operands::of_players(players).filter(Some(&Filter::PARTY_MEMBER))
         }
@@ -183,6 +186,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::Counters(CounterChoice::TimeTravel(players))
         | ChoiceEffect::FlipCoinEachPlayer { players }
         | ChoiceEffect::SecretNumbers { players, .. }
+        | ChoiceEffect::SecretNumbersKept { players, .. }
         | ChoiceEffect::DiscardOrSacrifice { players, .. } => Operands::of_players(players),
         ChoiceEffect::Counters(
             CounterChoice::RemoveAnyCountersAmong { among: on, .. }

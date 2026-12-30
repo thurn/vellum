@@ -29,6 +29,15 @@ impl Modification {
                     .subtypes()
                     .fold(Subtypes::NONE, Subtypes::with),
             ),
+            Modification::Chosen {
+                kind: ChosenKind::LandType,
+                ..
+            } => Some(
+                BasicLandTypes::ALL
+                    .subtypes()
+                    .chain(crate::phrases::NONBASIC_LANDWALK_TYPES)
+                    .fold(Subtypes::NONE, Subtypes::with),
+            ),
             Modification::AddKeywords(keywords) => Some(keywords.landwalk()),
             Modification::Control
             | Modification::AddTypes(_)

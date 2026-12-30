@@ -169,6 +169,9 @@ pub(super) fn instruction<L: Layout>(
         }
         ChoiceEffect::AddManaCostOf(of) => crate::mana::add_mana_cost_of(run, of),
         ChoiceEffect::RotateNonlands(left) => Ok(crate::continuous::rotate_nonlands(run, left)?),
+        ChoiceEffect::EachTakesFromRight { filter } => {
+            crate::continuous::each_takes_from_right(run, filter)
+        }
         ChoiceEffect::ControlAtRandom(of) => Ok(crate::continuous::control_at_random(run, of)?),
         ChoiceEffect::DistributeControlToOpponents(of) => {
             crate::continuous::control_to_opponents(run, of)
@@ -218,6 +221,9 @@ pub(super) fn instruction<L: Layout>(
             secret_numbers::opponents_bid_for_exiled(run, among)
         }
         ChoiceEffect::SecretNumbers { players, max } => secret::numbers(run, players, max),
+        ChoiceEffect::SecretNumbersKept { players, least } => {
+            secret_numbers::hidden_items(run, players, least)
+        }
         ChoiceEffect::SecretSelections { choosers, among } => {
             secret::selections(run, choosers, among)
         }

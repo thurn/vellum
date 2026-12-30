@@ -3,7 +3,7 @@
 
 use vellum_card::{
     Ability, CostPart, CounterKind, EachTurnAmong, EachTurnCast, EachTurnSays, Filter, Governed,
-    GraveyardPlay, Modification,
+    GraveyardPlay, Modification, Players,
 };
 
 use super::{Kind, Neighbours, filters, leak, leak_slice};
@@ -103,6 +103,31 @@ pub(super) fn once(
             with(spells, enters_with, &[]),
         ));
     }
+    out
+}
+
+/// The permission for one spell from a named player's graveyard: for other spells, from your own
+/// graveyard without the mana of any color, and from any graveyard as often as you like.
+pub(super) fn once_of(player: Players, filter: Filter) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(filter)
+        .into_iter()
+        .map(|(name, filter)| (name, Governed::CastOnceFromGraveyardOf { player, filter }))
+        .collect();
+    out.push((
+        "from your graveyard with its own mana".to_owned(),
+        Governed::CastOnceFromGraveyard {
+            spells: filter,
+            enters_with: None,
+            changed: &[],
+        },
+    ));
+    out.push((
+        "any number of spells from any graveyard".to_owned(),
+        Governed::CastFromAnyGraveyard {
+            spells: filter,
+            exiled_instead: false,
+        },
+    ));
     out
 }
 

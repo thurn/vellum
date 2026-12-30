@@ -405,6 +405,21 @@ impl<L: Layout> LayerChange<L> {
                     (ChosenKind::CreatureType, ChosenValue::CreatureType(None)) if set => {
                         LayerChange::LoseCreatureTypes
                     }
+                    // see [CR 702.14a](https://yawgatog.com/resources/magic-rules/#R70214a):
+                    // "Landwalk is a generic term that appears within an object's rules text
+                    // as “[type]walk,” where [type] is usually a land type". A keyword names a
+                    // basic type's, and the source's face grants a nonbasic type's. The type was
+                    // chosen, so no word of the source's text names it.
+                    (ChosenKind::LandType, ChosenValue::LandType(n)) => {
+                        match Keywords::LANDWALK.get(usize::from(n)) {
+                            Some(&(walk, _)) => LayerChange::AddKeywords(walk),
+                            None => LayerChange::Grant(
+                                // The grants start after the five basic types.
+                                GrantIx::new(n - 5),
+                                Words::NONE,
+                            ),
+                        }
+                    }
                     (ChosenKind::BasicLandType, ChosenValue::BasicLandType(n)) => {
                         let (land_types, subtype) = BasicLandTypes::SUBTYPES[usize::from(n)];
                         if set {

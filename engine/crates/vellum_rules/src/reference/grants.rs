@@ -4,6 +4,7 @@
 //! Implements: none. Checks the layers' table of grants against a reference calculation.
 
 use vellum_card::{ChosenKind, FaceIx, GrantIx, LayerSpec, Words};
+use vellum_kernel::effects::Resolved;
 use vellum_kernel::static_ability::attached_to_a;
 
 use crate::card::{Ability, Modification, ObjectAbility, Objects};
@@ -80,6 +81,7 @@ fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
 /// the reference cannot say: a static ability with a condition, one that affects permanents
 /// in a way it does not read, or one whose filter reads power, toughness or abilities, which
 /// the layers read as layer 6 applies and not as they finally are.
+#[allow(clippy::too_many_lines, reason = "one arm per kind of granted ability")]
 fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Grants<L>> {
     let mut grants = granted_by_counters(s, t, slot);
     if t.can(Capability::HasCipher)
@@ -120,10 +122,16 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
             }) else {
                 continue;
             };
-            let grants_any = spec
-                .modifications
-                .iter()
-                .any(|m| matches!(m, Modification::Grant(_)));
+            let grants_any = spec.modifications.iter().any(|m| {
+                matches!(
+                    m,
+                    Modification::Grant(_)
+                        | Modification::Chosen {
+                            kind: ChosenKind::LandType,
+                            ..
+                        }
+                )
+            });
             if !grants_any {
                 continue;
             }
@@ -131,6 +139,17 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
             if affects(s, t, from, spec, slot)? {
                 for &m in spec.modifications {
                     if let Modification::Grant(grant) = m {
+                        grants.push((GrantRef::<L>::on_face(t, card, face, grant), words));
+                    } else if let Modification::Chosen {
+                        kind: kind @ ChosenKind::LandType,
+                        ..
+                    } = m
+                        && let Some(chosen) = s.chosen_of(from, kind)
+                        && let Ok(Resolved::Apply(LayerChange::Grant(grant, words))) =
+                            LayerChange::resolve(m, t, s.controller(from), &words, &|_| {
+                                Some(chosen)
+                            })
+                    {
                         grants.push((GrantRef::<L>::on_face(t, card, face, grant), words));
                     }
                 }

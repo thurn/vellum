@@ -3496,6 +3496,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 actualKeywords.add("HEXPROOF_FROM_" + color);
             }
         }
+        // A landwalk of a type chosen as something entered is XMage's generic landwalk, which
+        // keeps the type it was given under the permanent's own id.
+        Object walked = currentGame.getState().getValue(permanent.getId() + "_landwalk_type");
+        if (walked != null && permanent.getAbilities(currentGame).stream()
+                .anyMatch(ability -> ability.getClass() == mage.abilities.keyword.LandwalkAbility.class)) {
+            String walk = walked.toString().toUpperCase() + "WALK";
+            if (SNAPSHOT_KEYWORDS.containsKey(walk)) {
+                actualKeywords.add(walk);
+            }
+        }
         // "~ is every creature type" says in words what changeling does. XMage builds both from one
         // class, and only the ability's text tells them apart.
         if (permanent.getAbilities(currentGame).stream()

@@ -48,6 +48,7 @@ pub fn is_searchable(prompt: &PromptView) -> bool {
                 | Purpose::CardNameOfKind
                 | Purpose::CreatureType
                 | Purpose::NonbasicLandType
+                | Purpose::LandType
                 | Purpose::PlaneswalkerType
         )
 }
