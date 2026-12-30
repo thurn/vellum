@@ -38,6 +38,7 @@ from typing import cast
 from . import (
     xmage_actions,
     xmage_answer,
+    xmage_take,
     xmage_tap_each,
     xmage_unasked,
     xmage_arrange,
@@ -657,6 +658,8 @@ class Exporter:
                 self, action, cast("str | None", action.get("purpose", p.purpose))
             )
         xmage_answer.queue_answer(self, action, p, of, enter_as_copy=enter_as_copy)
+        source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
+        xmage_take.end_different_powers(self, action, p, source)
 
     def stop(self) -> None:
         """Stops when XMage has completed the last scripted position."""

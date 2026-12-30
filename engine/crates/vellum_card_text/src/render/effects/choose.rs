@@ -224,6 +224,30 @@ impl Ctx {
             return self.choose_and_pay(player, among, *each);
         }
         self.those_yours = own_cards(among);
+        if let PickLimit::OnePerValue(quality) = limit {
+            self.plural = true;
+            self.chosen_among = Some(among);
+            self.chosen_by_value = true;
+            let value = quality.singular();
+            let chooses = match player {
+                Players::You => "choose".to_owned(),
+                _ => format!("{} chooses", self.player(player)),
+            };
+            let (among, one) = match among {
+                Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    filter,
+                } => {
+                    let noun = self.noun(filter, Kind::Permanent);
+                    let among = format!("{} on the battlefield", noun.plural(Kind::Permanent));
+                    (among, noun.indefinite(Kind::Permanent))
+                }
+                _ => (self.objects(among), "one".to_owned()),
+            };
+            return vec![format!(
+                "for each different {value} among {among}, {chooses} {one} with that {value}"
+            )];
+        }
         if let (
             PickLimit::OneOfEachInOrder | PickLimit::MostOfEach,
             Objects::Matching(&from, Filter::AnyOf(kinds)),
@@ -373,6 +397,13 @@ impl Ctx {
     /// and of another zone "... other than those".
     pub(in crate::render) fn except_those(&mut self, objects: Objects) -> String {
         if self.chosen_among == Some(objects) {
+            if self.chosen_by_value
+                && let Objects::All { filter, .. } = objects
+            {
+                // "Destroy each creature not chosen this way".
+                let one = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+                return format!("each {one} not chosen this way");
+            }
             return "the rest".to_owned();
         }
         if let Objects::All {

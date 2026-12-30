@@ -26,7 +26,19 @@ pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
         limit,
         prompt,
     };
-    if matches!(limit, PickLimit::OneOfEachInOrder | PickLimit::MostOfEach) {
+    if let PickLimit::OnePerValue(quality) = limit {
+        // The count is not read, so only the limit has neighbours.
+        add(
+            Kind::Amount,
+            "any number of them".to_owned(),
+            build(among, count, PickLimit::Distinct(quality)),
+        );
+        add(
+            Kind::Amount,
+            "values that may be the same".to_owned(),
+            build(among, count, PickLimit::Exactly),
+        );
+    } else if matches!(limit, PickLimit::OneOfEachInOrder | PickLimit::MostOfEach) {
         add(
             Kind::Amount,
             "up to one of each kind".to_owned(),

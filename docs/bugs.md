@@ -36,6 +36,11 @@ was not found and fixed in the same session. Newest first.
   offered is payable" because no card matched. Nothing tied the announced X to
   the card. `Ability::x_from_cost` now covers that cost, and the card load check
   refuses such a cost without it (`Malformed::XFromCost`).
+- The choice of one creature for each power told the player how many powers there
+  were in all at every pick, not how many picks were left. The number was counted
+  once, before the lone creatures were taken. It is now counted at each pick.
+  Guard: none; the engine tests read the offered creatures, and nothing compares
+  a prompt's count with the picks that follow it.
 
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their

@@ -729,3 +729,26 @@ def take_leading_permanent(exporter: Exporter, seat: object) -> str | None:
     if (ref := found[0].target_ref) is not None:
         return permanent_target(ref, exporter.player)
     return cast(str, pick["card"])
+
+
+def end_different_powers(
+    exporter: Exporter, action: Json, at: Position, source: str | None
+) -> None:
+    """Ends XMage's choice of creatures with different powers after Vellum's last pick.
+    Vellum asks nothing once each power left has a creature, while XMage may still ask when a
+    creature it can't add shares a power with one chosen. It may also not ask, so the skip is
+    optional."""
+    pick = cast(Json, action["pick"])
+    if (
+        action["kind"] != "ChooseUpTo"
+        or pick.get("card") is None
+        or not xmage_classes.uses(source or "", "TargetCreaturesWithDifferentPowers")
+    ):
+        return
+    later = exporter.actions[exporter.index + 1 :]
+    if later and later[0].get("kind") == "ChooseUpTo":
+        return
+    who = exporter.player(cast(int, action["player"]))
+    exporter.emit(
+        f"setOptionalChoice({who}, {exporter.at(at)}, TestPlayer.CHOICE_SKIP);"
+    )

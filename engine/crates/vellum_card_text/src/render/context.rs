@@ -86,6 +86,7 @@ impl Ctx {
             plural: false,
             those_yours: false,
             chosen_among: None,
+            chosen_by_value: false,
             each: None,
             this_is_it: false,
             still_land_follows: false,
@@ -188,6 +189,7 @@ impl Ctx {
         self.plural = false;
         self.those_yours = false;
         self.chosen_among = None;
+        self.chosen_by_value = false;
         self.each = None;
         self.this_is_it = false;
         self.it_next.set(false);

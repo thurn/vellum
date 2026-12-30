@@ -298,6 +298,9 @@ struct Ctx {
     /// What an instruction chose "up to" some of from the battlefield, so that the others are
     /// "the rest".
     chosen_among: Option<crate::Objects>,
+    /// Whether [`Self::chosen_among`] was chosen one for each value, so that the others are
+    /// "each ... not chosen this way".
+    chosen_by_value: bool,
     /// The object named by "for each", while rendering the effect on that object.
     each: Option<EachObject>,
     /// Whether the object is "it" in the text being written: in the condition of its own

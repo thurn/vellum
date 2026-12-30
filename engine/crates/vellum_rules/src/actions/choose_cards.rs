@@ -99,6 +99,9 @@ pub(crate) fn cards_instruction<L: Layout>(
         }
         return Ok(outcome);
     }
+    if let PickLimit::OnePerValue(quality) = limit {
+        return one_per_value(run, player, candidates, quality, prompt);
+    }
     if limit.is_up_to() {
         let kinds = match (limit, among) {
             (PickLimit::OneOfEach, Objects::Matching(_, Filter::AnyOf(kinds))) => kinds,
@@ -221,6 +224,50 @@ fn most_of_each<L: Layout>(
     Ok(Outcome::acted_on(run.state(), chosen))
 }
 
+/// "For each different [quality] among [candidates], choose one with that [quality]"
+/// ([`PickLimit::OnePerValue`]): `player` picks until every value has an object, and can't end
+/// before. An object that alone has its value is taken without asking.
+fn one_per_value<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    candidates: Bitboard<L::Slot>,
+    quality: Quality,
+    prompt: Prompt,
+) -> Result<Outcome<L>, Stop> {
+    let (game, resolution) = run.resolving();
+    // An object that alone has its value has to be taken, so it isn't asked about. A stack of
+    // tokens shares one place, and a pick splits off the one that its value takes.
+    let (s, t) = (&*game.state, game.table);
+    let alone = candidates.filter(|a| {
+        candidates.all(|b| a == b || differ(s, t, quality, a, b))
+            && s.count_objects(Bitboard::single(a)) == 1
+    });
+    let mut picked: Vec<L::Slot> = alone.fold(Vec::new(), |mut picked, slot| {
+        picked.push(slot);
+        picked
+    });
+    let mut left = candidates.filter(|slot| !alone.contains(slot));
+    while !left.is_empty() {
+        // The first object of each value left, to count the picks still to make.
+        let (s, t) = (&*game.state, game.table);
+        let firsts = left.fold(Vec::new(), |mut firsts: Vec<L::Slot>, slot| {
+            if (firsts.iter()).all(|&first| differ(s, t, quality, first, slot)) {
+                firsts.push(slot);
+            }
+            firsts
+        });
+        let prompt = prompt.most(u16::try_from(firsts.len()).unwrap_or(u16::MAX));
+        let slot = choices::pick(game, resolution, player, left, prompt)?;
+        left.remove(slot);
+        let (s, t) = (&*game.state, game.table);
+        left = left.filter(|other| differ(s, t, quality, slot, other));
+        picked.push(slot);
+    }
+    let chosen = picked.iter().copied().collect();
+    run.picked(picked);
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
 /// "Any number of [candidates]", up to `count`, none included (see [CR 107.1c]): `player` picks
 /// them one at a time, and may end at each pick. The run keeps the order they were chosen in, for
 /// an instruction that acts on one after another ([`Run::picked`]).
@@ -258,6 +305,7 @@ fn any_number<L: Layout>(
         | PickLimit::DifferentNames
         | PickLimit::OneOfEachInOrder
         | PickLimit::Distinct(_)
+        | PickLimit::OnePerValue(_)
         | PickLimit::MostOfEach => most,
     };
     let shown = u16::try_from(most).unwrap_or(u16::MAX);
@@ -304,6 +352,7 @@ fn any_number<L: Layout>(
             | PickLimit::OneOfEach
             | PickLimit::OneOfEachInOrder
             | PickLimit::MostOfEach
+            | PickLimit::OnePerValue(_)
             | PickLimit::Payable(_) => None,
         };
         if let Some(quality) = distinct {
