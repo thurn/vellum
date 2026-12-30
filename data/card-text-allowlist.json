@@ -20990,5 +20990,29 @@
       "exactly",
       "otherwise"
     ]
+  },
+  "Robobrain War Mind": {
+    "reason": "wording",
+    "note": "The renderer writes \"{E} for each artifact creature you control\" instead of \"an amount of {E} equal to the number of artifact creatures you control\"; both give the same energy counters.",
+    "missing": [
+      "amount"
+    ],
+    "extra": []
+  },
+  "Sentry Bot": {
+    "reason": "wording",
+    "note": "A creature that is attacking is on the battlefield, so naming that zone adds nothing.",
+    "missing": [],
+    "extra": [
+      "battlefield"
+    ]
+  },
+  "Synth Eradicator": {
+    "reason": "wording",
+    "note": "The one card exiled this way is that card, which the player may play only if they declined the energy.",
+    "missing": [],
+    "extra": [
+      "exiled"
+    ]
   }
 }
