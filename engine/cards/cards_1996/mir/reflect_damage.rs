@@ -5,6 +5,7 @@
 //! The next time a source of your choice would deal damage this turn, that damage is dealt to that
 //! source's controller instead.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

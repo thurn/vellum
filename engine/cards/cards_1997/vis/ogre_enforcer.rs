@@ -5,6 +5,7 @@
 //! This creature can't be destroyed by lethal damage unless lethal damage dealt by a single source
 //! is marked on it.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

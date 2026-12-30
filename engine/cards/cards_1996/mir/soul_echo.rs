@@ -8,6 +8,7 @@
 //! Otherwise, target opponent may choose that for each 1 damage that would be dealt to you until
 //! your next upkeep, you remove an echo counter from this enchantment instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

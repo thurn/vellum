@@ -6,6 +6,7 @@
 //! deals that much damage to you and Eye for an Eye deals that much damage to that source's
 //! controller.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

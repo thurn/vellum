@@ -5,6 +5,7 @@
 //! {2}, {T}: The next time a source of your choice would deal damage to you this turn, prevent that
 //! damage. Exile cards from the top of your library equal to the damage prevented this way.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

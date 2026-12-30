@@ -5,6 +5,7 @@
 //! All creatures lose trample until end of turn. If a creature would deal combat damage to a
 //! creature this turn, it deals double that damage to that creature instead.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
