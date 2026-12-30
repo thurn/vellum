@@ -431,22 +431,25 @@ def prune_hourly(
     return prune(root, limit_bytes(), now, floor=FLOOR_BYTES)
 
 
-def local_cargo_target(root: Path) -> Path | None:
-    """Only the main checkout's target directory can free space for this cache volume."""
-    checkout = paths.main_checkout()
-    if checkout is None:
-        return None
-    target = checkout / "target"
+def local_cargo_targets(root: Path, targets: tuple[Path, ...] | None) -> list[Path]:
+    """Use only Cargo directories on the volume where the build needs to make room."""
+    if targets is None:
+        checkout = paths.main_checkout()
+        targets = (checkout / "target",) if checkout is not None else ()
     try:
-        if (
-            not target.is_symlink()
-            and target.is_dir()
-            and target.stat().st_dev == root.stat().st_dev
-        ):
-            return target
+        device = root.stat().st_dev
     except OSError:
-        pass
-    return None
+        return []
+    found: list[Path] = []
+    for target in dict.fromkeys(targets):
+        with suppress(OSError):
+            if (
+                not target.is_symlink()
+                and target.is_dir()
+                and target.stat().st_dev == device
+            ):
+                found.append(target)
+    return found
 
 
 def is_cargo_profile(path: Path) -> bool:
@@ -478,22 +481,25 @@ def cargo_profiles(target: Path) -> list[Path]:
     return profiles
 
 
-def evict_cargo_profile(profile: Path) -> None:
-    """Clear unused outputs while holding both old and current Cargo's profile locks."""
+def evict_cargo_profile(profile: Path) -> bool:
+    """Clear unused outputs under Cargo's profile locks and report any deletion attempt."""
+    attempted = False
     try:
         with ExitStack() as locks:
             for name in CARGO_LOCKS:
                 lock = profile / name
                 if lock.is_symlink():
-                    return
+                    return False
                 locks.enter_context(system.file_lock(lock, timeout=0))
             # Preserve the lock inodes. Cargo can already have one open while it waits for us.
             for child in profile.iterdir():
                 if child.name not in (*CARGO_LOCKS, CARGO_TAG):
                     with suppress(OSError):
                         remove(child)
+                        attempted = True
     except (OSError, system.LockHeld):
         pass
+    return attempted
 
 
 def recover_free_space(
@@ -502,6 +508,7 @@ def recover_free_space(
     protected: tuple[Path, ...] = (),
     *,
     locked_publish: Path | None = None,
+    cargo_targets: tuple[Path, ...] | None = None,
 ) -> int:
     """Evict disposable cache entries, then unused Cargo outputs, oldest first in each group."""
     for path in sorted(disposable_paths(root), key=last_modified):
@@ -510,24 +517,30 @@ def recover_free_space(
         free = shutil.disk_usage(root).free
         if free >= minimum:
             return free
-    target = local_cargo_target(root)
-    if target is not None:
+    targets = local_cargo_targets(root, cargo_targets)
+    if targets:
         protected = tuple(path.resolve() for path in protected)
-        for profile in sorted(cargo_profiles(target), key=last_modified):
+        profiles = {profile for target in targets for profile in cargo_profiles(target)}
+        for profile in sorted(
+            profiles, key=lambda profile: (last_modified(profile), profile)
+        ):
             resolved = profile.resolve()
             if any(
                 resolved.is_relative_to(path) or path.is_relative_to(resolved)
                 for path in protected
             ):
                 continue
-            evict_cargo_profile(profile)
+            if not evict_cargo_profile(profile):
+                continue
             free = shutil.disk_usage(root).free
             if free >= minimum:
                 return free
     return shutil.disk_usage(root).free
 
 
-def remaining_space_users(root: Path) -> str:
+def remaining_space_users(
+    root: Path, cargo_targets: tuple[Path, ...] | None = None
+) -> str:
     """List the largest cache and Cargo directories left after recovery."""
     publish = root / "publish"
     candidates = [path for path in root.glob("*") if path != publish]
@@ -538,8 +551,7 @@ def remaining_space_users(root: Path) -> str:
                 candidates.extend(path for path in platform.glob("*") if path != out)
                 if not out.is_symlink():
                     candidates.extend(out.glob("*"))
-    target = local_cargo_target(root)
-    if target is not None:
+    for target in local_cargo_targets(root, cargo_targets):
         candidates.extend(target.glob("*"))
     largest = sorted(((tree_size(path), path) for path in candidates), reverse=True)[:5]
     return "".join(f"\n  {size / 1e9:.2f} GB  {path}" for size, path in largest if size)
@@ -551,6 +563,8 @@ def require_free_space(
     minimum_gb: float,
     protected: tuple[Path, ...] = (),
     locked_publish: Path | None = None,
+    cargo_targets: tuple[Path, ...] | None = None,
+    shortage_hint: str | None = None,
 ) -> None:
     """Try to make room for a build, then refuse if the volume is still short."""
     root = root or paths.cache_root()
@@ -559,13 +573,24 @@ def require_free_space(
     free = shutil.disk_usage(root).free
     if free < minimum:
         free = recover_free_space(
-            root, minimum, protected, locked_publish=locked_publish
+            root,
+            minimum,
+            protected,
+            locked_publish=locked_publish,
+            cargo_targets=cargo_targets,
         )
     if free < minimum:
-        remaining = remaining_space_users(root)
-        raise SystemExit(
-            f"only {free / 1e9:.1f} GB free on the volume holding {root}; this build needs"
+        shortage = (
+            f"only {free / 1e9:.1f} GB free on the volume holding {root}. This build needs"
             f" {minimum_gb:g} GB."
+        )
+        if shortage_hint is not None:
+            # A cloud handoff needs the free-space reading. Sizing its retained trees can
+            # walk the entire unpacked build pack before printing the same next step.
+            raise SystemExit(f"{shortage}\n{shortage_hint}")
+        remaining = remaining_space_users(root, cargo_targets)
+        raise SystemExit(
+            shortage
             + (
                 f"\nLargest cache and Cargo entries left after recovery{remaining}"
                 if remaining

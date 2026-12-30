@@ -22,8 +22,9 @@ import sys
 from pathlib import Path
 from typing import TypedDict
 
-from .. import specs
+from .. import specs, system
 from ..paths import BY
+from . import cargo, paths
 from .command import Command
 from .pack import PACK_ENV
 from .spec_films import Films, recording_digests, renderer_digest
@@ -157,6 +158,15 @@ def cards_and_moment(words: list[str]) -> tuple[list[str], str | None]:
 
 
 def run_spec(args: argparse.Namespace) -> int:
+    if cargo.has_cloud_session():
+        # Refuse before resolving card names or spawning the describe command. Cargo checks
+        # again under the build lock because preparation and other processes can use space.
+        try:
+            with system.file_lock(paths.build_lock()):
+                cargo.require_build_space("debug", cloud=True)
+        except SystemExit as error:
+            print(error, file=sys.stderr)
+            return 2
     cards, moment = cards_and_moment(args.cards)
     slugs = specs.resolve(cards)
     if slugs is None:

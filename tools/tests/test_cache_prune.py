@@ -4,13 +4,14 @@ the phone build directories that a running build holds, and entries that cost mu
 
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from vellum_tools import cache_prune, oracle_runner, paths, system
-from vellum_tools.client import phone_build
+from vellum_tools.client import cargo, phone_build, spec
 
 DAY = 86400
 NOW = 1_800_000_000.0
@@ -205,6 +206,118 @@ def test_ios_build_reclaims_space_before_cargo_and_keeps_its_active_profiles(
         phone_build.subprocess, "run", lambda *_, **__: SimpleNamespace(returncode=0)
     )
     assert phone_build.ios_app("iphoneos", release=True, sign=False) == device
+
+
+@pytest.mark.parametrize("recoverable", [True, False], ids=["idle", "protected-only"])
+def test_cloud_spec_checks_disk_before_preparing_recordings(
+    tmp_path: Path,
+    fake_checkout: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    recoverable: bool,
+) -> None:
+    workspace = fake_checkout / "client"
+    cache: Path = tmp_path / "cache"
+    shared = fake_checkout / "target"
+    artifacts = workspace / "target"
+    session = tmp_path / "session"
+    session.mkdir()
+    (session / "session.json").write_text('{"tokens": {"session": "test"}}')
+    monkeypatch.setenv("IGNITE_CLOUD_DIR", str(session))
+    monkeypatch.setenv("VELLUM_CACHE", str(cache))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(shared))
+    monkeypatch.setenv("CARGO_TARGET_DIR", "target")
+    monkeypatch.setattr(cargo.paths, "WORKSPACE", workspace)
+
+    active = make(artifacts / "search" / "in-use-object", 10, 30)
+    kept = [
+        make(shared / "debug" / "intermediate", 10, 30),
+        make(artifacts / "debug" / "client", 10, 30),
+        make(fake_checkout / "engine" / "target" / "debug" / "engine-test", 10, 30),
+        make(workspace / "src" / "saved-work.rs", 10, 30),
+        make(cache / "oracles" / "forge.jar", 10, 30),
+        active,
+    ]
+    recording: Path = cache / "b3d" / "recordings-old.bin"
+    idle: Path = artifacts / "release" / "old-client"
+    if recoverable:
+        make(recording, 10, 30)
+        make(idle, 10, 30)
+
+    work: list[str] = []
+
+    def disk_usage(volume: Path) -> SimpleNamespace:
+        assert volume == cache
+        work.append("disk probe")
+        free = 20 - int(recording.exists()) - int(idle.exists()) if recoverable else 18
+        return SimpleNamespace(free=free * 10**9)
+
+    tree_size: Callable[[Path], int] = cache_prune.tree_size
+
+    def size(path: Path) -> int:
+        work.append("tree walk")
+        return tree_size(path)
+
+    def resolve(cards: list[str]) -> list[str]:
+        work.append("resolve cards")
+        return cards
+
+    def describe(arguments: list[str]) -> tuple[int, str]:
+        assert arguments[0] == "describe"
+        work.append("start describe")
+        try:
+            cargo.build(["build"], cloud_profile_dir="debug")
+        except SystemExit as error:
+            return 1, str(error)
+        return 0, json.dumps(
+            {
+                "moments": [
+                    {
+                        "card": "island",
+                        "recording": "island/play",
+                        "seat": "you",
+                        "layout": None,
+                        "info": {"code": 0, "text": "play"},
+                        "trees": [],
+                        "check": {"code": 0, "text": "1 test, 0 faults"},
+                    }
+                ]
+            }
+        )
+
+    def build(*_: object) -> int:
+        assert not recording.exists() and not idle.exists()
+        work.append("run Cargo")
+        return 0
+
+    monkeypatch.setattr(cache_prune.shutil, "disk_usage", disk_usage)
+    monkeypatch.setattr(cache_prune, "tree_size", size)
+    monkeypatch.setattr(spec.specs, "resolve", resolve)
+    monkeypatch.setattr(spec, "run_client", describe)
+    monkeypatch.setattr(cargo, "run", build)
+    with system.file_lock(active.parent / ".cargo-build-lock"):
+        code = spec.main_for(["island"])
+
+    assert all(path.exists() for path in kept)
+    counts = {step: work.count(step) for step in sorted(set(work))}
+    if recoverable:
+        assert code == 0, counts
+        assert "## island/play" in capsys.readouterr().out
+        assert work == [
+            "disk probe",
+            "disk probe",
+            "disk probe",
+            "resolve cards",
+            "start describe",
+            "disk probe",
+            "run Cargo",
+        ], counts
+    else:
+        assert code == 2
+        assert work == ["disk probe"] * 2, counts
+        error = capsys.readouterr().err
+        assert "only 18.0 GB free" in error and "needs 20 GB" in error
+        assert "ignite release --needs fleet" in error
 
 
 def test_hourly_guard_runs_once_an_hour(

@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "Cloud client specs reclaim idle Cargo profiles and report a fleet fallback before looking up cards or walking retained build artifacts.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Set checking with marking reports rule ownership findings before landing and runs the audit only when its inputs change.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
