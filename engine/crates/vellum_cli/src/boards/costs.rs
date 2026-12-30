@@ -374,7 +374,16 @@ pub(super) const COSTS: &[Scenario] = &[
     Scenario::new("blood-abilities")
         .at(3, P0, TurnStep::PrecombatMain)
         .hand(P0, &["Island"])
-        .battlefield(P0, &["Arterial Alchemy", "Mountain", "Mountain", "Mountain", "Grizzly Bears"])
+        .battlefield(
+            P0,
+            &[
+                "Arterial Alchemy",
+                "Mountain",
+                "Mountain",
+                "Mountain",
+                "Grizzly Bears",
+            ],
+        )
         .permanents(P0, &[Permanent::token("Blood Token")])
         .library(P0, LANDS)
         .library(P1, LANDS),
