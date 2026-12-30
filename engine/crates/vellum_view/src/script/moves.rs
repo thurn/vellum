@@ -692,9 +692,14 @@ impl Builder<'_> {
         }
     }
 
-    /// Where in its pile `object` lands: the bottom of a library if the event says so, else
-    /// where the view's end has it, counted from the top, and the top otherwise.
+    /// A commander returns to its place in object ID order. A library card lands at the
+    /// bottom if the event says so, else where the view's end has it, counted from the top.
     fn landing(&self, object: &ObjectView, library_top: Option<bool>) -> Option<u16> {
+        if object.zone == ZoneName::Command {
+            let order = &self.table.player(object.owner).command;
+            let at = order.iter().position(|&slot| slot > object.slot)?;
+            return u16::try_from(at).ok();
+        }
         if object.zone != ZoneName::Library {
             return None;
         }

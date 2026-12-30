@@ -31,6 +31,9 @@ pub(super) fn decision_source<L: Layout>(
         (_, Purpose::PayLife | Purpose::ManaColor) | (DecisionKind::DamageDivision, _) => {
             d.about.sole()
         }
+        (_, Purpose::Color) if matches!(obs.shown().pending(), Pending::CommanderColor { .. }) => {
+            d.about.sole()
+        }
         (
             DecisionKind::Priority
             | DecisionKind::Attacker
@@ -64,6 +67,9 @@ pub(super) fn decision_does<L: Layout>(
                 .any(|opt| opt == Opt::Player(d.player)) =>
         {
             Does::ChooseOpponent
+        }
+        Purpose::Color if matches!(obs.shown().pending(), Pending::CommanderColor { .. }) => {
+            Does::ChooseCommanderColor
         }
         // The color-changing instruction uses the same “Choose a color.” heading
         // as an entering permanent (ZHtP28qXqKs 21:25.5 and 31:55.0).

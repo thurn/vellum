@@ -416,9 +416,11 @@ prompt-planeswalker-type =
     .title = Choose Planeswalker Type
 
 # Arena: woCWwYZ7hcs 45:43.5 (Coldsteel Heart as it enters).
+# The named form is composed for a commander that chooses its color before the game.
 prompt-color-entry =
     .title = Choose One
     .unnamed = Choose a color.
+    .named = Choose a color for { $card }.
 
 # Arena: jD7VqaT8VC8 16:32.5, RwKoGGUmw2k 32:17.5 (True-Name Nemesis).
 # The instruction stands alone, with no heading.
