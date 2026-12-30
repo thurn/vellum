@@ -7,6 +7,7 @@
 //! then shuffle. If you do, this creature has base power and base toughness each equal to the
 //! number of cards exiled this way.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

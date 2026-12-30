@@ -8,6 +8,7 @@
 //! When this creature dies, shuffle the cards from your hand into your library, then draw that many
 //! cards.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

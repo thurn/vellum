@@ -5,6 +5,7 @@
 //! When this creature dies, each player may search their library for a card and put that card into
 //! their hand. Then each player who searched their library this way shuffles.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

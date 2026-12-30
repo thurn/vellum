@@ -5,6 +5,7 @@
 //! When this creature enters, you become the monarch.
 //! This creature can't attack unless defending player is the monarch.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

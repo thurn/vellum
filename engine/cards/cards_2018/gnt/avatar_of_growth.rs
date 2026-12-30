@@ -7,6 +7,7 @@
 //! When this creature enters, each player searches their library for up to two basic land cards,
 //! puts them onto the battlefield, then shuffles.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

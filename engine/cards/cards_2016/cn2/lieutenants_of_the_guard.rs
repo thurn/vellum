@@ -6,6 +6,7 @@
 //! or numbers. Put a +1/+1 counter on this creature for each strength vote and create a 1/1 white
 //! Soldier creature token for each numbers vote.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

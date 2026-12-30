@@ -5,6 +5,7 @@
 //! When this creature enters, each player on your team may discard a card, then each player who
 //! discarded a card this way draws a card.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! black, red, or green. This creature gains protection from each color with the most votes or tied
 //! for most votes.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,6 +4,7 @@
 //!
 //! When this creature enters, you may have target opponent sacrifice a creature of their choice.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

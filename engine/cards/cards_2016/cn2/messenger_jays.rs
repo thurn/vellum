@@ -7,6 +7,7 @@
 //! or quill. Put a +1/+1 counter on this creature for each feather vote and draw a card for each
 //! quill vote. For each card drawn this way, discard a card.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

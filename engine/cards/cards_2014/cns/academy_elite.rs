@@ -6,6 +6,7 @@
 //! cards in all graveyards.
 //! {2}{U}, Remove a +1/+1 counter from this creature: Draw a card, then discard a card.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

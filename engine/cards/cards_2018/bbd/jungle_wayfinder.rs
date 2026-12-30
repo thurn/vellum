@@ -5,6 +5,7 @@
 //! When this creature enters, each player may search their library for a basic land card, reveal
 //! it, put it into their hand, then shuffle.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

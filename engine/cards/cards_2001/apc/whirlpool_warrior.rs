@@ -7,6 +7,7 @@
 //! {R}, Sacrifice this creature: Each player shuffles the cards from their hand into their library,
 //! then draws that many cards.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
