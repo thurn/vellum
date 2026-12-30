@@ -27,6 +27,7 @@ pub(super) const PROGRESS_VERBS: &[&str] = &[
     "checkout-binary",
     "checkout-build",
     "checkout-daemon",
+    "land-release-build",
 ];
 
 /// A completion record survived the turn. A progress heartbeat only says a verb was running.

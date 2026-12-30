@@ -226,11 +226,13 @@ pub fn send(
     let home = crate::cloud_daemon::home();
     let joined = cloud_landing::to_join(&home);
     // The session may have started hours ago, so each landing starts on the current `ignite`.
-    if joined.is_none()
-        && let Some(reply) =
-            crate::cloud_version::run_newest(&request.cwd, "land", None, Some(session))
-    {
-        return reply;
+    if joined.is_none() {
+        let hub: Arc<dyn ProgressSink> = Arc::new(CloudHub::new(session.clone()));
+        if let Some(reply) =
+            crate::cloud_version::run_newest(&request.cwd, "land", Some(&hub), Some(session))
+        {
+            return reply;
+        }
     }
     let waiting = cloud_landing::Waiting::begin(&home);
     let join = |joined: &Joined, notice: Option<String>| {

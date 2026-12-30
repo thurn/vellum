@@ -221,7 +221,11 @@ fn a_second_rebuild_uses_the_first_ones_worktree() {
         assert_eq!(update(), newer);
         assert_eq!(
             *reports.0.lock().unwrap(),
-            ["checkout-binary", "checkout-build"]
+            [
+                "checkout-binary",
+                "land-release-build",
+                "land-release-build-finished"
+            ]
         );
         assert!(!work.join(BUILD_TREE).join("other/input").exists());
         assert_eq!(std::fs::read_to_string(&unrelated).unwrap(), "ticket");
@@ -234,4 +238,220 @@ fn a_second_rebuild_uses_the_first_ones_worktree() {
     let trees = git(&repo, &["worktree", "list", "--porcelain"]);
     assert_eq!(trees.matches("worktree ").count(), 2, "{trees}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_landing_reuses_matching_mirror_builds_and_compiles_a_stale_release_once() {
+    use std::fmt::Write as _;
+    use std::fs;
+
+    let dir = ignite_core::test_files::temp_dir()
+        .join(format!("ignite-landing-mirror-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let repo = dir.join("repo");
+    let mirror = dir.join("mirror");
+    fs::create_dir_all(&mirror).unwrap();
+    let builds = dir.join("builds");
+    let (published, equivalent, current) = landing_releases(&repo, &builds);
+    let [published_index, published_part] = publish_binary(&mirror, &published);
+    let [equivalent_index, equivalent_part] = publish_binary(&mirror, &equivalent);
+    let recent = "ignite-linux-recent-v1.txt";
+    // The release may lag more than eight entries behind the mirror's staging builds.
+    let mut recent_list = String::new();
+    for i in 1..=8 {
+        writeln!(recent_list, "{i:040x}").unwrap();
+    }
+    writeln!(recent_list, "{published}").unwrap();
+    fs::write(mirror.join(recent), &recent_list).unwrap();
+
+    let update = |label: &str, release: &Commit, unavailable| {
+        landing_update(&repo, &dir.join(label), &mirror, release, unavailable)
+    };
+    let (output, steps, requests) = update("matching", &equivalent, None);
+    assert_eq!(output.trim(), "published");
+    assert_eq!(steps, ["checkout-binary"]);
+    assert_eq!(
+        requests,
+        [format!("/{recent}"), published_index, published_part]
+    );
+    assert!(!builds.exists());
+
+    // The exact release's part index can be visible before the recent list exists.
+    fs::remove_file(mirror.join(recent)).unwrap();
+    let (output, steps, requests) = update("unlisted", &equivalent, None);
+    assert_eq!(output.trim(), "published");
+    assert_eq!(steps, ["checkout-binary"]);
+    assert_eq!(
+        requests,
+        [format!("/{recent}"), equivalent_index, equivalent_part]
+    );
+    assert!(!builds.exists());
+
+    fs::write(mirror.join(recent), recent_list).unwrap();
+    let (output, steps, requests) = update("stale", &current, Some(binary::Unavailable::Stale));
+    assert_eq!(output.trim(), "current release");
+    assert_eq!(
+        steps,
+        [
+            "checkout-binary",
+            "land-release-build",
+            "land-release-build-finished"
+        ]
+    );
+    assert_eq!(
+        requests,
+        [
+            format!("/{recent}"),
+            format!("/ignite-linux-{current}.tar.zst.parts")
+        ]
+    );
+    assert_eq!(fs::read_to_string(builds).unwrap(), "build\n");
+
+    let work = dir.join("inspect");
+    let store = ExecutableStore::new(work.join("bin"));
+    fs::create_dir(&work).unwrap();
+    let lookup = || {
+        with_mirror(&mirror, |url| {
+            binary::install_from(&repo, &current, Need::Release, &work, &store, url).err()
+        })
+        .0
+    };
+    fs::remove_file(mirror.join(recent)).unwrap();
+    assert_eq!(lookup(), Some(binary::Unavailable::Missing));
+    fs::write(
+        mirror.join(format!("ignite-linux-{current}.tar.zst.parts")),
+        "invalid index",
+    )
+    .unwrap();
+    assert_eq!(lookup(), Some(binary::Unavailable::Unusable));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(unix)]
+fn landing_update(
+    repo: &Path,
+    work: &Path,
+    mirror: &Path,
+    release: &Commit,
+    unavailable: Option<binary::Unavailable>,
+) -> (String, Vec<String>, Vec<String>) {
+    let old = Commit::new("0".repeat(40)).unwrap();
+    let own = ExecutableStore::new(work.join("bin")).path(&old);
+    let reports = Arc::new(Reports::default());
+    let sink: Arc<dyn ProgressSink> = reports.clone();
+    let (executable, requests) = with_mirror(mirror, |url| {
+        rebuild_with(
+            repo,
+            &own,
+            release,
+            Need::Release,
+            work,
+            Some(&sink),
+            |store| {
+                let result = binary::install_from(repo, release, Need::Release, work, store, url);
+                assert_eq!(result.as_ref().err().copied(), unavailable);
+                result
+            },
+        )
+        .unwrap()
+        .unwrap()
+    });
+    assert_eq!(
+        ExecutableStore::version_of(&executable).as_ref(),
+        Some(release)
+    );
+    let output = Command::new(&executable).output().unwrap();
+    assert!(output.status.success());
+    let steps = reports.0.lock().unwrap().clone();
+    (String::from_utf8(output.stdout).unwrap(), steps, requests)
+}
+
+#[cfg(unix)]
+fn landing_releases(repo: &Path, builds: &Path) -> (Commit, Commit, Commit) {
+    use std::fs;
+
+    fs::create_dir_all(repo.join("ignite/src")).unwrap();
+    git(repo, &["init", "-q", "-b", "master"]);
+    fs::write(
+        repo.join("ignite/Cargo.toml"),
+        "[package]\nname = \"ignite_cli\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n\
+         [[bin]]\nname = \"ignite\"\npath = \"src/main.rs\"\n\n[workspace]\n",
+    )
+    .unwrap();
+    fs::write(
+        repo.join("ignite/build.rs"),
+        format!(
+            "use std::io::Write;\nfn main() {{\n\
+             writeln!(std::fs::OpenOptions::new().create(true).append(true).open({builds:?}).unwrap(), \"build\").unwrap();\n}}\n"
+        ),
+    )
+    .unwrap();
+    let source = repo.join("ignite/src/main.rs");
+    fs::write(&source, "fn main() { println!(\"published\"); }\n").unwrap();
+    let published = commit(repo, "unrelated/published");
+    let equivalent = commit(repo, "unrelated/released");
+    fs::write(source, "fn main() { println!(\"current release\"); }\n").unwrap();
+    let current = commit(repo, "unrelated/next-release");
+    (published, equivalent, current)
+}
+
+#[cfg(unix)]
+fn publish_binary(mirror: &Path, commit: &Commit) -> [String; 2] {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let exe = mirror.join("ignite");
+    fs::write(&exe, "#!/bin/sh\nprintf 'published\\n'\n").unwrap();
+    fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)).unwrap();
+    let tar = Command::new("tar")
+        .current_dir(mirror)
+        .env("COPYFILE_DISABLE", "1")
+        .args(["-cf", "-", "ignite"])
+        .output()
+        .unwrap();
+    assert!(tar.status.success());
+    let archive = zstd::encode_all(&tar.stdout[..], 1).unwrap();
+    let name = format!("ignite-linux-{commit}.tar.zst");
+    let part = format!("{name}.part-00");
+    fs::write(mirror.join(&part), &archive).unwrap();
+    fs::write(
+        mirror.join(format!("{name}.parts")),
+        format!("{part} {}\n", archive.len()),
+    )
+    .unwrap();
+    [format!("/{name}.parts"), format!("/{part}")]
+}
+
+#[cfg(unix)]
+fn with_mirror<T>(mirror: &Path, run: impl FnOnce(&str) -> T) -> (T, Vec<String>) {
+    struct Unblock<'a>(&'a tiny_http::Server);
+    impl Drop for Unblock<'_> {
+        fn drop(&mut self) {
+            self.0.unblock();
+        }
+    }
+
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", server.server_addr());
+    std::thread::scope(|scope| {
+        let requests = scope.spawn(|| {
+            let mut paths = Vec::new();
+            for request in server.incoming_requests() {
+                let path = request.url().to_owned();
+                let response = match std::fs::read(mirror.join(path.trim_start_matches('/'))) {
+                    Ok(body) => tiny_http::Response::from_data(body),
+                    Err(_) => tiny_http::Response::from_data([]).with_status_code(404),
+                };
+                request.respond(response).unwrap();
+                paths.push(path);
+            }
+            paths
+        });
+        let result = {
+            let _unblock = Unblock(&server);
+            run(&url)
+        };
+        (result, requests.join().unwrap())
+    })
 }

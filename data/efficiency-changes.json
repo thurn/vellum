@@ -20,6 +20,11 @@
     "expect": "down"
   },
   {
+    "label": "Cloud landings reuse matching Ignite binaries across the mirror's full recent list and check the release's own artifact when the list omits it.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Mana payment skips storage-counter plans when an ordinary payment already leaves the same outcome without spending counters.",
     "metric": "ignite.gate-instructions",
     "expect": "down"

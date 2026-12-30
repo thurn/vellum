@@ -10233,13 +10233,14 @@ do; a token the hub does not know gets no reason
 old when a session starts and hours old when it lands. `ignite start` (after it
 trades the code) and each `ignite land` therefore fetch the release ref and
 compare it with the commit the running executable was built from. When Ignite's
-source has changed since, the command prints a `step` line, builds the release
-ref's `ignite`, points the link on `PATH` at it and runs again with it, once,
-with the same arguments, output and exit code. When nothing has changed, nothing
-is built. When the build fails, the command prints a `note` line and goes on
-with the older executable. A landing that is already running keeps its
-executable between passes, and a landing sent to a daemon that another command
-of the session serves runs that command's `ignite`. No other verb compares.
+source has changed since, the command obtains the release ref's `ignite`, points
+the link on `PATH` at it and runs again with it, once, with the same arguments,
+output and exit code. When nothing has changed, nothing is built. If the build
+fails, `ignite start` prints a note and continues with the older executable,
+while `ignite land` stops before its gate. A landing that is already running
+keeps its executable between passes, and a landing sent to a daemon that
+another command of the session serves runs that command's `ignite`. No other
+verb compares.
 
 Until 2026-12-23 only `ignite start` did this. That day two sessions claimed
 before a fix to landings that lose passes to a moved `staging` lost 8 more
@@ -10256,7 +10257,12 @@ no build of the release's own source, `ignite start` takes the newest published
 build of a commit that the release contains. If the container's `ignite` is as
 new as that build, the start keeps it. `ignite start` compiles only when the
 mirror lists no such commit or the download fails. `ignite land` still builds
-the release's own source, since its gate must be the released one.
+the release's own source when the mirror lacks a usable match. It checks all 16
+entries in the recent list and also checks the exact release when no entry
+matches, since a release's artifact can be visible before the list names it.
+Before compiling, the command reports whether the mirror lacks a binary, lists
+builds with different inputs, or has an unusable artifact. `land-release-build`
+records when compilation starts and how long it ran in the ticket's history.
 
 A retry can see a newer release that changed no build input. Before contacting
 the mirror, Ignite checks up to eight executables in the session's store. It

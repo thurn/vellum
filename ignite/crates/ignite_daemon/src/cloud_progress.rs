@@ -124,7 +124,7 @@ pub trait ProgressSink: Send + Sync {
 /// The CLI updates Ignite before starting the daemon that normally reports progress.
 /// Report each stage with the saved work token and time it for the worker's transcript.
 pub struct CheckoutStep {
-    _beat: Heartbeat,
+    beat: Option<Heartbeat>,
     stage: &'static str,
     since: Timestamp,
 }
@@ -133,9 +133,16 @@ impl CheckoutStep {
     pub fn begin(sink: &Arc<dyn ProgressSink>, stage: &'static str) -> Self {
         let interval = Duration::from_secs_f64(PROGRESS_INTERVAL_S);
         Self {
-            _beat: Heartbeat::start(sink.clone(), stage, interval),
+            beat: Some(Heartbeat::start(sink.clone(), stage, interval)),
             stage,
             since: SystemClock.now(),
+        }
+    }
+
+    /// Join the last heartbeat before sending a progress report that ends this step.
+    pub(super) fn finish(mut self) {
+        if let Some(beat) = self.beat.take() {
+            beat.finish();
         }
     }
 }

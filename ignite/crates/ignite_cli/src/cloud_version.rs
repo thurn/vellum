@@ -23,9 +23,9 @@ const UPDATED_TO: &str = "IGNITE_CLOUD_UPDATED_TO";
 
 /// When this executable is behind the release branch, builds the newer one, links it in place
 /// of this one and runs this command again with it, answering with its exit code; it printed
-/// its own output. Its notes go to standard error, so `--json` output stays one object. `None` when
-/// this executable is current, is itself that newer one, or its version is unknown, and when
-/// the newer one cannot be built, which is noted on standard error and leaves this one to run.
+/// its own output. Its notes go to standard error, so `--json` output stays one object.
+/// A start can keep its executable if the update fails. A landing stops when it knows its
+/// executable is behind and the update fails.
 /// A start takes the newest published build rather than compile one ([`Need::Recent`]).
 /// A refused fetch stops the command before a build or another fetch.
 pub fn run_newest(
@@ -97,6 +97,12 @@ pub fn run_newest(
     let newer = match cloud_version::rebuild(&repo, &own, &master, need, &work, progress) {
         Ok(Some(newer)) => newer,
         Ok(None) => return None,
+        Err(error) if landing_session.is_some() => {
+            return Some(Reply::text(
+                Exit::Usage,
+                format!("failed   cannot prepare ignite at {master} for land: {error}"),
+            ));
+        }
         Err(error) => {
             eprintln!("note     ignite at {master} did not build, so this one runs: {error}");
             return None;

@@ -132,21 +132,34 @@ fn an_ignite_run_as_the_newer_one_lands_without_comparing_again() {
 }
 
 #[test]
-fn a_landing_whose_newer_ignite_does_not_build_goes_on_with_the_older_one() {
+fn a_landing_stops_before_the_gate_when_the_newer_ignite_fails_to_build() {
     let started = Started::new("newest-fails");
     let newest = started.release_changes_ignite();
+    let pushes = started.cloud.pushes();
+    let checkout = &started.session.checkout;
+    let head = stdout(&git(checkout, &["rev-parse", "HEAD"]));
     let (status, text, errors) = started.ignite(&["--json", "land", "-m", "Alpha doubles."]);
-    assert_eq!(status, Some(0), "{text}{errors}");
+    assert_eq!(status, Some(1), "{text}{errors}");
     serde_json::from_str::<serde_json::Value>(text.trim())
         .unwrap_or_else(|_| panic!("land answers with JSON: {text}{errors}"));
+    assert!(
+        text.contains(&format!("cannot prepare ignite at {newest} for land")),
+        "{text}"
+    );
     let building = format!("step     building ignite at {newest}");
     assert_eq!(errors.matches(&building).count(), 1, "{errors}");
     assert!(
-        errors.contains(&format!("note     ignite at {newest} did not build")),
+        errors.contains(&format!("step     build of ignite at {newest} failed")),
+        "{errors}"
+    );
+    assert!(
+        errors.contains("step     land-release-build took "),
         "{errors}"
     );
     assert!(!stored(&started.session, &newest).exists());
-    started.assert_landed();
+    assert_eq!(started.cloud.ticket(&started.id)["status"], "in_progress");
+    assert_eq!(started.cloud.pushes(), pushes);
+    assert_eq!(stdout(&git(checkout, &["rev-parse", "HEAD"])), head);
 }
 
 #[test]

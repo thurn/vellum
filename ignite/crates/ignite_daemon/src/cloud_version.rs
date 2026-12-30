@@ -120,6 +120,22 @@ pub fn rebuild(
     work: &Path,
     progress: Option<&Arc<dyn ProgressSink>>,
 ) -> Result<Option<PathBuf>> {
+    rebuild_with(repo, own, master, need, work, progress, |store| {
+        binary::install(repo, master, need, work, store)
+    })
+}
+
+fn rebuild_with(
+    repo: &Path,
+    own: &Path,
+    master: &Commit,
+    need: Need<'_>,
+    work: &Path,
+    progress: Option<&Arc<dyn ProgressSink>>,
+    install: impl FnOnce(
+        &ExecutableStore,
+    ) -> std::result::Result<binary::Published, binary::Unavailable>,
+) -> Result<Option<PathBuf>> {
     let store = store_of(own)?;
     if store.has(master) {
         return Ok(Some(store.path(master)));
@@ -141,24 +157,52 @@ pub fn rebuild(
         eprintln!("step     reusing the stored build of ignite at {commit} for {master}");
         return Ok(Some(store.store(master, &store.path(&commit))?));
     }
-    match binary::install(repo, master, need, work, &store) {
-        Some(binary::Published::Installed(executable)) => {
+    match install(&store) {
+        Ok(binary::Published::Installed(executable)) => {
             let commit = ExecutableStore::version_of(&executable);
             let commit = commit.as_ref().unwrap_or(master);
             eprintln!("step     using the published build of ignite at {commit}");
             return Ok(Some(executable));
         }
-        Some(binary::Published::KeepOwn) => {
+        Ok(binary::Published::KeepOwn) => {
             eprintln!(
                 "note     no newer build of ignite is published, so this one runs until the landing"
             );
             return Ok(None);
         }
-        None => {}
+        Err(unavailable) if matches!(need, Need::Release) => {
+            eprintln!("note     {}", unavailable.reason());
+        }
+        Err(_) => {}
     }
     drop(lookup);
-    let _step = progress.map(|sink| CheckoutStep::begin(sink, "checkout-build"));
     eprintln!("step     building ignite at {master}");
+    let stage = match need {
+        Need::Release => "land-release-build",
+        Need::Recent(_) => "checkout-build",
+    };
+    let step = progress.map(|sink| CheckoutStep::begin(sink, stage));
+    let built = build_release(repo, master, work, &store);
+    if built.is_ok() {
+        eprintln!("step     built ignite at {master}");
+    } else {
+        eprintln!("step     build of ignite at {master} failed");
+    }
+    if let (Need::Release, Some(sink), Some(step)) = (need, progress, step) {
+        step.finish();
+        if let Err(error) = sink.progress("land-release-build-finished") {
+            eprintln!("note     the release build's completion did not reach the hub: {error}");
+        }
+    }
+    built.map(Some)
+}
+
+fn build_release(
+    repo: &Path,
+    master: &Commit,
+    work: &Path,
+    store: &ExecutableStore,
+) -> Result<PathBuf> {
     let tree = work.join(BUILD_TREE);
     if !tree.join(".git").exists() {
         git(
@@ -190,7 +234,7 @@ pub fn rebuild(
         ],
     )?;
     let built = CheckoutBuilder { repo: tree }.build(master)?;
-    Ok(Some(store.store(master, &built)?))
+    Ok(store.store(master, &built)?)
 }
 
 /// Points every link on `path` (a `PATH` value) named `ignite` that leads to `own` at `new`

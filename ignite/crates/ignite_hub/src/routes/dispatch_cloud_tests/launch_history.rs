@@ -72,11 +72,17 @@ fn a_retried_launch_keeps_each_attempts_stages_apart() {
             step("checkout-binary", 1.0),
             step("checkout-daemon", 2.0),
             step("checkout-lease", 4.0),
+            step("land-release-build", 350.0),
         ]
     );
+    let begins = entries(&conn, &engine, "cloud_checkout_begin");
+    assert_eq!(begins.len(), steps.len());
     assert_eq!(
-        entries(&conn, &engine, "cloud_checkout_begin").len(),
-        steps.len()
+        begins.last(),
+        Some(&(
+            json!({"thread": RETRY, "step": "land-release-build"}),
+            at(3630.0).to_string()
+        ))
     );
 
     let assigned = entries(&conn, &engine, "machine");
@@ -169,7 +175,11 @@ fn retry_checkout(conn: &mut Connection, code: &str) {
 
     // Later progress, including a late heartbeat, cannot reopen the checkout.
     progress(conn, "checkout-daemon", 3622.0);
-    progress(conn, "land", 3630.0);
+    // A landing build has its own start and finish after the tree was claimed.
+    progress(conn, "land-release-build", 3630.0);
+    progress(conn, "land-release-build", 3930.0);
+    progress(conn, "land-release-build-finished", 3980.0);
+    progress(conn, "land", 4000.0);
 }
 
 /// Sends a setup report as a container does, with its launch code and no token.

@@ -20,6 +20,23 @@ pub(super) enum Published {
     KeepOwn,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Unavailable {
+    Missing,
+    Stale,
+    Unusable,
+}
+
+impl Unavailable {
+    pub(super) fn reason(self) -> &'static str {
+        match self {
+            Self::Missing => "the published Ignite binary is missing",
+            Self::Stale => "the published Ignite binaries have no matching release inputs",
+            Self::Unusable => "the published Ignite binary or its mirror is unusable",
+        }
+    }
+}
+
 /// Called under the update lock. Read the trusted mirror address from the release itself,
 /// even if the worker has edited the configuration in its ticket tree.
 pub(super) fn install(
@@ -28,39 +45,87 @@ pub(super) fn install(
     need: Need<'_>,
     work: &Path,
     store: &ExecutableStore,
-) -> Option<Published> {
+) -> Result<Published, Unavailable> {
     if !cfg!(target_os = "linux") {
-        return None;
+        return Err(Unavailable::Missing);
     }
-    let config = git(repo, &["show", &format!("{release}:ignite.toml")]).ok()?;
-    let mirror = Config::parse("ignite.toml", &config).ok()?.hub.mirror?;
+    let config = git(repo, &["show", &format!("{release}:ignite.toml")])
+        .map_err(|_| Unavailable::Missing)?;
+    let mirror = Config::parse("ignite.toml", &config)
+        .map_err(|_| Unavailable::Unusable)?
+        .hub
+        .mirror
+        .ok_or(Unavailable::Missing)?;
     let url = mirror.url.trim_end_matches('/');
     if !url.starts_with("https://") {
-        return None;
+        return Err(Unavailable::Unusable);
     }
-    let recent = text(&format!("{url}/ignite-linux-recent-v1.txt"))?;
-    let (published, stored_as) = match (matching(repo, release, &recent), need) {
+    install_from(repo, release, need, work, store, url)
+}
+
+pub(super) fn install_from(
+    repo: &Path,
+    release: &Commit,
+    need: Need<'_>,
+    work: &Path,
+    store: &ExecutableStore,
+    url: &str,
+) -> Result<Published, Unavailable> {
+    let recent = text(&format!("{url}/ignite-linux-recent-v1.txt"));
+    let matching = recent
+        .as_ref()
+        .ok()
+        .and_then(|recent| matching(repo, release, recent));
+    let (published, stored_as) = match (matching, need) {
         (Some(published), _) => (published, release.clone()),
-        (None, Need::Release) => return None,
-        (None, Need::Recent(own)) => match nearest(repo, release, own, &recent)? {
-            commit if commit == *own => return Some(Published::KeepOwn),
-            commit if store.has(&commit) => {
-                return Some(Published::Installed(store.path(&commit)));
+        (None, Need::Release) => {
+            // The part index is published before the recent list is updated. A landing can
+            // use the release itself even if the list is missing or still shows older builds.
+            return install_commit(url, release, release, work, store).map_err(|error| {
+                match (error, recent) {
+                    (Unavailable::Missing, Ok(recent)) if listed(&recent).next().is_some() => {
+                        Unavailable::Stale
+                    }
+                    (Unavailable::Missing, Err(Unavailable::Unusable)) => Unavailable::Unusable,
+                    _ => error,
+                }
+            });
+        }
+        (None, Need::Recent(own)) => {
+            let recent = recent?;
+            let commit = nearest(repo, release, own, &recent).ok_or(Unavailable::Stale)?;
+            if commit == *own {
+                return Ok(Published::KeepOwn);
             }
-            commit => (commit.clone(), commit),
-        },
+            if store.has(&commit) {
+                return Ok(Published::Installed(store.path(&commit)));
+            }
+            (commit.clone(), commit)
+        }
     };
+    install_commit(url, &published, &stored_as, work, store)
+}
+
+fn install_commit(
+    url: &str,
+    published: &Commit,
+    stored_as: &Commit,
+    work: &Path,
+    store: &ExecutableStore,
+) -> Result<Published, Unavailable> {
     let name = format!("ignite-linux-{published}.tar.zst");
     let index = text(&format!("{url}/{name}.parts"))?;
     let dir = work.join("cloud-binary");
     if dir.exists() {
-        fs::remove_dir_all(&dir).ok()?;
+        fs::remove_dir_all(&dir).map_err(|_| Unavailable::Unusable)?;
     }
-    fs::create_dir(&dir).ok()?;
+    fs::create_dir(&dir).map_err(|_| Unavailable::Unusable)?;
     let installed =
-        download(url, &name, &index, &dir).and_then(|path| store.store(&stored_as, &path).ok());
+        download(url, &name, &index, &dir).and_then(|path| store.store(stored_as, &path).ok());
     let _ = fs::remove_dir_all(dir);
-    installed.map(Published::Installed)
+    installed
+        .map(Published::Installed)
+        .ok_or(Unavailable::Unusable)
 }
 
 /// The newest published commit that `release` contains and that has a change to Ignite's source
@@ -70,11 +135,7 @@ pub(super) fn nearest(repo: &Path, release: &Commit, own: &Commit, recent: &str)
     let within = |older: &Commit, newer: &Commit| {
         older == newer || ignite_git::refs::is_ancestor(repo, older, newer).unwrap_or(false)
     };
-    let newest = recent
-        .lines()
-        .filter(|line| line.len() == 40)
-        .filter_map(|line| Commit::new(line).ok())
-        .find(|commit| within(commit, release))?;
+    let newest = listed(recent).find(|commit| within(commit, release))?;
     let source = git(
         repo,
         &[
@@ -106,21 +167,26 @@ pub(super) fn stored(repo: &Path, release: &Commit, store: &ExecutableStore) -> 
         .filter(|name| name.len() == 40)
         .filter_map(|name| Commit::new(name).ok())
         .filter(|commit| store.has(commit));
-    matching_inputs(repo, release, commits)
+    matching_inputs(repo, release, commits.take(8))
 }
 
 pub(super) fn matching(repo: &Path, release: &Commit, recent: &str) -> Option<Commit> {
-    let commits = recent
+    // The publisher retains 16 entries. The newest may belong to commits the cloud
+    // worker has not fetched yet, so check the whole list for identical inputs.
+    matching_inputs(repo, release, listed(recent).take(16))
+}
+
+fn listed(recent: &str) -> impl Iterator<Item = Commit> + '_ {
+    recent
         .lines()
         .filter(|line| line.len() == 40)
-        .filter_map(|line| Commit::new(line).ok());
-    matching_inputs(repo, release, commits)
+        .filter_map(|line| Commit::new(line).ok())
 }
 
 fn matching_inputs(
     repo: &Path,
     release: &Commit,
-    commits: impl Iterator<Item = Commit>,
+    mut commits: impl Iterator<Item = Commit>,
 ) -> Option<Commit> {
     let inputs = |commit: &Commit| {
         git(
@@ -139,9 +205,7 @@ fn matching_inputs(
         .filter(|entries| entries.lines().any(|line| line.ends_with("\tignite")))
     };
     let expected = inputs(release)?;
-    commits
-        .take(8)
-        .find(|commit| commit == release || inputs(commit).as_ref() == Some(&expected))
+    commits.find(|commit| commit == release || inputs(commit).as_ref() == Some(&expected))
 }
 
 fn curl(url: &str, limit: &str, seconds: &str) -> Command {
@@ -152,7 +216,6 @@ fn curl(url: &str, limit: &str, seconds: &str) -> Command {
         // A cut or slow transfer costs seconds to repeat, and a local build takes most of an hour.
         "--retry",
         "2",
-        "--retry-all-errors",
         "--retry-max-time",
         "120",
         "--max-time",
@@ -164,12 +227,21 @@ fn curl(url: &str, limit: &str, seconds: &str) -> Command {
     command
 }
 
-fn text(url: &str) -> Option<String> {
-    let out = curl(url, "16384", "5").output().ok()?;
+fn text(url: &str) -> Result<String, Unavailable> {
+    let out = curl(url, "16384", "5")
+        .args(["--write-out", "\n%{http_code}"])
+        .output()
+        .map_err(|_| Unavailable::Unusable)?;
     if !out.status.success() {
-        return None;
+        return Err(if out.stdout.ends_with(b"\n404") {
+            Unavailable::Missing
+        } else {
+            Unavailable::Unusable
+        });
     }
-    String::from_utf8(out.stdout).ok()
+    let output = String::from_utf8(out.stdout).map_err(|_| Unavailable::Unusable)?;
+    let (body, _) = output.rsplit_once('\n').ok_or(Unavailable::Unusable)?;
+    Ok(body.to_owned())
 }
 
 /// An executable fits in a single mirror part. A missing, partial, multi-part or
@@ -186,6 +258,7 @@ fn download(url: &str, name: &str, index: &str, dir: &Path) -> Option<PathBuf> {
     }
     let archive = dir.join("release.tar.zst");
     let status = curl(&format!("{url}/{part}"), &bytes.to_string(), "45")
+        .arg("--retry-all-errors")
         // A retry must start the file again, which curl cannot do on its standard output.
         .arg("-o")
         .arg(&archive)

@@ -148,9 +148,11 @@ pub fn note_progress(
     let verb = progress.verb.as_str();
     let executable = progress.executable_commit.as_ref();
     let step = match verb {
-        "checkout-fetch" | "checkout-binary" | "checkout-build" | "checkout-daemon" => verb,
+        "checkout-fetch" | "checkout-binary" | "checkout-build" | "checkout-daemon"
+        | "land-release-build" => Some(verb),
+        "land-release-build-finished" => None,
         // The daemon reports start while it leases the tree, then claims it.
-        "start" => "checkout-lease",
+        "start" => Some("checkout-lease"),
         _ => return cloud_tokens::record_progress(conn, grant, verb, executable, now),
     };
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -164,8 +166,8 @@ pub fn note_progress(
         [id],
         |row| row.get(0),
     )?;
-    if pending {
-        checkout_step(&tx, id, thread, Some(step), now)?;
+    if pending || matches!(verb, "land-release-build" | "land-release-build-finished") {
+        checkout_step(&tx, id, thread, step, now)?;
     }
     tx.commit()?;
     Ok(true)
