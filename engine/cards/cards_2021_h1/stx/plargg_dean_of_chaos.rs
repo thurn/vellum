@@ -128,16 +128,13 @@ pub mod scenarios {
             .interaction(&[ELVES])
             .at(1, P0, TurnStep::PrecombatMain)
             .hand(P0, &[PLARGG])
-            .battlefield(
-                P0,
-                &[Card::Plains, Card::Plains, Card::Plains, BEARS, ELVES],
-            )
+            .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains, BEARS])
+            .permanents(P0, &[Permanent::new(ELVES).sick()])
             .actions(&[
                 ME.casts_face(PLARGG, FaceIx::BACK),
                 Resolve,
                 ME.passes(),
                 ME.attacks_with(BEARS),
-                ME.done_attacking(),
                 Resolve,
                 ME.picks_up_to(ELVES),
                 ME.done_picking(),

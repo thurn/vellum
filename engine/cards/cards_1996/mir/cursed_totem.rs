@@ -58,19 +58,13 @@ pub mod scenarios {
             THEM.deciding(DecisionKind::Priority, 2),
         ]),
         // The fourth ruling: a creature's mana ability is stopped too. Gold Myr alone could pay
-        // for the Equipment, which P0 can't cast.
-        totem(
-            "a creature's mana ability can't be activated",
-            &[Card::Island, Card::Island, MYR],
-        )
-        .interaction(&[MYR])
-        .actions(&[
-            ME.casts(TOTEM),
-            ME.tapped(Card::Island, 2),
-            Resolve,
-            ME.deciding(DecisionKind::Priority, 2),
-            ME.tapped(MYR, 0),
-        ]),
+        // for the Equipment, which P0 can't cast. Totem starts on the battlefield, so that no
+        // payment for it decides whether the Myr is untapped.
+        Scenario::new("a creature's mana ability can't be activated")
+            .battlefield(P0, &[TOTEM, MYR])
+            .hand(P0, &[Card::Island, Prop::Equipment])
+            .interaction(&[MYR])
+            .actions(&[ME.deciding(DecisionKind::Priority, 2), ME.tapped(MYR, 0)]),
         // An artifact that is no creature still makes mana: Mana Crypt pays for the Equipment.
         totem(
             "a noncreature artifact's mana ability can still be activated",

@@ -67,7 +67,7 @@ pub mod scenarios {
             .battlefield(
                 P0,
                 &[
-                    Card::Plains,
+                    Card::Island,
                     Card::Island,
                     Card::Island,
                     Prop::Equipment,

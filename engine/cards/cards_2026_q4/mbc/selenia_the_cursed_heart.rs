@@ -79,6 +79,7 @@ pub mod scenarios {
                 Card::Swamp,
                 Card::Mountain,
                 Card::Mountain,
+                Card::Mountain,
             ],
         )
         .hand(

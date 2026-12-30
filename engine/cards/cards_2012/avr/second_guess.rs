@@ -37,6 +37,8 @@ pub mod scenarios {
                     Card::Mountain,
                     Card::Mountain,
                     Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
                 ],
             )
             .hand(P1, &[Prop::FlashCreature, BOLT, Card::Fork])

@@ -31,14 +31,15 @@ pub mod scenarios {
     )
     .interaction(&[THRILL])
     .hand(P0, &[THRILL, CONCENTRATION])
+    // The one Mountain must pay Thrill's red mana, so there is only one way to pay each cost.
     .battlefield(
         P0,
         &[
             Card::Mountain,
-            Card::Mountain,
-            Card::Mountain,
-            Card::Mountain,
-            Card::Mountain,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
             Card::Island,
         ],
     )
@@ -51,7 +52,7 @@ pub mod scenarios {
         ME.has(Zone::Graveyard, CONCENTRATION, 1),
         ME.has(Zone::Graveyard, THRILL, 1),
         ME.has_cards(Zone::Hand, 0),
-        ME.tapped(Card::Mountain, 5),
-        ME.tapped(Card::Island, 1),
+        ME.tapped(Card::Mountain, 1),
+        ME.tapped(Card::Island, 5),
     ])];
 }

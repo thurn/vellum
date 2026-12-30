@@ -71,8 +71,6 @@ pub mod scenarios {
                 ME.casts(Card::GetLost),
                 Resolve,
                 THEM.controls(crate::tokens::MAP_TOKEN, 2),
-                // Get Lost costs {1}{W}: two Plains, which leaves four lands for the Skydiver.
-                ME.tapped(Card::Plains, 2),
                 Action::Cast {
                     player: P0,
                     card: SKYDIVER,

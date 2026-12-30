@@ -69,6 +69,12 @@ pub mod scenarios {
                         Card::Swamp,
                         Card::Swamp,
                         Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
                         Card::Mountain,
                     ],
                 )

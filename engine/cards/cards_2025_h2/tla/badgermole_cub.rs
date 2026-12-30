@@ -185,7 +185,8 @@ pub mod scenarios {
         // it, and the land then stays in the graveyard.
         ready_to_earthbend(
             "Stifling earthbend's return leaves the land in the graveyard",
-            MOUNTAIN_LANDS,
+            // The Mountain may be tapped for the Cub, so the bear asks for attackers either way.
+            &[FOREST, Card::Swamp, Card::Mountain, Prop::Vanilla],
         )
         .interaction(&[DAMN, STIFLE])
         .battlefield(P1, &[Card::Swamp, Card::Swamp, Card::Island])

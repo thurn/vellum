@@ -40,15 +40,14 @@ pub mod scenarios {
                 Card::GoblinGuide,
             ])
             .hand(P0, &[Card::WeightOfConscience])
-            .battlefield(
+            .battlefield(P0, &[Card::Plains, Card::Plains, Card::WetlandSambar])
+            // Summoning-sick Elves can't pay for the Aura, but its ability can still tap them.
+            .permanents(
                 P0,
                 &[
-                    Card::Plains,
-                    Card::Plains,
-                    Card::LlanowarElves,
-                    Card::ElvishMystic,
-                    Card::FyndhornElves,
-                    Card::WetlandSambar,
+                    Permanent::new(Card::LlanowarElves).sick(),
+                    Permanent::new(Card::ElvishMystic).sick(),
+                    Permanent::new(Card::FyndhornElves).sick(),
                 ],
             )
             .battlefield(P1, &[Card::GoblinGuide])

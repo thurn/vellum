@@ -42,16 +42,9 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         // See CR 611.2c: the creature is found once, as the ability resolves.
         Scenario::new("The enchanted creature still can't block once the Aura has left")
-            .hand(P0, &[Card::ManaclesOfDecay])
-            .battlefield(
-                P0,
-                &[
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Mountain,
-                    Prop::GreenWhiteCreature,
-                ],
-            )
+            // The Mountain is played after Manacles is cast, so only Plains can pay for the Aura.
+            .hand(P0, &[Card::ManaclesOfDecay, Card::Mountain])
+            .battlefield(P0, &[Card::Plains, Card::Plains, Prop::GreenWhiteCreature])
             .hand(P1, &[Prop::Removal])
             .battlefield(
                 P1,
@@ -66,6 +59,7 @@ pub mod scenarios {
                 ME.casts(Card::ManaclesOfDecay),
                 ME.targets(Prop::GreenCreature),
                 Resolve,
+                ME.plays(Card::Mountain),
                 ME.activates(Card::ManaclesOfDecay, 3),
                 Resolve,
                 ME.passes(),

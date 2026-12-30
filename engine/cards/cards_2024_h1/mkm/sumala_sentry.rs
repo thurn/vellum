@@ -72,6 +72,7 @@ pub mod scenarios {
                     Card::Island,
                     Card::Forest,
                     Card::Forest,
+                    Card::Forest,
                 ],
             )
             .hand(P0, &[LEYLINE])

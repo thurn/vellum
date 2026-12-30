@@ -59,22 +59,15 @@ pub mod scenarios {
         "Magus of the Will's cards are paid for, and go to exile from the stack and battlefield",
     )
     .interaction(&[BOLT])
-    .battlefield(
-        P0,
-        &[
-            MAGUS,
-            BEARS,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Mountain,
-        ],
-    )
-    .graveyard(P0, &[BOLT, Card::Forest])
+    .battlefield(P0, &[MAGUS, BEARS, Card::Swamp, Card::Swamp, Card::Swamp])
+    // The Mountain is played after Magus is paid for, so that it is untapped for the Bolt.
+    .graveyard(P0, &[BOLT, Card::Mountain])
     .actions(&[
         ME.activates(MAGUS, 0),
         ME.has(Zone::Exile, MAGUS, 1),
         Resolve,
+        ME.plays(Card::Mountain),
+        ME.controls(Card::Mountain, 1),
         ME.casts(BOLT),
         ME.targets(BEARS),
         ME.tapped(Card::Mountain, 1),
@@ -82,7 +75,5 @@ pub mod scenarios {
         ME.has(Zone::Exile, BOLT, 1),
         ME.has(Zone::Exile, BEARS, 1),
         ME.has(Zone::Graveyard, BOLT, 0),
-        ME.plays(Card::Forest),
-        ME.controls(Card::Forest, 1),
     ])];
 }

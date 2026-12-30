@@ -64,24 +64,15 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         REVEALED
             .titled("pay {3} to put the companion into hand, then cast it")
-            .battlefield(
-                P0,
-                &[
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Plains,
-                    Card::Island,
-                    Card::Island,
-                ],
-            )
+            // Every cost has one way to be paid: the Island is played once only one Plains is
+            // left, for Wetland Sambar's blue mana.
+            .battlefield(P0, &[Card::Plains; 7])
+            .hand(P0, &[Card::Island])
             .graveyard(P0, &[Prop::Vanilla])
             .actions(&[
-                // Passing, or the companion action: the mana abilities are not candidates, and
+                // Passing, playing the Island or the companion action: the mana abilities are not candidates, and
                 // Lurrus outside the game gives no cast from the graveyard.
-                ME.deciding(DecisionKind::Priority, 2),
+                ME.deciding(DecisionKind::Priority, 3),
                 ME.takes_companion(),
                 stack(0),
                 ME.has(Zone::Hand, LURRUS, 1),
@@ -89,6 +80,7 @@ pub mod scenarios {
                 ME.casts(LURRUS),
                 Resolve,
                 ME.controls(LURRUS, 1),
+                ME.plays(Card::Island),
                 ME.casts(Prop::Vanilla),
                 Resolve,
                 ME.controls(Prop::Vanilla, 1),

@@ -121,7 +121,13 @@ pub mod scenarios {
             .permanents(P0, READY)
             .battlefield(
                 P0,
-                &[Card::Plains, Card::Plains, Card::Island, Card::Island],
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
             )
             .library(
                 P0,

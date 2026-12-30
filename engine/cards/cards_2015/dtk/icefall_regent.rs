@@ -212,10 +212,10 @@ pub mod scenarios {
                     Card::Plains,
                     Card::Plains,
                     Card::QuirionRanger,
-                    Card::Forest,
                 ],
             )
-            .hand(P1, &[Card::HolyStrength, Card::HolyStrength])
+            // The Forest is played after the taxes are paid, so that only Plains can pay them.
+            .hand(P1, &[Card::HolyStrength, Card::HolyStrength, Card::Forest])
             .actions(&[
                 ME.casts(REGENT),
                 Resolve,
@@ -234,6 +234,7 @@ pub mod scenarios {
                 THEM.targets(Prop::Vanilla),
                 Resolve,
                 THEM.tapped(Card::Plains, 4),
+                THEM.plays(Card::Forest),
                 THEM.activates(Card::QuirionRanger, 0),
                 THEM.targets(REGENT),
                 Resolve,

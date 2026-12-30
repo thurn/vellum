@@ -56,10 +56,16 @@ pub mod scenarios {
             .actions(&[ME.casts(Card::Murder), ME.no(), THEM.life(20)]),
         Scenario::new("a dying Leyline Tyrant deals damage equal to the red mana paid")
             .interaction(&[Card::Murder])
-            .battlefield(P0, LANDS)
-            .hand(P0, &[Card::Murder])
+            // Only the opponent pays for Murder, so three red mana are all the Tyrant's controller has.
+            .battlefield(
+                P0,
+                &[TYRANT, Card::Mountain, Card::Mountain, Card::Mountain],
+            )
+            .battlefield(P1, &[Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P1, &[Card::Murder])
+            .at(1, P1, TurnStep::PrecombatMain)
             .actions(&[
-                ME.casts(Card::Murder),
+                THEM.casts(Card::Murder),
                 ME.yes(),
                 ME.yes(),
                 ME.yes(),

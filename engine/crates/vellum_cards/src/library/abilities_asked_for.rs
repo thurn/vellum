@@ -135,7 +135,13 @@ const SPELLS_WITH_MUTATE: &[Scenario] = &[
 const ODD_OR_EVEN: &[Scenario] = &[
     Scenario::new("Lavabrink Venturer with odd chosen is a target for an even mana value alone")
         .interaction(&[SHOCK, HAMMER])
-        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        // The Venturer's generic mana may tap two Mountains, and two must stay for the spells.
+        .battlefield(
+            P0,
+            &[
+                PLAINS, PLAINS, PLAINS, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
         .hand(P0, &[VENTURER, SHOCK, HAMMER])
         .actions(&[
             ME.casts(VENTURER),

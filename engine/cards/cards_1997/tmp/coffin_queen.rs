@@ -130,7 +130,16 @@ pub mod scenarios {
             .interaction(&[Card::Twiddle])
             .battlefield(
                 P0,
-                &[QUEEN, SWAMP, SWAMP, SWAMP, Card::Island, Card::Island],
+                &[
+                    QUEEN,
+                    SWAMP,
+                    SWAMP,
+                    SWAMP,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
             )
             .hand(P0, &[Card::Twiddle, Card::Twiddle])
             .actions(&[

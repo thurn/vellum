@@ -34,7 +34,13 @@ pub mod scenarios {
                 .hand(P0, &[REMEDY, BOLT, BOLT])
                 .battlefield(
                     P0,
-                    &[Card::Plains, Card::Plains, Card::Mountain, Card::Mountain],
+                    &[
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
                 )
                 .actions(&[
                     ME.casts(REMEDY),
