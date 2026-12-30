@@ -177,7 +177,10 @@ impl Ctx {
             Condition::Is(objects, Filter::TurnedUpThisTurn) => {
                 format!("{} was turned face up this turn", self.objects(objects))
             }
-            Condition::Is(Objects::This, Filter::AttackingPlayer(players)) => {
+            Condition::Is(
+                Objects::This | Objects::TriggeredOn,
+                Filter::AttackingPlayer(players),
+            ) => {
                 format!("it's attacking {}", super::filters::attacked(*players))
             }
             Condition::Is(objects, filter) => self.is_condition(objects, filter),

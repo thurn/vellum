@@ -204,9 +204,14 @@ impl Ctx {
         if another_declined(condition, previous) {
             return "they don't".to_owned();
         }
-        // Another player paid an optional cost or what "unless" asked: "If they do, ...".
+        // Another player took an option, or paid an optional cost or what "unless" asked:
+        // "If they do, ...".
         if condition == Condition::Did
-            && let Some(Effect::Unless { player, .. } | Effect::MayPay { player, .. }) = previous
+            && let Some(
+                Effect::May { player, .. }
+                | Effect::Unless { player, .. }
+                | Effect::MayPay { player, .. },
+            ) = previous
             && *player != Players::You
         {
             return "they do".to_owned();
