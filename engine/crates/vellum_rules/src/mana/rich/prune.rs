@@ -63,8 +63,12 @@ pub(super) fn offers_nothing<L: Layout>(
     if !units {
         return false;
     }
-    let plain = ([L::Mana::ZERO; KINDS], 0, 0, 0, 0, (false, 0));
-    let Some(plan) = out.plans().iter().find(|&q| sources.outcome(q) == plain) else {
+    let empty_outcome = ([L::Mana::ZERO; KINDS], 0, 0, 0, 0, (false, 0));
+    let Some(plan) = out
+        .plans()
+        .iter()
+        .find(|&q| sources.outcome(q) == empty_outcome)
+    else {
         return false;
     };
     if u64::try_from(plan_taps(plan)).expect("tap count fits") > total {
