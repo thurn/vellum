@@ -2212,6 +2212,10 @@ collector-ouphe/neither-mana-crypt-nor-treasure-can-pay-for-a-spell
 collector-ouphe/stops-lotus-petal-but-not-gaeas-cradle-or-an-elf
 collector-ouphe/trinisphere-still-sets-the-minimum-spell-cost
 combat-attackers
+combat-band-defend
+combat-band-legends
+combat-band-loss
+combat-band-prevention
 combat-blockers
 combat-declare
 combat-double-block

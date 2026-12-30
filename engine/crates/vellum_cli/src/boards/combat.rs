@@ -1,18 +1,18 @@
 //! Boards of attacks and blocks, and the games they end.
 
 use vellum_card_names::names::{
-    ABHORRENT_OCULUS, ACT_OF_TREASON, ADELINE_RESPLENDENT_CATHAR, ARCHANGEL_OF_TITHES,
-    BEZA_THE_BOUNDING_SPRING, BRAINSTORM, CAUSTIC_BRONCO, COUNTERSPELL, CRUSH_OF_TENTACLES,
-    CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, DELVER_OF_SECRETS, ELITE_SPELLBINDER,
-    GEIST_OF_THE_MOORS, GRIZZLY_BEARS, HOTSHOT_MECHANIC, INSECTILE_ABERRATION,
+    ABHORRENT_OCULUS, ACT_OF_TREASON, ADELINE_RESPLENDENT_CATHAR, ADVENTURERS_GUILDHOUSE,
+    ARCHANGEL_OF_TITHES, BEZA_THE_BOUNDING_SPRING, BRAINSTORM, CAMEL, CAUSTIC_BRONCO, COUNTERSPELL,
+    CRUSH_OF_TENTACLES, CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, DELVER_OF_SECRETS, DESERT,
+    ELITE_SPELLBINDER, GEIST_OF_THE_MOORS, GRIZZLY_BEARS, HOTSHOT_MECHANIC, INSECTILE_ABERRATION,
     INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
     JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES, LEONARDO_LEADER_IN_BLUE,
-    LEYLINE_OF_ANTICIPATION, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, MUTAVAULT,
-    ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS, POLLUTED_DELTA, RANGERS_AETHERHIVE,
-    RENEGADE_FREIGHTER, SEACHROME_COAST, SNAPCASTER_MAGE, SPLINTER_HAMATO_YOSHI,
-    STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION,
-    TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR, THRIVING_RHINO, TRINKET_MAGE, TUNDRA,
-    VETERAN_MOTORIST, WETLAND_SAMBAR,
+    LEYLINE_OF_ANTICIPATION, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL, MARHAULT_ELSDRAGON,
+    MOUNTAIN, MUTAVAULT, ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS, POLLUTED_DELTA,
+    RAMSES_OVERDARK, RANGERS_AETHERHIVE, RENEGADE_FREIGHTER, SEACHROME_COAST, SEAFARERS_QUAY,
+    SHELKIN_BROWNIE, SNAPCASTER_MAGE, SPLINTER_HAMATO_YOSHI, STAFF_OF_THE_STORYTELLER, STOCK_UP,
+    SUBTLETY, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR,
+    THRIVING_RHINO, TOLARIA, TRINKET_MAGE, TUNDRA, VETERAN_MOTORIST, WETLAND_SAMBAR,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -30,6 +30,108 @@ const SWAMP_: Permanent = Permanent::new(SWAMP);
 
 /// Boards of attacks and blocks, and the games they end.
 pub(super) const COMBAT: &[Scenario] = &[
+    // Only the green legend gains the ability. The other legend can join its band,
+    // and the Bears can only attack alone. Blocking either legend blocks both.
+    Scenario::new("combat-band-legends")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                ADVENTURERS_GUILDHOUSE,
+                MARHAULT_ELSDRAGON,
+                RAMSES_OVERDARK,
+                GRIZZLY_BEARS,
+            ],
+        )
+        .hand(P0, &[COUNTERSPELL])
+        .library(P0, LANDS)
+        .battlefield(P1, &[TRINKET_MAGE])
+        .hand(P1, &[BRAINSTORM])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::answer(
+                P0,
+                DecisionKind::Attacker,
+                Pick::Band {
+                    card: MARHAULT_ELSDRAGON,
+                    first: None,
+                },
+            ),
+            Action::answer(
+                P0,
+                DecisionKind::Attacker,
+                Pick::Band {
+                    card: RAMSES_OVERDARK,
+                    first: Some(MARHAULT_ELSDRAGON),
+                },
+            ),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            choose(P1, DecisionKind::Blocker, TRINKET_MAGE),
+        ]),
+    // With a blocker that has banding the defender assigns the attacker's damage.
+    Scenario::new("combat-band-defend")
+        .at(4, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[CAMEL, GRIZZLY_BEARS])
+        .library(P0, LANDS)
+        .battlefield(P1, &[TRINKET_MAGE])
+        .library(P1, LANDS)
+        .actions(&[
+            choose(P1, DecisionKind::Attacker, TRINKET_MAGE),
+            choose(P0, DecisionKind::Blocker, CAMEL),
+            choose(P0, DecisionKind::Blocker, GRIZZLY_BEARS),
+        ]),
+    // Both legends have a granted ability in upkeep. After the two activations
+    // resolve, neither has a granted paragraph or a way to start a band.
+    Scenario::new("combat-band-loss")
+        .at(3, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[
+                ADVENTURERS_GUILDHOUSE,
+                SEAFARERS_QUAY,
+                MARHAULT_ELSDRAGON,
+                RAMSES_OVERDARK,
+            ],
+        )
+        .library(P0, LANDS)
+        .battlefield(P1, &[TOLARIA, SHELKIN_BROWNIE])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::activate(P1, TOLARIA, 1),
+            choose(P1, DecisionKind::Target, MARHAULT_ELSDRAGON),
+            Action::Resolve,
+            Action::activate(P1, SHELKIN_BROWNIE, 0),
+            choose(P1, DecisionKind::Target, RAMSES_OVERDARK),
+        ]),
+    // Desert targets the other member of Camel's band at end of combat.
+    Scenario::new("combat-band-prevention")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[CAMEL, GRIZZLY_BEARS, ISLAND])
+        .hand(P0, &[BRAINSTORM])
+        .library(P0, LANDS)
+        .battlefield(P1, &[DESERT])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::answer(
+                P0,
+                DecisionKind::Attacker,
+                Pick::Band {
+                    card: CAMEL,
+                    first: None,
+                },
+            ),
+            Action::answer(
+                P0,
+                DecisionKind::Attacker,
+                Pick::Band {
+                    card: GRIZZLY_BEARS,
+                    first: Some(CAMEL),
+                },
+            ),
+            advance_to(3, TurnStep::EndOfCombat),
+            Action::activate(P1, DESERT, 1),
+            choose(P1, DecisionKind::Target, GRIZZLY_BEARS),
+        ]),
     // Three Sieges the human controls, each protected by the opponent, so that all three lie
     // landscape among the opponent's permanents, each with a different defense. The human's
     // two creatures may attack the opponent or any of them, and the opponent's creature may
