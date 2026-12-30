@@ -318,11 +318,7 @@ fn a_rebound_spell_whose_target_became_illegal_goes_to_the_graveyard() {
 fn buyback_returns_the_spell_to_its_owners_hand_as_it_resolves() {
     let mut g = game(3);
     let spell = g.give(g.me, BUYBACK.name, Zone::Hand);
-    let with_buyback = Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: FIRST,
-    };
+    let with_buyback = Opt::cast(spell, FaceIx::FRONT, FIRST);
     assert!(index_of(&g.current(), cast(spell)).is_some());
     g.pick(with_buyback);
     assert_eq!(g.s.stack()[0].costs(), FIRST);
@@ -343,11 +339,7 @@ fn buyback_returns_the_spell_to_its_owners_hand_as_it_resolves() {
 fn a_countered_buyback_spell_goes_to_the_graveyard() {
     let mut g = game(3);
     let spell = g.give(g.me, BUYBACK.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: FIRST,
-    });
+    g.pick(Opt::cast(spell, FaceIx::FRONT, FIRST));
     counter_spell(&mut g, spell);
     assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
 }
@@ -357,11 +349,7 @@ fn a_buyback_spell_whose_target_became_illegal_goes_to_the_graveyard() {
     let mut g = game(2);
     let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
     let spell = g.give(g.me, BUYBACK_KILL.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: FIRST,
-    });
+    g.pick(Opt::cast(spell, FaceIx::FRONT, FIRST));
     move_one(
         &mut g.s,
         &g.t,
@@ -376,11 +364,7 @@ fn a_buyback_spell_whose_target_became_illegal_goes_to_the_graveyard() {
 }
 
 fn ribbons(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::BACK,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::BACK, costs)
 }
 
 #[test]

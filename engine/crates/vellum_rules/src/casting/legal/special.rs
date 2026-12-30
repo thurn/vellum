@@ -80,11 +80,7 @@ pub(in crate::casting) fn face_down_casts<L: Layout, const TARGETS: bool>(
         if s.card_def(t, slot).is_some()
             && refused(s, t, now, slot, FaceIx::DOWN, Castings::NONE, from, 0).is_none()
         {
-            out.push(Opt::Cast {
-                slot,
-                face: FaceIx::DOWN,
-                costs: Castings::NONE,
-            })?;
+            out.push(Opt::cast(slot, FaceIx::DOWN, Castings::NONE))?;
         }
         Ok(())
     })

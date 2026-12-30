@@ -197,11 +197,7 @@ fn an_adventure_permission_ends_when_the_card_is_exiled_again() {
     for _ in 0..3 {
         game.give(game.me, "Test Land", Zone::Battlefield);
     }
-    let adventure = Opt::Cast {
-        slot: card,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    };
+    let adventure = Opt::cast(card, FaceIx::BACK, Castings::NONE);
     game.pick(adventure);
     game.pass_both();
     let exiled = game.s.object_ref(card);
@@ -267,15 +263,7 @@ fn a_modal_double_faced_card_is_cast_by_its_spell_face_or_played_by_its_land_fac
     assert!(index_of(&d, cast(stupor)).is_some());
     assert!(index_of(&d, Opt::PlayLand(stupor)).is_some());
     assert!(
-        index_of(
-            &d,
-            Opt::Cast {
-                slot: stupor,
-                face: FaceIx::BACK,
-                costs: Castings::NONE
-            }
-        )
-        .is_none(),
+        index_of(&d, Opt::cast(stupor, FaceIx::BACK, Castings::NONE)).is_none(),
         "CR 305.9: a land face can't be cast"
     );
     g.pick(Opt::PlayLand(stupor));

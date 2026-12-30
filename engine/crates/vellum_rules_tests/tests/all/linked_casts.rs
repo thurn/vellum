@@ -157,11 +157,7 @@ fn exile_with(g: &mut Game, source: Slot, name: &str) -> Slot {
 }
 
 const fn free(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::FREE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::FREE)
 }
 
 #[test]
@@ -224,11 +220,7 @@ fn an_effect_for_one_face_still_lets_that_face_be_cast() {
     let (mut g, _, _) = keeping(&[]);
     let guide = g.give(g.me, GUIDE.name, Zone::Battlefield);
     let errant = exile_with(&mut g, guide, ERRANT.name);
-    g.pick(Opt::Cast {
-        slot: errant,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(errant, FaceIx::BACK, Castings::NONE));
     g.pass_both();
     assert!(g.s.stack().is_empty());
 }

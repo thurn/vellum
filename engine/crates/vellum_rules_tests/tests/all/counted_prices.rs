@@ -236,11 +236,7 @@ fn in_graveyard(g: &Game, slots: &[Slot]) -> usize {
 
 /// Casting it for its alternative cost.
 const fn instead(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 /// {B}{B} takes two Swamps, which make the mana first. One Swamp and other black mana is not enough.

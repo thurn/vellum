@@ -78,9 +78,10 @@ pub(crate) fn begin_cast<L: Layout>(
     option: Opt<L>,
     resolving: Option<&Offered<L>>,
 ) -> Result<(), Full> {
-    let Opt::Cast { slot, face, costs } = option else {
+    let Opt::Cast { slot, how } = option else {
         unreachable!("a cast option");
     };
+    let (face, costs) = how.parts();
     let from = s.object(slot).zone();
     let given_flashback =
         t.can(Capability::GivesFlashbackForMana) && costs.pays_granted_flashback(t.keyed_grants());

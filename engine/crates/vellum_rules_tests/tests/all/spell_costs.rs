@@ -292,11 +292,7 @@ fn a_named_split_half_does_not_change_the_other_halfs_cost() {
     let split = game.give(game.me, SPLIT_SPELL.name, Zone::Hand);
     let first = game.give(game.me, LAND.name, Zone::Battlefield);
 
-    let back = Opt::Cast {
-        slot: split,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    };
+    let back = Opt::cast(split, FaceIx::BACK, Castings::NONE);
     let priority = game.current();
     assert!(index_of(&priority, cast(split)).is_some());
     assert!(index_of(&priority, back).is_none());
@@ -319,11 +315,7 @@ fn the_named_tax_adds_three_mana_to_an_alternative_cost() {
     let mut game = named_game();
     choose_tax_name(&mut game, ALTERNATIVE.name);
     let spell = game.give(game.me, ALTERNATIVE.name, Zone::Hand);
-    let alternative = Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    };
+    let alternative = Opt::cast(spell, FaceIx::FRONT, Castings::only(0));
     let first = game.give(game.me, LAND.name, Zone::Battlefield);
     let second = game.give(game.me, LAND.name, Zone::Battlefield);
     assert!(!game.offers_cast(spell));
@@ -459,11 +451,7 @@ fn leech_game() -> Game {
 }
 
 fn alternatively(slot: vellum_kernel::Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 /// Each permanent adds its symbol, also to an alternative cost, and a spell of two colors pays for
@@ -546,11 +534,7 @@ fn an_increase_of_colored_mana_reads_the_spell_being_cast() {
     assert_eq!(cost(me, &plain, plain.cost), wide(plain.cost));
     assert_eq!(cost(them, &white, white.cost), wide(white.cost));
 
-    let back = Opt::Cast {
-        slot: split,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    };
+    let back = Opt::cast(split, FaceIx::BACK, Castings::NONE);
     game.give(me, LAND.name, Zone::Battlefield);
     let decision = game.current();
     assert!(index_of(&decision, back).is_some());

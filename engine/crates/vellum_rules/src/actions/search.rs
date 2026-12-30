@@ -234,7 +234,8 @@ fn search_one_at_a_time<L: Layout>(
             };
             Opt::Object(slot)
         };
-        if let Opt::Cast { slot, face, .. } = pick {
+        if let Opt::Cast { slot, how } = pick {
+            let face = how.face();
             if cfg!(debug_assertions) {
                 let def = game
                     .state

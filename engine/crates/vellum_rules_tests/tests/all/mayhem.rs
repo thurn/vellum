@@ -215,11 +215,7 @@ const DECK: &Decklist = &[
 
 /// The cast of `slot` for its mayhem cost, the one option its face lists.
 const fn for_mayhem(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 /// Whether the player with priority is offered `slot` for its mayhem cost.
@@ -509,11 +505,7 @@ fn a_game_with_no_mayhem_card_remembers_no_discard() {
 
 /// The cast of `slot` with the mayhem an effect grants it.
 const fn with_mayhem(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::GRANTED_MAYHEM,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::GRANTED_MAYHEM)
 }
 
 /// Whether the player with priority is offered `slot` with the mayhem an effect grants it.

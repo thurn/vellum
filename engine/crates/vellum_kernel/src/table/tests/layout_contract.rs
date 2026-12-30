@@ -55,7 +55,7 @@ fn layout_contract() {
     // the permanent that made the mana, a slot and an incarnation, for an ability that asks which
     // spells were cast with it.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 10);
-    assert_eq!(size_of::<State<Small>>(), 21_672);
+    assert_eq!(size_of::<State<Small>>(), 21_608);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -478,9 +478,8 @@ fn store_bits() {
         assert_eq!(exerted.exerter(), Some(seat));
     }
     // The exert question names its attacker within the size the open questions already had
-    // (424 bytes, plus the 8 that a paused resolution's random picks added, and the 64 that
-    // five-byte options added to the decision it may hold).
-    assert_eq!(size_of::<crate::pending::Pending<Small>>(), 496);
+    // (424 bytes, plus the 8 that a paused resolution's random picks added).
+    assert_eq!(size_of::<crate::pending::Pending<Small>>(), 432);
 
     let player_rules = [
         (PlayerRules::CANT_GAIN_LIFE, 10),

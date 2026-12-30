@@ -92,11 +92,7 @@ fn the_first_spell_can_be_free_on_the_opponents_first_upkeep() {
     assert!(g.t.can(Capability::SpellsCastThisGame));
     g.at(g.me, TurnStep::Upkeep);
     g.choose(Choice(0));
-    let free = Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    };
+    let free = Opt::cast(slot, FaceIx::FRONT, Castings::only(0));
     assert!(index_of(&g.current(), free).is_some());
     g.pick(free);
     assert_eq!(g.s.spells_cast_this_game(g.them), 1);
@@ -127,11 +123,7 @@ fn a_swamp_makes_the_life_cost_available() {
         }
         assert_eq!(g.offers_cast(slot), controls_swamp);
         if controls_swamp {
-            g.pick(Opt::Cast {
-                slot,
-                face: FaceIx::FRONT,
-                costs: Castings::only(0),
-            });
+            g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::only(0)));
             assert_eq!(g.s.player(g.me).life(), 16);
         }
     }

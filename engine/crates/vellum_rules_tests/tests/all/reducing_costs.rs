@@ -136,11 +136,7 @@ fn with(permanents: &[(usize, &CardDef)], spell: &CardDef) -> (Game, Slot) {
 }
 
 fn cast(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 const EMERGE: Castings = Castings::only(0);

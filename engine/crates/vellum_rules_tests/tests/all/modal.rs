@@ -760,11 +760,11 @@ fn a_tiered_spell_cast_without_its_mana_cost_still_pays_for_its_mode() {
     let spell = game.hand(&TIERED);
     game.permanent(&FREE_CASTS);
     let first = game.permanent(&LAND);
-    let free = Opt::Cast {
-        slot: spell,
-        face: vellum_card::FaceIx::FRONT,
-        costs: vellum_card::Castings::FREE,
-    };
+    let free = Opt::cast(
+        spell,
+        vellum_card::FaceIx::FRONT,
+        vellum_card::Castings::FREE,
+    );
     assert!(index_of(&game.next(), free).is_none());
     let second = game.permanent(&LAND);
     game.option(DecisionKind::Priority, free);

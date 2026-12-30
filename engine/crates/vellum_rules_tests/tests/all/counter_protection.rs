@@ -354,7 +354,7 @@ fn a_face_down_creature_spell_has_power_two_whatever_its_card_says() {
     let face_down = (0..d.len() as u16)
         .filter_map(|i| d.candidates.option(Choice(i)))
         .find(|opt| {
-            matches!(opt, Opt::Cast { slot, face, .. } if *slot == spell && *face == FaceIx::DOWN)
+            matches!(opt, Opt::Cast { slot, how } if *slot == spell && how.face() == FaceIx::DOWN)
         })
         .expect("three lands pay for a face-down spell");
     let spell = counter_cast(&mut g, spell, face_down);

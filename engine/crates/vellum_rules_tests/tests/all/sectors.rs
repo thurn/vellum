@@ -139,11 +139,7 @@ fn nothing_asked(g: &mut Game) {
 /// Casts the card named `name` from `me`'s hand at `aim` and lets it resolve.
 fn cast(g: &mut Game, name: &str, aim: Option<Slot>) {
     let slot = g.give(g.me, name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     if let Some(aim) = aim
         && g.current().kind != DecisionKind::Priority
     {

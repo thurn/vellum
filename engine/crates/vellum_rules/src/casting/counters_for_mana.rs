@@ -115,9 +115,10 @@ pub(super) fn affordable<L: Layout>(
     option: Opt<L>,
     kind: CounterKind,
 ) -> bool {
-    let Opt::Cast { slot, face, costs } = option else {
+    let Opt::Cast { slot, how } = option else {
         return true;
     };
+    let (face, costs) = how.parts();
     let face = s.copiable(slot).turned(t, face).face(t);
     let count = mana_value(s, t, player, slot, face);
     fits(s, t, player, face, costs, (kind, count))

@@ -456,11 +456,11 @@ fn choose_source_copies_hexproof_opponent_creature_and_surviving_targets() {
     let rush = g.give(me, RUSH.name, Zone::Hand);
 
     // Zero targets: resolves cleanly, still chooses a creature, nothing becomes a copy.
-    g.pick(Opt::Cast {
-        slot: rush,
-        face: vellum_card::FaceIx::FRONT,
-        costs: vellum_card::Castings::NONE,
-    });
+    g.pick(Opt::cast(
+        rush,
+        vellum_card::FaceIx::FRONT,
+        vellum_card::Castings::NONE,
+    ));
     assert_eq!(g.current().kind, DecisionKind::TargetCount);
     g.pick(Opt::Number(0));
     g.pass_both();
@@ -473,11 +473,11 @@ fn choose_source_copies_hexproof_opponent_creature_and_surviving_targets() {
 
     // Two targets, one dies before resolution, choose opponent's hexproof creature.
     let rush2 = g.give(me, RUSH.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot: rush2,
-        face: vellum_card::FaceIx::FRONT,
-        costs: vellum_card::Castings::NONE,
-    });
+    g.pick(Opt::cast(
+        rush2,
+        vellum_card::FaceIx::FRONT,
+        vellum_card::Castings::NONE,
+    ));
     assert_eq!(g.current().kind, DecisionKind::TargetCount);
     g.pick(Opt::Number(2));
     while g.current().kind == DecisionKind::Target {

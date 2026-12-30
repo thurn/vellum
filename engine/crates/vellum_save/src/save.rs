@@ -761,7 +761,7 @@ impl Act {
                 first: (slot != first).then(|| Box::new(obj(first))),
             },
             Opt::Lethal(slot) => Act::Lethal { blocker: obj(slot) },
-            Opt::Cast { slot, face, costs } => cast::act(t, s, obj(slot), slot, face, costs),
+            Opt::Cast { slot, how } => cast::act(t, s, obj(slot), slot, how.face(), how.costs()),
             Opt::Activate { slot, ability } => Act::Activate {
                 card: obj(slot),
                 ability: AbilityRef::of(t, s, slot, ability),

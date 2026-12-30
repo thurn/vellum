@@ -431,11 +431,7 @@ static TRANSFORM_SOURCE: CardDef = CardDef {
 };
 
 fn cast_twinflame(g: &mut Game, card: Slot, targets: &[Slot]) {
-    g.pick(Opt::Cast {
-        slot: card,
-        face: FaceIx::FRONT,
-        costs: vellum_card::Castings::NONE,
-    });
+    g.pick(Opt::cast(card, FaceIx::FRONT, vellum_card::Castings::NONE));
     assert_eq!(g.current().kind, DecisionKind::TargetCount);
     g.pick(Opt::Number(targets.len() as u8));
     let mut left = targets.to_vec();

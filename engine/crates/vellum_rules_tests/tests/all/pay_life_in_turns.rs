@@ -201,11 +201,11 @@ fn three_players_are_asked_in_turn_order_from_the_controller() {
             Opt::Number(answers.next().expect("one more round than expected").into())
         } else if !cast_it && d.player == Seat::P1 {
             cast_it = true;
-            Opt::Cast {
-                slot: spell,
-                face: crate::facade::card::FaceIx::FRONT,
-                costs: vellum_card::Castings::NONE,
-            }
+            Opt::cast(
+                spell,
+                crate::facade::card::FaceIx::FRONT,
+                vellum_card::Castings::NONE,
+            )
         } else if asked.is_empty() {
             Opt::Pass
         } else {

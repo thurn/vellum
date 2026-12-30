@@ -618,11 +618,7 @@ fn nonmana_squad_with_cost_reduction_reduces_total_mana_once() {
 
 /// Casting `slot` with its first casting option, conspire, paid.
 fn conspired(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 /// Whether the open priority decision offers casting `slot` with conspire.

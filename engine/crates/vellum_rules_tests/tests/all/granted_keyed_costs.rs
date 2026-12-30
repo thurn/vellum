@@ -162,11 +162,7 @@ const PRINTED: Castings = Castings::only(0);
 const GRANTED: Castings = Castings::NONE.with_keyed(0);
 
 const fn with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// A game where P0 has one land, so that a {4} spell is cast only for web-slinging {1}.

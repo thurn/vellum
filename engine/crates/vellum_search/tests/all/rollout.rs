@@ -293,7 +293,7 @@ fn the_rollout_policy_casts_free_where_it_may() {
         panic!("the game ended");
     };
     let casts = |c: Choice| match d.candidates.option(c) {
-        Some(Opt::Cast { costs, .. }) => Some(costs.is_free()),
+        Some(Opt::Cast { how, .. }) => Some(how.costs().is_free()),
         _ => None,
     };
     let offered: Vec<_> = (0..d.len())

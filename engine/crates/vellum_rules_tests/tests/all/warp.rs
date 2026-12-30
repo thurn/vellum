@@ -140,11 +140,7 @@ const GIVEN: Castings = Castings::NONE.with_keyed(1);
 const WARP: Castings = Castings::only(0);
 
 fn cast_with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 fn warp_from_hand() -> (Game, Slot) {

@@ -109,11 +109,7 @@ const REWRITTEN: Castings = Castings::only(0);
 
 /// A cast of `slot` with the options `costs` of its face.
 const fn with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// A game where P0 has one land, and P1 a creature of each size.

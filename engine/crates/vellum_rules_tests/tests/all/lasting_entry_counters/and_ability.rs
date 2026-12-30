@@ -188,11 +188,7 @@ fn game() -> Game {
 /// Casts a card named `name` with these kickers, which stays on the stack.
 fn kicked(g: &mut Game, name: &str, costs: Castings) -> Slot {
     let slot = g.give(g.me, name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, costs));
     slot
 }
 

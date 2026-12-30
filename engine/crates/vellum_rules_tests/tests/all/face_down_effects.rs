@@ -476,11 +476,7 @@ fn a_face_down_spell_is_not_looked_at_until_it_is_a_creature() {
     }
     let card = g.give(them, MORPH.name, Zone::Hand);
     g.main(them);
-    g.pick(Opt::Cast {
-        slot: card,
-        face: FaceIx::DOWN,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(card, FaceIx::DOWN, Castings::NONE));
     // The spell on the stack is asked about at a real decision: whether to respond to it.
     g.give(me, ASKER.name, Zone::Hand);
     g.decide();

@@ -28,8 +28,8 @@ pub use beheld::Beheld;
 pub use casting::{
     AddedBy, AddedGrant, AddedKeyword, AnyNumber, BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES,
     CASUALTY_X_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind, CastingKinds,
-    CastingOption, Castings, CostKeyword, ESCAPE_EXILES, GrantedKeyword, KeyedGrant, KeyedGrants,
-    KeyedPlace, OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy, ReducingKeyword,
+    CastingOption, Castings, CostKeyword, ESCAPE_EXILES, FaceCosts, GrantedKeyword, KeyedGrant,
+    KeyedGrants, KeyedPlace, OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy, ReducingKeyword,
     RewritingKeyword, TEAMWORK_PARTS, escape_exiles, foretell_cost_for_less, reduced_mana_cost,
 };
 pub use measure::Measure;

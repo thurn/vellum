@@ -169,8 +169,8 @@ pub(super) fn omit_from_choices<L: Layout>(
         return;
     }
     for (candidate, option) in candidates.iter_mut().zip(options) {
-        if let Opt::Cast { slot, face, costs } = *option
-            && !face.is_face_down()
+        if let Opt::Cast { slot, how } = *option
+            && !how.face().is_face_down()
             && let Candidate::Cast {
                 casting_costs,
                 total_mana,
@@ -178,6 +178,7 @@ pub(super) fn omit_from_choices<L: Layout>(
             } = &mut candidate.option
             && let Some(card) = obs.card(slot)
         {
+            let (face, costs) = how.parts();
             // The captions keep the individual kicker costs. The face shows what this
             // combination costs after reductions, including on the plain copy.
             if used.contains(&(ObjectId::of(slot), face.get(), CastingName::Kicker)) {

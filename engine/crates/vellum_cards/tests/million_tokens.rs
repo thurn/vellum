@@ -490,7 +490,7 @@ fn partial_combat_and_damn(
         t,
         s,
         &d,
-        |opt| matches!(opt, Opt::Cast { slot, costs, .. } if slot == damn && costs != Castings::NONE),
+        |opt| matches!(opt, Opt::Cast { slot, how } if slot == damn && how.costs() != Castings::NONE),
     );
     resolve_stack(t, s);
     assert_eq!(total_by_name(t, s, "Monk Token"), 0);

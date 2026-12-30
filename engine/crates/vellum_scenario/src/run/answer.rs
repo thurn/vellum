@@ -196,8 +196,8 @@ fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> 
         },
         Action::Cast {
             card, face, costs, ..
-        } => matches!(o, Opt::Cast { slot, face: f, costs: m }
-            if name(slot) == card && f == face && m == costs),
+        } => matches!(o, Opt::Cast { slot, how }
+            if name(slot) == card && how.face() == face && how.costs() == costs),
         Action::Activate { card, ability, .. } => match o {
             Opt::Activate { slot, ability: a } => name(slot) == card && a == ability,
             // A mana ability activated at priority is offered as the mana it makes
@@ -379,8 +379,8 @@ fn pick_among<L: Layout>(
         }
         Pick::Cast { card, face, costs } => {
             return cast_option(s, d, |o| {
-                matches!(o, Opt::Cast { slot, face: f, costs: m }
-                if s.name(t, slot) == card && f == face && m == costs)
+                matches!(o, Opt::Cast { slot, how }
+                if s.name(t, slot) == card && how.face() == face && how.costs() == costs)
             });
         }
         Pick::Pass => Opt::Pass,

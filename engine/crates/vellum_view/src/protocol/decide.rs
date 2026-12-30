@@ -222,13 +222,14 @@ fn cast_choice_rules<L: Layout>(
         })
         .collect();
     for (candidate, option) in candidates.iter_mut().zip(options) {
-        if let Opt::Cast { slot, face, costs } = *option
+        if let Opt::Cast { slot, how } = *option
             && let Some(card) = obs.card(slot)
-            && (alternatives.contains(&(ObjectId::of(slot), face.get()))
-                || (t.def(card).face(face).casting.iter())
+            && (alternatives.contains(&(ObjectId::of(slot), how.face().get()))
+                || (t.def(card).face(how.face()).casting.iter())
                     .any(|option| option.face_down_cast().is_some()))
         {
-            candidate.text = render_cast_choice(t.def(card), face, costs, &obs.words_of(slot));
+            candidate.text =
+                render_cast_choice(t.def(card), how.face(), how.costs(), &obs.words_of(slot));
         }
     }
     super::keyword_line::omit_from_choices(t, obs, options, candidates);

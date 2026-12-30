@@ -131,11 +131,7 @@ fn only_the_half_that_was_cast_is_offered_of_a_split_card() {
     let reader = g.give(g.me, READER.name, Zone::Battlefield);
     let first = g.give(g.me, SPLIT.name, Zone::Hand);
     let second = g.give(g.me, SPLIT.name, Zone::Hand);
-    let far = |slot| Opt::Cast {
-        slot,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    };
+    let far = |slot| Opt::cast(slot, FaceIx::BACK, Castings::NONE);
     g.pick(far(first));
     g.pass_both();
     g.pick(Opt::Activate {

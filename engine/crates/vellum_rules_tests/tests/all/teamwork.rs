@@ -135,11 +135,7 @@ const WATCHED_DECK: &Decklist = &[
 ];
 
 fn cast(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 const TEAMWORK: Castings = Castings::only(0);

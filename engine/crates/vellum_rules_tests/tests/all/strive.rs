@@ -187,11 +187,7 @@ fn tapped(b: &Board) -> usize {
 
 /// Casts the purge with `costs` at the first `n` bears.
 fn cast_at(b: &mut Board, costs: Castings, n: u8) {
-    b.g.pick(Opt::Cast {
-        slot: b.purge,
-        face: FaceIx::FRONT,
-        costs,
-    });
+    b.g.pick(Opt::cast(b.purge, FaceIx::FRONT, costs));
     assert_eq!(b.g.current().kind, DecisionKind::TargetCount);
     b.g.pick(Opt::Number(n));
     // The bears are interchangeable, so each target is answered once one is left to choose.
@@ -260,11 +256,7 @@ fn the_mana_value_on_the_stack_is_unchanged() {
 #[test]
 fn a_number_of_targets_that_cannot_be_paid_is_not_offered() {
     let mut b = board(3);
-    b.g.pick(Opt::Cast {
-        slot: b.purge,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    b.g.pick(Opt::cast(b.purge, FaceIx::FRONT, Castings::NONE));
     let d = b.g.current();
     assert_eq!(d.kind, DecisionKind::TargetCount);
     assert_eq!(numbers(&d), [0, 1, 2]);
@@ -296,11 +288,7 @@ fn strive_with_creature_target_reducer_and_nearly_empty_pool() {
     // 1 land: 0 or 1 targets cost {W}; 2 targets cost {W}{W} (not payable).
     let mut b = board(1);
     b.g.give(b.g.me, REDUCER.name, Zone::Battlefield);
-    b.g.pick(Opt::Cast {
-        slot: b.purge,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    b.g.pick(Opt::cast(b.purge, FaceIx::FRONT, Castings::NONE));
     let d = b.g.current();
     assert_eq!(d.kind, DecisionKind::TargetCount);
     assert_eq!(numbers(&d), [0, 1]);
@@ -308,11 +296,7 @@ fn strive_with_creature_target_reducer_and_nearly_empty_pool() {
     // 2 lands: 2 targets cost {W} + {1}{W} - {2} = {W}{W} (payable), 3 targets cost {W}{W}{W}.
     let mut b = board(2);
     b.g.give(b.g.me, REDUCER.name, Zone::Battlefield);
-    b.g.pick(Opt::Cast {
-        slot: b.purge,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    b.g.pick(Opt::cast(b.purge, FaceIx::FRONT, Castings::NONE));
     let d = b.g.current();
     assert_eq!(d.kind, DecisionKind::TargetCount);
     assert_eq!(numbers(&d), [0, 1, 2]);

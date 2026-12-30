@@ -29,9 +29,10 @@ impl<L: Layout> LongSearch<L> {
         {
             return false;
         }
-        let Some(Opt::Cast { slot, face, .. }) = d.candidates.option(c) else {
+        let Some(Opt::Cast { slot, how }) = d.candidates.option(c) else {
             return false;
         };
+        let face = how.face();
         let policy = self.policy.view(&self.table, obs, d.player, false);
         policy
             .info(slot)

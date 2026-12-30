@@ -341,11 +341,7 @@ fn clear_hand(game: &mut Game, player: Seat) {
 }
 
 pub(super) fn cast_spell(game: &mut Game, slot: Slot) {
-    game.pick(Opt::Cast {
-        slot,
-        costs: Castings::NONE,
-        face: FaceIx::FRONT,
-    });
+    game.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
 }
 
 fn pick_search(game: &mut Game, name: &str) -> Slot {

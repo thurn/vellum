@@ -256,11 +256,7 @@ fn game(payment: Payment) -> Game {
 }
 
 fn cast_with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 fn hand(g: &Game) -> u32 {
@@ -300,7 +296,7 @@ fn chosen_for_reduction(g: &Game) -> Option<Slot> {
 fn offered_costs(d: &crate::facade::Decision, slot: Slot) -> Vec<Castings> {
     (0..d.len())
         .filter_map(|i| match d.candidates.option(Choice(i as u16)) {
-            Some(Opt::Cast { slot: s, costs, .. }) if s == slot => Some(costs),
+            Some(Opt::Cast { slot: s, how }) if s == slot => Some(how.costs()),
             _ => None,
         })
         .collect()

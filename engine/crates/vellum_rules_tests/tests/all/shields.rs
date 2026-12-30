@@ -726,11 +726,11 @@ fn of_three_players_only_the_targeted_one_is_dealt_it() {
         },
         Opt::Number(1),
         Opt::Player(Seat::P2),
-        Opt::Cast {
-            slot: jolt,
-            face: vellum_card::FaceIx::FRONT,
-            costs: vellum_card::Castings::NONE,
-        },
+        Opt::cast(
+            jolt,
+            vellum_card::FaceIx::FRONT,
+            vellum_card::Castings::NONE,
+        ),
         Opt::Player(Seat::P0),
     ]);
     let life = |s: &State<Large>| [Seat::P0, Seat::P1, Seat::P2].map(|p| s.player(p).life());

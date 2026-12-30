@@ -96,11 +96,7 @@ const DECK: &Decklist = &[
 const DISTURBED: Castings = Castings::only(0);
 
 fn disturbed(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::BACK,
-        costs: DISTURBED,
-    }
+    Opt::cast(slot, FaceIx::BACK, DISTURBED)
 }
 
 fn game() -> Game {
@@ -117,11 +113,7 @@ fn a_disturbed_spell_is_the_back_face_with_the_front_faces_mana_value_and_enters
     let phantom = g.give(g.me, PHANTOM.name, Zone::Graveyard);
     let decision = g.current();
     assert!(index_of(&decision, cast(phantom)).is_none());
-    let front_disturbed = Opt::Cast {
-        slot: phantom,
-        face: FaceIx::FRONT,
-        costs: DISTURBED,
-    };
+    let front_disturbed = Opt::cast(phantom, FaceIx::FRONT, DISTURBED);
     assert!(index_of(&decision, front_disturbed).is_none());
     assert!(crate::facade::casting::castable_from_graveyard(&g.s, &g.t, g.me).contains(phantom));
     g.pick(disturbed(phantom));

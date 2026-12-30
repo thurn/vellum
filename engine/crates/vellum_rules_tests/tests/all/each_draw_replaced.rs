@@ -142,11 +142,7 @@ fn a_player_whom_two_others_hijack_chooses_who_draws() {
         let libraries = |s: &State<Large>| [first, second].map(|p| s.library(p).len());
         let before = libraries(&s);
         let mut asked = 0;
-        let mut picks = vec![Opt::Cast {
-            slot: spell,
-            face: vellum_card::FaceIx::FRONT,
-            costs: Castings::NONE,
-        }];
+        let mut picks = vec![Opt::cast(spell, vellum_card::FaceIx::FRONT, Castings::NONE)];
         loop {
             let d = match next(&mut s, &t, &mut x, &mut Replay) {
                 Step::Decide(d) => d,

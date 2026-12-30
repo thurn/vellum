@@ -57,7 +57,7 @@ impl RolloutPolicy {
             DecisionKind::Priority => pick.choose(d, |c| c.option().map(|o| p.action(o))),
             // A cast offered during a resolution cannot be held for a later step.
             DecisionKind::CastOffer => pick.choose(d, |c| match c.option() {
-                Some(Opt::Cast { slot, face, costs }) => Some(p.cast(slot, face, costs)),
+                Some(Opt::Cast { slot, how }) => Some(p.cast(slot, how.face(), how.costs())),
                 Some(Opt::Pass) => Some(0),
                 // "You may play the exiled card" offers a land beside the spells.
                 Some(o @ (Opt::PlayLand(_) | Opt::PlayLandFace { .. })) => Some(p.action(o)),
@@ -260,7 +260,8 @@ impl RolloutPolicy {
                 }
             }
             DecisionKind::ChooseObject => pick.choose(d, |c| match c {
-                Candidate::Option(Opt::Cast { slot, face, costs }) => {
+                Candidate::Option(Opt::Cast { slot, how }) => {
+                    let (face, costs) = how.parts();
                     Some(search_cast(&p, slot, face, costs))
                 }
                 _ => c.object().map(|slot| {
@@ -486,7 +487,8 @@ impl RolloutPolicy {
                 })
             }
             DecisionKind::ChooseUpTo => pick.choose(d, |c| match c {
-                Candidate::Option(Opt::Cast { slot, face, costs }) => {
+                Candidate::Option(Opt::Cast { slot, how }) => {
+                    let (face, costs) = how.parts();
                     Some(search_cast(&p, slot, face, costs))
                 }
                 _ => match c.object() {

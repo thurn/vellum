@@ -599,9 +599,10 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         if self.picks.is_empty() {
             if library_goal {
                 sorting::by_key(order, |&c| {
-                    let Some(Opt::Cast { slot, face, costs }) = d.candidates.option(c) else {
+                    let Some(Opt::Cast { slot, how }) = d.candidates.option(c) else {
                         return true;
                     };
+                    let (face, costs) = how.parts();
                     let card = s.definition(slot).record(self.t).0;
                     let spell = self.t.def(card).face(face).spell_ability_with(costs);
                     !matches!(spell.map(Ability::body), Some(Behavior::Data(e))

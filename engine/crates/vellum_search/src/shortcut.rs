@@ -191,7 +191,7 @@ pub fn answer<L: Layout>(
             ShortcutStep::Cast { card, costs } => {
                 progress.step += 1;
                 return find(d, |o| {
-                    matches!(o, Opt::Cast { slot, costs: c, .. } if c == costs && s.name(t, slot) == card)
+                    matches!(o, Opt::Cast { slot, how } if how.costs() == costs && s.name(t, slot) == card)
                 })
                 .ok_or(Stop::Failed);
             }

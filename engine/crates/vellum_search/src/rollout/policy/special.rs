@@ -39,9 +39,10 @@ fn offered_life_cost<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>, o: Opt<L>) -
     if d.kind != DecisionKind::CastOffer {
         return None;
     }
-    let Opt::Cast { slot, face, .. } = o else {
+    let Opt::Cast { slot, how } = o else {
         return None;
     };
+    let face = how.face();
     let resolving = p.obs.shown().stack().last()?.ability_in(p.t)?;
     let asks_life = matches!(
         resolving.body(),
@@ -62,9 +63,10 @@ fn offered_life_cost<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>, o: Opt<L>) -
     reason = "reads the mana value of the face being cast (see CR 709.3b)"
 )]
 fn granted_life_cost<L: Layout>(p: &Policy<'_, L>, o: Opt<L>) -> Option<u8> {
-    let Opt::Cast { slot, face, costs } = o else {
+    let Opt::Cast { slot, how } = o else {
         return None;
     };
+    let (face, costs) = how.parts();
     costs
         .granted_keyed()
         .and_then(|number| p.t.keyed_grants().get(number))
@@ -86,22 +88,21 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
 ) -> Option<i32> {
     let o = c.option()?;
     if p.t.can(Capability::AlternativeCostRule)
-        && let Opt::Cast { slot, face, costs } = o
-        && !costs.is_free()
+        && let Opt::Cast { slot, how } = o
+        && !how.costs().is_free()
+        // No cast is both free and for what a permission asks beside the other costs.
+        && how.costs().added_way().is_none()
         && let Candidates::Options(options) = &d.candidates
     {
-        let free = Opt::Cast {
-            slot,
-            face,
-            costs: costs.with_free(),
-        };
+        let (face, costs) = how.parts();
+        let free = Opt::cast(slot, face, costs.with_free());
         if options.iter().any(|&other| other == free) {
             return None;
         }
     }
     if d.kind == DecisionKind::Priority
-        && let Opt::Cast { slot, costs, .. } = o
-        && costs.is_free()
+        && let Opt::Cast { slot, how } = o
+        && how.costs().is_free()
         && p.t.can(Capability::Dungeons)
         && p.t.can(Capability::AlternativeCostRule)
         && super::super::dungeon::repeated_venture(p, slot)
@@ -121,9 +122,10 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
     // as a costly Phyrexian payment is.
     if p.t
         .can_either(Capability::LibraryTop, Capability::CastsExiled)
-        && let Opt::Cast { slot, face, costs } = o
-        && costs.is_free()
-        && let Some(life) = vellum_engine::life_cost_for_mana(p.obs.shown(), p.t, p.me, slot, face)
+        && let Opt::Cast { slot, how } = o
+        && how.costs().is_free()
+        && let Some(life) =
+            vellum_engine::life_cost_for_mana(p.obs.shown(), p.t, p.me, slot, how.face())
         && p.obs.player(p.me).life().quantity_i64() - i64::from(life) <= 5
     {
         return None;
@@ -151,7 +153,8 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
         return None;
     }
     match (d.kind, o) {
-        (DecisionKind::CastOffer, Opt::Cast { slot, face, costs }) => {
+        (DecisionKind::CastOffer, Opt::Cast { slot, how }) => {
+            let (face, costs) = how.parts();
             Some(p.cast(slot, face, costs))
         }
         (DecisionKind::CastOffer, Opt::Pass) => Some(0),

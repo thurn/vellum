@@ -84,11 +84,7 @@ fn game() -> Game {
 /// Casts the card named `name` from `me`'s hand and lets it resolve.
 fn cast(g: &mut Game, name: &str) {
     let slot = g.give(g.me, name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     g.pass_both();
 }
 
@@ -198,11 +194,7 @@ fn empowering_by_x_puts_the_number_announced() {
     let slot = g.give(me, SPELL_X.name, Zone::Hand);
     g.s.add_mana(me, None, ManaColor::Blue, 3).unwrap();
     g.current();
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     assert_eq!(g.current().kind, DecisionKind::X);
     g.pick(Opt::Number(3));
     g.pass_both();
@@ -218,11 +210,7 @@ fn empowering_by_excess_damage_counts_what_the_same_spell_dealt() {
     let (me, them) = (g.me, g.them);
     let bear = g.give(them, BEAR.name, Zone::Battlefield);
     let slot = g.give(me, SPELL_EXCESS.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     if g.decide().kind == DecisionKind::Target {
         g.pick_object(bear);
     }

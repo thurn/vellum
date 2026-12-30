@@ -150,11 +150,7 @@ fn pass(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>) -> Decision {
 /// or the stack is empty.
 fn cast_and_pass(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>, slot: Slot) -> Decision {
     let d = decide(t, s, x);
-    let cast = Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast = Opt::cast(slot, FaceIx::FRONT, Castings::NONE);
     apply(s, t, x, &mut Replay, index_of(&d, cast).expect("castable"));
     pass(t, s, x)
 }
@@ -730,11 +726,7 @@ mod reveal_until_matches {
         apply(&mut s, &t, &mut x, &mut Replay, pick);
         assert_eq!(s.object(ur).zone(), Zone::Exile);
         let d = decide(&t, &mut s, &mut x);
-        let cast_ur = Opt::Cast {
-            slot: ur,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        };
+        let cast_ur = Opt::cast(ur, FaceIx::FRONT, Castings::NONE);
         assert!(
             index_of(&d, cast_ur).is_some(),
             "exiled card castable this turn"

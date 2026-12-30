@@ -64,7 +64,7 @@ static CARDS: CardTable = CardTable::new(&[&LAND, &ROBOT, &FREE]);
 const DECK: &Decklist = &[(30, LAND.name), (4, ROBOT.name), (2, FREE.name)];
 
 fn as_face(slot: Slot, face: FaceIx, costs: Castings) -> Opt {
-    Opt::Cast { slot, face, costs }
+    Opt::cast(slot, face, costs)
 }
 
 fn game(lands: usize) -> Game {

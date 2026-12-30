@@ -249,11 +249,7 @@ fn a_free_alternative_cost_spends_zero_mana() {
     g.give(g.me, FREE.name, Zone::Battlefield);
     let decision = g.current();
     assert!(super::cast::index_of(&decision, cast(spell)).is_none());
-    g.pick(Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::FREE,
-    });
+    g.pick(Opt::cast(spell, FaceIx::FRONT, Castings::FREE));
     assert_eq!(g.current().kind, DecisionKind::Priority);
     assert_eq!(g.s.object(spell).zone(), Zone::Stack);
 }

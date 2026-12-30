@@ -98,11 +98,7 @@ fn held(s: &State, g: &Game) -> Vec<ManaColor> {
 }
 
 fn cast(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE)
 }
 
 #[test]

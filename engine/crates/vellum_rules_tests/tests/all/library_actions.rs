@@ -194,11 +194,7 @@ fn game(sideboard: &Decklist) -> Game {
 /// Casts the card named `name` from `me`'s hand, returning its slot.
 fn cast(g: &mut Game, name: &str) -> Slot {
     let slot = g.give(g.me, name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     slot
 }
 

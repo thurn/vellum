@@ -169,11 +169,7 @@ fn largest_x(def: &CardDef, stacks: &[u64]) -> (u64, u64) {
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority");
     };
-    let cast = Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast = Opt::cast(spell, FaceIx::FRONT, Castings::NONE);
     apply(&mut large, &g.t, &mut x, &mut Replay, find(&d, cast));
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected the X decision");
@@ -258,11 +254,7 @@ fn twenty_distinct_extra_sources_pay_x_of_twenty_in_large() {
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority");
     };
-    let cast = Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast = Opt::cast(spell, FaceIx::FRONT, Castings::NONE);
     apply(&mut large, &g.t, &mut x, &mut Replay, find(&d, cast));
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected the X decision");
@@ -351,11 +343,7 @@ fn a_stack_of_tokens_pays_a_spell_through_two_activations() {
         let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
             panic!("expected priority");
         };
-        let cast = Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        };
+        let cast = Opt::cast(spell, FaceIx::FRONT, Castings::NONE);
         let options = 0..d.candidates.len();
         let offer = options
             .map(|i| Choice(i as u16))

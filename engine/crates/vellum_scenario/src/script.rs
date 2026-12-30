@@ -38,11 +38,11 @@ pub fn script<L: Layout>(
             player,
             card: further_land(t, s, slot, face)?,
         },
-        Opt::Cast { slot, face, costs } => Action::Cast {
+        Opt::Cast { slot, how } => Action::Cast {
             player,
             card: card(slot),
-            face,
-            costs,
+            face: how.face(),
+            costs: how.costs(),
         },
         Opt::Activate { slot, ability } => Action::Activate {
             player,
@@ -103,7 +103,8 @@ fn pick_named<L: Layout>(t: &GameTable, s: &State<L>, d: &Decision<L>, c: Choice
             door: s.copiable(slot).turned(t, door.face()).name(t),
         });
     }
-    if let Some(Opt::Cast { slot, face, costs }) = d.candidates.option(c) {
+    if let Some(Opt::Cast { slot, how }) = d.candidates.option(c) {
+        let (face, costs) = how.parts();
         return Some(Pick::Cast {
             card: s.name(t, slot),
             face,

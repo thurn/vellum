@@ -119,11 +119,7 @@ fn game() -> (Game, Slot) {
 }
 
 fn evoke(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: GIVEN,
-    }
+    Opt::cast(slot, FaceIx::FRONT, GIVEN)
 }
 
 fn offered(g: &mut Game, slot: Slot) -> bool {

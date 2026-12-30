@@ -9,6 +9,7 @@ use crate::index::CastingIx;
 use crate::mana::ManaCost;
 
 mod creature_types;
+mod face_costs;
 mod granted;
 mod granted_castings;
 mod keyed;
@@ -16,6 +17,7 @@ mod kinds;
 mod option;
 mod past_list;
 
+pub use face_costs::FaceCosts;
 pub use granted::{
     AddedBy, AddedGrant, GrantedKeyword, KeyedGrant, KeyedGrants, KeyedPlace,
     foretell_cost_for_less,

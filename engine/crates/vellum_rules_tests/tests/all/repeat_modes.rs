@@ -286,11 +286,7 @@ fn resolve(g: &mut Game) {
 }
 
 fn entwined(slot: crate::facade::Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE.with(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE.with(0))
 }
 
 #[test]

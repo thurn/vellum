@@ -158,11 +158,7 @@ fn offering(slot: Slot) -> Opt {
 }
 
 fn paying(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 fn islands(g: &mut Game, n: usize) -> Vec<Slot> {
@@ -353,7 +349,7 @@ fn one_token_of_a_stack_is_sacrificed() {
             let d = refresh_and_decide(&t, &mut s);
             let at = (0..d.len())
                 .position(|i| match d.candidates.option(Choice::at(i)) {
-                    Some(Opt::Cast { slot, costs, .. }) => slot == card && costs == OFFERED,
+                    Some(Opt::Cast { slot, how }) => slot == card && how.costs() == OFFERED,
                     _ => false,
                 })
                 .unwrap_or(0);
@@ -483,7 +479,7 @@ fn two_tokens_of_a_stack_are_sacrificed_for_both_costs() {
     while !picked || matches!(s.pending(), Pending::Casting(_)) {
         let d = refresh_and_decide(&t, &mut s);
         let at = (0..d.len()).position(|i| match d.candidates.option(Choice::at(i)) {
-            Some(Opt::Cast { slot, costs, .. }) => slot == card && costs == BOTH,
+            Some(Opt::Cast { slot, how }) => slot == card && how.costs() == BOTH,
             _ => false,
         });
         assert!(picked || at.is_some(), "the cast is offered");

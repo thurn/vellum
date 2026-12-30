@@ -97,11 +97,7 @@ const DECK: &Decklist = &[
 const BESTOWED: Castings = Castings::only(0);
 
 fn bestowed(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::BESTOWED,
-        costs: BESTOWED,
-    }
+    Opt::cast(slot, FaceIx::BESTOWED, BESTOWED)
 }
 
 /// My turn with two lands, a Bear on my battlefield and a Satyr in my hand.
@@ -124,11 +120,7 @@ fn a_bestowed_satyr_is_an_aura_spell_that_enters_attached_and_gives_its_bonus() 
     let (mut g, bear, satyr) = game();
     assert!(g.offers_cast(satyr));
     let decision = g.current();
-    let printed_bestowed = Opt::Cast {
-        slot: satyr,
-        face: FaceIx::FRONT,
-        costs: BESTOWED,
-    };
+    let printed_bestowed = Opt::cast(satyr, FaceIx::FRONT, BESTOWED);
     assert!(super::cast::index_of(&decision, printed_bestowed).is_none());
     g.pick(bestowed(satyr));
 

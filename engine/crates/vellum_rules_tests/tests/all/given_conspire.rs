@@ -306,7 +306,7 @@ fn life(g: &Game, player: Seat) -> i16 {
 }
 
 fn cast_as(slot: Slot, face: FaceIx, costs: Castings) -> Opt {
-    Opt::Cast { slot, face, costs }
+    Opt::cast(slot, face, costs)
 }
 
 /// Casting `slot` with the one conspire that a face with no options of its own is given.
@@ -319,11 +319,7 @@ fn ways(g: &mut Game, slot: Slot) -> Vec<(FaceIx, Castings)> {
     let d = g.current();
     let mut found: Vec<_> = (0..d.len())
         .filter_map(|i| match d.candidates.option(Choice::at(i)) {
-            Some(Opt::Cast {
-                slot: of,
-                face,
-                costs,
-            }) if of == slot => Some((face, costs)),
+            Some(Opt::Cast { slot: of, how }) if of == slot => Some((how.face(), how.costs())),
             _ => None,
         })
         .collect();
@@ -471,8 +467,8 @@ fn stacked_tokens_pay_for_conspire_and_convoke_the_spell() {
         }
         let wanted = |opt: Opt<Large>| {
             d.kind != DecisionKind::Priority
-                || matches!(opt, Opt::Cast { slot, costs, .. }
-                    if slot.index() == spell.index() && costs == Castings::only(0))
+                || matches!(opt, Opt::Cast { slot, how }
+                    if slot.index() == spell.index() && how.costs() == Castings::only(0))
         };
         cast |= d.kind == DecisionKind::Priority;
         let c = (0..d.len())

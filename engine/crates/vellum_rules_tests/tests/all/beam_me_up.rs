@@ -65,11 +65,7 @@ const DECK: &Decklist = &[
 
 /// The cast of `slot` for the first option its face lists, beam me up.
 const fn beamed(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 /// A game in P0's main phase, where they control `lands` lands.

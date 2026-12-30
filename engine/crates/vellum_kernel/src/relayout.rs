@@ -465,15 +465,7 @@ impl<L: Layout> Relayout for Opt<L> {
             Opt::AttackPlayer(player) => Opt::AttackPlayer(player),
             Opt::Block(s) => Opt::Block(slot(s)),
             Opt::Lethal(s) => Opt::Lethal(slot(s)),
-            Opt::Cast {
-                slot: s,
-                face,
-                costs,
-            } => Opt::Cast {
-                slot: slot(s),
-                face,
-                costs,
-            },
+            Opt::Cast { slot: s, how } => Opt::Cast { slot: slot(s), how },
             Opt::Activate { slot: s, ability } => Opt::Activate {
                 slot: slot(s),
                 ability,

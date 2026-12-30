@@ -437,7 +437,7 @@ pub(super) fn permits<L: Layout>(
                     .find(|&ix| std::ptr::eq(s.copiable(slot).turned(t, ix).face(t), face))
             });
             let face = ix.unwrap_or(FaceIx::FRONT);
-            super::legal::phyrexian_least_life(s, t, player, Opt::Cast { slot, face, costs })
+            super::legal::phyrexian_least_life(s, t, player, Opt::cast(slot, face, costs))
         };
         life::can_pay_to_cast(
             s,
@@ -460,9 +460,10 @@ fn rule_of_cast<L: Layout>(
     player: Seat,
     option: Opt<L>,
 ) -> Option<RuleId> {
-    let Opt::Cast { slot, face, costs } = option else {
+    let Opt::Cast { slot, how } = option else {
         unreachable!("a cast option");
     };
+    let (face, costs) = how.parts();
     let face = s.copiable(slot).turned(t, face).face(t);
     let x = least_x(s, t, player, face, costs);
     relied_on(s, t, player, slot, face, x).map(|(rule, _)| rule)

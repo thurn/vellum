@@ -210,11 +210,7 @@ const DECK: &Decklist = &[
 const PROWLED: Castings = Castings::only(0);
 
 fn with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 fn offered(g: &mut Game, slot: Slot, costs: Castings) -> bool {
@@ -650,11 +646,7 @@ fn in_a_game_of_three_damage_to_one_opponent_is_enough() {
         assert_eq!((d.kind, d.player), (DecisionKind::Priority, caster));
         // For the prowl cost it prints, and for the one that another card gives it.
         for costs in [PROWLED, given::GIVEN] {
-            let prowled = Opt::Cast {
-                slot: spell,
-                face: FaceIx::FRONT,
-                costs,
-            };
+            let prowled = Opt::cast(spell, FaceIx::FRONT, costs);
             let offered = (0..d.len()).any(|i| d.candidates.option(Choice::at(i)) == Some(prowled));
             assert_eq!(offered, turned_on, "{attacker:?} controls the source");
         }

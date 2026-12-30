@@ -270,7 +270,7 @@ pub(super) fn candidate<L: Layout>(
             Msg::prompt_candidate_lethal(named(slot)),
             Candidate::Lethal { slot: id(slot) },
         ),
-        Opt::Cast { slot, face, costs } => cast_candidate(t, obs, slot, face, costs, None),
+        Opt::Cast { slot, how } => cast_candidate(t, obs, slot, how.face(), how.costs(), None),
         Opt::Activate { slot, ability } => (
             activate_label(t, obs, slot, ability, named(slot)),
             activate(slot, ability),
@@ -543,7 +543,8 @@ pub(super) fn offered_for_counters<L: Layout>(
     kind: CounterKind,
 ) -> CandidateView {
     let mut view = candidate(t, obs, o);
-    if let Opt::Cast { slot, face, costs } = o {
+    if let Opt::Cast { slot, how } = o {
+        let (face, costs) = how.parts();
         (view.label, view.option) = cast_candidate(t, obs, slot, face, costs, Some(kind));
     }
     view

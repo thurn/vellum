@@ -717,13 +717,13 @@ impl Expert<'_> {
         };
         // Into a Mana Tithe we know they hold, keep a mana to pay for it.
         if v > 0
-            && let Opt::Cast { slot, face, costs } = o
+            && let Opt::Cast { slot, how } = o
             && let Some(card) = self.obs().card(slot)
             && self.tithe_known()
             && !self.dying()
             && self.mana(self.opp()) >= 1
             && self.colors_up(self.opp()).0 >= 1
-            && self.mana_after(self.p.t.def(card).face(face), costs) < 1
+            && self.mana_after(self.p.t.def(card).face(how.face()), how.costs()) < 1
         {
             return 0;
         }
@@ -735,9 +735,10 @@ impl Expert<'_> {
     /// With something on the stack, counter the opponent's spell if it is worth it, by
     /// counterspell discipline; let everything else resolve.
     fn respond(&self, top: StackEntry, o: Opt) -> i32 {
-        let Opt::Cast { slot, face, costs } = o else {
+        let Opt::Cast { slot, how } = o else {
             return 0;
         };
+        let (face, costs) = how.parts();
         if top.controller() == self.me() {
             return 0;
         }
@@ -913,7 +914,8 @@ impl Expert<'_> {
     fn main(&self, o: Opt, precombat: bool) -> i32 {
         match o {
             Opt::PlayLand(slot) => self.land(slot, precombat),
-            Opt::Cast { slot, face, costs } => {
+            Opt::Cast { slot, how } => {
+                let (face, costs) = how.parts();
                 let v = self.main_cast(slot, face, costs, precombat);
                 if v > 0 && self.spoils_tax_room(slot, face, costs) {
                     v.min(50)
@@ -1133,7 +1135,7 @@ impl Expert<'_> {
         let Some(name) = self.name(slot) else {
             return 0;
         };
-        let v = self.p.action(Opt::Cast { slot, face, costs });
+        let v = self.p.action(Opt::cast(slot, face, costs));
         let card = self.obs().card(slot).expect("a known card");
         let f = self.p.t.def(card).face(face);
         let flash = f.keywords.intersects(Keywords::FLASH) || f.types.intersects(Types::INSTANT);
@@ -2254,7 +2256,7 @@ impl Expert<'_> {
         let pressing = 2 * damage >= self.life() || kills_walker;
         let best = attackers.iter().map(|&s| self.value(s)).max().unwrap_or(0);
         match o {
-            Opt::Cast { slot, face, .. } => match self.name(slot) {
+            Opt::Cast { slot, how } => match self.name(slot) {
                 Some(names::THE_WANDERING_EMPEROR) if best >= 20 => 600,
                 Some(
                     names::SWIFT_RECONFIGURATION
@@ -2263,7 +2265,7 @@ impl Expert<'_> {
                     | names::SINK_INTO_STUPOR,
                 ) if best >= 35 || pressing => {
                     let min = if pressing { 0 } else { -1 };
-                    self.removal_score(slot, self.name(slot).unwrap_or(""), face, min)
+                    self.removal_score(slot, self.name(slot).unwrap_or(""), how.face(), min)
                         .map_or(0, |(v, _)| 500 + v)
                 }
                 Some(names::SPHINX_OF_FALSE_CONCLUSIONS | names::MALCOLM_ALLURING_SCOUNDREL)
@@ -2298,7 +2300,8 @@ impl Expert<'_> {
     /// cards.
     fn instant_speed(&self, o: Opt, min: i32) -> i32 {
         match o {
-            Opt::Cast { slot, face, .. } => {
+            Opt::Cast { slot, how } => {
+                let face = how.face();
                 let Some(name) = self.name(slot) else {
                     return 0;
                 };

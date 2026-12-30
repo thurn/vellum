@@ -88,11 +88,7 @@ fn game() -> Game {
 }
 
 fn cast_with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// The condition reads the X of the entering permanent's spell, under "not" too (see CR 107.3m).

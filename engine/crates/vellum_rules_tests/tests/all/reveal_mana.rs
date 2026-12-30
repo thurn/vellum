@@ -348,7 +348,7 @@ fn an_additional_cost_with_x_lets_the_mana_pay_for_the_whole_spell() {
     let d = g.current();
     let offered: Vec<_> = (0..d.len())
         .filter_map(|i| match d.candidates.option(Choice(i as u16)) {
-            Some(Opt::Cast { slot, costs, .. }) if slot == kicked => Some(costs),
+            Some(Opt::Cast { slot, how }) if slot == kicked => Some(how.costs()),
             _ => None,
         })
         .collect();

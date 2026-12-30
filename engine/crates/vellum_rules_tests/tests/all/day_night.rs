@@ -310,11 +310,11 @@ fn a_face_down_daybound_card_turned_up_at_night_transforms() {
     let added = g.s.add_mana(g.me, None, ManaColor::White, 4).unwrap();
     g.x.events.push(added);
     let wolf = g.give(g.me, WOLF.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot: wolf,
-        face: FaceIx::DOWN,
-        costs: crate::facade::card::Castings::NONE,
-    });
+    g.pick(Opt::cast(
+        wolf,
+        FaceIx::DOWN,
+        crate::facade::card::Castings::NONE,
+    ));
     g.pass_both();
     let _ = g.decide();
     assert_eq!(g.s.object(wolf).zone(), Zone::Battlefield);

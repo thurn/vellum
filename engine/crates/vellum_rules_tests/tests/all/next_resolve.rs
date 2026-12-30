@@ -173,7 +173,7 @@ fn activate(g: &mut Game, master: Slot) {
 }
 
 fn with_costs(slot: Slot, face: FaceIx, costs: Castings) -> Opt {
-    Opt::Cast { slot, face, costs }
+    Opt::cast(slot, face, costs)
 }
 
 /// Casts the card in `slot` for nothing and lets it resolve.

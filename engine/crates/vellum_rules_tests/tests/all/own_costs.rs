@@ -593,11 +593,7 @@ fn five_counters_make_ten_mana_once() {
 const FROM_GRAVEYARD: Castings = Castings::only(0);
 
 fn recast(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: FROM_GRAVEYARD,
-    }
+    Opt::cast(slot, FaceIx::FRONT, FROM_GRAVEYARD)
 }
 
 #[test]

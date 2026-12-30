@@ -98,9 +98,7 @@ fn ways(g: &mut Game, slot: Slot) -> Vec<Castings> {
     let d = g.current();
     let mut found: Vec<_> = (0..d.len())
         .filter_map(|i| match d.candidates.option(Choice::at(i)) {
-            Some(Opt::Cast {
-                slot: of, costs, ..
-            }) if of == slot => Some(costs),
+            Some(Opt::Cast { slot: of, how }) if of == slot => Some(how.costs()),
             _ => None,
         })
         .collect();
@@ -111,11 +109,7 @@ fn ways(g: &mut Game, slot: Slot) -> Vec<Castings> {
 /// Casts `slot` for `costs` and takes the first answer to everything until a player has priority.
 /// Returns the number of objects on the stack.
 fn begin(g: &mut Game, slot: Slot, costs: Castings) -> usize {
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, costs));
     while g.current().kind != DecisionKind::Priority {
         g.choose(Choice(0));
     }

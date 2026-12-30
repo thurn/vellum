@@ -331,16 +331,8 @@ type How = fn(Slot) -> Opt;
 /// CR 616.1: the spell's controller chooses which of two replacements says where it goes.
 #[test]
 fn the_controller_chooses_between_plotting_and_the_spells_own_replacement() {
-    let buyback = |slot| Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    };
-    let adventure = |slot| Opt::Cast {
-        slot,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    };
+    let buyback = |slot| Opt::cast(slot, FaceIx::FRONT, Castings::only(0));
+    let adventure = |slot| Opt::cast(slot, FaceIx::BACK, Castings::NONE);
     let cases: [(&str, How, Zone); 3] = [
         (REBOUND.name, cast, Zone::Exile),
         (BUYBACK.name, buyback, Zone::Hand),

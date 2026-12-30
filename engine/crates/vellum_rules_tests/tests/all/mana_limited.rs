@@ -220,11 +220,7 @@ fn with(cards: &'static CardTable, deck: &Decklist, profile: Profile, names: &[&
 
 /// The cast of `slot` for its alternative cost.
 fn from_treasures(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 fn offered(g: &mut Game, opt: Opt) -> bool {

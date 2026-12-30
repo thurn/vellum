@@ -347,11 +347,7 @@ fn life(g: &Game) -> i64 {
 }
 
 fn cast_alt(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 fn copy_options(g: &mut Game) -> Vec<Slot> {
@@ -590,11 +586,7 @@ fn a_permanent_remembers_256_red_mana_and_meets_its_hybrid_requirement() {
     let Step::Decide(d) = next(&mut s, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority to cast the creature");
     };
-    let cast = Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast = Opt::cast(slot, FaceIx::FRONT, Castings::NONE);
     let choice = (0..d.len())
         .map(|i| Choice(u16::try_from(i).unwrap()))
         .find(|&choice| d.candidates.option(choice) == Some(cast))

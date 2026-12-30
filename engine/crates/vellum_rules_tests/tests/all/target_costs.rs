@@ -351,11 +351,7 @@ fn board_of(spell: &CardDef, lands: usize, bears: usize) -> (Game, Slot, Vec<Slo
 }
 
 fn begin(g: &mut Game, slot: Slot) {
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
 }
 
 fn numbers(d: &Decision) -> Vec<u8> {

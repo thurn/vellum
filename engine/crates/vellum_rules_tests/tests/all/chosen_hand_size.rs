@@ -115,11 +115,7 @@ impl Table {
             )
             .unwrap();
         let d = self.decide();
-        let cast = Opt::Cast {
-            slot,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        };
+        let cast = Opt::cast(slot, FaceIx::FRONT, Castings::NONE);
         self.pick(&d, cast);
         loop {
             let d = self.decide();

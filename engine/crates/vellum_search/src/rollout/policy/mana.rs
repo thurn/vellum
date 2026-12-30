@@ -27,7 +27,8 @@ impl<L: Layout> Policy<'_, L> {
     )]
     pub(crate) fn wastes_temporary_mana(&self, opt: Opt<L>) -> bool {
         match opt {
-            Opt::Cast { slot, face, costs } => {
+            Opt::Cast { slot, how } => {
+                let (face, costs) = how.parts();
                 let Some(card) = self.obs.card(slot) else {
                     return false;
                 };

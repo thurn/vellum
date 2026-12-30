@@ -193,11 +193,7 @@ const DECK: &Decklist = &[
 
 /// A cast of `slot` with the options `costs` of its face.
 const fn with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// The first option the face lists, its one keyed way.
@@ -737,11 +733,7 @@ fn another_players_commander_under_your_control_enables_freerunning() {
         assert_eq!(dealt.unwrap(), 2);
         let d = decide(&t, &mut s, &mut x);
         assert_eq!((d.kind, d.player), (DecisionKind::Priority, caster));
-        let freerunning = Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: KEYED,
-        };
+        let freerunning = Opt::cast(spell, FaceIx::FRONT, KEYED);
         let offered =
             (0..d.len()).any(|i| d.candidates.option(Choice(i as u16)) == Some(freerunning));
         assert_eq!(offered, stolen, "P0 controls it: {stolen}");

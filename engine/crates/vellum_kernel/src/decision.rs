@@ -16,7 +16,9 @@ use crate::observation::Observation;
 use crate::reference::Permanent;
 use crate::state::{StackEntry, State};
 use vellum_card::OneAtATime;
-use vellum_card::{Castings, Door, FaceIx, FilterIx, ManaColor, ObjectAbility, Prompt, Subtype};
+use vellum_card::{
+    Castings, Door, FaceCosts, FaceIx, FilterIx, ManaColor, ObjectAbility, Prompt, Subtype,
+};
 
 // The kinds are vocabulary: a scenario names the kind of question it answers, and a card's
 // scenarios compile against `vellum_card` alone.
@@ -197,7 +199,7 @@ const _: () = assert!(<crate::ids::Slot as crate::ids::SlotId>::COUNT < u16::MAX
 
 // A decision is copied with the state: the prompt and its object set take the bytes the
 // question each card once had its own variant for took, and no more.
-const _: () = assert!(size_of::<Decision<Small>>() == 376);
+const _: () = assert!(size_of::<Decision<Small>>() == 312);
 
 impl<L: Layout> Decision<L> {
     /// A pick of `prompt` among the objects `candidates`.
@@ -466,8 +468,8 @@ impl CatalogPage {
 /// An option names an object by its bare slot, not by an
 /// [`ObjectRef`](crate::state::ObjectRef) or a typed reference: a decision is answered in the
 /// state that offered it, where the slot names the object it named as it was offered. A
-/// reference holds an incarnation too, which would make an option at least seven bytes where it
-/// is five, paid in each of a [`Small`] decision's [`OPTIONS`] places on every engine step. The
+/// reference holds an incarnation too, which would make an option at least six bytes where it
+/// is four, paid in each of a [`Small`] decision's [`OPTIONS`] places on every engine step. The
 /// slots of [`Candidates::Objects`], [`Decision::about`] and an open question
 /// ([`crate::state::Pending`]) are bare for the same reason.
 ///
@@ -510,11 +512,11 @@ pub enum Opt<L: Layout = Small> {
     Block(L::Slot),
     /// Assign lethal combat damage to the creature in this slot.
     Lethal(L::Slot),
-    /// Cast the card in `slot` with face `face` up, paying the casting options `costs`.
+    /// Cast the card in `slot` with the face and the casting options that `how` holds, made with
+    /// [`Opt::cast`].
     Cast {
         slot: L::Slot,
-        face: FaceIx,
-        costs: Castings,
+        how: FaceCosts,
     },
     /// Activate an ability of the object in `slot`.
     Activate {
@@ -596,7 +598,7 @@ pub enum Opt<L: Layout = Small> {
     },
 }
 
-const _: () = assert!(size_of::<Opt<Small>>() == 5);
+const _: () = assert!(size_of::<Opt<Small>>() == 4);
 
 /// Copies the option's few bytes. The derived clone matches on the variant for a type with a layout
 /// parameter, on each option of a [`Decision`] that is cloned.
@@ -609,6 +611,15 @@ impl<L: Layout> Clone for Opt<L> {
 }
 
 impl<L: Layout> Opt<L> {
+    /// Casts the card in `slot` with `face` up, paying the casting options `costs`.
+    #[inline]
+    pub const fn cast(slot: L::Slot, face: FaceIx, costs: Castings) -> Self {
+        Opt::Cast {
+            slot,
+            how: FaceCosts::new(face, costs),
+        }
+    }
+
     /// Declares an attacker without joining a band.
     pub const fn attack(slot: L::Slot) -> Self {
         Opt::Attack { slot, band: None }

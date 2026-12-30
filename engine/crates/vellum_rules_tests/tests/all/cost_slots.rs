@@ -240,11 +240,7 @@ fn game() -> Game {
 const KICKED: Castings = Castings::only(0);
 
 fn cast_with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 fn activate(slot: Slot, i: u8) -> Opt {

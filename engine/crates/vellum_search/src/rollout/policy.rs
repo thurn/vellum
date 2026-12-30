@@ -214,7 +214,7 @@ impl<L: Layout> Policy<'_, L> {
         }
         match o {
             Opt::PlayLand(slot) | Opt::PlayLandFace { slot, .. } => 1000 - self.value(slot),
-            Opt::Cast { slot, face, costs } => self.cast(slot, face, costs),
+            Opt::Cast { slot, how } => self.cast(slot, how.face(), how.costs()),
             Opt::Activate { slot, ability } => match ability {
                 ObjectAbility::Own(i) => self.activate::<RESTRICTED>(slot, i.get()),
                 ObjectAbility::Granted(_) | ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => {
@@ -268,7 +268,7 @@ impl<L: Layout> Policy<'_, L> {
             return false;
         };
         let face = match o {
-            Opt::Cast { face, .. } => face,
+            Opt::Cast { how, .. } => how.face(),
             _ => self.obs.object(slot).face(),
         };
         let f = self.t.def(card).face(face);
@@ -279,7 +279,8 @@ impl<L: Layout> Policy<'_, L> {
             return true;
         }
         let (ability, permanent_spell) = match o {
-            Opt::Cast { costs, .. } => {
+            Opt::Cast { how, .. } => {
+                let costs = how.costs();
                 if main
                     && !f.types.intersects(Types::INSTANT)
                     && !f.keywords.intersects(Keywords::FLASH)
@@ -308,7 +309,7 @@ impl<L: Layout> Policy<'_, L> {
         }
 
         let costs = match o {
-            Opt::Cast { costs, .. } => costs,
+            Opt::Cast { how, .. } => how.costs(),
             _ => Castings::NONE,
         };
         let target = ability.and_then(|a| self.cast_target(a, f, costs));

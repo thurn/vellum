@@ -408,11 +408,7 @@ mod command_zone {
         let life = s.player(me).life();
         answer(
             &mut s,
-            Some(Opt::Cast {
-                slot: bounce,
-                face: FaceIx::FRONT,
-                costs: Castings::NONE,
-            }),
+            Some(Opt::cast(bounce, FaceIx::FRONT, Castings::NONE)),
         );
         for _ in 0..12 {
             answer(&mut s, Some(Opt::Yes));

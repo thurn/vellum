@@ -137,9 +137,10 @@ pub(super) fn permitter_of<L: Layout>(
     player: Seat,
     option: Opt<L>,
 ) -> Option<L::Slot> {
-    let Opt::Cast { slot, face, costs } = option else {
+    let Opt::Cast { slot, how } = option else {
         return None;
     };
+    let (face, costs) = how.parts();
     let face = s.copiable(slot).turned(t, face).face(t);
     let x = super::least_x(s, t, player, face, costs);
     super::permitter(s, t, player, slot, face, x)

@@ -100,11 +100,7 @@ const DECK: &Decklist = &[
 
 fn cast_amass(g: &mut Game) {
     let slot = g.give(g.me, SPELL.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     g.pass_both();
 }
 

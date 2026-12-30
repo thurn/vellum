@@ -193,11 +193,7 @@ fn game() -> Game {
 }
 
 fn cast(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 fn offered(g: &mut Game, opt: Opt) -> bool {

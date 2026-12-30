@@ -228,11 +228,7 @@ fn when_you_do_triggers_only_when_evidence_is_collected() {
 }
 
 fn cast(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// The optional additional cost (CR 701.59c): cast with it, the cards are exiled as the cost

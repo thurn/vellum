@@ -366,11 +366,11 @@ fn resolve_giver(g: &mut Game, giver: &CardDef) {
 /// The cast of `slot` for the flashback cost `cost` that an effect gave it.
 fn for_mana(g: &Game, slot: Slot, cost: ManaCost) -> Opt {
     let place = (g.t.keyed_grants().flashback(cost)).expect("a card of the game gives that cost");
-    Opt::Cast {
+    Opt::cast(
         slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE.with_keyed(place.number()),
-    }
+        FaceIx::FRONT,
+        Castings::NONE.with_keyed(place.number()),
+    )
 }
 
 fn offered(g: &mut Game, option: Opt) -> bool {
@@ -463,11 +463,7 @@ fn a_colored_flashback_cost_replaces_an_x_and_a_missing_mana_cost() {
 /// given, whatever the order they were given in (see CR 118.9a).
 #[test]
 fn a_card_with_several_flashback_costs_is_cast_for_any_of_them() {
-    let printed = |slot| Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    };
+    let printed = |slot| Opt::cast(slot, FaceIx::FRONT, Castings::only(0));
     for givers in [
         [&GIVES_COLORED, &GIVES_WHITE, &GIVES_ITS_COST],
         [&GIVES_ITS_COST, &GIVES_WHITE, &GIVES_COLORED],

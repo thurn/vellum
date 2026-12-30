@@ -367,11 +367,7 @@ fn one_token_of_a_stack_loses_its_counter_and_the_others_keep_theirs() {
         let choice = match (answers, d.prompt.purpose) {
             (0, _) => index(
                 &d,
-                Opt::Cast {
-                    slot: spell.to().unwrap(),
-                    face: FaceIx::FRONT,
-                    costs: Castings::NONE,
-                },
+                Opt::cast(spell.to().unwrap(), FaceIx::FRONT, Castings::NONE),
             ),
             (_, Purpose::TimeTravel) => {
                 // The first pick is of one token, and the second offers the two left as one option.

@@ -247,11 +247,7 @@ fn a_disguise_spell_is_a_face_down_two_two_with_ward_until_turned_up() {
     }
     let card = g.give(me, DISGUISER.name, Zone::Hand);
     let d = g.current();
-    let disguised = Opt::Cast {
-        slot: card,
-        face: FaceIx::DOWN_WARD,
-        costs: Castings::NONE,
-    };
+    let disguised = Opt::cast(card, FaceIx::DOWN_WARD, Castings::NONE);
     assert!(index_of(&d, disguised).is_some(), "{d:?}");
     g.pick(disguised);
     g.pass_both();

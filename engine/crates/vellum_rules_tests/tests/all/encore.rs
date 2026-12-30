@@ -359,11 +359,7 @@ fn commander_keywords_alone_make_a_vanilla_creature() {
     let mut g = game();
     g.give(g.me, LAND.name, Zone::Battlefield);
     let slot = g.give(g.me, PARTNER.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     while g.current().kind != DecisionKind::Priority {
         g.choose(Choice(0));
     }
@@ -380,11 +376,7 @@ fn partner_with_lets_the_target_player_find_the_named_card() {
     let mut g = game();
     g.give(g.me, LAND.name, Zone::Battlefield);
     let slot = g.give(g.me, FRIEND.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     while g.current().kind != DecisionKind::Priority {
         g.choose(Choice(0));
     }

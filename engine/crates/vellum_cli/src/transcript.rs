@@ -337,7 +337,8 @@ fn option<L: Layout>(t: &GameTable, s: &State<L>, o: Opt<L>) -> String {
         Opt::Defender(Some(slot)) | Opt::Object(slot) => named(slot),
         Opt::Block(slot) => format!("block with {}", named(slot)),
         Opt::Lethal(slot) => format!("lethal to {}", named(slot)),
-        Opt::Cast { slot, face, costs } => {
+        Opt::Cast { slot, how } => {
+            let (face, costs) = how.parts();
             if face.is_face_down() {
                 return "cast a face-down spell".to_owned();
             }

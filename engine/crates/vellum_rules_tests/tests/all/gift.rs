@@ -204,11 +204,7 @@ fn game() -> Game {
 }
 
 fn promise(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: PROMISED,
-    }
+    Opt::cast(slot, FaceIx::FRONT, PROMISED)
 }
 
 fn hand(g: &Game, player: crate::facade::ids::Seat) -> u32 {

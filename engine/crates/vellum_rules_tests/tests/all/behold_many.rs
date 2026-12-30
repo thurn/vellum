@@ -129,11 +129,7 @@ fn zone(g: &Game, slot: Slot) -> Zone {
 
 /// The first option of the card in `slot`, which pays its additional or flashback cost.
 fn paying(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE.with(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE.with(0))
 }
 
 /// The creature types the current question offers, by name.

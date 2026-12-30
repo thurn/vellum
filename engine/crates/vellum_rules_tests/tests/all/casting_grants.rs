@@ -418,11 +418,7 @@ fn a_card_given_harmonize_is_cast_only_for_it() {
     let drain = g.give(me, DEAR_DRAIN.name, Zone::Graveyard);
     let gives = g.give(me, HARMONIZER.name, Zone::Hand);
     let golem = g.give(me, GOLEM.name, Zone::Battlefield);
-    let harmonized = Opt::Cast {
-        slot: drain,
-        face: FaceIx::FRONT,
-        costs: Castings::GRANTED_HARMONIZE,
-    };
+    let harmonized = Opt::cast(drain, FaceIx::FRONT, Castings::GRANTED_HARMONIZE);
     cast_now(&mut g, gives);
     assert!(index_of(&g.current(), harmonized).is_none());
     resolve_top(&mut g);
@@ -582,11 +578,7 @@ const ALL_BLITZ_DECK: &Decklist = &[
 const GIVEN_BLITZ: Castings = Castings::NONE.with_keyed(0);
 
 fn cast_for(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// A game in which its first player controls the permanent that gives blitz and `lands` lands.

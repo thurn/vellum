@@ -272,11 +272,7 @@ fn game(lands: usize) -> Game {
 
 fn cast(g: &mut Game, name: &str) -> Slot {
     let slot = g.give(g.me, name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     slot
 }
 
@@ -410,11 +406,7 @@ fn a_countered_spell_leaves_the_counters() {
     // is asked next.
     let spell = cast(&mut g, DRAW.name);
     assert_eq!(g.decide().player, g.them);
-    g.pick(Opt::Cast {
-        slot: counter,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(counter, FaceIx::FRONT, Castings::NONE));
     g.pass_both();
     g.decide();
     assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
@@ -505,15 +497,15 @@ fn a_blight_is_not_offered_when_its_mana_sacrifices_the_creature() {
 }
 
 const fn strike(slot: Slot, blighting: bool) -> Opt {
-    Opt::Cast {
+    Opt::cast(
         slot,
-        face: FaceIx::FRONT,
-        costs: if blighting {
+        FaceIx::FRONT,
+        if blighting {
             Castings::only(0)
         } else {
             Castings::NONE
         },
-    }
+    )
 }
 
 /// Whether the player may begin to cast [`STRIKE`] without its blight, and with it.

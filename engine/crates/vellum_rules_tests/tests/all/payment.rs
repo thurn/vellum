@@ -46,11 +46,11 @@ fn return_cost_game() -> (Game, Slot, Opt) {
     ];
     let mut g = Game::with(&CARDS, deck, Profile::EXACT);
     let spell = g.give(g.me, RETURN_SPELL.name, Zone::Hand);
-    let alternative = Opt::Cast {
-        slot: spell,
-        face: vellum_card::FaceIx::FRONT,
-        costs: vellum_card::Castings::only(0),
-    };
+    let alternative = Opt::cast(
+        spell,
+        vellum_card::FaceIx::FRONT,
+        vellum_card::Castings::only(0),
+    );
     (g, spell, alternative)
 }
 

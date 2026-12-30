@@ -221,7 +221,7 @@ fn cast_limit_reads_printed_mana_value_for_normal_and_alternative_costs() {
 }
 
 fn cast_face(slot: Slot, face: FaceIx, costs: Castings) -> Opt {
-    Opt::Cast { slot, face, costs }
+    Opt::cast(slot, face, costs)
 }
 
 #[test]

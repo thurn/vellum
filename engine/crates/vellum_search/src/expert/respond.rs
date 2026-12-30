@@ -15,9 +15,10 @@ impl<L: Layout> Expert<'_, L> {
         reason = "the expert's card knowledge reads the printed face of a card it plans with, or of a stack entry"
     )]
     pub(super) fn respond(&self, top: &StackEntry<L>, o: Opt<L>) -> i32 {
-        let Opt::Cast { slot, face, costs } = o else {
+        let Opt::Cast { slot, how } = o else {
             return 0;
         };
+        let (face, costs) = how.parts();
         if top.controller() == self.me() {
             return 0;
         }

@@ -93,11 +93,7 @@ fn game(lands: usize) -> Game {
 }
 
 fn kicked(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: KICKED,
-    }
+    Opt::cast(slot, FaceIx::FRONT, KICKED)
 }
 
 fn offers(g: &mut Game, opt: Opt) -> bool {

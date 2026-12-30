@@ -100,11 +100,7 @@ const HARMONIZE: Castings = Castings::only(0);
 
 /// A cast of `slot` for its harmonize cost.
 const fn harmonized(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: HARMONIZE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, HARMONIZE)
 }
 
 /// A game where P0 has `lands` lands and the harmonize card in their graveyard.

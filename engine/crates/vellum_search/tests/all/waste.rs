@@ -51,7 +51,7 @@ fn waste_evokes_only_for_a_worthwhile_spell() {
         let plain = RolloutPolicy::new(t).choose(t, obs, &d);
         assert!(matches!(
             d.candidates.option(plain),
-            Some(Opt::Cast { costs, .. }) if costs == Castings::only(0)
+            Some(Opt::Cast { how, .. }) if how.costs() == Castings::only(0)
         ));
         let choice = waste_policy(t).choose(t, obs, &d);
         if answer_spell {

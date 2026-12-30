@@ -66,11 +66,7 @@ fn hidden(g: &mut Game, name: &str) -> Slot {
 }
 
 fn cast(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE)
 }
 
 fn untapped_lands(g: &Game) -> usize {

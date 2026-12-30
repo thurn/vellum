@@ -635,7 +635,8 @@ pub fn phyrexian_least_life<L: Layout>(
         return 0;
     }
     match option {
-        Opt::Cast { slot, face, costs } => {
+        Opt::Cast { slot, how } => {
+            let (face, costs) = how.parts();
             let ways = Ways::of(s, t, player, slot, From::Priority);
             let ways = ways.on_face(s, t, player, slot, face);
             let free = costs.is_free() || ways.free;

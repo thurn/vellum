@@ -146,14 +146,7 @@ impl Game {
     fn cast(&mut self, name: &str, opponents: &[Seat]) -> Vec<(Seat, Vec<Seat>)> {
         let slot = self.give(name, Zone::Hand);
         let d = self.decide();
-        self.pick(
-            &d,
-            Opt::Cast {
-                slot,
-                face: FaceIx::FRONT,
-                costs: Castings::NONE,
-            },
-        );
+        self.pick(&d, Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
         let mut answers = opponents.iter();
         let mut asked = Vec::new();
         loop {

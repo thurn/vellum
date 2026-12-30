@@ -116,11 +116,7 @@ fn may_cast_commander_with(t: &GameTable, s: &mut State<Large>, player: Seat, en
             .unwrap();
     }
     let commanders: Vec<_> = crate::fixture_slots(s.commanders_of(player)).collect();
-    let cast = Opt::Cast {
-        slot: commanders[0],
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast = Opt::cast(commanders[0], FaceIx::FRONT, Castings::NONE);
     let d = decide(t, s);
     d.kind == DecisionKind::Priority
         && (0..d.len()).any(|i| d.candidates.option(Choice(i as u16)) == Some(cast))

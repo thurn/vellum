@@ -282,7 +282,7 @@ fn casts_of(g: &mut Game, slot: Slot) -> Vec<Castings> {
     let d = g.current();
     (0..d.len())
         .filter_map(|i| match d.candidates.option(Choice::at(i)) {
-            Some(Opt::Cast { slot: s, costs, .. }) if s == slot => Some(costs),
+            Some(Opt::Cast { slot: s, how }) if s == slot => Some(how.costs()),
             _ => None,
         })
         .collect()
@@ -390,11 +390,7 @@ fn foretelling_triggers_and_plotting_and_casting_the_card_do_not() {
 }
 
 fn cast(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 #[test]

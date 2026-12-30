@@ -228,14 +228,7 @@ fn cast_and_resolve_large(
     };
     assert_eq!(d.player, me);
     assert_eq!(d.kind, DecisionKind::Priority);
-    let choice = find_opt(
-        &d,
-        Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        },
-    );
+    let choice = find_opt(&d, Opt::cast(spell, FaceIx::FRONT, Castings::NONE));
     apply(large, t, &mut x, &mut Replay, choice);
     loop {
         match next(large, t, &mut x, &mut Replay) {
@@ -389,14 +382,7 @@ fn large_mana_production_with_multiplier_emits_single_event_in_o1() {
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority decision");
     };
-    let cast_choice = find_opt(
-        &d,
-        Opt::Cast {
-            slot: ritual,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        },
-    );
+    let cast_choice = find_opt(&d, Opt::cast(ritual, FaceIx::FRONT, Castings::NONE));
     apply(&mut large, &g.t, &mut x, &mut Replay, cast_choice);
     loop {
         match next(&mut large, &g.t, &mut x, &mut Replay) {
@@ -438,14 +424,7 @@ fn large_rich_mana_source_with_multiplier_pays_three_million_x_spell_in_o1() {
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority");
     };
-    let cast = find_opt(
-        &d,
-        Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        },
-    );
+    let cast = find_opt(&d, Opt::cast(spell, FaceIx::FRONT, Castings::NONE));
     apply(&mut large, &g.t, &mut x, &mut Replay, cast);
 
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
@@ -489,14 +468,7 @@ fn large_multicolor_pool_pays_mixed_color_and_generic_in_o_colors() {
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority");
     };
-    let cast = find_opt(
-        &d,
-        Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        },
-    );
+    let cast = find_opt(&d, Opt::cast(spell, FaceIx::FRONT, Castings::NONE));
     apply(&mut large, &g.t, &mut x, &mut Replay, cast);
 
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
@@ -546,14 +518,7 @@ fn large_multicolor_pool_plus_lands_pays_missing_colors_in_o_colors() {
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority");
     };
-    let cast = find_opt(
-        &d,
-        Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        },
-    );
+    let cast = find_opt(&d, Opt::cast(spell, FaceIx::FRONT, Castings::NONE));
     apply(&mut large, &g.t, &mut x, &mut Replay, cast);
 
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
@@ -599,14 +564,7 @@ fn large_x_spell_with_one_million_mana_offers_compact_choices_and_resolves() {
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
         panic!("expected priority");
     };
-    let cast = find_opt(
-        &d,
-        Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        },
-    );
+    let cast = find_opt(&d, Opt::cast(spell, FaceIx::FRONT, Castings::NONE));
     apply(&mut large, &g.t, &mut x, &mut Replay, cast);
 
     let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {

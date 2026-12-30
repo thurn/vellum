@@ -469,11 +469,7 @@ fn a_restarted_game_takes_the_actions_again_after_its_carried_cards_arrive() {
     let d = g.decide();
     g.choose(offered(
         &d,
-        Opt::Cast {
-            slot: restart,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        },
+        Opt::cast(restart, FaceIx::FRONT, Castings::NONE),
     ));
     let first = g.pass_until(|_, d| d.kind != DecisionKind::Priority);
     assert_eq!(first.kind, DecisionKind::KeepOrMulligan);

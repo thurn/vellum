@@ -6165,5 +6165,10 @@
     "label": "`ignite test` refuses Rust tests with over 30 CPU minutes of recorded cost unless given `--all`, and names the costliest groups. In the day to 4:00 PM Pacific on December 30, 2026, five runs with names such as `rust:*vellum_card*` used about 16 CPU hours and recorded no result for the whole run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The engine keeps the face and the costs of an offered cast in two bytes together, so an option of a decision takes four bytes instead of five and a decision 312 instead of 376. Every engine step copies one.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

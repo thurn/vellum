@@ -84,11 +84,7 @@ pub(super) fn push<L: Layout, const TARGETS: bool>(
         if refused.is_some() {
             break;
         }
-        out.push(Opt::Cast {
-            slot,
-            face: face_index,
-            costs,
-        })?;
+        out.push(Opt::cast(slot, face_index, costs))?;
     }
     Ok(())
 }

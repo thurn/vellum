@@ -186,10 +186,6 @@ fn an_adventure_is_no_creature_spell() {
     activate(&mut g, shrine, 1);
     let d = g.current();
     assert!(index_of(&d, cast(errant)).is_some());
-    let adventure = Opt::Cast {
-        slot: errant,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    };
+    let adventure = Opt::cast(errant, FaceIx::BACK, Castings::NONE);
     assert!(index_of(&d, adventure).is_none());
 }

@@ -137,11 +137,7 @@ fn put(g: &mut Game, slot: Slot, counters: u8) {
 }
 
 fn cast(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE)
 }
 
 fn numbers(d: &Decision) -> Vec<u8> {
@@ -275,8 +271,8 @@ fn a_given_emerge_cost_and_counters_lower_the_cost_together() {
         let (mut g, _, titan) = with(forests, &with_herald);
         let d = g.current();
         let emerge = d.candidates.options().find(|option| {
-            matches!(option, Opt::Cast { slot, costs, .. }
-                if *slot == titan && *costs != Castings::NONE)
+            matches!(option, Opt::Cast { slot, how }
+                if *slot == titan && how.costs() != Castings::NONE)
         });
         (g, emerge)
     };

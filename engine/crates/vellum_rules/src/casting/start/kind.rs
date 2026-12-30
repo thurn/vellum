@@ -50,7 +50,8 @@ pub(super) fn retain_kind<L: Layout>(
     x: u64,
 ) {
     options.retain(|option| {
-        if let Opt::Cast { slot, face, .. } = *option {
+        if let Opt::Cast { slot, how } = *option {
+            let face = how.face();
             // See CR 406.3b: "A player may cast such a spell only if they are allowed to
             // look at the face-down card in exile and if the resulting spell has the
             // specified qualities."

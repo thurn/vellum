@@ -196,11 +196,7 @@ fn graveyard_permissions_cannot_override_a_cast_prohibition() {
         let offered = crate::facade::casting::castable_from_graveyard(&g.s, &g.t, g.me);
         for slot in [flashback, escape] {
             assert_eq!(offered.contains(slot), !blocked);
-            let cast = Opt::Cast {
-                slot,
-                face: FaceIx::FRONT,
-                costs: Castings::only(0),
-            };
+            let cast = Opt::cast(slot, FaceIx::FRONT, Castings::only(0));
             assert_eq!(index_of(&decision, cast).is_some(), !blocked);
         }
     }

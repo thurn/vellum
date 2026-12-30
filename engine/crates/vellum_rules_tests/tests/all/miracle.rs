@@ -168,11 +168,7 @@ const DECK: &Decklist = &[
 
 /// The cast of the card in `slot` for its miracle cost, its face's only casting option.
 fn for_miracle(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 /// A game in which each player has `lands` untapped lands that tap for {W}.

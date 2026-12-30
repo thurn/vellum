@@ -119,9 +119,7 @@ fn ways(g: &mut Game, slot: Slot) -> Vec<Castings> {
     let d = g.current();
     let mut found: Vec<_> = (0..d.len())
         .filter_map(|i| match d.candidates.option(Choice::at(i)) {
-            Some(Opt::Cast {
-                slot: of, costs, ..
-            }) if of == slot => Some(costs),
+            Some(Opt::Cast { slot: of, how }) if of == slot => Some(how.costs()),
             _ => None,
         })
         .collect();
@@ -131,11 +129,7 @@ fn ways(g: &mut Game, slot: Slot) -> Vec<Castings> {
 
 /// Casts `slot` for `costs` at the opponent and returns how many objects are then on the stack.
 fn begin(g: &mut Game, slot: Slot, costs: Castings) -> usize {
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, costs));
     loop {
         let d = g.current();
         if d.kind == DecisionKind::Priority {
@@ -223,11 +217,7 @@ fn a_spell_that_another_effect_casts_from_exile_conspires() {
 fn conspire_and_a_tapping_replicate_cost_take_different_creatures() {
     let conspired = Castings::only(2);
     let cast = |g: &mut Game, slot| {
-        g.pick(Opt::Cast {
-            slot,
-            face: FaceIx::FRONT,
-            costs: conspired,
-        });
+        g.pick(Opt::cast(slot, FaceIx::FRONT, conspired));
     };
     let mut g = game(&[&GIVER, &RED, &RED]);
     let spell = g.give(g.me, TAPPER.name, Zone::Exile);

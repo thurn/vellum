@@ -229,11 +229,7 @@ fn untap_lands(s: &mut State<Large>, player: Seat) {
 }
 
 fn cast(slot: <Large as crate::facade::Layout>::Slot) -> Opt<Large> {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE)
 }
 
 /// Whether the open priority decision offers casting the card in `slot`.

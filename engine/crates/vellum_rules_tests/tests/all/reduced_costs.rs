@@ -269,11 +269,7 @@ fn with_spell(islands: usize, spell: &CardDef) -> (Game, Slot) {
 fn offered(g: &mut Game, spell: Slot) -> [bool; 2] {
     let d = g.current();
     [Castings::NONE, Castings::only(0)].map(|costs| {
-        let cast = Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs,
-        };
+        let cast = Opt::cast(spell, FaceIx::FRONT, costs);
         index_of(&d, cast).is_some()
     })
 }
@@ -284,11 +280,7 @@ fn offered(g: &mut Game, spell: Slot) -> [bool; 2] {
 fn a_spell_affordable_only_when_bargained_is_offered_that_way_alone() {
     let (mut g, spell) = with_spell(1, &BARGAINED);
     assert_eq!(offered(&mut g, spell), [false, true]);
-    g.pick(Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    });
+    g.pick(Opt::cast(spell, FaceIx::FRONT, Castings::only(0)));
     g.pass_both();
     assert_eq!(g.s.player(g.me).life(), 21);
 

@@ -90,8 +90,8 @@ pub use continuous::{AddedToken, SourceBound};
 pub use cost::{
     AddedBy, AddedGrant, AddedKeyword, AnyNumber, Beheld, CastWindow, CastingKind, CastingKinds,
     CastingOption, Castings, Chosen, Cost, CostAction, CostKeyword, CostPart, ESCAPE_EXILES,
-    GrantedKeyword, KeyedGrant, KeyedGrants, KeyedPlace, Measure, OptionKind, OptionTrigger,
-    ReducedBy, ReducingKeyword, Removed, RewritingKeyword, foretell_cost_for_less,
+    FaceCosts, GrantedKeyword, KeyedGrant, KeyedGrants, KeyedPlace, Measure, OptionKind,
+    OptionTrigger, ReducedBy, ReducingKeyword, Removed, RewritingKeyword, foretell_cost_for_less,
     reduced_mana_cost,
 };
 pub use counter::CounterKind;

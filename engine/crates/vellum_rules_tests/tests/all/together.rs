@@ -414,11 +414,11 @@ fn copies_of_what_was_attached_to_an_attacker_that_died_enter_unattached() {
 fn a_copy_of_a_bestowed_aura_is_a_creature_attached_to_nothing() {
     let (mut g, bear) = game();
     let satyr = g.give(g.me, SATYR.name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot: satyr,
-        face: FaceIx::BESTOWED,
-        costs: crate::facade::card::Castings::only(0),
-    });
+    g.pick(Opt::cast(
+        satyr,
+        FaceIx::BESTOWED,
+        crate::facade::card::Castings::only(0),
+    ));
     if g.current().kind == DecisionKind::Target {
         g.pick_object(bear);
     }

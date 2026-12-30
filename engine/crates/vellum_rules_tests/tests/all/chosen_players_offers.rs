@@ -186,11 +186,7 @@ fn pass(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>) -> Decision {
 fn cast(t: &GameTable, s: &mut Game, x: &mut Scratch<Large>, name: &str) -> Decision {
     let slot = fetch(t, s, Seat::P0, name, Zone::Hand);
     let d = decide(t, s, x);
-    let cast = Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast = Opt::cast(slot, FaceIx::FRONT, Castings::NONE);
     take(t, s, x, &d, cast);
     pass(t, s, x)
 }

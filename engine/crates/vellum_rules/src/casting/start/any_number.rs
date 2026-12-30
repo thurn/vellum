@@ -134,9 +134,10 @@ fn cast_each_if_able<L: Layout>(
         let question =
             Decision::options(player, DecisionKind::CastOffer, options, prompt).about(cards);
         let choice = resolution.answer_cast_step(game, &question)?;
-        let Some(Opt::Cast { slot, face, costs }) = question.candidates.option(choice) else {
+        let Some(Opt::Cast { slot, how }) = question.candidates.option(choice) else {
             break;
         };
+        let (face, costs) = how.parts();
         // See CR 707.12: the copy "is created in the same zone the object is in and then cast".
         let spell = if copy {
             game.state
@@ -144,11 +145,7 @@ fn cast_each_if_able<L: Layout>(
         } else {
             slot
         };
-        let option = Opt::Cast {
-            slot: spell,
-            face,
-            costs,
-        };
+        let option = Opt::cast(spell, face, costs);
         if cast_during_resolution(game, resolution, player, option, terms)? {
             cast.insert(spell);
         }

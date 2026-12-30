@@ -358,11 +358,7 @@ fn a_spell_cast_for_energy_keeps_that_energy() {
             ability: ObjectAbility::Own(AbilityIx::new(0)),
         });
         g.pass_both();
-        let kick = Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: Castings::only(0),
-        };
+        let kick = Opt::cast(spell, FaceIx::FRONT, Castings::only(0));
         assert_eq!(offers(&mut g, kick), kicked, "with {have} energy");
         if kicked {
             g.pick(kick);

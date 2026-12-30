@@ -154,8 +154,8 @@ fn given_casts(d: &Decision, card: Slot) -> Vec<Opt> {
     (0..d.len())
         .filter_map(|i| d.candidates.option(Choice::at(i)))
         .filter(|option| {
-            matches!(option, Opt::Cast { slot, costs, .. }
-                if *slot == card && costs.granted_keyed().is_some())
+            matches!(option, Opt::Cast { slot, how }
+                if *slot == card && how.costs().granted_keyed().is_some())
         })
         .collect()
 }
@@ -401,11 +401,7 @@ fn of_three_players_only_the_givers_controller_is_asked() {
             .unwrap();
         s.board().set_priority(drawer);
         crate::facade::rederive(&mut s, &t).unwrap();
-        let mut picks = vec![Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        }];
+        let mut picks = vec![Opt::cast(spell, FaceIx::FRONT, Castings::NONE)];
         let mut asked = None;
         for _ in 0..12 {
             let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {

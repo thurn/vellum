@@ -229,7 +229,7 @@ fn casts_of(g: &mut Game, slot: Slot) -> Vec<Castings> {
     let d = g.current();
     (0..d.len())
         .filter_map(|i| match d.candidates.option(Choice(i as u16)) {
-            Some(Opt::Cast { slot: s, costs, .. }) if s == slot => Some(costs),
+            Some(Opt::Cast { slot: s, how }) if s == slot => Some(how.costs()),
             _ => None,
         })
         .collect()
@@ -387,11 +387,7 @@ fn x_is_zero_and_the_kicker_is_the_only_other_cost_to_choose() {
     let casts = casts_of(&mut g, hydra);
     assert_eq!(casts, [Castings::NONE, Castings::only(0)]);
     let before = g.s.player(g.me).life();
-    g.pick(Opt::Cast {
-        slot: hydra,
-        face: FaceIx::FRONT,
-        costs: casts[1],
-    });
+    g.pick(Opt::cast(hydra, FaceIx::FRONT, casts[1]));
     // Nothing asks for X, and {2} and the kicker's {1} are paid.
     assert_eq!(g.current().kind, DecisionKind::Priority);
     assert_eq!(g.s.stack().last().expect("the spell").x, 0);

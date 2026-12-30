@@ -130,11 +130,7 @@ fn game() -> Game {
 }
 
 fn cast_with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// Whether the open decision offers to cast `slot` plainly, and whether it does with the cost for

@@ -294,7 +294,8 @@ fn offer_spell<L: Layout>(
         // only legal choice for X is 0" when casting without paying its mana cost, unless the text
         // of the spell defines X (see CR 107.3c).
         options.retain(|option| {
-            if let Opt::Cast { slot, face, .. } = *option {
+            if let Opt::Cast { slot, how } = *option {
+                let face = how.face();
                 game.state.card_def(game.table, slot).is_some_and(|def| {
                     let face = def.face(face);
                     let settled = super::costs::defined_x::settled(
@@ -341,14 +342,10 @@ fn offer_spell<L: Layout>(
         super::land::play_during_resolution(game, resolution, player, slot, face)?;
         return Ok(Some(OfferTaken { card: slot, slot }));
     }
-    let Some(Opt::Cast {
-        slot: card,
-        face: cast_face,
-        costs,
-    }) = question.candidates.option(choice)
-    else {
+    let Some(Opt::Cast { slot: card, how }) = question.candidates.option(choice) else {
         return Ok(None);
     };
+    let (cast_face, costs) = how.parts();
     // See CR 707.12: the copy "is created in the same zone the object is in and then cast".
     // The offer names the card, which the state the resolution replays from holds, and the copy
     // is made once it is chosen.
@@ -358,11 +355,7 @@ fn offer_spell<L: Layout>(
     } else {
         card
     };
-    let option = Opt::Cast {
-        slot,
-        face: cast_face,
-        costs,
-    };
+    let option = Opt::cast(slot, cast_face, costs);
     if !cast_during_resolution(game, resolution, player, option, terms)? {
         return Ok(None);
     }
@@ -523,9 +516,10 @@ pub fn cast_during_resolution<L: Layout>(
     option: Opt<L>,
     terms: CastTerms,
 ) -> Result<bool, Stop> {
-    let Opt::Cast { slot, face, .. } = option else {
+    let Opt::Cast { slot, how } = option else {
         unreachable!("a cast option");
     };
+    let face = how.face();
     let before = super::assist::may_undo(game.state, game.table, player, slot, face)
         .then(|| (Box::new(game.state.clone()), game.sink.len()));
     // The resolving entry still occupies its original place in the event stream. The

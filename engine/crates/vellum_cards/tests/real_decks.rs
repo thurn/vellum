@@ -156,9 +156,5 @@ fn object_index(d: &Decision, slot: Slot) -> Option<Choice> {
 
 /// Casting `slot` with its front face and no casting options.
 fn cast(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE)
 }

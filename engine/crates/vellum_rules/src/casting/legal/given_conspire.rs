@@ -39,7 +39,7 @@ pub(super) fn push<L: Layout, const TARGETS: bool>(
     increase: u8,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
-    out.push(Opt::Cast { slot, face, costs })?;
+    out.push(Opt::cast(slot, face, costs))?;
     if t.keyed_grants().gives_keywords() {
         push_given(s, t, now, slot, face, costs, from, increase, out)?;
     }
@@ -71,9 +71,10 @@ fn push_given<L: Layout, const TARGETS: bool>(
             continue;
         }
         for before in first..out.as_slice().len() {
-            let Opt::Cast { costs, .. } = out.as_slice()[before] else {
+            let Opt::Cast { how, .. } = out.as_slice()[before] else {
                 unreachable!("the casts just pushed");
             };
+            let costs = how.costs();
             push_copied(s, t, now, slot, face, costs, from, increase, keyword, out)?;
         }
     }
@@ -161,11 +162,7 @@ fn push_copied<L: Layout, const TARGETS: bool>(
         if refused.is_some() || !shares()? {
             break;
         }
-        out.push(Opt::Cast {
-            slot,
-            face: face_index,
-            costs,
-        })?;
+        out.push(Opt::cast(slot, face_index, costs))?;
     }
     Ok(())
 }

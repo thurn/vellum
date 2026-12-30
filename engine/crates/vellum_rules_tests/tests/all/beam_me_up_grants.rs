@@ -128,20 +128,12 @@ fn granted(g: &Game, slot: Slot) -> Opt {
     let (number, _) = (g.t.keyed_grants().beam_me_up())
         .next()
         .expect("the engineer's beam me up is among the game's grants");
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE.with_keyed(number),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE.with_keyed(number))
 }
 
 /// The cast of the card in `slot` for the beam me up it prints.
 const fn printed(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::only(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::only(0))
 }
 
 fn offered(g: &mut Game, slot: Slot) -> bool {

@@ -237,11 +237,7 @@ fn casting_during_a_search_preserves_the_library_and_ends_at_the_first_find() {
     let (_, first) = search(&mut s, &[]);
     let first = first.unwrap();
     let before = s.library(player).to_vec();
-    let cast_option = |slot| Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast_option = |slot| Opt::cast(slot, FaceIx::FRONT, Castings::NONE);
     let mut casters = before
         .iter()
         .copied()
@@ -347,14 +343,7 @@ fn search_for_any_card_cannot_end_early_while_cards_remain() {
         if !options.iter().any(|o| *o == Opt::Done) && options.len() == 3));
 
     // After casting the only castable card, one card remains and is found automatically.
-    let cast_answer = pick(
-        &first,
-        Opt::Cast {
-            slot: caster,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        },
-    );
+    let cast_answer = pick(&first, Opt::cast(caster, FaceIx::FRONT, Castings::NONE));
     s = original;
     let (found, next) = resolving(
         &t,

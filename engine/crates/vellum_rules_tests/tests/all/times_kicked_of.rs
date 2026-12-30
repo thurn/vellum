@@ -101,11 +101,7 @@ fn cast_kicked(caster: impl Fn(&Game) -> Seat, kicks: Kicks) -> Game {
     match kicks {
         Kicks::Costs(costs) => {
             let slot = g.give(caster, TWICE.name, Zone::Hand);
-            g.pick(Opt::Cast {
-                slot,
-                face: FaceIx::FRONT,
-                costs,
-            });
+            g.pick(Opt::cast(slot, FaceIx::FRONT, costs));
         }
         Kicks::Often(times) => {
             let slot = g.give(caster, OFTEN.name, Zone::Hand);

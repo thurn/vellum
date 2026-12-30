@@ -108,11 +108,7 @@ fn has(g: &Game, slot: Slot) -> bool {
 }
 
 fn cast(slot: Slot, face: FaceIx) -> Opt {
-    Opt::Cast {
-        slot,
-        face,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, face, Castings::NONE)
 }
 
 #[test]

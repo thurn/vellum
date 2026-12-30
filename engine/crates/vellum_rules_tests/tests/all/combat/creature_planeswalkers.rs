@@ -226,11 +226,7 @@ fn to_hand(g: &mut Game, player: Seat, name: &str) -> Slot {
 }
 
 fn cast(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE)
 }
 
 /// Whether the priority decision of the player who has priority offers casting `slot`.

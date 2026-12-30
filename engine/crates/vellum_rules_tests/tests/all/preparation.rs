@@ -85,11 +85,7 @@ fn an_instant_prepare_spell_can_be_cast_on_the_opponents_turn() {
     assert!(
         index_of(
             &priority,
-            Opt::Cast {
-                slot: permanent,
-                face: FaceIx::BACK,
-                costs: Castings::NONE,
-            }
+            Opt::cast(permanent, FaceIx::BACK, Castings::NONE)
         )
         .is_none()
     );
@@ -105,11 +101,7 @@ fn an_instant_prepare_spell_can_be_cast_on_the_opponents_turn() {
     assert!(!game.offers_cast(copy));
     game.choose(crate::facade::Choice(0));
     assert!(game.offers_cast(copy));
-    game.pick(Opt::Cast {
-        slot: copy,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    });
+    game.pick(Opt::cast(copy, FaceIx::BACK, Castings::NONE));
     assert!(game.s.object(land).is_tapped());
     assert!(!game.s.is_prepared(permanent));
     game.pass_both();
@@ -139,11 +131,7 @@ fn only_a_prepare_spell_is_a_prepared_spell() {
         .next()
         .unwrap();
     assert!(!prepared(&game, copy));
-    game.pick(Opt::Cast {
-        slot: copy,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    });
+    game.pick(Opt::cast(copy, FaceIx::BACK, Castings::NONE));
     assert!(!prepared(&game, permanent));
     assert!(prepared(&game, copy));
     assert_eq!(game.s.stack().len(), 2);

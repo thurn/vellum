@@ -345,11 +345,7 @@ fn exiled_toughness_adds_creature_pt_and_ignores_noncreature_cards() {
         let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
         let victim = g.give(g.them, victim_name, Zone::Battlefield);
         let ingester = g.give(g.me, INGESTER.name, Zone::Hand);
-        g.pick(Opt::Cast {
-            slot: ingester,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        });
+        g.pick(Opt::cast(ingester, FaceIx::FRONT, Castings::NONE));
         g.pass_both();
         // ETB trigger asks for target permanent to exile.
         if g.current().kind == DecisionKind::Target {
@@ -372,11 +368,7 @@ fn exiled_toughness_adds_creature_pt_and_ignores_noncreature_cards() {
 
 #[test]
 fn spend_only_mana_from_creatures_requires_creature_mana() {
-    let cast_opt = |spell: Slot| Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast_opt = |spell: Slot| Opt::cast(spell, FaceIx::FRONT, Castings::NONE);
     let can_cast = |g: &mut Game, spell: Slot| {
         let d = g.decide();
         index_of(&d, cast_opt(spell)).is_some()
@@ -451,11 +443,7 @@ fn creature_mana_is_spent_first_and_only_once() {
             color: ManaColor::Green,
         });
     }
-    let cast = |slot| Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast = |slot| Opt::cast(slot, FaceIx::FRONT, Castings::NONE);
     // Two of one card in a hand are offered as one.
     let d = g.decide();
     let [first, second] = match index_of(&d, cast(spells[0])) {
@@ -475,11 +463,7 @@ fn creature_mana_is_spent_first_and_only_once() {
 /// "Spend only mana produced by basic lands to cast this spell" (CR 106.6, 205.4a).
 #[test]
 fn spend_only_mana_from_basic_lands_requires_basic_land_mana() {
-    let cast_opt = |spell: Slot| Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    };
+    let cast_opt = |spell: Slot| Opt::cast(spell, FaceIx::FRONT, Castings::NONE);
     let can_cast = |g: &mut Game, spell: Slot| {
         let d = g.decide();
         index_of(&d, cast_opt(spell)).is_some()

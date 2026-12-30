@@ -572,11 +572,7 @@ fn an_adventure_is_cast_with_any_color_but_its_creature_is_not() {
     g.give(me, LAND.name, Zone::Battlefield);
     let [card, _] = fetch(&mut g, me, ADVENTURER.name, LAND.name);
     let offers = |g: &mut Game, face| {
-        let option = Opt::Cast {
-            slot: card,
-            face,
-            costs: Castings::NONE,
-        };
+        let option = Opt::cast(card, face, Castings::NONE);
         index_of(&g.current(), option).is_some()
     };
     assert!(offers(&mut g, FaceIx::BACK));

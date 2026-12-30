@@ -144,11 +144,7 @@ fn with(permanents: &[&CardDef], lands: usize) -> Game {
 }
 
 const fn cast_for(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// Goes to the declare blockers step with an unblocked bear, which it returns.

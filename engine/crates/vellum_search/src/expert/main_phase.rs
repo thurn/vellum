@@ -11,7 +11,8 @@ impl<L: Layout> Expert<'_, L> {
     pub(super) fn main(&self, o: Opt<L>, precombat: bool) -> i32 {
         match o {
             Opt::PlayLand(slot) | Opt::PlayLandFace { slot, .. } => self.land(slot, precombat),
-            Opt::Cast { slot, face, costs } => {
+            Opt::Cast { slot, how } => {
+                let (face, costs) = how.parts();
                 let v = self.main_cast(slot, face, costs, precombat);
                 if v > 0 && self.spoils_tax_room(slot, face, costs) {
                     v.min(50)
@@ -256,7 +257,7 @@ impl<L: Layout> Expert<'_, L> {
         let Some(name) = self.name(slot) else {
             return 0;
         };
-        let v = self.p.action(Opt::Cast { slot, face, costs });
+        let v = self.p.action(Opt::cast(slot, face, costs));
         let card = self.obs().card(slot).expect("a known card");
         let f = self.p.t.def(card).face(face);
         let flash = f.keywords.intersects(Keywords::FLASH) || f.types.intersects(Types::INSTANT);

@@ -155,9 +155,7 @@ fn ways(g: &mut Game, slot: Slot) -> Vec<Castings> {
     let d = g.current();
     let mut found: Vec<_> = (0..d.len())
         .filter_map(|i| match d.candidates.option(Choice::at(i)) {
-            Some(Opt::Cast {
-                slot: of, costs, ..
-            }) if of == slot => Some(costs),
+            Some(Opt::Cast { slot: of, how }) if of == slot => Some(how.costs()),
             _ => None,
         })
         .collect();
@@ -168,11 +166,7 @@ fn ways(g: &mut Game, slot: Slot) -> Vec<Castings> {
 /// Casts `slot` for `costs` at the opponent, sacrificing or tapping `paid` where it is offered,
 /// until a player has priority. Returns the number of objects on the stack.
 fn begin(g: &mut Game, slot: Slot, costs: Castings, paid: &[Slot]) -> usize {
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, costs));
     loop {
         let d = g.current();
         if d.kind == DecisionKind::Priority {
@@ -302,11 +296,7 @@ fn casualty_and_conspire_are_given_to_the_same_spell() {
         let creatures: Vec<Slot> = (g.s.battlefield().iter().copied())
             .filter(|&slot| g.s.definition_name(&g.t, slot) == ONE.name)
             .collect();
-        g.pick(Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs,
-        });
+        g.pick(Opt::cast(spell, FaceIx::FRONT, costs));
         while g.current().kind != DecisionKind::Priority {
             let d = g.current();
             let them = index_of(&d, Opt::Player(g.them));

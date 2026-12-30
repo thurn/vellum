@@ -41,11 +41,7 @@ static CARDS: CardTable = CardTable::new(&[&LAND, &CARD]);
 fn a_resolved_omen_is_in_the_shuffled_library_and_cannot_be_cast_again() {
     let mut g = Game::with(&CARDS, &[(30, "Test Land"), (1, WYRM)], Profile::EXACT);
     let card = g.give(g.me, WYRM, Zone::Hand);
-    let omen = Opt::Cast {
-        slot: card,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    };
+    let omen = Opt::cast(card, FaceIx::BACK, Castings::NONE);
     let before = g.s.library(g.me).to_vec();
     g.pick(omen);
     g.pass_both();

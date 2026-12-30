@@ -92,7 +92,7 @@ fn priority(hand: &'static [&'static str], battlefield: &'static [Permanent]) ->
             .zip(payments)
             .map(|(&o, p)| {
                 let card = match o {
-                    Opt::Cast { slot, costs, .. } => Some((named(slot), costs == Castings::NONE)),
+                    Opt::Cast { slot, how } => Some((named(slot), how.costs() == Castings::NONE)),
                     _ => None,
                 };
                 let taps = p
@@ -261,10 +261,7 @@ fn a_payment_shows_the_treasure_it_sacrifices() {
             .filter(|(_, o)| {
                 matches!(
                     o,
-                    Some(Opt::Cast {
-                        costs: Castings::NONE,
-                        ..
-                    })
+                    Some(Opt::Cast { how, .. }) if how.costs() == Castings::NONE
                 )
             })
             .flat_map(|(p, _)| p)

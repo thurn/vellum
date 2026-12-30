@@ -113,11 +113,7 @@ fn game() -> Game {
 /// Casts the card named `name` from `me`'s hand and lets it resolve.
 fn cast(g: &mut Game, name: &str) {
     let slot = g.give(g.me, name, Zone::Hand);
-    g.pick(Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    });
+    g.pick(Opt::cast(slot, FaceIx::FRONT, Castings::NONE));
     g.pass_both();
 }
 

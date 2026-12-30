@@ -238,11 +238,7 @@ fn with(
 }
 
 fn cast(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE)
 }
 
 fn offered(permanents: &[(usize, &CardDef)], cards: &[&CardDef], spell: &CardDef) -> bool {
@@ -462,11 +458,7 @@ fn buried(islands: usize, drakes: usize, lands: usize) -> (Game, Vec<Slot>, Vec<
 }
 
 fn from_the_graveyard(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE.with_added_way(0),
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE.with_added_way(0))
 }
 
 #[test]

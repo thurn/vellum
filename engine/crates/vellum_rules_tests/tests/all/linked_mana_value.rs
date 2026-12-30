@@ -331,14 +331,7 @@ fn either_opponents_permanent_is_a_target() {
     let d = decide(&t, &mut s, &mut x);
     let cast_it = (0..d.len() as u16)
         .map(Choice)
-        .find(|&c| {
-            d.candidates.option(c)
-                == Some(Opt::Cast {
-                    slot: trade,
-                    face: FaceIx::FRONT,
-                    costs: Castings::NONE,
-                })
-        })
+        .find(|&c| d.candidates.option(c) == Some(Opt::cast(trade, FaceIx::FRONT, Castings::NONE)))
         .expect("castable");
     apply(&mut s, &t, &mut x, &mut Replay, cast_it);
     let d = decide(&t, &mut s, &mut x);

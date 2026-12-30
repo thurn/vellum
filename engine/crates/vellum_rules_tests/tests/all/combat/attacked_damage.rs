@@ -138,11 +138,7 @@ impl Attack {
         for (&doom, &at) in cards.iter().zip(doomed) {
             g.pick(
                 DecisionKind::Priority,
-                Opt::Cast {
-                    slot: doom,
-                    face: FaceIx::FRONT,
-                    costs: Castings::NONE,
-                },
+                Opt::cast(doom, FaceIx::FRONT, Castings::NONE),
             );
             if g.decide().kind == DecisionKind::Target {
                 g.pick_object(DecisionKind::Target, at);

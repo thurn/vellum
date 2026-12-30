@@ -1048,7 +1048,7 @@ fn by_hand() -> (vellum_engine::GameTable, State, Decision) {
     };
     let cast = option(
         &d,
-        |o| matches!(o, Opt::Cast { costs, .. } if costs == Castings::NONE),
+        |o| matches!(o, Opt::Cast { how, .. } if how.costs() == Castings::NONE),
     );
     apply(&mut state, &table, &mut scratch, &mut Replay, cast);
     let Step::Decide(d) = next(&mut state, &table, &mut scratch, &mut Replay) else {

@@ -451,13 +451,13 @@ impl<L: Layout> Expert<'_, L> {
         };
         // Into a Mana Tithe we know they hold, keep a mana to pay for it.
         if v > 0
-            && let Opt::Cast { slot, face, costs } = o
+            && let Opt::Cast { slot, how } = o
             && let Some(card) = self.obs().card(slot)
             && self.tithe_known()
             && !self.dying()
             && self.mana(self.opp()) >= 1
             && self.colors_up(self.opp()).0 >= 1
-            && self.mana_after(self.p.t.def(card).face(face), costs) < 1
+            && self.mana_after(self.p.t.def(card).face(how.face()), how.costs()) < 1
         {
             return 0;
         }

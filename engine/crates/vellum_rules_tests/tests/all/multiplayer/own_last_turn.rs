@@ -311,7 +311,7 @@ impl Table {
         let d = self.main_of(active, player);
         let face = FaceIx::FRONT;
         let costs = Castings::NONE;
-        self.pick(&d, Opt::Cast { slot, face, costs });
+        self.pick(&d, Opt::cast(slot, face, costs));
         slot
     }
 

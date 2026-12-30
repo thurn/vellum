@@ -68,11 +68,7 @@ fn offered(card: &CardDef, count: u64) -> bool {
     board.set_step(TurnStep::PrecombatMain);
     board.set_priority(me);
     let decision = g.expect(DecisionKind::Priority);
-    LargeGame::options(&decision).contains(&Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    })
+    LargeGame::options(&decision).contains(&Opt::cast(spell, FaceIx::FRONT, Castings::NONE))
 }
 
 #[test]

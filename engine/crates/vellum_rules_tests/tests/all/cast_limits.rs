@@ -83,11 +83,7 @@ const DECK: &Decklist = &[
 ];
 
 fn cast(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: Castings::NONE,
-    }
+    Opt::cast(slot, FaceIx::FRONT, Castings::NONE)
 }
 
 fn offered(g: &mut Game, slot: Slot) -> bool {

@@ -330,11 +330,7 @@ const DECK: &Decklist = &[
 
 /// Casting `slot`'s front face with `costs`.
 fn cast_with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 /// Casting `slot`'s front face without paying its mana cost, under the rule.

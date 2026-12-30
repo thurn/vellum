@@ -130,11 +130,7 @@ const PRINTED: Castings = Castings::only(0);
 const GRANTED: Castings = Castings::NONE.with_keyed(0);
 
 fn with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 fn offered(g: &mut Game, slot: Slot, costs: Castings) -> bool {

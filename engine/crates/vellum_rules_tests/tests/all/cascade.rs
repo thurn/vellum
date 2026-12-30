@@ -90,11 +90,7 @@ fn cascade_uses_combined_split_cost_and_offers_each_half() {
     g.pick(cast(source));
     g.pass_both();
     let offer = g.current();
-    let back = Opt::Cast {
-        slot: eligible,
-        face: FaceIx::BACK,
-        costs: Castings::NONE,
-    };
+    let back = Opt::cast(eligible, FaceIx::BACK, Castings::NONE);
     assert_eq!(offer.kind, DecisionKind::CastOffer);
     assert_eq!(offer.len(), 3);
     assert!(index_of(&offer, cast(eligible)).is_some());

@@ -282,11 +282,11 @@ fn its_controller_casts_its_back_face_for_free() {
     attack(&mut g, ogre, slot);
     no_blocks(&mut g);
     until(&mut g, DecisionKind::CastOffer);
-    g.pick(Opt::Cast {
+    g.pick(Opt::cast(
         slot,
-        face: FaceIx::BACK,
-        costs: crate::facade::card::Castings::NONE,
-    });
+        FaceIx::BACK,
+        crate::facade::card::Castings::NONE,
+    ));
     settle(&mut g);
     assert_eq!(zone(&g, slot), Zone::Battlefield);
     assert_eq!(g.s.definition_name(&g.t, slot), SIEGE.name);

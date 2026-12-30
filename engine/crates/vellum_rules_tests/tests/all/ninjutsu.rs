@@ -581,11 +581,7 @@ mod commander_ninjutsu {
             &t,
             &mut s,
             &mut x,
-            Opt::Cast {
-                slot: commander,
-                face: FaceIx::FRONT,
-                costs: Castings::NONE,
-            },
+            Opt::cast(commander, FaceIx::FRONT, Castings::NONE),
         );
         finish_activation(&t, &mut s, &mut x);
         resolve_stack(&t, &mut s, &mut x);

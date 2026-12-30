@@ -49,7 +49,7 @@ impl<L: Layout> Expert<'_, L> {
         let pressing = 2i64.saturating_mul(damage) >= self.life() || kills_walker;
         let best = attackers.iter().map(|&s| self.value(s)).max().unwrap_or(0);
         match o {
-            Opt::Cast { slot, face, .. } => match self.name(slot) {
+            Opt::Cast { slot, how } => match self.name(slot) {
                 Some(names::THE_WANDERING_EMPEROR) if best >= 20 => 600,
                 Some(
                     names::SWIFT_RECONFIGURATION
@@ -58,7 +58,7 @@ impl<L: Layout> Expert<'_, L> {
                     | names::SINK_INTO_STUPOR,
                 ) if best >= 35 || pressing => {
                     let min = if pressing { 0 } else { -1 };
-                    self.removal_score(slot, self.name(slot).unwrap_or(""), face, min)
+                    self.removal_score(slot, self.name(slot).unwrap_or(""), how.face(), min)
                         .map_or(0, |(v, _)| 500 + v)
                 }
                 Some(names::SPHINX_OF_FALSE_CONCLUSIONS | names::MALCOLM_ALLURING_SCOUNDREL)
@@ -97,7 +97,8 @@ impl<L: Layout> Expert<'_, L> {
     )]
     pub(super) fn instant_speed(&self, o: Opt<L>, min: i32) -> i32 {
         match o {
-            Opt::Cast { slot, face, .. } => {
+            Opt::Cast { slot, how } => {
+                let face = how.face();
                 let Some(name) = self.name(slot) else {
                     return 0;
                 };

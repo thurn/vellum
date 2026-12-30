@@ -216,11 +216,7 @@ impl Pod {
         let slot = self.give(caster, name, Zone::Hand);
         self.s.board().set_priority(caster);
         let d = self.decide();
-        let opt = Opt::Cast {
-            slot,
-            face: FaceIx::FRONT,
-            costs: Castings::NONE,
-        };
+        let opt = Opt::cast(slot, FaceIx::FRONT, Castings::NONE);
         self.pick(&d, opt);
         slot
     }

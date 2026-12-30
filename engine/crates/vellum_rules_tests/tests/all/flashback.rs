@@ -124,11 +124,7 @@ const DECK: &Decklist = &[
 const FLASHBACK: Castings = Castings::only(0);
 
 fn flashback(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: FLASHBACK,
-    }
+    Opt::cast(slot, FaceIx::FRONT, FLASHBACK)
 }
 
 /// A game with the return spell and one creature card in P0's graveyard and `creatures` bears

@@ -603,10 +603,7 @@ fn a_face_down_cast_hides_which_revealed_hand_card_was_chosen() {
         .find(|&choice| {
             matches!(
                 decision.candidates.option(choice),
-                Some(Opt::Cast {
-                    face: FaceIx::DOWN,
-                    ..
-                })
+                Some(Opt::Cast { how, .. }) if how.face() == FaceIx::DOWN
             )
         })
         .expect("a face-down cast");

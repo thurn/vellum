@@ -298,11 +298,7 @@ fn a_free_cast_requires_a_target_at_zero_even_with_mana_available() {
     let spell = removal(&mut g, 3);
     mine(&mut g, FREE.name);
     mine(&mut g, BEAR.name);
-    let free = Opt::Cast {
-        slot: spell,
-        face: FaceIx::FRONT,
-        costs: Castings::FREE,
-    };
+    let free = Opt::cast(spell, FaceIx::FRONT, Castings::FREE);
     let d = g.current();
     assert!(index_of(&d, cast(spell)).is_some());
     assert!(index_of(&d, free).is_none());

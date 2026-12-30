@@ -360,7 +360,7 @@ fn each_card_of_a_graveyard_pays_for_one_part_on_seeded_boards() {
                     continue;
                 };
                 let offered = (offers.iter())
-                    .any(|(_, o)| matches!(o, Opt::Cast { costs: c, .. } if *c == costs));
+                    .any(|(_, o)| matches!(o, Opt::Cast { how, .. } if how.costs() == costs));
                 let expected = can_pay(mana, lands, vaults, exiled, &needs, &values);
                 assert_eq!(offered, expected, "{costs:?} {ctx}");
                 instead += usize::from(offered && costs.granted_keyed().is_some());

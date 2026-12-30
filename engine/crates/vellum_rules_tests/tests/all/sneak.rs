@@ -104,11 +104,7 @@ const SNEAK: Castings = Castings::only(0);
 
 /// A cast of `slot` for its sneak cost.
 const fn sneak(slot: Slot) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs: SNEAK,
-    }
+    Opt::cast(slot, FaceIx::FRONT, SNEAK)
 }
 
 /// A game at P0's beginning of combat with one land, so that a {4} spell is cast only for its

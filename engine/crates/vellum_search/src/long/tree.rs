@@ -649,7 +649,7 @@ pub(super) fn keys<L: Layout>(
 /// Whether taking an option shows everyone the card it names.
 pub(super) fn shows<L: Layout>(opt: Opt<L>) -> bool {
     match opt {
-        Opt::Cast { face, .. } => !face.is_face_down(),
+        Opt::Cast { how, .. } => !how.face().is_face_down(),
         Opt::PlayLand(_) | Opt::PlayLandFace { .. } | Opt::TurnFaceUp(_) => true,
         _ => false,
     }
@@ -691,11 +691,7 @@ pub(super) fn with_slot<L: Layout>(opt: Opt<L>, to: L::Slot) -> Opt<L> {
         Opt::PlotTop(_) => Opt::PlotTop(to),
         Opt::Unlock { door, .. } => Opt::Unlock { slot: to, door },
         Opt::Lock { door, .. } => Opt::Lock { slot: to, door },
-        Opt::Cast { face, costs, .. } => Opt::Cast {
-            slot: to,
-            face,
-            costs,
-        },
+        Opt::Cast { how, .. } => Opt::Cast { slot: to, how },
         Opt::Activate { ability, .. } => Opt::Activate { slot: to, ability },
         Opt::Mana { color, .. } => Opt::Mana { slot: to, color },
         Opt::Defender(Some(_)) => Opt::Defender(Some(to)),

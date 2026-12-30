@@ -300,11 +300,7 @@ fn a_cast_trigger_checks_kicker_even_after_the_spell_is_countered() {
         let source = g.give(g.me, card.name, Zone::Hand);
         let added = g.s.add_mana(g.me, None, ManaColor::White, 2).unwrap();
         g.x.events.push(added);
-        g.pick(Opt::Cast {
-            slot: source,
-            face: FaceIx::FRONT,
-            costs,
-        });
+        g.pick(Opt::cast(source, FaceIx::FRONT, costs));
         assert_eq!(g.s.stack().len(), 1 + triggers);
         if countered {
             let spell = g.s.spell(g.s.object_ref(source)).unwrap();
@@ -363,11 +359,7 @@ fn dual_kicker_cast_triggers_distinguish_both_kickers_even_when_countered() {
             let added = g.s.add_mana(g.me, None, color, n).unwrap();
             g.x.events.push(added);
         }
-        g.pick(Opt::Cast {
-            slot: source,
-            face: FaceIx::FRONT,
-            costs,
-        });
+        g.pick(Opt::cast(source, FaceIx::FRONT, costs));
         while g.current().kind == crate::facade::DecisionKind::PaymentPlan {
             g.choose(crate::facade::Choice(0));
         }

@@ -93,11 +93,7 @@ const DECK: &Decklist = &[
 const RETRACE: Castings = Castings::only(0);
 
 fn cast_with(slot: Slot, costs: Castings) -> Opt {
-    Opt::Cast {
-        slot,
-        face: FaceIx::FRONT,
-        costs,
-    }
+    Opt::cast(slot, FaceIx::FRONT, costs)
 }
 
 fn game() -> Game {

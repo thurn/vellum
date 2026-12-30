@@ -266,8 +266,8 @@ pub(crate) fn whether<L: Layout>(
     // The madness cost a rule change gives is the mana cost of the card, which is that of its
     // front face, and each cast reads the cost of its own face.
     options.retain(|option| {
-        matches!(option, Opt::Cast { face, .. }
-            if madness == Madness::Printed || *face == FaceIx::FRONT)
+        matches!(option, Opt::Cast { how, .. }
+            if madness == Madness::Printed || how.face() == FaceIx::FRONT)
     });
     if options.is_empty() {
         return Ok(false);

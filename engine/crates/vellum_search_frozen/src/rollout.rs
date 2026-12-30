@@ -353,7 +353,7 @@ impl Policy<'_> {
     pub(crate) fn action(&self, o: Opt) -> i32 {
         match o {
             Opt::PlayLand(slot) => 1000 - self.value(slot),
-            Opt::Cast { slot, face, costs } => self.cast(slot, face, costs),
+            Opt::Cast { slot, how } => self.cast(slot, how.face(), how.costs()),
             Opt::Activate { slot, ability } => match ability {
                 ObjectAbility::Own(i) => self.activate(slot, i.get()),
                 ObjectAbility::Granted(_)
