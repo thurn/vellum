@@ -13,17 +13,17 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CracklingSpellslinger
     .keywords(Keywords::FLASH)
-    .abilities(&[when_enters(&Effect::Keyword(
-        &KeywordEffect::NextSpellHasStorm(
+    .abilities(&[
+        when_enters(&Effect::Keyword(&KeywordEffect::NextSpellHasStorm(
             you(),
             &RuleChange {
                 players: Players::You,
                 what: Governed::CastSpells(instant_or_sorcery()),
                 when: When::AsUsual,
             },
-        ),
-    ))
-    .only_if(&Condition::Cast(Objects::This))])
+        )))
+        .only_if(&Condition::Cast(Objects::This)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
@@ -33,24 +33,25 @@ pub mod scenarios {
     const SLINGER: &str = Card::CracklingSpellslinger;
     const BOLT: &str = Card::LightningBolt;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The bolt after it is copied once for the Spellslinger")
-            .battlefield(P0, &[Card::Mountain; 6])
-            .hand(P0, &[SLINGER, BOLT])
-            .interaction(&[BOLT])
-            .actions(&[
-                ME.casts(SLINGER),
-                Resolve,
-                Resolve,
-                ME.casts(BOLT),
-                ME.targets_player(THEM),
-                stack(2),
-                Resolve,
-                ME.targets_player(THEM),
-                stack(2),
-                Resolve,
-                Resolve,
-                THEM.life(14),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The bolt after it is copied once for the Spellslinger")
+                .battlefield(P0, &[Card::Mountain; 6])
+                .hand(P0, &[SLINGER, BOLT])
+                .interaction(&[BOLT])
+                .actions(&[
+                    ME.casts(SLINGER),
+                    Resolve,
+                    Resolve,
+                    ME.casts(BOLT),
+                    ME.targets_player(THEM),
+                    stack(2),
+                    Resolve,
+                    ME.targets_player(THEM),
+                    stack(2),
+                    Resolve,
+                    Resolve,
+                    THEM.life(14),
+                ]),
+        ];
 }

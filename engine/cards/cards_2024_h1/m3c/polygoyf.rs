@@ -35,11 +35,15 @@ pub mod scenarios {
 
     const GOYF: &str = Card::Polygoyf;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("In a duel, myriad makes no token")
-            .battlefield(P0, &[GOYF])
-            .graveyard(P1, &[Card::LightningBolt, Card::GrizzlyBears])
-            .interaction(&[Card::LightningBolt])
-            .actions(&[ME.attacks_with(GOYF), Resolve, advance_to(1, TurnStep::PostcombatMain), ME.controls(GOYF, 1), THEM.life(18)]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("In a duel, myriad makes no token")
+        .battlefield(P0, &[GOYF])
+        .graveyard(P1, &[Card::LightningBolt, Card::GrizzlyBears])
+        .interaction(&[Card::LightningBolt])
+        .actions(&[
+            ME.attacks_with(GOYF),
+            Resolve,
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.controls(GOYF, 1),
+            THEM.life(18),
+        ])];
 }

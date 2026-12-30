@@ -51,23 +51,27 @@ pub mod scenarios {
     const JYOTI: &str = Card::JyotiMoagAncient;
     const DRYAD: &str = "Forest Dryad Token";
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Two commander casts make two Dryads, which combat pumps by 2")
-            .seats(3)
-            .format(GameFormat::Commander)
-            .command_zone(P0, &[Prop::Vanilla])
-            .command_zone(P1, &[Prop::Flier])
-            .command_zone(P2, &[Prop::GreenCreature])
-            .commander(P0, Prop::Vanilla)
-            .commander_casts(P0, 2)
-            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Island, Card::Island])
-            .hand(P0, &[JYOTI])
-            .actions(&[
-                ME.casts(JYOTI),
-                Resolve,
-                Resolve,
-                ME.controls(DRYAD, 2),
-                ME.token_pt(DRYAD, 1, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Two commander casts make two Dryads, which combat pumps by 2")
+                .seats(3)
+                .format(GameFormat::Commander)
+                .command_zone(P0, &[Prop::Vanilla])
+                .command_zone(P1, &[Prop::Flier])
+                .command_zone(P2, &[Prop::GreenCreature])
+                .commander(P0, Prop::Vanilla)
+                .commander_casts(P0, 2)
+                .battlefield(
+                    P0,
+                    &[Card::Forest, Card::Forest, Card::Island, Card::Island],
+                )
+                .hand(P0, &[JYOTI])
+                .actions(&[
+                    ME.casts(JYOTI),
+                    Resolve,
+                    Resolve,
+                    ME.controls(DRYAD, 2),
+                    ME.token_pt(DRYAD, 1, 1),
+                ]),
+        ];
 }

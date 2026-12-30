@@ -40,29 +40,33 @@ pub mod scenarios {
     const BEARS: &str = Card::GrizzlyBears;
     const ASSASSIN: &str = "Assassin Token";
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("An opponent who takes the crown gives its old holder an Assassin")
-            .battlefield(P0, &[Card::Mountain, Card::Plains, Card::Swamp, Card::Swamp])
-            .battlefield(P1, &[BEARS])
-            .library(P0, &[Card::Swamp; 4])
-            .library(P1, &[Card::Forest; 4])
-            .hand(P0, &[QUEEN])
-            .actions(&[
-                ME.casts(QUEEN),
-                Resolve,
-                Resolve,
-                ME.passes(),
-                ME.attacks_with(QUEEN),
-                THEM.answers(DecisionKind::Blocker, Pick::Done),
-                advance_to(2, TurnStep::BeginningOfCombat),
-                THEM.passes(),
-                THEM.attacks_with(BEARS),
-                advance_to(2, TurnStep::PostcombatMain),
-                THEM.designation(PlayerDesignation::Monarch, true),
-                ME.controls(ASSASSIN, 0),
-                advance_to(3, TurnStep::Upkeep),
-                Resolve,
-                ME.controls(ASSASSIN, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("An opponent who takes the crown gives its old holder an Assassin")
+                .battlefield(
+                    P0,
+                    &[Card::Mountain, Card::Plains, Card::Swamp, Card::Swamp],
+                )
+                .battlefield(P1, &[BEARS])
+                .library(P0, &[Card::Swamp; 4])
+                .library(P1, &[Card::Forest; 4])
+                .hand(P0, &[QUEEN])
+                .actions(&[
+                    ME.casts(QUEEN),
+                    Resolve,
+                    Resolve,
+                    ME.passes(),
+                    ME.attacks_with(QUEEN),
+                    THEM.answers(DecisionKind::Blocker, Pick::Done),
+                    advance_to(2, TurnStep::BeginningOfCombat),
+                    THEM.passes(),
+                    THEM.attacks_with(BEARS),
+                    advance_to(2, TurnStep::PostcombatMain),
+                    THEM.designation(PlayerDesignation::Monarch, true),
+                    ME.controls(ASSASSIN, 0),
+                    advance_to(3, TurnStep::Upkeep),
+                    Resolve,
+                    ME.controls(ASSASSIN, 1),
+                ]),
+        ];
 }

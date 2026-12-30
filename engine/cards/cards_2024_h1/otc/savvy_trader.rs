@@ -43,18 +43,16 @@ pub mod scenarios {
     const TRADER: &str = Card::SavvyTrader;
     const BEARS: &str = Card::GrizzlyBears;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The exiled card is cast for 1 less")
-            .battlefield(P0, &[Card::Forest; 5])
-            .graveyard(P0, &[BEARS])
-            .hand(P0, &[TRADER])
-            .actions(&[
-                ME.casts(TRADER),
-                Resolve,
-                Resolve,
-                ME.casts(BEARS),
-                Resolve,
-                ME.controls(BEARS, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("The exiled card is cast for 1 less")
+        .battlefield(P0, &[Card::Forest; 5])
+        .graveyard(P0, &[BEARS])
+        .hand(P0, &[TRADER])
+        .actions(&[
+            ME.casts(TRADER),
+            Resolve,
+            Resolve,
+            ME.casts(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+        ])];
 }

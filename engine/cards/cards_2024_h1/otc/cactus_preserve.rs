@@ -44,15 +44,16 @@ pub mod scenarios {
     const CACTUS: &str = Card::CactusPreserve;
     const FOREST: &str = Card::Forest;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("It takes the greater mana value of two partners, not their sum")
-            .format(GameFormat::Commander)
-            .commander(P0, Card::ThrasiosTritonHero)
-            .commander(P0, Card::TymnaTheWeaver)
-            .command_zone(P0, &[Card::ThrasiosTritonHero, Card::TymnaTheWeaver])
-            .command_zone(P1, &[Prop::Flier])
-            .battlefield(P0, &[CACTUS, FOREST, FOREST, FOREST])
-            .interaction(&[Card::ThrasiosTritonHero, Card::TymnaTheWeaver])
-            .actions(&[ME.activates(CACTUS, 2), Resolve, ME.pt(CACTUS, 3, 3)]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("It takes the greater mana value of two partners, not their sum")
+                .format(GameFormat::Commander)
+                .commander(P0, Card::ThrasiosTritonHero)
+                .commander(P0, Card::TymnaTheWeaver)
+                .command_zone(P0, &[Card::ThrasiosTritonHero, Card::TymnaTheWeaver])
+                .command_zone(P1, &[Prop::Flier])
+                .battlefield(P0, &[CACTUS, FOREST, FOREST, FOREST])
+                .interaction(&[Card::ThrasiosTritonHero, Card::TymnaTheWeaver])
+                .actions(&[ME.activates(CACTUS, 2), Resolve, ME.pt(CACTUS, 3, 3)]),
+        ];
 }

@@ -31,12 +31,19 @@ pub mod scenarios {
     const SAGE: &str = Card::SageOfTheBeyond;
     const TWICE: &str = Card::ThinkTwice;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("A flashback spell costs 2 less")
-            .battlefield(P0, &[SAGE, Card::Island])
-            .graveyard(P0, &[TWICE])
-            .library(P0, &[Card::Island; 3])
-            .interaction(&[TWICE])
-            .actions(&[Action::Cast { player: P0, card: TWICE, face: FaceIx::FRONT, costs: Castings::only(0) }, Resolve, ME.has_cards(Zone::Hand, 1)]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("A flashback spell costs 2 less")
+        .battlefield(P0, &[SAGE, Card::Island])
+        .graveyard(P0, &[TWICE])
+        .library(P0, &[Card::Island; 3])
+        .interaction(&[TWICE])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: TWICE,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ])];
 }

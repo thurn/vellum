@@ -50,28 +50,29 @@ pub mod scenarios {
         ME.answers(DecisionKind::Mode, Pick::Number { n: index })
     }
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("With a commander, one opponent draws X and another mills twice X")
-            .seats(3)
-            .format(GameFormat::Commander)
-            .command_zone(P0, &[])
-            .command_zone(P1, &[Prop::Flier])
-            .command_zone(P2, &[Prop::GreenCreature])
-            .commander(P0, Prop::Vanilla)
-            .battlefield(P0, &[Prop::Vanilla, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
-            .library(P1, &[ISLAND; 6])
-            .library(P2, &[ISLAND; 6])
-            .hand(P0, &[DROWN])
-            .actions(&[
-                ME.casts(DROWN),
-                mode(0),
-                mode(1),
-                ME.x(2),
-                ME.targets_player(THEM),
-                ME.targets_player(THIRD),
-                Resolve,
-                THEM.has_cards(Zone::Hand, 2),
-                THIRD.has(Zone::Graveyard, ISLAND, 4),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("With a commander, one opponent draws X and another mills twice X")
+                .seats(3)
+                .format(GameFormat::Commander)
+                .command_zone(P0, &[])
+                .command_zone(P1, &[Prop::Flier])
+                .command_zone(P2, &[Prop::GreenCreature])
+                .commander(P0, Prop::Vanilla)
+                .battlefield(P0, &[Prop::Vanilla, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+                .library(P1, &[ISLAND; 6])
+                .library(P2, &[ISLAND; 6])
+                .hand(P0, &[DROWN])
+                .actions(&[
+                    ME.casts(DROWN),
+                    mode(0),
+                    mode(1),
+                    ME.x(2),
+                    ME.targets_player(THEM),
+                    ME.targets_player(THIRD),
+                    Resolve,
+                    THEM.has_cards(Zone::Hand, 2),
+                    THIRD.has(Zone::Graveyard, ISLAND, 4),
+                ]),
+        ];
 }
