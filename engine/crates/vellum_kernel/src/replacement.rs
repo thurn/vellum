@@ -286,7 +286,9 @@ fn kinds(
                         }),
                     ),
                 ),
-            ) => {}
+            )
+            // No game rolls a planar die, so no kind of event is watched for it.
+            | (Replaced::RollDie(_), Rewrite::ExtraPlanarDie) => {}
             // The discard moves the card itself, inside whatever instruction or payment makes it,
             // which does not say that a permanent may enter: a card that asks something as it
             // enters could ask in a run that cannot wait for the answer.
@@ -535,8 +537,6 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie;
             }
-            // No game rolls a planar die, so no kind of event is watched for it.
-            (Replaced::RollDie(_), Rewrite::ExtraPlanarDie) => {}
             // The player who controls what would counter the spell is offered the card at once, so
             // the runs of a game with one must be able to wait for the answer.
             (Replaced::CounteredByYou, Rewrite::ExileAndMayPlayFree) => {
