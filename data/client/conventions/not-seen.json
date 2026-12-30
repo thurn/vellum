@@ -1,5 +1,10 @@
 {
   "entries": {
+    "Changes to declared blocks": {
+      "recording": "palace-guard/blocks-two-attackers-and-its-controller-chooses-which-one-dies",
+      "at": "340ms",
+      "shows": "Two gold lines connect Palace Guard to Wetland Sambar and Savannah Lions."
+    },
     "Changing a spell or permanent’s colors": {
       "recording": "chaoslace/turns-a-spell-red-before-it-enters",
       "at": "end",

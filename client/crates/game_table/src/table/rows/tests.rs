@@ -63,6 +63,7 @@ fn attackers_and_blockers_do_not_pile_with_their_idle_twins() {
     for blocker in &mut blockers {
         blocker.combat = Some(Combat::Blocking {
             attacker: Some(ObjectId(30)),
+            additional: Vec::new(),
         });
     }
     knights.extend(blockers);

@@ -230,11 +230,16 @@ pub(super) fn combat(table: &Table, aimless: &[ObjectId]) -> Vec<Open> {
             // A blocker's line to its attacker, until combat damage is done (Arena,
             // `IEXcjBn3BXk 22:21.5`).
             Some(Combat::Blocking {
-                attacker: Some(attacker),
-            }) if permanent(attacker)
-                .is_some_and(|o| matches!(o.combat, Some(Combat::Attacking { .. }))) =>
-            {
-                want(Arrow::Block, from, Subject::Object { slot: attacker });
+                attacker,
+                ref additional,
+            }) => {
+                for slot in attacker.into_iter().chain(additional.iter().copied()) {
+                    if permanent(slot)
+                        .is_some_and(|o| matches!(o.combat, Some(Combat::Attacking { .. })))
+                    {
+                        want(Arrow::Block, from, Subject::Object { slot });
+                    }
+                }
             }
             // An attacker's line only to the planeswalker it attacks: Arena draws a thin
             // red line to an attacked planeswalker (`UrGalw_f35w 48:56.6`) and none to an

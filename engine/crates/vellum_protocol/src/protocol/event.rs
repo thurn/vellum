@@ -245,6 +245,14 @@ pub enum GameEvent {
         blocker: ObjectId,
         attacker: ObjectId,
     },
+    /// An effect replaced the blocker's assignment. An empty list removes it from combat.
+    BlocksChanged {
+        blocker: ObjectId,
+        attackers: Vec<ObjectId>,
+    },
+    Unblocked {
+        attacker: ObjectId,
+    },
     StepBegins {
         step: Step,
         active: Side,

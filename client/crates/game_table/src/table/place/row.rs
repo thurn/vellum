@@ -617,7 +617,7 @@ fn faces(
     local: impl Fn(f32) -> f32,
 ) -> Vec<(ObjectId, f32)> {
     let attacker = |object: &ObjectView| match object.combat {
-        Some(Combat::Blocking { attacker }) => attacker,
+        Some(Combat::Blocking { attacker, .. }) => attacker,
         _ => None,
     };
     if row != RowName::Creatures || !cards.iter().any(|card| attacker(card).is_some()) {
@@ -700,15 +700,26 @@ pub fn blocked<'z>(zones: &'z Zones<'_>) -> impl Iterator<Item = ObjectId> + 'z 
 /// Each permanent of `zones` that blocks an attacker, with that attacker. It reads the
 /// battlefield's list of slots, so that it takes no list of its own to say there is none.
 fn blockers<'z>(zones: &'z Zones<'_>) -> impl Iterator<Item = (&'z ObjectView, ObjectId)> + 'z {
-    zones.battlefield.iter().filter_map(|&slot| {
-        let object = zones.get(slot)?;
-        match object.combat {
-            Some(Combat::Blocking {
-                attacker: Some(attacker),
-            }) => Some((object, attacker)),
-            _ => None,
-        }
-    })
+    zones
+        .battlefield
+        .iter()
+        .filter_map(|&slot| {
+            let object = zones.get(slot)?;
+            let Combat::Blocking {
+                attacker,
+                additional,
+            } = object.combat.as_ref()?
+            else {
+                return None;
+            };
+            Some(
+                attacker
+                    .iter()
+                    .chain(additional)
+                    .map(move |&slot| (object, slot)),
+            )
+        })
+        .flatten()
 }
 
 /// Lands stand before mana artifacts, each name in order of first appearance. Only copies of

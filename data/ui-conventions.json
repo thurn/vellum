@@ -5488,6 +5488,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Changes to declared blocks",
+      "rule": "A blocker has a thin gold line to each attacker it blocks. When two blockers exchange attackers, the old lines end as the new ones appear. The blockers move to face their new attackers. The attackers stay still. A creature removed from combat loses its lines and crescent and returns to its row."
+    },
+    {
+      "kind": "not-seen",
       "name": "Changing a spell or permanent’s colors",
       "rule": "Both players see the new color in the status row on the spell or permanent while the change lasts. Several colors share the badge as letters in WUBRG order. The card keeps its frame and mana cost. Inspection shows the current colors as mana symbols. When a card refers to the most common color among all permanents, inspection shows each tied symbol and the number of permanents of that color. A multicolored permanent counts once for each of its colors. An ability that checks the colors spent to activate it shows those symbols on its stack entry. A colored increase to a spell’s cost appears in the usual current cost in hand."
     },

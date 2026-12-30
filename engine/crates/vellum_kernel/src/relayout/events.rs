@@ -306,6 +306,10 @@ impl<L: Layout> Relayout for Event<L> {
                 player,
                 attackers: bits(attackers),
             },
+            &Event::BlocksChanged { blocker, attackers } => Event::BlocksChanged {
+                blocker: blocker.relayout(),
+                attackers: bits(attackers),
+            },
             &Event::Block {
                 player,
                 blocker,

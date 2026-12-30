@@ -2873,6 +2873,11 @@ recordings do not show them.
   keyword alone, and stays beside the prompt. A player with nothing to exile is
   asked nothing. The exiled card is shown under the creature that exiled it, as
   Fiend Hunter's is, until it returns. No recording shows champion.
+- **Changes to declared blocks.** A blocker has a thin gold line to each
+  attacker it blocks. When two blockers exchange attackers, the old lines end as
+  the new ones appear. The blockers move to face their new attackers. The
+  attackers stay still. A creature removed from combat loses its lines and
+  crescent and returns to its row.
 - **Changing a spell or permanent’s colors.** Both players see the new color in
   the status row on the spell or permanent while the change lasts. Several
   colors share the badge as letters in WUBRG order. The card keeps its frame and

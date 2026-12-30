@@ -146,6 +146,7 @@ pub(super) fn combat_view<L: Layout>(obs: Observation<'_, L>, o: &Object<L>) -> 
         }),
         CombatRole::Blocking { attackers, .. } => Some(Combat::Blocking {
             attacker: attackers.first().map(ObjectId::of),
+            additional: attackers.iter().skip(1).map(ObjectId::of).collect(),
         }),
         CombatRole::None => None,
     }

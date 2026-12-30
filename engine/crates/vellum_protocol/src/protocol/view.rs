@@ -718,9 +718,13 @@ pub enum Combat {
         target_departed: Option<bool>,
         blocked: bool,
     },
-    /// Blocking the attacker in `attacker`, if it is still in combat.
+    /// The blocker faces the first attacker and has a line to each attacker it blocks.
     #[serde(rename_all = "camelCase")]
-    Blocking { attacker: Option<ObjectId> },
+    Blocking {
+        attacker: Option<ObjectId>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        additional: Vec<ObjectId>,
+    },
 }
 
 /// A spell or ability on the stack.

@@ -421,7 +421,7 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
             target_departed,
             blocked
         ]),
-        Some(Combat::Blocking { attacker }) => json!(["blocking", attacker.is_some()]),
+        Some(Combat::Blocking { attacker, .. }) => json!(["blocking", attacker.is_some()]),
         None => Value::Null,
     };
     let named_badges: Vec<_> = object

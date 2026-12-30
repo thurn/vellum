@@ -180,6 +180,7 @@ impl<L: Layout> Event<L> {
             | Event::TopOrBottom { .. }
             | Event::ValueChosen { .. }
             | Event::Voted { .. }
+            | Event::BlocksChanged { .. }
             | Event::PermanentAffected { .. }
             | Event::SpeedChanged { .. }
             | Event::Attached { .. }
@@ -287,6 +288,7 @@ impl<L: Layout> Event<L> {
             | Event::TopOrBottom { .. }
             | Event::ValueChosen { .. }
             | Event::Voted { .. }
+            | Event::BlocksChanged { .. }
             | Event::PermanentAffected { .. }
             | Event::SpeedChanged { .. }
             | Event::Attached { .. }

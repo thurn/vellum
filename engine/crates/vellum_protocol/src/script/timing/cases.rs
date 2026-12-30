@@ -397,9 +397,10 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             Fact::Object { object } => match object.combat {
                 Some(Combat::Blocking {
                     attacker: Some(now),
+                    ..
                 }) if matches!(
                     found.objects.get(&object.slot).and_then(|was| was.combat.as_ref()),
-                    Some(Combat::Blocking { attacker: Some(was) }) if *was != now
+                    Some(Combat::Blocking { attacker: Some(was), .. }) if *was != now
                 ) =>
                 {
                     Some(BLOCKER_CHANGES_ATTACKER)

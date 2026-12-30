@@ -422,7 +422,7 @@ fn motion(
             } = act
                 && matches!(
                     found.objects.get(slot).and_then(|object| object.combat.as_ref()),
-                    Some(crate::protocol::Combat::Blocking { attacker: Some(now) }) if now != old
+                    Some(crate::protocol::Combat::Blocking { attacker: Some(now), .. }) if now != old
                 )
             {
                 return StepTiming {

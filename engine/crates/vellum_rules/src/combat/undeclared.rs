@@ -21,6 +21,14 @@ use crate::stack::trigger;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
+/// Keep the new assignment even when no ability listens for blocks.
+pub(crate) fn note_assignment<L: Layout>(s: &State<L>, sink: &mut Sink<L>, slot: L::Slot) {
+    sink.note(Event::BlocksChanged {
+        blocker: s.object_ref(slot),
+        attackers: s.object(slot).blocked_attackers().iter().collect(),
+    });
+}
+
 /// Has `blocker` block `attacker`, and with it each other creature of its band (see
 /// [CR 702.22h]). Only the abilities that trigger on an attacker becoming blocked see it (see
 /// [CR 509.3c]).
@@ -50,6 +58,9 @@ pub(crate) fn block_undeclared<L: Layout>(
             .iter()
             .collect()
     };
+    if sink.records() {
+        note_assignment(s, sink, blocker.slot());
+    }
     if t.can(Capability::ReadsEarlierBlocks) {
         let mut attackers = s.permanents_in(attackers_of(s));
         while let Some(attacker) = s.next_permanent(&mut attackers) {
@@ -153,6 +164,12 @@ pub(crate) fn block_again<L: Layout>(
         blocks::remember_blocker(s, t, slot)?;
     }
     let [(one, ..), (other, ..)] = blockers;
+    if sink.records() {
+        sink.together();
+        note_assignment(s, sink, one);
+        note_assignment(s, sink, other);
+        sink.apart();
+    }
     for (slot, beside) in [(one, other), (other, one)] {
         let block = BlockMade::Again { beside };
         let attackers: Bitboard<L::Slot> = s.object(slot).blocked_attackers().iter().collect();

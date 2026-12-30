@@ -628,6 +628,13 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             unreachable!("the stack's arrivals and departures are in no view")
         }
         Event::Block { .. } => block_event(obs, e),
+        Event::BlocksChanged { blocker, attackers } => GameEvent::BlocksChanged {
+            blocker: ObjectId(blocker.slot.num()),
+            attackers: slots(crate::protocol::slots_by_id(attackers)),
+        },
+        Event::Unblocked { attacker } => GameEvent::Unblocked {
+            attacker: ObjectId(attacker.slot.num()),
+        },
         Event::TokenStackSplit {
             from,
             to,
@@ -708,7 +715,6 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
         | Event::BecomesMonstrous { .. }
         | Event::BecomesPlotted { .. }
         | Event::Blocked { .. }
-        | Event::Unblocked { .. }
         | Event::Cycled { .. }
         | Event::Crime { .. }
         | Event::RingTempted { .. }

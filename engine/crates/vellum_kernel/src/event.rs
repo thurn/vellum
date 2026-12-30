@@ -518,8 +518,8 @@ pub enum Event<L: Layout = Small> {
         leads: bool,
     },
     /// An attacking creature no blocker was declared for, once the declaration of blockers is
-    /// complete, for "attacks and isn't blocked" (see [CR 509.3g]). Only trigger matching reads
-    /// it, as it reads [`Event::Blocked`].
+    /// complete, for "attacks and isn't blocked" (see [CR 509.3g]). The replay also uses this
+    /// when an effect makes an attacker unblocked again, without matching triggers.
     ///
     /// [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
     Unblocked {
@@ -575,6 +575,12 @@ pub enum Event<L: Layout = Small> {
     Voted {
         player: Seat,
         option: &'static str,
+    },
+    /// A replay needs the whole assignment when an effect changes blocks and combat
+    /// damage follows before the next view. This event never matches triggers.
+    BlocksChanged {
+        blocker: ObjectRef<L>,
+        attackers: Bitboard<L::Slot>,
     },
 }
 

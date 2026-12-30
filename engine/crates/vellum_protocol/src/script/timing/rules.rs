@@ -608,6 +608,7 @@ fn reassigning_blockers_slides_them_together() {
         let mut object = card(slot, ZoneName::Battlefield, Side::YOU);
         object.combat = Some(Combat::Blocking {
             attacker: Some(ObjectId(target)),
+            additional: Vec::new(),
         });
         object
     };

@@ -54,7 +54,7 @@ impl RowChange {
 fn stance(object: &ObjectView) -> (bool, Option<ObjectId>) {
     match object.combat {
         Some(Combat::Attacking { .. }) => (true, None),
-        Some(Combat::Blocking { attacker }) => (false, attacker),
+        Some(Combat::Blocking { attacker, .. }) => (false, attacker),
         None => (false, None),
     }
 }

@@ -63,9 +63,13 @@ fn blocker_regroups_after_attacker_vanishes(attacker_type: CardType) {
     blocker.types = vec![CardType::Creature];
     blocker.combat = Some(Combat::Blocking {
         attacker: Some(attacker),
+        additional: Vec::new(),
     });
     let mut block_ended = blocker.clone();
-    block_ended.combat = Some(Combat::Blocking { attacker: None });
+    block_ended.combat = Some(Combat::Blocking {
+        attacker: None,
+        additional: Vec::new(),
+    });
     builder.script(ScriptBuilder::reset().build());
     let start = builder.update();
 
