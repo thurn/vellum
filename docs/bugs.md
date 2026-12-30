@@ -47,6 +47,7 @@ was not found and fixed in the same session. Newest first.
   generic mana (CR 107.4b). `symbols_of_x` and `least_symbols` now leave such
   symbols out. Guard: the two scenarios of `NO_LIFE_FOR_GENERIC` in
   `engine/crates/vellum_cards/src/library/chosen_color_mana.rs`.
+
 - A permanent that removes all counters as it enters recorded its owner as the
   player who removed them, even when it entered under another player's control,
   so a "whenever you remove" trigger would have read the wrong player. The

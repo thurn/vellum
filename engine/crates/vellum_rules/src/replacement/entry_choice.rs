@@ -186,7 +186,7 @@ pub(crate) fn for_each<L: Layout>(
     let player = super::entering_player(s, m.slot, m.entry.controller);
     let able = candidates(s, t, m.slot, player, action, filter, batch);
     if let EntryAction::RemoveEveryCounter = action {
-        let removed = all_counters::remove(s, t, sink, m.slot, able)?;
+        let removed = all_counters::remove(s, t, sink, (m.slot, player), able)?;
         return with_counters(m, removed, per);
     }
     let (prompt, about) = match action {
