@@ -2,8 +2,8 @@
 //! chosen at random and returned, a card chosen from a hand and exiled, and a permanent each
 //! player chooses and sacrifices.
 
-use super::super::filters::Kind;
 use super::super::Ctx;
+use super::super::filters::Kind;
 use crate::Zone;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
