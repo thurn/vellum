@@ -552,6 +552,12 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::VillainousChoice;
             }
+            // The new targets of the extra copy are chosen even where the effect that copies the
+            // spell asks nothing, so the runs of a game with one must be able to wait for them.
+            (Replaced::CopySpell(players), Rewrite::ExtraSpellCopy) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::CopySpell;
+            }
             (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie;

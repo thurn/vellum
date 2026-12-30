@@ -8,6 +8,7 @@ use vellum_card::ModePicks;
 use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::order::{self, Original};
+use super::put::triggers_apart;
 use super::{Copies, TARGETED_BATCH_CAP, casting, hand_to, refuses_copies, retarget_copy};
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -84,7 +85,7 @@ impl<L: Layout> Copies<L> {
         count: u64,
     ) -> Result<(), Stop> {
         let asks = self.new_targets && !original.targets.is_empty();
-        let watched = count <= TARGETED_BATCH_CAP && run.game().table.can(Capability::WatchesStack);
+        let watched = triggers_apart(run.game().table, original, count);
         let together = L::Batch::SUPPORTED
             && run.game().table.batches()
             && !watched

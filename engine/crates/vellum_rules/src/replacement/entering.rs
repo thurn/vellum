@@ -488,6 +488,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
             | Rewrite::AdditionalVillainousChoice
+            | Rewrite::ExtraSpellCopy
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer

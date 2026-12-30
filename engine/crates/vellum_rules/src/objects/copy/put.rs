@@ -9,11 +9,12 @@ use vellum_kernel::Number as _;
 use vellum_kernel::memos::Memo;
 use vellum_kernel::stacks::TriggerBatch as _;
 
+use super::TARGETED_BATCH_CAP;
 use crate::casting;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::{Seat, SlotId};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::query::Copiable;
 use crate::replacement::event::{self, Event, EventKind, MatchedEvent, Reason};
 use crate::state::{ObjectRef, Shares, StackEntry, StackItem, State, Zone};
@@ -117,6 +118,21 @@ pub(super) fn put_copy<L: Layout>(
         copied(s, t, slot, controller, batch_count)?;
     }
     Ok(slot)
+}
+
+/// Whether each of `count` copies of `original` is an entry of its own in `Large`, because an
+/// ability of the game triggers on each one: on it being put onto the stack, or on its targets
+/// becoming the target of a spell or ability, as ward does. An entry that stands for several copies
+/// would raise either once, and each copy may be countered apart from the rest. Past
+/// [`TARGETED_BATCH_CAP`] the copies are kept together all the same.
+pub(super) fn triggers_apart<L: Layout>(
+    t: &GameTable,
+    original: &StackEntry<L>,
+    count: u64,
+) -> bool {
+    count <= TARGETED_BATCH_CAP
+        && (t.can(Capability::WatchesStack)
+            || !original.targets.is_empty() && t.listens_anywhere().hears(EventKind::Targeted))
 }
 
 /// Raises [`Event::SpellCopied`] for the copy in `slot` that `controller` just put on the

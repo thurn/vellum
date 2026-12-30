@@ -148,6 +148,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::RollDie(whose) => (players(whose).iter().copied())
             .map(Recipe::RollDie)
             .collect(),
+        // The player casts a spell and copies it.
+        Replaced::CopySpell(whose) => (players(whose).iter().copied())
+            .map(Recipe::CopySpell)
+            .collect(),
         Replaced::Proliferate(whose) => each_does(players(whose), Act::Proliferates),
         Replaced::Surveil(whose) => each_does(players(whose), Act::Surveil),
         Replaced::Scry(whose) => each_does(players(whose), Act::Scry),

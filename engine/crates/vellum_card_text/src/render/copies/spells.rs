@@ -3,7 +3,7 @@
 use super::Ctx;
 use crate::effect::{Amount, CopyChange, Objects, Players};
 use crate::index::ExceptIx;
-use crate::{Subject, TriggerEvent};
+use crate::{Quality, Subject, TriggerEvent};
 
 impl Ctx {
     /// How many copies: "", " twice", " 3 times", " X times" or " for each of [amount]".
@@ -20,6 +20,12 @@ impl Ctx {
             }
             Amount::CommanderCasts(players) => {
                 format!(" for each time {}", self.has_cast_commander(players))
+            }
+            Amount::Distinct(Quality::CounterKind, objects) => {
+                format!(
+                    " for each kind of counter among {}",
+                    self.counted_objects(*objects)
+                )
             }
             other @ (Amount::ThatMany
             | Amount::CountersPaid
@@ -179,15 +185,21 @@ impl Ctx {
             && (self.trigger).is_some_and(|t| {
                 t.event == TriggerEvent::Casts && matches!(t.subject, Subject::This)
             });
+        // "Whenever you copy a spell, up to one target opponent may also copy that spell. They may
+        // choose new targets for that copy."
+        let also = (self.trigger).is_some_and(|t| t.event == TriggerEvent::Copies);
         let copy = if itself && controller == Players::You {
             // "When you cast this spell, copy it for each time ...".
             format!("copy it{rest}")
         } else if controller == Players::You {
             self.acts(("copy", "copies"), spells, &rest)
         } else {
-            self.clause(controller, ("copy", "copies"), |c| {
-                format!("{}{rest}", c.moved(spells))
-            })
+            let verbs = if also {
+                ("also copy", "also copies")
+            } else {
+                ("copy", "copies")
+            };
+            self.clause(controller, verbs, |c| format!("{}{rest}", c.moved(spells)))
         };
         let mut clauses = vec![copy];
         if let Some(gained) = gained {
@@ -203,6 +215,11 @@ impl Ctx {
         } else if new_targets && controller == Players::You {
             clauses.push(format!("you may choose new targets for {the_copy}"));
         } else if new_targets {
+            let the_copy = if also && single {
+                "that copy"
+            } else {
+                the_copy
+            };
             clauses.push(format!("they may choose new targets for {the_copy}"));
         }
         clauses

@@ -39,6 +39,7 @@ pub(crate) mod acting;
 pub(crate) mod amounts;
 mod asks;
 pub(crate) mod chance;
+mod copied;
 mod counters;
 pub(crate) mod damage;
 mod destinations;
@@ -58,6 +59,7 @@ pub(crate) use asks::{
     face_enters_choosing_or_aura, may_ask, resolution_may_ask, step_may_ask, turn_start_may_ask,
 };
 pub(crate) use chance::{Flips, flips};
+pub(crate) use copied::extra_spell_copies;
 pub(crate) use counters::{
     Counters, Entering, counters, entering_counters, may_modify_entering_counters,
     may_replace_counters, player_counters,

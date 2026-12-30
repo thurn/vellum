@@ -500,6 +500,9 @@ vellum_card::bit_kinds! {
         /// A permanent changing the types or the size of another as it enters (`vellum_card`'s
         /// `Rewrite::EnterModified`), before other filters read what enters.
         EntersModified,
+        /// A player copying a spell (`vellum_card`'s `Replaced::CopySpell`), whose extra copy may be
+        /// given new targets.
+        CopySpell,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

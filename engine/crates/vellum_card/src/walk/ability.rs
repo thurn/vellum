@@ -200,6 +200,7 @@ impl Ability {
                 | Replaced::SearchLibrary(players)
                 | Replaced::CoinFlips { players, .. }
                 | Replaced::VillainousChoice(players)
+                | Replaced::CopySpell(players)
                 | Replaced::RollDie(players),
             ) => {
                 players.walk(visit);
@@ -446,6 +447,7 @@ impl Ability {
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::AdditionalVillainousChoice
+                | Rewrite::ExtraSpellCopy
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer

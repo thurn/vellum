@@ -141,6 +141,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     chosen_as_attached::BY_CARD,
     put_into_library_and_mill::BY_CARD,
     control_changes::BY_CARD,
+    copied_again::BY_CARD,
     copied_counters::BY_CARD,
     copied_from_exile::BY_CARD,
     kept_counters_and_exiled_copies::BY_CARD,

@@ -89,6 +89,7 @@ mod cast;
 mod cast_another;
 mod cast_conditions;
 mod cast_copies;
+mod cast_copies_replaced;
 mod cast_limit;
 mod cast_limits;
 mod cast_only_from;

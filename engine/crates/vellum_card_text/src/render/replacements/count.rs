@@ -52,6 +52,7 @@ impl Count {
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
             | Rewrite::AdditionalVillainousChoice
+            | Rewrite::ExtraSpellCopy
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
@@ -255,6 +256,7 @@ impl Ctx {
             | Replaced::Scry(_)
             | Replaced::SearchLibrary(_)
             | Replaced::VillainousChoice(_)
+            | Replaced::CopySpell(_)
             | Replaced::RollDie(_)
             | Replaced::DamageToThis
             | Replaced::NoncombatDamageToThis => String::new(),

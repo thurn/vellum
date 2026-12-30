@@ -278,6 +278,7 @@ pub(super) fn with_objects(
             | Replaced::RadiationLoss
             | Replaced::CoinFlips { .. }
             | Replaced::VillainousChoice(_)
+            | Replaced::CopySpell(_)
             | Replaced::RollDie(_)
             | Replaced::Explore(_)
             | Replaced::Connive(_)
@@ -369,6 +370,7 @@ pub(super) fn with_objects(
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
             | Rewrite::AdditionalVillainousChoice
+            | Rewrite::ExtraSpellCopy
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ExtraPlanarDie
             | Rewrite::ScryFirst(_)

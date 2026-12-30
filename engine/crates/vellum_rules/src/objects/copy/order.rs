@@ -5,7 +5,7 @@
 //! Implements: none. The parent module declares the copying of spells (see CR 405.3).
 
 use vellum_card::ModePicks;
-use vellum_kernel::Number as _;
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::{Copies, TARGETED_BATCH_CAP};
@@ -18,6 +18,7 @@ use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::{Layout, Queue as _, index};
 use crate::query::Copiable;
+use crate::replacement::extra_spell_copies;
 use crate::state::{AbilityTarget, Shares, StackEntry, State, Target};
 
 /// A spell or ability on the stack that is copied, as it was before any of the copies was made.
@@ -31,6 +32,9 @@ pub(super) struct Original<L: Layout> {
     shares: Shares<L>,
     /// How many of its copies are still to make.
     left: u64,
+    /// How many of them a replacement effect added, whose new targets are still to choose
+    /// ([`Copies::make_some`]).
+    extra: u64,
 }
 
 impl<L: Layout> Original<L> {
@@ -49,6 +53,7 @@ impl<L: Layout> Original<L> {
             modes,
             shares,
             left: times,
+            extra: 0,
         }
     }
 
@@ -141,9 +146,31 @@ pub(super) fn make<L: Layout>(
     if originals.is_empty() && then.is_empty() {
         return Ok(());
     }
+    add_extra(run, copies, &mut originals)?;
     let mut counts = Counts::of(run.state());
     make_group(run, copies, &mut originals, &mut then, &mut counts, made)?;
     make_group(run, copies, &mut then, &mut Vec::new(), &mut counts, made)
+}
+
+/// Adds to each of `originals`, spells or none, the extra copies that replacement effects have the
+/// copies' controller make ([`extra_spell_copies`]). An original that is an entry of several alike
+/// spells is each of them copied, and gets extra copies for each.
+fn add_extra<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    copies: &Copies<L>,
+    originals: &mut [Original<L>],
+) -> Result<(), Full> {
+    let each = copies.count.to_u64();
+    if originals.is_empty() || each == 0 {
+        return Ok(());
+    }
+    let extra = extra_spell_copies(run.game(), copies.controller)?;
+    for original in originals {
+        let spells = original.left / each;
+        original.extra = extra.checked_mul(spells).ok_or_else(Full::here)?;
+        original.left = (original.left.checked_add(original.extra)).ok_or_else(Full::here)?;
+    }
+    Ok(())
 }
 
 /// The copies of `originals`, while those of `later` wait.
@@ -171,14 +198,15 @@ fn make_group<L: Layout>(
         };
         let original = &mut originals[next];
         if let Some(what) = original.what {
-            let count = L::Count::try_from_u64(number).ok_or_else(Full::here)?;
-            copies.of_count(count).make(
+            copies.make_some(
                 run,
                 &original.entry,
                 what,
                 original.modes,
                 &original.shares,
                 made,
+                number,
+                &mut original.extra,
             )?;
         } else {
             let (modes, shares) = (original.modes, &original.shares);
@@ -231,6 +259,7 @@ fn next<L: Layout>(
 }
 
 /// What the next copy of a spell targets.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum NextAim<L: Layout> {
     Permanent(L::Slot),
     Player(Seat),
@@ -243,7 +272,8 @@ pub(super) enum NextAim<L: Layout> {
 /// copies then resolve in the order the permanents entered the battlefield.
 ///
 /// The candidates are every permanent left, interchangeable ones too, so that the player arranges
-/// all the copies at once. Any players come before them, by seat.
+/// all the copies at once. Any players come before them, by seat. With `differ`, the copies are not
+/// alike though their targets are, as one may still get another target, so the order is asked.
 #[cold]
 #[inline(never)]
 pub(super) fn next_target<L: Layout>(
@@ -251,6 +281,7 @@ pub(super) fn next_target<L: Layout>(
     controller: Seat,
     left: Bitboard<L::Slot>,
     players: PlayerSet,
+    differ: bool,
 ) -> Result<NextAim<L>, Stop> {
     let prompt = Prompt::new(Purpose::CopyTargetOrder).most(1);
     if !players.is_empty() {
@@ -274,7 +305,7 @@ pub(super) fn next_target<L: Layout>(
         };
         return Ok(NextAim::Permanent(slot));
     }
-    let candidates = if crate::engine::collapse(run.state(), left).count() < 2 {
+    let candidates = if !differ && crate::engine::collapse(run.state(), left).count() < 2 {
         (run.state().battlefield().iter().rev().copied())
             .find(|&slot| left.contains(slot))
             .map_or(left, Bitboard::single)
@@ -291,18 +322,4 @@ pub(super) fn next_target<L: Layout>(
         Bitboard::EMPTY,
     )?;
     Ok(NextAim::Permanent(next))
-}
-
-impl<L: Layout> Copies<L> {
-    /// The same copies, but `count` of each.
-    fn of_count(&self, count: L::Count) -> Self {
-        Copies {
-            count,
-            controller: self.controller,
-            addition: self.addition,
-            loyalty: self.loyalty,
-            words: self.words,
-            new_targets: self.new_targets,
-        }
-    }
 }

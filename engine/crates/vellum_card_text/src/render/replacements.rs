@@ -62,6 +62,7 @@ impl Ctx {
                 | Replaced::Scry(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::VillainousChoice(_)
+                | Replaced::CopySpell(_)
                 | Replaced::RollDie(_),
                 Rewrite::Plus(_)
                 | Rewrite::Multiply(_)
@@ -72,6 +73,7 @@ impl Ctx {
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::AdditionalVillainousChoice
+                | Rewrite::ExtraSpellCopy
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ExtraPlanarDie,
             )
@@ -618,6 +620,7 @@ impl Ctx {
                 | Replaced::SearchLibrary(_)
                 | Replaced::CounteredByYou
                 | Replaced::VillainousChoice(_)
+                | Replaced::CopySpell(_)
                 | Replaced::RollDie(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -661,6 +664,7 @@ impl Ctx {
                 | Rewrite::WinFlips
                 | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::AdditionalVillainousChoice
+                | Rewrite::ExtraSpellCopy
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer

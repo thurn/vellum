@@ -66,6 +66,15 @@ was not found and fixed in the same session. Newest first.
   Adventure when a second permission allowed that spell. It now asks about the
   face. Guard: `an_adventure_is_cast_with_any_color_but_its_creature_is_not` in
   `vellum_rules_tests`.
+  for one that was never chosen. It now also looks for the target's last known
+  copy before it skips the question (see CR 608.2h). Guard: the copy scenario of
+  Absorb Identity, which the two prompt checks also play.
+- In the `Large` layout, several copies of a spell with the same targets made
+  ward trigger once, so all but one of them went unpaid for. The copies shared
+  one stack entry, which raised "becomes the target" a single time. Copies with
+  targets now stay separate entries in a game with an ability that listens for
+  that event, up to the cap on asked copies. Guard: the test
+  `each_alike_copy_targets_a_player_apart_in_the_large_layout`.
 
 - Kasla missed spells that gained convoke from Wand of the Worldsoul because
   casting removed the temporary keyword before checking cast triggers. The

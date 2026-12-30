@@ -19,6 +19,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::query::Copiable;
+use crate::replacement::extra_spell_copies;
 use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -300,6 +301,11 @@ fn paid_for<L: Layout>(
 
 /// Puts one of `copies` of the spell on the stack for each permanent of `left` and each of
 /// `players`, all of whose targets are that one, in the order the copies' controller chooses.
+///
+/// The extra copies that replacement effects add ([`extra_spell_copies`]) are aimed at nothing the
+/// effect names: each has the original's targets unless its controller chooses new ones. The
+/// player says where one goes in the order by choosing what the original targets, where that is one
+/// permanent or player that no other copy targets, and otherwise the extra copies go on last.
 #[cold]
 #[inline(never)]
 fn put_each<L: Layout>(
@@ -310,11 +316,41 @@ fn put_each<L: Layout>(
     mut players: PlayerSet,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut made = Bitboard::EMPTY;
+    let mut extra = if entry.spell().is_some() && !(left.is_empty() && players.is_empty()) {
+        extra_spell_copies(run.game(), copies.controller)?
+    } else {
+        0
+    };
+    let original = (extra > 0).then(|| entry.clone());
+    let added = copies.of_count(1, true)?;
     // Past the cap a player asked for each would never finish, so permanents that are alike have
     // their copies made together.
     let apart = u64::from(left.count()) <= super::TARGETED_BATCH_CAP;
     while !left.is_empty() || !players.is_empty() {
-        let next = match super::order::next_target(run, copies.controller, left, players)? {
+        let aim = (original.as_ref())
+            .filter(|_| extra > 0)
+            .and_then(|original| sole_target(run.state(), original, left, players));
+        let (mut offered, mut offered_players) = (left, players);
+        match aim {
+            Some(NextAim::Permanent(slot)) => offered.insert(slot),
+            Some(NextAim::Player(player)) => offered_players.insert(player),
+            None => {}
+        }
+        let next = super::order::next_target(
+            run,
+            copies.controller,
+            offered,
+            offered_players,
+            aim.is_some(),
+        )?;
+        if let Some(original) = &original
+            && aim == Some(next)
+        {
+            added.make(run, original, what, modes, shares, &mut made)?;
+            extra -= 1;
+            continue;
+        }
+        let next = match next {
             NextAim::Permanent(slot) => slot,
             NextAim::Player(player) => {
                 players = players.without(player);
@@ -340,7 +376,30 @@ fn put_each<L: Layout>(
             copies.make_either(run, &entry, what, modes, shares, &mut made)?;
         }
     }
+    if let Some(original) = &original {
+        let last = copies.of_count(extra, true)?;
+        last.make(run, original, what, modes, shares, &mut made)?;
+    }
     Ok(made)
+}
+
+/// The one permanent or player that every target of `original` is, unless a copy for one of `left`
+/// or `players` targets it too.
+fn sole_target<L: Layout>(
+    s: &State<L>,
+    original: &StackEntry<L>,
+    left: Bitboard<L::Slot>,
+    players: PlayerSet,
+) -> Option<NextAim<L>> {
+    let (first, rest) = original.targets.as_slice().split_first()?;
+    if let Some(player) = first.as_player() {
+        let same = rest.iter().all(|target| target.as_player() == Some(player));
+        return (same && !players.contains(player)).then_some(NextAim::Player(player));
+    }
+    let object = first.as_object()?;
+    let same = rest.iter().all(|target| target.as_object() == Some(object));
+    let there = s.is_current(object) && s.object(object.slot).zone() == Zone::Battlefield;
+    (same && there && !left.contains(object.slot)).then_some(NextAim::Permanent(object.slot))
 }
 
 /// The permanents and players that `original`, the spell at a place on the stack, and `copy`, a

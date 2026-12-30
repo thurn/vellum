@@ -72,10 +72,11 @@ pub(crate) fn instruction<L: Layout>(
         new_targets: true,
     };
     let mut made = Bitboard::EMPTY;
-    copies.make(run, &original, what, modes, &shares, &mut made)?;
+    copies.make_replaced(run, &original, what, modes, &shares, &mut made)?;
     // The choices that a spell remembers apart from its stack entry left with it.
     let s = &mut *run.game().state;
-    if let Some(slot) = made.sole() {
+    while let Some(slot) = made.min(|slot| slot) {
+        made.remove(slot);
         if !kicked.is_zero() {
             s.remember(slot, Memo::Kicked(kicked))?;
         }

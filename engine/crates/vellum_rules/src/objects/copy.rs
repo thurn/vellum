@@ -46,12 +46,13 @@ use crate::table::GameTable;
 
 mod controlled;
 mod countered;
+mod extra;
 mod order;
 mod put;
 mod targeting;
 pub(crate) use controlled::instruction as controlled_instruction;
 pub(crate) use countered::instruction as countered_instruction;
-use put::{copied, put_copy};
+use put::{copied, put_copy, triggers_apart};
 pub(crate) use targeting::{AimedAt, CopiedBy, could_target, instruction as targeting_instruction};
 
 /// Maximum number of individual retarget prompts offered during a large batched `CopySpell`
@@ -156,7 +157,7 @@ pub(crate) fn instruction<L: Layout>(
             Shares::default()
         };
         if chosen.sole().is_some() {
-            copies.make(run, &original, what, modes, &shares, &mut made)?;
+            copies.make_replaced(run, &original, what, modes, &shares, &mut made)?;
         } else {
             let times = copies.count.to_u64();
             let original = (place, original);
@@ -182,7 +183,7 @@ pub(crate) fn instruction<L: Layout>(
         let shares = resolution.damage_shares.clone();
         let what = run.state().copiable(spell.slot);
         let modes = run.state().entry_modes(&original);
-        copies.make(run, &original, what, modes, &shares, &mut made)?;
+        copies.make_replaced(run, &original, what, modes, &shares, &mut made)?;
     }
     if let Some(row) = departed
         && !refuses_copies(table, &row.entry)
@@ -191,7 +192,7 @@ pub(crate) fn instruction<L: Layout>(
             copies.make_ability(run, &row.entry, row.announced.modes(), &row.damage_shares)?;
             return Ok(Outcome::acted_on(run.state(), made));
         }
-        copies.make(
+        copies.make_replaced(
             run,
             &row.entry,
             row.copiable,
@@ -385,9 +386,7 @@ impl<L: Layout> Copies<L> {
             ..original.clone()
         });
         let original = settled.as_ref().unwrap_or(original);
-        // Each copy put onto the stack triggers "whenever a spell or ability is put onto the stack"
-        // on its own, and may get another target than the rest, so none are kept together.
-        let watched = total <= TARGETED_BATCH_CAP && run.game().table.can(Capability::WatchesStack);
+        let watched = triggers_apart(run.game().table, original, total);
         // Permanents have an ability from each spell that gives them one, which names that very
         // spell, so copies of it are made one at a time.
         let apart = run.game().table.can(Capability::SpellStatics);

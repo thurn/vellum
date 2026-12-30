@@ -17,7 +17,7 @@ use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone as In;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 const GOLEMS: Objects = permanents(Filter::Subtype(Subtype::Golem));
 
@@ -46,6 +46,17 @@ static FORGER: CardDef = card(
     &[Face::EMPTY
         .types(Types::ENCHANTMENT)
         .abilities(&[Ability::triggered(&AIMED_AT_ONE).effect(&COPY)])],
+);
+
+/// "If you would copy a spell one or more times, instead copy it that many times plus an additional
+/// time. You may choose new targets for the additional copy."
+static STAFF: CardDef = card(
+    "Test Forging Staff",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::replacing(&Replacement::copies_spell_again(
+            Players::You,
+        ))])],
 );
 
 const fn golem(keywords: Keywords) -> Face {
@@ -84,11 +95,19 @@ static TWIN_GROWTH: CardDef = card(
             ]))])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &FORGER, &GOLEM, &SHROUDED, &GROWTH, &TWIN_GROWTH]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &FORGER,
+    &STAFF,
+    &GOLEM,
+    &SHROUDED,
+    &GROWTH,
+    &TWIN_GROWTH,
+]);
 const DECK: &Decklist = &[
     (30, LAND.name),
     (2, FORGER.name),
+    (1, STAFF.name),
     (8, GOLEM.name),
     (2, SHROUDED.name),
     (4, GROWTH.name),
@@ -144,6 +163,45 @@ fn each_golem_gets_the_spell_once() {
 }
 
 /// The opponent of the enchantment's controller controls the copies of a spell they cast.
+/// The extra copy is one for the whole event. It stands among the others as the Golem that the
+/// original targets, so its controller puts it on the stack between them, with a new target.
+#[test]
+fn an_extra_copy_goes_where_its_controller_says_with_a_target_of_its_own() {
+    let (mut g, golems) = game();
+    let me = g.me;
+    g.give(me, STAFF.name, In::Battlefield);
+    cast_at(&mut g, me, GROWTH.name, golems[0]);
+    g.pass_both();
+    g.pick_object(golems[1]);
+    g.pick_object(golems[0]);
+    assert_eq!(g.current().prompt.purpose, Purpose::Retarget);
+    g.pick(Opt::Object(golems[2]));
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(
+        g.s.stack().len(),
+        4,
+        "the spell, two copies and the extra one"
+    );
+    for expected in [[0, 0, 1], [0, 0, 2], [0, 1, 2], [1, 1, 2]] {
+        g.pass_both();
+        assert_eq!(counters(&g, &golems), expected);
+    }
+}
+
+/// With no other Golem the spell is copied no times, so there is no extra copy.
+#[test]
+fn no_extra_copy_is_made_where_no_other_golem_could_be_targeted() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    for name in [FORGER.name, STAFF.name] {
+        g.give(me, name, In::Battlefield);
+    }
+    let only = g.give(me, GOLEM.name, In::Battlefield);
+    cast_at(&mut g, me, GROWTH.name, only);
+    resolve(&mut g);
+    assert_eq!(counters(&g, &[only]), [1]);
+}
+
 #[test]
 fn the_caster_controls_the_copies() {
     let (mut g, golems) = game();

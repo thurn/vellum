@@ -4,7 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
 use super::super::words::types as type_names;
-use super::super::words::{list, number, with_article};
+use super::super::words::{capitalized, list, number, with_article};
 use crate::continuous::{DamageMatch, Duration, Replaced, Rewrite};
 use crate::definition::CardDef;
 use crate::effect::{Amount, Objects, Players, Recipients};
@@ -128,6 +128,15 @@ impl Ctx {
                 format!(
                     "if {who} would face a villainous choice, {they} face that choice an \
                      additional time"
+                )
+            }
+            (Replaced::CopySpell(players), Rewrite::ExtraSpellCopy) => {
+                let (who, they) = self.who_would(players);
+                let they = capitalized(they);
+                format!(
+                    "if {who} would copy a spell one or more times, instead copy it that many \
+                     times plus an additional time. {they} may choose new targets for the \
+                     additional copy"
                 )
             }
             (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
