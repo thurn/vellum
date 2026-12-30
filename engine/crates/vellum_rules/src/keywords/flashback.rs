@@ -16,7 +16,8 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::resolution::Resolution;
 use crate::state::{
-    Continuous, Duration, Free, MoveReplacement, ObjectRef, Permission, Permitted, State,
+    CastReplacement, Continuous, Duration, Free, MoveReplacement, ObjectRef, Permission, Permitted,
+    State,
 };
 use crate::table::GameTable;
 
@@ -58,7 +59,7 @@ fn terms(player: Seat, cost: FlashbackCost) -> Permission {
     Permission {
         increase,
         free: Free::every(free),
-        replacement: Some(MoveReplacement::Flashback),
+        replacement: Some(CastReplacement::Flashback),
         ..Permission::new(player)
     }
 }

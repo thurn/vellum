@@ -284,6 +284,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
     let gives_suspend = matches!(
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_))
+            | Effect::OnStack(vellum_card::StackEffect::SuspendAsResolves(..))
     );
     let gives_in_exile = matches!(
         instruction,

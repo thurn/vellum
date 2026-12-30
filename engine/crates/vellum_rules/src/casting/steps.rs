@@ -128,6 +128,13 @@ pub(crate) fn begin_cast<L: Layout>(
         // One that asks for life allows only that cast, so any other is by another permission.
         start::permission(s, t, player, slot, face)
             .filter(|p| !p.terms.is_for_life() || costs.is_free())
+            .map(|p| {
+                if costs.is_free() && t.can(Capability::AlternativeCostRule) {
+                    super::legal::free::permission_of_free_cast(s, t, player, slot, face, p)
+                } else {
+                    p
+                }
+            })
     } else {
         None
     };

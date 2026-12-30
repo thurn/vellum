@@ -243,6 +243,11 @@ impl Ctx {
             {
                 "the monarch".to_owned()
             }
+            // "During each opponent's turn, ... that player's library": the ability has just said
+            // whose turn it is.
+            crate::Condition::TurnOf(Players::You) if players == Players::EachOpponent => {
+                "that player".to_owned()
+            }
             crate::Condition::Compare(
                 crate::Amount::Life(Players::You),
                 crate::Comparison::Equal,

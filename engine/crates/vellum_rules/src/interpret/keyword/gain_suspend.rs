@@ -12,9 +12,11 @@ use vellum_kernel::memos::ObjectMarks;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::state::Zone;
+use crate::state::{State, Zone};
+use crate::table::GameTable;
 
 /// [`KeywordEffect::GainSuspend`](vellum_card::KeywordEffect::GainSuspend): "If it doesn't have
 /// suspend, it gains suspend", of each card that `objects` names in exile. A copy or a token is no
@@ -28,18 +30,28 @@ pub(super) fn instruction<L: Layout>(
     let game = run.game();
     let mut gained = Bitboard::EMPTY;
     for slot in named.sorted(|slot| slot) {
-        let s = &mut *game.state;
-        if s.object(slot).zone() != Zone::Exile || s.card_behind(slot).is_none() {
-            continue;
+        if gain(game.state, game.table, slot)? {
+            gained.insert(slot);
         }
-        let has = s
-            .abilities(game.table, slot)
-            .any(|(_, ability)| Ability::is_suspend_trigger(ability));
-        if has || s.marks(slot).contains(ObjectMarks::SUSPEND) {
-            continue;
-        }
-        s.mark(slot, ObjectMarks::SUSPEND)?;
-        gained.insert(slot);
     }
     Ok(Outcome::acted_on(run.state(), gained))
+}
+
+/// Gives the card in `slot` suspend if it is in exile and doesn't have it. Whether it gained it.
+pub(crate) fn gain<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<bool, Full> {
+    if s.object(slot).zone() != Zone::Exile || s.card_behind(slot).is_none() {
+        return Ok(false);
+    }
+    let has = s
+        .abilities(t, slot)
+        .any(|(_, ability)| Ability::is_suspend_trigger(ability));
+    if has || s.marks(slot).contains(ObjectMarks::SUSPEND) {
+        return Ok(false);
+    }
+    s.mark(slot, ObjectMarks::SUSPEND)?;
+    Ok(true)
 }

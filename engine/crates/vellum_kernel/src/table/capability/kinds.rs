@@ -306,7 +306,8 @@ macro_rules! with_opening_capabilities {
                 /// finished dungeon is removed.
                 Dungeons = 74,
                 /// A card lets players cast spells for an alternative cost, such as nothing or life from the
-                /// top of a library, by a rule or [`vellum_card::Effect::PermitCastFreeFor`], so casting
+                /// top of a library, by a rule or [`vellum_card::Effect::PermitCastFreeFor`], or a limited
+                /// number of them for nothing ([`vellum_card::CastTerms::up_to`]), so casting
                 /// offers that way.
                 AlternativeCostRule = 75,
                 /// A spell has a rule that reduces its own cost, such as affinity, so casting reads the

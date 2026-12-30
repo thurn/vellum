@@ -78,7 +78,9 @@ pub(super) fn applies<L: Layout>(
     let another = another
         || crate::replacement::replaces_graveyard_from_stack(s, t, spell.slot())
         || s.plots_as_resolves(spell.into()).is_some()
-        || s.exiled_with_counter_as_resolves(spell.into()).is_some()
+        || s.exiled_with_counters_as_resolves(spell.into())
+            .next()
+            .is_some()
         || s.move_replacements(spell.into()).any(|r| {
             matches!(
                 r,

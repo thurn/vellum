@@ -266,7 +266,8 @@ macro_rules! with_first_capabilities {
             /// ([`Condition::FirstCountersThisTurn`]) or whether any were, so each permanent given counters is marked for
             /// the turn ([`crate::memos::ObjectMarks::COUNTERS_PUT`]).
             FirstCounters = 165,
-            /// An effect gives an exiled card suspend ([`vellum_card::KeywordEffect::GainSuspend`]).
+            /// An effect gives an exiled card suspend ([`vellum_card::KeywordEffect::GainSuspend`],
+            /// [`vellum_card::StackEffect::SuspendAsResolves`]).
             GivesSuspend = 166,
             /// An effect is about the next spell a player casts, which ends it: it can't be countered, has
             /// a keyword or storm, costs less or nothing, may be cast as though it had flash or goes to a hand as it resolves

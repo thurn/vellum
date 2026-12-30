@@ -32,7 +32,7 @@ impl Ctx {
             return exiles::process(chosen);
         }
         if action == CostAction::PutExiledWithThis {
-            return Some(self.exiled_with_this_put());
+            return Some(self.exiled_with_this_put(chosen.filter));
         }
         let verb = match action {
             CostAction::Tap => "tap",

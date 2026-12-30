@@ -103,7 +103,12 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
             crate::casting::exile_and_return_as_resolves(run, spells)?;
         }
         StackEffect::ExileOnResolveWith(spells, kind) => {
-            crate::casting::exile_with_counter_as_resolves(run, spells, kind)?;
+            let how = crate::state::MoveReplacement::ExileWithCounterAsResolves(kind);
+            crate::casting::exile_with_counters_as_resolves(run, spells, how)?;
+        }
+        StackEffect::SuspendAsResolves(spells, time) => {
+            let how = crate::state::MoveReplacement::SuspendAsResolves(time);
+            crate::casting::exile_with_counters_as_resolves(run, spells, how)?;
         }
         StackEffect::MayExileLinkedAsResolves(spells) => {
             crate::casting::offer_exile_as_resolves(run, spells)?;

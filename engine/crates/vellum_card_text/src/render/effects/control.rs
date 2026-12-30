@@ -80,6 +80,11 @@ impl Ctx {
                  as it resolves",
                 super::super::words::with_article(kind.name())
             ),
+            StackEffect::SuspendAsResolves(_, time) => format!(
+                "exile that card with {} on it instead of putting it into your graveyard as it \
+                 resolves. Then if the exiled card doesn't have suspend, it gains suspend",
+                super::super::words::counted(time, "time counter", "time counters")
+            ),
             StackEffect::MayExileLinkedAsResolves(spells) => format!(
                 "you may exile {} instead of putting it into its owner's graveyard as it resolves",
                 self.objects(spells)
