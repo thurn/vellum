@@ -80,6 +80,7 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, Prop::Vanilla, 0),
             ]),
         Scenario::new("each artifact creature you control deals 1 damage to the opponent")
+            .at(1, P0, TurnStep::PostcombatMain)
             .interaction(&[BOLT])
             .battlefield(P0, &[MISSY, Card::Mountain, Card::Mountain])
             .hand(P0, &[BOLT, BOLT])
@@ -99,6 +100,7 @@ pub mod scenarios {
                 THEM.life(18),
             ]),
         Scenario::new("an opponent lets you draw and chaos ensues with no plane")
+            .at(1, P0, TurnStep::PostcombatMain)
             .battlefield(P0, &[MISSY])
             .library(P0, &[Card::Island; 2])
             .actions(&[
@@ -111,6 +113,7 @@ pub mod scenarios {
                 stack(0),
             ]),
         Scenario::new("each of two opponents makes their own choice")
+            .at(1, P0, TurnStep::PostcombatMain)
             .seats(3)
             .battlefield(P0, &[MISSY])
             .library(P0, &[Card::Island; 3])
