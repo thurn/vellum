@@ -38,9 +38,17 @@ pub fn answer<L: Layout>(
     copy: &mut State<L>,
     choice: Choice,
 ) -> Option<Decision<L>> {
+    advance(table.t, copy, choice)
+}
+
+pub(super) fn advance<L: Layout>(
+    t: &vellum_engine::GameTable,
+    copy: &mut State<L>,
+    choice: Choice,
+) -> Option<Decision<L>> {
     let mut scratch = Scratch::for_trial();
-    apply(copy, table.t, &mut scratch, &mut Replay, choice);
-    match next(copy, table.t, &mut scratch, &mut Replay) {
+    apply(copy, t, &mut scratch, &mut Replay, choice);
+    match next(copy, t, &mut scratch, &mut Replay) {
         Step::Decide(d) => Some(d),
         Step::Over(_) => None,
     }

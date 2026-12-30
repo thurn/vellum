@@ -18,7 +18,9 @@
 use std::collections::HashSet;
 
 use vellum_engine::card::{Part, Purpose};
-use vellum_engine::{Choice, Decision, Layout, Opt, SlotId as _, State};
+use vellum_engine::{
+    Choice, Decision, GameTable, Layout, Opt, PlayerSet, Seat, SlotId as _, State,
+};
 
 use vellum_messages::Msg;
 
@@ -29,10 +31,19 @@ use crate::prompt::wording::counted;
 use crate::protocol::{Candidate, DecisionView, Side};
 use crate::script::{Arrow, Mark, Subject};
 
+/// Whose declarations one confirmation covers. The engine can skip a forced end,
+/// so a count of outstanding "done" picks cannot identify the next declaration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Blocks {
+    chooser: Seat,
+    players: PlayerSet,
+}
+
 /// The state of a declaration.
 #[derive(Clone, Debug)]
 pub struct Declare {
     purpose: Purpose,
+    blocks: Option<Blocks>,
     arrow: Arrow,
     /// Whether a line is drawn from each creature declared to what it is aimed at: a
     /// blocker's to its attacker, and an attacker's to a planeswalker. At a table of two the
@@ -85,6 +96,7 @@ impl Declare {
         };
         let mut declare = Declare {
             purpose,
+            blocks: None,
             arrow,
             lined,
             able: Vec::new(),
@@ -101,36 +113,30 @@ impl Declare {
             auto: prompt.words.auto.clone(),
             cancel: prompt.words.cancel.clone(),
         };
+        if purpose == Purpose::Block && table.s.defending_players().count() > 1 {
+            declare.other_defenders(table, d);
+        }
         if prompt.part == PartName::Aim {
             declare.aiming.clone_from(&prompt.about);
-            declare.aims = Some(aims(table, d));
-            return Some(declare);
-        }
-        // What each creature offered can be aimed at is the engine's to say: its next
-        // question, on a copy of the game in which every question is asked.
-        for (i, candidate) in decision.candidates.iter().enumerate() {
-            if let Candidate::AttackAll { slot } = candidate.option {
-                declare.attack_all_able.insert(slot);
-                continue;
+            if !declare.grouped() {
+                declare.aims = Some(aims(table, d));
+                return Some(declare);
             }
-            let (Candidate::Attack { slot } | Candidate::Block { slot }) = candidate.option else {
-                continue;
-            };
-            let mut copy = ahead::forced(table.s);
-            let choice = Choice::at(i);
-            let aim = ahead::answer(table, &mut copy, choice)
-                .filter(|next| next.prompt.purpose == purpose && next.prompt.part == Part::Aim);
-            let targets = aim.map_or_else(Vec::new, |aim| aims(table, &aim));
-            if purpose == Purpose::Block
-                && targets.len() > 1
-                && let Some(next) = ahead::answer(table, &mut copy, Choice(0))
-                && next.prompt.purpose == Purpose::Block
-                && let Some(blocker) = L::Slot::from_num(slot.0)
-                && options(&next).contains(&Opt::Block(blocker))
-            {
-                declare.repeatable.push(slot);
+            for &slot in &prompt.about {
+                declare.able.push((slot, aims(table, d)));
             }
-            declare.able.push((slot, targets));
+        } else {
+            for (i, candidate) in decision.candidates.iter().enumerate() {
+                match candidate.option {
+                    Candidate::AttackAll { slot } => {
+                        declare.attack_all_able.insert(slot);
+                    }
+                    Candidate::Attack { slot } | Candidate::Block { slot } => {
+                        declare.offer(table, table.s, i, slot);
+                    }
+                    _ => {}
+                }
+            }
         }
         let offered: Vec<ObjectId> = declare.able.iter().map(|&(slot, _)| slot).collect();
         for (slot, stands_for) in table.stand_ins(&offered) {
@@ -170,6 +176,73 @@ impl Declare {
             }
         }
         Some(declare)
+    }
+
+    fn grouped(&self) -> bool {
+        self.blocks.is_some_and(|blocks| blocks.players.count() > 1)
+    }
+
+    /// Walk the engine's declarations on a copy, stopping at another chooser or
+    /// a separate question (for example, whether to pay for a block). Prefer
+    /// passing, following the first legal completion where a block is required.
+    /// Only public battlefield choices enter the original viewer's prompt.
+    fn other_defenders<L: Layout>(&mut self, table: &Table<'_, L>, first: &Decision<L>) {
+        let mut blocks = Blocks {
+            chooser: first.decider,
+            players: PlayerSet::only(first.player),
+        };
+        self.blocks = Some(blocks);
+        if table
+            .t
+            .rules_of(vellum_engine::state::RuleKind::ChooseBlocks)
+            .is_empty()
+        {
+            return;
+        }
+        let mut copy = ahead::forced(table.s);
+        let mut current = first.clone();
+        loop {
+            let choices = options(&current);
+            let end = choices.iter().position(|o| *o == Opt::Done).unwrap_or(0);
+            let Some(next) = ahead::answer(table, &mut copy, Choice::at(end)) else {
+                break;
+            };
+            if next.prompt.purpose != Purpose::Block || next.decider != first.decider {
+                break;
+            }
+            if next.player != current.player {
+                if blocks.players.contains(next.player) {
+                    break;
+                }
+                blocks.players.insert(next.player);
+                for (i, option) in options(&next).into_iter().enumerate() {
+                    if let Opt::Block(slot) = option {
+                        self.offer(table, &copy, i, ObjectId(slot.num()));
+                    }
+                }
+            }
+            current = next;
+        }
+        self.blocks = Some(blocks);
+    }
+
+    /// Ask for the creature's legal aims in its controller's declaration.
+    fn offer<L: Layout>(&mut self, table: &Table<'_, L>, s: &State<L>, i: usize, slot: ObjectId) {
+        let mut copy = ahead::forced(s);
+        let choice = Choice::at(i);
+        let aim = ahead::answer(table, &mut copy, choice)
+            .filter(|next| next.prompt.purpose == self.purpose && next.prompt.part == Part::Aim);
+        let targets = aim.map_or_else(Vec::new, |aim| aims(table, &aim));
+        if self.purpose == Purpose::Block
+            && targets.len() > 1
+            && let Some(next) = ahead::answer(table, &mut copy, Choice(0))
+            && next.prompt.purpose == Purpose::Block
+            && let Some(blocker) = L::Slot::from_num(slot.0)
+            && options(&next).contains(&Opt::Block(blocker))
+        {
+            self.repeatable.push(slot);
+        }
+        self.able.push((slot, targets));
     }
 
     /// What the creature in `slot` can be aimed at.
@@ -243,19 +316,23 @@ impl Declare {
         }
     }
 
-    pub fn click(&mut self, click: Click) -> Clicked {
+    pub fn click<L: Layout>(
+        &mut self,
+        s: &State<L>,
+        t: &GameTable,
+        d: Option<&Decision<L>>,
+        click: Click,
+    ) -> Clicked {
         match click {
             Click::On { on } => self.click_on(on),
             Click::Button {
                 button: ButtonId::Confirm,
-            } if !self.pairs.is_empty() && self.aiming.is_empty() => {
-                Clicked::Answers(self.run(self.pairs.clone()))
-            }
+            } if !self.pairs.is_empty() && self.aiming.is_empty() => self.confirmed(s, t, d),
             Click::Button {
                 button: ButtonId::Decline,
             } if self.aims.is_none() => {
                 if self.pairs.is_empty() && self.aiming.is_empty() {
-                    return Clicked::Answers(self.run(Vec::new()));
+                    return self.confirmed(s, t, d);
                 }
                 // With a declaration in the making, the button takes it back.
                 self.pairs.clear();
@@ -331,13 +408,26 @@ impl Declare {
         Clicked::Changed
     }
 
-    /// The picks that declare `pairs`, and the end.
-    fn run(&self, pairs: Vec<Pair>) -> Run {
+    fn confirmed<L: Layout>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        d: Option<&Decision<L>>,
+    ) -> Clicked {
+        let pairs = self.pairs.clone();
+        if let Some(blocks) = self.blocks {
+            let mut aims = Aims::new(pairs, HashSet::new());
+            aims.blocks = Some(blocks);
+            if self.grouped() && !d.is_some_and(|d| aims.clone().legal(s, t, d)) {
+                return Clicked::Same;
+            }
+            return Clicked::Answers(Run::new(self.purpose, [Step::Aimed(aims)]));
+        }
         let steps = [
             (!pairs.is_empty()).then(|| Step::Aimed(Aims::new(pairs, self.attack_all.clone()))),
             Some(Step::One(Part::Pick, Want::Done)),
         ];
-        Run::new(self.purpose, steps.into_iter().flatten())
+        Clicked::Answers(Run::new(self.purpose, steps.into_iter().flatten()))
     }
 
     pub fn show(&self, view: &mut PromptView) {
@@ -414,6 +504,7 @@ fn aims<L: Layout>(table: &Table<'_, L>, d: &Decision<L>) -> Vec<Subject> {
 /// what it is aimed at where the engine asks.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Aims {
+    blocks: Option<Blocks>,
     /// The declarations still to make.
     left: Vec<Pair>,
     /// Stacked attacker slots declared via "Attack with all" (`Opt::AttackAll`).
@@ -432,6 +523,7 @@ pub struct Aims {
 impl Aims {
     fn new(pairs: Vec<Pair>, attack_all: HashSet<ObjectId>) -> Aims {
         Aims {
+            blocks: None,
             left: pairs,
             attack_all,
             aiming: None,
@@ -441,7 +533,9 @@ impl Aims {
 
     /// Whether every declaration is made.
     pub fn is_spent(&self) -> bool {
-        self.left.is_empty() && self.aiming.is_none()
+        self.blocks.is_none_or(|blocks| blocks.players.is_empty())
+            && self.left.is_empty()
+            && self.aiming.is_none()
     }
 
     /// Notes that the engine took the attacker in `took` for the one in `aimed`, and so will
@@ -455,6 +549,28 @@ impl Aims {
         }
     }
 
+    /// Try the whole declaration before answering the first question. In particular
+    /// a legal individual aim need not leave a legal group of blockers (menace).
+    fn legal<L: Layout>(mut self, s: &State<L>, t: &GameTable, first: &Decision<L>) -> bool {
+        let mut copy = ahead::forced(s);
+        let mut d = first.clone();
+        loop {
+            let Some(i) = self.answer(&copy, &d, &options(&d)) else {
+                return false;
+            };
+            if self.is_spent() {
+                return true;
+            }
+            let Some(next) = ahead::advance(t, &mut copy, Choice::at(i)) else {
+                return false;
+            };
+            if next.prompt.purpose != Purpose::Block {
+                return false;
+            }
+            d = next;
+        }
+    }
+
     /// The pick this makes at `d`, whose candidates are `options`, in the game `s`: at a pick
     /// of a creature, the first the engine offers that is declared, or else stands in the
     /// place of one that is; at an aim, what that creature was aimed at.
@@ -465,6 +581,11 @@ impl Aims {
         options: &[Opt<L>],
     ) -> Option<usize> {
         let card = |slot: ObjectId| Subject::Object { slot };
+        if let Some(blocks) = self.blocks
+            && (blocks.chooser != d.decider || !blocks.players.contains(d.player))
+        {
+            return None;
+        }
         match d.prompt.part {
             Part::Pick => {
                 // An aim the engine did not ask had one answer: the attacker its blocker is
@@ -492,12 +613,26 @@ impl Aims {
                         .filter_map(|(at, pair)| Some((found(pair)?, at)))
                         .min()
                 };
-                let (found, at) = first(&itself).or_else(|| first(&stands))?;
+                let Some((found, at)) = first(&itself).or_else(|| first(&stands)) else {
+                    let blocks = self.blocks.as_mut()?;
+                    let end = options.iter().position(|o| *o == Opt::Done)?;
+                    blocks.players.remove(d.player);
+                    return Some(end);
+                };
                 self.aiming = Some(self.left.remove(at));
                 Some(found)
             }
             Part::Aim => {
-                let pair = self.aiming.take()?;
+                // A mandatory blocker may have been chosen without asking.
+                let pair = if let Some(pair) = self.aiming.take() {
+                    pair
+                } else {
+                    self.blocks?;
+                    let at = self.left.iter().position(|pair| {
+                        L::Slot::from_num(pair.from.0).is_some_and(|slot| d.about.contains(slot))
+                    })?;
+                    self.left.remove(at)
+                };
                 let Subject::Object { slot: aimed } = pair.to else {
                     return named(s, d, options, pair.to);
                 };
