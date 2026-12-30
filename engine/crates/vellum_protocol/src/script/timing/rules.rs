@@ -602,25 +602,7 @@ fn the_end_of_a_game_is_left_longer_than_a_spell_to_be_read() {
 /// Reassignments slide together without a second block cue. A new declaration keeps its timing.
 #[test]
 fn reassigning_blockers_slides_them_together() {
-    use crate::protocol::Combat;
-
-    let blocking = |slot: u16, target| {
-        let mut object = card(slot, ZoneName::Battlefield, Side::YOU);
-        object.combat = Some(Combat::Blocking {
-            attacker: Some(ObjectId(target)),
-            additional: Vec::new(),
-        });
-        object
-    };
-    let mut table = Table::empty(20);
-    for blocker in [blocking(1, 3), blocking(2, 4)] {
-        table.objects.insert(blocker.slot, blocker);
-    }
-    let set = |object| Act::Set {
-        fact: Fact::Object { object },
-    };
-    let first = set(blocking(1, 4));
-    let second = set(blocking(2, 3));
+    let (mut table, first, second) = super::tests::reassigned_blockers();
     let beside = [&first, &second];
     let start = timing_of(&first, &table, None, &beside);
     let together = timing_of(&second, &table, Some(&first), &beside);
