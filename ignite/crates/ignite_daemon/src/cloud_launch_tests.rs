@@ -353,7 +353,11 @@ impl Rig {
 
     /// Stores the `light` tier's routine, made for the tier's model in `CONFIG`.
     pub(super) fn store_routine(&self) {
-        self.store_routine_of(Some("claude-light-1"), Some("staging"), Some(ROUTINE_PROMPT));
+        self.store_routine_of(
+            Some("claude-light-1"),
+            Some("staging"),
+            Some(ROUTINE_PROMPT),
+        );
     }
 
     fn store_routine_of(&self, model: Option<&str>, revision: Option<&str>, prompt: Option<&str>) {
