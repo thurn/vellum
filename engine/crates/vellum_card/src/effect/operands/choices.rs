@@ -85,6 +85,11 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::ReturnOneOf { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }) => chosen::held(c),
+        ChoiceEffect::AttachToEach {
+            recipients,
+            from: _,
+            filter,
+        } => Operands::NONE.objects(recipients).filter(Some(filter)),
         ChoiceEffect::ChooseOwnedFrom {
             from,
             owners,

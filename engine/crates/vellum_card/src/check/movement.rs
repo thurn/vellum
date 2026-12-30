@@ -601,6 +601,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::LandsTappedElseHand
                 | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::BattlefieldAttachedTo(_)
                 | PutTo::BattlefieldAttacking
                 | PutTo::CastFreeOrBottom
                 | PutTo::LibraryBottom
@@ -654,6 +655,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
         let allowed = matches!(
             found,
             PutTo::BattlefieldUnderYours { .. }
+                | PutTo::BattlefieldAttachedTo(_)
                 | PutTo::BattlefieldAttacking
                 | PutTo::CastFreeOrBottom
         ) || matches!(

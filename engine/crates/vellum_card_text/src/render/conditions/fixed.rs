@@ -198,6 +198,7 @@ impl Ctx {
                     things
                 };
                 are_blocking(&many, *objects, &things)
+                    .or_else(|| are_attached(&many, comparison, *objects, &things))
                     .or_else(|| Some(format!("there are {many} {things}")))
             }
             // "Defending player controls three or more creatures that share a creature type".
@@ -503,4 +504,29 @@ pub(in crate::render) fn own_reduction_condition(condition: Condition, said: Str
         Some(rest) if counts_instants_and_sorceries => format!("you have {rest}"),
         _ => said,
     }
+}
+
+/// "Two or more Equipment are attached to it", for a count of what is attached to one permanent.
+fn are_attached(
+    many: &str,
+    comparison: Comparison,
+    objects: Objects,
+    things: &str,
+) -> Option<String> {
+    let Objects::All {
+        filter: Filter::All(of),
+        ..
+    } = objects
+    else {
+        return None;
+    };
+    let on_one = |part: &Filter| {
+        matches!(
+            part,
+            Filter::AttachedTo(Objects::This | Objects::AttachedTo)
+        )
+    };
+    let (attached, host) = things.split_once(" attached to ")?;
+    (comparison == Comparison::AtLeast && of.iter().any(on_one))
+        .then(|| format!("{many} {attached} are attached to {host}"))
 }

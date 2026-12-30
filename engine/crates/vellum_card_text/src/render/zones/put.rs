@@ -142,6 +142,7 @@ impl Ctx {
             | PutTo::BattlefieldLandsTapped
             | PutTo::LandsTappedElseHand
             | PutTo::BattlefieldUnderYours { .. }
+            | PutTo::BattlefieldAttachedTo(_)
             | PutTo::BattlefieldAttacking
             | PutTo::CastFreeOrBottom
             | PutTo::BattlefieldOrHand { .. }
@@ -206,6 +207,7 @@ impl Ctx {
                 | PutTo::LandsTappedElseHand
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::BattlefieldAttachedTo(_)
                 | PutTo::BattlefieldAttacking
                 | PutTo::CastFreeOrBottom
                 | PutTo::BattlefieldOrHand { .. }
@@ -322,6 +324,9 @@ impl Ctx {
                     self.possessive(player)
                 )
             }
+            PutTo::BattlefieldAttachedTo(to) => {
+                format!("onto the battlefield attached to {}", self.attach_host(*to))
+            }
             PutTo::BattlefieldUnderYours { tapped: false } => {
                 "onto the battlefield under your control".to_owned()
             }
@@ -398,6 +403,20 @@ impl Ctx {
             return vec![format!(
                 "{reveal}, then {puts} all cards revealed this way into {library} graveyard"
             )];
+        }
+        // "Put that card onto the battlefield attached to that creature, then put the rest on the
+        // bottom of your library in a random order."
+        if let PutTo::BattlefieldAttachedTo(&to) = then.found {
+            let host = if to == Objects::TriggeredOn {
+                "that creature".to_owned()
+            } else {
+                self.attach_host(to)
+            };
+            let rest = dig_rest_place(then.rest, &self.possessive(player));
+            let put = format!(
+                "put that card onto the battlefield attached to {host}, then put the rest {rest}"
+            );
+            return vec![reveal, put];
         }
         let put = self.clause(player, ("put", "puts"), |c| {
             let found = c.put_to(player, then.found);

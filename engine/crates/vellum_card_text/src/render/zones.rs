@@ -17,7 +17,7 @@ mod dig;
 mod every;
 mod linked_exile;
 mod put;
-mod returned;
+pub(in crate::render) mod returned;
 mod taking;
 mod whose;
 

@@ -111,6 +111,11 @@ pub(super) fn instruction<L: Layout>(
             filter,
         } => own::choose_for_each_owner(run, from, owners, filter),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
+        ChoiceEffect::AttachToEach {
+            recipients,
+            from,
+            filter,
+        } => crate::zones::attach_to_each(run, recipients, from, filter),
         ChoiceEffect::Counters(CounterChoice::PutEachKindAmong { among, onto }) => {
             counters::each_kind::instruction(run, among, onto)
         }

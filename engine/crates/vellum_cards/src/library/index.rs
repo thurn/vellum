@@ -42,6 +42,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     own_subtypes::BY_CARD,
     own_triggers::BY_CARD,
     again::BY_CARD,
+    attach_each::BY_CARD,
     attack_causes::BY_CARD,
     second_draws_and_other_deaths::BY_CARD,
     combat_participants::BY_CARD,

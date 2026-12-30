@@ -9,7 +9,8 @@ use crate::continuous::Modification;
 use crate::effect::build::onto_battlefield_under;
 use crate::effect::{Amount, Effect, Found, Objects, Players, PutOnto};
 use crate::filter::Filter;
-use crate::{Reference, ReferenceNoun, Types};
+use crate::ids::{Zone, ZoneSet};
+use crate::{Reference, ReferenceNoun, Subtype, Types, Words};
 
 impl Ctx {
     /// "Put those cards onto the battlefield under your control": every card that the searches of
@@ -375,4 +376,59 @@ impl Ctx {
         };
         format!("{text} attached to {host}")
     }
+
+    /// "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto
+    /// the battlefield attached to it" ([`crate::effect::ChoiceEffect::AttachToEach`]).
+    pub(in crate::render) fn attach_to_each(
+        &mut self,
+        recipients: Objects,
+        from: ZoneSet,
+        filter: Filter,
+    ) -> String {
+        let each = if recipients == Objects::Those {
+            "those tokens".to_owned()
+        } else {
+            self.objects(recipients)
+        };
+        let card = Kind::Card(None);
+        let card = self.noun(filter, card).indefinite(card);
+        let zones: Vec<&str> = [(Zone::Hand, "hand"), (Zone::Graveyard, "graveyard")]
+            .into_iter()
+            .filter(|&(zone, _)| from.contains(zone))
+            .map(|(_, said)| said)
+            .collect();
+        let zones = zones.join(" and/or ");
+        format!(
+            "for each of {each}, you may put {card} from your {zones} onto the battlefield \
+             attached to it"
+        )
+    }
+}
+
+/// Whether `among` is "Auras and Equipment you control" that could be attached to `host`: the
+/// Auras that could enchant it, and every Equipment.
+pub(in crate::render) fn could_attach(among: Objects, host: Objects) -> bool {
+    let Objects::All {
+        filter:
+            Filter::All(
+                [
+                    Filter::AnyOf(
+                        [
+                            Filter::All(
+                                [Filter::SubtypeWord(aura), Filter::CouldEnchant(enchanted)],
+                            ),
+                            Filter::SubtypeWord(equipment),
+                        ],
+                    ),
+                    Filter::Whose(Players::You),
+                ],
+            ),
+        ..
+    } = among
+    else {
+        return false;
+    };
+    **enchanted == host
+        && aura.read(&Words::NONE) == Subtype::Aura
+        && equipment.read(&Words::NONE) == Subtype::Equipment
 }

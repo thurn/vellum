@@ -17,6 +17,7 @@ pub mod announced_costs;
 mod ante;
 mod assigned_results;
 mod attach_and_instruct;
+mod attach_each;
 mod attached_auras;
 pub mod attached_bans;
 mod attached_combat_rules;

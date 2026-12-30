@@ -1,10 +1,11 @@
 //! Choosing what an Aura or Equipment card enters the battlefield attached to, where the effect
 //! that puts it there says which permanents it may be
-//! ([`Effect::PutOntoAttached`](vellum_card::Effect::PutOntoAttached)).
+//! ([`Effect::PutOntoAttached`](vellum_card::Effect::PutOntoAttached)), and offering a card for
+//! each of several permanents ([`ChoiceEffect::AttachToEach`](vellum_card::ChoiceEffect)).
 //!
 //! Implements: CR 301.5e
 
-use vellum_card::{Filter, Objects, Prompt, Purpose};
+use vellum_card::{Filter, Objects, Prompt, Purpose, ZoneSet};
 use vellum_kernel::Attachment;
 use vellum_kernel::event::OwnEntry;
 use vellum_kernel::memos::Inherited;
@@ -12,7 +13,7 @@ use vellum_kernel::memos::Inherited;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{Entry, Reason};
 use crate::replacement::{Attaches, may_enter_attached};
 use crate::state::Zone;
@@ -116,6 +117,80 @@ pub(super) fn several<L: Layout>(
     }
     run.game().sink.kinds = own;
     let entered = super::cards_onto_battlefield(run, entering, reason, entry);
+    run.game().sink.kinds.clear();
+    Ok(entered?)
+}
+
+/// "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the
+/// battlefield attached to it" ([`ChoiceEffect::AttachToEach`](vellum_card::ChoiceEffect)). For
+/// one recipient after another the ability's controller may choose one of their `filter` cards in
+/// `from` that isn't chosen already and could be attached to it; a card that couldn't be is never
+/// offered (see CR 303.4i). Then all the chosen cards enter at once, each attached to its
+/// recipient (see CR 608.2f). The outcome is the permanents they are.
+#[cold]
+#[inline(never)]
+pub(crate) fn attach_to_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    recipients: Objects,
+    from: ZoneSet,
+    filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    // Each token of a stack is a recipient of its own.
+    let hosts = super::tokens::split_hosts(run, recipients)?;
+    let you = run.you();
+    let (mut entering, mut taken) = (Bitboard::EMPTY, Bitboard::EMPTY);
+    let mut own = Vec::new();
+    for host in hosts {
+        let held = [Zone::Hand, Zone::Graveyard, Zone::Exile]
+            .into_iter()
+            .filter(|&zone| from.contains(zone))
+            .fold(Bitboard::EMPTY, |held, zone| {
+                held | run.state().in_zone(zone)
+            });
+        // A card in a shared graveyard has no owner and is in "your graveyard" all the same.
+        let yours = held.filter(|slot| {
+            run.state().object(slot).owner() == Some(you) || !run.state().has_owner(slot)
+        });
+        let matching = run.scene().passing(yours & !taken, filter);
+        let matching = run.in_game_order(matching)?;
+        let (game, resolution) = run.resolving();
+        let mut legal = Bitboard::EMPTY;
+        for &card in matching.iter() {
+            // The one who puts it there controls it, owned or not (see CR 110.2a).
+            let entry = Entry {
+                controller: Some(you),
+                ..Entry::default()
+            };
+            let single = Bitboard::single(host);
+            let (_, onto) =
+                may_enter_attached(game.state, game.table, game.sink, card, entry, single)?;
+            if !onto.is_empty() {
+                legal.insert(card);
+            }
+        }
+        if legal.is_empty() {
+            continue;
+        }
+        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let chosen = resolution.described_by(filter, |resolution| {
+            choices::pick_or_end_about(game, resolution, you, legal, prompt, Bitboard::single(host))
+        })?;
+        let Some(card) = chosen else { continue };
+        taken.insert(card);
+        entering.insert(card);
+        own.push(OwnEntry {
+            token: card,
+            face: Entry::<L>::default().face,
+            inherited: Inherited::x(Entry::<L>::default().x),
+            attach: Some(Attachment::Object(host)),
+        });
+    }
+    run.game().sink.kinds = own;
+    let entry = Entry {
+        controller: Some(you),
+        ..Entry::default()
+    };
+    let entered = super::cards_onto_battlefield(run, entering, Reason::Effect, entry);
     run.game().sink.kinds.clear();
     Ok(entered?)
 }

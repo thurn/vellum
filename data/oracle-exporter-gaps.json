@@ -168,6 +168,24 @@
     "gap": "The harness asks Forge's AI whether the upkeep can be paid. The AI predicts no changed type of mana: ComputerUtilMana.predictManaReplacement collects such replacements in replaceType and then loops over replaceAmount. It answers that an Island and a Plains can't pay {B}."
   },
   {
+    "oracle": "xmage",
+    "card": "Liberated Livestock",
+    "scenario": "Liberated Livestock may skip a token and use the Aura on a later one",
+    "gap": "XMage's LiberatedLivestockEffect walks its tokens' ids in no fixed order, so a queued card choice can go to another token than in Vellum, and the exporter cannot name the token a choice is for. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liberated Livestock",
+    "scenario": "Liberated Livestock puts an Aura from hand and one from graveyard on its tokens",
+    "gap": "XMage's LiberatedLivestockEffect walks its tokens' ids in no fixed order, so a queued card choice can go to another token than in Vellum, and the exporter cannot name the token a choice is for. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liberated Livestock",
+    "scenario": "Liberated Livestock's tokens get Auras at a table of three",
+    "gap": "XMage's LiberatedLivestockEffect walks its tokens' ids in no fixed order, so a queued card choice can go to another token than in Vellum, and the exporter cannot name the token a choice is for. Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Lim-Dûl's Vault",
     "scenario": "paying once bottoms a short library and looks at it again",

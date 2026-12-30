@@ -722,7 +722,11 @@ def queue_answer(
     elif kind in YES_NO_KINDS and what in ("Yes", "No", "Card"):
         if action.get("purpose", p.purpose) == "repeat":
             exporter.lines.extend(first_repeat(exporter, who, resolving))
-        if not unasked_soulshift(exporter, resolving, what):
+        if xmage_classes.attaches_any_number_unasked(resolving) and purpose == "may":
+            # Declining is choosing none.
+            if what == "No":
+                exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+        elif not unasked_soulshift(exporter, resolving, what):
             yes = "false" if what == "No" else "true"
             declines = what == "No" and may_discard(exporter.cards, resolving)
             unasked_yes = what == "Yes" and pays_without_asking(resolving)
