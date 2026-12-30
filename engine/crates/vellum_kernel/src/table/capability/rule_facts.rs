@@ -70,6 +70,13 @@ pub(super) fn counts_power_ups(rule: &RuleChange) -> bool {
         .is_some_and(|(cost, _)| cost.only == CostedAbilities::FirstPowerUpFree)
 }
 
+/// Whether `rule` asks which card a player foretells in a turn is their first
+/// ([`CostedAbilities::FirstForetellEachTurn`]).
+pub(super) fn counts_foretelling(rule: &RuleChange) -> bool {
+    (rule.what.ability_cost())
+        .is_some_and(|(cost, _)| cost.only == CostedAbilities::FirstForetellEachTurn)
+}
+
 /// Whether `rule` changes what kicked spells cost, or what spells of some power do, or what those
 /// that share a card type with a linked card do, or what spells owned or not owned by their caster
 /// cost or may be paid for with.

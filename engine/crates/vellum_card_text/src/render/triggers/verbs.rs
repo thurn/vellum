@@ -298,6 +298,7 @@ impl Ctx {
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::ExiledFromLibrary { .. }
+            | TriggerEvent::ExiledFromHandOrByYou
             | TriggerEvent::Exactly(_)
             | TriggerEvent::LastCounterRemoved(_)
             | TriggerEvent::CountersRemoved(_)

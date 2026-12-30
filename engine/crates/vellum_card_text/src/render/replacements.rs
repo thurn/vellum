@@ -659,6 +659,7 @@ impl Ctx {
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
                 | Rewrite::ExileThenTrigger(_)
+                | Rewrite::ExileUntilNextEndStep(_)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
                 | Rewrite::SplitOpponentDraw

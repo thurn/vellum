@@ -583,6 +583,10 @@ kinds! {
         /// together tell "the first time you would draw a card each turn". Kept only in a game with
         /// [`Capability::FirstDrawsEachTurn`].
         WouldDrawInStep = "times they would have drawn the first card of their draw step" => None,
+        /// The foretell special actions the player took this turn (see CR 702.143c), each counted
+        /// once its card is in exile (`vellum_card`'s `CostedAbilities::FirstForetellEachTurn`). Kept
+        /// only in a game with a card that says so, which reads whether it is 0.
+        CardsForetold = "cards foretold this turn" => None,
     }
 }
 

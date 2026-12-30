@@ -265,6 +265,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Ethereal Valkyrie",
+    "scenario": "generated 24: choose from hand with only P1 holding permanent cards from hand",
+    "gap": "XMage asks its controller which card to exile even when their hand has one card. Vellum asks nothing there, so the script has no answer (\"Missing TARGET def\"). XMage plays the other scenarios of the card."
+  },
+  {
+    "oracle": "xmage",
     "card": "For the Ancestors",
     "scenario": "generated 26: cast with options 1 from the graveyard",
     "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."

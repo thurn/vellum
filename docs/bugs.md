@@ -28,6 +28,11 @@ was not found and fixed in the same session. Newest first.
   effect had moved the creature onto a planeswalker: filtering the choices to
   players removed the one that keeps what it attacks. No guard: the case needs a
   second reselection in response to the first, which no scenario builds yet.
+- Lava Coil stopped a debug build when it resolved beside Hero of Bretagard. The
+  note of whose effect exiles a dying creature was kept as a memo that only a
+  card in exile may have. The note now has a memo of its own for permanents.
+  Guard: the assertion in `State::remember` that found it, which the Lava Coil
+  scenario of Hero of Bretagard reaches.
 
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR

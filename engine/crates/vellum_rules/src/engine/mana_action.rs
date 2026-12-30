@@ -171,6 +171,8 @@ fn run<L: Layout>(
         x.events.copies.clear();
         x.events.copied_counters.clear();
         x.events.exiled_by.clear();
+        x.events.returned_later.clear();
+        x.events.exiled_instead_by.clear();
         x.events.entered_once.clear();
     }
     match stopped {

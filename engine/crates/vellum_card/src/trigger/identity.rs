@@ -277,7 +277,10 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::FullyUnlocksRoom
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::Copies
-            | TriggerEvent::Cycles => std::mem::discriminant(self) == std::mem::discriminant(other),
+            | TriggerEvent::Cycles
+            | TriggerEvent::ExiledFromHandOrByYou => {
+                std::mem::discriminant(self) == std::mem::discriminant(other)
+            }
         }
     }
 }
@@ -467,6 +470,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::Copies
             | TriggerEvent::Cycles
+            | TriggerEvent::ExiledFromHandOrByYou
             | TriggerEvent::State(_) => {}
         }
     }

@@ -61,6 +61,22 @@ impl Ctx {
             };
             return format!("{verb} cards from {whose} costs {change} {way}");
         }
+        if cost.only == CostedAbilities::FirstForetellEachTurn {
+            let foretell = if who == "you" {
+                "foretell"
+            } else {
+                "foretells"
+            };
+            // Foretelling costs {2} (see CR 702.143a), so {2} less is said as {0}.
+            let costs = if cost.less >= 2 {
+                "{0}".to_owned()
+            } else if cost.more > 0 {
+                format!("{} more", mana_text(crate::ManaCost::generic(cost.more)))
+            } else {
+                format!("{} less", mana_text(crate::ManaCost::generic(cost.less)))
+            };
+            return format!("the first card {who} {foretell} each turn costs {costs} to foretell");
+        }
         if cost.only == CostedAbilities::FirstEachTurn {
             return self.first_ability_cost_change(cost, by, who);
         }
@@ -81,6 +97,7 @@ impl Ctx {
             | CostedAbilities::Plot
             | CostedAbilities::Foretell
             | CostedAbilities::FirstEachTurn
+            | CostedAbilities::FirstForetellEachTurn
             | CostedAbilities::FirstTargetingOwnCreature
             | CostedAbilities::FreeCycling
             | CostedAbilities::WithSymbols(_)

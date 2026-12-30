@@ -299,6 +299,7 @@ mod first_time_triggers;
 mod flashback;
 mod floating_triggers;
 mod foretelling;
+mod foretelling_by_effects;
 mod free_play;
 mod freerunning_readers;
 mod from_among;

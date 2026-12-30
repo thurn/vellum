@@ -22768,5 +22768,76 @@
       "'has,' 'have,' 'gains,' or 'gain.') Abilities generate effects. (See ",
       "rule 609, 'Effects.')\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cosmic Intervention",
+    "scenario": "A token Cosmic Intervention exiles does not return",
+    "reason": [
+      "XMage's effect does nothing for a token, which has no card, so the ",
+      "token is put into the graveyard and dies instead of being exiled. ",
+      "Nothing that watches Cosmic Intervention's controller exile a ",
+      "permanent triggers."
+    ],
+    "code": "Mage.Sets/src/mage/cards/c/CosmicIntervention.java#replaceEvent",
+    "cr": [
+      "CR 111.7 (https://yawgatog.com/resources/magic-rules/#R1117): \"A ",
+      "token that's in a zone other than the battlefield ceases to exist. ",
+      "This is a state-based action; see rule 704. (Note that if a token ",
+      "changes zones, applicable triggered abilities will trigger before the ",
+      "token ceases to exist.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hero of Bretagard",
+    "scenario": "Hero of Bretagard is an Angel and a God with ten counters",
+    "reason": [
+      "XMage's Hero of Bretagard becomes an Angel in place of its other ",
+      "creature types, so with five counters it is no longer a Human Warrior."
+    ],
+    "code": "Mage.Sets/src/mage/cards/h/HeroOfBretagard.java#HeroOfBretagard",
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hero of Bretagard",
+    "scenario": [
+      "Hero of Bretagard is an Angel with five counters and not with four"
+    ],
+    "reason": [
+      "XMage's Hero of Bretagard becomes an Angel in place of its other ",
+      "creature types, so with five counters it is no longer a Human Warrior."
+    ],
+    "code": "Mage.Sets/src/mage/cards/h/HeroOfBretagard.java#HeroOfBretagard",
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
   }
 ]

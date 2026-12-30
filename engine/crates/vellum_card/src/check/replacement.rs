@@ -64,6 +64,7 @@ impl Scope<'_> {
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
                 | Rewrite::ExileThenTrigger(_)
+                | Rewrite::ExileUntilNextEndStep(_)
                 | Rewrite::EntersTapped
                 | Rewrite::EntersTappedAndAttacking
                 | Rewrite::EntersUntapped

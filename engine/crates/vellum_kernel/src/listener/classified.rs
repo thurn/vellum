@@ -84,6 +84,10 @@ pub enum ClassifiedTrigger {
     ExiledFromLibrary {
         by: Players,
     },
+    /// Cards are put into exile from a player's hand, or a spell or ability they control exiles
+    /// permanents ([`TriggerEvent::ExiledFromHandOrByYou`]). It is indexed as
+    /// [`Self::PutIntoExile`] is.
+    ExiledFromHandOrByYou,
     /// The subject player milled at least one card in this instruction
     /// ([`TriggerEvent::MillsBatch`]).
     MillsBatch,

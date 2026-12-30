@@ -3,7 +3,7 @@
 //! Implements: none. Finds the replacements that its parent module applies to a move.
 
 use super::{
-    Destination, Destinations, MOST, Move, Source, effect_destination, lasting, may_replace,
+    Destination, Destinations, MOST, Move, Source, Then, effect_destination, lasting, may_replace,
     own_move, replacements,
 };
 use crate::bitboard::Bitboard;
@@ -143,7 +143,7 @@ pub(super) fn static_destinations<'a, L: Layout>(
                 )
             ) || rewrite == Some(Rewrite::ToZone(Zone::Exile))
                 && may_replace(s, t, p, ReplacementKind::ExileLink);
-            let then = linked.then_some((p, ability));
+            let then = linked.then_some(Then::Ability(p, ability));
             Some((p, ability, Destination { then, ..instead }))
         },
     )

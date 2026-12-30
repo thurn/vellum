@@ -519,6 +519,8 @@ fn run_answered<L: Layout>(
             sink.copies.clear();
             sink.copied_counters.clear();
             sink.exiled_by.clear();
+            sink.returned_later.clear();
+            sink.exiled_instead_by.clear();
             sink.put_by = None;
             sink.entered_once.clear();
             sink.exiled.clear();

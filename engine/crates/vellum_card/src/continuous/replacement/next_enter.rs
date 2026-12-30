@@ -122,9 +122,10 @@ impl Replacement {
     }
 
     /// The filter of the objects that a replacement started by [`crate::Effect::ReplaceUntil`] is
-    /// about: those put into a zone, given counters or entering.
+    /// about: those put into a zone, dying, given counters or entering.
     pub(crate) const fn lasting_objects(&self) -> Option<&'static Filter> {
         if let Replaced::PutInto(filter, _)
+        | Replaced::Dies(filter)
         | Replaced::NextEnter(filter)
         | Replaced::Enters {
             objects: filter, ..

@@ -15,6 +15,8 @@ use crate::layout::Layout;
 use crate::replacement::event::{EventKind, Sink};
 use crate::state::{AbilityRef, RuleKind, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
+use vellum_card::Span;
+use vellum_kernel::trackers::Count;
 
 /// Whether `entry`, on the stack while its cost is paid, is a special action, which doesn't
 /// use the stack (see [CR 116.1]): "Special actions are actions a player may take when they
@@ -70,7 +72,10 @@ pub(crate) fn take<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
 ) -> Result<(), Full> {
-    let foretells = t.listens_anywhere().hears(EventKind::Acted)
+    let counts = t
+        .tally_place(Count::CardsForetold, Span::ThisTurn)
+        .is_some();
+    let foretells = (counts || t.listens_anywhere().hears(EventKind::Acted))
         && (s.stack().last())
             .and_then(|entry| entry.ability_in(t))
             .is_some_and(vellum_card::Ability::is_foretell);
@@ -78,6 +83,11 @@ pub(crate) fn take<L: Layout>(
     // See CR 702.143c: "If an effect refers to foretelling a card, it means performing the special
     // action associated with a foretell ability."
     if foretells {
+        if counts {
+            s.count(t, Count::CardsForetold, player)?;
+            // A static ability may read a count of the turn.
+            crate::continuous::layers::rederive(s, t)?;
+        }
         crate::stack::trigger::player_acted(s, t, player, vellum_card::Act::Foretells)?;
     }
     s.give_priority(player);

@@ -283,6 +283,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::PutIntoExile { .. }
                 | TriggerEvent::PermanentOrCardPutIntoExile { .. }
                 | TriggerEvent::ExiledFromLibrary { .. }
+                | TriggerEvent::ExiledFromHandOrByYou
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::Taps
                 | TriggerEvent::DealtExcessNoncombatDamage
@@ -413,6 +414,13 @@ const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
     const LOOKED_BACK: ZoneSet = ZoneSet::BATTLEFIELD
         .union(ZoneSet::GRAVEYARD)
         .union(ZoneSet::LIBRARY);
+    // This event says itself what is exiled and by whom ([`crate::Trigger::exiled_from_hand_or_by_you`]).
+    if matches!(trigger.event, TriggerEvent::ExiledFromHandOrByYou) {
+        return trigger.batched
+            && !trigger.delayed
+            && matches!(trigger.subject, Subject::A(crate::Filter::Any))
+            && matches!(trigger.whose, crate::Players::EachPlayer);
+    }
     if let TriggerEvent::PutIntoExile { from }
     | TriggerEvent::PermanentOrCardPutIntoExile { from } = trigger.event
     {

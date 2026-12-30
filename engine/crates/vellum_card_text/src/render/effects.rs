@@ -558,7 +558,7 @@ impl Ctx {
             Effect::ReplaceUntil {
                 replacement,
                 duration,
-            } => vec![self.lasting_replacement(replacement, duration)],
+            } => self.lasting_replacement(replacement, duration),
             Effect::GrantCardAbility(grant) => self.grant_card_ability(grant),
             // Turns, later events and the game.
             Effect::Delay {

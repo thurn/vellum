@@ -529,6 +529,11 @@ impl Ctx {
                     "whenever {cause} causes one or more cards to be exiled from {whose} library"
                 )
             }
+            TriggerEvent::ExiledFromHandOrByYou => {
+                "whenever one or more cards are put into exile from your hand or a spell or ability \
+                 you control exiles one or more permanents from the battlefield"
+                    .to_owned()
+            }
             TriggerEvent::PermanentOrCardPutIntoExile { from } => {
                 self.exile_of_either_text(trigger, from)
             }

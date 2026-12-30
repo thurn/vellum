@@ -17,7 +17,7 @@ use vellum_kernel::query::Copiable;
 
 use super::damage::ability_of;
 use super::entering::{entering_player, selected_copy};
-use super::{Destination, Move};
+use super::{Destination, Move, Then, returned_later};
 use crate::bitboard::Bitboard;
 use crate::continuous::{self, layers};
 use crate::filter::Evaluate;
@@ -133,7 +133,9 @@ fn from_exile<L: Layout>(s: &State<L>, proposal: &Move<L>) -> bool {
 
 /// The objects whose move, made as `proposal` is, `at` replaces, and where each goes
 /// instead: "if a card would be put into your graveyard from anywhere this turn, exile it instead",
-/// "until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead", or
+/// "until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead",
+/// "if a permanent you control would be put into a graveyard from the battlefield this turn, exile
+/// it instead", or
 /// "if one or more creatures would enter from exile or after being cast from exile, their owners
 /// shuffle them into their libraries instead".
 fn redirected<L: Layout>(
@@ -148,6 +150,16 @@ fn redirected<L: Layout>(
     {
         let applies = proposal.to == Zone::Battlefield && from_exile(s, proposal);
         return applies.then_some((objects, Destination::SHUFFLED_INTO_LIBRARY));
+    }
+    if let (Replaced::Dies(objects), Rewrite::ExileUntilNextEndStep(_)) =
+        (replacement.replaces, replacement.rewrite)
+    {
+        let applies = proposal.from == Zone::Battlefield && proposal.to == Zone::Graveyard;
+        let exiled = Destination {
+            then: Some(Then::Return(at.timestamp)),
+            ..Zone::Exile.into()
+        };
+        return applies.then_some((objects, exiled));
     }
     let Rewrite::ToZone(instead) = replacement.rewrite else {
         return None;
@@ -224,7 +236,7 @@ fn found<L: Layout>(
         let Some((objects, instead)) = redirected(s, t, &at, proposal) else {
             continue;
         };
-        if offered.contains(&Some(instead)) {
+        if offered.contains(&Some(instead)) || returned_later::offered(s, &at, &offered) {
             continue;
         }
         let words = s.words_by(None, at.effect.words);

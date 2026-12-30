@@ -14,7 +14,8 @@ use crate::table::{Capabilities, Capability, GameTable};
 
 /// Whether this check may stop at such a question, so that it must run on a copy of the state
 /// ([`crate::turn::paused_step::replacing_loss`]). It may while a permanent on the battlefield has
-/// a replacement of moves that can ask ([`ReplacementKind::MoveChoice`]) and something is about
+/// a replacement of moves that can ask ([`ReplacementKind::MoveChoice`]), or while a lasting effect
+/// may have one, and something is about
 /// to be put into a graveyard. One AND of the table in a game with no such card.
 #[inline]
 pub(crate) fn may_ask<L: Layout>(
@@ -39,7 +40,10 @@ fn moves<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Resu
         Capability::WorldRule,
     ]);
     layers::refresh(s, t, sink)?;
-    if !(s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::MoveChoice)) {
+    // Or a lasting effect may compete with one that exiles the permanent for good.
+    if !s.has_lasting_replacements()
+        && !(s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::MoveChoice))
+    {
         return Ok(false);
     }
     Ok(t.can_any(READ_LATER) || !doomed(s, t).0.is_empty())

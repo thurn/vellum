@@ -789,4 +789,9 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::KeywordEffect::PutFaceDownWithNotedName`]). It is no copiable value (see CR
     /// 707.2), so a copy has none. Ends as the permanent leaves (see CR 400.7).
     NotedCardName(L::Card),
+    /// An effect of a spell or ability this player controlled exiles the permanent instead of its
+    /// leaving some other way ([`crate::State::note_who_exiles_instead`]). It ends as the permanent
+    /// leaves the battlefield. Written only in a game where something triggers on objects put into
+    /// exile.
+    ExilesInsteadFor(Seat),
 }

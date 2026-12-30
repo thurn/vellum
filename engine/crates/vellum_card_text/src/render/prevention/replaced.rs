@@ -116,16 +116,40 @@ impl Ctx {
         }
     }
 
+    /// The clauses of an [`crate::Effect::ReplaceUntil`]: one, or for [`Rewrite::ExileUntilNextEndStep`]
+    /// two, "if a permanent you control would be put into a graveyard from the battlefield this turn,
+    /// exile it instead" and "return it to the battlefield under its owner's control at the beginning
+    /// of the next end step".
+    pub(in crate::render) fn lasting_replacement(
+        &mut self,
+        replacement: &Replacement,
+        duration: Duration,
+    ) -> Vec<String> {
+        let (Replaced::Dies(&objects), Rewrite::ExileUntilNextEndStep(then)) =
+            (replacement.replaces, replacement.rewrite)
+        else {
+            return vec![self.said_replacement(replacement, duration)];
+        };
+        let what = (self.noun(objects, Kind::Permanent)).indefinite(Kind::Permanent);
+        let (prefix, this_turn) = if duration == Duration::EndOfTurn {
+            (String::new(), " this turn")
+        } else {
+            (self.duration_prefix(duration), "")
+        };
+        let mut clauses = vec![format!(
+            "{prefix}if {what} would be put into a graveyard from the battlefield{this_turn}, exile \
+             it instead"
+        )];
+        clauses.extend(self.delay(then, Some(Objects::Those), Some(false)));
+        clauses
+    }
+
     /// The clause of an [`crate::Effect::ReplaceUntil`]: "if a card would be put into your
     /// graveyard from anywhere this turn, exile it instead", or "until end of turn, if you would
     /// put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1
     /// counters on it instead", or of tokens created ([`super::super::replacements::lasting_tokens`]), or "until your next turn,
     /// each creature you control enters with an additional +1/+1 counter on it".
-    pub(in crate::render) fn lasting_replacement(
-        &mut self,
-        replacement: &Replacement,
-        duration: Duration,
-    ) -> String {
+    fn said_replacement(&mut self, replacement: &Replacement, duration: Duration) -> String {
         if let Replaced::NextEnter(objects) = replacement.replaces {
             return self.next_enter(*objects, replacement.rewrite);
         }

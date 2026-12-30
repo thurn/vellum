@@ -346,6 +346,7 @@ fn numbers() {
         (Memo::CounterPutBy(link), 152),
         (Memo::AssistedBy(Seat::P0), 153),
         (Memo::NotedCardName(crate::ids::CardIx::default()), 154),
+        (Memo::ExilesInsteadFor(Seat::P0), 155),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -624,6 +625,7 @@ const COUNTS: &[Count] = &[
     Count::GraveyardActivations,
     Count::LandsTappedForMana,
     Count::WouldDrawInStep,
+    Count::CardsForetold,
 ];
 
 /// The bits of the turn flags, and the places of the turn counts.

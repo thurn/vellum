@@ -12,8 +12,8 @@
 //! Implements: none. Classifies and indexes rule changes described by card definitions.
 
 use vellum_card::{
-    AbilityKind, AbilitySources, CardDef, Condition, Face, Filter, Governed, KeyedGrants, Players,
-    RuleChange, When,
+    AbilityKind, AbilitySources, CardDef, Condition, Effect, Face, Filter, Governed, KeyedGrants,
+    Players, RuleChange, When,
 };
 
 mod activation;
@@ -236,12 +236,18 @@ impl RuleChanges {
     }
 
     /// Registers [`vellum_card::KeyedGrant::FORETELL`] in the game's keyed grants when `ability` is
-    /// the foretell that an effect gives cards ([`vellum_card::Ability::foretell_for_less`]).
+    /// the foretell that an effect gives cards ([`vellum_card::Ability::foretell_for_less`]), or has
+    /// cards become foretold for that cost ([`vellum_card::CastTerms::FORETOLD_FOR_LESS`]).
     pub(crate) fn add_foretell_grant(
         &mut self,
         ability: &vellum_card::Ability,
     ) -> Result<(), Unchecked> {
-        if ability.is_foretell_for_less()
+        let permits = |instruction: &Effect| {
+            matches!(instruction, Effect::PermitCast { terms, .. }
+                if terms.status == vellum_card::PermitStatus::ForetoldForLess)
+        };
+        if (ability.is_foretell_for_less()
+            || (ability.data_effects()).any(|effect| effect.any(&permits)))
             && !self.keyed_grants.add(vellum_card::KeyedGrant::FORETELL)
         {
             return Err(Unchecked::KeyedGrants);

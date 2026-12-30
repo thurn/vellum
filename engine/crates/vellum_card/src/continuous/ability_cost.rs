@@ -62,6 +62,15 @@ pub enum CostedAbilities {
     /// sources are the artifacts on the battlefield, the one kind the game counts activations of
     /// ([`AbilityCost::OF_ARTIFACTS`]).
     FirstEachTurn,
+    /// "The first card you foretell each turn": the first foretell special action that the player
+    /// takes in the turn (see [CR 702.143c]): "If an effect refers to foretelling a card, it means
+    /// performing the special action associated with a foretell ability." One taken before the
+    /// permanent that says this arrived counts as the first, and a card that an effect has become
+    /// foretold does not. Foretelling costs {2}, so "costs {0} to foretell" is `less` 2
+    /// ([`AbilityCost::FIRST_FORETELL_FREE`]). Ranar the Ever-Watchful.
+    ///
+    /// [CR 702.143c]: https://yawgatog.com/resources/magic-rules/#R702143c
+    FirstForetellEachTurn,
     /// "The first activated ability you activate during your turn that targets a creature you
     /// control": of whatever source, for the player who controls the permanent that says this. The
     /// targets are chosen before the total cost is found (see [CR 601.2f]), and only an activation
@@ -124,6 +133,7 @@ impl CostedAbilities {
             | CostedAbilities::PowerUp
             | CostedAbilities::Loyalty
             | CostedAbilities::FirstEachTurn
+            | CostedAbilities::FirstForetellEachTurn
             | CostedAbilities::FirstTargetingOwnCreature
             | CostedAbilities::WithSymbols(_) => None,
         }
@@ -321,6 +331,18 @@ impl AbilityCost {
                     && matches!(self.sources, AbilitySources::Any))
     }
 
+    /// "The first card you foretell each turn costs {0} to foretell"
+    /// ([`CostedAbilities::FirstForetellEachTurn`]): {2} less than the {2} that foretelling costs.
+    pub const FIRST_FORETELL_FREE: Self = AbilityCost {
+        sources: AbilitySources::Any,
+        mana_abilities: false,
+        less: 2,
+        min_mana: 0,
+        more: 0,
+        only: CostedAbilities::FirstForetellEachTurn,
+        targeting: None,
+    };
+
     /// This change, made only to the first activated ability of an artifact that a player
     /// activates each turn ([`CostedAbilities::FirstEachTurn`]).
     #[must_use]
@@ -343,6 +365,10 @@ impl AbilityCost {
         if matches!(self.only, CostedAbilities::WithSymbols(_)) {
             return false;
         }
+        // Foretelling costs {2}, so more off its cost would say nothing.
+        if matches!(self.only, CostedAbilities::FirstForetellEachTurn) && self.less > 2 {
+            return false;
+        }
         let targets = self.targeting.is_some();
         if self.only.free_costs().is_some() {
             return by.is_none()
@@ -357,6 +383,7 @@ impl AbilityCost {
             self.only,
             CostedAbilities::Plot
                 | CostedAbilities::Foretell
+                | CostedAbilities::FirstForetellEachTurn
                 | CostedAbilities::Ninjutsu
                 | CostedAbilities::Cycling
         ) && (targets || !matches!(self.sources, AbilitySources::Any))

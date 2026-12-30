@@ -87,6 +87,23 @@ pub const fn become_foretold(owner: Players, cards: Objects) -> Effect {
     permit_cast(owner, cards, Duration::Indefinite, CastTerms::FORETOLD)
 }
 
+/// "[The cards] become foretold. Its foretell cost is its mana cost reduced by {2}", of cards that
+/// an instruction before exiled face down ([CR 702.143d]): "That effect may give the card a foretell
+/// cost." The cost is of the face cast, and the card's owner may pay it or any foretell cost the card
+/// has of its own ([CR 702.143a]): "by paying any foretell cost it has". No player foretold the card,
+/// so nothing that waits for a player to foretell triggers. Ethereal Valkyrie.
+///
+/// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
+/// [CR 702.143d]: https://yawgatog.com/resources/magic-rules/#R702143d
+pub const fn become_foretold_for_less(owner: Players, cards: Objects) -> Effect {
+    permit_cast(
+        owner,
+        cards,
+        Duration::Indefinite,
+        CastTerms::FORETOLD_FOR_LESS,
+    )
+}
+
 /// [`Effect::PermitCast`]: "[player] may play that card this turn", bound to the card or cards
 /// that the last mill instruction of this resolution milled ([`Objects::Milled`]), including
 /// playing a milled land card ([CR 701.18b], [CR 701.17c]).

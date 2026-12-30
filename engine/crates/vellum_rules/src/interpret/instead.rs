@@ -23,6 +23,7 @@ use vellum_card::{Departure, Objects};
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
+use crate::replacement::event::EventKind;
 use crate::state::{Continuous, Duration, MoveReplacement};
 
 /// Starts the replacement on each permanent `objects` names. [`Departure::Dying`] replaces a
@@ -53,7 +54,13 @@ pub(super) fn instruction<L: Layout>(
     for &slot in permanents.as_slice() {
         let object = run.state().object_ref(slot);
         let goes = Continuous::Move(object, replacement);
-        run.game().state.start_effect(source, goes, duration)?;
+        let by = run.resolution().entry.controller();
+        let game = run.game();
+        game.state.start_effect(source, goes, duration)?;
+        // "A spell or ability you control exiles one or more permanents" asks whose effect it is.
+        if game.table.listens_anywhere().hears(EventKind::PutIntoExile) {
+            game.state.note_who_exiles_instead(slot, by)?;
+        }
     }
     Ok(run.outcome())
 }
