@@ -11,7 +11,7 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import draft_scope
+from .. import git_changes
 from ..ignite import rust
 from . import graph, manifest, saves, uncapped
 
@@ -132,13 +132,13 @@ def check(
         saves.history(root / "modules" / module_id)
     else:
         commit = (
-            draft_scope.git(
+            git_changes.git(
                 root, "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}"
             )
             .decode()
             .strip()
         )
-        saves.check_change(root, module_id, draft_scope.changed_paths(root, commit))
+        saves.check_change(root, module_id, git_changes.changed_paths(root, commit))
     if role_only is not None and role_only not in module.roles:
         raise ValueError(f"{module_id}: no {role_only} crate")
     roles = (role_only,) if role_only is not None else module.roles

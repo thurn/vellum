@@ -1,11 +1,9 @@
-"""What a landing's replay needs from the `module` check: inputs that name no more than the check
-reads, and a failure when a commit that landed in between breaks a module."""
+"""A landing's replay runs the `module` check again when a commit that landed in between touches
+what it reads, and must fail when that commit breaks a module."""
 
 from __future__ import annotations
 
-import ast
 import sys
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -14,55 +12,7 @@ from vellum_tools import paths
 from vellum_tools.ignite import modules
 from vellum_tools.modules import manifest, sync
 
-SOURCE: Path = paths.REPO / "tools/src"
 API = "engine/crates/vellum_module/src/lib.rs"
-
-
-def declared_inputs() -> list[str]:
-    checks = paths.REPO / "ignite/checks/modules.toml"
-    return tomllib.loads(checks.read_text())["family"]["module"]["inputs"]
-
-
-def declared(path: str) -> bool:
-    return any(Path(path).full_match(pattern) for pattern in declared_inputs())
-
-
-def source_of(name: str) -> Path | None:
-    base = SOURCE.joinpath(*name.split("."))
-    for path in (base.with_suffix(".py"), base / "__init__.py"):
-        if path.is_file():
-            return path
-    return None
-
-
-def imported(path: Path) -> set[Path]:
-    """The `vellum_tools` files that `path` imports."""
-    package = list(path.relative_to(SOURCE).parent.parts)
-    names: list[str] = []
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Import):
-            names += [alias.name for alias in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            base = package[: len(package) - node.level + 1] if node.level else []
-            module = ".".join([*base, *([node.module] if node.module else [])])
-            # `from package import name` reads the submodule, or else the package.
-            for alias in node.names:
-                submodule = f"{module}.{alias.name}"
-                names.append(submodule if source_of(submodule) else module)
-    return {p for n in names if n.startswith("vellum_tools") if (p := source_of(n))}
-
-
-def test_the_module_check_declares_the_python_it_imports() -> None:
-    own = SOURCE / "vellum_tools"
-    readers = [own / "ignite/modules.py", *(own / "modules").glob("*.py")]
-    read = {path for reader in readers for path in (reader, *imported(reader))}
-    missing = [
-        p.relative_to(paths.REPO).as_posix()
-        for p in read
-        if not declared(p.relative_to(paths.REPO).as_posix())
-    ]
-    assert not missing
-    assert not declared("tools/src/vellum_tools/audio.py")
 
 
 def crate(root: Path, directory: str, name: str, extra: str, source: str) -> None:

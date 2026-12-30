@@ -8,7 +8,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .. import draft_scope
+from .. import git_changes
 from . import commands, manifest, policy, regressions, sync
 
 
@@ -47,7 +47,7 @@ def check(args: argparse.Namespace) -> int:
     try:
         commands.check(sync.ROOT.parent, args.id, base=args.base)
     except (
-        draft_scope.GitFailed,
+        git_changes.GitFailed,
         KeyError,
         OSError,
         ValueError,

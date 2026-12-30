@@ -10,7 +10,7 @@ from functools import cached_property
 from glob import translate
 from pathlib import Path, PurePosixPath
 
-from .. import draft_scope
+from .. import git_changes
 
 SELF = "tools/src/vellum_tools/ignite/rules.py"
 SOURCE_MANIFEST = "ignite/checks/rules.toml"
@@ -60,11 +60,11 @@ class RuleFiles:
         if not base:
             return None
         try:
-            fork = draft_scope.fork_point(self.root, base)
+            fork = git_changes.fork_point(self.root, base)
             if fork is None:
                 return None
-            return list(draft_scope.changed_paths(self.root, fork))
-        except draft_scope.GitFailed:
+            return list(git_changes.changed_paths(self.root, fork))
+        except git_changes.GitFailed:
             return None
 
     def landing(self, *shared: str) -> list[str] | None:
@@ -128,5 +128,5 @@ def landing_changes(
     File-local checks use the scoped diff and its whole-tree fallback.
     """
     if exact_base is not None:
-        return list(draft_scope.changed_paths(root, exact_base))
+        return list(git_changes.changed_paths(root, exact_base))
     return RuleFiles(root).landing(*shared)

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .. import draft_scope
+from .. import git_changes
 
 MAX_SAMPLE_BYTES = 256 * 1024
 MAX_VERSION = (1 << 32) - 1
@@ -196,7 +196,7 @@ def check_change(root: Path, module_id: str, changes: dict[str, str | None]) -> 
     if declaration in changes:
         blob = changes[declaration]
         previous = (
-            parse_schema(saves / SCHEMA, draft_scope.blobs(root, [blob])[blob])
+            parse_schema(saves / SCHEMA, git_changes.blobs(root, [blob])[blob])
             if blob is not None
             else None
         )

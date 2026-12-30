@@ -5685,5 +5685,10 @@
     "label": "The Forge harness calls a scenario hung after 30 s of CPU time, not only after 300 s of wall time, and ends its thread at the next choice Forge asks for. One known endless Forge script held an `oracle` batch for 300 s at every tip that ran it. The Forge plays of the 41 cards around it now take 70 s.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's replay no longer lists and runs the `module` check after a commit that landed in between edited only a Python tool that the check does not import. The family declared all of `tools/src/vellum_tools/` as an input, and 42 of the last 300 commits on staging edited a tool there and no crate below a module. Such a replay ran two commands (the listing and the checks, about 1.5 seconds warm in a cloud container, 6 for a first listing) and now runs none.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]
