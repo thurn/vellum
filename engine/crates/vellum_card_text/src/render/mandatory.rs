@@ -1,13 +1,13 @@
 //! Instructions that Oracle text states as an order with a way out: "pay {E}{E}. If you can't,
 //! ...", and "If it's a permanent card, you may ... Otherwise, you may ...".
 
-use crate::effect::{Attacking, Defenders};
 use super::Ctx;
 use super::filters::Kind;
 use super::words::capitalized;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
+use crate::effect::{Attacking, Defenders};
 
 impl Ctx {
     /// "Pay {E}{E}. If you can't, return this creature to its owner's hand and you get {E}":
