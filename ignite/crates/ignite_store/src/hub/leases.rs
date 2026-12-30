@@ -166,7 +166,7 @@ fn update(
     pass_over(
         op,
         current.as_ref().filter(|_| held),
-        recheck_s,
+        (lost, recheck_s),
         &mut waiters,
     );
     let next = Lease {
@@ -328,15 +328,9 @@ fn sort(waiters: &mut [LeaseWaiter]) {
 fn pass_over(
     op: &LeaseOp,
     held: Option<&Lease>,
-    recheck_s: Option<f64>,
+    (lost, recheck_s): (u32, Option<f64>),
     waiters: &mut [LeaseWaiter],
 ) {
-    let LeaseOp::Acquire {
-        lost: Some(lost), ..
-    } = *op
-    else {
-        return;
-    };
     let turn = held.is_some_and(|lease| lease.payload["turn"] == true);
     if !wants_turn(op) || turn || order(lost, false, recheck_s, 0).2 != SHORT {
         return;
