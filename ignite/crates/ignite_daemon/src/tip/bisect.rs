@@ -351,7 +351,7 @@ mod tests {
     use super::*;
 
     fn landings() -> Vec<TipLanding> {
-        ["a1", "b2", "c3"]
+        ["aaa1", "bbb2", "ccc3"]
             .into_iter()
             .map(|sha| TipLanding {
                 ticket: None,
@@ -364,7 +364,7 @@ mod tests {
 
     fn test(failing: &[&str]) -> Culprit {
         let at = |sha: &str| sha.parse::<Commit>().unwrap();
-        test_suspect(&landings(), &at("f0"), &at("b2"), |commit, _| {
+        test_suspect(&landings(), &at("fff0"), &at("bbb2"), |commit, _| {
             Some(if failing.contains(&commit.as_str()) {
                 Outcome::Fail
             } else {
@@ -376,12 +376,12 @@ mod tests {
 
     #[test]
     fn a_suspect_is_blamed_only_when_its_parent_passes() {
-        let broke = test(&["b2"]);
+        let broke = test(&["bbb2"]);
         assert_eq!(broke.suspects, landings()[1..2]);
-        assert_eq!(broke.last_good.as_str(), "a1");
+        assert_eq!(broke.last_good.as_str(), "aaa1");
 
         // The check already failed before the suspect, so the suspect is not its culprit.
-        assert!(test(&["a1", "b2"]).suspects.is_empty());
+        assert!(test(&["aaa1", "bbb2"]).suspects.is_empty());
         assert!(test(&[]).suspects.is_empty());
     }
 }
