@@ -89,7 +89,7 @@ fn active_places_compose_for_visible_cards_only() {
         }),
         object_label: Some(|_, slot| {
             assert_eq!(slot, SLOT, "a hidden card reached the label provider");
-            Some(Msg::hud_command_tax(2))
+            Some(Msg::literal("+2"))
         }),
         ..ClientRegistration::new("second")
     };
@@ -117,7 +117,7 @@ fn active_places_compose_for_visible_cards_only() {
     let labels = &view.places.as_ref().unwrap().labels;
     assert_eq!(labels.len(), 2);
     assert_eq!(labels[0].text, Msg::literal("Known"));
-    assert_eq!(labels[1].text, Msg::hud_command_tax(2));
+    assert_eq!(labels[1].text, Msg::literal("+2"));
     assert!(
         labels
             .iter()
