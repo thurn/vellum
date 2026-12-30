@@ -11,24 +11,25 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::HeliosOne
-    .abilities(&[
-        Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
-        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
-            .effect(&add_player_counters(you(), CounterKind::Energy, 1)),
-        Ability::activated(Cost::of(
-            mana("{3}"),
-            &[
-                CostPart::TAP,
-                CostPart::PayCountersX(CounterKind::Energy),
-                CostPart::SACRIFICE,
-            ],
-        ))
-        .as_a_sorcery()
-        .target(&TargetSpec::permanent(Filter::All(&[
-            Filter::Not(&Filter::Types(Types::LAND)),
-            mana_value_is_x(),
-        ])))
-        .effect(&destroy(target())),
-    ])
-    .card();
+pub static CARD: CardDef =
+    Printed::HeliosOne
+        .abilities(&[
+            Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
+            Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+                .effect(&add_player_counters(you(), CounterKind::Energy, 1)),
+            Ability::activated(Cost::of(
+                mana("{3}"),
+                &[
+                    CostPart::TAP,
+                    CostPart::PayCountersX(CounterKind::Energy),
+                    CostPart::SACRIFICE,
+                ],
+            ))
+            .as_a_sorcery()
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Not(&Filter::Types(Types::LAND)),
+                mana_value_is_x(),
+            ])))
+            .effect(&destroy(target())),
+        ])
+        .card();
