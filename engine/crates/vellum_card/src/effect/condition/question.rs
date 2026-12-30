@@ -370,6 +370,8 @@ pub enum Condition {
     ActivationCostHasX,
     /// The activation cost has {T}. [Rules](super::casting_docs#activationcosthastap).
     ActivationCostHasTap,
+    /// A player helped to pay for it. [Rules](super::casting_docs#anotherplayerspentmanatocast).
+    AnotherPlayerSpentManaToCast,
     /// "If you removed two or more loyalty counters to activate it", the intervening "if" of an
     /// ability that triggers on a loyalty ability being activated: its whole cost, with X as
     /// announced and what is added to it ([CR 606.5]), removed at least this many. The number is

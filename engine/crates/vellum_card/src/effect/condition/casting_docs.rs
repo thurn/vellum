@@ -58,6 +58,16 @@
 //! cost that taps other permanents, or has {Q}, has none. The cost does not change, so the
 //! ability need not ask again as it resolves ([`crate::Condition::settled_by_event`]). Imprison.
 //!
+//! # `AnotherPlayerSpentManaToCast`
+//!
+//! "When you cast that spell, if another player spent mana to cast it", the intervening "if" of an
+//! ability that triggers as you cast a spell: another player paid some of its generic mana for
+//! assist ([CR 702.132a]): "the player you chose may pay for any amount of the generic mana in the
+//! spell's total cost." The trigger then records that player instead of the caster, and the effect
+//! names them as [`crate::Players::ThatPlayer`]. Who paid does not change, so the ability need not
+//! ask again as it resolves ([`crate::Condition::settled_by_event`]), and a spell that was countered
+//! first makes no difference. Yume, Chronicler of Valor.
+//!
 //! # `CastSpellThisTurn`
 //!
 //! "If you've cast a spell with mana value 4 or greater this turn" (Rhino, Barreling
@@ -109,5 +119,6 @@
 //! [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
 //! [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
 //! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+//! [CR 702.132a]: https://yawgatog.com/resources/magic-rules/#R702132a
 //! [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 //! [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710

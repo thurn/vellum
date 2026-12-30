@@ -629,6 +629,7 @@ impl Ctx {
                         crate::continuous::payment_keyword(keyword).to_owned()
                     }
                     FirstKeyword::Casualty(minimum) => format!("casualty {minimum}"),
+                    FirstKeyword::Assist => "assist".to_owned(),
                 };
                 return self.first_spell_has(spells, rule.players, &who, &keyword);
             }

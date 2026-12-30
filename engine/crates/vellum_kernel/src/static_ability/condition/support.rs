@@ -117,6 +117,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ReturnedLandHadNonbasicType
         | Condition::ActivationCostHasX
         | Condition::ActivationCostHasTap
+        | Condition::AnotherPlayerSpentManaToCast
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility

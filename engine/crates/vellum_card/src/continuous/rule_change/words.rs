@@ -318,6 +318,7 @@ impl RuleChange {
                 let keyword = match keyword {
                     FirstKeyword::Payment(keyword) => payment_keyword(keyword),
                     FirstKeyword::Casualty(_) => "casualty",
+                    FirstKeyword::Assist => "assist",
                 };
                 format!(
                     "casting your first {} each turn with {keyword}",

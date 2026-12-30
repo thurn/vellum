@@ -6,10 +6,13 @@ use vellum_card::{Comparison, Filter, Governed, Stat, StatValue};
 
 use super::{RuleKind, Unchecked, of_a_spells_characteristics, of_cast_zone_and_characteristics};
 
-/// The kind of `what`, a static ability's grant of convoke or another way of paying, of a
+/// The kind of `what`, a static ability's grant of convoke, assist or another way of paying, of a
 /// triggered ability a spell has as it is cast, or of casualty to the first spell of a turn.
 pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
     let (spells, kind) = if let Some((spells, _)) = what.given_payment() {
+        (spells, RuleKind::GrantPayment)
+    } else if let Some(spells) = what.given_assist() {
+        // Another player's mana is one more way to pay for a spell.
         (spells, RuleKind::GrantPayment)
     } else if let Some((spells, _)) = what.given_casualty() {
         // How many instances a spell has is asked of the spell alone, without its zone.

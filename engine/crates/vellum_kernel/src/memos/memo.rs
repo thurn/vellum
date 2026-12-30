@@ -769,4 +769,7 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::SpellCost::PartPerSymbol`]): the number counted as its total cost was found
     /// (see CR 601.2f). The spell alone has it, and a copy has none.
     AddedParts(u8),
+    /// This player spent mana to cast this spell, whose caster chose them for assist (see CR 702.132a).
+    /// Only the spell keeps it. Written only with [`crate::Capability::Assist`].
+    AssistedBy(Seat),
 }

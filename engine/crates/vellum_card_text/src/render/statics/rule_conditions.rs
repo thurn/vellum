@@ -144,12 +144,15 @@ impl Ctx {
             return (None, format!("{text} if {}", self.condition(asked)));
         }
         // "The first creature spell you cast during each of your turns costs {1} less to cast."
+        // "The first spell you cast during each of your turns has assist."
         if condition == Some(Condition::TurnOf(Players::You))
-            && matches!(rule.what, Governed::SpellCosts { nth: Some(_), .. })
+            && (matches!(rule.what, Governed::SpellCosts { nth: Some(_), .. })
+                || rule.what.first_cast_of().is_some())
         {
+            let text = text.replace(" each turn costs", " during each of your turns costs");
             return (
                 None,
-                text.replace(" each turn costs", " during each of your turns costs"),
+                text.replace(" each turn has ", " during each of your turns has "),
             );
         }
         // "As long as there are four or more card types among cards in your graveyard, each

@@ -518,7 +518,8 @@ pub(super) fn fires<L: Layout>(
                 } else {
                     L::Count::ZERO
                 };
-                let info = info(Some(spell), controller, amount);
+                let recorded = entered::cast_player(s, t, of, spell, controller);
+                let info = info(Some(spell), recorded, amount);
                 Some(if !replicates.is_zero() && of.source == Some(spell) {
                     info.with_replicate_paid()
                 } else {

@@ -89,7 +89,12 @@ impl Ctx {
                 && rest.settled_by_event()
             {
                 let rest = self.intervening_condition(trigger, rest);
-                return format!("{lead} during your turn, if {rest}");
+                if self.names_the_first_spell(ability, trigger) {
+                    return format!("when you cast that spell, if {rest}");
+                }
+                let lead = parts::cast_on_your_turn(&lead, Condition::TurnOf(Players::You))
+                    .unwrap_or_else(|| format!("{lead} during your turn"));
+                return format!("{lead}, if {rest}");
             }
             if let Some(said) = self.during_event(ability, condition, &lead) {
                 return said;
@@ -110,6 +115,29 @@ impl Ctx {
             lead.push_str(&condition);
         }
         lead
+    }
+
+    /// Whether `ability` triggers as you cast the first spell of your turn, which the ability before it
+    /// in its paragraph is about: "The first spell you cast during each of your turns has assist. When
+    /// you cast that spell, ...".
+    fn names_the_first_spell(&self, ability: &crate::Ability, trigger: &Trigger) -> bool {
+        let first_of_all = trigger.event == TriggerEvent::Casts
+            && trigger.whose == Players::You
+            && matches!(trigger.subject, Subject::A(Filter::Any))
+            && trigger.cast_number == Some(crate::trigger::CastNumber::ByCaster(1));
+        if !(ability.shares_paragraph() && first_of_all) {
+            return false;
+        }
+        let before = self.face.and_then(|face| {
+            let at = (face.abilities.iter()).position(|one| std::ptr::eq(one, ability))?;
+            face.abilities.get(at.checked_sub(1)?)
+        });
+        before.is_some_and(|before| {
+            before.condition() == Some(&Condition::TurnOf(Players::You))
+                && before.rule().is_some_and(|rule| {
+                    rule.players == Players::You && rule.what.first_cast_of() == Some(Filter::Any)
+                })
+        })
     }
 
     #[allow(clippy::too_many_lines)] // One arm per trigger event, each a line or few.

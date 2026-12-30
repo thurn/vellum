@@ -155,6 +155,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledBy(_)
             | Memo::MadeExiledBy(_)
             | Memo::AssistUndone(_)
+            | Memo::AssistedBy(_)
             | Memo::ExiledThisTurnBy(_)
             | Memo::SurveilledBy(_)
             | Memo::MilledThisTurn
@@ -486,6 +487,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledBy(player) => Memo::ExiledBy(player),
             Memo::MadeExiledBy(player) => Memo::MadeExiledBy(player),
             Memo::AssistUndone(mana) => Memo::AssistUndone(mana),
+            Memo::AssistedBy(player) => Memo::AssistedBy(player),
             Memo::ExiledThisTurnBy(player) => Memo::ExiledThisTurnBy(player),
             Memo::SurveilledBy(player) => Memo::SurveilledBy(player),
             Memo::MilledThisTurn => Memo::MilledThisTurn,
@@ -652,6 +654,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SurveilledBy(_)
             | Memo::MilledThisTurn => Zone::Graveyard,
             Memo::Modes(_)
+            | Memo::AssistedBy(_)
             | Memo::ColorsSpent(_)
             | Memo::Spliced(_)
             | Memo::CastRank(..)

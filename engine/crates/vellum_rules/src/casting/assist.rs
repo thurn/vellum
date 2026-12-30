@@ -46,6 +46,7 @@ use crate::table::{Capability, GameTable};
 
 use super::costs::{From, Payability, as_mana_pays, total_by_symbol, total_cost};
 use super::departed;
+use super::payment_keywords;
 use super::steps::{pay_beside_assist, pay_mana, pay_total, top};
 use super::x_options::affordable_x_options;
 
@@ -55,15 +56,17 @@ const MOST: u64 = u8::MAX as u64;
 /// Whether the spell being cast, `entry`, has assist: one test in a game with no such card.
 #[inline]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
-fn of_entry<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+fn of_entry<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> bool {
     t.can(Capability::Assist)
-        && matches!(entry.item, StackItem::Spell { card, face, .. }
-            if printed(t.def(card).face(face)))
+        && matches!(entry.item, StackItem::Spell { object, controller, card, face, .. }
+            if has(s, t, controller, object.slot, t.def(card).face(face)))
 }
 
-/// Whether `face` has assist.
-fn printed(face: &Face) -> bool {
+/// Whether the card in `slot`, which `player` casts or may cast with `face`, has assist, which the
+/// face prints or a rule change in force gives it.
+fn has<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot, face: &Face) -> bool {
     face.casting.contains(&CastingOption::Assist)
+        || payment_keywords::gives_assist(s, t, player, slot, face)
 }
 
 /// Whether `player` can pay `generic` generic mana for what `paying` is for, without `exclude`.
@@ -169,7 +172,7 @@ fn rest_beside_help<L: Layout>(
 ) -> Result<Option<PaymentCost<L>>, Full> {
     let generic = cost.generic.to_u64();
     if generic == 0
-        || !printed(face)
+        || !has(s, t, player, slot, face)
         || !returns_to(s.object(slot).zone())
         || just_undone(s, t, player, slot)?
     {
@@ -215,7 +218,7 @@ pub(super) fn covers<L: Layout>(
     (cost, symbols): (PaymentCost<L>, Option<PaymentCost<L>>),
     payability: &Payability<L>,
 ) -> Result<bool, Full> {
-    if !of_entry(t, entry) || is_settled(c) || !may_be_undone(c) {
+    if !of_entry(s, t, entry) || is_settled(c) || !may_be_undone(c) {
         return Ok(false);
     }
     let caster = entry.controller();
@@ -316,7 +319,7 @@ pub(super) fn asks<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> Result<bool, Full> {
-    if !of_entry(t, top(s)) {
+    if !of_entry(s, t, top(s)) {
         return Ok(false);
     }
     ask(s, t, c)
@@ -491,6 +494,8 @@ pub(super) fn paid<L: Layout>(
         s.take_payment_marks(t, caster);
         return undo(s, t, sink, &c);
     }
+    let spell = top(s).object().expect("a spell").slot;
+    s.note_assisted_by(spell, helper)?;
     // The locked cost is paid with mana alone.
     if locked.is_some() {
         return as_caster(s, t, sink, c, pay_mana);

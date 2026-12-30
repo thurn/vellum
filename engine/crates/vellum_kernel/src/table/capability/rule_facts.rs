@@ -187,6 +187,8 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             ) || rule.what.first_cast_of().is_some(),
             Capability::TracksSpellCasts,
         );
+    // Paying for the spell asks whether another player helps, as for a printed assist (see CR 702.132a).
+    found |= Capabilities::when(rule.what.given_assist().is_some(), Capability::Assist);
     // A rule may give any spell a keyword that pays with objects.
     found |= Capabilities::when(
         rule.what.given_payment().is_some(),

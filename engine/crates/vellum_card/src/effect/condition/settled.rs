@@ -38,6 +38,7 @@ impl Condition {
                 | Condition::ChoseOtherRingBearer
                 | Condition::ActivationCostHasX
                 | Condition::ActivationCostHasTap
+                | Condition::AnotherPlayerSpentManaToCast
                 | Condition::RemovedLoyaltyAtLeast(_)
                 | Condition::ReceivedCounterThisTurn(_)
                 // Said of one object, which may have died since. A set of permanents is read again.
@@ -59,6 +60,7 @@ impl Condition {
                         | Condition::ChoseOtherRingBearer
                         | Condition::ActivationCostHasX
                         | Condition::ActivationCostHasTap
+                        | Condition::AnotherPlayerSpentManaToCast
                         | Condition::RemovedLoyaltyAtLeast(_)
                 )
         )

@@ -160,9 +160,10 @@ fn parts_with(
                 .collect()
         }
         // The permanent is gone by the time the effect reads it, so only its filter could change.
-        // "If it wasn't cast" has no operand to change.
+        // "If it wasn't cast" and "if another player spent mana to cast it" have no operand to change.
         Condition::UnattachedFrom(_)
         | Condition::ReturnedLandHadNonbasicType
+        | Condition::AnotherPlayerSpentManaToCast
         | Condition::EnteredUncast => Vec::new(),
         Condition::YouDiscarded(which) => {
             object_condition(which, Condition::YouDiscarded, rebuild, valid)

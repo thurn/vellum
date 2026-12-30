@@ -35,6 +35,29 @@ pub(super) fn recorded_player<L: Layout>(
     }
 }
 
+/// The player whom the ability `of`, triggered as `caster` cast `spell`, carries: for one that asks
+/// whether another player spent mana to cast it ([`Ability::asks_who_assisted`]), the player who did.
+/// The ability needs them once the spell has left the stack (see CR 608.2h). Otherwise the caster.
+///
+/// [`Ability::asks_who_assisted`]: vellum_card::Ability::asks_who_assisted
+#[inline]
+pub(super) fn cast_player<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    spell: ObjectRef<L>,
+    caster: Seat,
+) -> Seat {
+    if t.can(Capability::Assist)
+        && let Some(helper) = s.assisted_by(spell.slot)
+        && super::ability(t, of).asks_who_assisted()
+    {
+        helper
+    } else {
+        caster
+    }
+}
+
 /// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for an
 /// ability that counts the times its creature was kicked or its squad cost was paid
 /// ([`Amount::TimesKicked`]), that count, which the ability needs once the creature has left

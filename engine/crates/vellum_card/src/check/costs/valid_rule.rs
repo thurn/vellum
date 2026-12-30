@@ -82,6 +82,11 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
         // Evidence 0 would be a free cast in other words.
         matches!(rule.when, crate::When::AsUsual) && evidence > 0
     } else if let Some(rule) = rule
+        && rule.what.given_assist().is_some()
+    {
+        // "The first spell you cast": its filter and its count are of one player's spells.
+        matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
+    } else if let Some(rule) = rule
         && let Some((_, keyword)) = rule.what.given_payment()
     {
         use crate::Keywords;

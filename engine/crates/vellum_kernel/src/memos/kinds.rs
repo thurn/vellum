@@ -54,7 +54,8 @@ impl Kinds {
     pub(super) const MODES: u32 = 1 << 28;
     /// Shared by [`Memo::ColorsSpent`], [`Memo::ManaSpent`], [`Memo::ColorSpent`],
     /// [`Memo::ManaSpentFrom`], [`Memo::PhyrexianLife`], [`Memo::ConvokedBy`], [`Memo::NumberForSpell`],
-    /// [`Memo::DelvedKeywords`], [`Memo::DelvedHexproof`] and [`Memo::GrantedReplicateLife`], how a spell was paid for.
+    /// [`Memo::DelvedKeywords`], [`Memo::DelvedHexproof`], [`Memo::GrantedReplicateLife`] and
+    /// [`Memo::AssistedBy`], how a spell was paid for.
     pub(super) const MANA_SPENT: u32 = 1 << 29;
     /// Shared by [`Memo::Drawn`] and [`Memo::AssistUndone`], both of a card in a hand.
     pub(super) const DRAWN: u32 = 1 << 30;
