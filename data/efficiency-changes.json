@@ -5915,5 +5915,10 @@
     "label": "The `module` check lints every selected module crate in one Clippy run instead of one per crate, so a run of both modules starts Cargo three times instead of four (N+1 instead of 2N). A failure runs each crate alone as before. Warm, each Cargo start cost 0.35 s on a cloud container.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Test-only modules of the engine crates (the mutation coverage tests and the kernel's rule change fixtures) moved into `tests/` directories, so editing them no longer builds `vellum_scenario` or `vellum_cli` again or repeats the checks that run them. Of the 32,700 files in vellum_scenario's dependency file none of them appear; 20 of them were inputs of the build.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
