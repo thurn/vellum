@@ -25268,5 +25268,15 @@
     ],
     "extra": [],
     "order": "exile, activate -> exile"
+  },
+  "Keldon Twilight": {
+    "reason": "wording",
+    "note": "A permanent you have not controlled since the turn began is one its controller has not controlled continuously since then, and the player sacrificing is its controller.",
+    "missing": [],
+    "extra": [
+      "began",
+      "continuously",
+      "controller"
+    ]
   }
 }

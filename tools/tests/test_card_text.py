@@ -446,6 +446,14 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
             "II — Until end of turn, whenever you cast a noncreature spell, draw a card.",
             "II — Whenever you cast a noncreature spell this turn, draw a card.",
         ),
+        (
+            "Destroy all enchantments of the color of your choice.",
+            "Choose a color. Destroy all enchantments of the chosen color.",
+        ),
+        (
+            "Destroy all creatures of the creature type of your choice.",
+            "Choose a creature type. Destroy all creatures of the chosen type.",
+        ),
     ],
 )
 def test_two_wordings_of_one_instruction_have_the_same_words(

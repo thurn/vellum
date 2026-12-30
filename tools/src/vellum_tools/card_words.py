@@ -656,6 +656,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # goes on your own permanent, get a word each. Another "may" or "own" can't hide their loss.
     (r"\bmay (?=put an? (?:[\w-]+ )?sticker\b)", "may maysticker "),
     (r"(\bsticker on [^.]*? you own)\b", r"\1 ownsticker"),
+    # A choice made on resolution and used by the destruction after it: "Choose a color. Destroy
+    # all enchantments of the chosen color" is "of the color of your choice".
+    (
+        r"\bchoose a (color|creature type) ?\. (destroy all [^.]*?)\bof (?:the chosen|that) (?:\1|type)\b",
+        r"\2of the \1 of your choice",
+    ),
 ]
 PHRASES[:0] = card_phrases.SENTENCES
 PHRASES += card_phrases.GENERAL_PHRASES + card_offers.PHRASES + card_phrases.PHRASES
