@@ -38,7 +38,12 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> bool {
-    if cost.hybrid.phyrexian() > 0 || most_reachable(funds, s, t, paying, cost.total(0)).is_none() {
+    if cost.hybrid.phyrexian() > 0
+        || !matches!(
+            most_reachable(funds, s, t, paying, cost.total(0)),
+            Reach::Most(_)
+        )
+    {
         return false;
     }
     // Where the sources do not fit the layout (`Full`) there is nothing to check the bound
@@ -55,8 +60,17 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
     true
 }
 
+/// What [`most_reachable`] found of the most mana a player could make with every source at once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::mana) enum Reach {
+    /// Exactly this much.
+    Most(u64),
+    /// This much or more, where the walk stopped. An unknown amount is [`u64::MAX`].
+    AtLeast(u64),
+}
+
 /// The most mana the player whose plain funds are `funds` could make with every source at once for
-/// what `paying` is for, as [`out_of_reach`] bounds it, or `None` where that is unknown or at least
+/// what `paying` is for, as [`out_of_reach`] bounds it. The walk of the sources stops once they make
 /// `need`.
 pub(in crate::mana) fn most_reachable<L: Layout>(
     funds: &Funds<L>,
@@ -64,13 +78,13 @@ pub(in crate::mana) fn most_reachable<L: Layout>(
     t: &GameTable,
     paying: Paying<L>,
     need: u64,
-) -> Option<u64> {
+) -> Reach {
     if t.can(Capability::ManaChanges) || paying.reads_restrictions(t) {
-        return None;
+        return Reach::AtLeast(u64::MAX);
     }
     let mut most = funds.units.total();
     if most >= need {
-        return None;
+        return Reach::AtLeast(most);
     }
     let player = funds.player();
     let alternatives = t.can_either(Capability::SacrificeAlternative, Capability::PricedMana);
@@ -80,7 +94,9 @@ pub(in crate::mana) fn most_reachable<L: Layout>(
         if !(alternatives || can_tap(s, t, player, slot, d)) || !may_have_rich_mana(s, t, slot, d) {
             continue;
         }
-        let made = most_made(s, t, slot)?;
+        let Some(made) = most_made(s, t, slot) else {
+            return Reach::AtLeast(u64::MAX);
+        };
         // A source `funds` counts has one unit there, its plain ability's, but may also have a
         // priced one that makes more, as Ancient Tomb's {T}, pay 2 life: Add {C}{C} does beside
         // its plain {C}. It adds what it makes beyond that unit.
@@ -91,28 +107,28 @@ pub(in crate::mana) fn most_reachable<L: Layout>(
         };
         most = most.saturating_add(made);
         if most >= need {
-            return None;
+            return Reach::AtLeast(most);
         }
     }
     if t.can(Capability::GraveyardMana) {
         most = most.saturating_add(super::graveyard::most_made(s, t, player));
         if most >= need {
-            return None;
+            return Reach::AtLeast(most);
         }
     }
     if super::super::shared::possible(t) {
         most = most.saturating_add(super::repeats::shared::most_made(s, t, player));
         if most >= need {
-            return None;
+            return Reach::AtLeast(most);
         }
     }
     if t.can(Capability::LifeOrUnlimitedMana) && super::super::paid_life::possible(t) {
         most = most.saturating_add(super::super::paid_life::most_made(s, t, player, paying));
         if most >= need {
-            return None;
+            return Reach::AtLeast(most);
         }
     }
-    Some(most)
+    Reach::Most(most)
 }
 
 /// The most mana one activation of a mana ability of the permanent in `slot` makes, with the

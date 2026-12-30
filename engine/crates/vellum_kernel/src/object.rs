@@ -128,6 +128,11 @@ impl ObjectFlags {
         self.0 & Self::PLAYER_MASK != 0
     }
 
+    #[inline]
+    fn is_attached_to_player_or_deathtouched(self) -> bool {
+        self.0 & (Self::PLAYER_MASK | Self::DEATHTOUCH) != 0
+    }
+
     fn set_attached_player(&mut self, player: Option<Seat>) {
         let seat = player.map_or(0, |player| u16::from(player.get()) + 1);
         debug_assert!(seat <= Self::PLAYER_MASK >> Self::PLAYER_SHIFT);
@@ -699,6 +704,13 @@ impl<L: Layout> Object<L> {
     #[inline]
     pub fn is_attached(&self) -> bool {
         self.attached_to.is_some() || self.flags.is_attached_to_player()
+    }
+
+    /// Whether [`Object::is_attached`] or [`Object::took_deathtouch_damage`], in fewer tests: the
+    /// state-based actions ask it of every permanent.
+    #[inline]
+    pub fn is_attached_or_deathtouched(&self) -> bool {
+        self.attached_to.is_some() || self.flags.is_attached_to_player_or_deathtouched()
     }
 
     /// The object or player this object is attached to.
