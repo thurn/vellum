@@ -452,19 +452,16 @@ impl CloudLauncher {
         output
     }
 
-    /// The routine `tier`'s sessions start from: the hub's, unless its launches failed twice in
-    /// a row, it runs another model than `model` (the tier's model in `ignite.toml` now, or a
-    /// model it never recorded), or it clones another branch than `[repository] staging`, or
-    /// else a new one, which the hub then keeps. A routine fixes the model and the branch of
-    /// every session it starts, so a stale one would go on running the old model, or starting
-    /// sessions with the hooks and setup of an old branch, with no sign of it.
+    /// Reuses the stored routine if its model, branch and startup prompt match and its launches
+    /// have not failed twice in a row. The routine sets these values for every session it starts.
     fn routine(&self, ticket: &TicketId, tier: &str, model: &str) -> Result<CloudRoutine> {
         let revision = self.config.repository.staging.as_str();
         let stored = self.hub.routine(&self.routine_key(tier))?;
         if let Some(routine) = &stored {
             let failures = lock(&self.state).failures.get(&routine.id).copied();
             let current = routine.model.as_deref() == Some(model)
-                && routine.revision.as_deref() == Some(revision);
+                && routine.revision.as_deref() == Some(revision)
+                && routine.prompt.as_deref() == Some(cloud::ROUTINE_PROMPT);
             if current && failures.unwrap_or(0) < ROUTINE_FAILURES {
                 return Ok(routine.clone());
             }
@@ -488,6 +485,7 @@ impl CloudLauncher {
             created_at: self.now(),
             model: Some(model.to_owned()),
             revision: Some(revision.to_owned()),
+            prompt: Some(cloud::ROUTINE_PROMPT.to_owned()),
         };
         self.hub.set_routine(&self.routine_key(tier), &routine)?;
         Ok(routine)

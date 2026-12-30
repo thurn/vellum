@@ -1,8 +1,10 @@
 //! The cloud sessions open now, and which of them are working or still starting.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
-use super::{CloudProvider, CloudStatus};
+use super::CloudProvider;
 use crate::ids::{CloudSessionId, Commit, TicketId};
 use crate::time::Timestamp;
 
@@ -44,6 +46,54 @@ pub struct OpenCloudSession {
     /// sent one, the latest step its container's setup reported ([`CloudSetupReport::label`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub progress_verb: Option<String>,
+}
+
+/// The cloud's part of `GET /fleet`, for `ignite fleet` and the Fleet page: the sessions open
+/// now, the latest reason dispatch gave for starting none, and how often cloud work turned out
+/// to need something the cloud lacks.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CloudStatus {
+    pub sessions: Vec<OpenCloudSession>,
+    /// The Claude accounts and each one's own session cap, listed only when
+    /// `[pool.cloud.accounts]` adds one to the first.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub accounts: BTreeMap<String, Option<u32>>,
+    /// Manual cloud launches waiting behind the session cap or for the launcher's next round.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting: Vec<WaitingCloudLaunch>,
+    /// The latest answer to a cloud ask that started no session, and when it was given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refusal: Option<(Timestamp, String)>,
+    pub misroutes: Misroutes,
+}
+
+/// A manual cloud launch waiting for a session slot or the launcher's next round.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WaitingCloudLaunch {
+    pub ticket: TicketId,
+    #[serde(default, skip_serializing_if = "CloudProvider::is_claude")]
+    pub provider: CloudProvider,
+    pub since: Timestamp,
+    pub expires_at: Timestamp,
+}
+
+/// Over the last [`MISROUTE_DAYS`] days: the tickets cloud sessions claimed, and the releases by
+/// cloud sessions that added a `needs:` label because the ticket needed a capability the cloud
+/// lacks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Misroutes {
+    pub claims: u32,
+    pub releases: u32,
+}
+
+/// The days [`Misroutes`] counts over.
+pub const MISROUTE_DAYS: u32 = 7;
+
+impl Misroutes {
+    /// Releases with a `needs:` label per 100 claims, or `None` before any claim.
+    pub fn per_hundred(self) -> Option<f64> {
+        (self.claims > 0).then(|| f64::from(self.releases) * 100.0 / f64::from(self.claims))
+    }
 }
 
 impl CloudStatus {

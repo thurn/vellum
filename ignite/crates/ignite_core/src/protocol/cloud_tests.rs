@@ -103,12 +103,14 @@ fn every_message_round_trips() {
         created_at: at(1.0),
         model: Some("claude-light-1".to_owned()),
         revision: Some("staging".to_owned()),
+        prompt: Some("Reply READY if no ticket has arrived.".to_owned()),
     });
-    // A routine stored before the model was kept reads as one whose model is unknown.
+    // Older routine records omit launch settings they did not track.
     let old: CloudRoutine =
         serde_json::from_str(r#"{"id":"trig_1","created_at":"2026-01-01T00:00:00Z"}"#).unwrap();
     assert_eq!(old.model, None);
     assert_eq!(old.revision, None);
+    assert_eq!(old.prompt, None);
     assert_eq!(
         serde_json::to_string(&TokenScope::Report).unwrap(),
         "\"report\""

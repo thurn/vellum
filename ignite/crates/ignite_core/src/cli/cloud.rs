@@ -30,9 +30,10 @@ pub const LAUNCH_SYSTEM_PROMPT: &str =
 pub const CREATE_SYSTEM_PROMPT: &str =
     "Call RemoteTrigger exactly as asked, then reply with only the id of the routine it created.";
 
-/// The routine's own prompt. The session answers it and waits for the ticket prompt, which
-/// arrives as an ordinary user message and so is followed, unlike a fire's payload.
-pub const ROUTINE_PROMPT: &str = "Reply READY and stop.";
+/// The routine's startup message can arrive before or after the ticket prompt, which is sent
+/// separately as an ordinary user message.
+pub const ROUTINE_PROMPT: &str = "If you have already received an Ignite ticket, continue working on that ticket. \
+    If you have received no ticket yet, reply READY and wait for the ticket.";
 
 /// Tools a routine-started session is given even with `clear_mcp_connections`, which let it add
 /// repositories and subscribe to pull requests; the routine removes them.

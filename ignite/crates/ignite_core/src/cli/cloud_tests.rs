@@ -130,7 +130,8 @@ fn a_routine_starts_sessions_on_its_tiers_model_without_the_extra_tools() {
     assert_eq!(ccr["environment_id"], "env_1");
     assert_eq!(
         ccr["events"][0]["data"]["message"]["content"],
-        ROUTINE_PROMPT
+        "If you have already received an Ignite ticket, continue working on that ticket. \
+         If you have received no ticket yet, reply READY and wait for the ticket."
     );
     assert_eq!(ccr["session_context"]["model"], "model-1");
     assert_eq!(

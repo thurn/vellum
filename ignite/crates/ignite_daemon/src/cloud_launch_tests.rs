@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 
 use ignite_core::cli::TurnEvents;
-use ignite_core::cli::cloud::{MESSAGE_PREFIX, message_text};
+use ignite_core::cli::cloud::{MESSAGE_PREFIX, ROUTINE_PROMPT, message_text};
 use ignite_core::config::{Config, Os};
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId};
@@ -353,10 +353,10 @@ impl Rig {
 
     /// Stores the `light` tier's routine, made for the tier's model in `CONFIG`.
     pub(super) fn store_routine(&self) {
-        self.store_routine_of(Some("claude-light-1"), Some("staging"));
+        self.store_routine_of(Some("claude-light-1"), Some("staging"), Some(ROUTINE_PROMPT));
     }
 
-    fn store_routine_of(&self, model: Option<&str>, revision: Option<&str>) {
+    fn store_routine_of(&self, model: Option<&str>, revision: Option<&str>, prompt: Option<&str>) {
         lock(&self.hub.routines).insert(
             "light".to_owned(),
             CloudRoutine {
@@ -364,6 +364,7 @@ impl Rig {
                 created_at: Timestamp::from_millis(START),
                 model: model.map(str::to_owned),
                 revision: revision.map(str::to_owned),
+                prompt: prompt.map(str::to_owned),
             },
         );
     }
@@ -608,7 +609,7 @@ fn cloud_launch_e2e_a_failed_launch_gives_the_ticket_back_and_a_failing_routine_
     let prompt = create.last().unwrap();
     assert!(prompt.starts_with("Call RemoteTrigger create with this body: "));
     assert!(prompt.contains("\"model\":\"claude-light-1\""), "{prompt}");
-    assert!(prompt.contains("Reply READY and stop."), "{prompt}");
+    assert!(prompt.contains(ROUTINE_PROMPT), "{prompt}");
     assert_eq!(lock(&rig.hub.routines)["light"].id, created);
     assert_eq!(
         rig.args(4).last().unwrap(),
@@ -657,21 +658,25 @@ fn cloud_launch_e2e_provider_backoff_stops_thrashing_and_clears_on_success() {
     assert_eq!(rig.launcher.followed().len(), 1);
 }
 
-/// A routine made for another model than the tier's, one stored before the model was kept, and
-/// one that clones another branch than `[repository] staging` (or the default branch, stored
-/// before the branch was kept) are created again before the launch; the new one records the
-/// tier's model and the branch.
+/// A routine with stale or missing launch settings is replaced before launch and then reused.
 #[test]
-fn cloud_launch_e2e_a_routine_of_another_model_is_made_again() {
+fn cloud_launch_e2e_a_routine_with_stale_settings_is_replaced_once() {
     let cases = [
         ("stale", Some("claude-light-0"), Some("staging")),
         ("unknown", None, Some("staging")),
         ("branch", Some("claude-light-1"), Some("master")),
         ("default-branch", Some("claude-light-1"), None),
+        ("old-prompt", Some("claude-light-1"), Some("staging")),
+        ("missing-prompt", Some("claude-light-1"), Some("staging")),
     ];
-    for (name, stored, revision) in cases {
+    for (name, model, revision) in cases {
         let rig = Rig::new(name);
-        rig.store_routine_of(stored, revision);
+        let prompt = match name {
+            "old-prompt" => Some("Reply READY and stop."),
+            "missing-prompt" => None,
+            _ => Some(ROUTINE_PROMPT),
+        };
+        rig.store_routine_of(model, revision, prompt);
         let created = "trig_03AbCdEfGhIjKlMnOpQrStUv";
         let reply = json!({"type": "result", "subtype": "success", "is_error": false,
                            "result": created});
@@ -681,20 +686,23 @@ fn cloud_launch_e2e_a_routine_of_another_model_is_made_again() {
         rig.launcher.round().unwrap();
         let create = rig.args(1);
         let prompt = create.last().unwrap();
-        assert!(
-            prompt.starts_with("Call RemoteTrigger create with this body: "),
-            "{prompt}"
-        );
+        assert!(prompt.starts_with("Call RemoteTrigger create with this body: "));
         assert!(prompt.contains("\"model\":\"claude-light-1\""), "{prompt}");
         assert!(prompt.contains("\"revision\":\"staging\""), "{prompt}");
         let routine = lock(&rig.hub.routines)["light"].clone();
         assert_eq!(routine.id, created);
         assert_eq!(routine.model.as_deref(), Some("claude-light-1"));
         assert_eq!(routine.revision.as_deref(), Some("staging"));
-        assert_eq!(
-            rig.args(2).last().unwrap(),
-            &format!("Call RemoteTrigger run on {created}")
-        );
+        assert_eq!(routine.prompt.as_deref(), Some(ROUTINE_PROMPT));
+
+        rig.reserve_ticket("T.2");
+        let next_session = format!("{}0", &SESSION[..SESSION.len() - 1]);
+        rig.script(4, &LAUNCH_OUTPUT.replace(SESSION, &next_session), 0);
+        rig.launcher.round().unwrap();
+        let run = format!("Call RemoteTrigger run on {created}");
+        assert_eq!(rig.args(2).last(), Some(&run));
+        assert_eq!(rig.args(4).last(), Some(&run));
+        assert_eq!(rig.invocations(), 5);
     }
 }
 

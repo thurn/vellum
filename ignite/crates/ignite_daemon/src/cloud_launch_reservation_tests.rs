@@ -52,6 +52,7 @@ fn cloud_launch_e2e_a_restart_after_the_launch_turn_registers_its_session_once()
         created_at: rig.launcher.now(),
         model: None,
         revision: None,
+        prompt: None,
     };
     rig.launcher.hold_reservation(&reservation, &times);
     rig.launcher

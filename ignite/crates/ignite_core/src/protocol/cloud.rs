@@ -25,8 +25,6 @@
 //! `[pool.cloud.codex]`. The provider is kept on the ticket's cloud reservation, and the hub
 //! refuses to mint a code for or register a session of any other provider.
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{CloudSessionId, Commit, Handle, TicketId, TreeId};
@@ -737,8 +735,8 @@ pub fn routine_setting(tier: &str) -> String {
     format!("{ROUTINE_SETTING_PREFIX}{tier}")
 }
 
-/// The value of a [`routine_setting`]: a routine the launcher created, which is created again
-/// when it is missing or refused, or when its model is not the tier's model now.
+/// The value of a [`routine_setting`]. The launcher replaces a routine after repeated launch
+/// failures or when its model, branch or startup prompt no longer matches.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CloudRoutine {
     pub id: String,
@@ -754,6 +752,9 @@ pub struct CloudRoutine {
     /// `None` for a routine stored before the branch was kept, which cloned the default branch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub revision: Option<String>,
+    /// The startup prompt sent by the routine. Older records omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
 }
 
 /// The address where a person can read a cloud session. A Claude session is on claude.ai, whose
@@ -770,56 +771,9 @@ pub fn session_url(session: &str) -> String {
 #[path = "cloud_open.rs"]
 mod open;
 pub use open::{
-    CloudSessionRelease, CloudSessionReleased, CloudSetupReport, OpenCloudSession, SetupState,
+    CloudSessionRelease, CloudSessionReleased, CloudSetupReport, CloudStatus, MISROUTE_DAYS,
+    Misroutes, OpenCloudSession, SetupState, WaitingCloudLaunch,
 };
-
-/// The cloud's part of `GET /fleet`, for `ignite fleet` and the Fleet page: the sessions open
-/// now, the latest reason dispatch gave for starting none, and how often cloud work turned out
-/// to need something the cloud lacks.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CloudStatus {
-    pub sessions: Vec<OpenCloudSession>,
-    /// The Claude accounts and each one's own session cap, listed only when
-    /// `[pool.cloud.accounts]` adds one to the first.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub accounts: BTreeMap<String, Option<u32>>,
-    /// Manual cloud launches waiting behind the session cap or for the launcher's next round.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub waiting: Vec<WaitingCloudLaunch>,
-    /// The latest answer to a cloud ask that started no session, and when it was given.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub refusal: Option<(Timestamp, String)>,
-    pub misroutes: Misroutes,
-}
-
-/// A manual cloud launch waiting for a session slot or the launcher's next round.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct WaitingCloudLaunch {
-    pub ticket: TicketId,
-    #[serde(default, skip_serializing_if = "CloudProvider::is_claude")]
-    pub provider: CloudProvider,
-    pub since: Timestamp,
-    pub expires_at: Timestamp,
-}
-
-/// Over the last [`MISROUTE_DAYS`] days: the tickets cloud sessions claimed, and the releases by
-/// cloud sessions that added a `needs:` label because the ticket needed a capability the cloud
-/// lacks.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Misroutes {
-    pub claims: u32,
-    pub releases: u32,
-}
-
-/// The days [`Misroutes`] counts over.
-pub const MISROUTE_DAYS: u32 = 7;
-
-impl Misroutes {
-    /// Releases with a `needs:` label per 100 claims, or `None` before any claim.
-    pub fn per_hundred(self) -> Option<f64> {
-        (self.claims > 0).then(|| f64::from(self.releases) * 100.0 / f64::from(self.claims))
-    }
-}
 
 #[cfg(test)]
 #[path = "cloud_tests.rs"]
