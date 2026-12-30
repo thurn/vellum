@@ -65,6 +65,44 @@ def test_refuses_without_the_other_oracle_agreeing(
         judge(found)
 
 
+def test_a_rules_bug_stands_alone_when_xmage_lacks_the_card(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sets = tmp_path / "Mage.Sets" / "src" / "mage" / "sets"
+    sets.mkdir(parents=True)
+    (sets / "Strixhaven.java").write_text(
+        'cards.add(new SetCardInfo("Opt", 1));\n'
+        'cards.add(new SetCardInfo("Spellseeker", 2));\n'
+        'unfinished = Arrays.asList("Spellseeker");\n'
+        "cards.removeIf(c -> unfinished.contains(c.getName()));\n"
+    )
+    monkeypatch.setattr(card_diverge.xmage_classes, "checkout", lambda: tmp_path)
+    found = report("unsupported", "fail")
+    why = (*KEY, "forge", "701.23b", "it finds one", RULES)
+    entry = card_diverge.judge(found, *why, {"code": FORGE_CODE})
+    assert entry["oracle"] == "forge"
+    with pytest.raises(card_diverge.Refused, match="did not play"):
+        card_diverge.judge(found, *why, {"kind": "unproven"})
+
+    path = tmp_path / "divergences.json"
+    path.write_text("[]\n")
+    monkeypatch.setattr(card_diverge, "DIVERGENCES", path)
+    run = report("unsupported", "allowlisted")
+    # An unconfirmed entry still needs the other oracle.
+    assert card_diverge.faults(run)
+    card_diverge.write(path, entry)
+    assert card_diverge.faults(run) == []
+
+    # XMage implements the card, or has no checkout to say: the entry needs its pass again.
+    (sets / "Strixhaven.java").write_text(
+        'cards.add(new SetCardInfo("Spellseeker", 2));'
+    )
+    assert card_diverge.faults(run)
+    (sets / "Strixhaven.java").unlink()
+    with pytest.raises(card_diverge.Refused, match="did not play"):
+        card_diverge.judge(found, *why, {"code": FORGE_CODE})
+
+
 def test_refuses_a_rule_outside_the_pinned_release() -> None:
     with pytest.raises(card_diverge.Refused, match="not a rule"):
         judge(report("fail", "pass"), rule="999.9z")

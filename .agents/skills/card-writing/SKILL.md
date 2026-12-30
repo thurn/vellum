@@ -276,7 +276,8 @@ Keep the card out of staging until the check passes.
     later with `--code` moves the entry.
 
   The command verifies both outcomes and includes the rule quotation. Check the
-  card again afterwards.
+  card again afterwards. The other oracle need not pass in one case: a `--code`
+  fault of Forge in a card that XMage does not implement.
 - An oracle answers a decision, cost or effect that its harness or the
   scenario generator does not support yet. File a ticket against the
   mechanism's epic for that work, and do not release the card ticket for it.

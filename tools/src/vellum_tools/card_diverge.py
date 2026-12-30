@@ -28,14 +28,19 @@ the entry only when:
 - the file that `--code` names exists in the oracle's pinned source.
 
 Otherwise it refuses and says why. When both oracles fail the scenario, or the other cannot play
-it, the definition is treated as wrong. `--code` for a scenario that is unconfirmed moves its
+it, the definition is treated as wrong. The one exception is a rules bug (`--code`) when the other
+oracle is XMage and XMage does not implement the card at all, as with a mechanic whose cards
+all sit on its sets' `unfinished` lists: no run of it can ever back the entry, so the code at
+fault and the rule stand alone. Once XMage implements the card, its result counts again.
+`--code` for a scenario that is unconfirmed moves its
 entry to the rules bugs.
 
 Two checks keep the files honest after that. `divergences` (a source check) fails an entry that
 is malformed, names no single card, scenario and oracle, names code that can't be a rules bug, is
 in both files, or whose `cr` does not quote the rule it names. The oracle run fails (`faults`)
 when an entry's scenario now passes in its own oracle, so that a fixed XMage or Forge loses its
-entries, or when the other oracle does not pass it.
+entries, or when the other oracle does not pass it, unless it is a rules bug of a card XMage
+does not implement.
 """
 
 from __future__ import annotations
@@ -44,11 +49,19 @@ import argparse
 import json
 import re
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import cast
 
-from . import card, card_check, card_store, citations, oracle_lists, paths
+from . import (
+    card,
+    card_check,
+    card_store,
+    citations,
+    oracle_lists,
+    paths,
+    xmage_classes,
+)
 
 Json = card_store.Json
 
@@ -80,6 +93,16 @@ class Refused(Exception):
 
 def other(oracle: str) -> str:
     return ORACLES[1 - ORACLES.index(oracle)]
+
+
+def unimplemented(oracle: str, card_name: str) -> bool:
+    """Whether `oracle`'s own source shows that it does not implement the card, so that it can
+    never play it. Only XMage is asked: its set files say which cards it implements."""
+    if oracle != "xmage" or card_name == "Generated":
+        return False
+    names = xmage_classes.xmage_cards(xmage_classes.checkout())
+    # No names at all is a missing checkout, which shows nothing about this card.
+    return bool(names) and names.isdisjoint({card_name, card_name.split(" // ")[0]})
 
 
 def statuses(report: Mapping[str, object], oracle: str) -> dict[str, str]:
@@ -127,6 +150,7 @@ def judge(
     rules: Mapping[str, str],
     evidence: Mapping[str, str],
     unconfirmed: bool = False,
+    lacks: Callable[[str, str], bool] = unimplemented,
 ) -> dict[str, str]:
     """The entry for `oracle` failing `scenario` of `card_name`, or `Refused` saying why not,
     from an oracle report (`oracle.json`) of the card's scenarios. `evidence` is the entry's
@@ -160,7 +184,8 @@ def judge(
             f"{agreeing} fails {key!r} too, so both oracles disagree with Vellum:"
             " the definition is wrong"
         )
-    if seen != "pass":
+    alone = seen == "unsupported" and "code" in evidence and lacks(agreeing, card_name)
+    if seen != "pass" and not alone:
         raise Refused(
             f"{agreeing} did not play {key!r} (it is {seen or 'missing'}), so nothing shows"
             f" that {oracle} is the one that is wrong"
@@ -251,10 +276,14 @@ def scenario_key(entry: Mapping[str, str]) -> tuple[str, str, str]:
     return entry["card"], entry["scenario"], entry["oracle"]
 
 
-def faults(results: Mapping[str, object]) -> list[str]:
+def faults(
+    results: Mapping[str, object],
+    lacks: Callable[[str, str], bool] = unimplemented,
+) -> list[str]:
     """The entries of an oracle run's results (name to result) that should not stand: those
     whose scenario now passes in the oracle they blame, which has been fixed, and those whose
-    scenario the other oracle does not pass. Prints each."""
+    scenario the other oracle does not pass, unless it is a rules bug of a card the other
+    does not implement. Prints each."""
     found: list[str] = []
     for engine in ORACLES:
         if engine not in results:
@@ -264,7 +293,13 @@ def faults(results: Mapping[str, object]) -> list[str]:
             if s.get("stale_allowlist"):
                 found.append(f"{engine} now passes {key!r}: remove its entry")
             elif s["status"] == "allowlisted" and other(engine) in results:
-                if statuses(results, other(engine)).get(key) != "pass":
+                seen = statuses(results, other(engine)).get(key)
+                alone = (
+                    seen == "unsupported"
+                    and lists(DIVERGENCES, (str(s["card"]), str(s["name"]), engine))
+                    and lacks(other(engine), str(s["card"]))
+                )
+                if seen != "pass" and not alone:
                     found.append(
                         f"{other(engine)} does not pass {key!r}, so {engine}'s entry"
                         " has no backing"
