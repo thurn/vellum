@@ -7,6 +7,7 @@
 //! IV — For each opponent, gain control of up to one target creature that player controls until end
 //! of turn. Untap those creatures. They gain haste until end of turn. The Ring tempts you.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: In the Darkness Bind Them

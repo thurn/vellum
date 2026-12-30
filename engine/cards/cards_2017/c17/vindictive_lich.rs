@@ -7,6 +7,7 @@
 //! • Target opponent discards two cards.
 //! • Target opponent loses 5 life.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

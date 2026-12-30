@@ -7,6 +7,7 @@
 //! Olórin's Searing Light deals damage to each opponent equal to the power of the creature they
 //! exiled.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

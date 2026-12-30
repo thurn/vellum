@@ -154,8 +154,8 @@ const BALROG_SCENARIOS: &[Scenario] = &[
         .interaction(&[MURDER])
         .battlefield(P0, &[BALROG, SWAMP, SWAMP, SWAMP])
         .hand(P0, &[MURDER])
-        .battlefield(P1, &[BEARS])
-        .battlefield(P2, &[GIANT])
+        .battlefield(P1, &[BEARS, ORNITHOPTER])
+        .battlefield(P2, &[GIANT, ORNITHOPTER])
         .actions(&[
             ME.casts(MURDER),
             ME.targets(BALROG),
@@ -164,6 +164,7 @@ const BALROG_SCENARIOS: &[Scenario] = &[
             ME.yes(),
             ME.target_count(2),
             ME.targets(BEARS),
+            ME.targets(GIANT),
             Resolve,
             ME.has(Zone::Exile, BALROG, 1),
             THEM.has(Zone::Exile, BEARS, 1),
