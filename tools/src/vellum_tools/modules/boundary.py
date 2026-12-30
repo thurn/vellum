@@ -114,7 +114,8 @@ def check(
     ref = base or os.environ.get("IGNITE_BASE")
     if not ref:
         raise ValueError("IGNITE_BASE names no landing base")
-    listed: bool = changes is not None
+    # The base checkout of a caller that listed the diff needs no second look.
+    made = base_tree if changes is not None else None
     if changes is None:
         base = rule_files.git(
             root, "rev-parse", "--verify", f"{ref}^{{commit}}"
@@ -124,11 +125,6 @@ def check(
     else:
         base = ref
     root = root.resolve()
-
-    def base_checkout() -> Path:
-        if listed and base_tree is not None:
-            return base_tree
-        return require_base_tree(base_tree, base)
 
     changed = set(changes)
     declared = declared_modules(root, base)
@@ -178,7 +174,7 @@ def check(
             )
         )
         if needs_graph:
-            old = base_checkout()
+            old = made or require_base_tree(base_tree, base)
             if generated:
                 registry_outputs(old)
             if not (old / "modules" / module_id / "module.toml").is_file():
@@ -197,7 +193,7 @@ def check(
         raise ValueError(
             f"{TRAILER} must name exactly the edited modules: {', '.join(sorted(ids))}"
         )
-    old = base_checkout()
+    old = made or require_base_tree(base_tree, base)
     if generated:
         registry_outputs(old)
     before = {item.id: item for item in manifest.discover(old / "modules")}
