@@ -39,8 +39,16 @@ pub mod scenarios {
         // player who cast it.
         Scenario::new("The new controller of the exchanged spell chooses its target")
             .hand(P0, &[SUBSTITUTION])
-            .battlefield(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
-            .battlefield(P0, &[Prop::Vanilla])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Prop::Vanilla,
+                ],
+            )
             .hand(P1, &[Prop::Sorcery])
             .battlefield(P1, &[Card::Plains, Prop::GreenCreature])
             .at(2, P1, TurnStep::PrecombatMain)

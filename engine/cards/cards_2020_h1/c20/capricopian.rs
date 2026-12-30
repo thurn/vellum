@@ -63,7 +63,7 @@ pub mod scenarios {
             .actions(&[
                 ME.attacks_with(CAPRICOPIAN),
                 reselects(ME, THEM),
-                THEM.activates(CAPRICOPIAN, 0),
+                THEM.activates(CAPRICOPIAN, 1),
                 Resolve,
                 reselects(THEM, Player(P2)),
                 ME.counters(CAPRICOPIAN, CounterKind::PlusOne, 3),

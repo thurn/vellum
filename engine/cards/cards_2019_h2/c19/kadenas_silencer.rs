@@ -41,6 +41,7 @@ pub mod scenarios {
                 THEM.casts(Prop::Artifact),
                 Resolve,
                 stack(1),
+                THEM.passes(),
                 TURN_UP,
                 stack(2),
                 Resolve,
