@@ -118,40 +118,42 @@ const BOTH_ZONES: &[Scenario] = &[
         ]),
 ];
 
-const WITH_CASCADE: &[Scenario] = &[Scenario::new(
-    "The First Doctor grows as its controller casts a spell with cascade",
-)
-.interaction(&[ELF])
-.battlefield(P0, &[FIRST, FOREST, FOREST, MOUNTAIN, MOUNTAIN])
-.hand(P0, &[ELF])
-.library(P0, &[FOREST, FOREST])
-.actions(&[
-    ME.casts(ELF),
-    ME.chooses(DecisionKind::TriggerOrder, FIRST),
-    ME.counters(FIRST, CounterKind::PlusOne, 1),
-])];
+const WITH_CASCADE: &[Scenario] =
+    &[
+        Scenario::new("The First Doctor grows as its controller casts a spell with cascade")
+            .interaction(&[ELF])
+            .battlefield(P0, &[FIRST, FOREST, FOREST, MOUNTAIN, MOUNTAIN])
+            .hand(P0, &[ELF])
+            .library(P0, &[FOREST, FOREST])
+            .actions(&[
+                ME.casts(ELF),
+                ME.chooses(DecisionKind::TriggerOrder, FIRST),
+                ME.counters(FIRST, CounterKind::PlusOne, 1),
+            ]),
+    ];
 
 /// Each other creature, whoever controls it, becomes a copy that isn't legendary, so the legend
 /// rule takes none of them, and each is itself again as the turn ends.
-const EACH_OTHER: &[Scenario] = &[Scenario::new(
-    "Nanogene Conversion's copies of a legendary creature are not legendary",
-)
-.hand(P0, &[NANOGENE])
-.battlefield(P0, &[HOUND, CUB, ISLAND, ISLAND, ISLAND, ISLAND])
-.battlefield(P1, &[CUB])
-.actions(&[
-    ME.casts(NANOGENE),
-    ME.targets(HOUND),
-    Resolve,
-    ME.has(Zone::Battlefield, HOUND, 2),
-    THEM.has(Zone::Battlefield, HOUND, 1),
-    ME.passes(),
-    ME.done_attacking(),
-    advance_to(2, TurnStep::Upkeep),
-    ME.has(Zone::Battlefield, HOUND, 1),
-    ME.has(Zone::Battlefield, CUB, 1),
-    THEM.has(Zone::Battlefield, CUB, 1),
-])];
+const EACH_OTHER: &[Scenario] =
+    &[
+        Scenario::new("Nanogene Conversion's copies of a legendary creature are not legendary")
+            .hand(P0, &[NANOGENE])
+            .battlefield(P0, &[HOUND, CUB, ISLAND, ISLAND, ISLAND, ISLAND])
+            .battlefield(P1, &[CUB])
+            .actions(&[
+                ME.casts(NANOGENE),
+                ME.targets(HOUND),
+                Resolve,
+                ME.has(Zone::Battlefield, HOUND, 2),
+                THEM.has(Zone::Battlefield, HOUND, 1),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(2, TurnStep::Upkeep),
+                ME.has(Zone::Battlefield, HOUND, 1),
+                ME.has(Zone::Battlefield, CUB, 1),
+                THEM.has(Zone::Battlefield, CUB, 1),
+            ]),
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
