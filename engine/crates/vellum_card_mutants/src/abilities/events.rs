@@ -200,6 +200,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Discards if trigger.batched => Event::GainsLife,
         Event::CreatesTokenEach => Event::CreatesTokens,
         Event::PlayerAttacks(_)
+        // Any spell cast, under this permission or not.
+        | Event::PlaysThisWay
         | Event::PlaysLand
         | Event::CreatesTokens
         | Event::FinalSagaChapterResolves

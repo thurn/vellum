@@ -218,6 +218,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastOncePerType(_)
         | Governed::PlayOwnExiledWithThis
         | Governed::OneForeignCastFromLinkedExile
+        | Governed::LinkedPlayOnOwnTurn
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }

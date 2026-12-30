@@ -15,6 +15,8 @@ use crate::resolution::Resolution;
 
 use vellum_card::{CastBudget, Stat};
 
+use vellum_kernel::Number as _;
+
 use super::{cast_during_resolution, kind, offer_options, offer_spell};
 use crate::card::{Prompt, Purpose};
 use crate::continuous::layers;
@@ -50,7 +52,13 @@ pub(crate) fn offer_any_number<L: Layout>(
         return cast_each_if_able(game, resolution, cards, player, terms, copy);
     }
     let mut cast = Bitboard::EMPTY;
-    let mut left = most.and_then(|most| most.total_mana_value).map(i64::from);
+    let mut left = most.and_then(|most| {
+        if most.within_x {
+            Some(resolution.entry.x.to_i64())
+        } else {
+            most.total_mana_value.map(i64::from)
+        }
+    });
     while most.is_none_or(|most| cast.count() < u32::from(most.spells)) {
         // A spell fits if its mana value is below one more than what is left of the total.
         let fits = left.map(|left| left.saturating_add(1));

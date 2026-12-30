@@ -406,6 +406,15 @@ impl Ctx {
                     self.this
                 )
             }
+            // Each play that the permission before this ability allowed, or only some of them.
+            TriggerEvent::PlaysThisWay if matches!(trigger.subject, Subject::A(Filter::Any)) => {
+                "when they do".to_owned()
+            }
+            TriggerEvent::PlaysThisWay => format!(
+                "{} this way",
+                self.cast_trigger_text(trigger, &player_verb("cast"), None)
+                    .replacen("whenever", "when", 1)
+            ),
             TriggerEvent::Casts => (self.cast_if_it_targets_others(trigger, &player_verb("cast")))
                 .unwrap_or_else(|| self.cast_trigger_text(trigger, &player_verb("cast"), None)),
             TriggerEvent::CastsFrom(zone) => {
@@ -495,6 +504,10 @@ impl Ctx {
             TriggerEvent::LosesExactLife(n) => self.loses_exact_life_text(trigger, n),
             TriggerEvent::OpponentsLostLifeTogether => {
                 "whenever one or more opponents lose life".to_owned()
+            }
+            // Several opponents may lose, one after another.
+            TriggerEvent::PlayerLoses if trigger.whose == Players::EachOpponent => {
+                format!("whenever {} the game", player_verb("lose"))
             }
             TriggerEvent::PlayerLoses => format!("when {} the game", player_verb("lose")),
             TriggerEvent::GetsCounters(kind) => {
@@ -646,6 +659,7 @@ impl Ctx {
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysExiledWithThis
+            | TriggerEvent::PlaysThisWay
             | TriggerEvent::BecomesPlotted
             | TriggerEvent::PlaysFrom { kind: PlayKind::Card | PlayKind::LandOrSpell, .. }
             | TriggerEvent::DiesOrExiled

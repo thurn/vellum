@@ -509,6 +509,12 @@ pub enum TriggerEvent {
     ExploitsMatching(&'static Filter),
     /// "When [whose] play [subject]" exiled with this (see CR 607.2a). Records no object.
     PlaysExiledWithThis,
+    /// "When [whose] cast [subject] this way", "When they do": a card played under a permission that
+    /// the static ability before it gives ([CR 603.11]). The object is the spell, or none for a
+    /// land. [`crate::Trigger::plays_this_way`] makes it.
+    ///
+    /// [CR 603.11]: https://yawgatog.com/resources/magic-rules/#R60311
+    PlaysThisWay,
     /// "Whenever [subject] trains" ([CR 702.149c]): "“When this creature trains” means “When a
     /// resolving training ability puts one or more +1/+1 counters on this creature.”" The object
     /// is the creature. No game event matches it: the training ability

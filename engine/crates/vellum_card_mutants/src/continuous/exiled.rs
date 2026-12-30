@@ -217,6 +217,17 @@ pub(super) fn played_linked(what: Governed) -> Vec<(String, Governed)> {
             ("every card, whoever owns it".to_owned(), with(true)),
             ("for its own mana".to_owned(), with(false)),
         ]
+    } else if let Governed::LinkedPlayOnOwnTurn = what {
+        vec![
+            (
+                "every card, on any turn".to_owned(),
+                Governed::PlayExiledWithThis,
+            ),
+            (
+                "only a spell another player owns".to_owned(),
+                Governed::OneForeignCastFromLinkedExile,
+            ),
+        ]
     } else if let Governed::PlayExiledWithThisForLess(less) = what {
         played_for_less(less)
     } else if let Governed::PlayOneExiledWithThis = what {

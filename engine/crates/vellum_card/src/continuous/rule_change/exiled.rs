@@ -2,7 +2,7 @@
 //! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`],
 //! [`Governed::PlayExiledFreeOnceOnYourTurn`], [`Governed::PlayLinkedOneSpellPerTurn`],
 //! [`Governed::PlayOwnExiledWithThis`], [`Governed::OneForeignCastFromLinkedExile`],
-//! [`Governed::LinkedCast`]).
+//! [`Governed::LinkedPlayOnOwnTurn`], [`Governed::LinkedCast`]).
 
 use crate::CounterKind;
 use crate::filter::Filter;
@@ -59,6 +59,9 @@ pub struct ExiledCasts {
     /// "During each player's turn, that player may cast a spell from among the cards they don't own
     /// exiled with this": one spell for the active player on the turn.
     pub one_foreign_spell: bool,
+    /// "During each player's turn, that player may play a land or cast a spell from among cards
+    /// exiled with this": one card for the active player on the turn, whoever owns it.
+    pub one_play_on_own_turn: bool,
     /// "Spells you cast this way cost {N} less to cast": the generic mana taken off, 0 for none.
     pub less: u8,
     /// The limits of a [`Governed::LinkedCast`] that asks for no cost beside a spell's others.
@@ -85,6 +88,7 @@ impl ExiledCasts {
         own: false,
         own_this_turn: false,
         one_foreign_spell: false,
+        one_play_on_own_turn: false,
         less: 0,
         linked: None,
         one_play: false,
@@ -174,6 +178,13 @@ impl Governed {
                 one_foreign_spell: true,
                 ..ExiledCasts::PLAIN
             })
+        } else if let Governed::LinkedPlayOnOwnTurn = *self {
+            Some(ExiledCasts {
+                any_color: true,
+                lands: true,
+                one_play_on_own_turn: true,
+                ..ExiledCasts::PLAIN
+            })
         } else if let Governed::PlayOwnExiledThisTurn = *self {
             Some(ExiledCasts {
                 lands: true,
@@ -213,6 +224,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
         "able to play the cards they exiled with a permanent"
     } else if let Governed::OneForeignCastFromLinkedExile = what {
         "able to cast one of the cards they don't own that a permanent exiled on their turn"
+    } else if let Governed::LinkedPlayOnOwnTurn = what {
+        "able to play one of the cards a permanent exiled on their turn"
     } else if let Governed::PlayOwnExiledThisTurn = what {
         "able to play the cards they exiled with a permanent this turn"
     } else if let Governed::LinkedCast(_) = what {

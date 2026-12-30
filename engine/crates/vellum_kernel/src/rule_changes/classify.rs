@@ -381,7 +381,8 @@ impl RuleKind {
             (
                 Governed::PlayOwnExiledWithThis
                 | Governed::PlayOwnExiledThisTurn
-                | Governed::OneForeignCastFromLinkedExile,
+                | Governed::OneForeignCastFromLinkedExile
+                | Governed::LinkedPlayOnOwnTurn,
                 When::AsUsual,
             ) => for_players(RuleKind::CastExiledWithThis),
             (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
@@ -765,6 +766,7 @@ impl RuleKind {
                 | Governed::CastOncePerType(_)
                 | Governed::PlayOwnExiledWithThis
                 | Governed::OneForeignCastFromLinkedExile
+                | Governed::LinkedPlayOnOwnTurn
                 | Governed::PlayOwnExiledThisTurn
                 | Governed::LookAtExiledWithThis
                 | Governed::PlayFromExile { .. }

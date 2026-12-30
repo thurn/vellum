@@ -117,6 +117,9 @@ pub(crate) fn leave<L: Layout>(
     // so a permanent that remembers choosing them still names them. A player who concedes loses
     // too (see CR 104.3a).
     if t.listens_anywhere().hears(event::EventKind::PlayerLost) || !s.delayed().is_empty() {
+        // A player may concede while the layer results are stale, and the match reads who controls
+        // each permanent.
+        layers::refresh(s, t, sink)?;
         trigger::match_built(s, t, &MatchedEvent::PlayerLost { player })?;
     }
     s.forget_pass_of(player);

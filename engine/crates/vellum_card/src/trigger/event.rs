@@ -112,6 +112,7 @@ impl TriggerEvent {
                     | Self::Copies
                     | Self::PlaysFrom { .. }
                     | Self::PlaysExiledWithThis
+                    | Self::PlaysThisWay
                     | Self::DealsDamage {
                         to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
                         ..

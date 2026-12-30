@@ -24,6 +24,7 @@ pub(in crate::casting) fn commit_spell<L: Layout>(
     from: Zone,
 ) -> Result<(), Full> {
     super::end_until_cast(s, t, sink, from)?;
+    crate::stack::trigger::forget_departed_permitters(s, t);
     if from == Zone::Exile {
         super::once_per_type::commit(s, t, player);
     }
@@ -31,13 +32,15 @@ pub(in crate::casting) fn commit_spell<L: Layout>(
 }
 
 /// Consumes any standing exile permission at cast start, or returns the [`once_per_type`] group
-/// to settle on the spell and consume on commitment.
+/// to settle on the spell and consume on commitment. `maker` becomes the permanent whose permission
+/// was used, where an ability linked to it may trigger ([`crate::stack::trigger::played_this_way`]).
 #[inline]
 pub(in crate::casting) fn begin_from_exile<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     (player, slot, face): (Seat, L::Slot, FaceIx),
     (from, free_cost, from_priority, standing): (Zone, bool, bool, bool),
+    maker: &mut Option<L::Slot>,
 ) -> Result<
     Option<(
         crate::state::RuleId,
@@ -54,34 +57,36 @@ pub(in crate::casting) fn begin_from_exile<L: Layout>(
         }
         super::use_once(s, t, player, slot)?;
     } else if standing {
-        use_limited_spell(s, t, player, slot, face)?;
+        *maker = (*maker).or(use_limited_spell(s, t, player, slot, face)?);
     }
     Ok(None)
 }
 
 /// Uses up any standing per-turn or one-play exile permission relied on to cast `slot` as `face`.
+/// The permanent that gave it, for one on each player's own turn.
 #[inline]
-pub(in crate::casting) fn use_limited_spell<L: Layout>(
+fn use_limited_spell<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
-) -> Result<(), Full> {
-    if !super::foreign::use_spell(s, t, player, slot, face)?
+) -> Result<Option<L::Slot>, Full> {
+    let maker = super::foreign::use_spell(s, t, player, slot, face)?;
+    if maker.is_none()
         && !super::use_one_spell(s, t, player, slot, face)?
         && !use_one_play(s, t, player, slot, Some(face))
     {
         super::use_once_each_turn(s, t, player, slot, Some(face))?;
     }
-    Ok(())
+    Ok(maker)
 }
 
 /// Ends one resolved one-play permission under which `player` plays the card in `slot`, still in
 /// exile, as `face` (or as a land if `None`), unless an unlimited permission also allows it.
 /// Says whether one was used up. One test in a game with no such permission.
 #[inline]
-pub(in crate::casting) fn use_one_play<L: Layout>(
+fn use_one_play<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
@@ -139,4 +144,37 @@ fn consume_one_play<L: Layout>(
         return false;
     }
     s.end_one_rule_with(player, id, source)
+}
+
+/// [`use_once`] for the land card in `slot` that `player` plays from exile, unless a permission that
+/// lets them play any number of cards allows it. One for a single card on each player's own turn
+/// ([`vellum_card::Governed::LinkedPlayOnOwnTurn`]) has its linked ability trigger.
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn use_for_land<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    let freely = crate::casting::land::permitted_lands(s, t, player).contains(slot)
+        || lands_after_spell(s, t, player).contains(slot)
+        || permitted(s, t, player, None).any(|(cards, terms)| {
+            cards.contains(slot)
+                && terms.lands
+                && !terms.once_on_your_turn
+                && !terms.one_play
+                && !terms.one_play_on_own_turn
+        });
+    if freely {
+        return Ok(());
+    }
+    if let Some(maker) = super::foreign::use_land(s, t, player, slot)? {
+        let land = s.object_ref(slot);
+        return crate::stack::trigger::played_this_way(s, t, player, maker, land);
+    }
+    if use_one_play(s, t, player, slot, None) {
+        return Ok(());
+    }
+    super::use_once(s, t, player, slot)
 }

@@ -290,6 +290,9 @@ pub enum ClassifiedTrigger {
     /// A card exiled with the source is played ([`TriggerEvent::PlaysExiledWithThis`]). No
     /// event matches it: the rules queue it as the card is played.
     PlaysExiledWithThis,
+    /// A card is played under a permission of the source ([`TriggerEvent::PlaysThisWay`]). No
+    /// event matches it either.
+    PlaysThisWay,
     /// A permanent becomes tapped ([`TriggerEvent::BecomesTapped`]), classified from a tap by
     /// [`crate::event::Event::matched_secondary`].
     Tapped,
@@ -637,6 +640,7 @@ impl ClassifiedTrigger {
             TriggerEvent::IsDealtDamageAtLeast(n) => Self::DealtDamageAtLeast(n),
             TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_) => Self::Exploits,
             TriggerEvent::PlaysExiledWithThis => Self::PlaysExiledWithThis,
+            TriggerEvent::PlaysThisWay => Self::PlaysThisWay,
             TriggerEvent::Trains => Self::Trains,
             TriggerEvent::Evolves => Self::Evolves,
             TriggerEvent::BecomesTapped => Self::Tapped,
@@ -769,7 +773,9 @@ impl ClassifiedTrigger {
             }
             Self::FlipWon | Self::FlipLost => EventKind::FlipWon,
             Self::CastOrCopy | Self::Copy => EventKind::SpellCopied,
-            Self::PlaysFrom { .. } | Self::PlaysExiledWithThis => EventKind::Played,
+            Self::PlaysFrom { .. } | Self::PlaysExiledWithThis | Self::PlaysThisWay => {
+                EventKind::Played
+            }
             Self::LifeGained | Self::LifeGainedFromSpell(_) => EventKind::LifeGained,
             Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,

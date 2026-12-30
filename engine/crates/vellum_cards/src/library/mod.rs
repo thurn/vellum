@@ -341,6 +341,7 @@ mod planeswalker_lures;
 mod play_permissions;
 mod played_from_elsewhere;
 pub mod player_counter_triggers;
+mod plays_this_way;
 pub mod plotting;
 mod power_costs;
 pub mod preserved_references;

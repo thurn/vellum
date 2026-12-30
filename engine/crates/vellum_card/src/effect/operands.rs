@@ -494,9 +494,12 @@ impl Effect {
                 amount: free_below.as_ref(),
                 ..Operands::of_players(player).objects(card)
             },
-            Effect::MayCastUpTo { player, cards, .. } => {
-                Operands::of_players(player).objects(cards)
-            }
+            Effect::MayCastUpTo {
+                player, cards, max, ..
+            } => Operands {
+                amount: if max.within_x { Some(&Amount::X) } else { None },
+                ..Operands::of_players(player).objects(cards)
+            },
             Effect::DistributeCountersBy { objects, count, .. } => Operands {
                 amount: Some(count),
                 ..Operands::of_objects(objects)

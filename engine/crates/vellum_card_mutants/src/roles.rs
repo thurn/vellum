@@ -113,6 +113,7 @@ pub(super) fn trigger_player(trigger: &Trigger, zones: ZoneSet) -> Option<Player
             Event::Exploits
             | Event::ExploitsMatching(_)
             | Event::PlaysExiledWithThis
+            | Event::PlaysThisWay
             | Event::Miracle
             | Event::RevealFirstDraw
             | Event::RevealFirstDrawOnYourTurn

@@ -14471,5 +14471,41 @@
     "card": "Inventory Management",
     "scenario": "Inventory Management offers an Aura no creature that it can't enchant",
     "gap": "XMage first asks which of all the Auras and Equipment to attach, and only then for a creature for each. Vellum asks for a creature, or none, for one of them after another, and the exporter doesn't put those answers in XMage's order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Share the Spoils",
+    "scenario": "A countered spell has used the play of Share the Spoils",
+    "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Share the Spoils",
+    "scenario": "A spell cast with Share the Spoils exiles the top card of its caster's library",
+    "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Share the Spoils",
+    "scenario": "Each player plays with Share the Spoils on their own turn alone",
+    "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Share the Spoils",
+    "scenario": "Nobody plays what a Share the Spoils that has left exiled",
+    "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Share the Spoils",
+    "scenario": "Share the Spoils gives no land play beyond the turn's own",
+    "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Share the Spoils",
+    "scenario": "Two Share the Spoils each let a player play one of the cards that they exiled",
+    "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
   }
 ]

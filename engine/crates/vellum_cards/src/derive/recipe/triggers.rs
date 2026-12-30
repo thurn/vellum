@@ -259,6 +259,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Exploits
         | TriggerEvent::ExploitsMatching(_)
         | TriggerEvent::PlaysExiledWithThis
+        | TriggerEvent::PlaysThisWay
         | TriggerEvent::Trains
         | TriggerEvent::Evolves
         | TriggerEvent::Sacrifices

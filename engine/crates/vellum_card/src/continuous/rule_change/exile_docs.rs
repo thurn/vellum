@@ -135,6 +135,16 @@
 //! ([CR 400.7]) that exiled none of the cards. Made with [`When::AsUsual`] for each player. Ian
 //! Malcolm, Chaotician.
 //!
+//! # `LinkedPlayOnOwnTurn`
+//!
+//! "During each player's turn, that player may play a land or cast a spell from among cards exiled
+//! with [this], and they may spend mana as though it were mana of any color to cast that spell.": as
+//! [`Governed::OneForeignCastFromLinkedExile`], whoever owns the cards, for one land or one spell and
+//! not one of each. A land is played as one of the player's land plays ([CR 305.2]), and `{C}` still
+//! asks for its own mana ([CR 609.4b]). An ability linked to it says what the play does
+//! ([`Trigger::plays_this_way`](crate::Trigger::plays_this_way)): "When they do, exile the top card
+//! of their library." Made with [`When::AsUsual`] for each player. Share the Spoils.
+//!
 //! # `PlayFromExile`
 //!
 //! "You may play cards you don't own with stash counters on them from exile": a permission to
