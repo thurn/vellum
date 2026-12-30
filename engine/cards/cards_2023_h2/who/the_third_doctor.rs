@@ -29,11 +29,9 @@ pub static CARD: CardDef = Printed::TheThirdDoctor
                 &Amount::Count(&NONCREATURE_TOKENS),
             )],
         }),
-        when_enters(&one_of(&[
-            create_tokens(you(), &CLUE, 1),
-            create_tokens(you(), &FOOD, 1),
-            create_tokens(you(), &TREASURE, 1),
-        ])),
+        when_enters(&Effect::Choice(ChoiceEffect::CreateOneOf {
+            tokens: &[&CLUE, &FOOD, &TREASURE],
+        })),
     ])
     .card()
     .creating(&[&CLUE, &FOOD, &TREASURE]);
