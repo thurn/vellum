@@ -126,6 +126,8 @@ pub(super) fn not_parts(
                 | Filter::HasKicker
                 | Filter::HasCycling
                 | Filter::HasMorph
+                | Filter::HasProtection
+                | Filter::HasPartner
                 | Filter::HasAwaken
                 | Filter::HasMutate
                 | Filter::HasCascade

@@ -118,6 +118,7 @@ mod kept_from_others;
 mod keyword_effects;
 mod lent;
 mod lingering;
+mod listed_bonuses;
 mod mana_changes;
 mod mana_symbols;
 mod mandatory;

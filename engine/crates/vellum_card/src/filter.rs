@@ -529,6 +529,16 @@ pub enum Filter {
     /// Has a morph ability (see CR 702.37a, see CR 702.37b), read as
     /// [`Filter::HasDisguise`] is. Backslide, Dermoplasm, Master of the Veil, Weaver of Lies.
     HasMorph,
+    /// "Has protection from anything": a permanent with protection from any quality, several
+    /// counting once ([CR 702.16a]). Akroma, Vision of Ixidor.
+    ///
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    HasProtection,
+    /// "Has a partner ability, partner with included" ([CR 702.124a]): "partner" or
+    /// "partner with [name]", and no other variant. Akroma, Vision of Ixidor.
+    ///
+    /// [CR 702.124a]: https://yawgatog.com/resources/magic-rules/#R702124a
+    HasPartner,
     /// Has disturb ([CR 702.146a]): "'Disturb [cost]' means 'You may cast this card transformed from
     /// your graveyard by paying [cost] rather than its mana cost.'" It is read as
     /// [`Filter::HasDisguise`] is. The back face doesn't have it, so a permanent that was cast for

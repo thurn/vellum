@@ -96,6 +96,13 @@ pub enum Protection {
     /// artifact creature card gives protection from artifacts and from creatures. With no card
     /// exiled it is from nothing.
     CardTypesOf(&'static Objects),
+    /// "Protection from each mana value among these objects", as Rebbec, Architect of
+    /// Ascension gives: each mana value that one of the objects has, read continuously
+    /// ([CR 611.3a]), so one that leaves takes its value with it. A token without a mana cost
+    /// has mana value 0, and a spell on the stack counts its X.
+    ///
+    /// [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
+    ManaValuesOf(&'static Objects),
     /// What the first says, by a static ability that says "this effect doesn't remove" the Auras
     /// of the second, as Pledge of Loyalty and Spectra Ward do ([CR 702.16n]): "This means that
     /// the specified Auras aren’t put into their owners’ graveyards as a state-based action. If
@@ -128,6 +135,12 @@ pub enum SparedAuras {
     This,
     /// "This effect doesn't remove Auras", as Spectra Ward says.
     All,
+    /// "This effect doesn't remove Auras and Equipment you control that are already attached"
+    /// ([CR 702.16n]), where "you" is the controller of the Aura that gives the protection. An
+    /// opponent's Aura falls off, and one attached later is refused. Benevolent Blessing.
+    ///
+    /// [CR 702.16n]: https://yawgatog.com/resources/magic-rules/#R70216n
+    Yours,
 }
 
 impl Protection {
@@ -214,6 +227,7 @@ impl Protection {
             | Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
             | Protection::CardTypesOf(_)
+            | Protection::ManaValuesOf(_)
             | Protection::ColorsOf(_)
             | Protection::SourceChosenColor
             | Protection::OutsideCommanderIdentity => true,
@@ -235,6 +249,7 @@ impl Protection {
             | Protection::From(_)
             | Protection::PermanentsCastThisTurn
             | Protection::CardTypesOf(_)
+            | Protection::ManaValuesOf(_)
             | Protection::ColorsOf(_)
             | Protection::SourceChosenColor
             | Protection::OutsideCommanderIdentity => (self, None),

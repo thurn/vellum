@@ -219,6 +219,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasDisguise
         | Filter::HasMadness
         | Filter::HasMorph
+        | Filter::HasProtection
+        | Filter::HasPartner
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFrom(_)

@@ -82,6 +82,23 @@ pub(super) fn has_commander_keyword<L: Layout>(
     has(s, t, slot, &|a| a.commander_keyword_of() == Some(keyword))
 }
 
+/// Whether the permanent in `slot` has "partner" or "partner with" (see CR 702.124a).
+pub(super) fn has_partner<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    has(s, t, slot, &is_partner)
+}
+
+fn is_partner(ability: &Ability) -> bool {
+    matches!(
+        ability.commander_keyword_of(),
+        Some(CommanderKeyword::Partner | CommanderKeyword::PartnerWith(_))
+    )
+}
+
+/// Whether `face` prints "partner" or "partner with".
+pub(super) fn prints_partner(face: &Face) -> bool {
+    face.abilities.iter().any(is_partner)
+}
+
 /// Whether `face` prints the partner ability `keyword`.
 pub fn prints_commander_keyword(face: &Face, keyword: CommanderKeyword) -> bool {
     (face.abilities.iter()).any(|a| a.commander_keyword_of() == Some(keyword))

@@ -4188,6 +4188,18 @@ public final class VellumForgeHarness {
                     keywords.add("HEXPROOF_FROM_PLANESWALKERS");
                     continue;
                 }
+                if (original.startsWith("Hexproof:Artifact")) {
+                    keywords.add("HEXPROOF_FROM_ARTIFACTS");
+                    continue;
+                }
+                if (original.startsWith("Hexproof:Creature")) {
+                    keywords.add("HEXPROOF_FROM_CREATURES");
+                    continue;
+                }
+                if (original.startsWith("Hexproof:Enchantment")) {
+                    keywords.add("HEXPROOF_FROM_ENCHANTMENTS");
+                    continue;
+                }
                 // Forge scripts "from activated and triggered abilities" as one keyword for each.
                 if (original.startsWith("Hexproof:Activated")
                         || original.startsWith("Hexproof:Triggered")) {

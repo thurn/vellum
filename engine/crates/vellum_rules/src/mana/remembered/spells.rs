@@ -171,6 +171,8 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::HasDisguise
         | Filter::HasMadness
         | Filter::HasMorph
+        | Filter::HasProtection
+        | Filter::HasPartner
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCascade
@@ -375,6 +377,8 @@ pub(super) fn spell_has_chosen(
         | Filter::HasDisguise
         | Filter::HasMadness
         | Filter::HasMorph
+        | Filter::HasProtection
+        | Filter::HasPartner
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCascade

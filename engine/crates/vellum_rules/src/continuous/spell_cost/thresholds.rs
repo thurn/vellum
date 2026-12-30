@@ -192,6 +192,8 @@ pub(super) fn last_drop_in_filter(
         | Filter::HasDisguise
         | Filter::HasMadness
         | Filter::HasMorph
+        | Filter::HasProtection
+        | Filter::HasPartner
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCascade

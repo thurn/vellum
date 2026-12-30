@@ -135,6 +135,8 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::HasDisguise
         | Filter::HasMadness
         | Filter::HasMorph
+        | Filter::HasProtection
+        | Filter::HasPartner
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCascade

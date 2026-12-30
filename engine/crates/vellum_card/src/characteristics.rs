@@ -342,6 +342,23 @@ bitset! {
         ///
         /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
         HEXPROOF_FROM_PLANESWALKERS = 55,
+        /// Hexproof from sources that are artifacts ([CR 702.11d]): "This permanent can’t
+        /// be the target of [quality] spells your opponents control or abilities your
+        /// opponents control from [quality] sources."
+        ///
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        HEXPROOF_FROM_ARTIFACTS = 58,
+        /// Hexproof from sources that are creatures ([CR 702.11d]), a creature spell's
+        /// abilities and an artifact creature among them.
+        ///
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        HEXPROOF_FROM_CREATURES = 59,
+        /// Hexproof from sources that are enchantments ([CR 702.11d]). "Hexproof from
+        /// [quality A] and from [quality B]" is each of them ([CR 702.11f]).
+        ///
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        /// [CR 702.11f]: https://yawgatog.com/resources/magic-rules/#R70211f
+        HEXPROOF_FROM_ENCHANTMENTS = 60,
         /// [CR 702.25a](https://yawgatog.com/resources/magic-rules/#R70225a): "'Flanking'
         /// means 'Whenever this creature becomes blocked by a creature without flanking, the
         /// blocking creature gets -1/-1 until end of turn.'" The bit answers "a creature
@@ -443,19 +460,23 @@ impl Keywords {
 
     /// Every "hexproof from [quality]": from each color ([`Keywords::HEXPROOF_FROM_WHITE`] to
     /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), from monocolored, from instants,
-    /// from activated and triggered abilities, from multicolored, and from planeswalkers.
+    /// from activated and triggered abilities, from multicolored, from planeswalkers, and from
+    /// artifacts, creatures and enchantments.
     const HEXPROOF_FROM: Keywords = Keywords::hexproof_from(Colors(0x1f))
         .union(Keywords::HEXPROOF_FROM_MONOCOLORED)
         .union(Keywords::HEXPROOF_FROM_INSTANTS)
         .union(Keywords::HEXPROOF_FROM_ABILITIES)
         .union(Keywords::HEXPROOF_FROM_MULTICOLORED)
-        .union(Keywords::HEXPROOF_FROM_PLANESWALKERS);
+        .union(Keywords::HEXPROOF_FROM_PLANESWALKERS)
+        .union(Keywords::HEXPROOF_FROM_ARTIFACTS)
+        .union(Keywords::HEXPROOF_FROM_CREATURES)
+        .union(Keywords::HEXPROOF_FROM_ENCHANTMENTS);
 
     /// Hexproof and every "hexproof from [quality]".
     pub const HEXPROOF_FAMILY: Keywords = Keywords::HEXPROOF.union(Keywords::HEXPROOF_FROM);
 
     /// Whether it has a "hexproof from [quality]": of a color, monocolored, instants, activated
-    /// and triggered abilities, multicolored, or planeswalkers.
+    /// and triggered abilities, multicolored, planeswalkers, artifacts, creatures or enchantments.
     pub const fn hexproof_from_quality(self) -> bool {
         self.0 & Keywords::HEXPROOF_FROM.0 != 0
     }
@@ -474,6 +495,12 @@ impl Keywords {
             || (self.0 & Keywords::HEXPROOF_FROM_MULTICOLORED.0 != 0 && colors.is_multicolored())
             || (self.0 & Keywords::HEXPROOF_FROM_PLANESWALKERS.0 != 0
                 && types.contains(Types::PLANESWALKER))
+            || (self.0 & Keywords::HEXPROOF_FROM_ARTIFACTS.0 != 0
+                && types.contains(Types::ARTIFACT))
+            || (self.0 & Keywords::HEXPROOF_FROM_CREATURES.0 != 0
+                && types.contains(Types::CREATURE))
+            || (self.0 & Keywords::HEXPROOF_FROM_ENCHANTMENTS.0 != 0
+                && types.contains(Types::ENCHANTMENT))
     }
 
     /// The keywords an effect that removes `self` takes away: `self`, and with hexproof every

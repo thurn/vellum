@@ -156,6 +156,8 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::HasDisguise
         | Filter::HasMadness
         | Filter::HasMorph
+        | Filter::HasProtection
+        | Filter::HasPartner
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCascade
@@ -405,6 +407,8 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::HasDisguise
         | Filter::HasMadness
         | Filter::HasMorph
+        | Filter::HasProtection
+        | Filter::HasPartner
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCascade

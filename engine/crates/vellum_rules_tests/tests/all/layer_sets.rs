@@ -224,3 +224,344 @@ fn a_condition_on_the_layer_results_is_read_as_its_layer_applies() {
     enters(&t, &mut s, Seat::P0, "Test Bear");
     assert_eq!(pt(&s, captain), (2, 3));
 }
+
+/// Protection and hexproof from a quality that a static ability reads off other objects, or
+/// that spares what is attached already (see CR 702.11d, CR 702.16).
+mod protection {
+    use vellum_card::{
+        Ability, Amount, CardDef, Colors, CommanderKeyword, Cost, Effect, Face, Keywords,
+        LayerSpec, Modification, Objects, Players, Protection, Recipients, SparedAuras, Subtype,
+        SubtypeWords, Subtypes, TargetKind, TargetSpec, Types, Words, mana,
+    };
+
+    use super::super::LAND;
+    use super::super::cast::{Game, object_index};
+    use crate::facade::actions::attach;
+    use crate::facade::filter::{Evaluate, Filter};
+    use crate::facade::ids::Slot;
+    use crate::facade::state::Zone;
+    use crate::facade::zone::Place;
+    use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile, replacement};
+    use vellum_card::ObjectAbility;
+    use vellum_card::effect::build::target;
+
+    const CREATURE: Filter = Filter::Types(Types::CREATURE);
+    const YOUR_ARTIFACTS: Objects = Objects::All {
+        zone: vellum_card::Zone::Battlefield,
+        filter: Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Whose(&Players::You)]),
+    };
+    static TO_TARGET: Effect = Effect::DealDamage {
+        to: Recipients::Permanents(target()),
+        amount: Amount::Fixed(1),
+    };
+    const PINGS: &[Ability] = &[Ability::activated(Cost::NONE)
+        .targeting(&[TargetSpec::one(TargetKind::Permanent, CREATURE)])
+        .effect(&TO_TARGET)];
+
+    const fn card(name: &'static str, faces: &'static [Face]) -> CardDef {
+        CardDef {
+            name,
+            shape: vellum_card::definition::Shape::Single,
+            faces,
+            tokens: &[],
+        }
+    }
+
+    const fn face(types: Types, colors: Colors, abilities: &'static [Ability]) -> Face {
+        Face {
+            types,
+            colors,
+            abilities,
+            has_mana_cost: true,
+            power: Some(2),
+            toughness: Some(4),
+            ..Face::EMPTY
+        }
+    }
+
+    const fn attachment(types: Types, subtype: Subtype, own: &'static [Ability]) -> Face {
+        Face {
+            subtypes: SubtypeWords::new(Subtypes::of(&[subtype])),
+            power: None,
+            toughness: None,
+            ..face(types, Colors::WHITE, own)
+        }
+    }
+
+    const fn costing(types: Types, cost: &str) -> Face {
+        Face {
+            cost: mana(cost),
+            ..face(types, Colors::NONE, &[])
+        }
+    }
+
+    const ENCHANT: Ability =
+        Ability::spell().targeting(&[TargetSpec::one(TargetKind::Permanent, CREATURE)]);
+
+    static PLAIN: CardDef = card("Test Plain", &[face(Types::CREATURE, Colors::NONE, &[])]);
+    static AURA: CardDef = card(
+        "Test White Aura",
+        &[attachment(Types::ENCHANTMENT, Subtype::Aura, &[ENCHANT])],
+    );
+    static GEAR: CardDef = card(
+        "Test White Gear",
+        &[attachment(Types::ARTIFACT, Subtype::Equipment, &[])],
+    );
+    /// "Enchanted creature has protection from white. This effect doesn't remove Auras and
+    /// Equipment you control that are already attached to it."
+    static BLESSING: CardDef = card(
+        "Test Blessing",
+        &[attachment(
+            Types::ENCHANTMENT,
+            Subtype::Aura,
+            &[
+                ENCHANT,
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::AttachedTo,
+                    condition: None,
+                    modifications: &[Modification::AddProtection(Protection::Sparing(
+                        &Protection::Colors(Colors::WHITE),
+                        SparedAuras::Yours,
+                    ))],
+                }),
+            ],
+        )],
+    );
+    /// "Artifacts you control have protection from each mana value among artifacts you control."
+    static ARCHITECT: CardDef = card(
+        "Test Architect",
+        &[face(
+            Types::CREATURE,
+            Colors::NONE,
+            &[Ability::static_ability(&LayerSpec {
+                affected: YOUR_ARTIFACTS,
+                condition: None,
+                modifications: &[Modification::AddProtection(Protection::ManaValuesOf(
+                    &YOUR_ARTIFACTS,
+                ))],
+            })],
+        )],
+    );
+    static RELIC: CardDef = card("Test Relic", &[costing(Types::ARTIFACT, "{2}")]);
+    /// An artifact with mana value 0, as a token without a mana cost has.
+    static SCRAP: CardDef = card("Test Scrap", &[costing(Types::ARTIFACT, "{0}")]);
+    static TWO: CardDef = card("Test Two Drop", &[costing(Types::CREATURE, "{2}")]);
+    static THREE: CardDef = card("Test Three Drop", &[costing(Types::CREATURE, "{3}")]);
+    static NOTHING: CardDef = card("Test Zero Drop", &[costing(Types::CREATURE, "{0}")]);
+    static WARDED: CardDef = card(
+        "Test Warded",
+        &[Face {
+            keywords: Keywords::HEXPROOF_FROM_ARTIFACTS
+                .union(Keywords::HEXPROOF_FROM_CREATURES)
+                .union(Keywords::HEXPROOF_FROM_ENCHANTMENTS),
+            ..face(Types::CREATURE, Colors::NONE, &[])
+        }],
+    );
+    static BEAST: CardDef = card(
+        "Test Beast Pinger",
+        &[face(Types::CREATURE, Colors::NONE, PINGS)],
+    );
+    static SHRINE: CardDef = card(
+        "Test Shrine Pinger",
+        &[face(Types::ENCHANTMENT, Colors::NONE, PINGS)],
+    );
+    static ROD: CardDef = card(
+        "Test Rod Pinger",
+        &[face(Types::ARTIFACT, Colors::NONE, PINGS)],
+    );
+    static ROCK: CardDef = card(
+        "Test Rock Pinger",
+        &[face(Types::LAND, Colors::NONE, PINGS)],
+    );
+    static FRIEND: CardDef = card(
+        "Test Partner",
+        &[face(
+            Types::CREATURE,
+            Colors::NONE,
+            &[Ability::commander_keyword(CommanderKeyword::Partner)],
+        )],
+    );
+    static PAL: CardDef = card(
+        "Test Partner With",
+        &[face(
+            Types::CREATURE,
+            Colors::NONE,
+            &[Ability::commander_keyword(CommanderKeyword::PartnerWith(
+                "Test Partner",
+            ))],
+        )],
+    );
+    static BACKGROUND: CardDef = card(
+        "Test Background",
+        &[face(
+            Types::CREATURE,
+            Colors::NONE,
+            &[Ability::commander_keyword(
+                CommanderKeyword::ChooseABackground,
+            )],
+        )],
+    );
+
+    static CARDS: CardTable = CardTable::new(&[
+        &LAND,
+        &PLAIN,
+        &AURA,
+        &GEAR,
+        &BLESSING,
+        &ARCHITECT,
+        &RELIC,
+        &SCRAP,
+        &TWO,
+        &THREE,
+        &NOTHING,
+        &WARDED,
+        &BEAST,
+        &SHRINE,
+        &ROD,
+        &ROCK,
+        &FRIEND,
+        &PAL,
+        &BACKGROUND,
+    ]);
+
+    fn game() -> Game {
+        let names = [
+            &PLAIN,
+            &GEAR,
+            &BLESSING,
+            &ARCHITECT,
+            &RELIC,
+            &SCRAP,
+            &TWO,
+            &THREE,
+            &NOTHING,
+            &WARDED,
+            &BEAST,
+            &SHRINE,
+            &ROD,
+            &ROCK,
+            &FRIEND,
+            &PAL,
+            &BACKGROUND,
+        ];
+        let mut deck: Vec<(u8, &str)> = names.iter().map(|card| (1, card.name)).collect();
+        deck.extend([(3, AURA.name), (6, LAND.name)]);
+        Game::with(&CARDS, &deck, Profile::EXACT)
+    }
+
+    fn refresh(g: &mut Game) {
+        crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    }
+
+    #[test]
+    fn your_attachments_already_there_stay_and_others_fall_off() {
+        let mut g = game();
+        let host = g.give(g.me, PLAIN.name, Zone::Battlefield);
+        let mine = g.give(g.me, AURA.name, Zone::Battlefield);
+        let gear = g.give(g.me, GEAR.name, Zone::Battlefield);
+        let theirs = g.give(g.them, AURA.name, Zone::Battlefield);
+        let blessing = g.give(g.me, BLESSING.name, Zone::Battlefield);
+        for attached in [mine, gear, theirs, blessing] {
+            g.s.board().attach(attached, host);
+        }
+        refresh(&mut g);
+        // An activation, after which state-based actions are checked.
+        let pinger = g.give(g.me, BEAST.name, Zone::Battlefield);
+        refresh(&mut g);
+        targets(&mut g, pinger);
+        for stays in [mine, gear, blessing] {
+            assert_eq!(g.s.object(stays).attached_to(), Some(host));
+        }
+        assert_ne!(g.s.object(theirs).zone(), Zone::Battlefield);
+        let later = g.give(g.me, AURA.name, Zone::Battlefield);
+        refresh(&mut g);
+        assert!(!attach::may_enchant(&g.s, &g.t, later, host));
+    }
+
+    #[test]
+    fn protection_from_mana_values_follows_the_objects_there_are() {
+        let mut g = game();
+        g.give(g.me, ARCHITECT.name, Zone::Battlefield);
+        let relic = g.give(g.me, RELIC.name, Zone::Battlefield);
+        let two = g.give(g.them, TWO.name, Zone::Battlefield);
+        let three = g.give(g.them, THREE.name, Zone::Battlefield);
+        let zero = g.give(g.them, NOTHING.name, Zone::Battlefield);
+        let protected = |g: &mut Game, from: Slot| {
+            refresh(g);
+            replacement::protected(&g.s, &g.t, relic, from)
+        };
+        assert!(protected(&mut g, two));
+        assert!(!protected(&mut g, three));
+        assert!(!protected(&mut g, zero));
+        let scrap = g.give(g.me, SCRAP.name, Zone::Battlefield);
+        assert!(protected(&mut g, zero));
+        g.s.move_object(
+            &mut crate::facade::replacement::event::Sink::off(),
+            scrap,
+            Zone::Graveyard,
+            Place::Top,
+        )
+        .unwrap();
+        assert!(!protected(&mut g, zero));
+    }
+
+    /// The targets that `source`'s ability offers.
+    fn targets(g: &mut Game, source: Slot) -> Vec<Slot> {
+        g.pick(Opt::Activate {
+            slot: source,
+            ability: ObjectAbility::own(0),
+        });
+        let d = g.current();
+        let offered: Vec<Slot> = (0..d.len())
+            .filter_map(|i| d.candidates.object(Choice::at(i)))
+            .collect();
+        loop {
+            let d = g.current();
+            if d.kind == DecisionKind::Priority {
+                break;
+            }
+            g.choose(object_index(&d, source).unwrap_or(Choice(0)));
+        }
+        g.pass_both();
+        offered
+    }
+
+    #[test]
+    fn hexproof_from_card_types_refuses_abilities_of_those_sources() {
+        let mut g = game();
+        let warded = g.give(g.them, WARDED.name, Zone::Battlefield);
+        g.give(g.them, PLAIN.name, Zone::Battlefield);
+        for (name, allowed) in [
+            (BEAST.name, false),
+            (SHRINE.name, false),
+            (ROD.name, false),
+            (ROCK.name, true),
+        ] {
+            let source = g.give(g.me, name, Zone::Battlefield);
+            refresh(&mut g);
+            assert_eq!(targets(&mut g, source).contains(&warded), allowed, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_protection_and_partner_filters() {
+        let mut g = game();
+        let host = g.give(g.me, PLAIN.name, Zone::Battlefield);
+        let friend = g.give(g.me, FRIEND.name, Zone::Battlefield);
+        let pal = g.give(g.me, PAL.name, Zone::Battlefield);
+        let other = g.give(g.me, BACKGROUND.name, Zone::Battlefield);
+        let blessing = g.give(g.me, BLESSING.name, Zone::Battlefield);
+        refresh(&mut g);
+        let passes = |g: &Game, filter: Filter, slot: Slot| {
+            filter.matches(&g.s, &g.t, slot, g.me, &Words::NONE)
+        };
+        for (slot, partner) in [(friend, true), (pal, true), (other, false), (host, false)] {
+            assert_eq!(passes(&g, Filter::HasPartner, slot), partner);
+        }
+        assert!(!passes(&g, Filter::HasProtection, host));
+        g.s.board().attach(blessing, host);
+        refresh(&mut g);
+        assert!(passes(&g, Filter::HasProtection, host));
+        assert!(!passes(&g, Filter::HasProtection, friend));
+    }
+}

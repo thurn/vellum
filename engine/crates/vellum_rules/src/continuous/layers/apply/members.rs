@@ -429,6 +429,8 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::HasDisguise
             | Filter::HasMadness
             | Filter::HasMorph
+            | Filter::HasProtection
+            | Filter::HasPartner
             | Filter::HasAwaken
             | Filter::HasMutate
             | Filter::HasCascade

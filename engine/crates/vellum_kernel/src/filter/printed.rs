@@ -15,6 +15,8 @@ use super::{
     prints_modular, prints_toxic, stat_value,
 };
 use crate::ids::Seat;
+use crate::protection::is_on_the_face;
+use vellum_card::Modification;
 
 /// Tests a card that a wish could bring in. No zone effects or status apply here
 /// (see [CR 400.11c]). A split card has the combined printed characteristics of both
@@ -195,6 +197,14 @@ fn matches_printed(
         Filter::HasFading => prints_counter_keyword(front, vellum_card::CounterKeyword::Fading),
         Filter::HasSuspend => front.abilities.iter().any(vellum_card::Ability::is_suspend_trigger),
         Filter::CommanderKeyword(keyword) => prints_commander_keyword(front, *keyword),
+        Filter::HasPartner => own_abilities::prints_partner(front),
+        Filter::HasProtection => front.abilities.iter().any(|ability| {
+            (ability.layer()).is_some_and(|spec| {
+                is_on_the_face(spec)
+                    && (spec.modifications.iter())
+                        .any(|m| matches!(m, Modification::AddProtection(_)))
+            })
+        }),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),
         Filter::HasCascade => front.has_cascade(),

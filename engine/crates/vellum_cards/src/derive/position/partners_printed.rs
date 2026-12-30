@@ -186,7 +186,7 @@ pub(crate) fn printed(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasDisguise
-        | Filter::HasMorph
+        | Filter::HasMorph | Filter::HasProtection | Filter::HasPartner
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFrom(_)

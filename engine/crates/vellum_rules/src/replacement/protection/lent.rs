@@ -116,7 +116,11 @@ fn settled<L: Layout>(
         Protection::From(filter) if let Some(types) = Protections::from_filter(filter) => {
             return Ok(types);
         }
-        Protection::From(_) | Protection::ChosenName | Protection::PermanentsCastThisTurn => {
+        Protection::From(_)
+        | Protection::ChosenName
+        | Protection::PermanentsCastThisTurn
+        // No bit says a mana value, so the borrower reads the set as it is.
+        | Protection::ManaValuesOf(_) => {
             return Err(LayerChange::protect(
                 t,
                 given.from,

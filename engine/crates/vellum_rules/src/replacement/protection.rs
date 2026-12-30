@@ -38,7 +38,7 @@ mod quality;
 use std::cell::OnceCell;
 
 use vellum_card::{
-    AbilityIx, Colors, FaceIx, Modification, Protection, SparedAuras, Types, Words, Zone,
+    AbilityIx, Colors, FaceIx, Modification, Protection, SparedAuras, Subtype, Types, Words, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -68,8 +68,8 @@ pub fn protected<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, source: 
     s.may_protect() && protected_cold(s, t, slot, Source::object(source))
 }
 
-/// [`protected`] of the Aura in `aura`, which is attached to the permanent in `slot` already: an
-/// effect that gives protection and "doesn't remove" the Aura leaves it there ([CR 702.16n]):
+/// [`protected`] of the Aura or Equipment in `aura`, which is attached to the permanent in `slot`
+/// already: an effect that gives protection and "doesn't remove" it leaves it there ([CR 702.16n]):
 /// "This means that the specified Auras aren’t put into their owners’ graveyards as a state-based
 /// action. If the creature has other instances of protection from the same quality, those
 /// instances affect Auras as normal."
@@ -245,6 +245,10 @@ impl<L: Layout> Source<L> {
             && s.tracked(Tracker::EnteredThisTurn, self.slot)
     }
 
+    fn is_equipment(self, s: &State<L>, t: &GameTable) -> bool {
+        (t.subtypes().has(Subtype::Equipment)).of(s.subtypes_now(t, self.slot))
+    }
+
     fn colors(self, s: &State<L>, t: &GameTable) -> Colors {
         match self.face {
             Some(face) => s.spell_characteristics(t, self.slot, face).colors,
@@ -311,8 +315,9 @@ fn protected_by_quality<L: Layout>(
         let spared = source.stays
             && match given.spared {
                 None => false,
-                Some(SparedAuras::All) => true,
+                Some(SparedAuras::All) => !source.is_equipment(s, t),
                 Some(SparedAuras::This) => given.giver == Some(source.slot),
+                Some(SparedAuras::Yours) => s.controller(source.slot) == given.reader.you,
             };
         !spared
             && qualities

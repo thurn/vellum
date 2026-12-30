@@ -545,6 +545,8 @@ impl Ctx {
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
             Filter::HasDisguise => noun.suffix("with disguise".to_owned()),
+            Filter::HasProtection => noun.suffix("with protection".to_owned()),
+            Filter::HasPartner => noun.suffix("with partner".to_owned()),
             Filter::HasMorph => noun.numbered_suffix(
                 "with a morph ability".to_owned(),
                 "with morph abilities".to_owned(),

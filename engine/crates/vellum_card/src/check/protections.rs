@@ -33,7 +33,15 @@ impl Scope<'_> {
             Protection::ColorsOf(Objects::All {
                 zone: Zone::Battlefield,
                 filter,
+            })
+            | Protection::ManaValuesOf(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
             }) => self.filter(filter),
+            Protection::ManaValuesOf(_) => Err(Malformed::NotYet(
+                "a static ability that gives protection from the mana values of anything but \
+                 the permanents a filter accepts",
+            )),
             Protection::ColorsOf(_) => Err(Malformed::NotYet(
                 "a static ability that gives protection from the colors of anything but the \
                  permanents a filter accepts or the permanent that has it",
@@ -45,9 +53,10 @@ impl Scope<'_> {
             Protection::Sparing(Protection::Sparing(..), _) => Err(Malformed::NotYet(
                 "protection that spares two sets of Auras",
             )),
-            Protection::Sparing(protection, SparedAuras::This | SparedAuras::All) => {
-                self.static_protection(protection)
-            }
+            Protection::Sparing(
+                protection,
+                SparedAuras::This | SparedAuras::All | SparedAuras::Yours,
+            ) => self.static_protection(protection),
         }
     }
 
@@ -103,6 +112,9 @@ impl Scope<'_> {
             Protection::ColorsOf(objects) => self.objects(objects),
             Protection::CardTypesOf(_) => Err(Malformed::NotYet(
                 "a resolving effect that gives protection from the card types of objects",
+            )),
+            Protection::ManaValuesOf(_) => Err(Malformed::NotYet(
+                "a resolving effect that gives protection from the mana values of objects",
             )),
             Protection::Sparing(..) => Err(Malformed::NotYet(
                 "a resolving effect that gives protection and doesn't remove an Aura",

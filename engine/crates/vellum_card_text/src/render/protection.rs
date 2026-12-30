@@ -93,6 +93,9 @@ impl Ctx {
             Protection::CardTypesOf(&objects) => {
                 format!("each of {}'s card types", self.same_name_as(objects))
             }
+            Protection::ManaValuesOf(&objects) => {
+                format!("each mana value among {}", self.counted_objects(objects))
+            }
             // The sentence about the Auras comes after ([`doesnt_remove`]).
             Protection::Sparing(protection, _) => return self.protection(*protection, by),
         };
@@ -343,6 +346,10 @@ pub(super) fn doesnt_remove(modifications: &[Modification]) -> Option<&'static s
         Modification::AddProtection(Protection::Sparing(_, spared)) => Some(match spared {
             SparedAuras::This => "This effect doesn't remove this Aura",
             SparedAuras::All => "This effect doesn't remove Auras",
+            SparedAuras::Yours => {
+                "This effect doesn't remove Auras and Equipment you control that are already \
+                 attached to it"
+            }
         }),
         _ => None,
     })

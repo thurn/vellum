@@ -314,6 +314,8 @@ pub(super) fn combined<L: Layout>(
         Filter::HasFreerunning => s.has_keyword_cost(t, slot, CostKeyword::Freerunning),
         Filter::HasDisguise => has_casting_ability(s, t, slot, prints_disguise),
         Filter::HasMorph => has_casting_ability(s, t, slot, prints_morph),
+        Filter::HasProtection => s.has_any_protection(t, slot),
+        Filter::HasPartner => own_abilities::has_partner(s, t, slot),
         Filter::HasDisturb => has_casting_ability(s, t, slot, Face::has_disturb),
         Filter::HasEmbalm => graveyard_copy::has(s, t, slot, GraveyardCopy::Embalm),
         Filter::HasEternalize => graveyard_copy::has(s, t, slot, GraveyardCopy::Eternalize),

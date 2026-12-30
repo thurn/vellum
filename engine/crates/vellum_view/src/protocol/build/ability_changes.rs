@@ -35,7 +35,10 @@ const MARKS: [(MarkedAbility, Keywords); 17] = [
             .union(Keywords::HEXPROOF_FROM_INSTANTS)
             .union(Keywords::HEXPROOF_FROM_ABILITIES)
             .union(Keywords::HEXPROOF_FROM_MULTICOLORED)
-            .union(Keywords::HEXPROOF_FROM_PLANESWALKERS),
+            .union(Keywords::HEXPROOF_FROM_PLANESWALKERS)
+            .union(Keywords::HEXPROOF_FROM_ARTIFACTS)
+            .union(Keywords::HEXPROOF_FROM_CREATURES)
+            .union(Keywords::HEXPROOF_FROM_ENCHANTMENTS),
     ),
     (MarkedAbility::Shroud, Keywords::SHROUD),
     (MarkedAbility::Indestructible, Keywords::INDESTRUCTIBLE),

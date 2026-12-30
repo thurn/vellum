@@ -201,6 +201,7 @@ fn protection_capabilities(protection: Protection) -> Capabilities {
         Protection::From(_)
         | Protection::ColorsOf(_)
         | Protection::CardTypesOf(_)
+        | Protection::ManaValuesOf(_)
         | Protection::OutsideCommanderIdentity
         | Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor => Capability::ClassProtection.bit(),

@@ -4,8 +4,8 @@
 //! `vellum_rules`' `replacement::protection` reads it for each part of the ability.
 
 use vellum_card::{
-    CardDef, Colors, Filter, LayerSpec, Modification, Objects, Protection, SparedAuras, Types,
-    Words,
+    AbilityIx, CardDef, Colors, Filter, LayerSpec, Modification, Objects, Protection, SparedAuras,
+    Types, Words,
 };
 
 use crate::chosen::ChosenValue;
@@ -173,6 +173,36 @@ impl<L: Layout> State<L> {
             return Protections::NONE;
         }
         self.derived(permanent.slot()).protection
+    }
+
+    /// Whether the permanent in `slot` has protection from anything (see [CR 702.16a]):
+    /// from colors or card types in its layer results, from a row of the table of grants, or
+    /// from a quality that a static ability of its own face always gives it.
+    ///
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    #[cold]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "a protection the results have no bit for is read from the face that says it"
+    )]
+    pub fn has_any_protection(&self, t: &GameTable, slot: L::Slot) -> bool {
+        let Some(permanent) = self.permanent_at(slot).filter(|_| self.may_protect()) else {
+            return false;
+        };
+        let printed = (self.copiable(slot).face(t).abilities.iter().enumerate()).any(|(i, a)| {
+            a.layer().is_some_and(|spec| {
+                is_on_the_face(spec)
+                    && u8::try_from(i).is_ok_and(|i| self.has_ability(slot, AbilityIx::new(i)))
+                    && spec.modifications.iter().any(|m| {
+                        // Colors are in the bits.
+                        matches!(m, Modification::AddProtection(from)
+                            if !matches!(from, Protection::ColorWords(_) | Protection::ChosenColor))
+                    })
+            })
+        });
+        self.protection(permanent) != Protections::NONE
+            || printed
+            || self.protection_rows(t, slot).next().is_some()
     }
 
     /// The protection the permanent in `slot` has from the rows of the table of grants that give
@@ -496,6 +526,7 @@ pub fn borrowed<L: Layout>(
                 | Protection::PermanentsCastThisTurn
                 | Protection::ColorsOf(_)
                 | Protection::CardTypesOf(_)
+                | Protection::ManaValuesOf(_)
                 | Protection::Sparing(..) => {}
             }
         }
@@ -517,6 +548,7 @@ pub(crate) fn needs_a_row(from: Protection) -> bool {
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
         | Protection::CardTypesOf(_)
+        | Protection::ManaValuesOf(_)
         | Protection::OutsideCommanderIdentity
         | Protection::Sparing(..) => true,
     }
@@ -547,6 +579,7 @@ impl<L: Layout> LayerChange<L> {
             | Protection::PermanentsCastThisTurn
             | Protection::ColorsOf(_)
             | Protection::CardTypesOf(_)
+            | Protection::ManaValuesOf(_)
             | Protection::Sparing(..) => false,
         };
         if reads_chosen {

@@ -149,6 +149,7 @@ impl Ctx {
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))
             .or_else(|| self.said_together(effects))
             .or_else(|| self.two_tokens(effects))
+            .or_else(|| super::listed_bonuses::listed_bonuses(effects))
         {
             return clauses;
         }

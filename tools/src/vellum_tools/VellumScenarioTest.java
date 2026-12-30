@@ -3348,6 +3348,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_PLANESWALKERS", HexproofFromPlaneswalkersAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_RED", HexproofFromRedAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_WHITE", HexproofFromWhiteAbility.class);
+        // XMage has one ability for "from artifacts, creatures, and enchantments".
+        for (String type : new String[] {"ARTIFACTS", "CREATURES", "ENCHANTMENTS"}) {
+            SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_" + type,
+                    mage.abilities.keyword.HexproofFromArtifactsCreaturesAndEnchantments.class);
+        }
         SNAPSHOT_KEYWORDS.put("CHANGELING", ChangelingAbility.class);
         SNAPSHOT_KEYWORDS.put("DEVOID", DevoidAbility.class);
         SNAPSHOT_KEYWORDS.put("PHASING", mage.abilities.keyword.PhasingAbility.class);

@@ -299,7 +299,9 @@ pub(crate) fn may_equip_in<L: Layout>(
     equipment: L::Slot,
     host: L::Slot,
 ) -> bool {
-    may_equip_one_of(s, t, equipment, host, Types::CREATURE)
+    may_equip_one_of(s, t, equipment, host, Types::CREATURE, || {
+        protection::protected(s, t, host, equipment)
+    })
 }
 
 /// [`may_equip_in`] with a host of one of `types` rather than a creature, for an instruction that
@@ -310,6 +312,7 @@ fn may_equip_one_of<L: Layout>(
     equipment: L::Slot,
     host: L::Slot,
     types: Types,
+    protected: impl Fn() -> bool,
 ) -> bool {
     let (gear, permanent) = (s.derived(equipment), s.derived(host));
     let is = |subtype| t.subtypes().has(subtype).of(gear.subtypes);
@@ -318,7 +321,7 @@ fn may_equip_one_of<L: Layout>(
     hosts
         && equipment != host
         && (!gear.types.contains(Types::CREATURE) || reconfigures(s, t, equipment))
-        && !protection::protected(s, t, host, equipment)
+        && !protected()
         && rule_change::may_be_attached_to(s, t, equipment, host)
 }
 
@@ -333,7 +336,11 @@ pub(crate) fn may_stay_equipped<L: Layout>(
     equipment: L::Slot,
     host: L::Slot,
 ) -> bool {
-    !s.derived(equipment).types.contains(Types::CREATURE) && may_equip_in(s, t, equipment, host)
+    // Attached already, so an effect that "doesn't remove" it leaves it there (see CR 702.16n).
+    !s.derived(equipment).types.contains(Types::CREATURE)
+        && may_equip_one_of(s, t, equipment, host, Types::CREATURE, || {
+            protection::removes(s, t, host, equipment)
+        })
 }
 
 /// Whether the permanent in `slot` has reconfigure in its copiable values.
@@ -655,7 +662,9 @@ pub(crate) fn onto<L: Layout>(
     let may = if aura {
         may_enchant(s, t, attached, host)
     } else {
-        may_equip_one_of(s, t, attached, host, types)
+        may_equip_one_of(s, t, attached, host, types, || {
+            protection::protected(s, t, host, attached)
+        })
     };
     if s.object(attached).attached_to() == Some(host) || !may {
         return Ok(Outcome::NOTHING);

@@ -439,6 +439,9 @@ fn keyword_bits() {
         (Keywords::STORIED, 56),
         (Keywords::SPACE_SCULPTOR, 57),
         (Keywords::PHASING, 58),
+        (Keywords::HEXPROOF_FROM_ARTIFACTS, 59),
+        (Keywords::HEXPROOF_FROM_CREATURES, 60),
+        (Keywords::HEXPROOF_FROM_ENCHANTMENTS, 61),
     ];
     for (keyword, bit) in keywords {
         assert_eq!(keyword.0, 1 << bit, "{keyword:?}");

@@ -44,7 +44,8 @@ pub(super) fn other_qualities(from: Protection) -> Vec<Protection> {
         | Protection::CHOSEN_PLAYER
         | Protection::TARGET_PLAYER
         | Protection::THAT_PLAYER
-        | Protection::CardTypesOf(_) => {
+        | Protection::CardTypesOf(_)
+        | Protection::ManaValuesOf(_) => {
             vec![Protection::EVERYTHING]
         }
         Protection::SourceChosenColor => vec![Protection::ChosenColor],

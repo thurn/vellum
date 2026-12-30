@@ -29,6 +29,7 @@ fn changes_protection(words: &Words, protection: &Protection) -> bool {
         Protection::From(_)
         | Protection::ColorsOf(_)
         | Protection::CardTypesOf(_)
+        | Protection::ManaValuesOf(_)
         | Protection::ChosenColor
         | Protection::SourceChosenColor
         | Protection::OutsideCommanderIdentity

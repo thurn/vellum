@@ -477,7 +477,7 @@ impl<L: Layout> LayerChange<L> {
                 | Protection::ChosenName
                 | Protection::PermanentsCastThisTurn
                 | Protection::ColorsOf(_)
-                | Protection::CardTypesOf(_)
+                | Protection::CardTypesOf(_) | Protection::ManaValuesOf(_)
                 | Protection::OutsideCommanderIdentity
                 | Protection::Sparing(..) => match t.number_of_protection(from) {
                     Some(number) => LayerChange::Protect {

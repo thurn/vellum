@@ -298,7 +298,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasMadness
-        | Filter::HasMorph
+        | Filter::HasMorph | Filter::HasProtection | Filter::HasPartner
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize

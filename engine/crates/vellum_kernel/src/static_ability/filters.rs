@@ -138,7 +138,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         // The layers have no resolution X input. Reading power in earlier layers requires dependency ordering
         // because layer 7 writes power.
         | Filter::Stat { .. }
-        | Filter::HasDisguise | Filter::HasMadness | Filter::HasMorph | Filter::HasTapAbility | Filter::RepresentedByCard
+        | Filter::HasDisguise | Filter::HasMadness | Filter::HasMorph | Filter::HasProtection | Filter::HasPartner | Filter::HasTapAbility | Filter::RepresentedByCard
         // Read only of what an ability affects (`affected::read_beside_this`).
         | Filter::SharesColorWithLibraryTop
         | Filter::SharesColorWithLastSpellCast

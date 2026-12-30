@@ -27,7 +27,7 @@ const PLAIN: [Keywords; 11] = [
 ];
 
 /// The keywords [`Memo::DelvedHexproof`] packs, a bit for each in this order.
-const QUALITIES: [Keywords; 10] = [
+const QUALITIES: [Keywords; 13] = [
     Keywords::HEXPROOF_FROM_WHITE,
     Keywords::HEXPROOF_FROM_BLUE,
     Keywords::HEXPROOF_FROM_BLACK,
@@ -38,6 +38,9 @@ const QUALITIES: [Keywords; 10] = [
     Keywords::HEXPROOF_FROM_ABILITIES,
     Keywords::HEXPROOF_FROM_MULTICOLORED,
     Keywords::HEXPROOF_FROM_PLANESWALKERS,
+    Keywords::HEXPROOF_FROM_ARTIFACTS,
+    Keywords::HEXPROOF_FROM_CREATURES,
+    Keywords::HEXPROOF_FROM_ENCHANTMENTS,
 ];
 
 /// All the keywords of a list.

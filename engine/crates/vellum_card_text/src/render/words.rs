@@ -450,10 +450,23 @@ pub(super) fn keywords(keywords: Keywords) -> Vec<String> {
     let hexproof = keywords.hexproof_colors();
     // The name of this constant leaves out what Oracle text says of the abilities.
     let from_abilities = keywords.contains(Keywords::HEXPROOF_FROM_ABILITIES);
+    // "Hexproof from artifacts, creatures, and enchantments" says "hexproof from" once.
+    let by_type: Vec<&str> = [
+        (Keywords::HEXPROOF_FROM_ARTIFACTS, "artifacts"),
+        (Keywords::HEXPROOF_FROM_CREATURES, "creatures"),
+        (Keywords::HEXPROOF_FROM_ENCHANTMENTS, "enchantments"),
+    ]
+    .into_iter()
+    .filter(|&(keyword, _)| keywords.contains(keyword))
+    .map(|(_, name)| name)
+    .collect();
     let mut names = named(
         keywords
             .minus(Keywords::hexproof_from(hexproof))
-            .minus(Keywords::HEXPROOF_FROM_ABILITIES),
+            .minus(Keywords::HEXPROOF_FROM_ABILITIES)
+            .minus(Keywords::HEXPROOF_FROM_ARTIFACTS)
+            .minus(Keywords::HEXPROOF_FROM_CREATURES)
+            .minus(Keywords::HEXPROOF_FROM_ENCHANTMENTS),
         Keywords::NAMED,
         Keywords::contains,
     );
@@ -462,6 +475,10 @@ pub(super) fn keywords(keywords: Keywords) -> Vec<String> {
     }
     if from_abilities {
         names.push("hexproof from activated and triggered abilities".to_owned());
+    }
+    if !by_type.is_empty() {
+        let by_type: Vec<String> = by_type.into_iter().map(str::to_owned).collect();
+        names.push(format!("hexproof from {}", list(&by_type, "and")));
     }
     // Oracle text lists indestructible after the other keywords: "hexproof and
     // indestructible", "deathtouch and indestructible".

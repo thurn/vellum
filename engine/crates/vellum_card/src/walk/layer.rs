@@ -32,7 +32,9 @@ impl crate::Protection {
     pub fn walk(&self, visit: Visit) {
         match self {
             crate::Protection::From(filter) => filter.walk(visit),
-            crate::Protection::ColorsOf(objects) | crate::Protection::CardTypesOf(objects) => {
+            crate::Protection::ColorsOf(objects)
+            | crate::Protection::CardTypesOf(objects)
+            | crate::Protection::ManaValuesOf(objects) => {
                 objects.walk(visit);
             }
             crate::Protection::Sparing(protection, _) => protection.walk(visit),
