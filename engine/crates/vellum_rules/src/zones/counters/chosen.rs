@@ -6,15 +6,16 @@
 
 use vellum_card::{CounterChoice, Objects, Players, Prompt, Purpose};
 use vellum_kernel::Number as _;
+use vellum_kernel::reference::Permanent;
 
 use super::together::{Together, listened};
 use super::{Putter, any};
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::ids::{Permanent, Seat};
+use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use vellum_kernel::fixed::Full;
 use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
 use crate::zones::tokens::stack::split_one;
@@ -247,8 +248,7 @@ fn spread<L: Layout>(
             placed.push((slot, kind));
         }
     }
-    let put = put_together(run, you, &placed)?;
-    let put = L::Count::try_from_u64(put).ok_or_else(Full::here)?;
+    let put = u32::try_from(put_together(run, you, &placed)?).map_err(|_| Full::here())?;
     let given = (placed.iter()).fold(Bitboard::EMPTY, |mut all, &(slot, _)| {
         all.insert(slot);
         all
