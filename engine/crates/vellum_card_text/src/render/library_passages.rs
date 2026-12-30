@@ -81,7 +81,7 @@ impl Ctx {
             },
             reveal @ Effect::Reveal(shown),
             Effect::ReturnToHand(Objects::Matching(taken, taken_filter)),
-            Effect::Exile(Objects::Matching(rest, Filter::Not(&rest_filter))),
+            Effect::Exile(Objects::Matching(rest, Filter::Not(rest_filter))),
         ] = effects
         else {
             return None;
@@ -89,7 +89,7 @@ impl Ctx {
         let revealed = Objects::RevealedBy(&Players::You);
         if !matches!(shown, Objects::LibraryTop { .. })
             || (**taken, **rest) != (revealed, revealed)
-            || (*taken_filter, rest_filter) != (NAMED, NAMED)
+            || (*taken_filter, **rest_filter) != (NAMED, NAMED)
         {
             return None;
         }
@@ -114,10 +114,10 @@ impl Ctx {
             Effect::If {
                 condition: Condition::Is(Objects::Discarded, filter),
                 then:
-                    &Effect::UnlessAny {
+                    Effect::UnlessAny {
                         effect:
-                            &Effect::ReturnToBattlefield(Objects::Matching(
-                                &Objects::Discarded,
+                            Effect::ReturnToBattlefield(Objects::Matching(
+                                Objects::Discarded,
                                 Filter::InZone(Zone::Graveyard),
                             )),
                         players: Players::EachPlayer,
@@ -132,7 +132,7 @@ impl Ctx {
         let &[CostPart::Life(life)] = cost.parts() else {
             return None;
         };
-        if cost != Cost::part(&cost.parts()[0]) {
+        if *cost != Cost::part(&cost.parts()[0]) {
             return None;
         }
         let mut clauses = self.effect(discard);
@@ -234,12 +234,10 @@ impl Ctx {
             return None;
         };
         if !self.may
-            || (rule.players, rule.what, rule.when)
-            != (
-                Players::You,
-                Governed::TakeStep(TurnStep::Draw),
-                When::Never,
-            ) {
+            || rule.players != Players::You
+            || !matches!(rule.what, Governed::TakeStep(TurnStep::Draw))
+            || !matches!(rule.when, When::Never)
+        {
             return None;
         }
         let mut clauses: Vec<String> = (self.effect(search).into_iter())
