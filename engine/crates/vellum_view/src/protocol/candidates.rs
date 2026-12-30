@@ -698,10 +698,13 @@ fn cast_candidate<L: Layout>(
         }
         let flashback = flashback.is_some();
         let options = options.map(|option| {
+            let option = super::costs::priced_buyback(t, obs, slot, (cast_face, costs), option);
             let mut cost = option_cost(option, face);
             let total = super::costs::preview(t, obs, slot, (cast_face, costs), option);
             if let Some(mana) = &total {
                 cost.mana.clone_from(mana);
+            } else if let Some(cards) = super::costs::graveyard_cost_caption(t, obs, slot, option) {
+                cost.mana = cards;
             }
             casting_costs.push(cost);
             (option, total)

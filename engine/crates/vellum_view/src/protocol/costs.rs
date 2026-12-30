@@ -181,6 +181,62 @@ pub(super) fn preview<L: Layout>(
     total_mana(t, obs, slot, (face, costs))
 }
 
+/// The public cards paid by a non-mana alternative from the top of a graveyard.
+pub(super) fn graveyard_cost_caption<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    option: CastingOption,
+) -> Option<String> {
+    let CastingOption::Alternative {
+        cost: ManaCost::NONE,
+        parts: [part @ CostPart::ExileTopOfGraveyard { .. }],
+        ..
+    } = option
+    else {
+        return None;
+    };
+    let player = obs.viewer();
+    let cards = vellum_engine::graveyard_top_cost_cards(
+        obs.shown(),
+        t,
+        player,
+        Some(slot),
+        part,
+        &obs.words_of(slot),
+    )?;
+    let names: Vec<_> = obs
+        .graveyard(player)
+        .iter()
+        .rev()
+        .filter(|&&card| cards.contains(card))
+        .map(|&card| super::name(t, obs, card))
+        .collect::<Option<_>>()?;
+    Some(names.join("\n"))
+}
+
+/// The buyback payment as the casting chooser names it.
+pub(super) fn priced_buyback<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    selection: (FaceIx, Castings),
+    option: CastingOption,
+) -> CastingOption {
+    let price = |cost| {
+        vellum_engine::buyback_price(obs.shown(), t, obs.viewer(), slot, selection, cost)
+            .unwrap_or(cost)
+    };
+    match option {
+        CastingOption::Buyback(cost) => CastingOption::Buyback(price(cost)),
+        CastingOption::BuybackParts { cost, parts } => CastingOption::BuybackParts {
+            cost: price(cost),
+            parts,
+        },
+        _ => option,
+    }
+}
+
 /// The mana shown on the card in a casting chooser.
 pub(super) fn total_mana<L: Layout>(
     t: &GameTable,

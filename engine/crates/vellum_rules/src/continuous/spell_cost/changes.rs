@@ -30,7 +30,7 @@ pub(super) struct CostChanges {
     less_colored: u128,
     /// The generic mana that reductions of buyback costs may take off one
     /// ([`SpellCost::LessForBuyback`]), before [`Self::settle_buyback`] counts what they do take.
-    less_buyback: u32,
+    pub(super) less_buyback: u32,
     /// The colored mana of the increases ([`SpellCost::MoreColoredMana`]), counted as
     /// `less_symbols` is.
     more_colored: u128,

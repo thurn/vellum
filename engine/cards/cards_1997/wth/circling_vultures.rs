@@ -76,6 +76,17 @@ pub mod scenarios {
                 ME.has(Zone::Exile, CREATURE, 1),
                 ME.has(Zone::Graveyard, ISLAND, 1),
             ]),
+        Scenario::new("the upkeep prompt offers the nearer of two creature cards")
+            .at(2, P1, TurnStep::End)
+            .battlefield(P0, &[VULTURES])
+            .graveyard(P0, &[ISLAND, CREATURE, VULTURES])
+            .actions(&[
+                advance_to(3, TurnStep::Upkeep),
+                Resolve,
+                ME.yes(),
+                ME.has(Zone::Exile, CREATURE, 1),
+                ME.has(Zone::Graveyard, VULTURES, 1),
+            ]),
         Scenario::new("with no creature card in the graveyard it is sacrificed")
             .at(2, P1, TurnStep::End)
             .battlefield(P0, &[VULTURES])

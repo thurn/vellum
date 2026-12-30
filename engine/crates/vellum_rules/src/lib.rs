@@ -305,6 +305,7 @@ pub mod profile {
 }
 
 pub use bodies::{CustomBody, custom_body};
+pub use casting::parts::graveyard_top::cards as graveyard_top_cost_cards;
 pub use combat::cant_be_attacked;
 pub use combat::tapped_bars_block;
 
@@ -333,6 +334,7 @@ pub use continuous::rule_change::{
     cant_gain_life, crew_power, keeps_unspent_mana, protected_from_everything,
     protected_from_opponents, stays_tapped_in_untap,
 };
+pub use continuous::spell_cost::buyback_price;
 pub use engine::{
     AdvanceUntil, Counts, Scratch, apply, apply_decided, apply_each, concede, decision,
     interchangeable, next, next_in_step, next_within, observe, observe_with_resolving,

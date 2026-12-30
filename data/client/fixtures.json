@@ -21,6 +21,8 @@
     "casting-aftermath": "card \"Cut\"",
     "casting-aftermath-hand": "card \"Cut\"",
     "casting-buyback": "card \"Capsize\"",
+    "casting-buyback-reduced": "card \"Capsize\"",
+    "casting-spinning-darkness-cost": "card \"Spinning Darkness\"",
     "casualty-chooser": "card \"A Little Chat\"",
     "blitz-chooser": "card \"Night Clubber\"",
     "cleave-chooser": "card \"Path of Peril\"",
@@ -2732,6 +2734,20 @@
       "until": "first priority decision for seat 0",
       "where": ["ways to play Capsize"],
       "clicks": ["Capsize"]
+    },
+    {
+      "name": "casting-buyback-reduced",
+      "board": "casting-buyback-reduced",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Capsize"],
+      "clicks": ["Capsize"]
+    },
+    {
+      "name": "casting-spinning-darkness-cost",
+      "board": "casting-spinning-darkness-cost",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Spinning Darkness"],
+      "clicks": ["Spinning Darkness"]
     },
     {
       "name": "casting-plot",

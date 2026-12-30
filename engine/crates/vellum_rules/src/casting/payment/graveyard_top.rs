@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Pays for an effect that its parent module offers to prevent.
 
-use vellum_card::CostPart;
+use vellum_card::{CostPart, Place};
 
 use crate::card::{Prompt, Purpose, Stop};
 use crate::casting::parts::graveyard_top;
@@ -29,7 +29,9 @@ pub(super) fn unless_exiled<L: Layout>(
         return Ok(false);
     };
     let count = u16::try_from(cards.count()).map_err(|_| Full::here())?;
-    let prompt = Prompt::new(Purpose::MayPay).count(count);
+    let prompt = Prompt::new(Purpose::MayPay)
+        .count(count)
+        .places(Place::Exile, Place::None);
     if !choices::yes_no(game, resolution, player, prompt, cards)? {
         return Ok(false);
     }

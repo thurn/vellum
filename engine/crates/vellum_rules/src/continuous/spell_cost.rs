@@ -6,7 +6,7 @@
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Amount, Castings, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
-use vellum_card::{Comparison, Stat, StatValue, Words};
+use vellum_card::{FaceIx, Words};
 use vellum_kernel::layout::{Layout, UnsignedNumber as _};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
@@ -33,6 +33,7 @@ mod nth;
 mod own;
 mod raises;
 pub(super) mod started;
+mod thresholds;
 use casters::is_for_caster;
 pub(crate) use changes::Less;
 use changes::{CostChanges, chosen};
@@ -41,6 +42,7 @@ pub(crate) use nth::{count_matching_casts, is_the_first, would_be_the_nth};
 use own::own_changes;
 use raises::targeted;
 pub(crate) use raises::{Raise, TargetPrices, lowers_per_target, targets_only_raise};
+use thresholds::last_drop_in_filter;
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player` leave it,
@@ -66,6 +68,34 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     } else {
         Ok(cost_changes(s, t, of_kind, player, spell, face, costs, x)?.apply(cost))
     }
+}
+
+/// The printed buyback mana after rules that reduce buyback itself. The chooser
+/// shows the additional price, independent of reductions to the spell's total.
+#[cold]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the face named by the cast candidate"
+)]
+pub fn buyback_price<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    (face, costs): (FaceIx, Castings),
+    printed: ManaCost,
+) -> Option<ManaCost> {
+    let rules = t.rules_of(RuleKind::SpellCost);
+    if rules.is_empty() || printed.generic == 0 {
+        return Some(printed);
+    }
+    let face = t.def(s.card_behind(spell)?).face(face);
+    let changes = unsettled_cost_changes(s, t, rules, player, spell, face, costs, 0).ok()?;
+    let discount = u8::try_from(changes.less_buyback).unwrap_or(u8::MAX);
+    Some(ManaCost {
+        generic: printed.generic.saturating_sub(discount),
+        ..printed
+    })
 }
 
 /// The least mana that `spell` can cost however much is taken off its cost, as "Each spell that would
@@ -385,232 +415,6 @@ impl<L: Layout> SpellCosts<L> {
     }
 }
 
-/// Whether a spell that `change` applied to if `before`, and applies to if `after`, now costs less.
-const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
-    match change {
-        SpellCost::Less(_)
-        | SpellCost::LessForKind(..)
-        | SpellCost::LessForBuyback(_)
-        | SpellCost::LessBy(_)
-        | SpellCost::LessByForKind(..)
-        | SpellCost::NextLessBy(_)
-        | SpellCost::NextUndaunted
-        | SpellCost::NextAffinity(_)
-        | SpellCost::LessMana(_)
-        | SpellCost::LessColoredMana(_)
-        | SpellCost::LessManaForEach(_)
-        | SpellCost::LessPerTarget(_)
-        | SpellCost::LessPerCreatureTarget(_)
-        | SpellCost::LessIfTargetController { .. }
-        | SpellCost::LessPerSameNameInGraveyard { .. }
-        | SpellCost::LessPerChosenColor
-        | SpellCost::LessPerSharedCardType(_) => !before && after,
-        SpellCost::More(_)
-        | SpellCost::MoreColoredMana(_)
-        | SpellCost::MoreForKind(..)
-        | SpellCost::MoreOffTurn(_)
-        | SpellCost::MoreBy(_)
-        | SpellCost::AtLeast(_)
-        | SpellCost::PerExtraTarget(_)
-        | SpellCost::Life(_)
-        | SpellCost::MorePerTarget(_) => before && !after,
-    }
-}
-
-/// A composed mana-value predicate can change only at one of its leaf thresholds.
-#[allow(clippy::too_many_lines, reason = "one arm per filter")]
-fn last_drop_in_filter(
-    filter: Filter,
-    whole: Filter,
-    face: &Face,
-    change: SpellCost,
-    words: &Words,
-) -> Option<u64> {
-    match filter {
-        Filter::Stat {
-            stat: Stat::ManaValue,
-            cmp,
-            value: StatValue::Number(n),
-        } => {
-            let least = face.cost.mana_value_with_x(0);
-            // The mana values at which the comparison starts or stops holding.
-            let n = u64::try_from(n).ok()?;
-            let changes: &[u64] = match cmp {
-                Comparison::AtLeast | Comparison::LessThan => &[n],
-                Comparison::AtMost | Comparison::MoreThan => &[n + 1],
-                Comparison::Equal => &[n, n + 1],
-                Comparison::Prime => {
-                    unreachable!("the card table refuses a cost change for a prime mana value")
-                }
-            };
-            let drops = |x: &u64| {
-                let accepted = |x| accepts_through(whole, face, None, x, words);
-                is_drop(change, accepted(x - 1), accepted(*x))
-            };
-            (changes.iter())
-                .filter_map(|value| value.checked_sub(least).filter(|&more| more > 0))
-                .map(|more| more.div_ceil(u64::from(face.cost.x)))
-                .filter(drops)
-                .max()
-        }
-        Filter::Not(inner) => last_drop_in_filter(*inner, whole, face, change, words),
-        Filter::All(filters) | Filter::AnyOf(filters) => filters
-            .iter()
-            .filter_map(|&inner| last_drop_in_filter(inner, whole, face, change, words))
-            .max(),
-        Filter::Any
-        | Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::Historic
-        | Filter::Keywords(_)
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::SharesColorWithThis
-        | Filter::Colored
-        | Filter::Whose(_)
-        | Filter::Owned(_)
-        | Filter::OwnedByController
-        | Filter::Tapped
-        | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisCombat
-        | Filter::PutIntoGraveyardThisTurn { .. }
-        | Filter::DiscardedByYouThisTurn
-        | Filter::GraveArrival(_)
-        | Filter::DealtDamageThisTurn
-        | Filter::DealtNoncombatDamageThisTurn
-        | Filter::WasCast
-        | Filter::RepresentedByCard
-        | Filter::SpellCastOrdinalThisTurn(_)
-        | Filter::HasDealtDamage
-        | Filter::HasDealtCombatDamage
-        | Filter::DealtDamageAsSourceThisTurn
-        | Filter::DealtDamageByMatchingThisTurn(_)
-        | Filter::ControlledByDealtCombatDamageBy { .. }
-        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
-        | Filter::DealtCombatDamageToYouThisTurn
-        | Filter::DealtDamageToYouThisTurn
-        | Filter::EnteredSinceYourLastTurnEnded
-        | Filter::EnteredUnderYouThisTurn
-        | Filter::PutPlusOneCounterOnThisTurn
-        | Filter::PutCounterOnThisTurn
-        | Filter::AttackedThisCombat
-        | Filter::EnlistedThisCombat
-        | Filter::TurnedUpThisTurn
-        | Filter::ActivatedThisTurn
-        | Filter::CouldHaveAttackedThisTurn
-        | Filter::BlockedThisTurn
-        | Filter::AttackedThisTurn
-        | Filter::AttackedOrBlockedSinceYourLastUpkeep
-        | Filter::WithCounter(_)
-        | Filter::CountersAtLeast(..)
-        | Filter::Token
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::SameNameAs(_)
-        | Filter::SameNameAsSplicedOnto(_)
-        | Filter::SharesCardTypeWith(_)
-        | Filter::SharesCreatureTypeWithObjects(_)
-        | Filter::SharesColorWithObjects(_)
-        | Filter::SharesOneOf(..)
-        | Filter::CouldBeTargetedBy(_)
-        | Filter::EnchantableByAll(_)
-        | Filter::CouldEnchant(_)
-        | Filter::AttachedTo(_)
-        | Filter::AttachedToPlayer(_)
-        | Filter::InCombatWith(..)
-        | Filter::OneOf(_)
-        | Filter::CreatedWithThis
-        | Filter::Chosen(_)
-        | Filter::ChosenNumberIs(_)
-        | Filter::Stat { .. }
-        | Filter::HasWarp
-        | Filter::HasForetell
-        | Filter::WasKicked
-        | Filter::Warped
-        | Filter::Foretold
-        | Filter::Suspended
-        | Filter::Goaded
-        | Filter::Renowned
-        | Filter::Suspected
-        | Filter::Prepared
-        | Filter::Greatest(..)
-        | Filter::SameNameAsSpellCastThisTurn
-        | Filter::GreatestOfController(..)
-        | Filter::ControllerHasAtMost(..)
-        | Filter::LeastOfController(..)
-        | Filter::Least(..)
-        | Filter::SharesNameWithAnother(_)
-        | Filter::SharesCreatureTypeWith(_)
-        | Filter::SharesColorWith(_)
-        | Filter::SharesColorWithLibraryTop
-        | Filter::SharesLandTypeWith(_)
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Transformed
-        | Filter::Nameless
-        | Filter::Saddled
-        | Filter::HasFlashback
-        | Filter::HasFreerunning
-        | Filter::HasDisguise
-        | Filter::HasMadness
-        | Filter::HasMorph
-        | Filter::HasAwaken
-        | Filter::HasMutate
-        | Filter::HasDisturb
-        | Filter::HasEmbalm
-        | Filter::HasEternalize
-        | Filter::HasKicker
-        | Filter::HasCycling
-        | Filter::HasUnearth
-        | Filter::HasLevelUp
-        | Filter::HasModular
-        | Filter::HasFading
-        | Filter::CommanderKeyword(_)
-        | Filter::HasAdventure
-        | Filter::EnchantsCreature
-        | Filter::DoubleFaced
-        | Filter::Modal
-        | Filter::CastFrom(_)
-        | Filter::CrewedByThisThisTurn
-        | Filter::CrewedOrSaddledThisThisTurn
-        | Filter::CrewedThisThisTurn
-        | Filter::DealtDamageByThisThisTurn
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::EquippedWith(_)
-        | Filter::Enchanted { .. }
-        | Filter::EnchantedByYou
-        | Filter::Multicolored
-        | Filter::ColorCount(_)
-        | Filter::EnchantedByAnother
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::HasActivatedAbility
-        | Filter::HasNonManaActivatedAbility
-        | Filter::HasTapAbility
-        | Filter::HasManaAbility
-        | Filter::CouldProduceColorless
-        | Filter::WithToxic
-        | Filter::NoAbilities
-        | Filter::Targets { .. }
-        | Filter::ManaCostIs(_)
-        | Filter::ManaCostHasX
-        | Filter::ManaCostHasColor(_)
-        | Filter::HasPhyrexianMana
-        | Filter::InZone(_)
-        | Filter::Attacking
-        | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::AttackingPlayerOrPlaneswalkers(_)
-        | Filter::AttackingAlone
-        | Filter::AttackingPlayer(_)
-        | Filter::ProtectedBy(_)
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked => None,
-    }
-}
-
 /// Whether `player` casts `spell` from a zone `spells` asks for ([`Filter::for_each_cast_zone`]),
 /// as "Spells you cast from your graveyard" does; true of a filter that asks for none. A card
 /// that is not on the stack yet would be cast from where it is, and a spell remembers its zone
@@ -699,6 +503,23 @@ fn first_spell_has_no_tax<L: Layout>(
             == 0
 }
 
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn cost_changes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    rules: Rules,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    costs: Castings,
+    x: u64,
+) -> Result<CostChanges, Full> {
+    let mut changes = unsettled_cost_changes(s, t, rules, player, spell, face, costs, x)?;
+    changes.settle_buyback(t, face, costs);
+    Ok(changes)
+}
+
 /// [`spell_cost`] while the game's cards make a change of what a spell costs: each permanent whose
 /// static ability makes one of `rules` for `player`, whose condition holds and whose filter accepts
 /// the spell changes it. "Each opponent" and "you" are read for the permanent's controller (see [CR
@@ -720,7 +541,7 @@ fn first_spell_has_no_tax<L: Layout>(
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn cost_changes<L: Layout>(
+fn unsettled_cost_changes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     rules: Rules,
@@ -741,7 +562,6 @@ fn cost_changes<L: Layout>(
         started::add(s, t, started, player, spell, face, spelled, x, &mut changes);
     }
     if first_spell_has_no_tax(s, t, player, rules) {
-        changes.settle_buyback(t, face, costs);
         return Ok(changes);
     }
     // Whether the rule may change this cost, its words read through `words`. What asks its maker or
@@ -762,7 +582,6 @@ fn cost_changes<L: Layout>(
     let worded = s.changes_text();
     let matching = if worded { rules } else { printed };
     if matching.is_empty() {
-        changes.settle_buyback(t, face, costs);
         return Ok(changes);
     }
     if t.can(Capability::GrantsRule) {
@@ -817,6 +636,5 @@ fn cost_changes<L: Layout>(
     if t.can(Capability::EmblemStatics) {
         add_emblem_changes(s, t, player, printed, &mut changes);
     }
-    changes.settle_buyback(t, face, costs);
     Ok(changes)
 }
