@@ -6,6 +6,7 @@
 //! put a +1/+1 counter on Leela.
 //! Doctor's companion (You can have two commanders if the other is the Doctor.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

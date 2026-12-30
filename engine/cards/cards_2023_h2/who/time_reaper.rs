@@ -6,6 +6,7 @@
 //! Consume Anomaly — Whenever this creature deals combat damage to a player, put target face-up
 //! card they own in exile on the bottom of their library. If you do, you gain 3 life.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

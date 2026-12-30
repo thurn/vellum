@@ -5,6 +5,7 @@
 //! Peaceful Coexistence — At the beginning of your end step, put a +1/+1 counter on each creature
 //! you control that didn't attack or enter this turn. Untap those creatures.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

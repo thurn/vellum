@@ -34,7 +34,7 @@ pub static CARD: CardDef = Printed::VrestinMenoptraLeader
                 )
             },
         )
-        .effect(&add_counters(that_card(), CounterKind::PlusOne, 1)),
+        .effect(&add_counters(Objects::Carried, CounterKind::PlusOne, 1)),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card()

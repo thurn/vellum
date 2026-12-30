@@ -7,6 +7,7 @@
 //! Team TARDIS — At the beginning of your end step, untap each creature you control with a counter
 //! on it.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

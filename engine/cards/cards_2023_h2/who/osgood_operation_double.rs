@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::OsgoodOperationDouble
     .abilities(&[
         Ability::triggered(&Trigger::CAST)
             .on_the_stack()
-            .effect(&create_copy_except(you(), that_card(), ExceptIx::new(0))),
+            .effect(&create_copy_except(you(), this(), ExceptIx::new(0))),
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)).spent_only(&ManaRestriction {
             cast: Filter::Types(Types::ARTIFACT),
             from: ZoneSet::ALL,

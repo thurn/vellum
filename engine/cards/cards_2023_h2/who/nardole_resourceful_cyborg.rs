@@ -7,6 +7,7 @@
 //! battlefield under its owner's control with a +1/+1 counter on it.)
 //! Doctor's companion (You can have two commanders if the other is the Doctor.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

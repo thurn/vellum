@@ -6,6 +6,7 @@
 //! Whenever this creature attacks and isn't blocked, it gets +X/+0 until end of turn, where X is
 //! the number of attacking artifact creatures.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
