@@ -94,7 +94,7 @@ pub(super) use ways::{
 
 // Only a spell with one of these keywords can pay with objects, even when another card
 // in the same game enables the capability ([`super::payment_keywords`]).
-const OBJECT_PAYMENT_KEYWORDS: Keywords = Keywords::DELVE
+pub(super) const OBJECT_PAYMENT_KEYWORDS: Keywords = Keywords::DELVE
     .union(Keywords::CONVOKE)
     .union(Keywords::IMPROVISE);
 
@@ -382,6 +382,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 choice,
                 life,
                 now.target_life.get(),
+                0,
             )
         } else {
             parts::spell_payable(s, t, player, slot, face, costs)
@@ -451,13 +452,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // 702.119a, see CR 702.180a and see CR 702.48a).
     // So is a spell whose caster may give up any number of objects for a lower cost.
     if t.can(Capability::UsesPermanentToCast)
-        && let Some(reduces) = super::reduced::both(face, costs)
-            .map(reduced_cost::Reduction::Both)
-            .or_else(|| super::reduced::reduced(face, costs).map(reduced_cost::Reduction::Object))
-            .or_else(|| {
-                super::any_number::gives(s, t, player, slot, face, costs)
-                    .map(reduced_cost::Reduction::AnyNumber)
-            })
+        && let Some(reduces) = reduced_cost::Reduction::of(s, t, player, slot, face, costs)
     {
         if !matches!(reduces, reduced_cost::Reduction::Both(_))
             && super::reduced::reduces_twice(face, costs, t.keyed_grants())

@@ -3508,6 +3508,11 @@ public final class VellumForgeHarness {
             if (x != null) {
                 sa.setXManaCostPaid(x.get("n").getAsInt());
             }
+            // The counters that lower the spell's cost are the X of its cost, which its AI would set.
+            JsonObject removed = takeFollowingFor(player, "remove-counters-for-reduction");
+            if (removed != null) {
+                sa.setXManaCostPaid(removed.get("n").getAsInt());
+            }
             if (announcesCreatureType(sa)) {
                 announceCreatureType(player, sa, x == null ? 1 : x.get("n").getAsInt());
             }

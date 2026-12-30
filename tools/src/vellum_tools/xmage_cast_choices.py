@@ -42,6 +42,11 @@ ASKED_ONLY_IF_PAYABLE: frozenset[str] = frozenset(
 )
 
 
+# "You may remove any number of +1/+1 counters from among creatures you control. This spell costs
+# {2} less to cast for each": XMage announces the number as an X (`xmage_counters`).
+REMOVES_COUNTERS = "RemoveCountersForReduction"
+
+
 def cast_answers(
     cards: Cards, card: str, face: int = 0, costs: int = 0
 ) -> list[tuple[str, str | None]]:
@@ -64,6 +69,7 @@ def cast_answers(
                 "ReducingExileFromHand",
                 SACRIFICES_ANY_NUMBER,
                 OPTIONAL_SACRIFICE_MANY,
+                REMOVES_COUNTERS,
             )
         ):
             answers.append(("", None))

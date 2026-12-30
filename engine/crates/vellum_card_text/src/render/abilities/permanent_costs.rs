@@ -152,6 +152,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         | OptionKind::ReducingExileFromGraveyard
         | OptionKind::FromExile => "exile",
         OptionKind::ReducingTap => "tap",
+        OptionKind::RemoveCountersForReduction => "remove counters",
         OptionKind::Madness => "madness",
         OptionKind::Foretell => "foretell",
         OptionKind::Blitz => "blitz",

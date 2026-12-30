@@ -410,6 +410,11 @@ impl Holes<'_> {
                 confirm: Msg::prompt_multikicker_confirm(0),
                 ..Said::default()
             },
+            Purpose::RemoveCountersForReduction => Said {
+                title: Msg::prompt_remove_counters_for_reduction_title(),
+                confirm: Msg::prompt_remove_counters_for_reduction_confirm(0),
+                ..Said::default()
+            },
             Purpose::Squad => Said {
                 title: Msg::prompt_squad_title(),
                 confirm: Msg::prompt_squad_confirm(0),

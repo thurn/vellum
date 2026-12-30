@@ -325,6 +325,12 @@ prompt-squad =
     .title = Choose options.
     .confirm = Squad { $count }
 
+# Composed: modelled on replicate's prompt above, because no recording shows a spell that costs
+# less for each counter removed as it is cast.
+prompt-remove-counters-for-reduction =
+    .title = Choose options.
+    .confirm = Remove { $count }
+
 # Composed: the recordings' games begin with the choice made ("You Go First", 0VsYGs88NXA
 # 16:58.0).
 prompt-play-or-draw =

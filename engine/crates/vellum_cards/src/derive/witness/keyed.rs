@@ -3,6 +3,7 @@
 //! squad's, a cost paid any number of times, with the mana for two payments, and conspire's,
 //! with creatures that share a color with the spell.
 
+use vellum_card::CounterKind;
 use vellum_engine::Zone;
 use vellum_engine::card::{
     CardDef, CastingOption, Colors, CostAction, CostKeyword, CostPart, ReducingKeyword,
@@ -64,6 +65,22 @@ const HAND_DISCARDED: Witness = Witness {
     mine_graveyard: &[],
     mine_library: &[],
     prelude: &[ME.casts(names::ONE_WITH_NOTHING), Resolve],
+};
+
+/// Counters to remove from two creatures of player 0's for a spell that costs less for each: more
+/// than one from one of them, so that which gives the next is a choice.
+const COUNTERS_TO_REMOVE: Witness = Witness {
+    words: "with +1/+1 counters to remove",
+    mine: &[
+        Permanent::new(props::VANILLA.card).counters(CounterKind::PlusOne, 2),
+        Permanent::new(names::ISLAND),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
 };
 
 /// Squad with two of each basic land of player 0's on top of what the opening pays the spell
@@ -278,6 +295,14 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         )
     }) {
         found.push(&REPLICATE_TAPS);
+    }
+    if def
+        .faces
+        .iter()
+        .flat_map(|face| face.casting)
+        .any(|option| matches!(option, CastingOption::RemoveCountersForReduction { .. }))
+    {
+        found.push(&COUNTERS_TO_REMOVE);
     }
     for option in def.faces.iter().flat_map(|face| face.casting) {
         let CastingOption::SquadCost(cost) = option else {

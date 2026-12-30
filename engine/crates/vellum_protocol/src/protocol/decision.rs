@@ -193,7 +193,8 @@ impl From<CastingOption> for CastingName {
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
-            | CastingOption::ReducingTap { .. } => CastingName::Additional,
+            | CastingOption::ReducingTap { .. }
+            | CastingOption::RemoveCountersForReduction { .. } => CastingName::Additional,
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 match keyword {
                     CostKeyword::Spectacle => CastingName::Spectacle,

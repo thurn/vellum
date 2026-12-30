@@ -382,7 +382,7 @@ pub(super) fn casting_options(
                 | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. } => Msg::prompt_candidate_face_down(),
                 CastingOption::MoreThanMeetsTheEye(cost) => Msg::prompt_candidate_for(mana(cost)),
                 CastingOption::Fuse | CastingOption::Replicate { .. }
-                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::RemoveCountersForReduction { .. }
                 // No label until each mechanism is built and its words are chosen.
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)

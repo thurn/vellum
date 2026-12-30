@@ -201,6 +201,12 @@ macro_rules! with_later_purposes {
             /// pick at a time. The end is offered first of all, which declines, and once they have
             /// the power.
             SacrificeByPower = "sacrifice-by-power" => Pick,
+            /// How many counters to remove from among the caster's permanents as an additional cost,
+            /// each of which lowers the spell's cost
+            /// ([`crate::CastingOption::RemoveCountersForReduction`]). [`Prompt::count`] is the most
+            /// they can remove and [`Prompt::counter_kind`](super::Prompt::counter_kind) the kind.
+            /// The options are the numbers that leave the spell payable, which need not start at 0.
+            RemoveCountersForReduction = "remove-counters-for-reduction" => Number,
         }
     };
 }

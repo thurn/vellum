@@ -9,6 +9,7 @@ from vellum_tools import xmage_classes
 from vellum_tools.card_facts import Json, Unsupported
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_counters import (
+    FOR_REDUCTION,
     PURPOSE,
     announced_x,
     commands,
@@ -141,3 +142,26 @@ def test_a_secret_number_names_the_one_opponent_who_guesses(
         'setChoice(playerA, "PlayerB");',
         'setChoice(playerB, "2");',
     ]
+
+
+def test_the_counters_that_lower_a_cost_are_an_x_and_then_permanents() -> None:
+    lines: list[str] = []
+    export = exporter(("ChooseObject", PURPOSE, None), lines=lines)
+    position = cast(Position, SimpleNamespace(stack=[]))
+    assert queue_number(export, "playerA", FOR_REDUCTION, {"n": 3}, position, None)
+    assert lines == ['setChoice(playerA, "X=3");']
+    assert export.counters_among == (3, [])
+
+
+def test_no_counters_removed_for_a_lower_cost_are_only_an_x() -> None:
+    lines: list[str] = []
+    export = exporter(lines=lines)
+    position = cast(Position, SimpleNamespace(stack=[]))
+    assert queue_number(export, "playerA", FOR_REDUCTION, {"n": 0}, position, None)
+    assert lines == ['setChoice(playerA, "X=0");']
+
+
+def test_counters_that_lower_a_cost_need_their_picks() -> None:
+    position = cast(Position, SimpleNamespace(stack=[]))
+    with pytest.raises(Unsupported):
+        queue_number(exporter(), "playerA", FOR_REDUCTION, {"n": 1}, position, None)

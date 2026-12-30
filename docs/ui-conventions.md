@@ -2957,6 +2957,13 @@ recordings do not show them.
   card picked is revealed to the opponent with the existing reveal. The
   recordings show splice only as text and Through the Breach cast without a
   splice.
+- **Choosing how many counters lower a cost.** A spell that costs less for each
+  counter removed as it is cast asks for the number first, with the stepper a
+  replicate count has and Remove 2 on its button. It offers only the numbers the
+  player can pay for the spell with, so it may start above 0. The permanents
+  each counter comes from are then picked on the table, as for any cost that
+  removes counters from among permanents. Cancel takes the cast back until the
+  first counter is removed.
 - **Choosing new targets.** A spell whose targets may each be kept or changed
   asks "Choose a target." for each one, with Decline keeping that target, the
   existing target prompt. A changed target's arrow moves to the new target.

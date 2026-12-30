@@ -17,6 +17,8 @@ if TYPE_CHECKING:
     from .xmage_trace import Position
 
 PURPOSE = "remove-counters-among"
+# How many counters a spell's caster removes so that it costs less.
+FOR_REDUCTION = "remove-counters-for-reduction"
 # The parts of a cost that take counters from permanents its player chooses: from among them, and
 # all from one of them.
 AMONG, FROM_ONE = "RemoveCounter", "RemoveCountersFromOne"
@@ -51,6 +53,9 @@ def queue_number(
     exporter: Exporter, who: str, asked: object, pick: Json, p: Position, of: str | None
 ) -> bool:
     """Queue answers XMage takes as numbers from `getAmount`."""
+    if asked == FOR_REDUCTION:
+        for_reduction(exporter, who, cast(int, pick["n"]))
+        return True
     if asked == "bid-life":
         life_bid(exporter, who, cast(int, pick["n"]))
         return True
@@ -97,6 +102,19 @@ def secret_guess(
         other = "PlayerB" if who == "playerA" else "PlayerA"
         exporter.emit(f"setChoice({who}, {java_string(other)});")
     return True
+
+
+def for_reduction(exporter: Exporter, who: str, n: int) -> None:
+    """XMage announces the X of its `RemoveVariableCountersTargetCost`, and takes the counters as a
+    cost that removes a fixed number of them does, asking for nothing where X is 0."""
+    exporter.emit(f'setChoice({who}, "X={n}");')
+    if n == 0:
+        return
+    following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+    if not following or following[0].purpose != PURPOSE:
+        raise Unsupported("counters taken from among permanents without a choice")
+    exporter.counters_from_one = False
+    exporter.counters_among = (n, [])
 
 
 def life_bid(exporter: Exporter, who: str, n: int) -> None:

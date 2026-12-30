@@ -623,8 +623,16 @@ impl Prompt {
         Self::new(Purpose::PutCounterOn).count(kind as u16).most(1)
     }
 
+    /// How many counters of `kind`, `most` at the greatest, to remove as a spell is cast so that it
+    /// costs less ([`Purpose::RemoveCountersForReduction`]).
+    pub const fn remove_counters_for_reduction(kind: CounterKind, most: u16) -> Prompt {
+        Self::new(Purpose::RemoveCountersForReduction)
+            .count(most)
+            .most(kind as u16)
+    }
+
     /// The kind of counter paid, removed or put, for [`Purpose::PayCounters`],
-    /// [`Purpose::RemoveCounters`], [`Purpose::PayAnyCounters`] and [`Purpose::PutCounters`].
+    /// [`Purpose::RemoveCounters`], [`Purpose::RemoveCountersForReduction`], [`Purpose::PayAnyCounters`] and [`Purpose::PutCounters`].
     pub fn counter_kind(self) -> Option<CounterKind> {
         if matches!(
             self.purpose,
@@ -632,6 +640,7 @@ impl Prompt {
                 | Purpose::RemoveCounters
                 | Purpose::PayAnyCounters
                 | Purpose::PutCounters
+                | Purpose::RemoveCountersForReduction
         ) {
             CounterKind::ALL.get(usize::from(self.most)).copied()
         } else {

@@ -15,7 +15,9 @@
 //! mana and escalate, before the spell's other parts.
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingOption, Castings, Chosen, CostAction, CostPart, Face, Measure};
+use crate::card::{
+    AbilityKind, CastingOption, Castings, Chosen, CostAction, CostPart, Face, Measure,
+};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::game::{Game, life};
@@ -45,10 +47,13 @@ pub(super) const fn is(index: u8) -> bool {
 }
 
 /// The parts of the nonmana squad cost printed on `face`, or of its replicate cost of chosen
-/// objects, if it has either.
+/// objects, or the removal of a counter that lowers its cost each time
+/// ([`CastingOption::RemoveCountersForReduction`]), if it has any of them.
 fn parts_of(face: &Face) -> Option<&'static [CostPart]> {
     face.casting.iter().find_map(|option| {
-        if let CastingOption::SquadCost(cost) = option {
+        if let CastingOption::SquadCost(cost)
+        | CastingOption::RemoveCountersForReduction { counter: cost, .. } = option
+        {
             Some(cost.parts())
         } else if let CastingOption::Replicate {
             parts: parts @ [CostPart::Chosen(..)],
@@ -98,6 +103,12 @@ pub(in crate::casting) fn taps(t: &GameTable, face: &Face) -> bool {
             chosen_part(face),
             Some(CostPart::Chosen(CostAction::Tap, _))
         )
+}
+
+/// Whether `face` has a cost paid any number of times that removes counters, which a mana ability
+/// could take first.
+pub(in crate::casting) fn removes_counters(face: &Face) -> bool {
+    chosen_part(face).is_some_and(CostPart::removes_counters_among)
 }
 
 /// The graveyard cards reserved for `entry`'s announced nonmana squad cost while delve runs, so
@@ -219,6 +230,39 @@ impl<'a, L: Layout> SquadPay<'a, L> {
             & !super::super::reduced::tapped(s, self.t)
     }
 
+    /// How many times the counters of the permanents that can pay cover a part that removes one
+    /// ([`super::among`]), beside those that the spell's other parts remove from the same
+    /// permanents: no more than there are, and no more than both supplies together leave once the
+    /// others are paid (see CR 118.3). None for a part that removes no counters.
+    fn counters(&self, s: &State<L>) -> Option<u64> {
+        self.counters_of(s, self.able(s))
+    }
+
+    /// [`Self::counters`] of the permanents `own` alone.
+    fn counters_of(&self, s: &State<L>, own: Bitboard<L::Slot>) -> Option<u64> {
+        let kind = super::among::removes(self.action)?.kind;
+        let mut most = super::among::total(s, self.t, own, kind);
+        for part in splice::cost_parts(s, self.t, self.spell, self.face, self.costs) {
+            if let CostPart::Chosen(action, chosen) = part
+                && let Some(taken) = super::among::removes(*action)
+                && let Measure::Count(n) = chosen.measure
+            {
+                let theirs = candidates(s, self.t, self.player, self.spell, *action, chosen);
+                let total = |among, kind| super::among::total(s, self.t, among, kind);
+                // The counters that both parts could take are counted once.
+                let both = own & theirs;
+                let shared = match (kind, taken.kind) {
+                    (Some(one), Some(other)) if one != other => 0,
+                    (one, other) => total(both, one.or(other)),
+                };
+                let supply = total(own, kind) + total(theirs, taken.kind) - shared;
+                most = most.min(supply.saturating_sub(u64::from(n)));
+            }
+        }
+        // A payment counts the counters left to remove in a `u8`.
+        Some(most.min(u64::from(u8::MAX)))
+    }
+
     /// Whether the spell has another part, which may compete for one of the same objects.
     fn shares(&self, s: &State<L>) -> bool {
         splice::cost_parts(s, self.t, self.spell, self.face, self.costs)
@@ -236,6 +280,9 @@ impl<'a, L: Layout> SquadPay<'a, L> {
         mut failed: Bitboard<L::Slot>,
         left: u8,
     ) -> Result<bool, Full> {
+        if let Some(counters) = self.counters(s) {
+            return Ok(counters >= u64::from(left));
+        }
         let able = self.able(s) & !picked & !failed;
         if s.count_objects(able) < u64::from(left) {
             return Ok(false);
@@ -325,8 +372,20 @@ pub(in crate::casting) fn max_repetitions<L: Layout>(
             let Measure::Count(each) = chosen.measure else {
                 unreachable!("the card table refuses any other squad chosen measure");
             };
-            let able = candidates(s, t, player, object.slot, action, chosen)
-                & !super::super::reduced::tapped(s, t);
+            let squad = SquadPay {
+                t,
+                player,
+                spell: object.slot,
+                face,
+                costs,
+                action,
+                chosen,
+            };
+            if let Some(counters) = squad.counters(s) {
+                cap(counters);
+                continue;
+            }
+            let able = squad.able(s);
             let mut most =
                 (s.count_objects(able) / u64::from(each)).min(u64::from(u8::MAX) / u64::from(each));
             if most > 0
@@ -334,15 +393,6 @@ pub(in crate::casting) fn max_repetitions<L: Layout>(
                     .next()
                     .is_some()
             {
-                let squad = SquadPay {
-                    t,
-                    player,
-                    spell: object.slot,
-                    face,
-                    costs,
-                    action,
-                    chosen,
-                };
                 while most > 0 {
                     let total = u8::try_from(most * u64::from(each)).unwrap_or(u8::MAX);
                     if squad.completes(s, Bitboard::EMPTY, Bitboard::EMPTY, total)? {
@@ -380,6 +430,72 @@ pub(in crate::casting) fn max_repetitions<L: Layout>(
         }
     }
     Ok(limit)
+}
+
+/// The most counters that `player`, casting `face` of the card in `slot` with `costs`, could remove
+/// to lower its cost ([`SquadPay::counters`]).
+pub(in crate::casting) fn most_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> u64 {
+    counter_payment(t, player, slot, face, costs)
+        .and_then(|squad| squad.counters(s))
+        .unwrap_or(0)
+}
+
+/// [`most_counters`] on the permanents that no mana ability of their own could take one from, by
+/// removing it or by moving the permanent. Mana from any source leaves these, unless another
+/// permanent's mana ability takes a chosen one.
+pub(in crate::casting) fn counters_mana_leaves<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> u64 {
+    let spends = |slot| {
+        super::super::reduced::moves_itself(s, t, slot)
+            || s.abilities(t, slot).any(|(_, ability)| {
+                ability.kind() == AbilityKind::Mana
+                    && (ability.cost().removes().is_some()
+                        || ability.cost().removes_counted().is_some()
+                        || ability
+                            .cost()
+                            .parts()
+                            .iter()
+                            .any(CostPart::removes_counters_among))
+            })
+    };
+    counter_payment(t, player, slot, face, costs)
+        .and_then(|squad| squad.counters_of(s, squad.able(s).filter(|slot| !spends(slot))))
+        .unwrap_or(0)
+}
+
+/// The payment of the counters that lower the cost of `face`, if it has any.
+fn counter_payment<'a, L: Layout>(
+    t: &'a GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &'a Face,
+    costs: Castings,
+) -> Option<SquadPay<'a, L>> {
+    let Some(CostPart::Chosen(action, chosen)) = chosen_part(face) else {
+        return None;
+    };
+    Some(SquadPay {
+        t,
+        player,
+        spell: slot,
+        face,
+        costs,
+        action: *action,
+        chosen,
+    })
 }
 
 /// Whether `player` can still pay `times` repetitions of `face`'s nonmana squad cost, beside
@@ -484,7 +600,13 @@ pub(in crate::casting) fn pay_spell<L: Layout>(
             pay_player_counter_count(s, t, sink, player, kind, total)?;
         }
     }
-    if let Some((_, total)) = SquadPay::of_top(s, t, times)? {
+    if let Some((squad, total)) = SquadPay::of_top(s, t, times)? {
+        if super::among::removes(squad.action).is_some() {
+            if super::among::pay_or_ask(s, t, sink, c, PART, total)? {
+                return Ok(());
+            }
+            return pay(s, t, sink, c, 0);
+        }
         ask_for_objects(s, c, PART, total);
         return Ok(());
     }

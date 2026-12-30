@@ -116,6 +116,7 @@ impl Number {
                         | Purpose::PayMoreForCounters
                         | Purpose::Multikicker
                         | Purpose::Squad
+                        | Purpose::RemoveCountersForReduction
                 ))
                 && decision.cancellable)
                 .then(|| decision.prompt.words.cancel.clone()),
@@ -261,6 +262,9 @@ impl Number {
                 }
                 Purpose::Multikicker if value.n != 0 => Msg::prompt_multikicker_confirm(count),
                 Purpose::Squad if value.n != 0 => Msg::prompt_squad_confirm(count),
+                Purpose::RemoveCountersForReduction if value.n != 0 => {
+                    Msg::prompt_remove_counters_for_reduction_confirm(count)
+                }
                 Purpose::PayAnyCounters => Msg::prompt_pay_any_counters_confirm(
                     i64::try_from(value.n)
                         .map_or_else(|_| Arg::from(value.n.to_string()), Arg::from),
@@ -285,6 +289,7 @@ impl Number {
                 | Purpose::PayMoreForCounters
                 | Purpose::Multikicker
                 | Purpose::Squad
+                | Purpose::RemoveCountersForReduction
                 | Purpose::PayAnyCounters
                 | Purpose::PayAnyLife
                 | Purpose::BidLife

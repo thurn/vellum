@@ -44,7 +44,9 @@ use vellum_kernel::memos::Memo;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::PlayerSet;
-use crate::card::{CastingIx, CastingOption, Castings, CostPart, Face, ManaCost, Prompt, Purpose};
+use crate::card::{
+    CastingIx, CastingOption, Castings, CostAction, CostPart, Face, ManaCost, Prompt, Purpose,
+};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Large, Layout, Queue};
@@ -57,6 +59,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, total_cost};
+use super::counters_for_less;
 use super::steps::top;
 use super::targets::{costs as target_costs, target_options};
 
@@ -94,7 +97,7 @@ fn option_of<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<CastingO
 }
 
 /// The option printed on `face` whose cost may be paid any number of times, replicate,
-/// multikicker or squad, with its index among the face's options.
+/// multikicker, squad or counters removed for a lower cost, with its index among the face's options.
 fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
     face.casting
         .iter()
@@ -107,6 +110,7 @@ fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
                     | CastingOption::Multikicker(_)
                     | CastingOption::Squad(_)
                     | CastingOption::SquadCost(_)
+                    | CastingOption::RemoveCountersForReduction { .. }
             )
         })
 }
@@ -316,6 +320,15 @@ pub(super) fn settle<L: Layout>(
     Ok(())
 }
 
+/// Whether what the caster of `entry` counts is counters removed for a lower cost
+/// ([`counters_for_less`]).
+fn removes_counters<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+    matches!(
+        option_of(t, entry),
+        Some(CastingOption::RemoveCountersForReduction { .. })
+    )
+}
+
 /// The greatest number of times the player can pay the replicate cost on top of the spell's
 /// cost (see CR 702.56a).
 pub(super) fn max_replicates<L: Layout>(
@@ -324,6 +337,10 @@ pub(super) fn max_replicates<L: Layout>(
     c: &Casting<L>,
 ) -> Result<L::Count, Full> {
     let entry = top(s);
+    if removes_counters(t, entry) {
+        let counts = counters_for_less::counts(s, t, c, entry)?;
+        return Ok(counts.last().copied().unwrap_or(L::Count::ZERO));
+    }
     let targets = target_limit(s, t, c);
     let squad = super::parts::squad::max_repetitions(s, t, entry)?;
     let limit = [counter_limit(s, t, entry), targets, squad]
@@ -479,6 +496,16 @@ pub(super) fn decision<L: Layout>(
     let entry = top(s);
     let option = option_of(t, entry).expect("a spell with a replicate cost");
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    if let CastingOption::RemoveCountersForReduction { counter, .. } = option
+        && let [CostPart::Chosen(CostAction::RemoveCounter(Some(kind)), _)] = *counter.parts()
+    {
+        for count in counters_for_less::counts(s, t, c, entry)? {
+            out.push(Opt::Number(count))?;
+        }
+        let max = u16::try_from(max.to_u64()).map_err(|_| Full::here())?;
+        let prompt = Prompt::remove_counters_for_reduction(kind, max);
+        return Ok(Decision::options(c.player, DecisionKind::Mode, out, prompt));
+    }
     let max = u16::try_from(max.to_u64()).map_err(|_| Full::here())?;
     let least = u16::from(must_kick(s, t, c, entry, option)?);
     for n in least..=max {

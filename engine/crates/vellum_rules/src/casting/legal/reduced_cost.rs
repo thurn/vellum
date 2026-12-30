@@ -13,15 +13,18 @@ use crate::card::{Castings, CostAction, Face, FaceIx, ManaCost};
 use crate::continuous::rule_change::Less;
 use crate::continuous::spell_cost::Raise;
 use crate::decision::Refusal;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 use vellum_kernel::layout::PaymentCost;
 
-use super::super::any_number::Gives;
+use super::super::any_number::{self, Gives};
 use super::super::costs::{From, fit_cost};
+use super::super::counters_for_less;
 use super::super::for_objects::ForObjects;
 use super::super::mana_payment;
+use super::super::parts;
 use super::super::reduced::{self, Both, Reduced};
 use super::super::targets::{Itself, costs as target_costs, targetable, x as by_x};
 use super::super::{any_mana, color_for_life, life_for_less, owed};
@@ -98,15 +101,38 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
 }
 
 /// What reduces the cost checked: the object emerge, harmonize or offering takes, the two that a
-/// given emerge and offering take together, or the objects its caster may give up any number of.
+/// given emerge and offering take together, the objects its caster may give up any number of, or
+/// the counters they may remove.
 #[derive(Clone, Copy)]
 pub(super) enum Reduction {
     Object(Reduced),
     Both(Both),
     AnyNumber(Gives),
+    /// Nothing but the counters its caster may remove ([`counters_for_less`]), which take mana off
+    /// beside any of the others too.
+    Counters,
 }
 
 impl Reduction {
+    /// What reduces the cost of casting `face` of the card in `slot` with `costs`, if anything that
+    /// its caster gives up does.
+    pub(super) fn of<L: Layout>(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: &'static Face,
+        costs: Castings,
+    ) -> Option<Reduction> {
+        reduced::both(face, costs)
+            .map(Reduction::Both)
+            .or_else(|| reduced::reduced(face, costs).map(Reduction::Object))
+            .or_else(|| {
+                any_number::gives(s, t, player, slot, face, costs).map(Reduction::AnyNumber)
+            })
+            .or_else(|| counters_for_less::each(face).map(|_| Reduction::Counters))
+    }
+
     /// Whether the cost taps what reduces it.
     fn taps(self) -> bool {
         let action = match self {
@@ -114,6 +140,7 @@ impl Reduction {
                 keyword.action()
             }
             Reduction::AnyNumber(gives) => gives.what.action,
+            Reduction::Counters => return false,
         };
         matches!(action, CostAction::Tap)
     }
@@ -147,6 +174,8 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     reduces: Reduction,
 ) -> Option<Refusal<L>> {
     let player = now.player;
+    // The counters that the number being tried removes, which the mana must leave.
+    let counters = std::cell::Cell::new(0);
     let paying = mana::Paying::casting(s, t, slot, face_index)
         .cast_by(s, t, player)
         .for_costs(t, face, costs, free);
@@ -207,6 +236,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             choice,
             life,
             now.target_life.get(),
+            counters.get(),
         ) {
             Ok(true) => None,
             Ok(false) => Some(Refusal::Cost),
@@ -275,12 +305,26 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             )
         };
         now.target_life.set(raise.life);
-        let refusal = match reduces {
-            Reduction::Object(chosen) => reduced::refusal(s, t, player, slot, chosen, tries),
-            Reduction::Both(both) => reduced::refusal_of_both(s, t, player, slot, both, tries),
-            Reduction::AnyNumber(gives) => {
-                reduced::giving_refusal(s, t, player, slot, gives, tries)
+        // `off` is what the counters removed take off beside the object chosen.
+        let refused = |off: u64| {
+            let tries = |by: Less, kept| tries(by.and(off), kept);
+            match reduces {
+                Reduction::Object(chosen) => reduced::refusal(s, t, player, slot, chosen, tries),
+                Reduction::Both(both) => reduced::refusal_of_both(s, t, player, slot, both, tries),
+                Reduction::AnyNumber(gives) => {
+                    reduced::giving_refusal(s, t, player, slot, gives, tries)
+                }
+                Reduction::Counters => tries(Less::NONE, Bitboard::EMPTY),
             }
+        };
+        let refusal = if let Some(each) = counters_for_less::each(face) {
+            let most = parts::squad::most_counters(s, t, player, slot, face, costs);
+            counters_for_less::refusal(each, most, &|off, count| {
+                counters.set(count);
+                refused(off)
+            })
+        } else {
+            refused(0)
         };
         now.target_life.set(0);
         refusal

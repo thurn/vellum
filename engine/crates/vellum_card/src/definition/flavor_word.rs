@@ -42,6 +42,10 @@ pub enum WordPlace {
         /// your control this turn, draw three cards instead."
         condition_last: bool,
     },
+    /// The paragraph of one of the face's casting options ([`Face::casting`](crate::Face::casting)),
+    /// which [`FlavorWord::ability`] counts instead of its abilities: "Frenzied Metabolism — As an
+    /// additional cost to cast this spell, ...".
+    Cost,
 }
 
 impl FlavorWord {
@@ -62,6 +66,12 @@ impl FlavorWord {
     /// ([`WordPlace::Last`]).
     pub const fn last(ability: u8, word: &'static str) -> FlavorWord {
         FlavorWord::at(ability, word, WordPlace::Last)
+    }
+
+    /// "[word] —" before the paragraph of the `option`th of the face's casting options, counting
+    /// from 0 ([`WordPlace::Cost`]).
+    pub const fn of_cost(option: u8, word: &'static str) -> FlavorWord {
+        FlavorWord::at(option, word, WordPlace::Cost)
     }
 
     /// "[Instruction]. [word] — If [condition], [alternative] instead." of the `ability`th of

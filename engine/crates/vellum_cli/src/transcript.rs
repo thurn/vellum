@@ -401,6 +401,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::ReducingExileFromHand { .. }
         | CastingOption::ReducingExileFromGraveyard { .. } => " exiling cards",
         CastingOption::ReducingTap { .. } => " tapping creatures",
+        CastingOption::RemoveCountersForReduction { .. } => " removing counters",
         CastingOption::Impending { .. } => " for impending",
         CastingOption::Awaken { .. } => " for awaken",
         CastingOption::Rewritten { keyword, .. } => match keyword {
