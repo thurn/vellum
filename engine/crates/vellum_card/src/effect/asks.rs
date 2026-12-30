@@ -6,6 +6,21 @@ use crate::continuous::{Governed, Modification, Protection};
 use crate::filter::Filter;
 
 impl Effect {
+    /// Whether the controller of [`Objects::Each`] faces a villainous choice about it: "For each of
+    /// them, that creature's controller faces a villainous choice". An [`Effect::ForEachObject`]
+    /// is then done for the objects of one player after another's, and the ability's controller
+    /// chooses the order of each player's.
+    pub const fn is_faced_by_each_controller(&self) -> bool {
+        matches!(
+            self,
+            Effect::Choice(super::ChoiceEffect::OneOfBy {
+                player: crate::Players::ControllerOf(Objects::Each),
+                villainous: true,
+                ..
+            })
+        )
+    }
+
     /// Whether the controller of [`Objects::Each`] carries this out: "for each permanent exiled
     /// this way, its controller reveals cards from the top of their library until ...". An
     /// [`Effect::ForEachObject`] is then done once for each permanent, and each player chooses

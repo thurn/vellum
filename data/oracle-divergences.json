@@ -20175,5 +20175,32 @@
       "object would go to any library, graveyard, or hand other than its ",
       "owner's, it goes to its owner's corresponding zone.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "This Is How It Ends",
+    "scenario": [
+      "a creature its owner lost control of may be shuffled, but not another ",
+      "player's"
+    ],
+    "reason": [
+      "The creatures the owner may choose are taken from the battlefield ",
+      "cards that player controls, so a creature they own that another player ",
+      "controls is not offered."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/ChangeZoneEffect",
+      ".java#changeHiddenOriginResolve"
+    ],
+    "cr": [
+      "CR 108.3 (https://yawgatog.com/resources/magic-rules/#R1083): \"The ",
+      "owner of a card in the game is the player who started the game with it ",
+      "in their deck. If a card is brought into the game from outside the ",
+      "game rather than starting in a player's deck, its owner is the player ",
+      "who brought it into the game. If a card starts the game in the command ",
+      "zone, its owner is the player who put it into the command zone to ",
+      "start the game. Legal ownership of a card in the game is irrelevant to ",
+      "the game rules except for the rules for ante. (See rule 407.)\""
+    ]
   }
 ]

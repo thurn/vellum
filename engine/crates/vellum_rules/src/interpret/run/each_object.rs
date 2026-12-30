@@ -38,12 +38,21 @@ impl<L: Layout> Run<'_, '_, L> {
     /// (see CR 608.2d, and [`Run::next_of_yours`]). Where the controller of each carries out the effect
     /// ([`Effect::is_by_each_controller`]), it is done for permanents that have left the
     /// battlefield, once for each however many cards it was ([`Run::one_for_each_permanent`]),
-    /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]). Where that
-    /// effect is only to create tokens, every token enters in one event
+    /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]). Where the
+    /// controller of each faces a villainous choice about it
+    /// ([`Effect::is_faced_by_each_controller`]), the first player in turn order faces all of
+    /// theirs before the next player does, and the controller of the spell or ability orders each
+    /// player's (see [CR 608.2f]): "APNAP order is used to make the primary determination of the
+    /// order of those actions. Secondarily, if the action is to be taken on both a player and an
+    /// object they control or on multiple objects controlled by the same player, the player who
+    /// controls the resolving spell or ability chooses the relative order of those actions." Where the
+    /// effect that the controller of each carries out is only to create tokens, every token enters in one event
     /// ([`Run::tokens_for_each`]). Where the effect creates copies separately, use game order so
     /// slot numbering cannot change their entry order. Where the effect is only a search that
     /// leaves what it finds in the library ([`Found::KeepWithoutShuffle`]), [`Objects::Those`]
     /// includes what the turns before found, which the search doesn't find again.
+    ///
+    /// [CR 608.2f]: https://yawgatog.com/resources/magic-rules/#R6082f
     #[inline(never)]
     #[allow(
         clippy::too_many_lines,
@@ -123,7 +132,10 @@ impl<L: Layout> Run<'_, '_, L> {
             .map_or(&[][..], |order| order.as_slice());
         while let Some(first) = left.min(|slot| slot) {
             let object = if by_controllers {
-                self.next_of_a_controller(left)?
+                self.next_of_a_controller(left, None)?
+            } else if effect.is_faced_by_each_controller() {
+                let you = self.you();
+                self.next_of_a_controller(left, Some(you))?
             } else if let Some((players, cost)) = by_you
                 && payment::any_may_pay(self, players, cost)
             {
@@ -317,11 +329,15 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 
     /// Which of `left`, which is not empty, the effect is done for next: one of those that the
-    /// first player in turn order to have controlled any controlled, which that player chooses
-    /// where there are several (see CR 608.2d).
+    /// first player in turn order to have controlled any controlled. Where there are several,
+    /// `orders` chooses, or that player if it is `None` (see CR 608.2d).
     #[cold]
     #[inline(never)]
-    fn next_of_a_controller(&mut self, left: Bitboard<L::Slot>) -> Result<L::Slot, Stop> {
+    fn next_of_a_controller(
+        &mut self,
+        left: Bitboard<L::Slot>,
+        orders: Option<Seat>,
+    ) -> Result<L::Slot, Stop> {
         let scene = self.scene();
         let theirs = |player: Seat| left.filter(|slot| scene.last_controller(slot) == player);
         let everyone = self.state().players();
@@ -333,7 +349,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Some((player, theirs)) if theirs.count() > 1 => {
                 let (game, resolution) = self.resolving();
                 let prompt = Prompt::new(Purpose::Choose);
-                choices::pick(game, resolution, player, theirs, prompt)
+                choices::pick(game, resolution, orders.unwrap_or(player), theirs, prompt)
             }
             Some((_, theirs)) => Ok(theirs.min(|slot| slot).unwrap_or(first)),
             // Its controller has left the game.

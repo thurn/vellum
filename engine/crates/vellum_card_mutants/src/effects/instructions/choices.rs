@@ -598,6 +598,21 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }),
             );
         }
+        // Any of them, whatever their life totals.
+        ChoiceEffect::ChooseWithMostLife(among) => {
+            static ANY_OPPONENT: Filter = Filter::Whose(&Players::EachOpponent);
+            static ANY_PLAYER: Filter = Filter::Whose(&Players::EachPlayer);
+            let any = if among == Players::EachPlayer {
+                &ANY_PLAYER
+            } else {
+                &ANY_OPPONENT
+            };
+            add(
+                Kind::EffectPlayers,
+                "any of them".to_owned(),
+                vellum_card::effect::build::choose_player_among(Players::You, any),
+            );
+        }
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
             for (label, next) in super::amounts(amount) {
                 add(

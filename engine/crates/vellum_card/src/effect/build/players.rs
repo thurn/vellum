@@ -5,7 +5,7 @@
 //! `Effect::Keyword(&reorder_graveyard(you()))`: a `const fn` can't make a `static` of its
 //! argument, and [`crate::Effect::Keyword`] holds a reference to one.
 
-use crate::effect::{KeywordEffect, Players, PlayersEffect};
+use crate::effect::{Effect, KeywordEffect, Players, PlayersEffect};
 
 /// [`PlayersEffect::ReorderGraveyard`]: "Reorder your graveyard as you choose."
 pub const fn reorder_graveyard(player: Players) -> KeywordEffect {
@@ -17,6 +17,12 @@ pub const fn reorder_graveyard(player: Players) -> KeywordEffect {
 /// [`crate::Amount::LifePaidThisWayBy`].
 pub const fn pay_life_in_turns(players: Players) -> KeywordEffect {
     KeywordEffect::Players(PlayersEffect::PayLifeInTurns(players))
+}
+
+/// [`ChoiceEffect::ChooseWithMostLife`](crate::ChoiceEffect::ChooseWithMostLife): "choose [one of
+/// `among`] with the most life among [them]". The player chosen is [`Players::Chosen`].
+pub const fn choose_player_with_most_life(among: Players) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::ChooseWithMostLife(among))
 }
 
 /// [`PlayersEffect::KeepInHandShuffleRest`]: "Each player chooses up to [most] cards in their

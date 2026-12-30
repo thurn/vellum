@@ -84,3 +84,41 @@ fn a_random_mode_says_when_its_controller_chooses_instead() {
          turn, you choose one instead.\n• Mary — Draw a card.\n• You gain 2 life."
     );
 }
+
+/// Each opponent faces it in turn, and is "they" as the owner of a library and "that player" as
+/// the one dealt damage.
+#[test]
+fn each_opponents_villainous_choice_names_them_once() {
+    static TOP: Objects = Objects::LibraryTop {
+        players: &Players::ThatPlayer,
+        count: &Amount::Fixed(1),
+    };
+    static ABILITY: Ability = Ability::triggered(&Trigger::ENTERS).effect(&for_each_player(
+        each_opponent(),
+        &villainous_choice(
+            that_player(),
+            &[
+                Effect::DealDamage {
+                    to: Recipients::Players(Players::ThatPlayer),
+                    amount: Amount::Fixed(2),
+                },
+                exile(TOP),
+            ],
+        ),
+    ));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "When this permanent enters, each opponent faces a villainous choice — This permanent \
+         deals 2 damage to that player, or you exile the top card of their library."
+    );
+}
+
+#[test]
+fn an_opponent_with_the_most_life_among_your_opponents_is_chosen() {
+    static ABILITY: Ability =
+        Ability::triggered(&Trigger::ENTERS).effect(&choose_player_with_most_life(each_opponent()));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "When this permanent enters, choose an opponent with the most life among your opponents."
+    );
+}

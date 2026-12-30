@@ -512,6 +512,7 @@ mod unpreventable_instruction;
 mod used_modes;
 mod vehicle_history;
 pub mod villainous_choices;
+mod villainous_sequences;
 mod votes;
 mod voting_finished;
 pub mod watch_clauses;

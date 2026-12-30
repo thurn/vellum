@@ -152,6 +152,27 @@ def test_the_options_of_a_binary_choice_use_yes_and_no(
     ]
 
 
+def test_what_a_villainous_option_acts_on_is_queued_as_a_target(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(xmage_rooms.xmage_classes, "uses", lambda _card, _name: True)
+    position: Any = SimpleNamespace(offer=None, object_name=lambda card: card)
+    lines: list[str] = []
+    exporter: Any = SimpleNamespace(
+        emit=lines.append, player=lambda seat: f"player{'ABC'[seat]}"
+    )
+    card: card_facts.Json = {"pick": "Card", "card": "Hill Giant"}
+    player: card_facts.Json = {"pick": "Player", "player": 2}
+    for purpose, pick in (("choose", card), ("choose-player", player)):
+        assert xmage_rooms.answered(
+            exporter, "playerA", pick, position, purpose, "The Master"
+        )
+    assert lines == [
+        'addTarget(playerA, "Hill Giant");',
+        "addTarget(playerA, playerC);",
+    ]
+
+
 def test_a_choice_among_three_effects_is_not_exported() -> None:
     with pytest.raises(card_facts.Unsupported):
         queued("one-of", {"pick": "Number", "n": 0}, {"count": 3})

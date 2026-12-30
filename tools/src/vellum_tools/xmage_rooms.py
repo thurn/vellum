@@ -55,6 +55,22 @@ def answered(
             exporter.emit(f"setChoice({who}, false);")
             return True
         exporter.emit(f"setChoice({who}, true);")
+    if (
+        purpose in ("choose", "choose-player")
+        and what in ("Card", "Player")
+        and source
+        and xmage_classes.uses(source, "FaceVillainousChoice")
+        and xmage_classes.uses(source, "withNotTarget(true)")
+    ):
+        # The creature an option acts on, or the opponent who faces the choice: these classes
+        # call `chooseTarget` with a `Target` that they mark as no target.
+        named = (
+            exporter.player(cast(int, pick["player"]))
+            if what == "Player"
+            else java_string(position.object_name(cast(str, pick["card"])))
+        )
+        exporter.emit(f"addTarget({who}, {named});")
+        return True
     if purpose == "one-of" and what == "Number":
         n = cast(int, pick["n"])
         offer = position.offer

@@ -120,6 +120,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::RevealHandAndTopChooseBottom { player }
     | ChoiceEffect::ExileOneOfOwn { player, .. }
     | ChoiceEffect::OneOfBy { player, .. }
+    | ChoiceEffect::ChooseWithMostLife(player)
     | ChoiceEffect::NameCardOpponentGuessesInHand { guesser: player }
     | ChoiceEffect::GuessChosenManaValue { player, .. }
     | ChoiceEffect::AlternateExileFromHand { player } = choice

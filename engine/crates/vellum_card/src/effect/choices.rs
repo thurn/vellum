@@ -197,6 +197,15 @@ pub enum ChoiceEffect {
     ///
     /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
     OtherOpponentAtRandom,
+    /// "Choose an opponent with the most life among your opponents": the ability's controller
+    /// chooses one of these players, as the instruction is reached ([CR 608.2d]), among those of
+    /// them whose life total is the greatest of theirs. No other player's total matters, unlike
+    /// with [`Players::MostLife`]. The one chosen is [`Players::Chosen`] afterwards, and one alone
+    /// is chosen without asking. [`super::Objects::Those`] is still what the instruction before
+    /// acted on. The Master, Gallifrey's End.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ChooseWithMostLife(Players),
     /// "For each of those permanents, choose a different opponent. Each opponent gains control of
     /// the permanent for which they were chosen." The controller of the effect chooses an opponent
     /// for each permanent in turn, never one chosen before, and then the control changes happen
