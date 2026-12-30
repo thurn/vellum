@@ -247,6 +247,10 @@ impl Ctx {
                 "whenever",
                 format!("{} or {}", self.this, self.attached_to()),
             ),
+            Subject::ThisOr(_) if trigger.subject.is_this_or_partner() => (
+                "whenever",
+                format!("{} or a creature it's paired with", self.this),
+            ),
             Subject::ThisOr(filter) => {
                 let other = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
                 ("whenever", format!("{} or another {other}", self.this))

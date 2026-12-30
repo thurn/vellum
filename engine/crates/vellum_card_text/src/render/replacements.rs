@@ -483,6 +483,9 @@ impl Ctx {
             (Replaced::Draw(players, draws), Rewrite::Instead | Rewrite::MayInstead) => {
                 return self.replaced_draw(ability, players, draws);
             }
+            (Replaced::Draw(players, _), Rewrite::DrawFromBottom) => {
+                return vec![self.drawn_from_bottom(ability, players)];
+            }
             (Replaced::DrawOfAny(players), Rewrite::Plus(n)) => {
                 return vec![self.replaced_draw_count(ability, players, n)];
             }
@@ -592,6 +595,7 @@ impl Ctx {
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
                 | Rewrite::SplitOpponentDraw
+                | Rewrite::DrawFromBottom
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead

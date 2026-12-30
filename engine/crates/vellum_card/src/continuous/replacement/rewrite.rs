@@ -154,6 +154,10 @@ pub enum Rewrite {
     /// "Instead you and that player each draw a card", for an instruction to draw two or more cards
     /// ([`Replacement::splits_opponent_draws`]). An instruction to draw one card is left alone.
     SplitOpponentDraw,
+    /// The draw still happens, but takes the bottom card of the library
+    /// ([`Replacement::draws_from_bottom`]). It competes with no other replacement of the draw:
+    /// it says only where a card that is drawn comes from.
+    DrawFromBottom,
     /// One counter is put, however many would be ([`Replaced::Counters`] of a player), and the
     /// ability's [`body`](crate::Ability::body), a rule change for "you", starts: "If you would get
     /// one or more poison counters, instead you get one poison counter and you can't get additional

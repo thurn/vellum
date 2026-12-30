@@ -526,6 +526,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             // Only the matcher of declared attackers finds what the source is attached to.
             || trigger.subject.is_this_or_host()
                 && !matches!(classified, ClassifiedTrigger::Attack(AttackTrigger::Attacks))
+            // The matcher of a permanent dealt damage asks which creature the source is paired with
+            // while both are on the battlefield, which an event of one leaving could not.
+            || trigger.subject.is_this_or_partner()
+                && !matches!(
+                    trigger.event,
+                    TriggerEvent::IsDealtDamage { to: vellum_card::DamageTaker::Permanent, .. }
+                )
             || filter.reads_spell_targets() && kind != EventKind::Acted)
     {
         return Err(Unmatched::Subject);

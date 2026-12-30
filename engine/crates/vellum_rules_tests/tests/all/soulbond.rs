@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Exercises CR 702.95 (soulbond).
 
+use vellum_card::Subject;
 use vellum_card::prelude::*;
 
 use super::LAND;
@@ -123,8 +124,29 @@ static SILENCER: CardDef = card(
     }],
 );
 
+/// "Whenever this creature or a creature it's paired with is dealt damage, you gain that much
+/// life."
+static FEELER: CardDef = card(
+    "Test Feeler",
+    &[creature(
+        1,
+        5,
+        &[
+            Ability::soulbond(),
+            Ability::soulbond_other(),
+            Ability::triggered(&Trigger::is_dealt_damage(Subject::THIS_OR_PARTNER, false)).effect(
+                &Effect::GainLife {
+                    player: Players::You,
+                    amount: Amount::Carried,
+                },
+            ),
+        ],
+    )],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
+    &FEELER,
     &LUMBER,
     &SILENCER,
     &BONDER,
@@ -140,6 +162,7 @@ const DECK: &Decklist = &[
     (2, BONDER.name),
     (2, OTHER_BONDER.name),
     (2, BEAR.name),
+    (1, FEELER.name),
     (2, ELF.name),
     (1, THIEF.name),
     (1, PETRIFIER.name),
@@ -482,4 +505,38 @@ fn a_pair_survives_the_move_to_the_large_layout() {
     let slot = |s: Slot| <vellum_kernel::Large as vellum_kernel::Layout>::Slot::from(s);
     assert_eq!(large.paired_with(slot(bonder)), Some(slot(bear)));
     assert_eq!(large.power(&g.t, slot(bonder)), 8);
+}
+
+/// Deals 1 damage to the permanent in `slot`, resolves what that triggers, and returns the life
+/// the starting player gained.
+fn life_from_damage_to(g: &mut Game, slot: Slot) -> i32 {
+    let before = i32::from(g.s.player(g.me).life());
+    continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let damaged = g.s.object_ref(slot);
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    let to = event::Recipient::Permanent(damaged);
+    crate::facade::combat::damage::deal(&mut game, damaged, to, 1, false).unwrap();
+    resolve_all(g);
+    i32::from(g.s.player(g.me).life()) - before
+}
+
+/// "Whenever this creature or a creature it's paired with is dealt damage" hears its partner only
+/// while the two are paired, and never another creature its controller has.
+#[test]
+fn damage_to_a_partner_triggers_only_while_they_are_paired() {
+    let mut g = game();
+    let feeler = mine(&mut g, FEELER.name);
+    let bear = mine(&mut g, BEAR.name);
+    assert_eq!(life_from_damage_to(&mut g, feeler), 1);
+    assert_eq!(life_from_damage_to(&mut g, bear), 0, "not paired yet");
+    let bonder = enter(&mut g, BONDER.name);
+    pair_with(&mut g, feeler);
+    resolve_all(&mut g);
+    assert_eq!(life_from_damage_to(&mut g, bonder), 1);
+    assert_eq!(life_from_damage_to(&mut g, feeler), 1);
+    assert_eq!(life_from_damage_to(&mut g, bear), 0, "another creature");
+    let thief = g.give(g.them, THIEF.name, Zone::Battlefield);
+    gain_control(&mut g, thief, bonder);
+    check_states(&mut g);
+    assert_eq!(life_from_damage_to(&mut g, bonder), 0, "no longer paired");
 }

@@ -1,6 +1,6 @@
 //! What an ability that is a replacement effect replaces.
 
-use super::{Replaced, Replacement};
+use super::{Replaced, Replacement, Rewrite};
 
 impl crate::Ability {
     /// Whether it replaces the move of the object it is on into a zone, from wherever it works
@@ -17,13 +17,20 @@ impl crate::Ability {
     }
 
     /// Whether it replaces draws ([`Replaced::Draw`]). In its body, "that player"
-    /// ([`crate::Players::ThatPlayer`]) is the player who would draw.
+    /// ([`crate::Players::ThatPlayer`]) is the player who would draw. An ability that only has a
+    /// drawn card come from the bottom of the library ([`Rewrite::DrawFromBottom`]) replaces none.
     #[inline]
     pub const fn replaces_draws(&self) -> bool {
         matches!(
             self.replacement(),
             Some(Replacement {
                 replaces: Replaced::Draw(..),
+                ..
+            })
+        ) && !matches!(
+            self.replacement(),
+            Some(Replacement {
+                rewrite: Rewrite::DrawFromBottom,
                 ..
             })
         )

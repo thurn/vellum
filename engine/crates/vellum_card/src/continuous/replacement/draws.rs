@@ -79,6 +79,20 @@ impl Replacement {
         }
     }
 
+    /// "[Players] draw cards from the bottom of [their] library rather than the top"
+    /// ([`Rewrite::DrawFromBottom`]). Each of their draws is still a draw in every other way
+    /// ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." These words
+    /// have none, so the ability never replaces the drawing of a card, and no player is asked
+    /// whether it or a replacement of the draw applies first. River Song.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn draws_from_bottom(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::Draw(players, Draws::Each),
+            rewrite: Rewrite::DrawFromBottom,
+        }
+    }
+
     /// Dredge N ([CR 702.52a]): "Dredge is a static ability that functions only while the
     /// card with dredge is in a player's graveyard. 'Dredge N' means 'As long as you have at
     /// least N cards in your library, if you would draw a card, you may instead mill N cards

@@ -321,6 +321,36 @@ pub(crate) fn draw<L: Layout>(
     chosen
 }
 
+/// Whether the card `player` draws now comes from the bottom of their library
+/// ([`Rewrite::DrawFromBottom`]). It is asked of each card as it is drawn, after every replacement
+/// of the draw: an earlier card of the same instruction may have changed which permanents there
+/// are or what they do. It changes only which card is taken by a draw, which is otherwise the one of
+/// see [CR 121.1]: "A player draws a card by putting the top card of their library into their hand."
+/// Out of line: only a game with such a card asks.
+///
+/// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
+#[cold]
+#[inline(never)]
+pub(crate) fn takes_from_bottom<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+) -> Result<bool, Full> {
+    layers::refresh(game.state, game.table, game.sink)?;
+    let (s, t) = (&*game.state, game.table);
+    let from_bottom = |slot, _: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Draw(players, _),
+            rewrite: Rewrite::DrawFromBottom,
+        } if filter::is_for(&players, player, s.controller(slot)) => Some(()),
+        _ => None,
+    };
+    let first = super::replacements(s, t, ReplacementKind::DrawFromBottom, from_bottom).next();
+    if let Some((_, _, ability, ())) = first {
+        crate::coverage::hit(ability);
+    }
+    Ok(first.is_some())
+}
+
 /// The replacement that applies to `player`'s draw now ([`draw`]), after their choice of which
 /// applies first (CR 616.1). It does not use it up.
 fn next_replacement<L: Layout>(

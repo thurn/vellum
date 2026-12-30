@@ -534,3 +534,19 @@ fn this_or_enchanted_creature_is_matched_only_as_it_attacks() {
         assert_eq!(of(event), Err(Unmatched::Subject), "{event:?}");
     }
 }
+
+/// "Whenever this creature or a creature it's paired with is dealt damage" is matched against
+/// damage to a permanent alone: no other matcher asks which creature the source is paired with.
+#[test]
+fn this_or_its_partner_is_matched_only_as_it_is_dealt_damage() {
+    let of = |event| listens_to(&Trigger::of(event, Subject::THIS_OR_PARTNER), B);
+    let damaged = Trigger::is_dealt_damage(Subject::THIS_OR_PARTNER, false);
+    assert_eq!(listens_to(&damaged, B), Ok(Some(EventKind::DealtDamage)));
+    for event in [
+        TriggerEvent::Attacks,
+        TriggerEvent::Dies,
+        TriggerEvent::Enters,
+    ] {
+        assert_eq!(of(event), Err(Unmatched::Subject), "{event:?}");
+    }
+}

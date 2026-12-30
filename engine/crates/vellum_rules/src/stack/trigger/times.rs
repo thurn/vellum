@@ -728,7 +728,10 @@ fn dealer_count<L: Layout>(
 
 /// Total trigger instances when `ms` identical source permanents observe `me` identical event
 /// objects: self-triggers (`Subject::This`) fire once per member (`ms`), self-observing
-/// "another" triggers fire `ms * (ms - 1)`, and distinct-slot pairs fire `ms * me`.
+/// "another" triggers fire `ms * (ms - 1)`, and distinct-slot pairs fire `ms * me`. A soulbond
+/// partner ([`Subject::THIS_OR_PARTNER`]) is one other creature (see CR 702.95d): a member is no
+/// partner of the rest of its own stack, and two stacks hold as many pairs as the smaller has
+/// members.
 #[inline]
 pub(super) fn pair_count<L: Layout>(
     source: Option<ObjectRef<L>>,
@@ -740,6 +743,7 @@ pub(super) fn pair_count<L: Layout>(
     if source.is_some_and(|src| src.slot == event_object.slot) {
         match subject {
             Subject::This => ms,
+            Subject::ThisOr(_) if subject.is_this_or_partner() => ms,
             Subject::Carried(_) => 0,
             Subject::Another(_) => ms.saturating_mul(ms.saturating_sub(1)),
             // Each member is "this" to itself and "another" to the rest.
@@ -748,6 +752,8 @@ pub(super) fn pair_count<L: Layout>(
             | Subject::AttachedTo
             | Subject::AttackingYouOrYourPlaneswalkers => ms.saturating_mul(me),
         }
+    } else if subject.is_this_or_partner() {
+        ms.min(me)
     } else {
         ms.saturating_mul(me)
     }

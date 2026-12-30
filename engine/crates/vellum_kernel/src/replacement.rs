@@ -311,6 +311,10 @@ fn kinds(
                 reads_players(players)?;
                 mask |= draw_kinds(ability, matches!(rewrite, Rewrite::MayInstead))?;
             }
+            (Replaced::Draw(players, Draws::Each), Rewrite::DrawFromBottom) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::DrawFromBottom;
+            }
             (Replaced::DrawOfAny(players), Rewrite::Plus(n)) if n > 0 => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::DrawCount;

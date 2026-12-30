@@ -36,6 +36,14 @@ was not found and fixed in the same session. Newest first.
   `Chandra's Defeat` put it outside the branch that discards; both are fixed.
   Guard: the `Kickoff Celebrations`, learn and `Hag Hedge-Mage` scenarios of
   `EFFECT_DISCARD_TO_TOP`.
+- Three unpaired copies of a token with "whenever this creature or a creature
+  it's paired with is dealt damage" would have triggered nine times rather than
+  three when all were dealt damage at once. Alike tokens share one slot in the
+  large layout, and `pair_count` in `stack/trigger/times.rs` counted each token
+  as the partner of the others. It now counts each for itself, and two paired
+  stacks once for each pair. Review found it before the change landed. Guard:
+  `each_unpaired_token_dealt_damage_triggers_for_itself_alone` in
+  `vellum_rules_tests`.
 
 - Synthesis Pod counted the X of the spell exiled to pay for it as 0, so Blaze
   with an X of 2 found a card with mana value 2 rather than 4. The last-known

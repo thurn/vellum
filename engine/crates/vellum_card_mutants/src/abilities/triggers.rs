@@ -77,6 +77,8 @@ fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {
         Subject::Another(filter) => Subject::A(filter),
         // "Whenever enchanted creature attacks", without "this creature or".
         Subject::ThisOr(_) if trigger.subject.is_this_or_host() => Subject::AttachedTo,
+        // Without "or a creature it's paired with".
+        Subject::ThisOr(_) if trigger.subject.is_this_or_partner() => Subject::This,
         // Without "this creature or", it no longer triggers on itself if it fails the filter.
         Subject::ThisOr(filter) => Subject::Another(filter),
         Subject::Carried(_) => return None,

@@ -163,6 +163,7 @@ fn draw_cards<L: Layout>(
     let limited = rule_change::limits_draws(game.state, game.table, player);
     let replaceable = table_replacements.replaces(ReplacementKind::Draw);
     let mut left = most_draws(game.state, player, cards, replaceable || dredge);
+    let from_bottom = table_replacements.replaces(ReplacementKind::DrawFromBottom);
     // Whether the times a player would draw are counted, for a replacement of the first of them.
     let firsts = replaceable && game.table.can(Capability::FirstDrawsEachTurn);
     loop {
@@ -206,13 +207,9 @@ fn draw_cards<L: Layout>(
                     break;
                 }
             }
+            let card = take_card(game, player, watches_top, from_bottom)?;
             let s = &mut *game.state;
-            if watches_top {
-                // The previous draw can change a permanent that counts cards in hand.
-                rule_change::settle_for_draws(s, game.table, game.sink)?;
-                crate::engine::library_top::reveal_top(s, game.table, game.sink, player);
-            }
-            if let Some(slot) = s.draw(game.sink, player)? {
+            if let Some(slot) = card {
                 if let Some(cards) = record.as_deref_mut() {
                     cards.insert(slot);
                 }
@@ -256,6 +253,30 @@ fn draw_cards<L: Layout>(
             return Ok(());
         }
     }
+}
+
+/// The card `player` draws, moved to their hand: the top card of their library, or the bottom one
+/// where an ability says so, which `from_bottom` says that the game may have
+/// ([`replacement::takes_from_bottom`]). In a game where a player may look at the top card of a
+/// library (`watches_top`), they see the one there before the draw.
+#[inline]
+fn take_card<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    watches_top: bool,
+    from_bottom: bool,
+) -> Result<Option<L::Slot>, Full> {
+    let at_bottom = from_bottom && replacement::takes_from_bottom(game, player)?;
+    let s = &mut *game.state;
+    if watches_top {
+        // The previous draw can change a permanent that counts cards in hand.
+        rule_change::settle_for_draws(s, game.table, game.sink)?;
+        crate::engine::library_top::reveal_top(s, game.table, game.sink, player);
+    }
+    if at_bottom {
+        return s.draw_from_bottom(game.sink, player);
+    }
+    s.draw(game.sink, player)
 }
 
 /// How many of `cards` draws to make: all of them in a game where something may be `replaced`.
