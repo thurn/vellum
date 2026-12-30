@@ -35,6 +35,13 @@ was not found and fixed in the same session. Newest first.
   matcher of the trigger looked for the land where it was, and it had already
   left. It now reads the land as it last was. Guard:
   `a_land_that_left_is_read_as_it_last_was` in `vellum_rules_tests`.
+- A permanent defined to enter with one counter for each cast of its
+  controller's commander passed the card check, but entered with none unless the
+  game also had a card that pays with objects: the interpreter counted only the
+  "twice the casts" form, and the bare one fell to the arm for cards exiled to
+  pay. Both forms are now counted. It was found by review before any card used
+  the bare form. Guard: none, because the amounts the card check accepts and
+  those the interpreter matches are two hand-kept lists.
 
 - A mana ability that removes "one or more" counters, activated at priority,
   offered removing none: the prompt for the number asked with a minimum of 0

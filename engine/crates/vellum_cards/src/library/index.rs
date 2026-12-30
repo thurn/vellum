@@ -585,6 +585,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     everything_counters::BY_CARD,
     counter_layers_and_durations::BY_CARD,
     next_spell_windows::BY_CARD,
+    gifted_cascade_and_commander_counts::BY_CARD,
     planeswalking::BY_CARD,
     bounded_permissions::BY_CARD,
     assist::BY_CARD,

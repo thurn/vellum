@@ -5,14 +5,16 @@
 //!
 //! Implements: none. Finds listeners for the matching that the parent module declares.
 
-use vellum_card::{Ability, Castings, Governed};
+use vellum_card::{Ability, Castings, Comparison, Filter, Governed, Stat, StatValue, Words};
 
 use super::other_zones::{Visit, visit_given_to_spell};
 use crate::bitboard::Bitboard;
-use crate::card::FaceAbility;
+use crate::card::{Face, FaceAbility};
 use crate::continuous::rule_change::{self, Spelled};
 use crate::continuous::spell_cost::{cast_from_its_zone, is_the_first};
 use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::interpret;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::state::{
@@ -125,38 +127,40 @@ pub(super) fn visit<L: Layout>(
         let x = (s.spell(s.object_ref(slot)))
             .and_then(|spell| s.spell_entry(spell))
             .map_or(0, |entry| entry.x.to_u64());
-        let found: Vec<_> = rule_change::makers(s, t, RuleKind::GrantCastAbility)
-            .filter_map(|(maker, id, you)| {
-                let rule = t.rule(id);
-                let (Governed::GrantCastAbility { spells, grant }
-                | Governed::GrantFirstCastAbility { spells, grant }) = rule.what
-                else {
-                    return None;
-                };
-                if !crate::filter::is_for(&rule.players, player, you)
-                    || !rule_change::accepts_through(
-                        spells,
-                        face,
-                        spelled.as_ref(),
-                        x,
-                        &s.words_of(maker),
-                    )
-                    || !cast_from_its_zone(s, t, player, slot, spells)
-                    || !is_the_first(s, t, id, player, true)
-                {
-                    return None;
-                }
-                // The rule may be that of a card under a merged permanent, whose face has the grant.
-                let (card, granter_face) = std::iter::once(s.definition(maker).record(t))
-                    .chain(s.merged_faces_now(t, maker))
-                    .find(|&(card, face)| {
-                        (t.def(card).face(face).abilities.iter())
-                            .filter_map(Ability::rule)
-                            .any(|made| std::ptr::eq(made, rule))
-                    })?;
-                Some((card, granter_face, grant))
-            })
-            .collect();
+        let mut found = Vec::new();
+        for (maker, id, you) in rule_change::makers(s, t, RuleKind::GrantCastAbility) {
+            let rule = t.rule(id);
+            let (Governed::GrantCastAbility { spells, grant }
+            | Governed::GrantFirstCastAbility { spells, grant }) = rule.what
+            else {
+                continue;
+            };
+            let words = s.words_of(maker);
+            let spell = Cast {
+                face,
+                spelled: spelled.as_ref(),
+                x,
+                words: &words,
+            };
+            if !crate::filter::is_for(&rule.players, player, you)
+                || !accepts(s, t, maker, you, spells, &spell)?
+                || !cast_from_its_zone(s, t, player, slot, spells)
+                || !is_the_first(s, t, id, player, true)
+            {
+                continue;
+            }
+            // The rule may be that of a card under a merged permanent, whose face has the grant.
+            let granter = std::iter::once(s.definition(maker).record(t))
+                .chain(s.merged_faces_now(t, maker))
+                .find(|&(card, face)| {
+                    (t.def(card).face(face).abilities.iter())
+                        .filter_map(Ability::rule)
+                        .any(|made| std::ptr::eq(made, rule))
+                });
+            if let Some((card, granter_face)) = granter {
+                found.push((card, granter_face, grant));
+            }
+        }
         for (card, granter_face, grant) in found {
             let Some(trigger) = t.def(card).face(granter_face).grants[grant.index()].trigger()
             else {
@@ -173,6 +177,58 @@ pub(super) fn visit<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// The spell a grant's filter is read of.
+struct Cast<'a> {
+    face: &'a Face,
+    spelled: Option<&'a Spelled<'a>>,
+    /// The X announced for it (see CR 202.3e).
+    x: u64,
+    /// The text changes on the granting permanent.
+    words: &'a Words,
+}
+
+/// Whether a grant's filter accepts `spell`. An upper limit on its mana value that is an amount,
+/// as "with mana value X or less, where X is the total amount of life your opponents have lost
+/// this turn" is, is counted for `maker` and its controller `you` as the spell becomes cast
+/// (see [CR 601.2i]): "Any abilities that trigger when a spell is cast or put onto the stack
+/// trigger at this time." The mana value counts the announced X (see [CR 202.3e]).
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+fn accepts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    maker: L::Slot,
+    you: Seat,
+    filter: Filter,
+    spell: &Cast<'_>,
+) -> Result<bool, Full> {
+    if let Filter::All(filters) = filter {
+        for &filter in filters {
+            if !accepts(s, t, maker, you, filter, spell)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    } else if let Filter::Stat {
+        stat: Stat::ManaValue,
+        cmp: Comparison::AtMost,
+        value: StatValue::Amount(amount),
+    } = filter
+    {
+        let limit = interpret::amount_for(s, t, maker, you, *amount)?;
+        Ok(spell.face.cost.mana_value_with_x(spell.x) <= u64::from(limit))
+    } else {
+        Ok(rule_change::accepts_through(
+            filter,
+            spell.face,
+            spell.spelled,
+            spell.x,
+            spell.words,
+        ))
+    }
 }
 
 /// Records on `spell`, as it becomes cast, that a permanent or one of its own static abilities

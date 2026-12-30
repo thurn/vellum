@@ -23086,5 +23086,16 @@
       "revealed"
     ],
     "extra": []
+  },
+  "Fallaji Wayfarer": {
+    "reason": "wording",
+    "note": "\"This ability doesn't affect its color identity\" is a deck-building statement: color identity comes from the card store, which lists this card as green, and no game effect reads the ability for it.",
+    "missing": [
+      "ability",
+      "affect",
+      "identity",
+      "not"
+    ],
+    "extra": []
   }
 }

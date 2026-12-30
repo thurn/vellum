@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::{Comparison, Filter, Governed, Stat};
+use vellum_card::{Comparison, Filter, Governed, Stat, StatValue};
 
 use super::{RuleKind, Unchecked, of_a_spells_characteristics, of_cast_zone_and_characteristics};
 
@@ -18,6 +18,10 @@ pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
         } else {
             Err(Unchecked::Filter)
         };
+    } else if let Governed::GrantCastAbility { spells, .. } = what
+        && of_a_spell_up_to_an_amount(spells)
+    {
+        return Ok(RuleKind::GrantCastAbility);
     } else if let Governed::GrantCastAbility { spells, .. }
     | Governed::GrantFirstCastAbility { spells, .. } = what
     {
@@ -31,6 +35,27 @@ pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
         return Err(Unchecked::Filter);
     }
     Ok(kind)
+}
+
+/// Whether `spells` asks, beside a spell's characteristics and the zone it is cast from, for a
+/// mana value no greater than an amount, as "with mana value X or less, where X is the total
+/// amount of life your opponents have lost this turn" does. The amount is counted as the spell
+/// becomes cast, which only the reader of a granted cast ability does.
+fn of_a_spell_up_to_an_amount(spells: Filter) -> bool {
+    if let Filter::All(filters) = spells {
+        filters
+            .iter()
+            .all(|&filter| of_a_spell_up_to_an_amount(filter))
+    } else if let Filter::Stat {
+        stat: Stat::ManaValue,
+        cmp: Comparison::AtMost,
+        value: StatValue::Amount(_),
+    } = spells
+    {
+        true
+    } else {
+        of_a_spells_characteristics(spells) || of_cast_zone_and_characteristics(spells)
+    }
 }
 
 /// The kind of a change that gives the spells `spells` accepts blitz for their mana cost. It may ask

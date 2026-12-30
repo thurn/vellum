@@ -441,6 +441,13 @@ impl Scope<'_> {
                     _,
                     Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked),
                 ) => self.kicked_counters(),
+                // "Two +1/+1 counters on it for each time you've cast your commander from the
+                // command zone this game".
+                Rewrite::EntersWithCounters(
+                    _,
+                    amount @ (Amount::CommanderCasts(Players::You)
+                    | Amount::Times(_, Amount::CommanderCasts(Players::You))),
+                ) if matches!(replacement.replaces, Replaced::ThisEnters) => self.amount(amount),
                 // "For each other spell cast this turn" (`Amount::OTHER_SPELLS_CAST_BY_ANYONE`).
                 Rewrite::EntersWithCounters(
                     _,

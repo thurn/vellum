@@ -288,7 +288,9 @@ impl Ctx {
                     || (ability.rule()).is_some_and(|rule| {
                         matches!(
                             rule.what,
-                            Governed::PlayFromExile { .. } | Governed::CastFromExile { .. }
+                            Governed::PlayFromExile { .. }
+                                | Governed::CastFromExile { .. }
+                                | Governed::GrantCastAbility { .. }
                         )
                     }) =>
             {
