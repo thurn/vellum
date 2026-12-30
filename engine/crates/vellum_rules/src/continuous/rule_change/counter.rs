@@ -232,6 +232,7 @@ fn matches_spell<L: Layout>(
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

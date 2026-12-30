@@ -338,6 +338,20 @@ impl Ctx {
                 let covered = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 format!("you and {covered}")
             }
+            // "Each opponent and planeswalker it has dealt damage to this game".
+            Recipients::Both(
+                Players::DealtDamageByThis,
+                Objects::All {
+                    filter:
+                        Filter::All(
+                            [
+                                Filter::Types(Types::PLANESWALKER),
+                                Filter::DealtDamageByThis,
+                            ],
+                        ),
+                    ..
+                },
+            ) => "each opponent and planeswalker it has dealt damage to this game".to_owned(),
             Recipients::Both(players, objects) => {
                 // "Each creature and each player".
                 format!("{} and {}", self.each_of(objects), self.player(players))

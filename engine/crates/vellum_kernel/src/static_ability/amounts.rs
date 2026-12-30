@@ -280,6 +280,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::TimesKicked
         | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
+        | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)

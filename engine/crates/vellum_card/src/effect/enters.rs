@@ -57,6 +57,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

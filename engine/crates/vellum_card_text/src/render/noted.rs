@@ -3,7 +3,7 @@
 
 use super::Ctx;
 use crate::continuous::{ChosenKind, Duration, Modification};
-use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Condition, Effect, Objects, PlayerDamage, Players};
 use crate::filter::Filter;
 
 /// [`Objects::LastExiledCreatureWithThis`].
@@ -49,8 +49,23 @@ impl Ctx {
                     self.cast_the_name_of(objects, is)
                 )
             }
+            Condition::DamageHistory(PlayerDamage::ByThis) => {
+                let has = if is { "has" } else { "hasn't" };
+                format!("it {has} dealt damage to you this game")
+            }
+            Condition::DamageHistory(PlayerDamage::BySpellThisTurn(spells)) => {
+                let were = if is { "were" } else { "weren't" };
+                let spell = super::words::with_article(&self.one_spell(spells));
+                format!("you {were} dealt damage this turn by {spell}")
+            }
             _ => unreachable!("the caller names the conditions that a note answers"),
         }
+    }
+
+    /// "Red instant or sorcery spell", of the spells that a question about damage accepts.
+    pub(super) fn one_spell(&mut self, spells: &Filter) -> String {
+        let kind = super::filters::Kind::Spell;
+        self.noun(*spells, kind).singular(kind)
     }
 
     /// "Cast a spell this turn with the same name as that card".

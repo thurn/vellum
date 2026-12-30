@@ -3,6 +3,7 @@
 mod comparison;
 mod nested;
 mod paid;
+mod player_damage;
 mod question;
 mod resolution;
 mod settled;
@@ -10,6 +11,7 @@ mod shorthand;
 mod turn_point;
 
 pub use comparison::Comparison;
+pub use player_damage::PlayerDamage;
 pub use question::Condition;
 pub use turn_point::{TurnPoint, during};
 

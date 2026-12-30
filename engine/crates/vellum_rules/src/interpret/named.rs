@@ -351,6 +351,10 @@ impl<L: Layout> Scene<'_, L> {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
             Filter::SameNameAsSplicedOnto(spells) => self.is_named_as_spliced(slot, *spells),
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
+            Filter::Past(fact) => self.passes_history(fact, slot, words),
+            Filter::DealtDamageByMatchingThisTurn(_) if filter.is_dealt_damage_by_target() => {
+                self.is_damaged_by_target(slot)
+            }
             Filter::CreatedWithThis => {
                 self.s.object(slot).is_token()
                     && self

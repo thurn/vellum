@@ -61,6 +61,26 @@ impl Replacement {
         }
     }
 
+    /// "If a creature dealt damage by the targeted creature would die, exile that creature instead"
+    /// ([CR 614.1a], see [CR 700.4]), of a resolved ability that says "this turn"
+    /// ([`crate::effect::build::replace_until`]): a creature of any player to which the ability's first
+    /// target dealt damage this turn, before the ability resolved or after it
+    /// ([`Filter::DEALT_DAMAGE_BY_TARGET`]). Runesword.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+    pub const DIES_DAMAGED_BY_TARGET: Replacement = Replacement {
+        replaces: Replaced::PutInto(
+            &Filter::All(&[
+                Filter::InZone(Zone::Battlefield),
+                Filter::Types(crate::Types::CREATURE),
+                Filter::DEALT_DAMAGE_BY_TARGET,
+            ]),
+            Zone::Graveyard,
+        ),
+        rewrite: Rewrite::ToZone(Zone::Exile),
+    };
+
     /// "If another [permanent the filter accepts] would die, put it into [instead] instead"
     /// ([`Replaced::OtherDies`], see [CR 614.1a]). A card exiled so is linked to the permanent where
     /// another ability of it refers to the cards exiled with it (see [CR 607.2b]). A token is exiled

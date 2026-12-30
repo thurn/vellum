@@ -108,6 +108,10 @@ impl Scope<'_> {
                 Some(kind) if kind.permanent_or_player() => Ok(()),
                 _ => Err(Malformed::Target),
             },
+            Players::Who(
+                Players::EachPlayer,
+                crate::Condition::DamageHistory(crate::PlayerDamage::ControlledLastSpell(spells)),
+            ) => self.filter(spells),
             Players::Who(of, c) => both(self.players(of), self.condition(c)),
             Players::DealtCombatDamageByThisThisTurn => Err(Malformed::NotYet(
                 "the players dealt combat damage by this other than as whose permanents",

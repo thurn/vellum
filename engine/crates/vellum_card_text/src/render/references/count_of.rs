@@ -451,6 +451,10 @@ impl Ctx {
                 "{} for each creature that crewed it this turn",
                 super::super::words::with_article(singular)
             ),
+            Amount::TimesRegeneratedThisTurn(_) => format!(
+                "{} for each time it regenerated this turn",
+                super::super::words::with_article(singular)
+            ),
             Amount::TimesKicked => format!(
                 "{} for each time it was kicked",
                 super::super::words::with_article(singular)

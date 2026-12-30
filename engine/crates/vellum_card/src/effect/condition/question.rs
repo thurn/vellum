@@ -847,4 +847,6 @@ pub enum Condition {
     /// "That color is the most common color among all permanents or is tied for most common": a
     /// permanent counts once for each of its colors (see CR 105.2). No color is, with none colored.
     MostCommonColor(Colors),
+    /// What dealt "you" damage this turn or this game ([`super::PlayerDamage`]).
+    DamageHistory(super::PlayerDamage),
 }

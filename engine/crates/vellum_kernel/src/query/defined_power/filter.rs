@@ -71,6 +71,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

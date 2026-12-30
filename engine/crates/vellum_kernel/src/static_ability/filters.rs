@@ -4,7 +4,7 @@
 
 use super::Settled;
 use super::attached::attached_to_a;
-use vellum_card::{Comparison, Filter, Objects, Stat, StatValue};
+use vellum_card::{Comparison, Filter, Objects, PastFact, Stat, StatValue};
 
 /// Whether the layers can read `filter` of a permanent as they apply: it asks what the layers before
 /// have settled (its characteristics, its controller) or what none changes (whether it is tapped, its
@@ -91,6 +91,8 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::EnteredThisTurn
         // So do the declaration of an attacker ([`crate::State::track`]) and that beginning.
         | Filter::AttackedThisTurn
+        // Which turn was a player's last changes only as a turn begins.
+        | Filter::Past(PastFact::AttackedDuringYourLastTurn)
         // So does a counter put on a permanent ([`crate::State::note_counter_put`]).
         | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
@@ -197,6 +199,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

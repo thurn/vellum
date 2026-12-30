@@ -922,6 +922,7 @@ mod craft;
 mod cycled;
 mod damaged_by_carried;
 mod damaged_by_host;
+mod damaged_by_target;
 mod damaged_players;
 mod departed;
 mod dice;

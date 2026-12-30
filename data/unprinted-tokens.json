@@ -259,6 +259,35 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Spiny Starfish"
+      ],
+      "record": {
+        "name": "Starfish Token",
+        "oracle_id": "abd55aa1-290a-5de2-a2fd-cd20a3e387f6",
+        "scryfall_id": "f73e700d-eb74-53dc-a77e-c4b79436833d",
+        "set": "all",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [],
+        "faces": [
+          {
+            "name": "Starfish Token",
+            "mana_cost": "",
+            "type_line": "Token Creature — Starfish",
+            "oracle_text": "",
+            "power": "0",
+            "toughness": "1",
+            "colors": [
+              "U"
+            ],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {

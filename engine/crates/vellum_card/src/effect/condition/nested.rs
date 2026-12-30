@@ -81,6 +81,7 @@ impl Condition {
                 | Condition::HadNoCardsInHandAtTurnStart(_)
                 | Condition::BeganAsMonarch(_)
                 | Condition::PlayerCastSameNameThisTurn(..)
+                | Condition::DamageHistory(_)
                 | Condition::BentAll(_)
                 | Condition::FaceDownPlay(_)
                 | Condition::TurnOf(_)

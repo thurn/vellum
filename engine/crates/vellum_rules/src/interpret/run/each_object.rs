@@ -3,14 +3,15 @@
 //! Implements: none. The run module owns the order of an effect's instructions.
 
 use vellum_card::{
-    Amount, Arrival, CardDef, CostPart, Effect, Found, Objects, Players, Prompt, Purpose, SpecIx,
+    Amount, Arrival, CardDef, CostPart, Effect, Found, Objects, Players, Prompt, Purpose,
+    Regeneration, SpecIx,
 };
 
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Event;
 
 use super::Run;
-use crate::actions::sacrifice;
+use crate::actions::{destroy, sacrifice};
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::casting::payment;
@@ -86,7 +87,22 @@ impl<L: Layout> Run<'_, '_, L> {
         } = *effect
             && let [CostPart::LifeFor(amount)] = cost.parts()
         {
-            return self.sacrifice_unless_paid(left, **amount);
+            return self.unless_paid_for(left, **amount, None);
+        }
+        // "For each creature that dealt damage to this creature this turn, destroy that creature
+        // unless its controller pays 2 life."
+        if let Effect::Unless {
+            effect:
+                &Effect::Destroy {
+                    objects: Objects::Each,
+                    regeneration,
+                },
+            player: Players::ControllerOf(Objects::Each),
+            cost,
+        } = *effect
+            && let [CostPart::Life(life)] = *cost.parts()
+        {
+            return self.unless_paid_for(left, Amount::Fixed(life), Some(regeneration));
         }
         if by_controllers {
             left = self.one_for_each_permanent(left);
@@ -171,10 +187,12 @@ impl<L: Layout> Run<'_, '_, L> {
         }
     }
 
-    /// "For each creature, its controller sacrifices it unless they pay X life" (Killing Wave):
+    /// "For each creature, its controller sacrifices it unless they pay X life" (Killing Wave), or
+    /// "for each creature ..., destroy that creature unless its controller pays 2 life" where
+    /// `destroyed` says whether those can be regenerated (Giant Albatross):
     /// each player, in turn order, chooses for each permanent of `objects` they control whether
     /// to pay `amount` life for it. Then each pays their total and those not paid for are all
-    /// sacrificed at once
+    /// sacrificed or destroyed at once
     /// (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)): "the active player
     /// ... makes any choices required, then the next player in turn order ... Then the actions
     /// happen simultaneously." Nobody is offered more than their life covers, counting what
@@ -183,7 +201,12 @@ impl<L: Layout> Run<'_, '_, L> {
     /// the permanent the payment keeps.
     #[cold]
     #[inline(never)]
-    fn sacrifice_unless_paid(&mut self, objects: Bitboard<L::Slot>, amount: Amount) -> Flow {
+    fn unless_paid_for(
+        &mut self,
+        objects: Bitboard<L::Slot>,
+        amount: Amount,
+        destroyed: Option<Regeneration>,
+    ) -> Flow {
         let life = self.scene().amount(amount)?.to_i64();
         let count = u16::try_from(life).map_err(|_| crate::fixed::Full::here())?;
         let life = L::Life::try_from_i64(life).ok_or(crate::fixed::Full::here())?;
@@ -224,7 +247,10 @@ impl<L: Layout> Run<'_, '_, L> {
             });
         }
         let permanents = self.state().permanents_in(unpaid);
-        self.registers.outcome = sacrifice::carry_out(self, permanents)?;
+        self.registers.outcome = match destroyed {
+            Some(regeneration) => destroy::destroy_these(self, permanents, regeneration)?,
+            None => sacrifice::carry_out(self, permanents)?,
+        };
         Ok(())
     }
 

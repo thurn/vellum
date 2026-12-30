@@ -68,6 +68,32 @@ impl Filter {
     pub const DEALT_DAMAGE_BY_CARRIED: Filter =
         Filter::DealtDamageByMatchingThisTurn(&Filter::OneOf(&Objects::Carried));
 
+    /// "Dealt damage by the targeted creature", of the first target of a resolved ability: a
+    /// permanent to which that object dealt damage this turn, as [`Filter::DEALT_DAMAGE_BY_CARRIED`]
+    /// says of a carried one, also once either the target or the ability's source has left. Read
+    /// by [`Replacement::DIES_DAMAGED_BY_TARGET`],
+    /// [`crate::RuleChange::DAMAGED_BY_TARGET_CANT_REGENERATE`] and a set that a resolution finds.
+    /// Runesword.
+    ///
+    /// [`Replacement::DIES_DAMAGED_BY_TARGET`]: crate::Replacement::DIES_DAMAGED_BY_TARGET
+    pub const DEALT_DAMAGE_BY_TARGET: Filter = Filter::DealtDamageByMatchingThisTurn(
+        &Filter::OneOf(&Objects::Target(crate::SpecIx::new(0))),
+    );
+
+    /// Whether it is [`Filter::DEALT_DAMAGE_BY_TARGET`] itself.
+    pub const fn is_dealt_damage_by_target(&self) -> bool {
+        matches!(
+            self,
+            Filter::DealtDamageByMatchingThisTurn(Filter::OneOf(Objects::Target(_)))
+        )
+    }
+
+    /// Whether it is [`Filter::DEALT_DAMAGE_BY_CARRIED`] or [`Filter::DEALT_DAMAGE_BY_TARGET`], which
+    /// are answered by the one object an effect keeps.
+    pub const fn is_dealt_damage_by_kept(&self) -> bool {
+        self.is_dealt_damage_by_carried() || self.is_dealt_damage_by_target()
+    }
+
     /// Whether it is [`Filter::DEALT_DAMAGE_BY_CARRIED`] itself.
     pub const fn is_dealt_damage_by_carried(&self) -> bool {
         matches!(
@@ -76,15 +102,15 @@ impl Filter {
         )
     }
 
-    /// Whether it asks what the object that a delayed ability carries dealt damage to
-    /// ([`Filter::DEALT_DAMAGE_BY_CARRIED`]).
+    /// Whether it asks what the object that an effect keeps dealt damage to
+    /// ([`Filter::is_dealt_damage_by_kept`]).
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other filter asks nothing about what a carried object damaged"
     )]
     pub const fn reads_damaged_by_carried(&self) -> bool {
         match self {
-            Filter::DealtDamageByMatchingThisTurn(_) => self.is_dealt_damage_by_carried(),
+            Filter::DealtDamageByMatchingThisTurn(_) => self.is_dealt_damage_by_kept(),
             Filter::Not(filter) => filter.reads_damaged_by_carried(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -146,7 +172,9 @@ impl Filter {
     }
 
     /// Whether it asks which players the ability's source dealt combat damage to
-    /// ([`Players::DealtCombatDamageByThisThisTurn`]).
+    /// ([`Players::DealtCombatDamageByThisThisTurn`]), which permanents it damaged or was damaged by
+    /// ([`super::PastFact::is_about_this`]), or what the ability's target damaged: what a resolution
+    /// reads of the source or the target, or as it last was.
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other filter asks nothing about the players the source damaged"
@@ -155,6 +183,8 @@ impl Filter {
         match self {
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn)
             | Filter::Owned(Players::DealtCombatDamageByThisThisTurn) => true,
+            Filter::Past(fact) => fact.is_about_this(),
+            Filter::DealtDamageByMatchingThisTurn(_) => self.is_dealt_damage_by_target(),
             Filter::Not(filter) => filter.reads_damaged_players(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;

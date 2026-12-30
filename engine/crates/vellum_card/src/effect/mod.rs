@@ -102,7 +102,7 @@ pub use card_grant::{CardGrant, gain_in_exile, grant_card_ability, grant_spell_a
 pub use cast_budget::CastBudget;
 pub use choices::{ChoiceEffect, LeftRight, NumberRank, RevealCapped, RevealSelection};
 pub use coins::CoinFlips;
-pub use condition::{Comparison, Condition, TurnPoint, during};
+pub use condition::{Comparison, Condition, PlayerDamage, TurnPoint, during};
 pub use control_span::ControlSpan;
 pub use counter_choices::CounterChoice;
 pub use departure::Departure;

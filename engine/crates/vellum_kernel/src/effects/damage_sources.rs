@@ -173,6 +173,10 @@ impl<L: Layout> Effects<L> {
             format!("a card exiled this turn that {name} noted")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::Attacked(..))) {
             format!("a player attacked by {name} this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::Regenerated(..))) {
+            format!("{name} regenerated this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::WasBlocked(_))) {
+            format!("{name} was blocked this turn")
         } else {
             format!("damage dealt by {name} this turn")
         })
@@ -243,6 +247,14 @@ impl<L: Layout> Effects<L> {
                 entry.payload = Payload::TurnFact(TurnFact::CouldAttack(to));
             } else if entry.payload == Payload::TurnFact(TurnFact::TurnedUp(from)) {
                 entry.payload = Payload::TurnFact(TurnFact::TurnedUp(to));
+            } else if let Payload::TurnFact(TurnFact::Regenerated(permanent, times)) = entry.payload
+                && permanent == from
+            {
+                entry.payload = Payload::TurnFact(TurnFact::Regenerated(to, times));
+            } else if entry.payload == Payload::TurnFact(TurnFact::WasBlocked(from)) {
+                entry.payload = Payload::TurnFact(TurnFact::WasBlocked(to));
+            } else if entry.payload == Payload::TurnFact(TurnFact::Damaged(from)) {
+                entry.payload = Payload::TurnFact(TurnFact::Damaged(to));
             } else {
                 continue;
             }
@@ -277,6 +289,19 @@ pub enum TurnFact<L: Layout> {
     /// The affected player declared this attacker attacking the player, as a creature of these
     /// kinds, never none: one bit for each filter a card asks about ([`super::turn_facts`]).
     Attacked(ObjectRef<L>, Seat, L::Count),
+    /// This permanent, which the affected player controlled, regenerated this many times this turn
+    /// ([`State::note_regenerated`]).
+    Regenerated(ObjectRef<L>, L::Count),
+    /// This creature, which the affected player controlled, became blocked this turn
+    /// ([`State::note_became_blocked`]).
+    WasBlocked(ObjectRef<L>),
+    /// The affected permanent dealt this one damage this turn ([`State::note_damaged`]). It ends early
+    /// if the affected permanent leaves the battlefield, and outlives the one it damaged.
+    Damaged(ObjectRef<L>),
+    /// This was the last spell that dealt the affected player damage this turn of those that the
+    /// question with this number accepts ([`crate::memos::Met::SpellDamage`]), and this player
+    /// controlled it then ([`State::note_spell_damage`]).
+    SpellDamage(ObjectRef<L>, Seat, u8),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -291,62 +316,45 @@ impl<L: Layout> TurnFact<L> {
             | TurnFact::CouldAttack(object)
             | TurnFact::TurnedUp(object)
             | TurnFact::GreatestExiled(object, _)
-            | TurnFact::Attacked(object, ..) => object,
+            | TurnFact::Attacked(object, ..)
+            | TurnFact::Regenerated(object, _)
+            | TurnFact::WasBlocked(object)
+            | TurnFact::Damaged(object)
+            | TurnFact::SpellDamage(object, ..) => object,
         }
     }
 
     /// Moves the fact to layout `M`.
     pub(super) fn relayout<M: Layout>(self) -> TurnFact<M> {
+        let object = |of: ObjectRef<L>| ObjectRef {
+            slot: crate::relayout::slot(of.slot),
+            incarnation: of.incarnation,
+        };
         match self {
-            TurnFact::DamageTakenFrom(victim, amount) => TurnFact::DamageTakenFrom(
-                ObjectRef {
-                    slot: crate::relayout::slot(victim.slot),
-                    incarnation: victim.incarnation,
-                },
-                crate::relayout::number(amount),
-            ),
-            TurnFact::EnteredWithAbility(source, c, ability) => TurnFact::EnteredWithAbility(
-                ObjectRef {
-                    slot: crate::relayout::slot(source.slot),
-                    incarnation: source.incarnation,
-                },
-                crate::relayout::card(c),
-                ability,
-            ),
-            TurnFact::Enlisted(attacker) => TurnFact::Enlisted(ObjectRef {
-                slot: crate::relayout::slot(attacker.slot),
-                incarnation: attacker.incarnation,
-            }),
-            TurnFact::GreatestExiled(noter, value) => TurnFact::GreatestExiled(
-                ObjectRef {
-                    slot: crate::relayout::slot(noter.slot),
-                    incarnation: noter.incarnation,
-                },
-                crate::relayout::number(value),
-            ),
-            TurnFact::Blocked(attacker, player) => TurnFact::Blocked(
-                ObjectRef {
-                    slot: crate::relayout::slot(attacker.slot),
-                    incarnation: attacker.incarnation,
-                },
-                player,
-            ),
-            TurnFact::CouldAttack(creature) => TurnFact::CouldAttack(ObjectRef {
-                slot: crate::relayout::slot(creature.slot),
-                incarnation: creature.incarnation,
-            }),
-            TurnFact::TurnedUp(permanent) => TurnFact::TurnedUp(ObjectRef {
-                slot: crate::relayout::slot(permanent.slot),
-                incarnation: permanent.incarnation,
-            }),
-            TurnFact::Attacked(attacker, defender, kinds) => TurnFact::Attacked(
-                ObjectRef {
-                    slot: crate::relayout::slot(attacker.slot),
-                    incarnation: attacker.incarnation,
-                },
-                defender,
-                crate::relayout::number(kinds),
-            ),
+            TurnFact::DamageTakenFrom(victim, amount) => {
+                TurnFact::DamageTakenFrom(object(victim), crate::relayout::number(amount))
+            }
+            TurnFact::EnteredWithAbility(source, c, ability) => {
+                TurnFact::EnteredWithAbility(object(source), crate::relayout::card(c), ability)
+            }
+            TurnFact::Enlisted(attacker) => TurnFact::Enlisted(object(attacker)),
+            TurnFact::Blocked(attacker, player) => TurnFact::Blocked(object(attacker), player),
+            TurnFact::CouldAttack(creature) => TurnFact::CouldAttack(object(creature)),
+            TurnFact::TurnedUp(permanent) => TurnFact::TurnedUp(object(permanent)),
+            TurnFact::Regenerated(permanent, times) => {
+                TurnFact::Regenerated(object(permanent), crate::relayout::number(times))
+            }
+            TurnFact::WasBlocked(attacker) => TurnFact::WasBlocked(object(attacker)),
+            TurnFact::Damaged(victim) => TurnFact::Damaged(object(victim)),
+            TurnFact::SpellDamage(spell, player, number) => {
+                TurnFact::SpellDamage(object(spell), player, number)
+            }
+            TurnFact::GreatestExiled(noter, value) => {
+                TurnFact::GreatestExiled(object(noter), crate::relayout::number(value))
+            }
+            TurnFact::Attacked(attacker, defender, kinds) => {
+                TurnFact::Attacked(object(attacker), defender, crate::relayout::number(kinds))
+            }
         }
     }
 }

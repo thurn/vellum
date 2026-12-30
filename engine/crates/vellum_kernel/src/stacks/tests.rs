@@ -163,6 +163,24 @@ fn a_token_split_off_a_stack_dealt_the_damage_the_stack_dealt() {
 }
 
 #[test]
+fn a_token_split_off_keeps_what_the_stack_damaged_this_game() {
+    let (t, mut s) = dealt_large();
+    let what = Copiable::of_card(LargeCardIx::FIRST);
+    let dealers = make_battlefield_stack(&t, &mut s, Seat::P0, 3, what);
+    let damaged = make_battlefield_stack(&t, &mut s, Seat::P1, 1, what);
+    s.remember_damaged_this_game(damaged, s.object_ref(dealers))
+        .unwrap();
+    let split = (s.split_token_stack(&mut Sink::recording(), dealers, 1)).unwrap();
+    for dealer in [dealers, split] {
+        let of = s.linked(
+            crate::memos::LinkKind::DamagedThisGame,
+            s.object_ref(dealer),
+        );
+        assert!(of.contains(damaged));
+    }
+}
+
+#[test]
 fn split_token_stack_preserves_all_stores_and_invariants() {
     let (t, mut s) = dealt_large();
     let card = LargeCardIx::FIRST;

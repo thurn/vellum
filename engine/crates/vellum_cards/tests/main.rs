@@ -34,6 +34,7 @@ mod powers_of_two;
 mod prompts;
 mod real_decks;
 mod reflected_damage;
+mod remembered_history;
 mod replay;
 mod restricted_mana;
 mod restricted_x;

@@ -171,7 +171,8 @@ impl Scope<'_> {
     }
 
     const fn sourced(self, filter: &Filter, target: bool) -> Checked {
-        if filter.reads_damaged_players() {
+        // What the target damaged is the effect's own to read: a rule change about it keeps the target.
+        if filter.reads_damaged_players() && !filter.reads_damaged_by_carried() {
             return Err(DAMAGED_PLAYERS);
         }
         if filter.attacks_a_player_an_ability_finds() {
@@ -247,6 +248,7 @@ impl Scope<'_> {
             Filter::Whose(
                 Players::LostLifeThisTurn
                 | Players::AttackedThisTurn
+                | Players::Who(_, crate::Condition::DamageHistory(_))
                 | Players::TargetOrController(_),
             )
             | Filter::Owned(
@@ -259,7 +261,7 @@ impl Scope<'_> {
                 | Players::AttackedThisTurn
                 | Players::TargetOrController(_),
             ) => Err(Malformed::NotYet(
-                "the players who lost life or attacked other than as targets, and a target's controller",
+                "the players who lost life, attacked or were dealt damage by this other than as targets, and a target's controller",
             )),
             // No resolution finds the player for a static ability.
             Filter::Whose(Players::ControllerOf(_))
@@ -298,6 +300,8 @@ impl Scope<'_> {
             Filter::AttackingPlayerOrPlaneswalkers(_) => Err(Malformed::NotYet(
                 "a creature attacking a player or their planeswalkers that only a resolution names",
             )),
+            // The source is the one thing that a resolution alone knows.
+            Filter::Past(_) if !matches!(self.ability.kind(), crate::AbilityKind::Static) => Ok(()),
             Filter::Not(filter) => self.set_filter(filter),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 if filter.stat_values() > 1 {
@@ -355,6 +359,9 @@ impl Scope<'_> {
             Filter::SharesColorWithActivationMana => Err(Malformed::NotYet(
                 "the mana spent on an activation outside a shield against a chosen source",
             )),
+            Filter::Past(fact) if fact.is_about_this() => Err(Malformed::NotYet(
+                "what the ability's source damaged, or was damaged by, outside a set that a resolution finds",
+            )),
             // Only the spell that made the ability trigger is read, on the stack or as it last was.
             Filter::CouldBeTargetedBy(spell @ crate::Objects::TriggeredOn) => self.objects(spell),
             Filter::CouldBeTargetedBy(_) => Err(Malformed::NotYet(
@@ -372,6 +379,10 @@ impl Scope<'_> {
             )) => Err(Malformed::NotYet(
                 "a creature dealt damage by the host of this outside a \"dies\" trigger",
             )),
+            // Answered by the target, so there has to be one.
+            Filter::DealtDamageByMatchingThisTurn(Filter::OneOf(
+                target @ crate::effect::Objects::Target(_),
+            )) => self.objects(target),
             Filter::DealtDamageByMatchingThisTurn(other)
             | Filter::BlockedOrBlockedByMatchingThisTurn(other)
             | Filter::ControlledByDealtCombatDamageBy { sources: other, .. } => self.met(other),
@@ -523,6 +534,7 @@ impl Scope<'_> {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::Past(_)
             | Filter::InZone(_) => Ok(()),
         }
     }

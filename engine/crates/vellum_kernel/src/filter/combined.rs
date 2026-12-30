@@ -8,8 +8,8 @@ mod so_far;
 use core::cmp::Ordering;
 use vellum_card::ability::CounterKeyword;
 use vellum_card::{
-    Amount, CastingOption, CostKeyword, Face, GraveyardCopy, Objects, Players, Recipients, Stat,
-    StatValue, Subtype, Words, Zone,
+    Amount, CastingOption, CostKeyword, Face, GraveyardCopy, Objects, PastFact, Players,
+    Recipients, Stat, StatValue, Subtype, Words, Zone,
 };
 
 use super::attached::{attached, modified};
@@ -368,7 +368,8 @@ pub(super) fn combined<L: Layout>(
         | Filter::SharesColorWithActivationMana
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
-        | Filter::CouldEnchant(_) => false,
+        | Filter::CouldEnchant(_)
+        | Filter::Past(PastFact::DealtDamageByThis | PastFact::DealtDamageToThisThisTurn) => false,
         Filter::WithToxic => s.has_toxic(t, slot),
         Filter::NoAbilities => s.has_no_abilities(t, slot),
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
@@ -389,6 +390,8 @@ pub(super) fn combined<L: Layout>(
         Filter::CouldHaveAttackedThisTurn => s.could_have_attacked(s.object_ref(slot)),
         Filter::EnlistedThisCombat => s.enlisted_this_combat(s.object_ref(slot)),
         Filter::TurnedUpThisTurn => s.turned_up_this_turn(s.object_ref(slot)),
+        Filter::Past(PastFact::WasBlockedThisTurn) => s.was_blocked_this_turn(s.object_ref(slot)),
+        Filter::Past(PastFact::AttackedDuringYourLastTurn) => s.attacked_last_turn_of(slot, you),
         Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),
         Filter::All(_)
         | Filter::AnyOf(_)

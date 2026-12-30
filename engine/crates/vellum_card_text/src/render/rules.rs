@@ -228,6 +228,11 @@ impl Ctx {
             Governed::BeSacrificed(objects) => {
                 return steps::cant_be_sacrificed(self, objects);
             }
+            what if what.is_about_what_the_target_damages() => {
+                return "if the creature deals damage to a creature this turn, the creature dealt \
+                        damage can't be regenerated"
+                    .to_owned();
+            }
             Governed::Regenerate(objects) => {
                 return format!("{} can't be regenerated", self.objects(objects));
             }

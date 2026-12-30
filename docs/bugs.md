@@ -89,6 +89,15 @@ was not found and fixed in the same session. Newest first.
   (`Capability::GrantsDamageReplacement`), and shields that deal damage back
   announced none. Guard: the test
   `shields_of_two_players_on_one_target_are_a_choice` in `vellum_rules_tests`.
+- While cards that remember what they damaged "this game" were written, a token
+  split off a stack of identical tokens forgot the planeswalkers that the stack
+  had damaged, though it kept the players. The players are a memo of the token,
+  which `State::split_token_stack` copies, but the planeswalkers remember the
+  token by a link, which that function copies one `LinkKind` at a time. It now
+  copies `LinkKind::DamagedThisGame` too. Guard:
+  `a_token_split_off_keeps_what_the_stack_damaged_this_game` in
+  `vellum_kernel::stacks`. It stops this bug and not its class, since which
+  links each token of a stack shares is not something a type says.
 
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped

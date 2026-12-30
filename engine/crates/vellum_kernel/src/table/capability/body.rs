@@ -497,7 +497,8 @@ fn puts_face_down(instruction: &Effect) -> bool {
     ) || instruction.turns_face_down(|_| true)
 }
 
-/// What a permission to cast or play cards from exile needs, and one to spend mana of any type or color.
+/// What a permission to cast or play cards from exile needs, what a ban on regenerating the creatures
+/// that a target damages needs, and one to spend mana of any type or color.
 pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
     Capabilities::when(
         matches!(
@@ -519,6 +520,9 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::ControlSearchAndExileFound
         ),
         Capability::CastsExiled,
+    ) | Capabilities::when(
+        rule.what.is_about_what_the_target_damages(),
+        Capability::BansRegenerationByDamage,
     ) | Capabilities::when(
         matches!(
             rule.what,

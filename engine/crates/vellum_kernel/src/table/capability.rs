@@ -463,4 +463,32 @@ with_first_capabilities! {
     /// Exercises the seventh word of [`Capabilities`] in kernel tests.
     #[cfg(test)]
     TestSeventhWord = 384,
+    /// A card asks what its source has dealt damage to this game ([`vellum_card::PlayerDamage::ByThis`],
+    /// [`vellum_card::Filter::DealtDamageByThis`]), so each source and planeswalker remembers it
+    /// ([`crate::Memo::DamagedPlayers`], [`crate::Memo::DamagedThisGameBy`]).
+    ReadsDamagedThisGame = 386,
+    /// A card asks how often a permanent regenerated this turn
+    /// ([`Amount::TimesRegeneratedThisTurn`]), so each regeneration records
+    /// [`crate::effects::damage_sources::TurnFact::Regenerated`].
+    CountsRegenerations = 387,
+    /// A card asks whether a creature was blocked this turn
+    /// ([`vellum_card::Filter::WasBlockedThisTurn`]), so each that becomes blocked records
+    /// [`crate::effects::damage_sources::TurnFact::WasBlocked`].
+    ReadsBecameBlocked = 326,
+    /// A card asks whether a permanent attacked during a player's last turn
+    /// ([`vellum_card::Filter::AttackedDuringYourLastTurn`]), so each attacker remembers the turn
+    /// ([`crate::Memo::TurnsAttacked`]).
+    RemembersLastTurnsAttackers = 327,
+    /// A card asks which creatures dealt its source damage this turn
+    /// ([`vellum_card::Filter::DealtDamageToThisThisTurn`]), so damage to a permanent records
+    /// [`crate::effects::damage_sources::TurnFact::Damaged`].
+    ReadsDamagersOfThis = 388,
+    /// A card asks about the spells that dealt a player damage this turn
+    /// ([`vellum_card::PlayerDamage::spells`]), so each that does records
+    /// [`crate::effects::damage_sources::TurnFact::SpellDamage`].
+    ReadsSpellDamage = 385,
+    /// An effect stops the creatures that its target deals damage to from being regenerated
+    /// ([`vellum_card::RuleChange::DAMAGED_BY_TARGET_CANT_REGENERATE`]), so damage dealt to a creature
+    /// asks whether one is in force for what dealt it.
+    BansRegenerationByDamage = 389,
 }

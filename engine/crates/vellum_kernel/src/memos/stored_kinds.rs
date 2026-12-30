@@ -64,9 +64,10 @@ impl<L: Layout> Memo<L> {
             | Memo::Sector(_)
             | Memo::WorldRank(_)
             | Memo::RingBearer(_) => Kinds::SOLVED,
-            Memo::CombatBand(_) | Memo::LeftRight(_) | Memo::RecentAttacks(..) => {
-                Kinds::COMBAT_BAND
-            }
+            Memo::CombatBand(_)
+            | Memo::LeftRight(_)
+            | Memo::RecentAttacks(..)
+            | Memo::TurnsAttacked(..) => Kinds::COMBAT_BAND,
             Memo::Prepared(_) => Kinds::PREPARED,
             Memo::CastFromGraveyard(_)
             | Memo::DamageTaken(_)
@@ -93,6 +94,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SurveilledBy(_)
             | Memo::MilledThisTurn
             | Memo::CombatDamaged(_)
+            | Memo::DamagedPlayers(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)
             | Memo::Met(..)
@@ -111,6 +113,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(_)
             | Memo::Crewed(_)
             | Memo::DamagedBy(_)
+            | Memo::DamagedThisGameBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
             | Memo::ReturnSource(_)

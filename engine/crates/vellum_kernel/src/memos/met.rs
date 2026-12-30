@@ -52,6 +52,10 @@ pub enum Met {
     /// The player put a +1/+1 counter on it, also as it entered
     /// ([`Filter::PutPlusOneCounterOnThisTurn`]).
     PutPlusOneCounterOn,
+    /// It is a spell this filter accepts that dealt a player damage
+    /// ([`vellum_card::PlayerDamage::spells`]). No permanent remembers this one: the player has an
+    /// entry with its number ([`crate::effects::damage_sources::TurnFact::SpellDamage`]).
+    SpellDamage(&'static Filter),
     /// It became tapped ([`Condition::FirstTimeTappedThisTurn`]), remembered for every player.
     BecameTapped,
 }
@@ -65,7 +69,7 @@ impl Met {
     /// Adds the question `filter` itself asks, if it asks one, to `asked`, unless it is there.
     pub(crate) fn add_asked(filter: Filter, asked: &mut Vec<Met>) {
         // Answered from the source's identity instead ([`Memo::DamagedBy`]).
-        if filter.is_dealt_damage_by_carried() || filter.is_dealt_damage_by_host() {
+        if filter.is_dealt_damage_by_kept() || filter.is_dealt_damage_by_host() {
             return;
         }
         let met = if let Filter::DealtDamageByMatchingThisTurn(by) = filter {

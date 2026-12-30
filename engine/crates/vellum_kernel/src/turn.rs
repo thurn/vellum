@@ -423,6 +423,9 @@ impl<L: Layout> State<L> {
         if !(t.rules_of(crate::rule_changes::RuleKind::ActivatesLoyaltyTwice)).is_empty() {
             self.forget_loyalty_again();
         }
+        if t.can(Capability::RemembersLastTurnsAttackers) {
+            self.begin_remembered_turn();
+        }
         if t.can(Capability::AttackedBattle) {
             self.forget_attacked_battles();
         }

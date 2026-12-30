@@ -6,7 +6,7 @@ use crate::card::{Players, TargetKind, TargetSpec};
 use crate::continuous::layers::controlling_more;
 use crate::filter::{self, Filter};
 use crate::ids::Seat;
-use vellum_card::{CarriedChoice, Span};
+use vellum_card::{CarriedChoice, Condition, PlayerDamage, Span};
 use vellum_kernel::Number as _;
 use vellum_kernel::trackers::Count;
 
@@ -49,6 +49,15 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
                 .is_zero(),
             Filter::Whose(_) if spec.filter == Filter::ACTIVE_OPPONENT => {
                 player == s.turn().active() && filter::is_for(&Players::EachOpponent, player, you)
+            }
+            // See CR 608.2b: asked again as the ability resolves. A source that has left remembers
+            // nobody it dealt damage to (see CR 400.7).
+            Filter::Whose(Players::Who(among, Condition::DamageHistory(PlayerDamage::ByThis))) => {
+                filter::is_for(among, player, you)
+                    && source.is_some_and(|source| {
+                        s.is_current(source)
+                            && s.players_damaged_this_game(source.slot).contains(player)
+                    })
             }
             Filter::Whose(players) => filter::is_for(players, player, you),
             // In combat or not, and once the source has left too (see CR 608.2h).
@@ -99,6 +108,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::TurnedUpThisTurn
+            | Filter::Past(_)
             | Filter::ActivatedThisTurn
             | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn

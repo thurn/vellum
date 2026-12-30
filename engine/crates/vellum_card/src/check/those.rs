@@ -106,6 +106,7 @@ const fn asks_status(filter: &Filter) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::TurnedUpThisTurn
+        | Filter::Past(_)
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::Saddled

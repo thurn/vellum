@@ -681,6 +681,12 @@ impl Ctx {
         if filter == Filter::EnlistedThisCombat {
             return format!("{what} didn't enlist a creature this combat");
         }
+        if filter == Filter::WasBlockedThisTurn {
+            return format!("{what} wasn't blocked this turn");
+        }
+        if filter == Filter::AttackedDuringYourLastTurn {
+            return format!("{what} didn't attack during your last turn");
+        }
         if filter == Filter::TurnedUpThisTurn {
             return format!("{what} wasn't turned face up this turn");
         }

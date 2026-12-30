@@ -10,7 +10,9 @@
 
 pub(crate) mod next_resolve;
 
-use vellum_card::{Ability, Amount, Duration, Filter, Replaced, Replacement, Rewrite};
+use vellum_card::{
+    Ability, Amount, Duration, Filter, Objects, Replaced, Replacement, Rewrite, SpecIx,
+};
 use vellum_kernel::query::Copiable;
 
 use super::Move;
@@ -50,6 +52,15 @@ pub(crate) fn instruction<L: Layout>(
             return Ok(Outcome::NOTHING);
         };
         Some((ObjectRef::from(original), run.state().x_of(original.slot())))
+    } else if let Replaced::PutInto(objects, _) = replacement.replaces
+        && objects.reads_damaged_by_carried()
+    {
+        // "A creature dealt damage by the targeted creature", also once that one has left.
+        let mut targets = run.permanents(Objects::Target(SpecIx::new(0)));
+        let Some(dealer) = run.state().next_permanent(&mut targets) else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some((ObjectRef::from(dealer), L::Count::default()))
     } else {
         None
     };
@@ -183,6 +194,8 @@ fn found<L: Layout>(
             layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
                 objects.matches(as_it_would_exist, t, slot, at.player, &words)
             })?
+        } else if at.about.is_some() {
+            crate::stack::trigger::dealt_damage_by(s, t, at.about, slot, objects, at.player)
         } else {
             objects.matches(s, t, slot, at.player, &words)
         };

@@ -318,6 +318,9 @@ impl<L: Layout> Scene<'_, L> {
                 None if matches!(objects, Objects::Target(_)) => 0,
                 None => self.departed_this(|row| row.damage_taken.to_i64()),
             },
+            // Noted of the permanent as it was, so it answers for one that has left too.
+            Amount::TimesRegeneratedThisTurn(_) => (self.subject.of.source)
+                .map_or(0, |permanent| self.s.times_regenerated(permanent).to_i64()),
             Amount::BushidoPoints(_) => unreachable!("only a static ability adds up bushido"),
             // The card table leaves it to the layers, which read each permanent's own.
             Amount::AttacksThisTurn(_) => {

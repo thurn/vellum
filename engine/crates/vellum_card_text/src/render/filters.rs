@@ -355,6 +355,7 @@ impl Ctx {
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::TurnedUpThisTurn
+            | Filter::Past(_)
             | Filter::EnteredThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn

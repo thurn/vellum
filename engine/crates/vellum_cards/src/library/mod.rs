@@ -390,6 +390,7 @@ pub mod redirected_tokens_and_capped_damage;
 pub mod references;
 pub mod reflexive_payments;
 mod refused_and_exiled_spells;
+mod remembered_history;
 mod remembered_objects;
 pub mod remembered_turn;
 pub mod removed_counters;

@@ -68,7 +68,8 @@ impl Amount {
             | Amount::MatchingManaValues(objects)
             | Amount::UnlockedDoors(objects)
             | Amount::BushidoPoints(objects)
-            | Amount::DamageTakenThisTurn(objects) => objects.needs_a_resolution(),
+            | Amount::DamageTakenThisTurn(objects)
+            | Amount::TimesRegeneratedThisTurn(objects) => objects.needs_a_resolution(),
             Amount::DamageTakenFromThisTurn { victim, by } => {
                 victim.needs_a_resolution() || by.needs_a_resolution()
             }

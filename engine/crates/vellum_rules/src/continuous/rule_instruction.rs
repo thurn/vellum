@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Starts resolved rule changes for their stated duration (see CR 611.2a).
 
-use vellum_card::{Governed, Named, Objects, Players, Protection, RuleChange};
+use vellum_card::{Governed, Named, Objects, Players, Protection, RuleChange, SpecIx};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -89,6 +89,9 @@ fn started<L: Layout>(
     if let Governed::CastOncePerType(objects) = rule.what {
         let players = players_of(run, rule);
         return crate::casting::start_cast_once_per_type(run, objects, players, duration);
+    }
+    if rule.what.is_about_what_the_target_damages() {
+        return on_what_the_target_damages(run, rule, duration);
     }
     if rule.what.exiled_casts().is_some() {
         return play_exiled(run, rule, duration);
@@ -269,6 +272,32 @@ fn about_top_card<L: Layout>(
         start(game, resolution, change, Duration::WhileTopOfLibrary)?;
     }
     Ok(before)
+}
+
+/// "If the creature deals damage to a creature this turn, the creature dealt damage can't be
+/// regenerated this turn": the effect keeps the target as the object it is now, and the damage it deals
+/// from then on puts the rule on each creature that is dealt it
+/// (`combat::damage::records::note_the_dealer`). So it covers creatures that arrive later (see CR 611.2c
+/// at [`beside_target`]) and goes on once the target has left.
+#[cold]
+#[inline(never)]
+fn on_what_the_target_damages<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
+    let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
+    let mut targets = run.permanents(Objects::Target(SpecIx::new(0)));
+    let Some(dealer) = run.state().next_permanent(&mut targets) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let players = players_of(run, rule);
+    let (game, resolution) = run.resolving();
+    for player in game.state.players_in_turn_order(players) {
+        let change = Continuous::PlayerRuleWith(player, id, dealer.into());
+        start(game, resolution, change, duration)?;
+    }
+    Outcome::of(Bitboard::EMPTY, 1)
 }
 
 /// "Until end of turn, you may play cards exiled with [this]": the effect names the object whose

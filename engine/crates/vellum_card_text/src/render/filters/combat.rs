@@ -53,6 +53,10 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
         Filter::AttackedThisCombat => "that attacked this combat",
         Filter::EnlistedThisCombat => "that enlisted a creature this combat",
         Filter::TurnedUpThisTurn => "that was turned face up this turn",
+        Filter::DealtDamageByThis => "it has dealt damage to this game",
+        Filter::DealtDamageToThisThisTurn => "that dealt damage to ~ this turn",
+        Filter::WasBlockedThisTurn => "that was blocked this turn",
+        Filter::AttackedDuringYourLastTurn => "that attacked during your last turn",
         Filter::EnteredThisTurn => "that entered this turn",
         Filter::EnteredSinceYourLastTurnEnded => "that entered since your last turn ended",
         Filter::EnteredUnderYouThisTurn => {

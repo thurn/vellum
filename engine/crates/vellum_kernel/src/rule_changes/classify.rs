@@ -223,6 +223,10 @@ impl RuleKind {
             (Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those), When::Never) => {
                 for_controller(RuleKind::CantBeRegenerated)
             }
+            // Asked of each creature marked as the target of the effect deals it damage.
+            (what, When::Never) if what.is_about_what_the_target_damages() => {
+                for_controller(RuleKind::CantBeRegenerated)
+            }
             // "Enchanted creature ... can't become suspected": asked of it, or of its Aura.
             (Governed::BecomeSuspected(Objects::This | Objects::AttachedTo), When::Never) => {
                 for_controller(RuleKind::CantBecomeSuspected)

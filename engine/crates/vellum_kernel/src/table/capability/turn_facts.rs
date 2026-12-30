@@ -4,8 +4,8 @@
 
 use vellum_card::trigger::CastNumber;
 use vellum_card::{
-    Ability, Amount, CardDef, ChoiceEffect, Condition, Effect, Filter, Node, Objects, Span,
-    Subject, Tally, Trigger,
+    Ability, Amount, CardDef, ChoiceEffect, Condition, Effect, Filter, Node, Objects, PastFact,
+    PlayerDamage, Span, Subject, Tally, Trigger,
 };
 
 use super::super::TableError;
@@ -30,6 +30,16 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     }
     if matches!(condition, Condition::BeganAsMonarch(_)) {
         return Capability::BeganAsMonarch.bit();
+    }
+    // Noted where a game notes any damage dealt to a player.
+    if let Condition::DamageHistory(damage) = condition {
+        let kept = match damage {
+            PlayerDamage::ByThis => Capability::ReadsDamagedThisGame,
+            PlayerDamage::BySpellThisTurn(_) | PlayerDamage::ControlledLastSpell(_) => {
+                Capability::ReadsSpellDamage
+            }
+        };
+        return kept.bit() | Capability::DealtDamageThisTurn.bit();
     }
     if matches!(condition, Condition::PlayerCastSameNameThisTurn(..)) {
         return Capability::TracksSpellNamesCastThisTurn.bit();
@@ -92,6 +102,19 @@ pub(super) fn casts_counted_by(node: Node<'_>) -> Option<&'static Filter> {
 pub(super) fn object_history(filter: &Filter) -> Capabilities {
     if *filter == Filter::BlockedThisTurn {
         Capability::ReadsBlockedThisTurn.bit() | Capability::BlockDeclarationRules.bit()
+    } else if let Filter::Past(fact) = filter {
+        match fact {
+            PastFact::DealtDamageByThis => {
+                Capability::ReadsDamagedThisGame.bit() | Capability::ReadsDamagedPlayers.bit()
+            }
+            PastFact::DealtDamageToThisThisTurn => {
+                Capability::ReadsDamagersOfThis.bit() | Capability::ReadsDamagedPlayers.bit()
+            }
+            PastFact::WasBlockedThisTurn => {
+                Capability::ReadsBecameBlocked.bit() | Capability::BlockDeclarationRules.bit()
+            }
+            PastFact::AttackedDuringYourLastTurn => Capability::RemembersLastTurnsAttackers.bit(),
+        }
     } else if *filter == Filter::CouldHaveAttackedThisTurn {
         Capability::ReadsPossibleAttackers.bit()
     } else if *filter == Filter::PutIntoGraveyardThisCombat {

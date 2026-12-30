@@ -141,6 +141,11 @@ impl Ctx {
         else {
             return String::new();
         };
+        if objects.reads_damaged_by_carried() {
+            return "if a creature dealt damage by the targeted creature would die this turn, exile \
+                    that creature instead"
+                .to_owned();
+        }
         let clause = self.replaced_put_into(objects, zone, instead, None);
         if duration == Duration::EndOfTurn {
             return clause

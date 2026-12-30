@@ -10,7 +10,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Count, Memo, ObjectRef, State};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::{Types, Words, Zone};
 use vellum_kernel::event::Dealers;
 use vellum_kernel::filter::Evaluate as _;
@@ -57,6 +57,23 @@ pub(super) fn note_dealt_damage<L: Layout>(
     s.flag_turn(t, crate::state::TurnFlag::DealtDamage, player);
     if t.can(Capability::DamageToPlayersBySource) {
         note_dealer(game, source, player, amount, creature)?;
+    }
+    let (s, t) = (&mut *game.state, game.table);
+    if t.can(Capability::ReadsDamagedThisGame)
+        && s.is_current(source)
+        && s.object(source.slot).on_battlefield()
+    {
+        s.remember_damaged_player(source.slot, player)?;
+    }
+    if t.can(Capability::ReadsSpellDamage)
+        && s.is_current(source)
+        && s.object(source.slot).zone() == Zone::Stack
+    {
+        // What the spell is and who controls it are read as it deals the damage.
+        let controller = super::as_counters::source_controller(s, source);
+        s.note_spell_damage(t, player, source, controller, &|s, spells| {
+            spells.matches(s, t, source.slot, player, &Words::NONE)
+        })?;
     }
     Ok(())
 }
@@ -244,6 +261,49 @@ pub(super) fn note_damager<L: Layout>(
     }
     if game.table.can(Capability::ReadsDamagedByKinds) {
         note_damaged_by_kinds(game.state, game.table, source, slot)?;
+    }
+    if (game.table).can_any(const { Capabilities::any_of(OF_THE_DEALER) }) {
+        note_the_dealer(game.state, game.table, source, slot)?;
+    }
+    Ok(())
+}
+
+/// What asks which permanent dealt damage to which ([`note_the_dealer`]).
+const OF_THE_DEALER: [Capability; 3] = [
+    Capability::ReadsDamagedThisGame,
+    Capability::ReadsDamagersOfThis,
+    Capability::BansRegenerationByDamage,
+];
+
+/// Notes what a card of the game asks of `source` and the permanent in `slot`, which it dealt damage:
+/// that a planeswalker was dealt it by this object this game
+/// ([`vellum_card::Filter::DealtDamageByThis`]), that the permanent was dealt it by this one this turn
+/// ([`vellum_card::Filter::DealtDamageToThisThisTurn`]), and that a creature can't be regenerated
+/// because this object dealt it damage
+/// ([`vellum_card::RuleChange::DAMAGED_BY_TARGET_CANT_REGENERATE`], see CR 701.19c). The first two are of
+/// a source on the battlefield, and the last goes on once the source has left.
+#[cold]
+#[inline(never)]
+fn note_the_dealer<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    let Some(victim) = s.permanent_at(slot) else {
+        return Ok(());
+    };
+    let types = s.derived(slot).types;
+    if s.is_current(source) && s.object(source.slot).on_battlefield() {
+        if t.can(Capability::ReadsDamagedThisGame) && types.contains(Types::PLANESWALKER) {
+            s.remember_damaged_this_game(slot, source)?;
+        }
+        if t.can(Capability::ReadsDamagersOfThis) {
+            s.note_damaged(source, victim.into())?;
+        }
+    }
+    if t.can(Capability::BansRegenerationByDamage) && types.contains(Types::CREATURE) {
+        s.ban_regeneration_after_damage(t, victim, source)?;
     }
     Ok(())
 }

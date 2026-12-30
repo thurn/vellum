@@ -143,6 +143,8 @@ pub enum LinkKind {
     CrewOf,
     /// A permanent the source dealt damage to this turn ([`Memo::DamagedBy`]).
     Damaged,
+    /// A planeswalker the source has dealt damage to this game ([`Memo::DamagedThisGameBy`]).
+    DamagedThisGame,
     /// A resolving spell whose every target is the source ([`Memo::SoleTarget`]).
     SoleTarget,
     /// A card exiled face down in the same event as another ([`Memo::ExiledFaceDownWith`]).
@@ -173,6 +175,7 @@ impl LinkKind {
             | LinkKind::Mounted
             | LinkKind::CrewOf
             | LinkKind::Damaged
+            | LinkKind::DamagedThisGame
             | LinkKind::SoleTarget
             | LinkKind::WasAttachedTo
             | LinkKind::ChosenAsEntered
@@ -288,9 +291,11 @@ impl<L: Layout> Memo<L> {
             | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
+            | Memo::DamagedPlayers(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)
             | Memo::RecentAttacks(..)
+            | Memo::TurnsAttacked(..)
             | Memo::Met(..)
             | Memo::EnteredSinceTurnOf(_)
             | Memo::FirstEntry(..)
@@ -334,6 +339,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Mounted(link)
             | Memo::Crewed(link)
             | Memo::DamagedBy(link)
+            | Memo::DamagedThisGameBy(link)
             | Memo::ReturnSource(link)
             | Memo::ExileOfferedBy(link)
             | Memo::ExilesAsResolves(link)
@@ -366,6 +372,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Mounted => Memo::Mounted(link),
             LinkKind::CrewOf => Memo::Crewed(link),
             LinkKind::Damaged => Memo::DamagedBy(link),
+            LinkKind::DamagedThisGame => Memo::DamagedThisGameBy(link),
             LinkKind::SoleTarget => Memo::SoleTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::ExiledFor => Memo::ExiledFor(link),

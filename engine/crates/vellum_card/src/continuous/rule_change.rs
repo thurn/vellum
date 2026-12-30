@@ -19,6 +19,7 @@ mod cause;
 pub mod combat_docs;
 pub mod cost_docs;
 mod crew_power;
+mod damaged_by_target;
 mod equip;
 pub mod exile_docs;
 mod exiled;

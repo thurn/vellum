@@ -19988,5 +19988,24 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Fallen",
+    "scenario": [
+      "The Fallen forgets whom it damaged as it leaves the battlefield"
+    ],
+    "reason": [
+      "XMage's watcher keeps the damaged players by the card's id for the ",
+      "whole game, so a card that left and returned still remembers whom it ",
+      "damaged."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/TheFallen.java#TheFallenWatcher",
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]
