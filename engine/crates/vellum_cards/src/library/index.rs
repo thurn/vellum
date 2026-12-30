@@ -72,6 +72,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     barred_attacks::BY_CARD,
     barred_by_the_source::BY_CARD,
     counted_attack_bans::BY_CARD,
+    counted_targets_and_counters::BY_CARD,
     counted_this_turn::BY_CARD,
     barred_hands::BY_CARD,
     hand_limits_and_untap_emblem::BY_CARD,

@@ -46,7 +46,8 @@ pub enum Amount {
     /// of Potential draws that many and Suppression Ray chooses up to that many.
     ///
     /// In an activated ability whose cost removes any number or all of the counters of a kind
-    /// ([`crate::cost::Removed`]), how many it removed: "for each storage counter removed this
+    /// ([`crate::cost::Removed`]), or X of them from among permanents
+    /// ([`crate::cost::CostPart::remove_counters_among_x`]), how many it removed: "for each storage counter removed this
     /// way", "that much". Fountain of Cho and Essence Bottle.
     ///
     /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714

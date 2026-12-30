@@ -163,6 +163,12 @@ impl Capability {
         let grants_choice =
             (face.grants.iter()).any(|a| a.replacement().is_some_and(Replacement::asks_as_enters));
         found |= Capabilities::when(grants_choice, Capability::GrantsEntryChoice);
+        // One that a copy exception gives is read of the copy's values instead.
+        let grants_counters = (0..face.grants.len()).any(|i| {
+            crate::listener::enters_with_fixed_counters(&face.grants[i])
+                && !crate::listener::given_by_exception(face, i)
+        });
+        found |= Capabilities::when(grants_counters, Capability::GrantsEntryCounters);
         let grants_damage = (face.grants.iter()).any(crate::listener::replaces_own_damage);
         found |= Capabilities::when(grants_damage, Capability::GrantsDamageReplacement);
         found |= Capabilities::when(grants_damage, Capability::GatherDamage);

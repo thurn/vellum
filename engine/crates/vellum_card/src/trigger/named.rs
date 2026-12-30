@@ -58,6 +58,32 @@ impl Trigger {
             )
     }
 
+    /// What the spell must target, for a trigger on casting "a spell that targets one or more
+    /// [of them]" ([`crate::Filter::Targets`]), alone or beside what else the spell must be. The
+    /// ability's "that many" ([`crate::Amount::Carried`]) is the number of different ones it
+    /// targets as the ability triggers. Arcee, Acrobatic Coupe.
+    pub const fn counted_targets(&self) -> Option<&crate::Recipients> {
+        let Subject::A(filter) = &self.subject else {
+            return None;
+        };
+        if self.delayed || self.alternative.is_some() || !self.event.is_cast() {
+            return None;
+        }
+        let parts = if let crate::Filter::All(parts) = filter {
+            *parts
+        } else {
+            core::slice::from_ref(filter)
+        };
+        let mut i = 0;
+        while i < parts.len() {
+            if let crate::Filter::Targets { what, only: false } = parts[i] {
+                return Some(what);
+            }
+            i += 1;
+        }
+        None
+    }
+
     /// Whether this is about casting a spell that targets something, in part or in whole: the
     /// ability may then name the permanents among all of that spell's targets
     /// ([`crate::Objects::Carried`], [`crate::Objects::CarriedYouControl`]).

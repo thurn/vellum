@@ -711,6 +711,54 @@ pub(super) fn given_by_exceptions<L: Layout>(
     Ok(())
 }
 
+/// The counters that the abilities other permanents would grant the object in `slot` have it enter
+/// with, as "Other nontoken artifact creatures you control have modular 1" gives an entering one a
+/// +1/+1 counter (see [CR 614.12]): "check the characteristics of the permanent as it would exist
+/// on the battlefield, taking into account ... continuous effects that already exist and would
+/// apply to the permanent". Each grant gives its own (see [CR 702.43b]): "If a creature has multiple
+/// instances of modular, each one works separately." An ability that a copy exception gives is
+/// among the grants too, and [`given_by_exceptions`] has applied it.
+///
+/// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+/// [CR 702.43b]: https://yawgatog.com/resources/magic-rules/#R70243b
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face that lists the copy exception (see CR 707.9a)"
+)]
+pub(super) fn given_by_grants<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: &mut Entry<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<(), Full> {
+    let arriving = *entry;
+    let values = super::entering_values(s, t, slot, arriving, copied);
+    let by_exception = |ability: &Ability| {
+        values.given_abilities(t).any(|(card, face, grant)| {
+            let given = &t.def(card).face(face).grants[grant.index()];
+            core::ptr::eq(ability, given)
+        })
+    };
+    layers::entered(s, t, slot, arriving, copied, |entered| {
+        for (_, ability) in entered.granted_abilities(t, slot) {
+            if vellum_kernel::listener::enters_with_fixed_counters(ability)
+                && !by_exception(ability)
+                && let Some(&Replacement {
+                    rewrite: Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)),
+                    ..
+                }) = ability.replacement()
+            {
+                entry.enters_with(kind, n.into())?;
+                crate::coverage::hit(ability);
+            }
+        }
+        Ok(())
+    })?
+}
+
 /// Gives the permanent that just arrived the creature types `gained`, for as long as it stays
 /// on the battlefield, as `changed_as_entered` does its changes: it is never there without them
 /// (see CR 614.12).

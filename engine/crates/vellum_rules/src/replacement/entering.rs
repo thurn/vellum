@@ -617,6 +617,9 @@ pub(super) fn entering<L: Layout>(
     if s.resolved_card_grants(slot).next().is_some() {
         others::spell_grants(s, t, slot, controller, &mut entry, copied)?;
     }
+    if t.can(Capability::GrantsEntryCounters) {
+        others::given_by_grants(s, t, slot, &mut entry, copied)?;
+    }
     if super::may_modify_entering_counters(s, t) {
         entry = others::given_entering(s, t, sink, slot, entry, copied, controller)?;
     } else if let Some((_, fewer)) = compleated {

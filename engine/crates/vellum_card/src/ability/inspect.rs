@@ -394,6 +394,20 @@ impl Ability {
         self.names(|objects| matches!(objects, Objects::AttachedTo))
     }
 
+    /// "Whenever you cast a spell that targets one or more creatures you control, put that many
+    /// +1/+1 counters on this": whether its effect reads how many of them the spell targeted as it
+    /// was cast ([`crate::Trigger::counted_targets`]).
+    pub fn counts_spell_targets(&self) -> bool {
+        if (self.trigger()).is_none_or(|trigger| trigger.counted_targets().is_none()) {
+            return false;
+        }
+        let mut reads = false;
+        self.walk(&mut |node| {
+            reads |= matches!(node, crate::Node::Amount(crate::Amount::Carried));
+        });
+        reads
+    }
+
     /// "Whenever one or more creature cards are put into your graveyard from anywhere, put that
     /// many +1/+1 counters on this creature": the batch carries how many cards it moved
     /// ([`crate::Amount::Carried`]).

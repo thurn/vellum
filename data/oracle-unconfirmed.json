@@ -3619,5 +3619,29 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arcee, Sharpshooter",
+    "scenario": "a creature that a spell targets twice counts once",
+    "kind": "unproven",
+    "reason": [
+      "XMage's `ArceeAcrobaticCoupeTriggeredAbility.checkTrigger` adds up the ",
+      "targets of each instance of the word \"target\", so a creature that ",
+      "Common Bond targets twice counts as two. Forge and Vellum count it ",
+      "once, because the ability counts creatures and Vehicles, not targets. ",
+      "No rule or ruling says so of \"that many\" directly."
+    ],
+    "cr": [
+      "CR 115.9c (https://yawgatog.com/resources/magic-rules/#R1159c): \"An ",
+      "object that looks for a '[spell or ability] that targets only ",
+      "[something]' checks the number of different objects or players that ",
+      "were chosen as targets of that spell or ability when it was put on the ",
+      "stack (as modified by effects that changed those targets), not the ",
+      "number of those objects or players that are currently legal targets. ",
+      "If that number is one (even if the spell or ability targets that ",
+      "object or player multiple times), the current state of that spell or ",
+      "ability's target is checked as described in rule 115.9b.\""
+    ]
   }
 ]

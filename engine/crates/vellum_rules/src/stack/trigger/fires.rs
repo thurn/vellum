@@ -485,6 +485,10 @@ pub(super) fn fires<L: Layout>(
                     .flatten();
                 let amount = if let Some(x) = own_x {
                     x
+                } else if t.can(Capability::CountsSpellTargets)
+                    && let Some(n) = super::spell_targets::counted(s, t, trigger, of, spell)
+                {
+                    n
                 } else if let Some(spent) = entered::cast_amount(s, t, of, spell) {
                     spent
                 } else if t.can_either(Capability::SpellsCast, Capability::Replicate) {

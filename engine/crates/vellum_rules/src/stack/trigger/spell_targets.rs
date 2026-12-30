@@ -11,7 +11,8 @@
 //!
 //! [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
 
-use vellum_card::{Ability, Trigger};
+use vellum_card::{Ability, Trigger, Words};
+use vellum_kernel::Number as _;
 
 use super::ability;
 use super::attack::names_carried;
@@ -19,7 +20,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
-    AbilityRef, ObjectRef, PendingTrigger, StackItem, State, TriggerInfo, TriggeredAbility,
+    AbilityRef, ObjectRef, PendingTrigger, StackItem, State, Target, TriggerInfo, TriggeredAbility,
 };
 use crate::table::GameTable;
 
@@ -122,6 +123,44 @@ pub(crate) fn changed<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// How many different objects and players that the subject of `trigger` asks for the cast `spell`
+/// targets, for an ability that says "that many" of them
+/// ([`vellum_card::Trigger::counted_targets`]), or `None` for any other. The number is part of the
+/// event, so a target that changes or leaves before the ability resolves is still one of them. An
+/// object chosen for two instances of the word "target" is one creature, so it counts once, as it
+/// does for a spell that "targets only" one object (see CR 115.9c).
+#[cold]
+#[inline(never)]
+pub(super) fn counted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    of: &AbilityRef<L, TriggeredAbility>,
+    spell: ObjectRef<L>,
+) -> Option<L::Count> {
+    let what = trigger.counted_targets()?;
+    if !ability(t, of).counts_spell_targets() {
+        return None;
+    }
+    let entry = (s.stack().iter()).find(|entry| entry.spell() == Some(spell))?;
+    let source = of.source.map(|source| source.slot);
+    let words = source.map_or(Words::NONE, |slot| s.words_of(slot));
+    let x = source.map_or(0, crate::filter::source_as_x);
+    let you = of.controller.seat();
+    let targets = entry.targets.as_slice();
+    let same = |a: &Target<L>, b: &Target<L>| {
+        (a.as_object(), a.as_player(), a.as_ability())
+            == (b.as_object(), b.as_player(), b.as_ability())
+    };
+    let count = (targets.iter().enumerate())
+        .filter(|&(place, target)| {
+            !targets[..place].iter().any(|before| same(before, target))
+                && crate::filter::targets_match(s, t, &[*target], what, false, you, &words, x)
+        })
+        .count();
+    Some(L::Count::saturating_from_usize(count))
 }
 
 /// The object the trigger keeps: `object`, what the event was about, or for an ability that

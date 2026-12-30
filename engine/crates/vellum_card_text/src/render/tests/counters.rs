@@ -190,3 +190,45 @@ fn a_base_power_is_each_creatures_own() {
         "As long as this permanent has three or more counters on it, it has flying."
     );
 }
+
+/// "Remove one or more +1/+1 counters from among artifacts you control: Target player adds that
+/// much {C}."
+#[test]
+fn one_or_more_counters_from_among_permanents_make_that_much_mana() {
+    const COST: Cost = Cost::of_parts(&[CostPart::remove_counters_among_x(
+        CounterKind::PlusOne,
+        Filter::Types(Types::ARTIFACT),
+    )]);
+    static ADD: crate::Effect = add_mana_of_kind(you(), ManaColor::Colorless, Amount::CountersPaid);
+    let ability = Ability::activated(COST).x_not_zero().effect(&ADD);
+    assert_eq!(
+        render_ability(&ability),
+        "Remove one or more +1/+1 counters from among artifacts you control: Add that much {C}."
+    );
+}
+
+/// "Whenever you cast a spell that targets one or more creatures, put that many +1/+1 counters on
+/// this": an ability that counts the targets says "one or more" of them.
+#[test]
+fn a_cast_that_counts_its_targets_says_one_or_more() {
+    use crate::{Recipients, Trigger};
+    const CREATURES: Recipients =
+        Recipients::Permanents(permanents(Filter::Types(Types::CREATURE)));
+    static CASTS: Trigger = Trigger::casts(
+        Players::You,
+        Filter::Targets {
+            what: &CREATURES,
+            only: false,
+        },
+    );
+    static GROW: crate::Effect = crate::Effect::AddCounters {
+        objects: Objects::This,
+        kind: CounterKind::PlusOne,
+        count: Amount::Carried,
+    };
+    assert_eq!(
+        render_ability(&Ability::triggered(&CASTS).effect(&GROW)),
+        "Whenever you cast a spell that targets one or more creatures, put that many +1/+1 \
+         counters on this permanent."
+    );
+}

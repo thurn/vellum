@@ -9,12 +9,15 @@ use crate::ids::Zone;
 
 impl Ctx {
     /// Whether the ability triggers on casting a spell that targets something and names those
-    /// targets together ([`Objects::Carried`]).
+    /// targets together ([`Objects::Carried`]) or counts them ([`Ability::counts_spell_targets`]).
+    ///
+    /// [`Ability::counts_spell_targets`]: crate::Ability::counts_spell_targets
     fn names_every_target_of_the_cast(&self) -> bool {
         let mut named = false;
         if (self.trigger).is_some_and(crate::Trigger::reads_targets_of_a_cast)
             && let Some(ability) = self.ability
         {
+            named = ability.counts_spell_targets();
             ability.walk(&mut |node| {
                 named |= matches!(node, crate::Node::Objects(Objects::Carried));
             });
@@ -51,7 +54,7 @@ impl Ctx {
                     return format!("only a single {}", noun.singular(Kind::Permanent));
                 }
                 // "Whenever you cast a spell that targets one or more creatures, those creatures
-                // gain flying": the ability names all of them.
+                // gain flying": the ability names all of them, or says how many there are.
                 if self.names_every_target_of_the_cast() {
                     return format!("one or more {}", noun.plural(Kind::Permanent));
                 }

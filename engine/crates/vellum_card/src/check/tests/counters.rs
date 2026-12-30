@@ -266,7 +266,7 @@ fn a_base_power_is_read_only_where_something_keeps_it() {
     assert!(matches!(checked(OF_TARGET), Err(Malformed::NotYet(_))));
     assert_eq!(checked(OF_THIS), Ok(()));
     assert_eq!(checked(OF_THE_DEAD), Ok(()));
-    assert!(matches!(checked(OF_THE_BURIED), Err(Malformed::NotYet(_))));
+    assert_eq!(checked(OF_THE_BURIED), Ok(()));
     assert_eq!(
         checked(TOUGHNESS),
         Err(Malformed::StatValue(StatValue::BasePower))

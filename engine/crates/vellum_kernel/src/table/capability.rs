@@ -461,6 +461,13 @@ with_first_capabilities! {
     /// ([`vellum_card::Duration::WhileTopOfLibrary`]), so the rules end it once the card is not on
     /// top ([`crate::State::end_off_top`]) and in the cleanup step.
     FollowsTopCard = 325,
+    /// A cast trigger counts the objects and players its subject asks the spell to target
+    /// ([`vellum_card::Trigger::counted_targets`]), so the number is found as the ability triggers.
+    CountsSpellTargets = 391,
+    /// A card grants an ability that has its permanent enter with counters, as granted modular
+    /// does ([`crate::listener::enters_with_fixed_counters`]), so the grants an entering permanent
+    /// would have are read for them.
+    GrantsEntryCounters = 392,
     /// Exercises the seventh word of [`Capabilities`] in kernel tests.
     #[cfg(test)]
     TestSeventhWord = 384,

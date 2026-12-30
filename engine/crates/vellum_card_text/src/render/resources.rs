@@ -189,6 +189,9 @@ impl Ctx {
             Amount::Fixed(n) => symbol(kind).repeat(usize::from(n)),
             // "If the creature ... is dealt excess damage this way, add that much {R}."
             Amount::ExcessDamage(_) if c.excess_named => format!("that much {}", symbol(kind)),
+            Amount::CountersPaid if c.names_number_removed() => {
+                format!("that much {}", symbol(kind))
+            }
             Amount::AllCounters(on) => {
                 format!("{} for each counter on {}", symbol(kind), c.objects(*on))
             }

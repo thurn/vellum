@@ -204,10 +204,15 @@ impl Ctx {
     }
 
     /// Whether [`Amount::CountersPaid`] is "that many" or "that much": of any number of
-    /// counters, which the cost calls a number. Of all of them it is "the number of pain counters
+    /// counters, or "one or more" from among permanents, which the cost calls a number, unless the
+    /// ability calls it X. Of all of them it is "the number of pain counters
     /// removed this way".
     pub(in crate::render) fn names_number_removed(&self) -> bool {
         (self.counters_removed()).is_some_and(|(_, removed)| removed == Removed::AnyNumber)
+            || !self.where_x
+                && (self.ability).is_some_and(|ability| {
+                    ability.least_x() > 0 && ability.cost().removes_x_among().is_some()
+                })
     }
 
     /// "{E} for each creature you control", of a count of permanents, and "an amount of {E}

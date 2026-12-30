@@ -109,8 +109,14 @@ impl Ctx {
         let Some(crate::Modification::Grant(second)) = next else {
             return None;
         };
-        let shares = (self.face.and_then(|face| face.grants.get(second.index())))
-            .is_some_and(Ability::shares_paragraph);
+        let given = |ix: GrantIx| self.face.and_then(|face| face.grants.get(ix.index()));
+        // "Have modular 1" is both of the keyword's abilities (see CR 702.43a).
+        if given(first).is_some_and(|ability| ability.modular_count().is_some())
+            && given(*second).is_some_and(Ability::is_modular_dies)
+        {
+            return Some(self.granted(first));
+        }
+        let shares = given(*second).is_some_and(Ability::shares_paragraph);
         if !shares {
             return None;
         }

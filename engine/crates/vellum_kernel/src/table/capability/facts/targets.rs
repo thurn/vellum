@@ -6,12 +6,17 @@ use vellum_card::{Ability, Filter, Quality, TargetSpec};
 
 use super::super::{Capabilities, Capability};
 
-/// What `ability` needs kept of its targets: its own, or for a modal spell its modes'.
+/// What `ability` needs kept of its targets: its own, or for a modal spell its modes'. Also whether
+/// it counts the targets of the spell it triggers on.
 pub(super) fn kept_target_facts(ability: &Ability) -> Capabilities {
     let modes = ability.modes().map_or(&[][..], |modal| modal.modes);
+    let counted = Capabilities::when(
+        ability.counts_spell_targets(),
+        Capability::CountsSpellTargets,
+    );
     (modes.iter())
         .map(|mode| mode.targets)
-        .fold(facts_of(ability.targets()), |found, targets| {
+        .fold(counted | facts_of(ability.targets()), |found, targets| {
             found | facts_of(targets)
         })
 }

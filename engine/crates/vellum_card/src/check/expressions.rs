@@ -251,6 +251,8 @@ impl Scope<'_> {
                     Ok(())
                 }
                 Some(trigger) if trigger.delayed => Ok(()),
+                // "That many" of the targets that the spell was cast with.
+                Some(trigger) if trigger.counted_targets().is_some() && !self.casting() => Ok(()),
                 // The number of cards milled together that the trigger is about.
                 Some(trigger) if trigger.batched && trigger.is_of_milled_cards() => Ok(()),
                 // The value discovered (see CR 701.57a), and the life paid (see CR 119.4).

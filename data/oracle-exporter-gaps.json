@@ -10294,6 +10294,12 @@
     "gap": "The script names each creature to tap in a choice of its own, and XMage's one target of any number of creatures takes none of them."
   },
   {
+    "oracle": "forge",
+    "card": "Jetfire, Ingenious Scientist",
+    "scenario": "a counter on a creature that is no artifact doesn't pay",
+    "gap": "Forge chooses how many counters to remove as the cost is paid, so the harness's test of whether the activation is available, which chooses nothing, says yes where there is no counter to remove. XMage plays the scenario successfully."
+  },
+  {
     "oracle": "xmage",
     "card": "Joraga Treespeaker",
     "scenario": "generated 7: spend one mana after ability 0 on the battlefield",
@@ -14958,6 +14964,24 @@
     "card": "Ancient Brass Dragon",
     "scenario": "Ancient Brass Dragon's result is shared by targets in two graveyards",
     "gap": "The two targets take the whole total mana value of 5, so XMage stops asking for targets. The exporter still queues a target_skip to end an \"any number of targets\" choice, and the test fails because that answer is never used. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arcee, Sharpshooter",
+    "scenario": "a cost of one or more counters can't be paid with none",
+    "gap": "XMage lets a player start to activate an ability whose cost removes one or more counters where there is no counter to remove, and refuses only as the cost is paid, so the harness's check that the activation is not available fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Arcee, Sharpshooter",
+    "scenario": "a cost of one or more counters can't be paid with none",
+    "gap": "Forge chooses how many counters to remove as the cost is paid, so the harness's test of whether the activation is available, which chooses nothing, says yes where there is no counter to remove."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arcee, Sharpshooter",
+    "scenario": "two activations each deal their own damage and convert the permanent once",
+    "gap": "XMage's `RemoveVariableCountersSourceCost` words the cost \"Remove X +1/+1 counters\", so the command that the exporter writes from the Oracle text, \"Remove one or more\", names no ability. Forge plays the scenario successfully."
   },
   {
     "oracle": "xmage",

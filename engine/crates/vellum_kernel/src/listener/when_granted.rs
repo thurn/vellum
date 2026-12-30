@@ -25,8 +25,9 @@ use crate::rule_changes::RuleKind;
 /// card table records of each face's own abilities, so a granted one would silently do
 /// nothing: another triggered ability is matched only from the listeners of the faces' own
 /// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
-/// replacement and rule masks. Six of those are read of the permanent instead: the choice of
-/// an additional counter as it enters, a counter removed instead of untapping, a replacement of
+/// replacement and rule masks. Seven of those are read of the permanent instead: the choice of
+/// an additional counter as it enters, a fixed number of counters it enters with
+/// ([`super::enters_with_fixed_counters`]), a counter removed instead of untapping, a replacement of
 /// damage by or to the permanent ([`replaces_own_damage`]), one of its being put into a graveyard
 /// ([`replaces_own_death`]), a rule about itself that the rules
 /// read of the permanent, and a rule about players ([`changes_player_rules`]).
@@ -80,12 +81,16 @@ pub fn read_when_granted(ability: &Ability) -> bool {
                 || crate::table::is_granted_consumed(ability)
         }
         AbilityKind::Triggered => granted_kind(ability).is_some(),
+        // Modular's counters, and any other fixed number that a permanent enters with, are read of
+        // the grants it would have on the battlefield (see CR 614.12).
+        //
         // Riot, and any other "you may have this enter with an additional counter", is found
         // among the abilities the entering permanent would have on the battlefield (see
         // CR 614.12). An untap replaced by removing a counter is read of each tapped permanent in
         // its controller's untap step.
         AbilityKind::Replacement => {
             replaces_for_itself(ability)
+                || super::enters_with_fixed_counters(ability)
                 || ability.removes_to_untap().is_some()
                 || ability.replacement().is_some_and(|r| {
                     matches!(

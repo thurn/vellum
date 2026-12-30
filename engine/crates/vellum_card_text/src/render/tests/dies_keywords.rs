@@ -70,6 +70,32 @@ fn modular_renders_its_two_abilities_as_one_line() {
     );
 }
 
+/// "Other artifacts you control have modular 1": the two abilities given together are one keyword.
+#[test]
+fn modular_given_to_others_renders_as_one_keyword() {
+    use crate::prelude::{Filter, LayerSpec, Modification, Objects, Players};
+    static GIVER: CardDef = one_face(
+        "Test Giver",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: Objects::Other(&crate::effect::build::permanents(Filter::All(&[
+                    Filter::Types(Types::ARTIFACT),
+                    Filter::Whose(&Players::You),
+                ]))),
+                condition: None,
+                modifications: &[Modification::grant(0), Modification::grant(1)],
+            })])
+            .grants(&[Ability::modular(1), Ability::modular_dies()])],
+    );
+    let text = render(&GIVER);
+    assert!(
+        text.starts_with("Other artifacts you control have modular 1."),
+        "{text}"
+    );
+    assert_eq!(text.to_lowercase().matches("modular").count(), 1, "{text}");
+}
+
 /// Venerable Kumo's "Soulshift 4".
 #[test]
 fn soulshift_renders_as_its_keyword() {
