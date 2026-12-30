@@ -25042,5 +25042,29 @@
     "extra": [
       "order"
     ]
+  },
+  "Forget": {
+    "reason": "wording",
+    "note": "\"That many\" is the number of cards the same player just discarded, which is what \"as many cards as they discarded this way\" says.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": []
+  },
+  "Painful Memories": {
+    "reason": "wording",
+    "note": "The chosen card is in the targeted opponent's hand, so its owner's library is that player's library.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Imperial Edict": {
+    "reason": "wording",
+    "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

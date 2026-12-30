@@ -529,6 +529,36 @@
   },
   {
     "oracle": "xmage",
+    "card": "Imperial Edict",
+    "scenario": "Imperial Edict destroys the only creature of the targeted opponent",
+    "gap": "XMage asks the targeted opponent for the creature with chooseTarget, and our script gives no target for the only creature, so the test player finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Imperial Edict",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage asks the targeted opponent for the creature with chooseTarget, and our script answers it as a plain choice, so the test player finds no target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Imperial Edict",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "Forge's harness reaches the end of the scripted game without asking the opponent for the creature, so the answer that Vellum records has no counterpart."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Imperial Edict",
+    "scenario": "generated 3: cast from hand with regeneration shields",
+    "gap": "XMage asks the targeted opponent for the creature with chooseTarget, and our script answers it as a plain choice, so the test player finds no target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Imperial Edict",
+    "scenario": "generated 3: cast from hand with regeneration shields",
+    "gap": "Forge's harness reaches the end of the scripted game without asking the opponent for the creature, so the answer that Vellum records has no counterpart."
+  },
+  {
+    "oracle": "xmage",
     "card": "Initiates of the Ebon Hand",
     "scenario": "A payment uses the Initiates that has not been activated three times",
     "gap": "XMage's test player chooses which of two Initiates the automatic payment activates and takes the one already activated three times, where the scenario relies on the other one being activated."
@@ -646,6 +676,12 @@
     "card": "Kitt Kanto, Mayhem Diva",
     "scenario": "generated 5: cast and on to the next upkeep from hand",
     "gap": "Forge scripts the tap of two creatures as the cost of an ImmediateTrigger that its phase trigger plays, and the harness scripts a tap cost only where an effect asks a player to pay it, so Forge's AI taps without asking and the scripted picks go unused. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Landslide",
+    "scenario": "generated 13: cast from hand with exclusive partners",
+    "gap": "XMage's test player finds no target that our script gives for Landslide's player or planeswalker in this position."
   },
   {
     "oracle": "xmage",
