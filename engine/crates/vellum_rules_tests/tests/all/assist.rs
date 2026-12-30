@@ -116,8 +116,19 @@ static CHEAP: CardDef = card(
         SpellCost::Less(1),
     ))])],
 );
+static CASCADER: CardDef = card(
+    "Test Cascader",
+    &[Face {
+        cost: mana("{5}"),
+        has_mana_cost: true,
+        types: Types::SORCERY,
+        abilities: &[Ability::cascade()],
+        ..Face::EMPTY
+    }],
+);
 static CARDS: CardTable = CardTable::new(&[
     &SPELL, &COLORED, &LARGE_X, &FOREST, &TREASURE, &ALTAR, &BEAR, &TAX, &TAXING, &CHEAP,
+    &CASCADER,
 ]);
 const DECK: &Decklist = &[
     (4, "Test Assisted"),
@@ -130,6 +141,7 @@ const DECK: &Decklist = &[
     (4, "Test Tax"),
     (4, "Test Taxing Bear"),
     (4, "Test Cheap Bear"),
+    (1, "Test Cascader"),
 ];
 
 /// A game in which the caster has `mine` Forests and the other player `theirs`.
@@ -486,5 +498,30 @@ fn a_sacrifice_for_the_payment_leaves_the_total_cost() {
         }
         assert!(on_stack(&g, spell));
         assert_eq!(tapped(&g, me), mine, "{creature}");
+    }
+}
+
+/// An offer made as an ability resolves counts the other player's help, for a card in exile too. Too
+/// little help undoes the cast as if it had never been begun, and cascade goes on without it.
+#[test]
+fn a_cast_offered_by_a_resolving_ability_may_be_helped_or_undone() {
+    for paid in [0, 2] {
+        let mut g = game(7, 2, Profile::EXACT);
+        let (me, them) = (g.me, g.them);
+        g.give(me, "Test Tax", Zone::Battlefield);
+        let cascader = g.give(me, "Test Cascader", Zone::Hand);
+        let spell = g.on_top(me, "Test Assisted");
+        g.pick(cast(cascader));
+        g.pass_both();
+        assert_eq!(g.current().kind, DecisionKind::CastOffer);
+        g.pick(cast(spell));
+        assert_eq!(asked(&mut g), (Purpose::AssistPay, them));
+        g.pick(Opt::Number(paid));
+        assert_eq!(on_stack(&g, spell), paid == 2);
+        assert_eq!(tapped(&g, them), usize::from(paid));
+        if paid == 0 {
+            assert_eq!(g.s.object(spell).zone(), Zone::Library);
+            assert_eq!(g.current().kind, DecisionKind::Priority);
+        }
     }
 }
