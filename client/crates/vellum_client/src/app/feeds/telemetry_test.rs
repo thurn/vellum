@@ -28,6 +28,7 @@ use vellum_telemetry::{Consent, FakeClock, Headers, Kind, Telemetry, Urls, ident
 use super::{Finish, Parts, Saver, Source, surface_app_feed};
 use crate::bugs::Bugs;
 use crate::session;
+use crate::test_modes::installed_modes;
 use crate::tier::Tiered;
 
 #[path = "../../../../../test_data.rs"]
@@ -88,7 +89,7 @@ impl PlayedMatch {
                 let dirs = dirs.clone();
                 let inbox = inbox.clone();
                 move || {
-                    session::Live::new(Some(dirs.clone()), inbox.clone())
+                    session::Live::showing(Some(dirs.clone()), inbox.clone(), installed_modes(), Some)
                         .offering(&["random".to_owned()])
                         .on_calling_thread(crate::sync::BUDGET)
                         .uploading(replays.clone())
@@ -163,6 +164,7 @@ impl PlayedMatch {
         }
     }
 
+    #[track_caller]
     fn receive(&mut self, until: impl Fn(&Input) -> bool) -> Input {
         let deadline = Instant::now() + HANG;
         loop {
@@ -170,7 +172,10 @@ impl PlayedMatch {
                 .inputs
                 .recv_timeout(deadline.saturating_duration_since(Instant::now()))
                 .expect("live session input");
-            assert!(!matches!(input, Input::GameStopped(_)), "{input:?}");
+            assert!(
+                !matches!(input, Input::GameStopped(_) | Input::Failure(_)),
+                "{input:?}"
+            );
             let done = until(&input);
             self.frames.handle(input.clone());
             if done {

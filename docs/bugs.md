@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Existing events such as cycling hashed to different numbers after
+  `DiceAssigned` was inserted between two variants of `Event`. The new event
+  now comes last. The kernel's `layout_contract` test checks the numbers used
+  to hash the older events and caught the change.
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the

@@ -189,14 +189,13 @@ impl Ways {
                 // CR 702.138a: escape "functions while the card with escape is in a player's
                 // graveyard". A card in a shared graveyard is in each player's, so either may
                 // cast it ([`State::holds`]).
-                let granted_escape = s.reaches_elsewhere()
-                    && rule_change::plays_as_held(s, t, player, slot)
-                    && granted::has(s, t, player, slot, Granted::Escape);
+                let held_elsewhere =
+                    s.reaches_elsewhere() && rule_change::plays_as_held(s, t, player, slot);
+                let granted_escape = held_elsewhere && granted::has(s, t, player, slot, Granted::Escape);
                 // CR 702.81a: "Retrace is a static ability that functions while the card with
                 // retrace is in a player's graveyard."
-                let granted_retrace = s.reaches_elsewhere()
-                    && rule_change::plays_as_held(s, t, player, slot)
-                    && granted::has(s, t, player, slot, Granted::Retrace);
+                let granted_retrace =
+                    held_elsewhere && granted::has(s, t, player, slot, Granted::Retrace);
                 // See CR 702.133a: jump-start functions while the card is in a player's graveyard.
                 let granted_jump_start = (s.reaches_elsewhere() || s.has_card_ability_effects())
                     && rule_change::plays_as_held(s, t, player, slot)
@@ -209,13 +208,11 @@ impl Ways {
                     0
                 };
                 // See CR 702.196a: so does beam me up.
-                let granted_beam_me_up = (s.reaches_elsewhere()
-                    && rule_change::plays_as_held(s, t, player, slot))
-                .then(|| granted::beam_me_up(s, t, slot))
-                .flatten();
-                let granted_mayhem = s.reaches_elsewhere()
-                    && rule_change::plays_as_held(s, t, player, slot)
-                    && granted::has(s, t, player, slot, Granted::Mayhem);
+                let granted_beam_me_up = held_elsewhere
+                    .then(|| granted::beam_me_up(s, t, slot))
+                    .flatten();
+                let granted_mayhem =
+                    held_elsewhere && granted::has(s, t, player, slot, Granted::Mayhem);
                 let granted_harmonize =
                     t.can(Capability::GivesHarmonize) && start::harmonized(s, t, player, slot);
                 let granted_flashback = flashback::numbers(s, t, player, slot);
