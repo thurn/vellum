@@ -527,11 +527,21 @@ pub const fn may_cast_copy_of_unchosen(names: &'static [&'static str]) -> Effect
 /// controls into two piles", of which that player chooses one. The next instruction acts on the
 /// pile as `those()`: "that player sacrifices all permanents in the pile of their choice".
 pub const fn separate_permanents(whose: Players, among: Filter) -> Effect {
+    separate_permanents_for(whose, among, None)
+}
+
+/// Like [`separate_permanents`], naming the consequence in the chooser's instruction.
+pub const fn separate_permanents_for(
+    whose: Players,
+    among: Filter,
+    consequence: Option<crate::prompt::PileConsequence>,
+) -> Effect {
     Effect::Choice(ChoiceEffect::SeparatePermanents {
         separator: Players::You,
         whose,
         among,
         chooser: whose,
+        consequence,
     })
 }
 

@@ -408,7 +408,9 @@ pub enum RefusalView {
     /// The creature has summoning sickness without haste, so it can't attack.
     SummoningSickness,
     /// A rule forbids the creature from attacking.
-    CantAttack,
+    CantAttack { by: Option<ObjectId> },
+    /// A rule forbids the creature from blocking.
+    CantBlock { by: Option<ObjectId> },
     /// A rule forbids the creature from attacking unless the defending player controls a
     /// permanent of `subtype`.
     DefenderNeeds { subtype: String },
@@ -421,7 +423,10 @@ impl RefusalView {
     pub fn is_attack(&self) -> bool {
         matches!(
             self,
-            Self::Tapped | Self::SummoningSickness | Self::CantAttack | Self::DefenderNeeds { .. }
+            Self::Tapped
+                | Self::SummoningSickness
+                | Self::CantAttack { .. }
+                | Self::DefenderNeeds { .. }
         )
     }
 }

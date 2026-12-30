@@ -118,6 +118,8 @@ impl<'a, L: Layout> Drawing<'a, L> {
                 // `condition_progress` counts cards in other zones too. Which conditions a
                 // permanent has is its own, so one that showed none still shows none.
                 !was.condition_progress.is_empty()
+                    // The pile label lasts only until the chooser answers.
+                    || was.designations.iter().any(|mark| matches!(mark, super::DesignationView::PileChoice { .. }))
                     // `ability_changes`: the condition of a ban on attacking or blocking.
                     || [
                         RuleKind::CantAttack,

@@ -91,6 +91,7 @@ impl Feature for PromptBar {
             opponent_acts: view.is_some_and(|view| opponent_acts(view) || awaiting(view)),
             waiting_for: view.and_then(|view| view.waiting_for),
             vote_for: view.and_then(|view| view.vote_for),
+            public_piles: super::split::public_piles(&inputs.hud),
             pregame: view.is_some_and(|view| view.turn.number == 0),
             shared: view.map(|view| view.shared.is_some()),
             turn: view.map(|view| (view.turn.active, view.turn.step)),
@@ -118,7 +119,7 @@ impl Feature for PromptBar {
         let hud = &inputs.hud;
         if let Some(prompt) = hud.prompt {
             if hud.browser_hidden {
-                browser::battlefield(prompt, hud)
+                browser::battlefield(prompt, hud).children(super::split::public_plates(hud))
             } else {
                 // The question keeps clear of these buttons, so their box is registered first.
                 if has_browser(prompt)
@@ -133,7 +134,9 @@ impl Feature for PromptBar {
                     .children(owners::boxes(prompt, hud))
             }
         } else {
-            view::waiting(hud).unwrap_or_else(holder)
+            view::waiting(hud)
+                .unwrap_or_else(holder)
+                .children(super::split::public_plates(hud))
         }
     }
 }

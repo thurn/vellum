@@ -13,7 +13,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Queue as _};
-use crate::reference::Permanents;
+use crate::reference::{Permanent, Permanents};
 use crate::rule_changes::{RuleId, Rules};
 use crate::state::{State, Zone};
 use crate::store::Duration;
@@ -26,7 +26,7 @@ impl<L: Layout> Effects<L> {
     #[inline(never)]
     pub(super) fn drop_empty_sets_of_rules(&mut self) {
         for e in self.entries.as_mut_slice() {
-            if let Payload::RuleAmong(_, set) = &mut e.payload
+            if let Payload::RuleAmong(_, set, _) = &mut e.payload
                 && set.is_some_and(|set| self.sets.members(set).is_empty())
             {
                 *set = None;
@@ -43,7 +43,7 @@ impl<L: Layout> Effects<L> {
         let members = self.sets.members(set);
         let named = |e: &&ContinuousEffect<L>| {
             e.affected == Affects::Set(set)
-                || matches!(e.payload, Payload::RuleAmong(_, Some(other)) if other == set)
+                || matches!(e.payload, Payload::RuleAmong(_, Some(other), _) if other == set)
         };
         check(
             !members.is_empty()
@@ -69,6 +69,7 @@ impl<L: Layout> State<L> {
     pub fn start_rule_among(
         &mut self,
         source: L::Card,
+        by: Option<Permanent<L>>,
         player: Seat,
         rule: RuleId,
         among: Permanents<L>,
@@ -82,7 +83,7 @@ impl<L: Layout> State<L> {
         } else {
             Some(self.effects.sets.lock_in(members)?)
         };
-        let payload = Payload::RuleAmong(rule, set);
+        let payload = Payload::RuleAmong(rule, set, by);
         let timestamp = self.take_timestamp();
         let pushed = self.effects.entries.push(ContinuousEffect {
             source,
@@ -114,12 +115,27 @@ impl<L: Layout> State<L> {
         player: Seat,
         rules: Rules,
     ) -> impl Iterator<Item = Bitboard<L::Slot>> + '_ {
+        self.pile_restrictions(player, rules)
+            .map(|(members, _)| members)
+    }
+
+    /// Each permitted pile and the permanent that imposed it, if still on the battlefield.
+    /// See CR 400.7: "An object that moves from one zone to another becomes a new object".
+    pub fn pile_restrictions(
+        &self,
+        player: Seat,
+        rules: Rules,
+    ) -> impl Iterator<Item = (Bitboard<L::Slot>, Option<Permanent<L>>)> + '_ {
         (self.effects.of(Kinds::RULE_AMONG).iter()).filter_map(move |e| {
-            let Payload::RuleAmong(rule, set) = e.payload else {
+            let Payload::RuleAmong(rule, set, by) = e.payload else {
                 return None;
             };
-            (e.affected == Affects::Player(player) && rules.contains(rule))
-                .then(|| set.map_or(Bitboard::EMPTY, |set| self.effects.sets.members(set)))
+            (e.affected == Affects::Player(player) && rules.contains(rule)).then(|| {
+                (
+                    set.map_or(Bitboard::EMPTY, |set| self.effects.sets.members(set)),
+                    by.filter(|p| self.permanent_at(p.slot()) == Some(*p)),
+                )
+            })
         })
     }
 }
@@ -152,8 +168,15 @@ mod tests {
         }
         let start = |s: &mut State<Small>, among: Bitboard<Slot>| {
             let among = s.permanents_in(among);
-            s.start_rule_among(CardIx::FIRST, Seat::P1, rule, among, Duration::EndOfTurn)
-                .unwrap();
+            s.start_rule_among(
+                CardIx::FIRST,
+                None,
+                Seat::P1,
+                rule,
+                among,
+                Duration::EndOfTurn,
+            )
+            .unwrap();
         };
         start(&mut s, [first, second].into_iter().collect());
         // One in the pile is told apart from one that is not.

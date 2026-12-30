@@ -20,8 +20,34 @@ pub static CARD: CardDef = Printed::LilianaOfTheVeil
         Ability::activated(Cost::loyalty(-6))
             .target(&TargetSpec::player())
             .effect(&sequence(&[
-                separate_permanents(target_player(), Filter::Any),
+                separate_permanents_for(
+                    target_player(),
+                    Filter::Any,
+                    Some(vellum_card::prompt::PileConsequence::Sacrifice),
+                ),
                 sacrifice(those()),
             ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("The target sacrifices the second pile")
+        .permanents(
+            P0,
+            &[Permanent::new(Card::LilianaOfTheVeil).counters(CounterKind::Loyalty, 6)],
+        )
+        .battlefield(P1, &[Card::Island, Prop::Vanilla])
+        .actions(&[
+            ME.activates(Card::LilianaOfTheVeil, 2),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.picks_up_to(Prop::Vanilla),
+            ME.done_picking(),
+            THEM.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            THEM.controls(Prop::Vanilla, 1),
+            THEM.has(Zone::Graveyard, Card::Island, 1),
+        ])];
+}

@@ -321,7 +321,9 @@ pub use casting::{
     payable_responses, permission_met, phyrexian_least_life, playable_from_their_hand, pointless,
     share_creature_type, target_takes, target_tone, targets_together, waterbends,
 };
-pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_damage};
+pub use combat::{
+    assigned as assigned_combat_damage, attack_refusal, block_refusal, preferred_damage,
+};
 pub use continuous::ability_cost::loyalty_added;
 pub use continuous::combat_rules::{
     CombatBans, combat_bans_from_effects, defender_stops, shadow_lets_block,

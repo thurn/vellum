@@ -271,7 +271,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                     None
                 }
             };
-            if let Payload::RuleAmong(_, Some(set)) = e.payload {
+            if let Payload::RuleAmong(_, Some(set), _) = e.payload {
                 self.check_set_of_rule(s, set)?;
                 sets += 1;
             }

@@ -208,6 +208,55 @@ pub(super) fn details(input: &HudIn) -> Details {
     }
 }
 
+/// The same numbered plates as while separating, without the arrows that invite
+/// moving a permanent. A collapsed row wears each number represented in it.
+pub(in crate::prompts) fn public_piles(input: &HudIn) -> Vec<(ObjectId, [bool; 2])> {
+    use vellum_protocol::protocol::DesignationView;
+    let Some(view) = input.view else {
+        return Vec::new();
+    };
+    if view.waiting_for.is_none() && !input.browser_hidden {
+        return Vec::new();
+    }
+    let mut groups = None;
+    let mut labels: Vec<(ObjectId, [bool; 2])> = Vec::new();
+    for object in &view.objects {
+        for designation in &object.designations {
+            let DesignationView::PileChoice { first } = *designation else {
+                continue;
+            };
+            let top = groups
+                .get_or_insert_with(|| collapsed(input))
+                .iter()
+                .find(|(_, members)| members.contains(&object.slot))
+                .map_or(object.slot, |(top, _)| *top);
+            let i = usize::from(!first);
+            if let Some((_, numbers)) = labels.iter_mut().find(|(slot, _)| *slot == top) {
+                numbers[i] = true;
+            } else {
+                labels.push((top, [first, !first]));
+            }
+        }
+    }
+    labels
+}
+
+pub(in crate::prompts) fn public_plates(input: &HudIn) -> Vec<Element> {
+    public_piles(input)
+        .into_iter()
+        .map(|(slot, numbers)| {
+            plate(
+                slot,
+                numbers
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(_, shown)| *shown)
+                    .map(|(i, _)| tag(&(i + 1).to_string())),
+            )
+        })
+        .collect()
+}
+
 fn plates(input: &HudIn, piles: &[vellum_protocol::prompt::Pile]) -> Vec<Element> {
     let groups = collapsed(input);
     let mut plates = Vec::new();

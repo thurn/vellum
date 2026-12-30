@@ -15,7 +15,11 @@ pub static CARD: CardDef = Printed::FightOrFlight
         Players::EachOpponent,
     ))
     .effect(&sequence(&[
-        separate_permanents(Players::ThatPlayer, creature()),
+        separate_permanents_for(
+            Players::ThatPlayer,
+            creature(),
+            Some(vellum_card::prompt::PileConsequence::Attack),
+        ),
         change_rule(
             &RuleChange {
                 players: Players::ThatPlayer,
@@ -54,6 +58,16 @@ pub mod scenarios {
                 ME.tapped(Prop::GreenWhiteCreature, 1),
                 ME.tapped(Prop::Vanilla, 0),
                 THEM.life(17),
+            ]),
+        SEPARATED
+            .titled("A creature outside the chosen pile is refused as an attacker")
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                Resolve,
+                THEM.picks_up_to(Prop::GreenWhiteCreature),
+                THEM.done_picking(),
+                takes(ME, 0),
+                ME.deciding(DecisionKind::Attacker, 2),
             ]),
         SEPARATED
             .titled("An empty pile stops every attack")

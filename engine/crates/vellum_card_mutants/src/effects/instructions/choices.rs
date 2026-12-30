@@ -768,6 +768,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             whose,
             among,
             chooser,
+            consequence,
         } => {
             let build = |separator, among, chooser| {
                 Effect::Choice(ChoiceEffect::SeparatePermanents {
@@ -775,6 +776,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                     whose,
                     among,
                     chooser,
+                    consequence,
                 })
             };
             if separator != chooser {

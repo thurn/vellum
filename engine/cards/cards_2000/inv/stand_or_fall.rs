@@ -14,7 +14,11 @@ pub static CARD: CardDef = Printed::StandOrFall
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
             &sequence(&[
-                separate_permanents(each_opponent(), creature()),
+                separate_permanents_for(
+                    each_opponent(),
+                    creature(),
+                    Some(vellum_card::prompt::PileConsequence::Block),
+                ),
                 change_rule(
                     &RuleChange {
                         players: Players::EachOpponent,
@@ -53,6 +57,18 @@ pub mod scenarios {
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.controls(Prop::GreenCreature, 0),
                 THEM.life(20),
+            ]),
+        Scenario::new("A creature outside the chosen pile is refused as a blocker")
+            .battlefield(P0, &[Card::StandOrFall, Prop::GreenWhiteCreature])
+            .battlefield(P1, &[Prop::GreenCreature, Prop::Vanilla])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                Resolve,
+                ME.picks_up_to(Prop::GreenCreature),
+                ME.done_picking(),
+                takes(THEM, 0),
+                ME.attacks_with(Prop::GreenWhiteCreature),
+                THEM.deciding(DecisionKind::Blocker, 2),
             ]),
         Scenario::new("An empty pile stops every block")
             .battlefield(P0, &[Card::StandOrFall, Prop::GreenWhiteCreature])

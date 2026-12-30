@@ -104,9 +104,11 @@ impl<L: Layout> Relayout for Payload<L> {
                     incarnation: other.incarnation,
                 },
             ),
-            Payload::RuleAmong(rule, set) => {
-                Payload::RuleAmong(rule, set.map(super::super::LockedIn::relayout))
-            }
+            Payload::RuleAmong(rule, set, by) => Payload::RuleAmong(
+                rule,
+                set.map(super::super::LockedIn::relayout),
+                by.map(|p| p.relayout()),
+            ),
             Payload::ExtraTurn(trigger, rule) => {
                 Payload::ExtraTurn(trigger.map(|of| of.relayout()), rule)
             }

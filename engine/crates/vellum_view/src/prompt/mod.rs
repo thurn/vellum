@@ -91,6 +91,7 @@ mod yes_no;
 
 pub use ahead::forced;
 pub use held::{Clicked, Held, Run, add_opening_state};
+pub(crate) use open::separated_permanents;
 pub use open::{halt_prompt, prompt_view};
 pub use order::trigger_to_stack;
 pub use pay::forced_convoke;

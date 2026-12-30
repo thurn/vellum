@@ -101,7 +101,10 @@ fn can_attack(g: &mut Game, slot: Slot) -> bool {
     g.current();
     let active = g.s.turn().active();
     let refusal = attack_refusal(observe(&g.s, &g.t, &mut g.x, active), &g.t, slot);
-    assert!(matches!(refusal, None | Some(Refusal::CantAttack)));
+    assert!(matches!(
+        refusal,
+        None | Some(Refusal::CantAttack { by: None })
+    ));
     refusal.is_none()
 }
 

@@ -532,7 +532,7 @@ fn defender_cant_attack_even_with_haste() {
     for slot in [wall, hasty] {
         assert_eq!(
             attack_refusal(Observation::new(&g.s, me), &g.t, slot),
-            Some(Refusal::CantAttack)
+            Some(Refusal::CantAttack { by: None })
         );
     }
 }
@@ -548,7 +548,7 @@ fn granted_defender_stops_an_attack_until_its_source_leaves() {
     assert_eq!(offered_attackers(&g), []);
     assert_eq!(
         attack_refusal(Observation::new(&g.s, me), &g.t, bear),
-        Some(Refusal::CantAttack)
+        Some(Refusal::CantAttack { by: None })
     );
 
     g.s.move_object(&mut Sink::off(), ward, Zone::Graveyard, Place::Top)

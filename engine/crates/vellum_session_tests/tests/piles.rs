@@ -286,3 +286,132 @@ fn the_second_of_three_piles_is_taken_from_what_the_first_left() {
     let gone = play.named(MOUNTAIN, ZoneName::Graveyard, Side::YOU);
     assert_eq!(gone.len(), 2);
 }
+
+/// The waiting seat gets the same public piles as the chooser, but no decision.
+#[test]
+fn permanent_piles_show_the_consequence_and_the_source_of_a_restriction() {
+    use vellum_cards::names::{FIGHT_OR_FLIGHT, LILIANA_OF_THE_VEIL, STAND_OR_FALL};
+    use vellum_engine::DecisionKind;
+
+    for (card, title, instruction, combat) in [
+        (
+            LILIANA_OF_THE_VEIL,
+            "The target sacrifices the second pile",
+            "Choose a pile to sacrifice.",
+            None,
+        ),
+        (
+            FIGHT_OR_FLIGHT,
+            "Only creatures in the pile their controller chose attack",
+            "Choose which creatures can attack this turn.",
+            Some(DecisionKind::Attacker),
+        ),
+        (
+            STAND_OR_FALL,
+            "Only creatures in the pile their controller chose block",
+            "Choose which creatures can block this turn.",
+            Some(DecisionKind::Blocker),
+        ),
+    ] {
+        check_permanent_piles(card, title, instruction, combat);
+    }
+}
+
+fn check_permanent_piles(
+    card: &str,
+    title: &str,
+    instruction: &str,
+    combat: Option<vellum_engine::DecisionKind>,
+) {
+    use crate::common::english;
+    use vellum_engine::{DecisionKind, Scratch, observe_with_resolving};
+    use vellum_session::protocol::{DesignationView, Moment, RefusalView, player_view};
+    use vellum_session::{DecisionId, SessionId, Status, StopsSetting};
+
+    let board = (vellum_cards::scenarios().iter())
+        .filter(|(name, _)| *name == card)
+        .flat_map(|(_, scenarios)| scenarios.iter())
+        .find(|s| s.name == title)
+        .expect("a scenario with two piles");
+    let mut saw_piles = false;
+    let mut saw_combat = false;
+    vellum_scenario::visit(&vellum_cards::CARDS, board, |t, s, d| {
+        let choosing = d.prompt.purpose == Purpose::ChooseRevealedPile;
+        if !choosing && Some(d.kind) != combat {
+            return;
+        }
+        for seat in [P0, P1] {
+            let mut scratch = Scratch::new();
+            let (obs, entry) = observe_with_resolving(s, t, &mut scratch, seat);
+            let resolving = entry.as_ref().map(|(_, entry)| entry);
+            let moment = if seat == d.decider {
+                Moment::Deciding(
+                    DecisionId {
+                        session: SessionId(1),
+                        seq: 1,
+                    },
+                    d,
+                    resolving,
+                )
+            } else {
+                Moment::WaitingForHuman {
+                    resolving,
+                    decision: Some(d),
+                }
+            };
+            let view = player_view(t, obs, moment, StopsSetting::SMART, &[]);
+            let marked = |first| {
+                view.objects
+                    .iter()
+                    .filter(|o| {
+                        o.designations
+                            .contains(&DesignationView::PileChoice { first })
+                    })
+                    .map(|o| o.slot)
+                    .collect::<Vec<_>>()
+            };
+            let marks = [marked(true), marked(false)];
+            if choosing {
+                assert_eq!([marks[0].len(), marks[1].len()], [1, 1], "{card}");
+            } else {
+                assert!(marks.iter().all(Vec::is_empty));
+            }
+            let Status::Deciding { decision } = &view.status else {
+                assert_ne!(seat, d.decider);
+                continue;
+            };
+            assert_eq!(seat, d.decider);
+            if choosing {
+                saw_piles = true;
+                assert_eq!(english(&decision.prompt.subtitle), instruction);
+                let ShapeBody::Mode { piles, .. } = &decision.prompt.body else {
+                    panic!("no piles")
+                };
+                assert_eq!(piles[0].cards, marks[0]);
+                assert_eq!(piles[1].cards, marks[1]);
+            } else {
+                saw_combat = true;
+                let source = view
+                    .objects
+                    .iter()
+                    .find(|o| o.name.as_deref() == Some(card))
+                    .unwrap()
+                    .slot;
+                let by = Some(source);
+                let reason = if d.kind == DecisionKind::Attacker {
+                    RefusalView::CantAttack { by }
+                } else {
+                    RefusalView::CantBlock { by }
+                };
+                assert!(
+                    decision.refused.iter().any(|r| r.reason == reason),
+                    "{card}: {:?}",
+                    decision.refused
+                );
+            }
+        }
+    })
+    .unwrap();
+    assert!(saw_piles, "{card}");
+    assert_eq!(saw_combat, combat.is_some(), "{card}");
+}

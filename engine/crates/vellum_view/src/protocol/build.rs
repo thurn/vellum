@@ -244,6 +244,7 @@ pub fn player_view_after<L: Layout>(
     }
     let (damage_effects, shielded) = damage::waiting(t, obs);
     finish_objects(t, obs, &mut objects, shielded);
+    mark_public_piles(t, obs, moment, &mut objects);
     PlayerView {
         damage_effects,
         match_view: None,
@@ -642,4 +643,37 @@ pub(super) fn paragraphs_before(
     // static ability is.
     u8::try_from(before.saturating_sub(usize::from(shares)))
         .expect("a face has fewer than 256 abilities")
+}
+
+/// Each seat sees the same split until the player chooses.
+fn mark_public_piles<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    moment: Moment<'_, L>,
+    objects: &mut [ObjectView],
+) {
+    let open = match moment {
+        Moment::Deciding(_, d, _) => Some(d),
+        Moment::Thinking { decision, .. } | Moment::WaitingForHuman { decision, .. } => decision,
+        _ => None,
+    };
+    if let Some(d) = open
+        && !d.prompt.labels_piles()
+        && let Some(player) = d.prompt.separated_permanents_of()
+        && let Some(controller) = obs.resolving_controller()
+    {
+        // See CR 700.3a: "Each of the affected objects must be put into exactly one
+        // of those piles". Mark only public permanents, never a library split.
+        let second = crate::prompt::separated_permanents(t, obs, d, (controller, player));
+        for (slot, first) in slots_by_id(d.about)
+            .map(|slot| (slot, true))
+            .chain(second.map(|slot| (slot, false)))
+        {
+            if let Ok(index) = objects.binary_search_by_key(&ObjectId(slot.num()), |o| o.slot) {
+                objects[index]
+                    .designations
+                    .push(DesignationView::PileChoice { first });
+            }
+        }
+    }
 }

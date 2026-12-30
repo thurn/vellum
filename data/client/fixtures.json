@@ -1783,6 +1783,13 @@
       "clicks": ["number 1", "number 0", "number 1", "number 2", "press confirm"]
     },
     {
+      "name": "choice-pile-sacrifice",
+      "board": "choice-pile-sacrifice",
+      "until": "first mode decision for seat 0",
+      "where": ["prompt choose-revealed-pile"],
+      "clicks": ["press option 1"]
+    },
+    {
       "name": "choice-loot",
       "board": "choice-loot",
       "until": "first chooseObject decision for seat 0",

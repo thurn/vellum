@@ -60,6 +60,7 @@ pub(super) enum Details {
         opponent_acts: bool,
         waiting_for: Option<Side>,
         vote_for: Option<Side>,
+        public_piles: Vec<(vellum_protocol::protocol::ObjectId, [bool; 2])>,
         pregame: bool,
         shared: Option<bool>,
         /// Whose turn it is and its step, which the phase icon the bar draws shows.

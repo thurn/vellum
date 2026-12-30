@@ -51,7 +51,9 @@ fn failed<L: Layout>(reason: Refusal<L>) -> Failure {
         Refusal::Target => Failure::Target,
         Refusal::Tapped => Failure::Tapped,
         Refusal::SummoningSickness => Failure::SummoningSickness,
-        Refusal::CantAttack | Refusal::DefenderNeeds(_) => unreachable!("combat refusal"),
+        Refusal::CantAttack { .. } | Refusal::CantBlock { .. } | Refusal::DefenderNeeds(_) => {
+            unreachable!("combat refusal")
+        }
     }
 }
 

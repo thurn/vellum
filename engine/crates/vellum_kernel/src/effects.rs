@@ -415,7 +415,7 @@ pub enum Payload<L: Layout = Small> {
     /// Changes a rule of the game for the affected player that leaves these permanents alone, as
     /// "only those creatures can attack this turn" does ([`State::start_rule_among`]). `None` once
     /// there are none, which ends nothing.
-    RuleAmong(RuleId, Option<LockedIn<L>>),
+    RuleAmong(RuleId, Option<LockedIn<L>>, Option<Permanent<L>>),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -545,7 +545,7 @@ impl<L: Layout> Effects<L> {
                     rules[player.index()] = rules[player.index()].with(rule);
                 }
             } else {
-                if let Payload::RuleAmong(_, Some(set)) = e.payload {
+                if let Payload::RuleAmong(_, Some(set), _) = e.payload {
                     sets.release(set);
                 }
                 done.any = true;
@@ -591,7 +591,7 @@ impl<L: Layout> ContinuousEffect<L> {
                 Payload::Rule(rule)
                 | Payload::RuleBy(rule, _)
                 | Payload::RuleWith(rule, _)
-                | Payload::RuleAmong(rule, _),
+                | Payload::RuleAmong(rule, ..),
             ) => Some((player, rule)),
             _ => None,
         }

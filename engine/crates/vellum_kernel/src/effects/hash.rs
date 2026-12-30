@@ -52,7 +52,7 @@ impl<L: Layout> std::hash::Hash for Effects<L> {
         for e in self.entries.iter() {
             if let Affects::Set(set) = e.affected {
                 self.sets.members(set).hash(h);
-            } else if let Payload::RuleAmong(_, Some(set)) = e.payload {
+            } else if let Payload::RuleAmong(_, Some(set), _) = e.payload {
                 self.sets.members(set).hash(h);
             }
         }

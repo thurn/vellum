@@ -98,6 +98,8 @@ pub enum DesignationView {
     /// The sector a creature is assigned to
     /// ([CR 702.158b](https://yawgatog.com/resources/magic-rules/#R702158b)).
     Sector { sector: SectorView },
+    /// The numbered pile of a public permanent while a player chooses one of two piles.
+    PileChoice { first: bool },
     /// The creature is in the pile with this label of those its controller divided creatures into
     /// for this combat (see CR 700.3), one for each such division.
     InPile { side: PileSideView },

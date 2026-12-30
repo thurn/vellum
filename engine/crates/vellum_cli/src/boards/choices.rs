@@ -6,13 +6,14 @@ use vellum_card_names::names::{
     CURATOR_OF_DESTINIES, CURRENCY_CONVERTER, DAMN, ELITE_SPELLBINDER, FINALE_OF_PROMISE,
     FLOODFARM_VERGE, FOREST, FORTRESS_KIN_GUARD, GET_LOST, GIANT_GROWTH, GISELA_THE_BROKEN_BLADE,
     GRIZZLY_BEARS, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JADELIGHT_RANGER,
-    LAVA_SPIKE, LIFE_AND_LIMB, LIGHTNING_BOLT, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL,
-    MANA_CRYPT, MANA_DRAIN, MANA_TITHE, MOTHER_OF_RUNES, MOUNTAIN, OUST, PAINTERS_SERVANT, PLAINS,
-    PREDICT, REPRIEVE, SEACHROME_COAST, SINK_INTO_STUPOR, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS,
-    STOCK_UP, STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP, SWIFT_RECONFIGURATION,
-    TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY,
-    THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY, VISIONARY_AUGMENTER,
-    WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON, ZADA_HEDRON_GRINDER,
+    LAVA_SPIKE, LIFE_AND_LIMB, LIGHTNING_BOLT, LILIANA_OF_THE_VEIL, LLANOWAR_ELVES,
+    MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN, MANA_TITHE, MOTHER_OF_RUNES, MOUNTAIN,
+    OUST, PAINTERS_SERVANT, PLAINS, PREDICT, REPRIEVE, SEACHROME_COAST, SINK_INTO_STUPOR,
+    SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP,
+    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR,
+    THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY,
+    VISIONARY_AUGMENTER, WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
+    ZADA_HEDRON_GRINDER,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -619,6 +620,34 @@ pub(super) const CHOICES: &[Scenario] = &[
                 DecisionKind::ChooseUpTo,
                 Pick::Card { card: MANA_DRAIN },
             ),
+            Action::answer(P1, DecisionKind::ChooseUpTo, Pick::Done),
+        ]),
+    // The opponent's Liliana of the Veil has separated the human's permanents, and the human
+    // chooses the pile to sacrifice.
+    Scenario::new("choice-pile-sacrifice")
+        .at(4, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[GRIZZLY_BEARS, SNAPCASTER_MAGE, FOREST, ISLAND])
+        .library(P0, LANDS)
+        .permanents(
+            P1,
+            &[
+                Permanent::new(LILIANA_OF_THE_VEIL).counters(CounterKind::Loyalty, 7),
+                Permanent::new(SWAMP),
+            ],
+        )
+        .library(P1, LANDS)
+        .actions(&[
+            Action::activate(P1, LILIANA_OF_THE_VEIL, 2),
+            Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+            Action::Resolve,
+            Action::answer(
+                P1,
+                DecisionKind::ChooseUpTo,
+                Pick::Card {
+                    card: GRIZZLY_BEARS,
+                },
+            ),
+            Action::answer(P1, DecisionKind::ChooseUpTo, Pick::Card { card: FOREST }),
             Action::answer(P1, DecisionKind::ChooseUpTo, Pick::Done),
         ]),
 ];

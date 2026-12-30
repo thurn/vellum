@@ -564,7 +564,12 @@ impl<L: Layout> Relayout for Refusal<L> {
             Refusal::Target => Refusal::Target,
             Refusal::Tapped => Refusal::Tapped,
             Refusal::SummoningSickness => Refusal::SummoningSickness,
-            Refusal::CantAttack => Refusal::CantAttack,
+            Refusal::CantAttack { by } => Refusal::CantAttack {
+                by: by.as_ref().map(Relayout::relayout),
+            },
+            Refusal::CantBlock { by } => Refusal::CantBlock {
+                by: by.as_ref().map(Relayout::relayout),
+            },
             Refusal::DefenderNeeds(subtype) => Refusal::DefenderNeeds(subtype),
         }
     }

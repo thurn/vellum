@@ -407,6 +407,12 @@ fn show_piles<L: Layout>(
     };
     let exiled = d.prompt.purpose == Purpose::ExiledPiles;
     let labelled = d.prompt.labels_piles();
+    if !labelled
+        && let Some(player) = d.prompt.separated_permanents_of()
+        && player != d.player
+    {
+        view.title = Msg::prompt_choose_pile_theirs(side(obs, player).label());
+    }
     let up = match d.prompt.separated_permanents_of() {
         Some(player) if labelled => {
             let s = obs.shown();
@@ -472,7 +478,7 @@ fn other_exiled_pile<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> Vec
 
 /// The permanents of `player` in the second of two piles that the ability `controller` controls had
 /// separated: those its filter accepts, but the first pile's.
-fn separated_permanents<L: Layout>(
+pub(crate) fn separated_permanents<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     d: &Decision<L>,

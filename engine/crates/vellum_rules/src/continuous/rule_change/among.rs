@@ -41,9 +41,13 @@ pub(in crate::continuous) fn begin<L: Layout>(
     let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
     let among = run.permanents(creatures);
     let source = run.resolution().entry.card();
+    let by = run
+        .resolution()
+        .source()
+        .and_then(|r| run.state().permanent(r));
     for player in players.in_seat_order() {
         let (game, _) = run.resolving();
-        (game.state).start_rule_among(source, player, id, among, duration)?;
+        (game.state).start_rule_among(source, by, player, id, among, duration)?;
     }
     Outcome::of(Bitboard::EMPTY, 1)
 }

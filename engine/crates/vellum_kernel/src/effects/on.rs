@@ -44,7 +44,7 @@ impl<L: Layout> EffectsOn<'_, L> {
                     // A creature in a chosen pile is not one outside it.
                     Affects::Player(_) => matches!(
                         e.payload,
-                        Payload::RuleAmong(_, Some(set)) if store.sets.members(set).contains(slot)
+                        Payload::RuleAmong(_, Some(set), _) if store.sets.members(set).contains(slot)
                     ),
                     Affects::Game => false,
                 })

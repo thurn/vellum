@@ -49,6 +49,7 @@ const EACH_SEPARATED: Effect = Effect::Choice(ChoiceEffect::SeparatePermanents {
     whose: Players::EachPlayer,
     among: Filter::Not(&Filter::Types(Types::LAND)),
     chooser: Players::You,
+    consequence: None,
 });
 /// "You gain 1 life for each spell or ability that caused one or more players to guess or to group
 /// cards or permanents into a pile this turn", so the game keeps that count.

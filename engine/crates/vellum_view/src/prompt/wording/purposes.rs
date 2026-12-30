@@ -4,6 +4,7 @@
 //! Each string is an entry of `data/words/en-US/prompts-purposes.ftl`, whose comment above it
 //! holds the recording it comes from or says it is composed.
 
+use vellum_card::prompt::PileConsequence;
 use vellum_engine::card::{Part, Place, Prompt, Purpose};
 use vellum_engine::state::CounterKind;
 use vellum_messages::Msg;
@@ -73,7 +74,13 @@ impl Holes<'_> {
                     Some(attacker) if prompt.labelled_attacker().is_some() => {
                         Msg::prompt_choose_pile_attacker(attacker)
                     }
-                    _ => Msg::prompt_choose_pile_subtitle(),
+                    _ => match prompt.pile_consequence() {
+                        Some(PileConsequence::Sacrifice) => Msg::prompt_choose_pile_sacrifice(),
+                        Some(PileConsequence::Destroy) => Msg::prompt_choose_pile_destroy(),
+                        Some(PileConsequence::Attack) => Msg::prompt_choose_pile_attack(),
+                        Some(PileConsequence::Block) => Msg::prompt_choose_pile_block(),
+                        None => Msg::prompt_choose_pile_subtitle(),
+                    },
                 },
                 confirm: Msg::prompt_choose_pile_confirm(),
                 ..Said::default()

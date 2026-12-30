@@ -590,6 +590,11 @@ pub enum Event<L: Layout = Small> {
         first: u8,
         other: u8,
     },
+    /// A public choice between two piles of permanents, including an empty pile.
+    PileChosen {
+        player: Seat,
+        first: bool,
+    },
 }
 
 impl Copy for Event<Small> {}

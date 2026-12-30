@@ -155,7 +155,8 @@ pub(super) fn instruction<L: Layout>(
             whose,
             among,
             chooser,
-        } => separate_permanents(run, (separator, chooser), whose, among),
+            consequence,
+        } => separate_permanents(run, (separator, chooser), whose, among, consequence),
         ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
             piles::sacrifice_random_pile(run, usize::from(piles), among)
         }
@@ -662,6 +663,7 @@ fn separate_permanents<L: Layout>(
     roles: (Players, Players),
     whose: Players,
     among: Filter,
+    consequence: Option<vellum_card::prompt::PileConsequence>,
 ) -> Result<Outcome<L>, Stop> {
     let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
     let mut chosen = Bitboard::EMPTY;
@@ -690,10 +692,17 @@ fn separate_permanents<L: Layout>(
         )?;
         let second = piles::left(run, player, among, first);
         let prompt = Prompt::pile_of_permanents(player, count(first | second));
+        let prompt = consequence.map_or(prompt, |effect| prompt.with_pile_consequence(effect));
         let (game, resolution) = run.resolving();
         let takes_first = resolution.described_by(among, |resolution| {
             choices::choose_pile(game, resolution, chooser, first, prompt)
         })?;
+        // Announce the choice even for an empty pile (see CR 700.3d), before
+        // the next instruction moves any permanents.
+        game.sink.note(Event::PileChosen {
+            player: chooser,
+            first: takes_first,
+        });
         chosen |= if takes_first { first } else { second };
     }
     Ok(Outcome::acted_on(run.state(), chosen))

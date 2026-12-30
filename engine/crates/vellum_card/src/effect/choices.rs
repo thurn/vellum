@@ -144,6 +144,7 @@ pub enum ChoiceEffect {
         whose: Players,
         among: Filter,
         chooser: Players,
+        consequence: Option<crate::prompt::PileConsequence>,
     },
     /// "Starting with you, each player separates all [permanents `among` accepts] they control
     /// into `piles` piles. Then each player chooses one of their piles at random and sacrifices

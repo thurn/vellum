@@ -182,7 +182,7 @@ pub(super) fn decision_view<L: Layout>(
         refused: if d.player == obs.viewer() {
             match d.kind {
                 DecisionKind::Priority => refused(t, obs),
-                DecisionKind::Attacker => attack_refused(t, obs),
+                DecisionKind::Attacker | DecisionKind::Blocker => combat_refused(t, obs, d.kind),
                 _ => Vec::new(),
             }
         } else {
@@ -240,21 +240,7 @@ pub(super) fn refused<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Vec<
     let theirs = vellum_engine::playable_from_their_hand(obs.shown(), t, obs.viewer());
     crate::protocol::slots_by_id(obs.zone(ZoneKey::Of(obs.viewer(), Zone::Hand)) | theirs)
         .filter_map(|slot| {
-            let reason = match refusal(obs, t, slot)? {
-                Refusal::Timing { by } => RefusalView::Timing {
-                    by: by.map(|permanent| ObjectId(permanent.slot().num())),
-                },
-                Refusal::LandPlayed => RefusalView::LandPlayed,
-                Refusal::Mana => RefusalView::Mana,
-                Refusal::Cost => RefusalView::Cost,
-                Refusal::Target => RefusalView::Target,
-                Refusal::Tapped => RefusalView::Tapped,
-                Refusal::SummoningSickness => RefusalView::SummoningSickness,
-                Refusal::CantAttack => RefusalView::CantAttack,
-                Refusal::DefenderNeeds(subtype) => RefusalView::DefenderNeeds {
-                    subtype: format!("{subtype:?}"),
-                },
-            };
+            let reason = refusal_view(refusal(obs, t, slot)?);
             Some(Refused {
                 slot: ObjectId(slot.num()),
                 reason,
@@ -263,24 +249,42 @@ pub(super) fn refused<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Vec<
         .collect()
 }
 
-/// The creatures the viewer controls that may not be declared as attackers now
-/// ([`DecisionView::refused`]).
-fn attack_refused<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Vec<Refused> {
+fn refusal_view<L: Layout>(reason: Refusal<L>) -> RefusalView {
+    match reason {
+        Refusal::Timing { by } => RefusalView::Timing {
+            by: by.map(|permanent| ObjectId(permanent.slot().num())),
+        },
+        Refusal::LandPlayed => RefusalView::LandPlayed,
+        Refusal::Mana => RefusalView::Mana,
+        Refusal::Cost => RefusalView::Cost,
+        Refusal::Target => RefusalView::Target,
+        Refusal::Tapped => RefusalView::Tapped,
+        Refusal::SummoningSickness => RefusalView::SummoningSickness,
+        Refusal::CantAttack { by } => RefusalView::CantAttack {
+            by: by.map(|p| ObjectId(p.slot().num())),
+        },
+        Refusal::CantBlock { by } => RefusalView::CantBlock {
+            by: by.map(|p| ObjectId(p.slot().num())),
+        },
+        Refusal::DefenderNeeds(subtype) => RefusalView::DefenderNeeds {
+            subtype: format!("{subtype:?}"),
+        },
+    }
+}
+
+/// A creature the viewer may not declare in the current combat decision.
+fn combat_refused<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    kind: DecisionKind,
+) -> Vec<Refused> {
     crate::protocol::slots_by_id(obs.zone(ZoneKey::Of(obs.viewer(), Zone::Battlefield)))
         .filter_map(|slot| {
-            let reason = match attack_refusal(obs, t, slot)? {
-                Refusal::Tapped => RefusalView::Tapped,
-                Refusal::SummoningSickness => RefusalView::SummoningSickness,
-                Refusal::CantAttack => RefusalView::CantAttack,
-                Refusal::DefenderNeeds(subtype) => RefusalView::DefenderNeeds {
-                    subtype: format!("{subtype:?}"),
-                },
-                Refusal::Timing { .. }
-                | Refusal::LandPlayed
-                | Refusal::Mana
-                | Refusal::Cost
-                | Refusal::Target => return None,
-            };
+            let reason = refusal_view(if kind == DecisionKind::Attacker {
+                attack_refusal(obs, t, slot)?
+            } else {
+                vellum_engine::block_refusal(obs, t, slot)?
+            });
             Some(Refused {
                 slot: ObjectId(slot.num()),
                 reason,

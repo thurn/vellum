@@ -283,6 +283,16 @@ impl Place {
     }
 }
 
+/// What the next instruction does with a chosen pile of permanents.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum PileConsequence {
+    Sacrifice = 1,
+    Destroy,
+    Attack,
+    Block,
+}
+
 /// What a decision says of the prompt its pick belongs to, in place of a kind of question per
 /// card. Every pick of a run carries the prompt's purpose and its parameters as they stand at
 /// that pick: a count still to choose falls as the run goes.
@@ -572,6 +582,23 @@ impl Prompt {
             .most(player as u16 + 1)
     }
 
+    /// The low byte of `most` holds the seat plus one. A seat fits in a byte, so
+    /// the high byte can describe the choice without growing every decision.
+    #[must_use]
+    pub const fn with_pile_consequence(mut self, consequence: PileConsequence) -> Self {
+        self.most = u16::from_le_bytes([self.most.to_le_bytes()[0], consequence as u8]);
+        self
+    }
+
+    /// The instruction for this pile, absent for library cards and combat labels.
+    pub fn pile_consequence(self) -> Option<PileConsequence> {
+        use PileConsequence::{Attack, Block, Destroy, Sacrifice};
+        self.separated_permanents_of()?;
+        [Sacrifice, Destroy, Attack, Block]
+            .into_iter()
+            .find(|&effect| effect as u8 == self.most.to_le_bytes()[1])
+    }
+
     /// The choice of a label for the attacker in the slot numbered `attacker`, between the "left"
     /// and the "right" pile of `player`'s creatures ([`crate::LeftRight::LabelAttackers`]): a
     /// [`Prompt::pile_of_permanents`] whose count is the attacker's slot.
@@ -596,8 +623,7 @@ impl Prompt {
         if self.purpose != Purpose::ChooseRevealedPile {
             return None;
         }
-        let seat = self.most.checked_sub(1)?;
-        u8::try_from(seat).ok().and_then(crate::ids::Seat::try_new)
+        crate::ids::Seat::try_new(self.most.to_le_bytes()[0].checked_sub(1)?)
     }
 
     /// The player a [`Purpose::RemoveCounterKind`] prompt removes a counter from, or `None` for one

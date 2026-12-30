@@ -732,9 +732,17 @@ prompt-blocker-pile = Choose a pile of creatures to block one attacker at random
 # where one lies face down.
 # `.attacker` is composed, for the label of an attacker that only one pile may block.
 # `.face-up` is composed, for picking which of two face-down piles to turn face up.
+# Composed for public permanents after 0HK_-CBY1Ko 13:55.5, which names the
+# consequence of choosing a pile of cards below the title. $player identifies
+# whose permanents were separated when a different player chooses.
 prompt-choose-pile =
     .title = Select a pile
+    .theirs = Select a pile for { $player }
     .subtitle = Choose a pile.
+    .sacrifice = Choose a pile to sacrifice.
+    .destroy = Choose a pile to destroy.
+    .attack = Choose which creatures can attack this turn.
+    .block = Choose which creatures can block this turn.
     .face-up = Choose a pile to turn face up.
     .attacker = Choose left or right for { $card }.
     .first = Pile 1

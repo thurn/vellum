@@ -170,6 +170,12 @@ hud-inspector-refusal-tapped = Tapped
 hud-inspector-refusal-summoning-sickness = Summoning sickness
 # Composed: as `hud-inspector-refusal-timing-by`.
 hud-inspector-refusal-cant-attack = Can't attack
+# Composed as for attacking.
+hud-inspector-refusal-cant-block = Can't block
+# Composed. $by is the permanent that imposed the restriction.
+hud-inspector-refusal-cant-attack-by = Can't attack because of { $by }
+# Composed as for attacking. $by is the permanent that imposed the restriction.
+hud-inspector-refusal-cant-block-by = Can't block because of { $by }
 # Composed: as `hud-inspector-refusal-timing-by`. `$subtype` is a creature type.
 hud-inspector-refusal-defender-needs = Defender needs { $subtype }
 

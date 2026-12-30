@@ -75,7 +75,8 @@ pub(super) fn keep_furthest<L: Layout>(most: &mut Option<Refusal<L>>, r: Refusal
         | Refusal::LandPlayed
         | Refusal::Tapped
         | Refusal::SummoningSickness
-        | Refusal::CantAttack
+        | Refusal::CantAttack { .. }
+        | Refusal::CantBlock { .. }
         | Refusal::DefenderNeeds(_) => 0,
         Refusal::Mana => 1,
         Refusal::Cost => 2,

@@ -2115,6 +2115,7 @@ choice-optional-mode
 choice-overload
 choice-pay
 choice-pile-order
+choice-pile-sacrifice
 choice-predict
 choice-replicate
 choice-scry

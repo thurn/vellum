@@ -699,7 +699,9 @@ pub enum Refusal<L: Layout = Small> {
     /// The creature has summoning sickness without haste, so it can't attack.
     SummoningSickness,
     /// A rule forbids the creature from attacking.
-    CantAttack,
+    CantAttack { by: Option<Permanent<L>> },
+    /// A rule forbids the creature from blocking.
+    CantBlock { by: Option<Permanent<L>> },
     /// A rule forbids the creature from attacking unless the defending player controls a
     /// permanent with this subtype (after text-changing effects).
     DefenderNeeds(Subtype),

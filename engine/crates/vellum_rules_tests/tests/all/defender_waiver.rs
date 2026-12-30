@@ -208,7 +208,7 @@ fn tyrannodon_alone_cannot_attack() {
     let obs = observe(&g.s, &g.t, &mut g.x, g.me);
     assert_eq!(
         attack_refusal(obs, &g.t, tyrannodon),
-        Some(Refusal::CantAttack)
+        Some(Refusal::CantAttack { by: None })
     );
     enter_declare_attackers(&mut g);
     assert_eq!(g.s.turn().step(), TurnStep::DeclareAttackers);
@@ -270,7 +270,7 @@ fn cant_attack_still_wins_over_defender_waiver() {
     let obs = observe(&g.s, &g.t, &mut g.x, g.me);
     assert_eq!(
         attack_refusal(obs, &g.t, forbidden),
-        Some(Refusal::CantAttack)
+        Some(Refusal::CantAttack { by: None })
     );
     enter_declare_attackers(&mut g);
     verify_all_paths(&g.s, &g.t);
@@ -374,7 +374,7 @@ fn attack_despite_defender_against_waives_only_for_eligible_players() {
     let obs = observe(&g.s, &g.t, &mut g.x, g.me);
     assert_eq!(
         attack_refusal(obs, &g.t, sentinels),
-        Some(Refusal::CantAttack)
+        Some(Refusal::CantAttack { by: None })
     );
 
     // Opponent's turn: they attack P0 with Bear.

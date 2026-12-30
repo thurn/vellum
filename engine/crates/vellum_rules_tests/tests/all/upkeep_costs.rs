@@ -302,7 +302,7 @@ fn no_creature_its_controller_controls_can_attack_and_the_opponents_can() {
     assert!(!crate::facade::combat::can_declare_attackers(&g.s, &g.t));
     assert_eq!(
         crate::facade::combat::attack_refusal(Observation::new(&g.s, me), &g.t, mine),
-        Some(Refusal::CantAttack)
+        Some(Refusal::CantAttack { by: None })
     );
 
     g.at(them, TurnStep::PrecombatMain);

@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::MakeAnExample
             whose: Players::EachOpponent,
             among: creature(),
             chooser: Players::You,
+            consequence: Some(vellum_card::prompt::PileConsequence::Sacrifice),
         }),
         sacrifice(those()),
     ]))])

@@ -579,11 +579,11 @@ pub(crate) fn attack_refusal<L: Layout>(
     slot: L::Slot,
 ) -> Option<crate::decision::Refusal<L>> {
     if super::combat_rules::forbidden_by_a_permanent(s, t, slot) {
-        return Some(crate::decision::Refusal::CantAttack);
+        return Some(crate::decision::Refusal::CantAttack { by: None });
     }
     let barred = attackable::barred_by_permanents(s, t, slot);
     if !barred.is_empty() && cant_attack(s, t, slot) {
-        return Some(crate::decision::Refusal::CantAttack);
+        return Some(crate::decision::Refusal::CantAttack { by: None });
     }
     let of_kind = t.rules_of(RuleKind::CantAttack);
     if of_kind.is_empty() {
@@ -592,7 +592,7 @@ pub(crate) fn attack_refusal<L: Layout>(
     if restricted_by_an_effect(s, slot, of_kind)
         || super::combat_rules::attached_ban(s, t, slot, of_kind)
     {
-        return Some(crate::decision::Refusal::CantAttack);
+        return Some(crate::decision::Refusal::CantAttack { by: None });
     }
     let own = object_rules(s, t, slot).common(of_kind);
     let mut reason = None;
@@ -602,7 +602,7 @@ pub(crate) fn attack_refusal<L: Layout>(
                 && own_condition_holds_against(s, t, slot, id, Some(defending)))
             .then(|| match defender_needs(t, id) {
                 Some(word) => crate::decision::Refusal::DefenderNeeds(word.read(&s.words_of(slot))),
-                None => crate::decision::Refusal::CantAttack,
+                None => crate::decision::Refusal::CantAttack { by: None },
             })
         });
         reason.get_or_insert(against?);

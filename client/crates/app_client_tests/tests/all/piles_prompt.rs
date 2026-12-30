@@ -12,7 +12,7 @@ use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::prompt::{
     ButtonId, Click, Marked, Pile, PlaceName, PromptView, Purpose, ShapeBody,
 };
-use vellum_protocol::protocol::{Facing, ObjectId, Side, ZoneName};
+use vellum_protocol::protocol::{DesignationView, Facing, ObjectId, Side, Status, ZoneName};
 use vellum_protocol::script::{Mark, Subject};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
@@ -332,4 +332,43 @@ fn battlefield_view_keeps_the_attacker_marked_during_a_pile_choice() {
     assert!(drawn(frame, attacker).state.has(StateBits::SELECTED));
     assert!(named(frame, Role::Button, "choose pile 1").interactive);
     assert!(named(frame, Role::Button, "choose pile 2").interactive);
+}
+
+/// Another player is choosing between the piles, so nothing asks the viewer anything. The
+/// numbers on the permanents are all that says how they were separated.
+#[test]
+fn a_waiting_player_sees_the_number_of_each_permanents_pile() {
+    let mut builder = ViewBuilder::sample();
+    builder.script(ScriptBuilder::reset().build());
+    let cards = ["Grizzly Bears", "Hill Giant"].map(|name| {
+        builder
+            .card(ZoneName::Battlefield, Side::OPPONENT, name)
+            .slot
+    });
+    let mut update = builder.update();
+    update.view.status = Status::WaitingForHuman;
+    update.view.waiting_for = Some(Side::OPPONENT);
+    for object in &mut update.view.objects {
+        if let Some(i) = cards.iter().position(|&slot| slot == object.slot) {
+            object
+                .designations
+                .push(DesignationView::PileChoice { first: i == 0 });
+        }
+    }
+    let mut client = client();
+    client.handle(Input::Update(Box::new(update)));
+    client.frame(0);
+    client.frame(5_000 * MS);
+    let frame = client.frame(10_000 * MS);
+    for (slot, number) in cards.into_iter().zip(["1", "2"]) {
+        let card = bounds(&drawn(frame, slot));
+        assert!(
+            frame.resolved.iter().any(|element| {
+                element.role == Role::Text
+                    && frame.name(element.name) == number
+                    && card.contains(bounds(element).centre())
+            }),
+            "no {number} on its permanent"
+        );
+    }
 }

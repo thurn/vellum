@@ -400,6 +400,7 @@ fn corner_marks(object: &ObjectView) -> Vec<&DesignationView> {
             matches!(
                 designation,
                 DesignationView::Sector { .. }
+                    | DesignationView::PileChoice { .. }
                     | DesignationView::InPile { .. }
                     | DesignationView::BlockedFromPile { .. }
             )

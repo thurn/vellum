@@ -163,6 +163,54 @@ pub fn can_declare_attackers<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     eligible_attackers::<L, false>(s, t).next().is_some()
 }
 
+/// The pile restriction that excludes this creature. Each restriction must be met
+/// (see CR 508.1c and CR 509.1b, "checks each creature they control to see whether
+/// it's affected by any restrictions"). A source that left still restricts the choice.
+fn pile_refusal<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    attacking: bool,
+) -> Option<crate::decision::Refusal<L>> {
+    use crate::decision::Refusal;
+    use crate::state::RuleKind;
+    let kind = if attacking {
+        RuleKind::CantAttack
+    } else {
+        RuleKind::CantBlock
+    };
+    let player = s.controller(slot);
+    let rules = s.started_rules_for(player).common(t.rules_of(kind));
+    if rules.is_empty() {
+        return None;
+    }
+    s.pile_restrictions(player, rules)
+        .find(|(pile, _)| !pile.contains(slot))
+        .map(|(_, by)| {
+            if attacking {
+                Refusal::CantAttack { by }
+            } else {
+                Refusal::CantBlock { by }
+            }
+        })
+}
+
+/// Why the viewer's creature is outside the permitted piles of blockers (see CR 509.1b).
+pub fn block_refusal<L: Layout>(
+    obs: crate::observation::Observation<'_, L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<crate::decision::Refusal<L>> {
+    let s = obs.shown();
+    let (_, derived) = s
+        .permanents_with_derived()
+        .find(|&(perm, _)| perm == slot)?;
+    if derived.controller != obs.viewer() || !derived.types.contains(Types::CREATURE) {
+        return None;
+    }
+    pile_refusal(s, t, slot, false)
+}
+
 /// Why the viewer's creature in `slot` can't be declared as an attacker now, for a client to
 /// say why clicking it does nothing ([CR 508.1a], [CR 508.1c]; see [CR 302.6]). None if it can
 /// attack, is already attacking, or is not a creature the viewer controls on the battlefield.
@@ -201,9 +249,12 @@ pub fn attack_refusal<L: Layout>(
             || attackable::cant_pay(s, t, slot)
             || (crowded::possible(t) && crowded::nowhere_to_attack(s, t, slot)))
     {
-        return Some(crate::decision::Refusal::CantAttack);
+        return Some(crate::decision::Refusal::CantAttack { by: None });
     }
     if rule_change::attacks_restricted(t) {
+        if let Some(reason) = pile_refusal(s, t, slot, true) {
+            return Some(reason);
+        }
         return rule_change::attack_refusal(s, t, slot);
     }
     None
