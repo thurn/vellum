@@ -16594,5 +16594,29 @@
     "card": "Superior Numbers",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "Forge asks for the target opponent before the target creature. The script answers the creature first, so it finds only the player offered. A scenario with one creature asks no creature question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rising Waters",
+    "scenario": "generated 22: wait for a step twice on the battlefield",
+    "gap": "XMage asks the upkeep's player to choose the land to untap as a target while the ability resolves, and the script gives that choice as an object answer, so XMage finds no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rising Waters",
+    "scenario": "generated 55:  on the battlefield tapped permanents",
+    "gap": "XMage asks the upkeep's player to choose the land to untap as a target while the ability resolves, and the script gives that choice as an object answer, so XMage finds no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Overburden",
+    "scenario": "generated 3: cast a matching spell on the battlefield",
+    "gap": "XMage asks the player to choose the land to return as a target while the ability resolves, and the script gives that choice as an object answer, so XMage finds no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Territorial Dispute",
+    "scenario": "generated 45: reach P0's upkeep before drawing on the battlefield",
+    "gap": "The script queues an answer declining to sacrifice a land that XMage never asks for, so XMage ends with an unused choice."
   }
 ]

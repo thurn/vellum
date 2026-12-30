@@ -288,6 +288,35 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Infernal Genesis"
+      ],
+      "record": {
+        "name": "Minion Token",
+        "oracle_id": "3c9a812f-f151-5695-a621-29c1fbbf0aa5",
+        "scryfall_id": "fd17bbfd-49ca-5ddd-b27c-515cba3ffa21",
+        "set": "pcy",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [],
+        "faces": [
+          {
+            "name": "Minion Token",
+            "mana_cost": "",
+            "type_line": "Token Creature — Minion",
+            "oracle_text": "",
+            "power": "1",
+            "toughness": "1",
+            "colors": [
+              "B"
+            ],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {

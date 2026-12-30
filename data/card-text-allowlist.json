@@ -24850,5 +24850,64 @@
     "extra": [
       "many"
     ]
+  },
+  "Insubordination": {
+    "reason": "wording",
+    "note": "\"Deals damage unless that creature attacked\" and \"if that creature didn't attack, deals damage\" are the same check, made as the ability resolves.",
+    "missing": [
+      "attacked",
+      "unless"
+    ],
+    "extra": [
+      "attack",
+      "not"
+    ]
+  },
+  "Parallax Nexus": {
+    "reason": "wording",
+    "note": "Each player returning the cards they own that were exiled with the enchantment is returning all those cards to their owners' hands.",
+    "missing": [
+      "player"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Rising Waters": {
+    "reason": "wording",
+    "note": "Untapping a land of their choice is choosing a tapped land they control, the only kind that can be untapped, and then untapping it.",
+    "missing": [],
+    "extra": [
+      "tapped"
+    ]
+  },
+  "Infernal Genesis": {
+    "reason": "wording",
+    "note": "\"They\" is the player whose upkeep it is, and \"its\" mana value is that of the card just milled.",
+    "missing": [
+      "milled"
+    ],
+    "extra": []
+  },
+  "Latulla's Orders": {
+    "reason": "wording",
+    "note": "Combat damage to a player is only ever dealt to a defending player.",
+    "missing": [
+      "defending"
+    ],
+    "extra": []
+  },
+  "Overburden": {
+    "reason": "wording",
+    "note": "A player puts a creature onto the battlefield exactly when it enters under that player's control.",
+    "missing": [
+      "battlefield",
+      "player"
+    ],
+    "extra": [
+      "controller",
+      "enter"
+    ]
   }
 }
