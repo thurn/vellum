@@ -9,6 +9,7 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::render::words::{duration_suffix, types};
+use std::fmt::Write as _;
 
 const YOU_OWN: Filter = Filter::Owned(&Players::You);
 
@@ -92,7 +93,7 @@ impl Ctx {
     pub(in crate::render) fn types_or_adventures(&mut self, objects: Objects) -> Option<String> {
         if let Some(set) = owned_in_exile_and_graveyard(objects) {
             let cards = types(set).iter().fold(String::new(), |mut said, each| {
-                said.push_str(&format!("are {each} cards, "));
+                let _ = write!(said, "are {each} cards, ");
                 said
             });
             return Some(format!(
@@ -129,7 +130,7 @@ impl Ctx {
             } else {
                 "a"
             };
-            said.push_str(&format!("{article} {each} card, "));
+            let _ = write!(said, "{article} {each} card, ");
             said
         });
         Some(format!(
