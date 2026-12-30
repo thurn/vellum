@@ -42,6 +42,7 @@ was not found and fixed in the same session. Newest first.
   permanent, and dispatches it via `pay::activate_as::<_, true>`. Guard:
   `Tablet of Discovery`'s generated differential scenario activates its second
   mana ability and checks the mana pool against XMage and Forge.
+
 - A card with More Than Meets the Eye that was given miracle {0} could be cast
   with its back face up for {0}, though that face is cast only for its own cost.
   `only_sets` in `vellum_rules/src/casting/costs/only.rs`, which lists the ways
