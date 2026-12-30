@@ -7785,16 +7785,16 @@ deferred to the candidate round.
   others. A cargo process started from a shell, with `timeout`, `nice`, quoted
   environment variables or `if`, is still held by the product lock, and the
   read-only commands `cargo fmt`, `metadata` and `tree` take no lock.
-- A check command of a family with `compiles_in_adapter = true` holds only
-  its declared `adapter_outputs` and the outputs of the products it `needs`.
-  When the command finishes using a declared directory, it can append its
-  path as a newline-terminated line to the file named by
-  `IGNITE_OUTPUTS_DONE`. The daemon can then free that directory for another
-  build. Without `adapter_outputs`, the family holds every product in the tree
-  exclusively. A family that holds a resource in `[checks] compile_inside`,
-  such as a virtual machine guest that builds in its own target directory,
-  holds only the products it `needs` instead. An empty `compile_inside` list
-  restores the exclusive hold for those families.
+- A check command of a family with `compiles_in_adapter = true` holds only its
+  declared `adapter_outputs` and the outputs of the products it `needs`. When
+  the command finishes using a declared directory, it can append its path as a
+  newline-terminated line to the file named by `IGNITE_OUTPUTS_DONE`. The daemon
+  can then free that directory for another build. Without `adapter_outputs`, the
+  family holds every product in the tree exclusively. A family that holds a
+  resource in `[checks] compile_inside`, such as a virtual machine guest that
+  builds in its own target directory, holds only the products it `needs`
+  instead. An empty `compile_inside` list restores the exclusive hold for those
+  families.
 - Failure drain: the gate streams the first confirmed failure to the author at
   once and cancels the builds that have not started. Checks that need no build
   go on for up to 3 minutes (see [The gate](#the-gate)), so the author sees the
