@@ -80,6 +80,9 @@ PHRASES: list[tuple[str, str]] = [
     # "Put your choice of a first strike or trample counter" is "put a first strike or trample
     # counter": whoever puts the counter chooses its kind.
     (r"\bput your choice of (?=an? [^.]*?\bcounter\b)", "put "),
+    # "Any player may activate this ability but only as a sorcery" is the renderer's "... this
+    # ability. Activate only as a sorcery."
+    (r"\bbut only as a sorcery\b", "activate only as a sorcery"),
 ]
 
 

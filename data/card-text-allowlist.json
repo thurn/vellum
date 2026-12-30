@@ -21496,5 +21496,15 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Wishmonger": {
+    "reason": "wording",
+    "note": "The target creature's controller chooses the color in one sentence, and the creature gains protection from that color in the next.",
+    "missing": [
+      "choice"
+    ],
+    "extra": [
+      "chosen"
+    ]
   }
 }

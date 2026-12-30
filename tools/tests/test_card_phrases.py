@@ -82,6 +82,14 @@ class Phrases(unittest.TestCase):
             "put a +1/+1 , first strike , or trample counter on that creature .",
         )
 
+    def test_an_ability_any_player_may_activate_as_a_sorcery(self) -> None:
+        self.assert_same_words(
+            "{2} : target player discards a card . any player may activate this ability but"
+            " only as a sorcery .",
+            "{2} : target player discards a card . any player may activate this ability ."
+            " activate only as a sorcery .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
