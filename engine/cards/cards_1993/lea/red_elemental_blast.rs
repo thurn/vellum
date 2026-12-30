@@ -71,5 +71,42 @@ pub mod scenarios {
                 THEM.controls(Prop::Flier, 1),
                 ME.life(17),
             ]),
+        Scenario::new("Red Elemental Blast counters a spell that was turned blue")
+            .interaction(&[Card::Thoughtlace])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Island, Card::Mountain])
+            .battlefield(P1, &[Card::Forest, Card::Forest])
+            .hand(P0, &[Card::Thoughtlace, BLAST])
+            .hand(P1, &[Card::GrizzlyBears])
+            .actions(&[
+                THEM.casts(Card::GrizzlyBears),
+                ME.casts(Card::Thoughtlace),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                THEM.colored(Zone::Stack, Card::GrizzlyBears, Colors::BLUE),
+                THEM.passes(),
+                ME.casts(BLAST),
+                stack(0),
+                THEM.has(Zone::Graveyard, Card::GrizzlyBears, 1),
+            ]),
+        Scenario::new("Red Elemental Blast cannot target a blue spell that was turned red")
+            .interaction(&[Card::Chaoslace, Card::AirElemental])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Mountain, Card::Mountain])
+            .battlefield(P1, &[Card::Island, Card::Island, Card::AirElemental])
+            .hand(P0, &[Card::Chaoslace, BLAST])
+            .hand(P1, &[Prop::Vanilla])
+            .actions(&[
+                THEM.casts(Prop::Vanilla),
+                ME.casts(Card::Chaoslace),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                THEM.passes(),
+                // The destruction mode is forced, and the blue creature is its only legal target.
+                ME.casts(BLAST),
+                Resolve,
+                THEM.has(Zone::Graveyard, Card::AirElemental, 1),
+                THEM.controls(Prop::Vanilla, 1),
+            ]),
     ];
 }
