@@ -10,28 +10,25 @@
 
 use crate::prelude::*;
 
-const PRICE: [Cost; 2] = [
-    Cost::mana(mana("{R}{R}")),
-    Cost::part(&CostPart::Life(2)),
-];
+const PRICE: [Cost; 2] = [Cost::mana(mana("{R}{R}")), Cost::part(&CostPart::Life(2))];
 
 pub static CARD: CardDef = Printed::EmberwildeDjinn
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::triggered(&Trigger::step(
-        TurnStep::Upkeep,
-        Players::EachPlayer,
-    ))
-    .effect(&sequence(&[
-        may_pay_cost(that_player(), Cost::of_parts(&[CostPart::OneOf(&PRICE)])),
-        if_then(
-            Condition::Did,
-            &modify(
-                this(),
-                &[Modification::ControlBy(&Players::ThatPlayer)],
-                Duration::Indefinite,
-            ),
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer)).effect(
+            &sequence(&[
+                may_pay_cost(that_player(), Cost::of_parts(&[CostPart::OneOf(&PRICE)])),
+                if_then(
+                    Condition::Did,
+                    &modify(
+                        this(),
+                        &[Modification::ControlBy(&Players::ThatPlayer)],
+                        Duration::Indefinite,
+                    ),
+                ),
+            ]),
         ),
-    ]))])
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

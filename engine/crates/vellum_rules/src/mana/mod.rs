@@ -50,8 +50,8 @@ mod resolved;
 mod reveal;
 mod sorcery;
 pub(crate) use approximate::assumed_payable;
-pub(crate) use limits::note_counted;
 pub(crate) use changes::colors_you_control;
+pub(crate) use limits::note_counted;
 pub(crate) use remembered::{
     becomes_cast, contains_x, has_colorless_symbol, mark, marks_of, marks_read, may_pay,
 };

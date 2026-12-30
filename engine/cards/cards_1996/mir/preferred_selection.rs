@@ -20,10 +20,7 @@ pub static CARD: CardDef = Printed::PreferredSelection
             look_at(you(), TOP_TWO),
             may_pay_cost(
                 you(),
-                Cost::of(
-                    mana("{2}{G}{G}"),
-                    &[CostPart::This(CostAction::Sacrifice)],
-                ),
+                Cost::of(mana("{2}{G}{G}"), &[CostPart::This(CostAction::Sacrifice)]),
             ),
             if_else(
                 Condition::Did,

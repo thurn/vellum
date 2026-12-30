@@ -168,16 +168,7 @@ pub(crate) fn mana_ability<L: Layout>(
     let activation = activation();
     crate::mana::note_counted(s, t, &activation, ability)?;
     // A mana ability has no targets (see CR 605.1a). Its body may ask a choice.
-    resolve_mana(
-        s,
-        t,
-        sink,
-        activation,
-        ability,
-        words,
-        Some(color),
-        resolve,
-    )
+    resolve_mana(s, t, sink, activation, ability, words, Some(color), resolve)
 }
 
 /// Resolves a mana ability, whose instructions `carry_out` follows.
