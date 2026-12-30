@@ -20798,5 +20798,47 @@
       "least",
       "no"
     ]
+  },
+  "Cunning Rhetoric": {
+    "reason": "wording",
+    "note": "The trigger counts attackers that attack you or your planeswalkers, once for each attacking opponent, so \"that player's\" library is that opponent's.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": [
+      "attacking",
+      "permanent"
+    ]
+  },
+  "Predators' Hour": {
+    "reason": "wording",
+    "note": "ExileFaceDownSeenBy lets the controller look at the card, which the renderer does not say of a single card, and the player who was dealt damage is named as the one exiling.",
+    "missing": [
+      "look"
+    ],
+    "extra": [],
+    "order": "deal, exile, look, play -> deal, exile, play"
+  },
+  "Brainstealer Dragon": {
+    "reason": "wording",
+    "note": "A permanent you control that you don't own is one an opponent owns, and its owner is the player who loses the life.",
+    "missing": [
+      "battlefield",
+      "opponent",
+      "spell"
+    ],
+    "extra": [
+      "not",
+      "owner"
+    ]
+  },
+  "Heartless Conscription": {
+    "reason": "wording",
+    "note": "The permission covers every card exiled this way, worded as the exiled cards.",
+    "missing": [],
+    "extra": [
+      "spell"
+    ]
   }
 }
