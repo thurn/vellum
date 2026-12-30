@@ -724,6 +724,7 @@ def test_clippy_reports_every_library_without_tests(
         "warning",
         "dependency warning",
         "outside warning",
+        "cargo warning",
         "compile error",
         "error",
         "no proxy",
@@ -794,12 +795,20 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
         if command[1] == "clippy":
             return subprocess.CompletedProcess(command, 101)
         status = 101 if prepared_result in ("error", "compile error") else 0
-        return subprocess.CompletedProcess(command, status, "\n".join(output), "")
+        stderr = (
+            "warning: unused manifest key\n"
+            if prepared_result == "cargo warning"
+            else ""
+        )
+        return subprocess.CompletedProcess(command, status, "\n".join(output), stderr)
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    assert clippy_iteration.lint([package]) == (0 if prepared_result == "pass" else 101)
+    passes = ("pass", "outside warning", "cargo warning", "registry")
+    assert clippy_iteration.lint([package]) == (
+        0 if prepared_result in passes else 101
+    )
     expected = []
-    if prepared_result not in ("no proxy", "registry"):
+    if prepared_result != "no proxy":
         expected.append(
             [
                 *rust.clippy_command(scope, env=env),
@@ -808,7 +817,7 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
                 "--color=never",
             ]
         )
-    if prepared_result in ("outside warning", "error", "no proxy", "registry"):
+    if prepared_result in ("error", "no proxy"):
         strict = ["--all-targets", "--keep-going", "--", "-D", "warnings"]
         expected.append(["cargo", "clippy", *scope, *strict])
     assert seen == expected
@@ -875,43 +884,41 @@ def test_iteration_clippy_reports_every_independent_target_and_passes_on_retry(
     assert "tests/third.rs" in capfd.readouterr().err
 
 
-@pytest.mark.parametrize("failing", ["check", "clippy", None])
-def test_iteration_clippy_lints_the_card_registry_beside_prepared_packages(
-    failing: str | None, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("prepared_result", ["pass", "warning", "cannot confirm"])
+def test_iteration_clippy_lints_a_mixed_list_in_one_prepared_check(
+    prepared_result: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     env: dict[str, str] = {"CARGO_HOME": "/pack/cargo"}
     monkeypatch.setattr(paths, "cargo_env", lambda: env)
     monkeypatch.setattr(rust, "_clippy_prefix", lambda _: ["cargo", "check"])
     monkeypatch.setattr(
-        workspace,
-        "side_packages",
-        lambda _: ("vellum_kernel", "vellum_rules", "vellum_cards"),
+        workspace, "side_packages", lambda _: ("vellum_kernel", "vellum_cards")
     )
-    seen: list[tuple[str, list[str]]] = []
+    seen: list[tuple[str, list[str], bool]] = []
 
     def fake_run(
         command: list[str], **options: object
     ) -> subprocess.CompletedProcess[str]:
         named = [command[i + 1] for i, word in enumerate(command) if word == "-p"]
-        seen.append((command[1], named))
-        status = 101 if command[1] == failing else 0
-        output = BUILD_FINISHED
-        if command[1] == "check" and failing == "check":
-            output = message(
-                "compiler-message",
-                KERNEL,
-                message={"level": "error", "rendered": "error: broken\n"},
-            )
+        seen.append((command[1], named, command[-2:] == ["-D", "warnings"]))
+        if command[1] == "clippy":
+            return subprocess.CompletedProcess(command, 101)
+        output, status = BUILD_FINISHED, 0
+        if prepared_result == "warning":
+            warning = {"level": "warning", "rendered": "warning: unused\n"}
+            warned = message("compiler-message", KERNEL, message=warning)
+            output = f"{warned}\n{output}"
+        elif prepared_result == "cannot confirm":
+            status = 101
         return subprocess.CompletedProcess(command, status, output, "")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    named = ["vellum_kernel", "vellum_cards", "vellum_rules"]
-    assert clippy_iteration.lint(named) == (0 if failing is None else 101)
-    # Both runs happen although the first fails, so one call lists every error.
-    assert seen == [
-        ("check", ["vellum_kernel", "vellum_rules"]),
-        ("clippy", ["vellum_cards"]),
-    ]
+    named = ["vellum_kernel", "vellum_cards"]
+    assert clippy_iteration.lint(named) == (0 if prepared_result == "pass" else 101)
+    expected = [("check", named, False)]
+    if prepared_result == "cannot confirm":
+        expected.append(("clippy", named, True))
+    assert seen == expected
 
 
 # Card scenarios.

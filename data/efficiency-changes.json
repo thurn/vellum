@@ -6090,5 +6090,10 @@
     "label": "Before a landing pushes, Clippy runs on each package that both the change and the commits landed since its gate edit. Two edits that compile alone and not together are refused, instead of breaking `staging` and sending several agents to write the same fix.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just clippy` lints `vellum_cards` in the same prepared check as the other crates it names, instead of a separate `cargo clippy` that compiled every set crate. In one cloud container the separate run used 482 CPU-seconds and compiled 196 units, against 76 CPU-seconds and 3 units for `vellum_rules`.",
+    "metric": "CPU-seconds per `just clippy` run",
+    "expect": "down"
   }
 ]
