@@ -226,6 +226,9 @@ impl Ctx {
                     .singular(Kind::Card(None));
                 format!("the {noun} they exiled")
             }
+            Objects::Matching(&Objects::Those, Filter::HasSuspend) => {
+                "each of those cards that has suspend".to_owned()
+            }
             // "The creature cards among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);

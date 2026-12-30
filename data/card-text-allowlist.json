@@ -21981,5 +21981,14 @@
       "power",
       "toughness"
     ]
+  },
+  "Ecstatic Beauty": {
+    "reason": "wording",
+    "note": "\"Play those cards this turn\" and \"until end of turn\" are the same permission, which ends as the turn does; the renderer says it the first way.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
   }
 }

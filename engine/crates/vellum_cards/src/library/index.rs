@@ -544,6 +544,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     each_may_choose_permanent::BY_CARD,
     unchosen_and_basic::BY_CARD,
     time_travel::BY_CARD,
+    suspend_counters::BY_CARD,
     tokens_and_departures::BY_CARD,
     nonbasic_land_types::BY_CARD,
     nonbasic_types_elsewhere::BY_CARD,

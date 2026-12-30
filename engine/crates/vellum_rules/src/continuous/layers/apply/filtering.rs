@@ -249,6 +249,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
@@ -594,6 +595,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::HasFading
+        | Filter::HasSuspend
         | Filter::CommanderKeyword(_)
         | Filter::WithToxic => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)

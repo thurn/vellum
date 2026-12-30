@@ -4,7 +4,11 @@
 use super::Ctx;
 use super::filters::Kind;
 use crate::effect::Recipients;
-use crate::effect::{Amount, Effect, LibraryPosition, Objects, Players};
+use crate::effect::{
+    Amount, Effect, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, Objects, Players,
+    PutTo,
+};
+use crate::CounterKind;
 use crate::filter::Filter;
 
 impl Ctx {
@@ -159,6 +163,49 @@ impl Ctx {
             "put the revealed cards on the bottom of your library in a random order"
         };
         clauses.push(put.to_owned());
+        Some(clauses)
+    }
+
+    /// "Exile that card with three time counters on it. If it doesn't have suspend, it gains
+    /// suspend. Put the rest of the revealed cards on the bottom of your library in a random
+    /// order": the card a reveal-until exiles and suspends (Sibylline Soothsayer).
+    pub(super) fn revealed_until_then_suspended(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::RevealUntil {
+                player: Players::You,
+                filter,
+                then: Some(then),
+            },
+            Effect::AddCounters {
+                objects: Objects::LastOfThose,
+                kind: CounterKind::Time,
+                count: Amount::Fixed(count),
+            },
+            Effect::Keyword(KeywordEffect::GainSuspend(Objects::Those)),
+        ] = effects
+        else {
+            return None;
+        };
+        if (then.found, then.rest) != (PutTo::Exile, LibraryRest::Bottom(LibraryOrder::Random)) {
+            return None;
+        }
+        let mut clauses = self.effect(&Effect::RevealUntil {
+            player: Players::You,
+            filter: *filter,
+            then: None,
+        });
+        clauses.push(format!(
+            "exile that card with {} time counters on it",
+            super::words::number(*count)
+        ));
+        clauses.push("if it doesn't have suspend, it gains suspend".to_owned());
+        clauses.push(
+            "put the rest of the revealed cards on the bottom of your library in a random order"
+                .to_owned(),
+        );
         Some(clauses)
     }
 

@@ -15,8 +15,8 @@ use crate::trigger::{Subject, Trigger, TriggerEvent};
 use super::YOUR_UPKEEP;
 use crate::ability::{Ability, Behavior};
 
-/// The largest N of fading, vanishing and bloodthirst: no printed card's is above 7.
-pub const COUNTERS_MOST: u8 = 10;
+/// The largest N of fading, vanishing and bloodthirst: no printed card's is above 12, which is Regenerations Restored's vanishing.
+pub const COUNTERS_MOST: u8 = 12;
 
 const ENTRIES: usize = COUNTERS_MOST as usize + 1;
 
@@ -142,7 +142,7 @@ impl Ability {
     ///
     /// [CR 702.32a]: https://yawgatog.com/resources/magic-rules/#R70232a
     pub const fn fading(n: u8) -> Ability {
-        assert!(n <= COUNTERS_MOST, "fading runs from 0 to 10");
+        assert!(n <= COUNTERS_MOST, "fading runs from 0 to 12");
         Ability::replacing(&FADING[n as usize])
     }
 
@@ -168,7 +168,7 @@ impl Ability {
     /// [CR 702.63a]: https://yawgatog.com/resources/magic-rules/#R70263a
     /// [CR 702.63b]: https://yawgatog.com/resources/magic-rules/#R70263b
     pub const fn vanishing(n: u8) -> Ability {
-        assert!(n <= COUNTERS_MOST, "vanishing runs from 0 to 10");
+        assert!(n <= COUNTERS_MOST, "vanishing runs from 0 to 12");
         Ability::replacing(&VANISHING[n as usize])
     }
 
@@ -198,7 +198,7 @@ impl Ability {
     ///
     /// [CR 702.58a]: https://yawgatog.com/resources/magic-rules/#R70258a
     pub const fn graft(n: u8) -> Ability {
-        assert!(n <= COUNTERS_MOST, "graft runs from 0 to 10");
+        assert!(n <= COUNTERS_MOST, "graft runs from 0 to 12");
         Ability::replacing(&GRAFT[n as usize])
     }
 
@@ -245,7 +245,7 @@ impl Ability {
     ///
     /// [CR 702.54a]: https://yawgatog.com/resources/magic-rules/#R70254a
     pub const fn bloodthirst(n: u8) -> Ability {
-        assert!(n <= COUNTERS_MOST, "bloodthirst runs from 0 to 10");
+        assert!(n <= COUNTERS_MOST, "bloodthirst runs from 0 to 12");
         Ability::replacing(&BLOODTHIRST[n as usize]).only_if(&OPPONENT_DEALT_DAMAGE)
     }
 

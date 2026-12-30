@@ -133,6 +133,7 @@ pub(super) fn combined<L: Layout>(
         Filter::Warped => s.is_warped(slot),
         Filter::Foretold => s.is_foretold(slot),
         Filter::Suspended => s.is_suspended(t, slot),
+        Filter::HasSuspend => s.has_suspend(t, slot),
         Filter::WasKicked => s.is_kicked_spell(t, slot),
         Filter::HasWarp => s.has_warp(t, slot),
         Filter::HasForetell => s.has_foretell(t, slot),

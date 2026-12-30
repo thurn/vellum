@@ -127,7 +127,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
-        | Filter::HasUnearth | Filter::HasLevelUp | Filter::HasModular | Filter::HasFading | Filter::CommanderKeyword(_)
+        | Filter::HasUnearth | Filter::HasLevelUp | Filter::HasModular | Filter::HasFading | Filter::HasSuspend | Filter::CommanderKeyword(_)
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
