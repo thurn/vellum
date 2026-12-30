@@ -91,6 +91,8 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
+            | Amount::MatchingManaValues(_)
+            | Amount::AllPlayerCounters(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)

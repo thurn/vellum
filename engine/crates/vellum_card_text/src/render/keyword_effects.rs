@@ -452,6 +452,7 @@ impl Ctx {
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],
             KeywordEffect::Recruit { player, .. } => vec![self.recruit(player)],
+            KeywordEffect::RemoveAllBut { kind, keep } => vec![self.remove_all_but(kind, keep)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],
             KeywordEffect::DestroyThenDamageByPower { objects, player } => {
                 let mut clauses = self.destroy(objects, crate::effect::Regeneration::Allowed);

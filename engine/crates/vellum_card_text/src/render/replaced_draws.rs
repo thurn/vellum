@@ -246,6 +246,7 @@ impl Ctx {
             | Players::WhoChose(_)
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
+            | Players::YouAndDefendingPlayer
             | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable

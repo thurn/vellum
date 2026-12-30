@@ -58,6 +58,7 @@ impl Amount {
             | Amount::Least(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::AllCounters(objects)
+            | Amount::MatchingManaValues(objects)
             | Amount::UnlockedDoors(objects)
             | Amount::DamageTakenThisTurn(objects) => objects.names_paid(),
             Amount::DamageTakenFromThisTurn { victim, by } => {
@@ -85,6 +86,7 @@ impl Amount {
             | Amount::LifePaidThisWayBy(players)
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)
+            | Amount::AllPlayerCounters(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::CommanderCasts(players)

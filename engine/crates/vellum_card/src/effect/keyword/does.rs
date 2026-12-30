@@ -108,6 +108,7 @@ impl KeywordEffect {
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
+            | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
             KeywordEffect::ReturnConverted(_) => true,
         }
@@ -217,6 +218,7 @@ impl KeywordEffect {
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
+            | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
         }
     }

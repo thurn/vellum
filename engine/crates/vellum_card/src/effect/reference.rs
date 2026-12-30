@@ -686,6 +686,14 @@ pub enum Players {
     /// "You and that player", where [`Players::ThatPlayer`] is the other: "for each player who chose
     /// money, you and that player each create a Treasure token". Master of Ceremonies.
     YouAndThatPlayer,
+    /// "You and defending player" ([CR 508.5]): "If an ability of an attacking creature refers
+    /// to a defending player, or a spell or ability refers to both an attacking creature and a
+    /// defending player, then unless otherwise specified, the defending player it's referring to
+    /// is the player the creature was attacking, or the controller of the planeswalker or the
+    /// protector of the battle the creature was attacking." Cait, Cage Brawler.
+    ///
+    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+    YouAndDefendingPlayer,
     /// "You and those players", of a trigger on "attack one or more players"
     /// ([`crate::Declared::at_players`]): you and each player that one of the creatures it counted
     /// was declared attacking, whatever has become of the creature since. Zurzoth, Chaos Rider.

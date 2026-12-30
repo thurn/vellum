@@ -43,6 +43,7 @@ mod either;
 mod graveyard_top;
 mod optional;
 mod remove_counter;
+mod remove_counters_among;
 mod sac_life_draw;
 use discards::discards_of;
 mod together;

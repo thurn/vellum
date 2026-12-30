@@ -463,6 +463,8 @@ pub(super) fn defined<L: Layout>(
         | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
         | Amount::AllCounters(_)
+        | Amount::MatchingManaValues(_)
+        | Amount::AllPlayerCounters(_)
         | Amount::BasePower(_)
         | Amount::OfEach(_)
         | Amount::PlayerCounters(..)

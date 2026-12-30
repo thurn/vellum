@@ -28,6 +28,7 @@ impl Ctx {
             Players::YouAndTarget(_)
                 | Players::YouAndChosen
                 | Players::YouAndThatPlayer
+                | Players::YouAndDefendingPlayer
                 | Players::YouAndAttacked
                 | Players::YouAnd(_)
         ) || matches!(player, Players::Target(n)
@@ -143,6 +144,7 @@ impl Ctx {
             | Players::WhoChose(_)
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
+            | Players::YouAndDefendingPlayer
             | Players::YouAndAttacked
             | Players::SacrificedThisWay
             | Players::AttackedThisTurn

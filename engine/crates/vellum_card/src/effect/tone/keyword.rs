@@ -72,6 +72,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::TurnFaceDownAs(..)
         | KeywordEffect::Bolster { .. }
         | KeywordEffect::Recruit { .. }
+        | KeywordEffect::RemoveAllBut { .. }
         | KeywordEffect::Learn(_)
         | KeywordEffect::EndCombatPhase
         // It helps whichever attacker gets the weaker blockers.

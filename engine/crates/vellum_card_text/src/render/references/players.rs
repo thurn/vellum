@@ -119,6 +119,7 @@ impl Ctx {
             Players::Chosen => super::super::chosen::PLAYER.to_owned(),
             Players::YouAndChosen | Players::YouAndThatPlayer => "you and that player".to_owned(),
             Players::YouAndAttacked => "you and those players".to_owned(),
+            Players::YouAndDefendingPlayer => "you and defending player".to_owned(),
             Players::OneOfChosen => "one of the chosen players".to_owned(),
             Players::OtherChosen => "the other chosen player".to_owned(),
             Players::WhoChose(place) => {
@@ -222,6 +223,7 @@ impl Ctx {
                 | Players::WhoChose(_)
                 | Players::YouAndChosen
                 | Players::YouAndThatPlayer
+                | Players::YouAndDefendingPlayer
                 | Players::YouAndAttacked
                 | Players::Unable
                 | Players::OpponentsUnable
@@ -378,6 +380,7 @@ impl Ctx {
             | Players::WhoChose(_)
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
+            | Players::YouAndDefendingPlayer
             | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable

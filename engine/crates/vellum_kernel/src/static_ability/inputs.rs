@@ -460,6 +460,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
+            | Amount::MatchingManaValues(_)
+            | Amount::AllPlayerCounters(_)
             | Amount::Fewest(..) => false,
         }
     }
@@ -551,6 +553,8 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
         | Amount::UnlockedDoors(_)
+        | Amount::MatchingManaValues(_)
+        | Amount::AllPlayerCounters(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
         | Amount::ColorsOf(_)

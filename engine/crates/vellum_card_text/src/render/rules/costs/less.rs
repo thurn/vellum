@@ -18,6 +18,14 @@ impl Ctx {
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(in crate::render) fn less_by(&mut self, amount: Amount, action: &str) -> String {
         match amount {
+            // "For each counter among players and permanents".
+            Amount::Sum(
+                Amount::AllPlayerCounters(Players::EachPlayer),
+                Amount::AllCounters(Objects::All {
+                    filter: crate::Filter::Any,
+                    ..
+                }),
+            ) => format!("{{1}} less to {action} for each counter among players and permanents"),
             Amount::Tally(Players::You, crate::Tally::CardsDrawn, crate::Span::ThisTurn) => {
                 format!("{{1}} less to {action} for each card you've drawn this turn")
             }
@@ -162,6 +170,8 @@ impl Ctx {
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)
+            | Amount::MatchingManaValues(_)
+            | Amount::AllPlayerCounters(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore

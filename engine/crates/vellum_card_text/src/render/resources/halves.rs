@@ -53,6 +53,33 @@ pub(in crate::render) fn part_name(divisor: u8) -> String {
         2 => "half".to_owned(),
         3 => "a third of".to_owned(),
         4 => "a quarter of".to_owned(),
+        5 => "a fifth of".to_owned(),
+        10 => "a tenth of".to_owned(),
         n => format!("1/{n} of"),
     }
+}
+
+/// The share and the way it is rounded, where `count` is `1/divisor` of the permanents that
+/// `filter` accepts and the player who sacrifices them controls: "a tenth of the creatures they
+/// control of their choice, rounded up".
+pub(super) fn fraction_of_theirs(
+    sacrificer: Players,
+    filter: Filter,
+    count: Amount,
+) -> Option<(u8, &'static str)> {
+    let Amount::Fraction {
+        of:
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players,
+                filter: counted,
+            }),
+        divisor,
+        round_up,
+    } = count
+    else {
+        return None;
+    };
+    let theirs = **players == Players::ThatPlayer || **players == sacrificer;
+    (theirs && *counted == filter).then_some((divisor, if round_up { "up" } else { "down" }))
 }

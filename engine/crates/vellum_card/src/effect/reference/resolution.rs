@@ -111,6 +111,7 @@ impl Players {
             | Players::OtherChosen
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
+            | Players::YouAndDefendingPlayer
             | Players::YouAndAttacked
             | Players::Unable
             | Players::OpponentsUnable

@@ -18,6 +18,22 @@ impl Ctx {
         )
     }
 
+    /// "Remove all but one +1/+1 counter from ~" ([`KeywordEffect::RemoveAllBut`]).
+    pub(super) fn remove_all_but(&mut self, kind: crate::counter::CounterKind, keep: u8) -> String {
+        let count = if keep == 1 {
+            "one".to_owned()
+        } else {
+            keep.to_string()
+        };
+        let counters = if keep == 1 { "counter" } else { "counters" };
+        let rest = format!(
+            "all but {count} {} {counters} from {}",
+            kind.name(),
+            self.this.clone()
+        );
+        self.clause(Players::You, ("remove", "removes"), |_| rest.clone())
+    }
+
     pub(super) fn collect_evidence_x(&mut self, player: Players) -> String {
         // What "when you do" carries is the X.
         self.paid_x = true;

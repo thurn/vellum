@@ -227,6 +227,8 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
         | Amount::UnlockedDoors(_)
+        | Amount::MatchingManaValues(_)
+        | Amount::AllPlayerCounters(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
         | Amount::BushidoPoints(_)

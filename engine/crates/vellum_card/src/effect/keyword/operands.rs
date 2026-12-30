@@ -172,6 +172,7 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::Haunt
+            | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::NextSpellLifeCost
             // Its instructions hold their own.
             | KeywordEffect::NextTime(NextTime::LoseGame { .. }) => Operands::NONE,

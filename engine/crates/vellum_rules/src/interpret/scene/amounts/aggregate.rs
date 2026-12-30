@@ -95,7 +95,12 @@ impl<L: Layout> Scene<'_, L> {
     pub(super) fn greatest(&self, stat: Stat, objects: Objects) -> i64 {
         let here = self.objects(objects).max(|slot| self.stat_of(stat, slot));
         let moved = self.moved(objects).map(|known| known_stat(stat, known));
-        here.into_iter().chain(moved).max().unwrap_or(0)
+        let revealed = self.revealed_mana_values(stat, objects);
+        here.into_iter()
+            .chain(moved)
+            .chain(revealed)
+            .max()
+            .unwrap_or(0)
     }
 
     /// "The least [stat] among [objects]" ([`vellum_card::Amount::Least`]): the smallest of the
@@ -106,7 +111,25 @@ impl<L: Layout> Scene<'_, L> {
     pub(super) fn least(&self, stat: Stat, objects: Objects) -> i64 {
         let here = self.objects(objects).min(|slot| self.stat_of(stat, slot));
         let moved = self.moved(objects).map(|known| known_stat(stat, known));
-        here.into_iter().chain(moved).min().unwrap_or(0)
+        let revealed = self.revealed_mana_values(stat, objects);
+        here.into_iter()
+            .chain(moved)
+            .chain(revealed)
+            .min()
+            .unwrap_or(0)
+    }
+
+    /// The mana values of the discards among `objects` that were revealed into a library (see
+    /// CR 701.9c). A card put there without being revealed has no value and is not kept. Nothing
+    /// for another stat.
+    fn revealed_mana_values(&self, stat: Stat, objects: Objects) -> impl Iterator<Item = i64> {
+        (matches!(stat, Stat::ManaValue).then(|| self.revealed_discards(objects)))
+            .into_iter()
+            .flatten()
+            .map(|(_, card)| {
+                let mana = card.mana_cost(self.t).mana_value_with_x(0);
+                i64::try_from(mana).unwrap_or(i64::MAX)
+            })
     }
 
     /// The `stat` of the object in `slot` now.

@@ -104,6 +104,21 @@ impl<L: Layout> Scene<'_, L> {
         Some(any == happened)
     }
 
+    /// The counters of every kind on the players named by the amount (see CR 122.1).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn all_player_counters(&self, players: Players) -> i64 {
+        self.players(players)
+            .in_seat_order()
+            .map(|player| {
+                self.s
+                    .player_counters(player)
+                    .map(|(_, count)| count.to_i64())
+                    .sum::<i64>()
+            })
+            .sum()
+    }
+
     /// The counters of this kind on the players named by the amount (see CR 122.1).
     #[cold]
     #[inline(never)]

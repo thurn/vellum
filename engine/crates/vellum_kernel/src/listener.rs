@@ -453,6 +453,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
+        | Players::YouAndDefendingPlayer
         | Players::YouAndAttacked
         | Players::Unable
         | Players::OpponentsUnable

@@ -127,6 +127,17 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return sacrificing::may_pay_and_sacrifice(run, player, cost.mana, chosen);
         }
+        [
+            CostPart::Chosen(
+                CostAction::RemoveCounter(Some(kind)),
+                ref chosen @ Chosen {
+                    measure: Measure::Count(count),
+                    ..
+                },
+            ),
+        ] if cost.mana.is_zero() => {
+            return super::remove_counters_among::may_remove(run, player, kind, count, chosen);
+        }
         [CostPart::Chosen(CostAction::Process, ref chosen)] => {
             return processing::may_process(run, player, chosen);
         }

@@ -396,6 +396,8 @@ impl Ctx {
             | Amount::Greatest(..)
             | Amount::Least(..)
             | Amount::Party(_)
+            | Amount::MatchingManaValues(_)
+            | Amount::AllPlayerCounters(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)

@@ -21206,5 +21206,38 @@
       "x",
       "{x}"
     ]
+  },
+  "Cait, Cage Brawler": {
+    "reason": "wording",
+    "note": "The renderer states the condition as the two comparisons it is built from: the controller discarded at least one card, and the greatest mana value among the cards they discarded is at least that among the cards the defending player discarded. Oracle says the same as \"discarded the card with the greatest mana value among those cards or tied for greatest\", and both give no counters to a controller who discarded nothing.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Lily Bowen, Raging Grandma": {
+    "reason": "wording",
+    "note": "The renderer puts the power condition after the trigger and says the life gained is \"that much\". Oracle's \"if its power is 16 or less\" is the same test, and gaining 1 life for each +1/+1 counter removed this way is the number of counters the removal reports.",
+    "missing": [
+      "+1/+1",
+      "1",
+      "removed"
+    ],
+    "extra": [
+      "much"
+    ]
+  },
+  "Vault 21: House Gambit": {
+    "reason": "wording",
+    "note": "The renderer says \"choose up to five nonland cards in your hand, reveal them\" and counts the Treasures as the number of those cards that share a mana value with another of them. Oracle's \"reveal up to five nonland cards ... for each of those cards that has the same mana value as another card revealed this way\" creates one Treasure for each such card, so both give the same number.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "among"
+    ]
   }
 }

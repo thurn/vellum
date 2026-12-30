@@ -331,6 +331,8 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
         | Amount::UnlockedDoors(_)
+        | Amount::MatchingManaValues(_)
+        | Amount::AllPlayerCounters(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
         | Amount::ColorsOf(_)
@@ -481,6 +483,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
+        | Players::YouAndDefendingPlayer
         | Players::YouAndAttacked
         | Players::Unable
         | Players::OpponentsUnable

@@ -67,6 +67,30 @@ pub const fn sacrifice_half(
     }
 }
 
+/// [`Effect::SacrificeChosen`] of a tenth (or any other `1/divisor`): "[player] sacrifices a
+/// tenth of the [permanents the filter accepts] they control of their choice, rounded up".
+/// Like [`sacrifice_half`], `theirs` counts the filter's permanents that each of them controls.
+/// Legate Lanius, Caesar's Ace decimates with it.
+pub const fn sacrifice_fraction(
+    player: Players,
+    filter: Filter,
+    theirs: &'static Amount,
+    divisor: u8,
+    round_up: bool,
+) -> Effect {
+    Effect::SacrificeChosen {
+        player,
+        filter,
+        count: Amount::Fraction {
+            of: theirs,
+            divisor,
+            round_up,
+        },
+        distinct_types: Types::NONE,
+        other: false,
+    }
+}
+
 /// Sacrifice one permanent of each listed type, assigning a different permanent to each type.
 #[expect(
     clippy::cast_possible_truncation,

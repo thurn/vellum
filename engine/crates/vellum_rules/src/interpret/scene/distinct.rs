@@ -30,3 +30,13 @@ pub(crate) fn kinds_of_counters<L: Layout>(s: &State<L>, objects: Bitboard<L::Sl
         .filter(|&&kind| objects.any(|slot| s.counters(slot).get(kind) > L::Count::default()))
         .count()
 }
+
+/// The number of `objects` whose value equals that of at least one other of them: values
+/// 2, 2, 2, 3, 4 give three, and no objects give none. Each object counts once.
+pub(crate) fn sharing_a_value<L: Layout, P: PartialEq>(
+    objects: Bitboard<L::Slot>,
+    value: impl Fn(L::Slot) -> P,
+) -> usize {
+    let shared = objects.filter(|a| objects.any(|b| b != a && value(b) == value(a)));
+    usize::try_from(shared.count()).unwrap_or(usize::MAX)
+}

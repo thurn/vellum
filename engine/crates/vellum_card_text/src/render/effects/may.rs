@@ -148,6 +148,19 @@ impl Ctx {
                     format!("{counters} from {}", self.this),
                 )
             }
+            // "You may remove three quest counters from among permanents you control."
+            [
+                CostPart::Chosen(
+                    CostAction::RemoveCounter(kind),
+                    chosen @ Chosen {
+                        measure: Measure::Count(_),
+                        ..
+                    },
+                ),
+            ] if cost.mana.is_zero() => (
+                ("remove", "removes"),
+                self.counters_among(*kind, *chosen).unwrap_or_default(),
+            ),
             // "Any player may discard three cards": a discard with no mana beside it.
             [part @ CostPart::Chosen(CostAction::Discard, _)] if cost.mana.is_zero() => {
                 let discarded = self.cost_part(*part).unwrap_or_default();

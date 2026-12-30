@@ -14700,5 +14700,17 @@
     "card": "Wulfgar of Icewind Dale",
     "scenario": "Wulfgar and Isshin each have an ability trigger one more time",
     "gap": "XMage asks in which order the three copies of the melee trigger go on the stack. Vellum asks nothing, since they are alike, so the exporter writes no answer and XMage fails with \"Missing CHOICE def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Overseer of Vault 76",
+    "scenario": "Overseer of Vault 76 removes three quest counters and buffs the team",
+    "gap": "XMage asks which permanents the three quest counters come from even when one permanent has them all. Vellum asks nothing then, so the exporter has no pick to answer with. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Overseer of Vault 76",
+    "scenario": "Overseer of Vault 76 takes quest counters from two permanents",
+    "gap": "The Forge harness scripts which permanents give counters only for a cost paid on casting or activating, not for one paid as a trigger resolves. XMage plays the scenario."
   }
 ]

@@ -346,6 +346,9 @@ fn move_cards<L: Layout>(
             | Players::EachOther(_)
             | Players::Target(_)
             | Players::YouAndTarget(_)
+            | Players::YouAndChosen
+            | Players::YouAndThatPlayer
+            | Players::YouAndDefendingPlayer
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
