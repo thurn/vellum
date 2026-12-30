@@ -355,9 +355,11 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         ) => for_controller(rule, RuleKind::AttacksPermanent),
         // Of the creatures of the players an effect names as it resolves, never of a static
         // ability's ([`super::number`]).
-        // The permanent is the source, or the player to attack is the one who controls the effect.
+        // The permanent is the source, or the player to attack is the one who controls the effect
+        // or the other of the two it names.
         Governed::PlayersCreaturesAttackPermanentIfAble(Objects::This)
         | Governed::PlayersCreaturesAttackYouIfAble
+        | Governed::AttackEachOther
             if matches!(rule.players, Players::Target(_)) =>
         {
             Ok(RuleKind::AttacksPermanent)
@@ -574,6 +576,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttacksPermanentIfAble(..)
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::PlayersCreaturesAttackYouIfAble
+        | Governed::AttackEachOther
         | Governed::AttacksIfOthersAttack(_)
         | Governed::MustBlockBy { .. }
         | Governed::Alone { .. }

@@ -455,6 +455,9 @@ pub enum Governed {
     PlayersCreaturesAttackPermanentIfAble(Objects),
     /// The players' creatures attack you if able ([rules](combat_docs#playerscreaturesattackyouifable)).
     PlayersCreaturesAttackYouIfAble,
+    /// The creatures of each of these two players attack the other one each combat if able
+    /// ([rules](combat_docs#attackeachother)).
+    AttackEachOther,
     /// "Each creature attacks each combat if able and attacks a player other than you if
     /// able": two requirements of each creature a filter accepts, whoever controls it.
     /// [Rules](combat_docs#attacksothersifable).

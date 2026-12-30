@@ -73,6 +73,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::PlayersCreaturesAttackYouIfAble => {
             "whose creatures attack a given player if able".to_owned()
         }
+        Governed::AttackEachOther => {
+            "whose creatures attack another chosen player each combat if able".to_owned()
+        }
         Governed::AttacksIfOthersAttack(_) => {
             "with creatures that attack if able once another creature attacks".to_owned()
         }

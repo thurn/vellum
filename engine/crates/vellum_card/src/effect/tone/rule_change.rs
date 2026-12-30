@@ -262,6 +262,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::AttacksPermanentIfAble(..)
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::PlayersCreaturesAttackYouIfAble
+        | Governed::AttackEachOther
         | Governed::BlocksByRandomPiles
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }

@@ -234,6 +234,7 @@ static CARDS: CardTable = CardTable::new(&[
     &attack_chooser::RELIC,
     &toll::CURFEW,
     &taunted::TAUNTER,
+    &taunted::FEUD,
     &taunted::SQUAD,
     &taunted::FOLLOWER,
     &obligations::BOND,
@@ -456,7 +457,7 @@ impl Pod {
         &mut self,
         source: Slot,
         ability: &'static Ability,
-        target: Option<Target<Large>>,
+        targets: impl IntoIterator<Item = Target<Large>>,
     ) {
         let source = self.s.object_ref(source);
         let mut entry = StackEntry::<Large>::new(StackItem::Activated {
@@ -470,7 +471,7 @@ impl Pod {
             modes: vellum_card::ModePicks::default(),
             paid: None,
         });
-        if let Some(target) = target {
+        for target in targets {
             entry.targets.push(target);
         }
         let legal = crate::facade::stack::resolve::legal_targets(&self.s, &self.t, &entry, ability);

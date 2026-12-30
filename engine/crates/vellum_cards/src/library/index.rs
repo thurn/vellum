@@ -369,6 +369,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     multiplayer::BY_CARD,
     named_groups::BY_CARD,
     mutations_and_cycles::BY_CARD,
+    mutual_attacks::BY_CARD,
     discard_counts::BY_CARD,
     discarded_by::BY_CARD,
     moved_for_player::BY_CARD,

@@ -418,6 +418,7 @@ impl Governed {
             | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
             | Governed::PlayersCreaturesAttackYouIfAble
+            | Governed::AttackEachOther
             | Governed::BlocksByRandomPiles
             | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }

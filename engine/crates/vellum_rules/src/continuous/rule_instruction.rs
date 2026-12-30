@@ -71,21 +71,8 @@ fn started<L: Layout>(
     if duration.bound_to_source() && !bound::bound_source_begins(run, duration) {
         return Ok(Outcome::NOTHING);
     }
-    if let Governed::BlocksIfAble {
-        blockers,
-        attackers,
-    } = rule.what
-        && !rule.what.blocks_every_attacker()
-    {
-        return paired_rule(run, rule, blockers, attackers, duration);
-    }
-    if let Governed::AttacksPermanentIfAble(attackers, attacked) = rule.what {
-        return paired_rule(run, rule, attackers, attacked, duration);
-    }
-    if let Governed::BlockedBy { attackers, by } = rule.what
-        && let Some(blockers) = by.targeted_blocker()
-    {
-        return paired_rule(run, rule, attackers, blockers, duration);
+    if let Some((first, second)) = pair(rule) {
+        return paired_rule(run, rule, first, second, duration);
     }
     if let Governed::CastOncePerType(objects) = rule.what {
         let players = players_of(run, rule);
@@ -156,6 +143,27 @@ fn started<L: Layout>(
     on_players(run, rule, duration)
 }
 
+/// The two groups of objects a rule about pairs of them names, those the rule is kept on first:
+/// a blocker and what it must block, an attacker and what it must attack, or an attacker and the one
+/// creature that may not block it.
+fn pair(rule: &RuleChange) -> Option<(Objects, Objects)> {
+    if let Governed::BlocksIfAble {
+        blockers,
+        attackers,
+    } = rule.what
+        && !rule.what.blocks_every_attacker()
+    {
+        return Some((blockers, attackers));
+    }
+    if let Governed::AttacksPermanentIfAble(attackers, attacked) = rule.what {
+        return Some((attackers, attacked));
+    }
+    if let Governed::BlockedBy { attackers, by } = rule.what {
+        return by.targeted_blocker().map(|blockers| (attackers, blockers));
+    }
+    None
+}
+
 /// Starts `rule` on each of the players it is for, as an effect of no permanent.
 fn on_players<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -168,6 +176,10 @@ fn on_players<L: Layout>(
     }
     if let Governed::AttackNearest(_) = rule.what {
         crate::combat::direction::begin(run, rule, players, duration)?;
+        return Outcome::of(Bitboard::EMPTY, 1);
+    }
+    if matches!(rule.what, Governed::AttackEachOther) {
+        combat_rules::must_attack_each_other(run, rule, players, duration)?;
         return Outcome::of(Bitboard::EMPTY, 1);
     }
     if let Some(target) = rule.what.spared_target() {

@@ -409,6 +409,7 @@ fn number_for(
                         | Governed::AttacksPermanentIfAble(..)
                         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                         | Governed::PlayersCreaturesAttackYouIfAble
+                        | Governed::AttackEachOther
                         | Governed::BlocksIfAble { .. }
                 ) =>
         {

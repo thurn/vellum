@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::facade::reference::verify_all_paths;
+use vellum_card::TargetKind;
 
 static ATTACK_YOU: RuleChange = RuleChange {
     players: Players::Target(SpecIx::new(0)),
@@ -19,6 +20,22 @@ static TAUNTS: Ability = Ability::activated(Cost::NONE)
 pub(super) static TAUNTER: CardDef = vellum_card::card(
     "Test Taunter",
     &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[TAUNTS])],
+);
+static ATTACK_EACH_OTHER: RuleChange = RuleChange {
+    players: Players::Target(SpecIx::new(0)),
+    what: Governed::AttackEachOther,
+    when: When::AsUsual,
+};
+static UNTIL_YOUR_NEXT_TURN: Effect = change_rule(&ATTACK_EACH_OTHER, Duration::UntilYourNextTurn);
+static TWO_PLAYERS: [TargetSpec; 1] = [TargetSpec::exactly(2, TargetKind::Player, Filter::Any)];
+/// "{0}: Choose two target players. Until your next turn, each creature they control attacks the
+/// other chosen player each combat if able."
+static FEUDS: Ability = Ability::activated(Cost::NONE)
+    .targeting(&TWO_PLAYERS)
+    .effect(&UNTIL_YOUR_NEXT_TURN);
+pub(super) static FEUD: CardDef = vellum_card::card(
+    "Test Feud",
+    &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[FEUDS])],
 );
 /// "This creature can't attack unless at least two other creatures attack.", and the same of blocking.
 pub(super) static SQUAD: CardDef = vellum_card::card(
@@ -64,6 +81,13 @@ const TAUNT_DECK: &Decklist = &[
 
 const P1: Opt<Large> = Opt::AttackPlayer(Seat::P1);
 const P2: Opt<Large> = Opt::AttackPlayer(Seat::P2);
+
+const FEUD_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (4, "Test Bear"),
+    (2, "Test Raider"),
+    (1, "Test Feud"),
+];
 
 /// P1's Taunter has just taunted P0, before a turn of `active`.
 fn taunted(seats: usize, active: Seat) -> Pod {
@@ -127,6 +151,57 @@ fn the_targets_present_turn_is_not_their_next() {
     assert_eq!(options(&d), [Opt::Done, Opt::attack(bear)]);
     g.pick(&d, Opt::attack(bear));
     assert_eq!(options(&g.decide()), [P1, P2]);
+}
+
+/// Each of the two players' creatures must attack the other of them, and nobody else's must attack.
+/// The effect ends as the next turn of its controller begins.
+#[test]
+fn two_players_creatures_attack_each_other() {
+    let mut g = pod_with(FEUD_DECK, 4, Seat::P3);
+    let feud = g.put(Seat::P3, "Test Feud");
+    // Two of one kind would be declared with no question, since either choice is the same.
+    let pairs = [Seat::P0, Seat::P1, Seat::P2, Seat::P3]
+        .map(|seat| ["Test Bear", "Test Raider"].map(|name| g.put(seat, name)));
+    let chosen = [Seat::P0, Seat::P2].map(|seat| Target::player(SpecIx::new(0), seat));
+    g.resolve_with(feud, &FEUDS, chosen);
+    let turns = [
+        (Seat::P3, None),
+        (Seat::P0, Some(Seat::P2)),
+        (Seat::P1, None),
+        (Seat::P2, Some(Seat::P0)),
+        (Seat::P3, None),
+        (Seat::P0, None),
+    ];
+    for (active, attacked) in turns {
+        let d = loop {
+            let d = g.decide();
+            if d.kind == DecisionKind::Attacker {
+                break d;
+            }
+            let first = if d.kind == DecisionKind::Blocker {
+                Opt::Done
+            } else {
+                d.candidates.option(Choice(0)).unwrap()
+            };
+            g.pick(&d, first);
+        };
+        verify_all_paths(&g.s, &g.t);
+        assert_eq!(g.s.turn().active(), active, "{d:?}");
+        let pair = pairs[active.index()];
+        if let Some(attacked) = attacked {
+            // Neither may stay home, and nobody else may be attacked.
+            assert!(!options(&d).contains(&Opt::Done), "{d:?}");
+            g.pick(&d, Opt::attack(pair[0]));
+            // The other attacks too, unasked.
+            g.decide();
+            for slot in pair {
+                assert_eq!(g.s.defending_player(slot), Some(attacked));
+            }
+        } else {
+            assert!(options(&d).contains(&Opt::Done), "{d:?}");
+            g.pick(&d, Opt::Done);
+        }
+    }
 }
 
 /// A ban on attacking P1 and a cost to attack them each leave the creature free to attack P2 or to

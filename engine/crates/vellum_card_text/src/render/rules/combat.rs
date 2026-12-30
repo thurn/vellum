@@ -132,6 +132,10 @@ impl Ctx {
             Governed::PlayersCreaturesAttackYouIfAble => {
                 format!("creatures {who} controls attack you if able")
             }
+            Governed::AttackEachOther => format!(
+                "choose {who}. Each creature they control attacks the other chosen player each \
+                 combat if able"
+            ),
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
             Governed::AllAttackIfAnyDoes => requirements::all_attack_if_any_does().to_owned(),
@@ -553,6 +557,25 @@ impl Ctx {
             | Governed::StationsWithPowerTimes { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }
+    }
+
+    /// "Choose two target players. Until your next turn, each creature they control attacks the
+    /// other chosen player each combat if able."
+    pub(in crate::render) fn attack_each_other(
+        &mut self,
+        rule: &RuleChange,
+        duration: Duration,
+    ) -> Option<String> {
+        if !matches!(rule.what, Governed::AttackEachOther)
+            || duration != Duration::UntilYourNextTurn
+        {
+            return None;
+        }
+        let who = self.player(rule.players);
+        Some(format!(
+            "choose {who}. Until your next turn, each creature they control attacks the other \
+             chosen player each combat if able"
+        ))
     }
 
     /// "During target opponent's next turn, creatures that player controls attack this

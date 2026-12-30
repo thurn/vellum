@@ -6,6 +6,8 @@
 use vellum_card::{Players, RuleChange};
 use vellum_kernel::reference::Permanent;
 
+use crate::PlayerSet;
+use crate::continuous::change_rule_by;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::{Continuous, Duration, Subject};
@@ -44,6 +46,31 @@ pub(crate) fn must_attack_named_player<L: Layout>(
     let seat = u32::try_from(player.index()).expect("a seat index fits in u32");
     let change = Continuous::RuleBy(Subject::Object(permanent.into()), id, seat);
     crate::continuous::start(game, resolution, change, duration)
+}
+
+/// Starts a requirement on each of `players`, whose creatures must attack the other of them each
+/// combat if able ([`vellum_card::Governed::AttackEachOther`]). Each entry is on one player and
+/// keeps the seat of the other. If one of them has become an illegal target, nobody is left for the
+/// other's creatures to attack, so neither has a requirement (see [CR 608.2b]): "If part of the
+/// effect requires information about an illegal target, it fails to determine any such information.
+/// Any part of the effect that requires that information won’t happen."
+///
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+#[cold]
+#[inline(never)]
+pub(crate) fn must_attack_each_other<L: Layout>(
+    run: &mut crate::interpret::Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    players: PlayerSet,
+    duration: Duration,
+) -> Result<(), Full> {
+    for attacked in players.in_seat_order() {
+        let seat = u32::try_from(attacked.index()).expect("a seat index fits in u32");
+        let (game, resolution) = run.resolving();
+        let others = players.without(attacked);
+        change_rule_by(game, resolution, rule, Some(seat), others, duration)?;
+    }
+    Ok(())
 }
 
 /// Starts a restriction that keeps `permanent` from attacking the opponents among `attacked`, or

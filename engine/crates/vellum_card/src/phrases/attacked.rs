@@ -1,7 +1,7 @@
 //! "The number of opponents being attacked", a poisoned player being attacked, and an opponent who
 //! isn't.
 
-use crate::effect::build::{exists, permanents};
+use crate::effect::build::{creature, exists, permanents, yours};
 use crate::{Amount, Comparison, Condition, CounterKind, Filter, Players};
 
 /// A player is being attacked, read with that player as "you": some creature is attacking them now.
@@ -9,6 +9,19 @@ use crate::{Amount, Comparison, Condition, CounterKind, Filter, Players};
 /// (see CR 508.1b).
 pub const IS_BEING_ATTACKED: Condition =
     exists(&permanents(Filter::AttackingPlayer(&Players::You)));
+
+/// "Each opponent attacking that player", said by an ability that triggered as that player was
+/// attacked: one who controls a creature that is attacking them as the ability resolves. One whose
+/// creatures attack only a planeswalker of theirs, or have left combat, is not attacking them. The
+/// five Curses of Commander 2017, such as Curse of Opulence.
+pub const OPPONENTS_ATTACKING_THAT_PLAYER: Players = Players::Who(
+    &Players::EachOpponent,
+    &exists(&permanents(Filter::All(&[
+        creature(),
+        yours(),
+        Filter::AttackingPlayer(&Players::ThatPlayer),
+    ]))),
+);
 
 /// "The number of opponents being attacked", as Dimir Strandcatcher says, and "for each opponent
 /// being attacked". Each such opponent counts once, however many creatures attack them. It is read

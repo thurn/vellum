@@ -15119,5 +15119,12 @@
     "scenario": "generated 112: attack a player with less life",
     "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
     "gap": "XMage asks for a card target as the attack trigger looks at the top cards even when none of them can be taken. Vellum skips that forced answer, so the exporter has none to queue. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Maeve, Insidious Singer",
+    "scenario": "Your own goaded creature draws a card as it attacks an opponent",
+    "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
+    "gap": "XMage declares a creature that must attack itself and then asks its controller for the player it attacks. The exporter names the target with the attack, so the script has no answer to this separate question. Forge plays the scenario successfully."
   }
 ]
