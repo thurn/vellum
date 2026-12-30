@@ -16,10 +16,7 @@ pub static CARD: CardDef = Printed::TawnosUrzasApprentice
         Ability::activated(Cost::of(mana("{U}{R}"), &[CostPart::TAP]))
             .target(&TargetSpec::one(
                 TargetKind::Ability,
-                Filter::All(&[
-                    Filter::Whose(&Players::You),
-                    Filter::Types(Types::ARTIFACT),
-                ]),
+                Filter::All(&[Filter::Whose(&Players::You), Filter::Types(Types::ARTIFACT)]),
             ))
             .effect(&copy_spell(target())),
     ])
