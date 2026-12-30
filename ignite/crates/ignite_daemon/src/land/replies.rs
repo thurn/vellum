@@ -211,10 +211,18 @@ fn refused_for(gated: &GateRun) -> LandRefusal {
         checks.extend(run.incomplete_families.iter().map(|(name, _)| name.clone()));
     }
     let at_base = gated.unfiled_regressions.keys().chain(&gated.fleet_only);
-    let said = run.failures.iter().map(|failure| failure.message.as_str());
-    let unbuilt = run.build_failures.iter().map(|(_, why)| why.as_str());
+    let said = run
+        .failures
+        .iter()
+        .filter_map(|failure| failure.message.as_deref());
+    // A product that did not build says why in its log.
+    let logs: Vec<String> = run
+        .build_failures
+        .iter()
+        .filter_map(|(_, log)| std::fs::read_to_string(log).ok())
+        .collect();
     LandRefusal {
-        lints: lint_names(said.chain(unbuilt)),
+        lints: lint_names(said.chain(logs.iter().map(String::as_str))),
         checks,
         fails_at_base: at_base.map(ToString::to_string).collect(),
         ..LandRefusal::default()
