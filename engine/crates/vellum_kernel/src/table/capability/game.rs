@@ -158,7 +158,8 @@ fn starts_replacement(defs: &[&CardDef], is: fn(&vellum_card::Rewrite) -> bool) 
 /// `defs` replaces them: damage and a permanent's death, where a permanent may be granted a replacement of it, token
 /// creation, where effects of several players may each have that player create the tokens
 /// ([`vellum_card::Rewrite::CreateUnder`]), and entering, where such effects may each have an object
-/// enter under that player's control ([`vellum_card::Rewrite::EntersUnder`]).
+/// enter under that player's control ([`vellum_card::Rewrite::EntersUnder`]) or be shuffled into a
+/// library while another effect exiles it ([`vellum_card::Rewrite::ShuffleIntoLibrary`]).
 pub(in crate::table) fn ordered_replacements(
     defs: &[&CardDef],
     capabilities: Capabilities,
@@ -174,6 +175,12 @@ pub(in crate::table) fn ordered_replacements(
         found = found | ReplacementKind::Tokens;
     }
     if starts_replacement(defs, |r| matches!(r, vellum_card::Rewrite::EntersUnder(_))) {
+        found = found | ReplacementKind::MoveChoice;
+    }
+    // Another effect may exile what one of these shuffles into a library instead of its entering.
+    if starts_replacement(defs, |r| {
+        matches!(r, vellum_card::Rewrite::ShuffleIntoLibrary)
+    }) {
         found = found | ReplacementKind::MoveChoice;
     }
     found

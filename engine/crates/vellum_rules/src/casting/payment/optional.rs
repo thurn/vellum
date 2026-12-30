@@ -16,7 +16,7 @@ use super::unless_amounts::may_pay_generic_for;
 use super::{UNLESS, UNLESS_LIFE, has_left, may_pay, may_pay_life, pay_owing};
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
-use crate::continuous::rule_change::life_can_change;
+use crate::continuous::rule_change::life_can_fall;
 use crate::decision::Opt;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
@@ -554,8 +554,7 @@ pub(crate) fn pay_any_life<L: Layout>(
 ) -> Result<L::Count, Stop> {
     let (game, resolution) = run.resolving();
     let life = game.state.player(player).life().to_i64();
-    if has_left(game.state, player) || life <= 0 || !life_can_change(game.state, game.table, player)
-    {
+    if has_left(game.state, player) || life <= 0 || !life_can_fall(game.state, game.table, player) {
         return Ok(L::Count::ZERO);
     }
     let max = life.unsigned_abs();

@@ -493,6 +493,9 @@ vellum_card::bit_kinds! {
         RadiationLoss,
         /// A player scrying (`vellum_card`'s `Replaced::Scry`).
         Scry,
+        /// A permanent changing the types or the size of another as it enters (`vellum_card`'s
+        /// `Rewrite::EnterModified`), before other filters read what enters.
+        EntersModified,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

@@ -209,7 +209,7 @@ fn lose_from<L: Layout>(
 ) -> Result<(), Full> {
     if !game.table.rules_of(RuleKind::Player).is_empty() {
         crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-        if !rule_change::life_can_change(game.state, game.table, player) {
+        if !rule_change::life_can_fall(game.state, game.table, player) {
             return Ok(());
         }
     }
@@ -437,7 +437,7 @@ fn note_life_lost_cold<L: Layout>(
 /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
 #[inline]
 pub(crate) fn can_pay<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, amount: u8) -> bool {
-    s.has_life_to_pay(player, amount) && (amount == 0 || rule_change::life_can_change(s, t, player))
+    s.has_life_to_pay(player, amount) && (amount == 0 || rule_change::life_can_fall(s, t, player))
 }
 
 /// [`can_pay`] for an amount of life a resolving effect has worked out, which may be more than
@@ -449,7 +449,7 @@ pub(crate) fn can_pay_total<L: Layout>(
     amount: L::Life,
 ) -> bool {
     amount.is_zero()
-        || (s.player(player).life() >= amount && rule_change::life_can_change(s, t, player))
+        || (s.player(player).life() >= amount && rule_change::life_can_fall(s, t, player))
 }
 
 /// Whether life can be paid for `player` to cast spells and to activate abilities that aren't mana
@@ -467,7 +467,7 @@ pub(crate) fn pays_to_cast<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
 /// nonmana abilities leaves this alone (see CR 605.3a). Paying zero is always legal (see CR 119.4b).
 #[inline]
 pub(crate) fn pays_for_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    rule_change::life_can_change(s, t, player) && !rule_change::payment_restricted(s, t, player)
+    rule_change::life_can_fall(s, t, player) && !rule_change::payment_restricted(s, t, player)
 }
 
 /// [`can_pay`] for the cost of a spell or of an activated ability that isn't a mana ability. 0 life
@@ -692,7 +692,7 @@ pub(crate) fn exchange_stat_instruction<L: Layout>(
     };
     let possible = match life.cmp(&value) {
         std::cmp::Ordering::Less => rule_change::life_can_rise(s, t, player),
-        std::cmp::Ordering::Greater => rule_change::life_can_change(s, t, player),
+        std::cmp::Ordering::Greater => rule_change::life_can_fall(s, t, player),
         std::cmp::Ordering::Equal => true,
     };
     if !possible || !s.types(t, slot).contains(Types::CREATURE) {
@@ -771,7 +771,7 @@ pub(crate) fn exchangeable<L: Layout>(
     let (gains, loses) = if first < second { (a, b) } else { (b, a) };
     (first != second
         && rule_change::life_can_rise(game.state, game.table, gains)
-        && rule_change::life_can_change(game.state, game.table, loses))
+        && rule_change::life_can_fall(game.state, game.table, loses))
     .then_some((first, second))
 }
 

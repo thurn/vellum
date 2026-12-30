@@ -355,6 +355,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
+            | Rewrite::EnterModified(_)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::Instead
             | Rewrite::MayInstead
@@ -379,6 +380,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::Madness
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::ShuffleIntoLibrary
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }
             | Rewrite::RedirectNextEvent { .. }
@@ -416,6 +418,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)
             | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::PreventAndShuffleIntoLibrary
             | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)

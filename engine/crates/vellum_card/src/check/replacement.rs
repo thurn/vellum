@@ -264,6 +264,7 @@ impl Scope<'_> {
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndAddCountersToDamaged(_)
                 | Rewrite::PreventAndCreateTokens(_)
+                | Rewrite::PreventAndShuffleIntoLibrary
                 | Rewrite::ExileAndMayPlayFree
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
@@ -294,6 +295,7 @@ impl Scope<'_> {
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
+                | Rewrite::ShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),
                 Rewrite::ForEach { action, .. } => {
                     if let crate::EntryAction::DiscardForCounters(kinds) = action {
@@ -491,7 +493,15 @@ impl Scope<'_> {
                 {
                     Ok(())
                 }
+                // "It becomes a 7/7 Dinosaur creature in addition to its other types."
+                Rewrite::EnterModified(changes @ [_, ..])
+                    if matches!(replacement.replaces, Replaced::Enters { not_cast: false, .. })
+                        && gives_types(changes) =>
+                {
+                    Ok(())
+                }
                 Rewrite::EntersWithCounters(..)
+                | Rewrite::EnterModified(_)
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::WithEachCounterKindOn(_)
@@ -672,6 +682,7 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
             objects: filter, ..
         }
         | Replaced::EntersNotCastFromHand(filter)
+        | Replaced::EntersFromExile(filter)
         | Replaced::Counters {
             objects: filter, ..
         }
@@ -695,4 +706,23 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
         ));
     }
     Ok(())
+}
+
+/// Whether each of `changes` is one that [`Rewrite::EnterModified`] can give an entering permanent:
+/// a card type or subtype in addition to its others, or a fixed base power and toughness. None of
+/// them takes away or adds an ability that the entry itself would have to read.
+const fn gives_types(changes: &[crate::Modification]) -> bool {
+    let mut i = 0;
+    while i < changes.len() {
+        if !matches!(
+            changes[i],
+            crate::Modification::AddTypes(_)
+                | crate::Modification::AddSubtypeWord(_)
+                | crate::Modification::SetBasePt(&Amount::Fixed(_), &Amount::Fixed(_))
+        ) {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }

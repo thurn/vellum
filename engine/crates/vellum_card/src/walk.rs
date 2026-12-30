@@ -131,6 +131,14 @@ impl CardDef {
                 {
                     visit(Subtypes::of(&[subtype]));
                 }
+                // "It becomes a 7/7 Dinosaur creature in addition to its other types."
+                if let Some(crate::Rewrite::EnterModified(changes)) =
+                    ability.replacement().map(|r| r.rewrite)
+                {
+                    for given in changes.iter().filter_map(Modification::granted_subtypes) {
+                        visit(given);
+                    }
+                }
                 // Each mode of a modal spell has its own effect.
                 for effect in ability.data_effects() {
                     visit(effect.subtypes());

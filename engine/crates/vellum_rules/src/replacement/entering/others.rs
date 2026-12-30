@@ -590,7 +590,7 @@ pub(super) fn cast_colors<L: Layout>(s: &State<L>, slot: L::Slot) -> u8 {
 }
 
 /// Sunburst's counters for the object in `slot` entering with `face` (see CR 702.44a): +1/+1
-/// counters if its face is a creature's, and charge counters otherwise, one for each color of
+/// counters if its face is a creature's or another permanent makes it one as it enters, and charge counters otherwise, one for each color of
 /// mana spent on the spell still in that slot. `None` with no color spent.
 #[cold]
 #[inline(never)]
@@ -598,8 +598,10 @@ pub(super) fn sunburst<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     face: &vellum_card::Face,
+    entry: &Entry<L>,
 ) -> Option<(CounterKind, L::Count)> {
-    let kind = if face.types.contains(vellum_card::Types::CREATURE) {
+    let kind = if face.types.contains(vellum_card::Types::CREATURE) || entry.enters_as_a_creature()
+    {
         CounterKind::PlusOne
     } else {
         CounterKind::Charge
@@ -648,7 +650,7 @@ pub(super) fn spell_grants<L: Layout>(
                 Some((kind, n.into()))
             } else if replacement.rewrite == Rewrite::Sunburst {
                 let values = super::entering_values(s, t, slot, *entry, copied);
-                sunburst(s, slot, values.face(t))
+                sunburst(s, slot, values.face(t), entry)
             } else {
                 None
             };

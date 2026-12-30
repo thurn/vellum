@@ -108,6 +108,13 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
         PlayerRules::LIFE_CANT_CHANGE,
         PlayerRules::PROTECTION_FROM_EVERYTHING,
     ];
+    // The player couldn't gain life either.
+    let life = (changes == PlayerRules::CANT_LOSE_LIFE).then(|| {
+        (
+            "life total can't change".to_owned(),
+            Governed::Player(PlayerRules::LIFE_CANT_CHANGE),
+        )
+    });
     let unspent = [ManaColor::Black, ManaColor::Red]
         .into_iter()
         .flat_map(|color| {
@@ -192,6 +199,7 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
         .chain(foretells)
         .chain(looks)
         .chain(hand)
+        .chain(life)
         .chain(from_opponents.into_iter().flatten())
         .collect()
 }

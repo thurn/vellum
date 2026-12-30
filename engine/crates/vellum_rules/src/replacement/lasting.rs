@@ -15,9 +15,9 @@ use vellum_card::{
 };
 use vellum_kernel::query::Copiable;
 
-use super::Move;
 use super::damage::ability_of;
 use super::entering::{entering_player, selected_copy};
+use super::{Destination, Move};
 use crate::bitboard::Bitboard;
 use crate::continuous::{self, layers};
 use crate::filter::Evaluate;
@@ -121,54 +121,92 @@ pub(super) fn may_redirect<L: Layout>(s: &State<L>, t: &GameTable, proposal: &Mo
 #[inline(never)]
 fn redirects<L: Layout>(s: &State<L>, t: &GameTable, proposal: &Move<L>) -> bool {
     s.lasting_replacements()
-        .any(|at| redirected(t, &at, proposal).is_some())
+        .any(|at| redirected(s, t, &at, proposal).is_some())
 }
 
-/// The objects whose move, made as `proposal` is, `at` replaces, and the zone each goes to
+/// Whether the object of `proposal` would enter "from exile or after being cast from exile". A copy
+/// of a spell was not cast from any zone (see CR 707.10).
+fn from_exile<L: Layout>(s: &State<L>, proposal: &Move<L>) -> bool {
+    proposal.from == Zone::Exile
+        || proposal.from == Zone::Stack && s.cast_from(proposal.slot) == Some(Zone::Exile)
+}
+
+/// The objects whose move, made as `proposal` is, `at` replaces, and where each goes
 /// instead: "if a card would be put into your graveyard from anywhere this turn, exile it instead",
-/// or "until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead".
+/// "until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead", or
+/// "if one or more creatures would enter from exile or after being cast from exile, their owners
+/// shuffle them into their libraries instead".
 fn redirected<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     at: &LastingReplacementAt<L>,
     proposal: &Move<L>,
-) -> Option<(&'static Filter, Zone)> {
+) -> Option<(&'static Filter, Destination<L::Slot>)> {
     let replacement = replacement_of(t, at)?;
+    if let (Replaced::EntersFromExile(objects), Rewrite::ShuffleIntoLibrary) =
+        (replacement.replaces, replacement.rewrite)
+    {
+        let applies = proposal.to == Zone::Battlefield && from_exile(s, proposal);
+        return applies.then_some((objects, Destination::SHUFFLED_INTO_LIBRARY));
+    }
     let Rewrite::ToZone(instead) = replacement.rewrite else {
         return None;
     };
     if let Replaced::Enters { objects, not_cast } = replacement.replaces {
         let applies = proposal.to == Zone::Battlefield && !(not_cast && proposal.cast);
-        return applies.then_some((objects, instead));
+        return applies.then_some((objects, instead.into()));
     }
     let Replaced::PutInto(objects, zone) = replacement.replaces else {
         return None;
     };
-    (zone == proposal.to).then_some((objects, instead))
+    (zone == proposal.to).then_some((objects, instead.into()))
 }
 
-/// Where a lasting replacement in force puts the object of `proposal`, if one applies. Every one
-/// the definition check accepts exiles, so where several apply they are one result and nothing is
-/// asked. With none in force, one AND.
+/// Offers to `add` where each lasting replacement in force that applies puts the object of
+/// `proposal`, with when it began. With none in force, one AND.
 ///
 /// An object that would enter is read as it would exist on the battlefield (see CR 614.12), a copy
 /// of `copied` if it chose something to copy, as [`super::entering::entering_destinations`] reads
 /// it for a static ability.
 #[inline]
-pub(super) fn destination<L: Layout>(
+pub(super) fn destinations<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &Sink<L>,
     proposal: &Move<L>,
     copied: Option<Copiable<L>>,
-) -> Result<Option<Zone>, Full> {
+    add: Add<'_, L>,
+) -> Result<(), Full> {
     if s.has_lasting_replacements() {
-        found(s, t, sink, proposal, copied)
+        found(s, t, sink, proposal, copied, add)
     } else {
-        Ok(None)
+        Ok(())
     }
 }
 
-/// [`destination`] in a game where such a replacement is in force.
+/// The different results that the definition check lets a lasting replacement of a move have: exile
+/// and a shuffle into a library.
+const RESULTS: usize = 2;
+
+/// What [`destinations`] gives each result to: when the replacement began, and where the object goes.
+type Add<'a, L> = &'a mut dyn FnMut(u16, Destination<<L as Layout>::Slot>) -> Result<(), Full>;
+
+/// The card that started the lasting replacement that began at `since`, for a player who chooses
+/// among several results of a move, if the card is in a public zone.
+#[cold]
+#[inline(never)]
+pub(super) fn shown<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    since: u16,
+) -> Result<Option<L::Slot>, Full> {
+    let at = s.lasting_replacements().find(|at| at.timestamp == since);
+    at.map_or(Ok(None), |at| {
+        super::damage::shown_of(s, t, at.source, Some(at.player))
+    })
+}
+
+/// [`destinations`] in a game where such a replacement is in force.
 #[cold]
 #[inline(never)]
 fn found<L: Layout>(
@@ -177,12 +215,18 @@ fn found<L: Layout>(
     sink: &Sink<L>,
     proposal: &Move<L>,
     copied: Option<Copiable<L>>,
-) -> Result<Option<Zone>, Full> {
+    add: Add<'_, L>,
+) -> Result<(), Full> {
     let slot = proposal.slot;
+    // Several with one result do the same, whichever applies, so the first stands for them all.
+    let mut offered: [Option<Destination<L::Slot>>; RESULTS] = [None; RESULTS];
     for at in s.lasting_replacements() {
-        let Some((objects, instead)) = redirected(t, &at, proposal) else {
+        let Some((objects, instead)) = redirected(s, t, &at, proposal) else {
             continue;
         };
+        if offered.contains(&Some(instead)) {
+            continue;
+        }
         let words = s.words_by(None, at.effect.words);
         let applies = if proposal.to == Zone::Battlefield {
             let as_it_enters = Entry {
@@ -200,10 +244,13 @@ fn found<L: Layout>(
             objects.matches(s, t, slot, at.player, &words)
         };
         if applies {
-            return Ok(Some(instead));
+            add(at.timestamp, instead)?;
+            if let Some(free) = offered.iter_mut().find(|each| each.is_none()) {
+                *free = Some(instead);
+            }
         }
     }
-    Ok(None)
+    Ok(())
 }
 
 /// Applies lasting effects to the entry tap state and counters of the object in `slot`.

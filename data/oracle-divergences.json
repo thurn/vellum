@@ -20103,5 +20103,47 @@
       "can’t], [effect].” The action [do something] is a cost, paid when the ",
       "spell or ability resolves.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Displaced Dinosaurs",
+    "scenario": [
+      "An artifact that enters as a creature enters tapped for Authority of ",
+      "the Consuls"
+    ],
+    "reason": [
+      "XMage's effect targets the permanent as it will be after its zone ",
+      "changes (the zone change counter plus one), so while other replacement ",
+      "effects of the same entry are applied the artifact is no creature yet, ",
+      "and none that asks for a creature applies."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/DisplacedDinosaurs.java#replaceEvent",
+    "cr": [
+      "CR 616.1f (https://yawgatog.com/resources/magic-rules/#R6161f): \"Once ",
+      "the chosen effect has been applied, this process is repeated (taking ",
+      "into account only replacement or prevention effects that would now be ",
+      "applicable) until there are no more left to apply.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Displaced Dinosaurs",
+    "scenario": [
+      "An artifact that would return as a creature is exiled by Containment ",
+      "Priest"
+    ],
+    "reason": [
+      "XMage's effect targets the permanent as it will be after its zone ",
+      "changes (the zone change counter plus one), so while other replacement ",
+      "effects of the same entry are applied the artifact is no creature yet, ",
+      "and none that asks for a creature applies."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/DisplacedDinosaurs.java#replaceEvent",
+    "cr": [
+      "CR 616.1f (https://yawgatog.com/resources/magic-rules/#R6161f): \"Once ",
+      "the chosen effect has been applied, this process is repeated (taking ",
+      "into account only replacement or prevention effects that would now be ",
+      "applicable) until there are no more left to apply.\""
+    ]
   }
 ]

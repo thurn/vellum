@@ -214,7 +214,8 @@ impl Ability {
                 | Replaced::Enters {
                     objects: filter, ..
                 }
-                | Replaced::EntersNotCastFromHand(filter),
+                | Replaced::EntersNotCastFromHand(filter)
+                | Replaced::EntersFromExile(filter),
             ) => {
                 filter.walk(visit);
             }
@@ -290,6 +291,11 @@ impl Ability {
         }
         if let Some(replacement) = self.replacement() {
             match &replacement.rewrite {
+                Rewrite::EnterModified(changes) => {
+                    for change in *changes {
+                        change.walk(visit);
+                    }
+                }
                 Rewrite::EntersWithCounters(kind, amount)
                 | Rewrite::EntersWithCountersAs(kind, amount, _)
                 | Rewrite::EntersWithCountersAnd(kind, amount, _) => {
@@ -468,6 +474,7 @@ impl Ability {
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndCreateTokens(_)
+                | Rewrite::PreventAndShuffleIntoLibrary
                 | Rewrite::ExileAndMayPlayFree
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
@@ -489,7 +496,8 @@ impl Ability {
                 | Rewrite::PreventRemoveAndCreateTokens(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::RevealAndPutOnBottom
-                | Rewrite::RevealAndShuffleIntoLibrary => {}
+                | Rewrite::RevealAndShuffleIntoLibrary
+                | Rewrite::ShuffleIntoLibrary => {}
             }
         }
         let Ok(()) = self.try_for_each_rule(|rule| {

@@ -29,7 +29,7 @@ use crate::card::{
 };
 use crate::casting::parts;
 use crate::continuous::layers;
-use crate::continuous::rule_change::life_can_change;
+use crate::continuous::rule_change::life_can_fall;
 use crate::decision::{Choice, Decision, DecisionKind, OPTIONS, Opt, collapse};
 use crate::fixed::Full;
 use crate::game::{Game, life};
@@ -407,7 +407,7 @@ pub(super) fn pay_any_life<L: Layout>(
     player: Seat,
 ) -> Result<L::Life, Full> {
     let life = s.player(player).life().to_i64();
-    if life <= 0 || !life_can_change(s, t, player) {
+    if life <= 0 || !life_can_fall(s, t, player) {
         return Ok(L::Life::ZERO);
     }
     let about = Bitboard::single(slot);

@@ -67,7 +67,7 @@ pub(super) fn life_totals<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
                 player,
                 life: s.player(player).life().to_i64(),
                 rises: rule_change::life_can_rise(s, t, player),
-                falls: rule_change::life_can_change(s, t, player),
+                falls: rule_change::life_can_fall(s, t, player),
             })
             .collect()
     };

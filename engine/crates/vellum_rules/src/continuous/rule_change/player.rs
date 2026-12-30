@@ -15,16 +15,22 @@ use crate::replacement::protection::{Threat, player_protection_giver};
 use crate::state::{Count, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
-/// Whether `player`'s life total can change: no rule change in force says it can't, as "Until
-/// your next turn, your life total can't change" does (see [CR 119.7], see [CR 119.8]). One AND while
-/// no card in the game makes a change to players. Every loss of life and every payment of life
-/// asks here, and every gain asks [`life_can_rise`].
+/// Whether `player`'s life total can go down: no rule change in force says it can't change, as
+/// "Until your next turn, your life total can't change" does (see [CR 119.7], see [CR 119.8]), or
+/// that they can't lose life. One test of both changes, and one AND while no card in the game makes
+/// a change to players. Every loss of life and every payment of life asks here, and every gain asks
+/// [`life_can_rise`].
 ///
 /// [CR 119.7]: https://yawgatog.com/resources/magic-rules/#R1197
 /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
 #[inline]
-pub(crate) fn life_can_change<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    !player_rule(s, t, player, PlayerRules::LIFE_CANT_CHANGE)
+pub(crate) fn life_can_fall<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    !player_rule_any(
+        s,
+        t,
+        player,
+        PlayerRules::LIFE_CANT_CHANGE.union(PlayerRules::CANT_LOSE_LIFE),
+    )
 }
 
 /// Whether `player`'s life total can go up: no rule change in force says their life total

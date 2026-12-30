@@ -264,7 +264,7 @@ fn resolve_linear<L: Layout>(
             // Short-circuit as soon as any affected player hits <= 0 life (see CR 704.5a).
             let mut k = count;
             for p in s.players_in_turn_order(players) {
-                if !rule_change::life_can_change(s, t, p) {
+                if !rule_change::life_can_fall(s, t, p) {
                     continue;
                 }
                 let cur = s.player(p).life().to_i64();
@@ -280,7 +280,7 @@ fn resolve_linear<L: Layout>(
             {
                 let mut game = Game::new(s, t, sink);
                 for p in game.state.players_in_turn_order(players) {
-                    if !rule_change::life_can_change(game.state, game.table, p) {
+                    if !rule_change::life_can_fall(game.state, game.table, p) {
                         continue;
                     }
                     let cur = game.state.player(p).life().to_i64();
@@ -365,7 +365,7 @@ fn resolve_linear<L: Layout>(
             let mut k = count;
             if let Some(ap) = affected_players {
                 for p in s.players_in_turn_order(ap) {
-                    if !rule_change::life_can_change(s, t, p)
+                    if !rule_change::life_can_fall(s, t, p)
                         || rule_change::protected_from(
                             s,
                             t,

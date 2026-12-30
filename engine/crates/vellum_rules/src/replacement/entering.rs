@@ -24,6 +24,7 @@ mod controlled;
 pub(super) mod copied_counters;
 mod copying;
 mod exiled_pair;
+mod modified;
 mod named_copies;
 pub(super) mod others;
 use amounts::{counters_if, exiled_to_pay, starting_loyalty};
@@ -38,6 +39,7 @@ pub(super) use control::entering_as;
 pub(crate) use control::takers_may_ask;
 pub(crate) use controlled::{controls_at_least, few_other_lands};
 pub(crate) use copying::{copy_question, shown_with_face, values_copied};
+pub(crate) use modified::modified_as_entered;
 pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::{enters_with_additional, gained_types};
 
@@ -370,7 +372,7 @@ pub(super) fn entering<L: Layout>(
             // adds counters only if the object with sunburst is entering the battlefield from
             // the stack as a resolving spell").
             Rewrite::Sunburst => {
-                if let Some((kind, n)) = others::sunburst(s, slot, face) {
+                if let Some((kind, n)) = others::sunburst(s, slot, face, &entry) {
                     entry.enters_with(kind, n)?;
                 }
             }
@@ -492,6 +494,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Madness
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::ShuffleIntoLibrary
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }
             | Rewrite::RedirectNextEvent { .. }
@@ -529,6 +532,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)
             | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::PreventAndShuffleIntoLibrary
             | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
@@ -560,6 +564,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
+            | Rewrite::EnterModified(_)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::MayCreateCopiesOf(_) => continue,

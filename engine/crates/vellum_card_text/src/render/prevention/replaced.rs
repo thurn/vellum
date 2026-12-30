@@ -130,6 +130,15 @@ impl Ctx {
         if let Replaced::Enters { objects, not_cast } = replacement.replaces {
             return self.lasting_enter(*objects, not_cast, replacement.rewrite, duration, &prefix);
         }
+        if let (Replaced::EntersFromExile(&objects), Rewrite::ShuffleIntoLibrary) =
+            (replacement.replaces, replacement.rewrite)
+        {
+            let what = self.noun(objects, Kind::Permanent).plural(Kind::Permanent);
+            return format!(
+                "{prefix}if one or more {what} would enter from exile or after being cast from \
+                 exile, their owners shuffle them into their libraries instead"
+            );
+        }
         if let (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(n)) =
             (replacement.replaces, replacement.rewrite)
         {

@@ -644,6 +644,40 @@ pub(super) fn form_rewrites(
     }
 }
 
+/// The neighbours of each change that [`Rewrite::EnterModified`] gives an entering permanent, and
+/// the permanent entering without that change.
+pub(super) fn entering_changes(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    let Rewrite::EnterModified(changes) = replacement.rewrite else {
+        return;
+    };
+    let mut push = |name: String, changes: Vec<Modification>| {
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            name,
+            Replacement {
+                rewrite: Rewrite::EnterModified(changes.leak()),
+                ..*replacement
+            },
+        ));
+    };
+    for (i, &change) in changes.iter().enumerate() {
+        if changes.len() > 1 {
+            let mut rest = changes.to_vec();
+            rest.remove(i);
+            push(format!("without {change:?}"), rest);
+        }
+        for (name, other) in modifications_of(change) {
+            let mut others = changes.to_vec();
+            others[i] = other;
+            push(name, others);
+        }
+    }
+}
+
 /// The top of the library, and exile, in place of the bottom of a library.
 pub(super) fn bottomed(
     replacement: &Replacement,
@@ -710,6 +744,7 @@ pub(super) fn other_rewrites(
         }
         Rewrite::PreventAndGainLife => ("gaining nothing", Rewrite::PreventAll),
         Rewrite::PreventAndCreateTokens(_) => ("creating nothing", Rewrite::PreventAll),
+        Rewrite::PreventAndShuffleIntoLibrary => ("shuffling nothing", Rewrite::PreventAll),
         Rewrite::PreventRemoveAndCreateTokens(kind, _) => {
             ("creating nothing", Rewrite::PreventAndRemoveUpTo(kind))
         }

@@ -15,7 +15,7 @@ use super::Governed;
 /// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures,
 /// bit 31 is not losing for having no life, bit 32 is foretelling on any player's turn,
 /// bit 33 is being dealt damage as though its source had infect, bit 34 is playing with your hand
-/// revealed, and bit 35 is being unable to draw cards.
+/// revealed, bit 35 is being unable to draw cards, and bit 38 is being unable to lose life.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u64);
 
@@ -243,6 +243,14 @@ impl PlayerRules {
     /// "Players can't draw cards": no draw can happen, and a draw that can't happen can't be
     /// replaced either (see CR 614.17c).
     pub const CANT_DRAW_CARDS: PlayerRules = PlayerRules(1 << 35);
+
+    /// "Players can't lose life" ([CR 119.8]): "If an effect says that a player can't lose life,
+    /// that player can't make an exchange such that the player's life total would become lower ...
+    /// In addition, a cost that involves having that player pay life can't be paid." Damage is still
+    /// dealt to them, and they can still gain life, unlike [`PlayerRules::LIFE_CANT_CHANGE`].
+    ///
+    /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
+    pub const CANT_LOSE_LIFE: PlayerRules = PlayerRules(1 << 38);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

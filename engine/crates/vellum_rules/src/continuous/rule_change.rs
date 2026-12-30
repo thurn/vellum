@@ -112,7 +112,7 @@ pub use player::{
     protected_from_opponents,
 };
 pub(crate) use player::{
-    draws_allowed, exhaust_begun, exhausts_again, graveyard_ability_begun, life_can_change,
+    draws_allowed, exhaust_begun, exhausts_again, graveyard_ability_begun, life_can_fall,
     life_can_rise, limits_draws, on_any_turn, player_protection_maker, player_rule_any,
     protected_from, protection_giver, settle_for_draws, started_protections, unspent_mana,
 };

@@ -494,7 +494,7 @@ type Dealt<L> = (Permanent<L>, <L as Layout>::Count);
 /// killed them all. Returns each group of tokens with what each token of the group was dealt.
 #[cold]
 #[inline(never)]
-fn dealt_tokens<L: Layout>(
+pub(super) fn dealt_tokens<L: Layout>(
     game: &mut Game<'_, L>,
     tokens: Permanent<L>,
     amount: L::Count,

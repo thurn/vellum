@@ -482,6 +482,7 @@ fn store_bits() {
         (PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN, 30),
         (PlayerRules::HAND_REVEALED, 34),
         (PlayerRules::DRAWS_REVEALED, 37),
+        (PlayerRules::CANT_LOSE_LIFE, 38),
     ];
     for (rule, bit) in player_rules {
         assert_eq!(rule.bits(), 1 << bit, "{rule:?}");

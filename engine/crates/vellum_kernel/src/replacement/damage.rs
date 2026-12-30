@@ -49,6 +49,7 @@ pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
         // Counters go on a permanent the damage would be dealt to, and only a player mills.
         Rewrite::AsCounters(_)
         | Rewrite::PreventAndAddCountersToDamaged(_)
+        | Rewrite::PreventAndShuffleIntoLibrary
         | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
         | Rewrite::InsteadDamagedPlayerMills => given_to_recipient(matching, rewrite),
         // "This creature's controller and that player": the damage is the permanent's own, to a
@@ -62,7 +63,8 @@ pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
 }
 
 /// Whether each recipient of the damage `matching` is about can be given what `rewrite` puts in
-/// place of it: counters are put on a permanent, and a player mills cards.
+/// place of it: counters are put on a permanent, which may be shuffled into a library, and a player
+/// mills cards.
 fn given_to_recipient(matching: &DamageMatch, rewrite: Rewrite) -> bool {
     if rewrite == Rewrite::InsteadDamagedPlayerMills {
         matches!(matching.to, Some(Recipients::Players(_)))

@@ -482,6 +482,7 @@ mod prevented_for_counters;
 mod prevented_some;
 mod prevented_source_draws;
 mod prevented_to_distribute;
+mod prevented_to_shuffle;
 mod processing;
 mod produced_mana;
 mod proliferate;

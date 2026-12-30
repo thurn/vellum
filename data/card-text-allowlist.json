@@ -14556,17 +14556,6 @@
     ],
     "extra": []
   },
-  "Neurok Transmuter": {
-    "reason": "wording",
-    "note": "\"Isn't an artifact\" and \"stops being an artifact\" both remove the type for the same duration.",
-    "missing": [
-      "not"
-    ],
-    "extra": [
-      "being",
-      "stop"
-    ]
-  },
   "Arcbound Wanderer": {
     "reason": "wording",
     "note": "Modular with sunburst is printed as one keyword line; the two abilities are sunburst's counters and modular's dies trigger, and the renderer names only sunburst.",

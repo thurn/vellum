@@ -17,7 +17,8 @@ impl Scope<'_> {
     /// Other kinds act on objects the filter tells apart by what they are: an
     /// exile instead of a graveyard, more counters on permanents, as "if you would put one or more
     /// +1/+1 counters on a creature you control, put that many plus one" says, an exile instead of
-    /// entering ("if a nontoken creature would enter and it wasn't cast"), and a fixed number of
+    /// entering ("if a nontoken creature would enter and it wasn't cast"), a shuffle into a library
+    /// instead of entering from exile, and a fixed number of
     /// counters that permanents enter with ("each creature you control enters with an additional
     /// +1/+1 counter on it"), or a permanent entering tapped. The exile replacement may also
     /// apply to permanents that an opponent controls ([`about_a_permanent`]). A floor on the life
@@ -87,6 +88,10 @@ impl Scope<'_> {
                 rewrite: crate::Rewrite::ToZone(Zone::Exile),
             }
             | crate::Replacement {
+                replaces: crate::Replaced::EntersFromExile(objects),
+                rewrite: crate::Rewrite::ShuffleIntoLibrary,
+            }
+            | crate::Replacement {
                 replaces:
                     crate::Replaced::Counters {
                         objects,
@@ -108,7 +113,7 @@ impl Scope<'_> {
             } => (objects, true),
             _ => {
                 return Err(Malformed::NotYet(
-                    "a lasting replacement other than exile, more counters, counters to enter with, entering tapped, more tokens, tokens or permanents under your control or a floor on life lost to damage",
+                    "a lasting replacement other than exile, a shuffle instead of entering from exile, more counters, counters to enter with, entering tapped, more tokens, tokens or permanents under your control or a floor on life lost to damage",
                 ));
             }
         };
