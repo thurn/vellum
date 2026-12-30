@@ -16,6 +16,11 @@ static LANDS: Amount = Amount::Count(&permanents(Filter::All(&[
     Filter::Whose(&Players::You),
 ])));
 
+static WITH_COUNTERS: PutOnto = PutOnto {
+    counters: &[(CounterKind::PlusOne, LANDS)],
+    ..onto_battlefield(those())
+};
+
 pub static CARD: CardDef = Printed::TheFirstTyrannicWar
     .abilities(&[
         Ability::chapter(1).effect(&sequence(&[
@@ -26,14 +31,12 @@ pub static CARD: CardDef = Printed::TheFirstTyrannicWar
                     .most(1)
                     .places(Place::Battlefield, Place::None),
             ),
-            if_else(
-                Condition::Is(those(), Filter::ManaCostHasX),
-                &put_onto_battlefield(&PutOnto {
-                    counters: &[(CounterKind::PlusOne, LANDS)],
-                    ..onto_battlefield(those())
-                }),
-                &put_onto_battlefield(&onto_battlefield(those())),
-            ),
+            // "If its mana cost contains {X}" asks about the permanent as it enters (the
+            // 2022-10-07 ruling), so a copy effect changes the answer.
+            Effect::Bring(Bring::ReturnCountedByFilter {
+                put: &WITH_COUNTERS,
+                only: &[(CounterKind::PlusOne, &Filter::ManaCostHasX)],
+            }),
         ])),
         Ability::chapters::<2, 3>()
             .target(&TargetSpec::permanent(Filter::All(&[

@@ -115,7 +115,7 @@ const fn counted_by_type(put: &crate::PutOnto, only: &[(CounterKind, crate::Type
 }
 
 /// [`counted_by_type`] for the filters of [`crate::Bring::ReturnCountedByFilter`], each of which
-/// is some card types or one subtype.
+/// is some card types, one subtype or "its mana cost contains {X}".
 const fn counted_by_filter(
     put: &crate::PutOnto,
     only: &[(CounterKind, &'static crate::Filter)],
@@ -135,7 +135,10 @@ const fn counted_by_filter(
         let read = if let crate::Filter::Types(types) = filter {
             !types.is_empty()
         } else {
-            matches!(filter, crate::Filter::SubtypeWord(_))
+            matches!(
+                filter,
+                crate::Filter::SubtypeWord(_) | crate::Filter::ManaCostHasX
+            )
         };
         if times_given(put, kind) != 1 || named != 1 || !read {
             return false;

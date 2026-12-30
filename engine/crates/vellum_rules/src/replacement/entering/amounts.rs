@@ -47,7 +47,11 @@ pub(super) fn counters_if<L: Layout>(
         ..without
     };
     let would_be = layers::entering::as_it_would_exist(s, t, slot, as_it_enters, copied)?;
-    without.with_counters_of(t, &entry, asked, &would_be)
+    // The layers don't hold a mana cost, which only a copy effect changes (see CR 707.2).
+    let values = super::entering_values(s, t, slot, as_it_enters, copied);
+    let face = values.face(t);
+    let cost_has_x = face.has_mana_cost && face.cost.x > 0;
+    without.with_counters_of(t, &entry, asked, &would_be, cost_has_x)
 }
 
 /// The value of `amount`, a count of the cards exiled with the object in `slot`, as it enters

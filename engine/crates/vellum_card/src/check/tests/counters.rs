@@ -429,7 +429,8 @@ fn a_counter_limited_to_a_type_is_one_the_permanent_enters_with() {
     }
 }
 
-/// A filter that limits a counter is one that the permanent is asked as it enters: types or a subtype.
+/// A filter that limits a counter is one that the permanent is asked as it enters: types, a subtype
+/// or {X} in its mana cost.
 #[test]
 fn a_counter_limited_by_a_filter_asks_for_types_or_a_subtype() {
     use CounterKind::{Charge, PlusOne};
@@ -443,6 +444,7 @@ fn a_counter_limited_by_a_filter_asks_for_types_or_a_subtype() {
     static EACH: Effect = spell(&[(PlusOne, CREATURE), (Charge, SPACECRAFT)]);
     static NONE: Effect = spell(&[]);
     static TWICE: Effect = spell(&[(PlusOne, CREATURE), (PlusOne, SPACECRAFT)]);
+    static HAS_X: Effect = spell(&[(PlusOne, &Filter::ManaCostHasX)]);
     static TAPPED: Effect = spell(&[(PlusOne, &Filter::Tapped)]);
     let check = |effect: &'static Effect| {
         checked(Box::leak(Box::new([Ability::spell()
@@ -450,6 +452,7 @@ fn a_counter_limited_by_a_filter_asks_for_types_or_a_subtype() {
             .effect(effect)])))
     };
     assert_eq!(check(&EACH), Ok(()));
+    assert_eq!(check(&HAS_X), Ok(()));
     for refused in [&NONE, &TWICE, &TAPPED] {
         assert_eq!(check(refused), Err(Malformed::ArrivalCounters));
     }

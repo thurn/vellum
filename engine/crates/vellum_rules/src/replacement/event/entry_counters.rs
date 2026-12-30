@@ -32,6 +32,8 @@ pub(crate) enum Wanted {
     /// A permanent of one of these types.
     Types(Types),
     Subtype(Subtype),
+    /// A permanent whose mana cost contains {X}.
+    CostHasX,
 }
 
 impl Wanted {
@@ -42,8 +44,10 @@ impl Wanted {
             Wanted::Types(types)
         } else if let Filter::SubtypeWord(word) = *filter {
             Wanted::Subtype(word.read(words))
+        } else if let Filter::ManaCostHasX = *filter {
+            Wanted::CostHasX
         } else {
-            unreachable!("the card table admits types or a subtype")
+            unreachable!("the card table admits types, a subtype or {{X}} in the cost")
         }
     }
 }
@@ -72,30 +76,39 @@ impl CountersIf {
         CountersIf(asked)
     }
 
-    /// Whether a permanent with the characteristics `of` is given the counters at `place`.
-    fn gives<L: Layout>(self, t: &GameTable, place: usize, of: &Derived<L>) -> bool {
+    /// Whether a permanent with the characteristics `of`, and {X} in its mana cost if
+    /// `cost_has_x`, is given the counters at `place`.
+    fn gives<L: Layout>(
+        self,
+        t: &GameTable,
+        place: usize,
+        of: &Derived<L>,
+        cost_has_x: bool,
+    ) -> bool {
         match self.0.get(place) {
             None | Some(Wanted::Anything) => true,
             Some(&Wanted::Types(types)) => of.types.intersects(types),
             Some(&Wanted::Subtype(subtype)) => of.subtypes.contains(t.subtypes(), subtype),
+            Some(Wanted::CostHasX) => cost_has_x,
         }
     }
 }
 
 impl<L: Layout> Entry<L> {
     /// This entry, which has no counters yet, with those of `from` that `asked` gives a permanent
-    /// with the characteristics `of`.
+    /// with the characteristics `of`, and {X} in its mana cost if `cost_has_x`.
     pub(in crate::replacement) fn with_counters_of(
         mut self,
         t: &GameTable,
         from: &Self,
         asked: CountersIf,
         of: &Derived<L>,
+        cost_has_x: bool,
     ) -> Result<Self, Full> {
         let places = std::iter::once(from.counters).chain(from.additional);
         for (place, counters) in places.enumerate() {
             if let Some((kind, n)) = counters
-                && asked.gives(t, place, of)
+                && asked.gives(t, place, of, cost_has_x)
             {
                 self.enters_with(kind, n)?;
             }
