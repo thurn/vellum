@@ -1,0 +1,101 @@
+"""A landing's replay runs the `module` check again when a commit that landed in between touches
+what it reads, and must fail when that commit breaks a module."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import pytest
+
+from vellum_tools import paths
+from vellum_tools.ignite import modules
+from vellum_tools.modules import manifest, sync
+
+ON_WINDOWS: bool = sys.platform == "win32"
+API = "engine/crates/vellum_module/src/lib.rs"
+
+
+def crate(root: Path, directory: str, name: str, extra: str, source: str) -> None:
+    (root / directory / "src").mkdir(parents=True, exist_ok=True)
+    (root / directory / "Cargo.toml").write_text(
+        f'[package]\nname = "{name}"\nversion = "0.1.0"\nedition = "2024"\n{extra}'
+    )
+    (root / directory / "src/lib.rs").write_text(source)
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
+def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    toolchain = paths.REPO / "rust-toolchain.toml"
+    (tmp_path / toolchain.name).write_bytes(toolchain.read_bytes())
+    (tmp_path / ".gitignore").write_text("target/\n")
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["engine/crates/*", "modules/demo/rules"]\n'
+        'resolver = "3"\n'
+    )
+    crate(
+        tmp_path, "engine/crates/vellum_workspace_hack", "vellum_workspace_hack", "", ""
+    )
+    crate(
+        tmp_path,
+        "engine/crates/vellum_module",
+        "vellum_module",
+        "",
+        "pub fn players() -> u8 { 2 }\n",
+    )
+    directory = tmp_path / "modules"
+    (directory / "clippy.toml").parent.mkdir()
+    (directory / "clippy.toml").write_text("")
+    sync.scaffold(directory, "demo", ("rules",))
+    crate(
+        tmp_path,
+        "modules/demo/rules",
+        manifest.package_name("demo", "rules"),
+        '[dependencies]\nvellum_module = { path = "../../../engine/crates/vellum_module" }\n'
+        + sync.scaffold_lints("rules", directory),
+        "#[test]\nfn two_players() { let n: u8 = vellum_module::players(); assert_eq!(n, 2); }\n",
+    )
+    # The fixture has no crate of generated words, so its module has no build script.
+    (directory / "demo/rules/build.rs").unlink()
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/modules.json").write_text(
+        '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],'
+        '"switched_off":[]}'
+    )
+    modules.commands.run_cargo(
+        ["cargo", "generate-lockfile", "--offline"], tmp_path, dict(os.environ)
+    )
+
+    def commit(message: str) -> str:
+        modules.git(tmp_path, "add", ".")
+        author = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+        modules.git(tmp_path, *author, "commit", "-qm", message)
+        return modules.git(tmp_path, "rev-parse", "HEAD").strip()
+
+    modules.git(tmp_path, "init", "-q")
+    base = commit("test: base")
+    (tmp_path / API).write_text("pub fn players() -> u32 { 2 }\n")
+    staging = commit("test: change the module API")
+    modules.git(tmp_path, "checkout", "-q", "--detach", base)
+    (tmp_path / "modules/demo/words/en-US/module.ftl").write_text("title = Demo\n")
+    commit("test: edit demo")
+    role = "module:demo:rules:test"
+    before = modules.run(tmp_path, role)
+    assert before.outcome == "pass", before.message
+
+    author = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+    modules.git(tmp_path, *author, "rebase", "-q", staging)
+    monkeypatch.setenv("IGNITE_BASE", staging)
+    listed = {check.check: check for check in modules.listing(tmp_path, "gate")}
+    # The landed file is in a crate that the check reads, so the replay runs it again.
+    assert f"crate:{listed[role].package}" in listed[role].inputs
+    lock = modules.graph.lock_packages(manifest.table(tmp_path / "Cargo.lock"))
+    assert "vellum_module" in {
+        k[0] for k in modules.closure(lock, listed[role].package)
+    }
+    after = modules.run(tmp_path, role)
+    assert after.outcome == "fail", after.message
+    assert "Clippy failed" in after.message

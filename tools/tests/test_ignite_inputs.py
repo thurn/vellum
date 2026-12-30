@@ -214,17 +214,13 @@ def test_every_family_declares_the_modules_its_adapter_loads() -> None:
 
 
 def test_module_selection_names_the_python_that_checks_a_module() -> None:
-    """An edit to a tool outside `TOOLS` selects no module crate. The three exceptions import
-    card and drafting code for work that neither lints nor tests a module."""
+    """An edit to a tool outside `TOOLS` selects no module crate. The exception imports
+    card code for work that neither lints nor tests a module."""
     from vellum_tools.ignite import modules
 
     files = python.project_files(REPO / "tools")
     package = "tools/src/vellum_tools/modules/"
-    unread = {
-        "tools/src/vellum_tools/draft_scope.py",
-        f"{package}boundary.py",
-        f"{package}sync.py",
-    }
+    unread = {f"{package}sync.py"}
     names = {p.relative_to(REPO).as_posix(): m for m, p in files.items()}
     checking = {p for p in names if p in modules.TOOLS or p.startswith(package)}
     assert set(modules.TOOLS) <= checking

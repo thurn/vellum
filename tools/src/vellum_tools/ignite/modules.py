@@ -11,7 +11,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from .. import draft_scope, paths
+from .. import git_changes, paths
 from ..modules import boundary, commands, graph, manifest, policy, regressions
 from . import Listed, Result, listed, report
 from .rule_files import Incomplete, git, landing_changes
@@ -30,7 +30,7 @@ SHARED: tuple[str, ...] = (
 TOOLS: tuple[str, ...] = (
     "tools/src/vellum_tools/__init__.py",
     "tools/src/vellum_tools/cargo_units.py",
-    "tools/src/vellum_tools/draft_scope.py",
+    "tools/src/vellum_tools/git_changes.py",
     "tools/src/vellum_tools/ignite/__init__.py",
     "tools/src/vellum_tools/ignite/modules.py",
     "tools/src/vellum_tools/ignite/rule_files.py",
@@ -267,7 +267,7 @@ def main(args: list[str]) -> int:
                 listed(checks)
             except (
                 Incomplete,
-                draft_scope.GitFailed,
+                git_changes.GitFailed,
                 KeyError,
                 OSError,
                 ValueError,

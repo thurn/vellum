@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from .. import draft_scope
-from ..ignite import rules
+from .. import git_changes
+from ..ignite import rule_files
 from . import graph, manifest, saves, sync
 
 LOCK = "Cargo.lock"
@@ -25,7 +25,7 @@ class Classification:
 
 def declared_modules(root: Path, base: str) -> set[str]:
     trailer_format = f"%(trailers:key={TRAILER},unfold)"
-    lines = rules.git(
+    lines = rule_files.git(
         root, "log", f"--format={trailer_format}", f"{base}..HEAD"
     ).splitlines()
     declared: set[str] = set()
@@ -85,7 +85,7 @@ def registry_outputs(root: Path) -> set[str]:
 def require_base_tree(base_tree: Path | None, base: str) -> Path:
     if base_tree is None:
         raise ValueError("module boundary requires a materialized landing base")
-    if rules.git(base_tree, "rev-parse", "HEAD").strip() != base or rules.git(
+    if rule_files.git(base_tree, "rev-parse", "HEAD").strip() != base or rule_files.git(
         base_tree, "status", "--porcelain"
     ):
         raise ValueError("materialized landing base must be clean at the gate commit")
@@ -103,10 +103,10 @@ def check(
     ref = base or os.environ.get("IGNITE_BASE")
     if not ref:
         raise ValueError("IGNITE_BASE names no landing base")
-    base = rules.git(root, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
-    rules.git(root, "merge-base", "--is-ancestor", base, "HEAD")
+    base = rule_files.git(root, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
+    rule_files.git(root, "merge-base", "--is-ancestor", base, "HEAD")
     root = root.resolve()
-    changes = draft_scope.changed_paths(root, base)
+    changes = git_changes.changed_paths(root, base)
     changed = set(changes)
     declared = declared_modules(root, base)
 

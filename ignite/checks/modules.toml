@@ -14,8 +14,27 @@ gate_inputs = { "module:" = ["**"] }
 gate_inputs_run_on_replay = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.modules list module {stage}"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.modules run module {checks}"
+# Name the Python the check imports, not all of `tools/`: a replay runs the check again when a
+# commit that landed in between touches any of these, so an edit to an unrelated tool made it
+# list and run every module again. `test_ignite_inputs.py` compares this list with the imports.
 inputs = [
-  "tools/src/vellum_tools/**",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/card_crates.py",
+  "tools/src/vellum_tools/card_files.py",
+  "tools/src/vellum_tools/card_store.py",
+  "tools/src/vellum_tools/cargo_units.py",
+  "tools/src/vellum_tools/git_changes.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/modules.py",
+  "tools/src/vellum_tools/ignite/rule_files.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/modules/**",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/rustc_host.py",
+  "tools/src/vellum_tools/set_groups.py",
+  "tools/src/vellum_tools/store_cards.py",
+  "tools/src/vellum_tools/workspace.py",
+  "tools/src/vellum_tools/workspace_hack.py",
   "tools/pyproject.toml",
   "tools/uv.lock",
   "modules/clippy.toml",

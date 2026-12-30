@@ -5695,5 +5695,10 @@
     "label": "The reply to a landing refused for a rebase conflict, and the guide on refused landings, tell the worker to run `ignite land` straight after resolving, without builds, tests or lint of its own, unless it rewrote logic. Landings with a conflict had averaged 31.8 minutes against 10.5 for landings never refused.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing's replay no longer lists and runs the `module` check after a commit that landed in between edited only a Python tool that the check does not import. The family declared all of `tools/src/vellum_tools/` as an input, and 42 of the last 300 commits on staging edited a tool there and no crate below a module. Such a replay ran two commands (the listing and the checks, about 1.5 seconds warm in a cloud container, 6 for a first listing) and now runs none.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

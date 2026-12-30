@@ -24,6 +24,7 @@ from vellum_tools import (
     count_relative,
     draft,
     draft_scope,
+    git_changes,
     nearest,
     paths,
     provisional,
@@ -124,7 +125,7 @@ def tree(
             f"{spec} missing\n" for spec in (stdin or "").splitlines()
         ).encode()
 
-    monkeypatch.setattr(draft_scope, "git", missing_blobs)
+    monkeypatch.setattr(git_changes, "git", missing_blobs)
     bulk = tmp_path / "rulings.jsonl"
     ruling = {"oracle_id": OLD, "published_at": "2020-01-01", "comment": "It draws."}
     bulk.write_text(json.dumps(ruling) + "\n")
@@ -245,7 +246,7 @@ def test_preparation_is_shared_without_sharing_card_verdicts(
 
     monkeypatch.setattr(card_store.Store, "names", names_in)
     monkeypatch.setattr(card_store.Store, "card", lookup)
-    monkeypatch.setattr(draft_scope, "git", read_base)
+    monkeypatch.setattr(git_changes, "git", read_base)
     monkeypatch.setattr(Path, "glob", glob)
     assert check(sources, *names, mark=True) == 1
     assert scans == [sources.store]
