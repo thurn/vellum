@@ -239,6 +239,7 @@ pub(super) fn redirections<S: Copy + Eq>(
             Change::RedirectTo { .. }
                 | Change::RedirectToChosen
                 | Change::RedirectToController
+                | Change::RedirectToSourceController
                 | Change::RedirectNext
                 | Change::RedirectNextEvent
                 | Change::MayTake
@@ -248,10 +249,14 @@ pub(super) fn redirections<S: Copy + Eq>(
     // Two effects that send the damage to the same creature give its controller the same choice, and
     // so do two that send it to that controller.
     let other_redirect = redirects.find(|candidate| {
-        let to_controller = |c: Candidate<S>| c.change == Change::RedirectToController;
+        let to_controller = matches!(
+            candidate.change,
+            Change::RedirectToController | Change::RedirectToSourceController
+        );
         let same_creature = matches!((redirect.map(|first| first.key), candidate.key),
             (Some(Key::Redirect(_, a)), Key::Redirect(_, b)) if a == b);
-        let same_player = redirect.is_some_and(to_controller) && to_controller(*candidate);
+        let same_player =
+            to_controller && redirect.is_some_and(|first| first.change == candidate.change);
         !(same_creature || same_player)
     });
     [redirect, other_redirect]

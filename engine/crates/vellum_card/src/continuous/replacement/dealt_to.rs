@@ -409,6 +409,60 @@ impl Replacement {
         }
     }
 
+    /// "If a source would deal [n] or less damage to [a recipient], prevent that damage"
+    /// ([`Rewrite::PreventAllIfAtMost`]), of the damage `matching` accepts. Each source is judged by
+    /// itself, by what it would deal as this is applied: 2 damage of each of two sources is
+    /// prevented where `n` is 3, and 2 damage that is doubled first is dealt. Damage that can't be
+    /// prevented is dealt (see CR 615.12). Callous Giant.
+    pub const fn prevents_damage_up_to(matching: &'static DamageMatch, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAllIfAtMost(n),
+        }
+    }
+
+    /// "If a source would deal [more than `n`] damage to [a recipient], that source deals [n] damage
+    /// to it instead" ([`Rewrite::AtMost`]), of the damage `matching` accepts. "4 or more" is an `n`
+    /// of 3. It prevents nothing, so it applies to damage that can't be prevented too ([CR 614.1a]):
+    /// "Effects that use the word “instead” are replacement effects." Divine Presence.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn limits_damage_to(matching: &'static DamageMatch, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::AtMost(n),
+        }
+    }
+
+    /// "Prevent all damage that would be dealt to a creature by another creature if they share a
+    /// color" ([`Rewrite::PreventAllIfSharesColor`]), of the damage to permanents that `matching`
+    /// accepts. The colors are those the two have as the damage would be dealt, and a source that has
+    /// left had the colors it last had (see CR 608.2h). Something colorless shares no color with
+    /// anything ([CR 105.2c]): "A colorless object has no color." The source is a permanent other
+    /// than the one dealt the damage. Well-Laid Plans.
+    ///
+    /// [CR 105.2c]: https://yawgatog.com/resources/magic-rules/#R1052c
+    pub const fn prevents_damage_sharing_color(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAllIfSharesColor,
+        }
+    }
+
+    /// "If [a source] would deal damage to [a recipient], it deals that damage to its controller
+    /// instead" ([`Rewrite::DealtToSourceController`]), a redirection effect (see CR 614.9) of the
+    /// damage `matching` accepts. The source stays the same, and damage that can't be prevented is
+    /// redirected too. Damage that the source would deal its own controller stays as it is. Harsh
+    /// Judgment.
+    pub const fn redirects_damage_to_source_controller(
+        matching: &'static DamageMatch,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::DealtToSourceController,
+        }
+    }
+
     /// "If [a source] would deal damage to [a recipient], prevent half that damage, rounded up"
     /// ([`Rewrite::PreventHalfRoundedUp`]), of the damage `matching` accepts.
     pub const fn prevents_half_damage_matching(matching: &'static DamageMatch) -> Replacement {

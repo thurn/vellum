@@ -46,6 +46,18 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PreventAllBut(n)) => {
                 vec![self.replaced_damage(*matching, prevention::Dealt::AllButPrevented(n))]
             }
+            (Replaced::Damage(matching), Rewrite::PreventAllIfAtMost(n)) => {
+                vec![self.prevented_up_to(*matching, n)]
+            }
+            (Replaced::Damage(matching), Rewrite::AtMost(n)) => {
+                vec![self.limited_damage(*matching, n)]
+            }
+            (Replaced::Damage(matching), Rewrite::PreventAllIfSharesColor) => {
+                vec![self.prevented_sharing_color(*matching)]
+            }
+            (Replaced::Damage(matching), Rewrite::DealtToSourceController) => {
+                vec![self.redirected_to_source_controller(*matching)]
+            }
             (Replaced::Damage(matching), Rewrite::PreventHalfRoundedUp) => {
                 vec![self.half_prevented(*matching)]
             }

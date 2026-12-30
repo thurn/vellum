@@ -763,6 +763,10 @@ impl Ctx {
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)
+                | Rewrite::PreventAllIfAtMost(_)
+                | Rewrite::AtMost(_)
+                | Rewrite::DealtToSourceController
+                | Rewrite::PreventAllIfSharesColor
                 | Rewrite::CreateUnder(_)
                 | Rewrite::HalveRoundedDown
                 | Rewrite::EnterAsCopyOf(_)

@@ -4,6 +4,8 @@
 //!
 //! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 
+mod damage_limits;
+
 use vellum_card::effect::build::permanents;
 use vellum_card::effect::build::{
     damage_from, deal_damage_to_any_target, deals_prevented_damage, destroy, exchange_control,

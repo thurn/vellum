@@ -442,6 +442,10 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PreventCountedPerSource(_)
             | Rewrite::MayPreventCounted(_)
             | Rewrite::PreventAllBut(_)
+            | Rewrite::PreventAllIfAtMost(_)
+            | Rewrite::AtMost(_)
+            | Rewrite::DealtToSourceController
+            | Rewrite::PreventAllIfSharesColor
             | Rewrite::CreateUnder(_)
             | Rewrite::HalveRoundedDown
             | Rewrite::EnterAsCopyOf(_)

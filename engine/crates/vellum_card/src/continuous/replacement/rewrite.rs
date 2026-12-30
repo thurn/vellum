@@ -1,6 +1,6 @@
 //! What happens instead of the event that a replacement effect replaces.
 
-use super::{AddedToken, ChosenKind, EntryAction};
+use super::{AddedToken, ChosenKind, EntryAction, RedirectedAmount};
 #[cfg(doc)]
 use super::{Replaced, Replacement};
 use crate::Amount;
@@ -466,6 +466,17 @@ pub enum Rewrite {
     /// Prevent damage from each matching source to each matching recipient in excess of this
     /// amount ([`Replacement::prevents_all_but`]).
     PreventAllBut(u8),
+    /// "If a source would deal that much damage or less, prevent that damage"
+    /// ([`Replacement::prevents_damage_up_to`]).
+    PreventAllIfAtMost(u8),
+    /// "If a source would deal more than that much damage, it deals that much instead"
+    /// ([`Replacement::limits_damage_to`]).
+    AtMost(u8),
+    /// "It deals that damage to its controller instead" ([`Replacement::redirects_damage_to_source_controller`]).
+    DealtToSourceController,
+    /// "Prevent that damage if its source and the creature share a color"
+    /// ([`Replacement::prevents_damage_sharing_color`]).
+    PreventAllIfSharesColor,
     /// "Prevent half that damage, rounded up" ([CR 615.1]): of the damage as it is when this is
     /// applied ([CR 616.1]), so doubling it first and halving it first differ. Damage that can't
     /// be prevented is dealt in full. Gisela, Blade of Goldnight.
@@ -839,12 +850,4 @@ pub enum Rewrite {
     /// Before you planeswalk, put one of the top two planar cards on the bottom and keep one on
     /// top (CR 701.31a, CR 901.3).
     OrderPlanarTopTwo,
-}
-
-/// How much damage a [`Rewrite::RedirectNext`] redirects.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum RedirectedAmount {
-    Fixed(u8),
-    /// "The next X damage": the amount as the spell or ability resolves (see CR 608.2h).
-    Of(&'static Amount),
 }

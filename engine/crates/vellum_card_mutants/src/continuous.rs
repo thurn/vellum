@@ -420,6 +420,8 @@ pub(super) fn replacements(
         Rewrite::Multiply(n) => numbers(n, &Rewrite::Multiply),
         Rewrite::Plus(n) => numbers(n, &Rewrite::Plus),
         Rewrite::Prevent(n) => numbers(n, &Rewrite::Prevent),
+        Rewrite::PreventAllIfAtMost(n) => numbers(n, &Rewrite::PreventAllIfAtMost),
+        Rewrite::AtMost(n) => numbers(n, &Rewrite::AtMost),
         Rewrite::Minus(n) => numbers(n, &Rewrite::Minus),
         Rewrite::SearchTop(n) => numbers(n, &Rewrite::SearchTop),
         Rewrite::DamageLifeFloor(n) => numbers(n, &Rewrite::DamageLifeFloor),

@@ -28,6 +28,7 @@ mod chosen_pair;
 mod destroy_next;
 mod divided;
 mod heals_prior;
+mod limits;
 pub(crate) use heals_prior::heals_prior;
 pub(crate) mod lasting;
 mod may_prevent;
@@ -297,6 +298,8 @@ fn rewritten<L: Layout>(
             }
             Change::PreventOfSource(n) => per_source::prevent(counters, c.key, &p, n)?,
             Change::PreventAllBut(n) => remaining::all_but::<L>(p.amount, n, sources)?,
+            Change::PreventUpTo(n) => counters.more_than(p.amount, n)?,
+            Change::AtMost(n) => counters.at_most(p.amount, n)?,
             Change::Half { .. } => remaining::half::<L>(p.amount, sources)?,
             Change::Multiply(n) | Change::MultiplyNext(n) => {
                 if let (Change::MultiplyNext(_), Key::Shield(timestamp)) = (c.change, c.key) {
@@ -428,8 +431,8 @@ fn rewritten<L: Layout>(
                 modifiers::redirect(game, &mut p, c, counters)?;
                 p.amount
             }
-            Change::RedirectToController => {
-                to_controller::apply(game.state(), &mut p, counters);
+            Change::RedirectToController | Change::RedirectToSourceController => {
+                to_controller::apply(game.state(), &mut p, c.change, counters);
                 p.amount
             }
             Change::RedirectNext => redirect_next::apply(game, &mut p, c, counters, &applied)?,

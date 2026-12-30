@@ -236,6 +236,10 @@ impl Change {
             | Rewrite::PreventCountedPerSource(_)
             | Rewrite::MayPreventCounted(_)
             | Rewrite::PreventAllBut(_)
+            | Rewrite::PreventAllIfAtMost(_)
+            | Rewrite::AtMost(_)
+            | Rewrite::DealtToSourceController
+            | Rewrite::PreventAllIfSharesColor
             | Rewrite::CreateUnder(_)
             | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)

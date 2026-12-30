@@ -35,6 +35,9 @@ pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
         | Rewrite::Minus(1..)
         | Rewrite::Prevent(1..)
         | Rewrite::PreventAllBut(1..)
+        | Rewrite::PreventAllIfAtMost(1..)
+        | Rewrite::AtMost(1..)
+        | Rewrite::DealtToSourceController
         | Rewrite::PlusAmount(_)
         | Rewrite::PreventCounted(_)
         | Rewrite::PreventCountedPerSource(_)
@@ -51,8 +54,8 @@ pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
         | Rewrite::PreventAndPutCounter(_)
         | Rewrite::AsCountersOnThis(_)
         | Rewrite::DealtTo(Objects::AttachedTo | Objects::This) => true,
-        // Only a permanent has a controller for the damage to go to.
-        Rewrite::DealtToItsController => {
+        // Only a permanent has a controller for the damage to go to, or colors.
+        Rewrite::DealtToItsController | Rewrite::PreventAllIfSharesColor => {
             matches!(matching.to, Some(Recipients::Permanents(_)))
         }
         // Counters go on a permanent the damage would be dealt to, and only a player mills.

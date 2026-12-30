@@ -27,6 +27,7 @@ impl Change {
             | Change::MayPreventEach(_)
             | Change::PreventOfSource(_)
             | Change::PreventAllBut(_)
+            | Change::PreventUpTo(_)
             | Change::ShieldCounter { .. }
             | Change::PreventForCounters { .. }
             | Change::PreventForCounter { .. }
@@ -50,9 +51,11 @@ impl Change {
             | Change::Plus(_)
             | Change::Less(_)
             | Change::AtLeast(_)
+            | Change::AtMost(_)
             | Change::RedirectTo { .. }
             | Change::RedirectToChosen
             | Change::RedirectToController
+            | Change::RedirectToSourceController
             | Change::RedirectNext
             | Change::RedirectNextEvent
             | Change::MayTake
