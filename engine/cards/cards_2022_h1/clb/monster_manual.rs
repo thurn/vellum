@@ -48,7 +48,9 @@ pub static CARD: CardDef = card_with_shape(
                 choose(
                     you(),
                     Objects::Matching(&Objects::Those, Filter::Types(Types::CREATURE)),
-                    Prompt::new(Purpose::Choose).places(Place::Hand, Place::None),
+                    Prompt::new(Purpose::Choose)
+                        .most(1)
+                        .places(Place::Hand, Place::None),
                 ),
                 return_to_hand(those()),
             ]))])

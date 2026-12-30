@@ -23599,5 +23599,23 @@
       "1",
       "until"
     ]
+  },
+  "Guardian Naga // Banishing Coils": {
+    "reason": "wording",
+    "note": "\"During your turn, prevent all damage\" and \"prevent all damage as long as it's your turn\" apply the same prevention at the same times.",
+    "missing": [
+      "long"
+    ],
+    "extra": [
+      "during"
+    ]
+  },
+  "You've Been Caught Stealing": {
+    "reason": "wording",
+    "note": "\"You create a Treasure token\" and \"create a Treasure token\" both have the spell's controller create it.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }
