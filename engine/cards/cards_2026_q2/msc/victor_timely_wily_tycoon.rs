@@ -27,7 +27,20 @@ pub static CARD: CardDef = Printed::VictorTimelyWilyTycoon
         .effect(&may_cast_on(
             you(),
             target(),
-            &const { CastTerms::FREE.exiled_instead() },
+            &const {
+                CastTerms::FREE.exiled_instead().spells(
+                    const {
+                        &Filter::All(&[
+                            Filter::AnyOf(&[
+                                Filter::Types(Types::ARTIFACT),
+                                Filter::Types(Types::INSTANT),
+                                Filter::Types(Types::SORCERY),
+                            ]),
+                            mana_value_at_most(4),
+                        ])
+                    },
+                )
+            },
         ))])
     .wordings(&[Wording::of(0).refers(&[
         (1, Reference::It),

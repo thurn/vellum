@@ -12,19 +12,6 @@
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
 
-const SORCERY_WITHIN_DAMAGE: Objects = Objects::InZoneOf {
-    zone: Zone::Hand,
-    players: &Players::You,
-    filter: Filter::All(&[
-        Filter::Types(Types::SORCERY),
-        Filter::stat(
-            Stat::ManaValue,
-            Comparison::AtMost,
-            StatValue::Amount(&Amount::Carried),
-        ),
-    ]),
-};
-
 pub static CARD: CardDef = Printed::KenBurningBrawler
     .abilities(&[
         Ability::prowess(),
@@ -38,6 +25,46 @@ pub static CARD: CardDef = Printed::KenBurningBrawler
             Dealing::Combat,
             DealtTo::Anything,
         ))
-        .effect(&may_cast_free(you(), SORCERY_WITHIN_DAMAGE)),
+        .effect(&may_cast_on(
+            you(),
+            cards_in(Zone::Hand, &you(), Filter::Any),
+            &const {
+                CastTerms::FREE.spells(
+                    const {
+                        &Filter::All(&[
+                            Filter::Types(Types::SORCERY),
+                            Filter::stat(
+                                Stat::ManaValue,
+                                Comparison::AtMost,
+                                StatValue::Amount(&Amount::Carried),
+                            ),
+                        ])
+                    },
+                )
+            },
+        )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AXE: &str = Card::LavaAxe;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Ken offers no sorcery with mana value over the damage dealt")
+                .interaction(&[AXE])
+                .hand(P0, &[AXE])
+                .battlefield(P0, &[Card::KenBurningBrawler])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Card::KenBurningBrawler),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(16),
+                    ME.has(Zone::Hand, AXE, 1),
+                ]),
+        ];
+}

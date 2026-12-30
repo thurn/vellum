@@ -129,6 +129,12 @@ fn is_kind<L: Layout>(
             cmp: Comparison::Equal,
             value: StatValue::Amount(_),
         } => face.cost.mana_value_with_x(0) == x,
+        // "With mana value less than or equal to that damage", of the spell the face would be.
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Amount(_),
+        } => face.cost.mana_value_with_x(0) <= x,
         _ => accepts(kind, face, x),
     }
 }

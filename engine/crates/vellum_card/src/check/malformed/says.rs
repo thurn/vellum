@@ -302,6 +302,10 @@ impl Malformed {
             Malformed::CastLimit => {
                 "an `Effect::MayCast` with `free_below` must also be `CastTerms::free`"
             }
+            Malformed::CastLimitOnCard => {
+                "a cast offer's mana value limit is read of the spell, not the card: offer the \
+                 cards with `Filter::Any` and use `CastTerms::spells` or `may_cast_below`"
+            }
             Malformed::OfferTerms => {
                 "the `terms` of an `Effect::MayCast` may set only `free`, `instead`, `any_mana`, a `spell` kind that a face alone decides and either `exiled_instead` or `bottomed_instead`: use `Effect::PermitCast` for the rest"
             }

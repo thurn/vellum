@@ -12,13 +12,11 @@
 
 use crate::prelude::*;
 
-const MILLED_SPELLS: Objects = matching(
-    &Objects::Milled,
-    Filter::All(&[
-        Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]),
-        mana_value_at_most_x(),
-    ]),
-);
+/// Read of the face that would be cast, not of the card (see CR 601.3e).
+static TERMS: CastTerms = CastTerms::FREE.spells(&Filter::AnyOf(&[
+    Filter::Types(Types::INSTANT),
+    Filter::Types(Types::SORCERY),
+]));
 
 pub static CARD: CardDef = Printed::SummonsOfSaruman
     .casting(&[CastingOption::Flashback {
@@ -35,7 +33,7 @@ pub static CARD: CardDef = Printed::SummonsOfSaruman
             player: you(),
             count: Amount::X,
         },
-        may_cast_on(you(), MILLED_SPELLS, &CastTerms::FREE),
+        may_cast_below(you(), Objects::Milled, &TERMS, Amount::Plus(1, &Amount::X)),
     ]))])
     .card()
     .creating(&[&crate::tokens::ORC_ARMY]);
@@ -44,5 +42,27 @@ pub static CARD: CardDef = Printed::SummonsOfSaruman
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SUMMONS: &str = Card::SummonsOfSaruman;
+    const ALARM: &str = Card::RaiseTheAlarm;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Summons of Saruman with X 2 offers mana value 2 and not 3")
+                .interaction(&[ALARM])
+                .hand(P0, &[SUMMONS])
+                .battlefield(
+                    P0,
+                    &[Card::Island, Card::Mountain, Card::Mountain, Card::Mountain],
+                )
+                .library(P0, &[ALARM, Prop::UntargetedSpell, Card::Island])
+                .actions(&[
+                    ME.casts(SUMMONS),
+                    ME.x(2),
+                    Resolve,
+                    ME.deciding(DecisionKind::CastOffer, 2),
+                    ME.chooses(DecisionKind::CastOffer, ALARM),
+                    Resolve,
+                    ME.has(Zone::Graveyard, ALARM, 1),
+                ]),
+        ];
 }

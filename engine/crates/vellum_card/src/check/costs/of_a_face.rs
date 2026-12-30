@@ -31,6 +31,12 @@ pub(super) const fn of_a_face(kind: &Filter) -> bool {
             stat: crate::Stat::ManaValue,
             cmp: crate::Comparison::Equal,
             value: crate::StatValue::Amount(_),
+        }
+        // "With mana value N or less": the face's own cost answers it.
+        | Filter::Stat {
+            stat: crate::Stat::ManaValue,
+            cmp: crate::Comparison::AtMost,
+            value: crate::StatValue::Number(_) | crate::StatValue::Amount(_),
         } => true,
         Filter::Not(inner) => of_a_face(inner),
         Filter::All(kinds) | Filter::AnyOf(kinds) => {

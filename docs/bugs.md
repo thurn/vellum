@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Electrodominance with X = 2 did not offer Stomp, and Yahenni's Expertise could
+  cast Tibalt, Cosmic Impostor from Valki, God of Lies. Some cards limited the
+  mana value of the card offered rather than of the spell cast (CR 601.3e).
+  Guard: the card load check refuses a mana value filter on the cards a cast
+  offer picks from.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each
@@ -42,6 +48,7 @@ was not found and fixed in the same session. Newest first.
   creature stayed and nothing was drawn (CR 121.3a). No type ties a choice that
   offers a draw to the draw being possible. Guard: the Decoy Gambit scenario
   "only one opponent can give a card while you may draw one each turn".
+
 - When two players each secretly chose an opponent for permanents entering
   together, a state dealt for the second player's AI while they were asked
   replayed the first player's true choice. The redraw covered what permanents

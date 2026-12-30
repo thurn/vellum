@@ -17,12 +17,37 @@ pub static CARD: CardDef = Printed::DivinerOfMist
         mill(you(), 4),
         may_cast_on(
             you(),
-            cards_in(
-                Zone::Graveyard,
-                &Players::You,
-                Filter::All(&[instant_or_sorcery(), mana_value_at_most(4)]),
-            ),
-            &const { CastTerms::FREE.exiled_instead() },
+            cards_in(Zone::Graveyard, &Players::You, Filter::Any),
+            &const {
+                CastTerms::FREE
+                    .exiled_instead()
+                    .spells(const { &Filter::All(&[instant_or_sorcery(), mana_value_at_most(4)]) })
+            },
         ),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DIVINER: &str = Card::DivinerOfMist;
+    const JAVELIN: &str = Card::FlameJavelin;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Diviner of Mist offers no instant with mana value over 4")
+                .interaction(&[JAVELIN])
+                .battlefield(P0, &[DIVINER])
+                .library(P0, &[JAVELIN, Card::Island, Card::Island, Card::Island])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(DIVINER),
+                    Resolve,
+                    ME.has(Zone::Graveyard, JAVELIN, 1),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(16),
+                ]),
+        ];
+}

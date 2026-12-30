@@ -435,6 +435,30 @@ pub const fn may_cast_any_number_of_free(player: Players, cards: Objects) -> Eff
     }
 }
 
+/// [`may_cast_on`] a free cast whose spell's mana value is less than `below`: "[player] may cast
+/// [card] with mana value X or less without paying its mana cost" is `Amount::Plus(1, &X)`. The
+/// limit is read of the spell that would be cast, not of the card ([CR 601.3e]).
+///
+/// [CR 601.3e]: https://yawgatog.com/resources/magic-rules/#R6013e
+pub const fn may_cast_below(
+    player: Players,
+    card: Objects,
+    terms: &'static CastTerms,
+    below: Amount,
+) -> Effect {
+    Effect::MayCast {
+        player,
+        card,
+        terms,
+        free_below: Some(below),
+        copy: false,
+        face: CastFace::Up,
+        within_x: false,
+        any_number: false,
+        instead: None,
+    }
+}
+
 /// [`Effect::MayCast`] of several cards: "[player] may cast any number of spells with mana value
 /// less than [below] from among [cards] without paying their mana costs". The player casts one
 /// of the cards after another as the ability resolves, each following every step of casting

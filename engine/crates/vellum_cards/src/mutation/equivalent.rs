@@ -5,6 +5,12 @@
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Summons of Saruman",
+        "ability 0, step 2",
+        "Objects::Those",
+        "the step before is the mill, so \"those\" cards are the cards just milled",
+    ),
+    (
         "Kasla, the Broken Halo",
         "ability 0, trigger subject",
         "A(Keywords(Keywords(16)))",

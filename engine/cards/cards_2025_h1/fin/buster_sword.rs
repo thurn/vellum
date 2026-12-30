@@ -12,16 +12,6 @@
 
 use crate::prelude::*;
 
-const DAMAGE_OR_LESS: Objects = Objects::InZoneOf {
-    zone: Zone::Hand,
-    players: &Players::You,
-    filter: Filter::stat(
-        Stat::ManaValue,
-        Comparison::AtMost,
-        StatValue::Amount(&Amount::Carried),
-    ),
-};
-
 pub static CARD: CardDef = Printed::BusterSword
     .abilities(&[
         Ability::static_ability(&LayerSpec {
@@ -36,7 +26,21 @@ pub static CARD: CardDef = Printed::BusterSword
         ))
         .effect(&sequence(&[
             draw(you(), 1),
-            may_cast_free(you(), DAMAGE_OR_LESS),
+            may_cast_on(
+                you(),
+                cards_in(Zone::Hand, &you(), Filter::Any),
+                &const {
+                    CastTerms::FREE.spells(
+                        const {
+                            &Filter::stat(
+                                Stat::ManaValue,
+                                Comparison::AtMost,
+                                StatValue::Amount(&Amount::Carried),
+                            )
+                        },
+                    )
+                },
+            ),
         ])),
         Ability::equip(mana("{2}")),
     ])

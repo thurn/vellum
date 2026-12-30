@@ -645,8 +645,10 @@ fn what_the_port_entries_cannot_mean_is_refused() {
 /// A cast may appear anywhere in an effect that names at most one rule change.
 #[test]
 fn what_an_effect_as_a_whole_cannot_mean_is_refused() {
+    use crate::CastTerms;
     use crate::continuous::{Governed, RuleChange, When};
-    use crate::effect::build::{change_rule, sequence, those};
+    use crate::effect::build::{cards_in, change_rule, may_cast_on, sequence, those};
+    use crate::filter::stat::mana_value_at_most;
     static AS_INSTANT: RuleChange = RuleChange {
         players: Players::You,
         what: Governed::ActivateLoyaltyAbilities(Objects::This),
@@ -663,6 +665,15 @@ fn what_an_effect_as_a_whole_cannot_mean_is_refused() {
     ))];
     const MULTIPLE_PLAYERS: &[Ability] =
         &[Ability::spell().effect(&may_cast_free(Players::EachPlayer, those()))];
+    const BY_CARD: &[Ability] = &[Ability::spell().effect(&may_cast_free(
+        you(),
+        cards_in(Zone::Hand, &you(), mana_value_at_most(2)),
+    ))];
+    const BY_SPELL: &[Ability] = &[Ability::spell().effect(&may_cast_on(
+        you(),
+        cards_in(Zone::Hand, &you(), Filter::Any),
+        &const { CastTerms::FREE.spells(const { &mana_value_at_most(2) }) },
+    ))];
     const RULE: Effect = change_rule(&AS_INSTANT, Duration::EndOfTurn);
     const ONE_RULE: &[Ability] = &[Ability::spell().effect(&sequence(&[draw(you(), 1), RULE]))];
     const TWO_RULES: &[Ability] = &[Ability::spell().effect(&sequence(&[RULE, RULE]))];
@@ -672,6 +683,8 @@ fn what_an_effect_as_a_whole_cannot_mean_is_refused() {
     assert_eq!(checked(MULTIPLE_PLAYERS), Err(Malformed::CastPlayer));
     assert_eq!(checked(ONE_RULE), Ok(()));
     assert_eq!(checked(TWO_RULES), Ok(()));
+    assert_eq!(checked(BY_CARD), Err(Malformed::CastLimitOnCard));
+    assert_eq!(checked(BY_SPELL), Ok(()));
 }
 
 /// What an object was is asked only where the interpreter keeps it (CR 608.2h): a moved

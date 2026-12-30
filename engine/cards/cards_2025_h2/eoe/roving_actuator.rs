@@ -13,7 +13,14 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::RovingActuator
     .abilities(&[when_enters(&sequence(&[
         exile(target()),
-        may_cast_copy_free(Players::You, those()),
+        may_cast_copy_on(
+            Players::You,
+            those(),
+            &const {
+                CastTerms::FREE
+                    .spells(const { &Filter::All(&[instant_or_sorcery(), mana_value_at_most(2)]) })
+            },
+        ),
     ]))
     .target(&TargetSpec::up_to_one(
         TargetKind::GraveyardCard,
@@ -21,3 +28,43 @@ pub static CARD: CardDef = Printed::RovingActuator
     ))
     .only_if(&Condition::VOID)])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ACTUATOR: &str = Card::RovingActuator;
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Roving Actuator casts a copy of a cheap instant after a permanent left")
+                .interaction(&[BOLT])
+                .hand(P0, &[BOLT, ACTUATOR])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Prop::Vanilla,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(BOLT),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.casts(ACTUATOR),
+                    Resolve,
+                    ME.target_count(1),
+                    Resolve,
+                    ME.chooses(DecisionKind::CastOffer, BOLT),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(17),
+                    ME.has(Zone::Exile, BOLT, 1),
+                ]),
+        ];
+}

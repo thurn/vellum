@@ -21723,14 +21723,6 @@
       "not"
     ]
   },
-  "Summons of Saruman": {
-    "reason": "wording",
-    "note": "The renderer says the instant or sorcery cards among those cards rather than spell; the one chosen is cast as a spell.",
-    "missing": [
-      "spell"
-    ],
-    "extra": []
-  },
   "Stitcher Geralf": {
     "reason": "wording",
     "note": "The renderer says the choice and the exile as two sentences over the milled cards still in graveyards, and calls the summed power their power.",
