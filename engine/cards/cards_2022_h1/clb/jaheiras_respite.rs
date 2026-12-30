@@ -55,8 +55,10 @@ pub mod scenarios {
                 .actions(&[
                     advance_to(2, TurnStep::PrecombatMain),
                     THEM.passes(),
+                    ME.passes(),
                     THEM.attacks_with(Prop::Vanilla),
                     THEM.attacks_with(Prop::Vanilla),
+                    THEM.passes(),
                     ME.casts(RESPITE),
                     Resolve,
                     ME.picks_up_to(Card::Island),

@@ -64,6 +64,7 @@ pub mod scenarios {
         )
         .actions(&[
             ME.attacks_with(KEENE),
+            advance_to(1, TurnStep::CombatDamage),
             stack(1),
             Resolve,
             ME.yes(),
@@ -73,10 +74,11 @@ pub mod scenarios {
         ]),
         hits(
             "with eight Gates afterwards the rest stay in the library",
-            &[GATE; 7],
+            &[KEENE, GATE, GATE, GATE, GATE, GATE, GATE, GATE],
         )
         .actions(&[
             ME.attacks_with(KEENE),
+            advance_to(1, TurnStep::CombatDamage),
             stack(1),
             Resolve,
             ME.yes(),
@@ -86,10 +88,11 @@ pub mod scenarios {
         ]),
         hits(
             "declining a Gate with nine already takes all nine",
-            &[GATE; 9],
+            &[KEENE, GATE, GATE, GATE, GATE, GATE, GATE, GATE, GATE, GATE],
         )
         .actions(&[
             ME.attacks_with(KEENE),
+            advance_to(1, TurnStep::CombatDamage),
             stack(1),
             Resolve,
             ME.no(),
