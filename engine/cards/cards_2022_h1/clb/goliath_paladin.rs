@@ -8,11 +8,11 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::GoliathPaladin.keywords(Keywords::VIGILANCE).card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::GoliathPaladin
+    .keywords(Keywords::VIGILANCE)
+    .abilities(&[Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you()))])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+    ]);

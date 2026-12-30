@@ -13,11 +13,36 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RilsaRaelKingpin
     .keywords(Keywords::DEATHTOUCH)
-    .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you())),
+        Ability::triggered(&Trigger::attack(Players::You))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                creature(),
+                Filter::Attacking,
+            ])))
+            .effect(&sequence(&[
+                modify(
+                    target(),
+                    &[Modification::AddKeywords(Keywords::DEATHTOUCH)],
+                    Duration::EndOfTurn,
+                ),
+                if_then(
+                    Condition::CompletedDungeon(Players::You),
+                    &modify(
+                        target(),
+                        &[
+                            Modification::ModifyPt(5, 0),
+                            Modification::AddKeywords(
+                                Keywords::FIRST_STRIKE.union(Keywords::MENACE),
+                            ),
+                        ],
+                        Duration::EndOfTurn,
+                    ),
+                ),
+            ])),
+    ])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+    ]);

@@ -9,11 +9,15 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::ViciousBattlerager.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::ViciousBattlerager
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you())),
+        Ability::triggered(&const { Trigger::becomes_blocked_by(&Filter::Types(Types::CREATURE)) })
+            .effect(&lose_life(controller_of(Objects::TriggeredOn), 5)),
+    ])
+    .flavor_words(&[FlavorWord::new(1, "Spiked Retribution")])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+    ]);

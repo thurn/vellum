@@ -11,11 +11,22 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::UndermountainAdventurer
     .keywords(Keywords::VIGILANCE)
-    .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you())),
+        Ability::mana_of(
+            Cost::TAP,
+            &[Term::counted(
+                ManaColor::Green,
+                Amount::If {
+                    condition: &Condition::CompletedDungeon(Players::You),
+                    then: &Amount::Fixed(6),
+                    otherwise: &Amount::Fixed(2),
+                },
+            )],
+        ),
+    ])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+    ]);

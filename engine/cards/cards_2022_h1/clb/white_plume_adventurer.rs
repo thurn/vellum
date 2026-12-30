@@ -9,11 +9,26 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::WhitePlumeAdventurer.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::WhitePlumeAdventurer
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you())),
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachOpponent)).effect(
+            &if_else(
+                Condition::CompletedDungeon(Players::You),
+                &Effect::Untap(permanents(creature_you_control())),
+                &sequence(&[
+                    choose(
+                        you(),
+                        permanents(creature_you_control()),
+                        Prompt::new(Purpose::Choose),
+                    ),
+                    Effect::Untap(those()),
+                ]),
+            ),
+        ),
+    ])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+    ]);

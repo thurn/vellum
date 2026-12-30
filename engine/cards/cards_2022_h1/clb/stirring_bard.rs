@@ -11,21 +11,21 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::StirringBard
     .keywords(Keywords::DEFENDER)
-    .abilities(&[Ability::activated(Cost::TAP)
-        .target(&TargetSpec::creature())
-        .effect(&modify(
-            target(),
-            &[Modification::AddKeywords(
-                Keywords::MENACE.union(Keywords::HASTE),
-            )],
-            Duration::EndOfTurn,
-        ))])
-    .flavor_words(&[FlavorWord::new(0, "Mantle of Inspiration")])
-    .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you())),
+        Ability::activated(Cost::TAP)
+            .target(&TargetSpec::creature())
+            .effect(&modify(
+                target(),
+                &[Modification::AddKeywords(
+                    Keywords::MENACE.union(Keywords::HASTE),
+                )],
+                Duration::EndOfTurn,
+            )),
+    ])
+    .flavor_words(&[FlavorWord::new(1, "Mantle of Inspiration")])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+    ]);

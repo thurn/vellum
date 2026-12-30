@@ -8,12 +8,23 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::PlayerDesignation;
 
-pub static CARD: CardDef = Printed::FeywildCaretaker.card();
+static FAERIE_DRAGON: CardDef = Token::FaerieDragonToken.keywords(Keywords::FLYING).card();
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::FeywildCaretaker
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you())),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+            .only_if(&Condition::Holds(
+                Players::You,
+                PlayerDesignation::Initiative,
+            ))
+            .effect(&create_tokens(you(), &FAERIE_DRAGON, 1)),
+    ])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+        &FAERIE_DRAGON,
+    ]);

@@ -11,21 +11,21 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BloodboilSorcerer
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{1}{R}"),
-        &[CostPart::sacrifice(Filter::AnyOf(&[
-            Filter::Types(Types::ARTIFACT),
-            Filter::Types(Types::CREATURE),
-        ]))],
-    ))
-    .target(&TargetSpec::creature())
-    .effect(&goad(target()))])
-    .flavor_words(&[FlavorWord::new(0, "Crown of Madness")])
-    .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you())),
+        Ability::activated(Cost::of(
+            mana("{1}{R}"),
+            &[CostPart::sacrifice(Filter::AnyOf(&[
+                Filter::Types(Types::ARTIFACT),
+                Filter::Types(Types::CREATURE),
+            ]))],
+        ))
+        .target(&TargetSpec::creature())
+        .effect(&goad(target())),
+    ])
+    .flavor_words(&[FlavorWord::new(1, "Crown of Madness")])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+    ]);

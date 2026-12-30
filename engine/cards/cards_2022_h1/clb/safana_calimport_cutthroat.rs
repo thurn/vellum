@@ -9,17 +9,23 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use crate::tokens::TREASURE;
+use vellum_card::PlayerDesignation;
 
 pub static CARD: CardDef = Printed::SafanaCalimportCutthroat
     .keywords(Keywords::MENACE)
-    .abilities(&[Ability::commander_keyword(
-        CommanderKeyword::ChooseABackground,
-    )])
-    .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+            .only_if(&Condition::Holds(
+                Players::You,
+                PlayerDesignation::Initiative,
+            ))
+            .effect(&if_else(
+                Condition::CompletedDungeon(Players::You),
+                &create_tokens(you(), &TREASURE, 3),
+                &create_tokens(you(), &TREASURE, 1),
+            )),
+        Ability::commander_keyword(CommanderKeyword::ChooseABackground),
+    ])
+    .card()
+    .creating(&[&TREASURE]);

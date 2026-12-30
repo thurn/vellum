@@ -9,13 +9,26 @@
 
 use crate::prelude::*;
 
+static EQUIPPED_BLOCKED: Trigger = Trigger::of(
+    vellum_card::TriggerEvent::BecomesBlocked { by: None },
+    vellum_card::Subject::AttachedTo,
+);
+
 pub static CARD: CardDef = Printed::TrailblazersTorch
-    .abilities(&[Ability::equip(mana("{1}"))])
-    .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&take_initiative(you())),
+        Ability::triggered(&EQUIPPED_BLOCKED).effect(&damage_from(
+            Objects::TriggeredOn,
+            &Recipients::Permanents(permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::InCombatWith(CombatSide::Blocking, &Objects::TriggeredOn),
+            ]))),
+            Amount::Fixed(2),
+        )),
+        Ability::equip(mana("{1}")),
+    ])
+    .card()
+    .creating(&[
+        &crate::designations::THE_INITIATIVE,
+        &crate::tclb::undercity::CARD,
+    ]);

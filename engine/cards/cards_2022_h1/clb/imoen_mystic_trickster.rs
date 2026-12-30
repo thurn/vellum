@@ -10,17 +10,20 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::PlayerDesignation;
 
 pub static CARD: CardDef = Printed::ImoenMysticTrickster
     .abilities(&[
         Ability::ward(Cost::mana(mana("{2}"))),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+            .only_if(&Condition::Holds(
+                Players::You,
+                PlayerDesignation::Initiative,
+            ))
+            .effect(&sequence(&[
+                draw(you(), 1),
+                if_then(Condition::CompletedDungeon(Players::You), &draw(you(), 1)),
+            ])),
         Ability::commander_keyword(CommanderKeyword::ChooseABackground),
     ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
