@@ -333,7 +333,10 @@ const REVEALED_MANA_VALUE: &[Scenario] = &[
         ]),
     Scenario::new("Calamity of the Titans uses the revealed card's last mana value in the hand")
         .interaction(&[BREAKER, MONGREL])
-        .battlefield(P0, &[WASTES, WASTES, WASTES, WASTES, WASTES, WASTES, MONGREL])
+        .battlefield(
+            P0,
+            &[WASTES, WASTES, WASTES, WASTES, WASTES, WASTES, MONGREL],
+        )
         .hand(P0, &[CALAMITY, BREAKER])
         .battlefield(P1, &[PIKER])
         .actions(&[
@@ -355,33 +358,33 @@ const REVEALED_MANA_VALUE: &[Scenario] = &[
 
 /// "{T}, Sacrifice this artifact: Add three mana of any one color. Spend this mana only to cast your
 /// commander."
-const EITHER_COMMANDER: &[Scenario] = &[
-    Scenario::new("Jeweled Lotus pays for both of a player's partner commanders and nothing else")
-        .seats(3)
-        .format(GameFormat::Commander)
-        .at(1, P0, TurnStep::PrecombatMain)
-        .interaction(&[YOSHIMARU, SIANI, REKI])
-        .command_zone(P0, &[YOSHIMARU, SIANI])
-        .command_zone(P1, &[REKI])
-        .command_zone(P2, &[REKI])
-        .library(P0, &[PLAINS; 8])
-        .library(P1, &[PLAINS; 8])
-        .library(P2, &[PLAINS; 8])
-        .hand(P0, &[names::SAVANNAH_LIONS])
-        .battlefield(P0, &[LOTUS, ISLAND, ISLAND])
-        .actions(&[
-            can_cast(Zone::Hand, names::SAVANNAH_LIONS, false),
-            ME.casts(YOSHIMARU),
-            ME.has(Zone::Graveyard, LOTUS, 1),
-            can_cast(Zone::Hand, names::SAVANNAH_LIONS, false),
-            Resolve,
-            ME.mana(ManaColor::White, 2),
-            ME.casts(SIANI),
-            ME.mana(ManaColor::White, 0),
-            Resolve,
-            ME.controls(SIANI, 1),
-        ]),
-];
+const EITHER_COMMANDER: &[Scenario] = &[Scenario::new(
+    "Jeweled Lotus pays for both of a player's partner commanders and nothing else",
+)
+.seats(3)
+.format(GameFormat::Commander)
+.at(1, P0, TurnStep::PrecombatMain)
+.interaction(&[YOSHIMARU, SIANI, REKI])
+.command_zone(P0, &[YOSHIMARU, SIANI])
+.command_zone(P1, &[REKI])
+.command_zone(P2, &[REKI])
+.library(P0, &[PLAINS; 8])
+.library(P1, &[PLAINS; 8])
+.library(P2, &[PLAINS; 8])
+.hand(P0, &[names::SAVANNAH_LIONS])
+.battlefield(P0, &[LOTUS, ISLAND, ISLAND])
+.actions(&[
+    can_cast(Zone::Hand, names::SAVANNAH_LIONS, false),
+    ME.casts(YOSHIMARU),
+    ME.has(Zone::Graveyard, LOTUS, 1),
+    can_cast(Zone::Hand, names::SAVANNAH_LIONS, false),
+    Resolve,
+    ME.mana(ManaColor::White, 2),
+    ME.casts(SIANI),
+    ME.mana(ManaColor::White, 0),
+    Resolve,
+    ME.controls(SIANI, 1),
+])];
 
 const fn experience(count: u8) -> Counters {
     Counters {
