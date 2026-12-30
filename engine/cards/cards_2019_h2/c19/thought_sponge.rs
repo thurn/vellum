@@ -36,25 +36,26 @@ pub mod scenarios {
     const SPONGE: &str = Card::ThoughtSponge;
     const BELL: &str = Card::TempleBell;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "two opponents who each drew a card give the Sponge one counter",
-    )
-    .seats(3)
-    .interaction(&[BELL])
-    .at(1, P0, TurnStep::PrecombatMain)
-    .battlefield(
-        P0,
-        &[BELL, Card::Island, Card::Island, Card::Island, Card::Island],
-    )
-    .hand(P0, &[SPONGE])
-    .library(P0, &[Card::Island; 3])
-    .library(P1, &[Card::Island; 3])
-    .library(P2, &[Card::Island; 3])
-    .actions(&[
-        ME.activates(BELL, 0),
-        Resolve,
-        ME.casts(SPONGE),
-        Resolve,
-        ME.counters(SPONGE, CounterKind::PlusOne, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("two opponents who each drew a card give the Sponge one counter")
+                .seats(3)
+                .interaction(&[BELL])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[BELL, Card::Island, Card::Island, Card::Island, Card::Island],
+                )
+                .hand(P0, &[SPONGE])
+                .library(P0, &[Card::Island; 3])
+                .library(P1, &[Card::Island; 3])
+                .library(P2, &[Card::Island; 3])
+                .actions(&[
+                    ME.activates(BELL, 0),
+                    Resolve,
+                    ME.casts(SPONGE),
+                    Resolve,
+                    ME.counters(SPONGE, CounterKind::PlusOne, 1),
+                ]),
+        ];
 }
