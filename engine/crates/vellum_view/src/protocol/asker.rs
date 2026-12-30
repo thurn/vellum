@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 
-use vellum_card::{ChooseTotal, CounterKind, Filter, Taken};
+use vellum_card::{CounterKind, Filter, Stat, Taken};
 use vellum_engine::card::{
     Ability, Behavior, CostAction, CostPart, Effect, Keywords, Measure, Purpose,
 };
@@ -119,14 +119,23 @@ pub(super) fn decision_does<L: Layout>(
     }
 }
 
-/// The printed limit of the resolving look. Only the chosen modes can ask this question.
+/// The limit on the total of the cards the resolving look may take.
+pub(crate) struct LookTotal {
+    pub(crate) filter: Filter,
+    pub(crate) stat: Stat,
+    pub(crate) total: i64,
+    /// A total read in the game beside a count of its own, not a printed one for any number.
+    counted: bool,
+}
+
+/// The limit of the resolving look. Only the chosen modes can ask this question.
 /// The tray and its instruction use the same limit even when only one card still fits.
 pub(crate) fn look_total<L: Layout>(
     t: &GameTable,
     state: &vellum_engine::State<L>,
     d: &Decision<L>,
     entry: &StackEntry<L>,
-) -> Option<&'static ChooseTotal> {
+) -> Option<LookTotal> {
     let ability = entry.ability_in(t)?;
     let filter = d
         .filter
@@ -135,17 +144,34 @@ pub(crate) fn look_total<L: Layout>(
     let budget = |effect: &Effect| {
         let found = Cell::new(None);
         effect.any(&|instruction| {
-            if let Effect::Dig {
-                take: Taken::ChooseTotal(choice),
-                ..
-            } = instruction
-                && choice.filter == filter
-            {
-                found.set(Some(*choice));
+            match instruction {
+                Effect::Dig {
+                    take: Taken::ChooseTotal(choice),
+                    ..
+                } if choice.filter == filter => found.set(Some(LookTotal {
+                    filter,
+                    stat: choice.stat,
+                    total: i64::from(choice.total),
+                    counted: false,
+                })),
+                // The rules tell the budget they read in the prompt.
+                Effect::Dig {
+                    take: Taken::ChooseRevealedTotal { choice, .. },
+                    ..
+                } if choice.filter == filter => found.set(Some(LookTotal {
+                    filter,
+                    stat: Stat::ManaValue,
+                    total: i64::from(d.prompt.cost.generic),
+                    counted: true,
+                })),
+                _ => {}
             }
-            found.get().is_some()
+            let done = found.take();
+            let is_found = done.is_some();
+            found.set(done);
+            is_found
         });
-        found.get()
+        found.take()
     };
     if let Some(modal) = ability.modes() {
         let modes = modal.chosen(state.entry_modes(entry));
@@ -182,8 +208,13 @@ pub(super) fn word_look_total<L: Layout>(
             choice.stat.name(),
             choice.total
         );
-        prompt.title = vellum_messages::Msg::prompt_choose_any_number();
-        prompt.subtitle = vellum_messages::Msg::prompt_look_battlefield_any(what);
+        if choice.counted {
+            let most = i64::from(d.prompt.most);
+            prompt.subtitle = vellum_messages::Msg::prompt_look_battlefield_up_to(what, most);
+        } else {
+            prompt.title = vellum_messages::Msg::prompt_choose_any_number();
+            prompt.subtitle = vellum_messages::Msg::prompt_look_battlefield_any(what);
+        }
         prompt.words.decline = crate::prompt::wording::counted(&prompt.words.confirm, 0, 0);
     }
 }

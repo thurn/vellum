@@ -48,6 +48,7 @@ pub(super) const fn held(effect: &Effect) -> Operands<'_> {
                 | Taken::ChooseThenRevealed(..)
                 | Taken::ChooseElse(..)
                 | Taken::ChooseTotal(_)
+                | Taken::ChooseRevealedTotal { .. }
                 | Taken::MayTakeRevealed(_)
                 | Taken::RevealAllMatching { .. }
                 | Taken::RandomRevealed { .. }
@@ -81,6 +82,8 @@ pub(super) const fn held(effect: &Effect) -> Operands<'_> {
             | Taken::ChooseAmount(_, amount) = take
             {
                 Some(*amount)
+            } else if let Taken::ChooseRevealedTotal { budget, .. } = take {
+                Some(*budget)
             } else {
                 None
             },

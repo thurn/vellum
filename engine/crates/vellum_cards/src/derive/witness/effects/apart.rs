@@ -173,6 +173,7 @@ fn dig_to_the_last_card(def: &'static CardDef, i: usize, ability: &Ability) -> O
                 | Taken::RevealAllMatching { filter, .. }
                 | Taken::RandomRevealed { filter, .. } => filter,
                 Taken::ExileThenShare { filter, .. } => *filter,
+                Taken::ChooseRevealedTotal { choice, .. } => choice.filter,
                 _ => Filter::Any,
             };
             Some((

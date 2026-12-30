@@ -62,6 +62,7 @@ pub(super) const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::OneOfEachLooked(filter)
         | Taken::ExileThenShare { filter, .. } => Some(filter),
         Taken::ChooseTotal(choose) => Some(&choose.filter),
+        Taken::ChooseRevealedTotal { choice, .. } => Some(&choice.filter),
     }
 }
 

@@ -21258,5 +21258,35 @@
       "However, it can trigger repeatedly if one event contains multiple ",
       "occurrences.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Audacious Reshapers",
+    "scenario": [
+      "generated 11: pay with Portable Hole for ability 0 on the battlefield"
+    ],
+    "reason": [
+      "Forge removes the found artifact from the revealed cards before it ",
+      "remembers them, so the damage leaves out one card revealed this way."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/DigUntilEffect.java",
+      "#resolve"
+    ],
+    "cr": [
+      "CR 701.20a (https://yawgatog.com/resources/magic-rules/#R70120a): \"To ",
+      "reveal a card, show that card to all players for a brief time. If an ",
+      "effect causes a card to be revealed, it remains revealed for as long ",
+      "as necessary to complete the parts of the effect that card is relevant ",
+      "to. If the cost to cast a spell or activate an ability includes ",
+      "revealing a card, or if a card is revealed because an ability is ",
+      "activated from a hidden zone (see rule 602.2a), the card remains ",
+      "revealed from the time the spell or ability is announced until the ",
+      "time it leaves the stack. If revealing a card causes a triggered ",
+      "ability to trigger, the card remains revealed until that triggered ",
+      "ability leaves the stack. If that ability isn't put onto the stack the ",
+      "next time a player would receive priority, the card ceases to be ",
+      "revealed.\""
+    ]
   }
 ]

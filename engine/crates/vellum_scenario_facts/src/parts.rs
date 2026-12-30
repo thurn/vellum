@@ -96,6 +96,7 @@ pub(crate) fn mana_text(cost: ManaCost) -> Option<String> {
 /// What a dig takes, as the oracle exporter reads it: a count for "put [n] of them into your
 /// hand", `"MayReveal"` for "you may reveal a [filter] card from among them and put it into
 /// your hand", and the parts of any other choice.
+#[allow(clippy::too_many_lines)] // One arm for each way of taking cards.
 pub(crate) fn take_fact(take: Taken) -> Value {
     match take {
         Taken::None => Value::from(0),
@@ -129,6 +130,13 @@ pub(crate) fn take_fact(take: Taken) -> Value {
             "up_to": true,
             "to": format!("{:?}", choose.to),
             "total": choose.total,
+        }),
+        Taken::ChooseRevealedTotal { choice, budget } => serde_json::json!({
+            "count": choice.count,
+            "up_to": choice.up_to,
+            "to": format!("{:?}", choice.to),
+            "total": format!("{budget:?}"),
+            "revealed": true,
         }),
         // Each pick with the parts of a lone one.
         Taken::ChooseThen(first, then) => serde_json::json!({

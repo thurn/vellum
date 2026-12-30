@@ -802,6 +802,7 @@ fn dig_placed_counters(take: &crate::Taken) -> [Option<CounterKind>; 2] {
             }
         }
         crate::Taken::ChooseTotal(c) => [of_put_to(c.to), None],
+        crate::Taken::ChooseRevealedTotal { choice, .. } => [of_put_to(choice.to), None],
         crate::Taken::OneOfEach(_, to)
         | crate::Taken::RevealAllMatching { to, .. }
         | crate::Taken::RandomRevealed { to, .. } => [of_put_to(*to), None],

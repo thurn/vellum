@@ -508,6 +508,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::ChooseLooked(_)
         | Taken::ChooseRevealed(_)
         | Taken::ChooseTotal(_)
+        | Taken::ChooseRevealedTotal { .. }
         | Taken::OneOfEach(..)
         | Taken::ChooseThen(..)
         | Taken::ChooseThenRevealed(..) => 0,

@@ -22567,5 +22567,15 @@
       "wauki"
     ],
     "extra": []
+  },
+  "Glint Raker": {
+    "reason": "wording",
+    "note": "The only cards revealed are the ones the ability just revealed, so \"an artifact card from among them\" is \"an artifact card revealed this way\".",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "among"
+    ]
   }
 }
