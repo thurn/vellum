@@ -39,10 +39,10 @@ pub mod scenarios {
                 .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
                 .hand(P0, &[JOURNEY])
                 .graveyard(P0, &[Card::Island])
+                .library(P0, &[Prop::Instant])
                 .actions(&[
                     ME.casts(JOURNEY),
                     Resolve,
-                    ME.picks(Card::Island),
                     ME.has(Zone::Hand, Card::Island, 1),
                 ]),
         ];

@@ -418,8 +418,8 @@ fn a_search_of_either_zone_leaves_the_graveyard_alone_to_choose() {
     let (me, mine) = (b.g.me, b.mine);
     let buried = b.g.give(me, ARBITER.name, Zone::Graveyard);
     b.activate(mine, EITHER);
-    assert_eq!(b.g.current().prompt.purpose, Purpose::Search);
-    b.g.pick(Opt::Object(buried));
+    // The one card in the graveyard must be found, so nothing at all is asked.
+    assert_eq!(b.g.current().kind, DecisionKind::Priority);
     assert_eq!(b.g.s.object(buried).zone(), Zone::Exile);
     assert!(b.shuffled().is_empty());
 }
