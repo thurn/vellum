@@ -202,11 +202,12 @@ tickets hold up.
 ## Changing the tier of a filed ticket
 
 Anyone who triages a ticket may correct its tier while nobody has claimed it,
-unless `operator-tier` covers it. When in doubt, leave the tier as it is. Update the sentence in the body that gives the reason for high, add
-or remove `review:inline` to match, and say in a comment which criterion decided
-it. When a worker releases a light ticket because the work met a criterion for
-high, name that criterion and raise the ticket. A release for any other reason,
-such as a conflict or a failed check, does not change the tier.
+unless `operator-tier` covers it. When in doubt, leave the tier as it is. Update
+the sentence in the body that gives the reason for high, add or remove
+`review:inline` to match, and say in a comment which criterion decided it. When
+a worker releases a light ticket because the work met a criterion for high, name
+that criterion and raise the ticket. A release for any other reason, such as a
+conflict or a failed check, does not change the tier.
 
 ## Generated tickets and model trials
 
