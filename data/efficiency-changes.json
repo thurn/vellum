@@ -5705,5 +5705,10 @@
     "label": "`just set check` (`tools/src/vellum_tools/set_check.py`) runs the oracles and the interface step only on the cards that pass `build`, `render` and `play`, and builds the command line client only when a card reaches the interface step. A full run of one card with a failing scenario used 38 CPU seconds over 57 s before and 14 CPU seconds over 27 s after. In a batch where other cards pass, those cards still start both steps, so the CPU saving there is small.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just set check --mark` names the changed Rust files that `source:citations` or `source:file-length` will refuse, so that a set worker fixes them before `ignite land`. Six landings failed one of these checks between 4:30 PM and 6:30 PM Pacific on December 29, 2026, and one of them spent 39.5 minutes between attempts.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

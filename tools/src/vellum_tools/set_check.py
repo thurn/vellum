@@ -36,6 +36,10 @@ recordings that show something no recording in the corpus shows, one for each na
 number (`kinds`), because a card's generated recordings are mostly variations of a few. The
 report file names them all. Without it the interface rules are the same, but the run cannot
 say which moments are new.
+
+`--mark`, the run before landing, also checks the citations and the lengths of the Rust files this
+change adds or edits, as `source:citations` and `source:file-length` do. A problem there fails the
+command, but no card's verdict or debts depend on it.
 """
 
 from __future__ import annotations
@@ -61,9 +65,12 @@ from . import (
     card_files,
     card_store,
     card_text,
+    citations,
     count_relative,
     draft,
     draft_scope,
+    file_length,
+    git_changes,
     paths,
     progress,
     provisional,
@@ -177,6 +184,39 @@ def changed(base: str) -> list[str]:
             raise ValueError(done.stderr.strip())
         found += done.stdout.splitlines()
     return sorted(set(found))
+
+
+def source_problems(base: str) -> list[str]:
+    """What `source:citations` and `source:file-length` would refuse in the Rust files that
+    differ from the commit `base`, committed or not: a heading with the remedy, then a line for
+    each problem."""
+    root = paths.REPO
+    try:
+        rust = [
+            rel
+            for rel in git_changes.changed_paths(root, base)
+            if rel.endswith(".rs") and (root / rel).is_file()
+        ]
+    except git_changes.GitFailed as error:
+        return ["", f"Citations and file lengths were not checked: {error}"]
+    if not rust:
+        return []
+    out: list[str] = []
+    if long := file_length.check(root, file_length.ALLOWLIST, only=rust):
+        out += ["", "`source:file-length` will refuse the landing. Split each file:"]
+        out += [f"  {line}" for line in long]
+    if cited := [rel for rel in rust if citations.cites(rel)]:
+        rules, missing = citations.step_rules(citations.pinned(root), fetch=True)
+        if rules is None:
+            out += ["", f"Citations were not checked: {missing}"]
+        elif wrong := citations.check(root, rules, cited):
+            out += [
+                "",
+                "`source:citations` will refuse the landing. Correct each citation so that its "
+                "number, link and quotation match the pinned rules (`engine/AGENTS.md`):",
+            ]
+            out += [f"  {line}" for line in wrong]
+    return out
 
 
 def at_base(paths_to_read: Iterable[Path], base: str) -> dict[Path, tuple[str, ...]]:
@@ -628,7 +668,10 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
         cards = named(args.names, sources) if args.names else edited(base, sources)
         if not cards:
             print("set check: this change touches no card file")
-            return 0
+            problems = source_problems(base) if args.mark else []
+            if problems:
+                print("\n".join(problems))
+            return 1 if problems else 0
         with hiding(cards):
             found = verify(
                 cards, report, sources.ledger, fast=args.fast, moments=args.moments
@@ -661,6 +704,10 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
             print("\n".join(f"removed the entry of {name}" for name in stale))
         else:
             print("\n".join(["", *stale.values(), "`--mark` removes such entries."]))
+    # After marking, which adds a line to a card file.
+    problems = source_problems(base) if args.mark else []
+    if problems:
+        print("\n".join(problems))
     seconds = cast(dict[str, float], report.notes.get("seconds", {}))
     spent = ", ".join(
         f"{name} {seconds[name]:.0f}" for name in STEPS if name in seconds
@@ -680,7 +727,7 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
                 moments=args.moments,
             )
         )
-    return 1 if failed else 0
+    return 1 if failed or problems else 0
 
 
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
