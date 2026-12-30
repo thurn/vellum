@@ -52,6 +52,12 @@ was not found and fixed in the same session. Newest first.
   permanents. Guard: `State::controller`'s debug assertion, and the test
   `a_card_in_the_shared_graveyard_is_targeted_beside_a_rule_against_targeting`.
 
+- While last-known information was gaining a record of whether a creature was
+  blocking, every game kept it, so a player with two identical creatures that
+  died together, one of them blocking, was asked to order their triggers. The
+  record now belongs to games with a card that reads it. Guard: the scenario
+  "Two Doomed Dissenters that die together are not ordered though only one was
+  blocking".
 - With Teferi's Puzzle Box in a shared-deck game, the Box's controller was asked
   to order the cards of another player's hand on the bottom of the library,
   which they had never seen, and debug builds panicked. A card loses its owner

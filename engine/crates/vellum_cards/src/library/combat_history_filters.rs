@@ -22,6 +22,8 @@ const URBORG: &str = names::URBORG_TOMB_OF_YAWGMOTH;
 const ARCANIS: &str = names::ARCANIS_THE_OMNIPOTENT;
 const RAY: &str = names::RAY_OF_COMMAND;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const DISSENTER: &str = names::DOOMED_DISSENTER;
+const CANNONADE: &str = names::FIERY_CANNONADE;
 const CAT: &str = "Cat Dragon Token";
 const BEARS: &str = props::GREEN_CREATURE.card;
 const PLAINS: &str = names::PLAINS;
@@ -80,6 +82,28 @@ const DIED_BLOCKING: &[Scenario] = &[
             THEM.has_cards(Zone::Hand, 0),
         ]),
 ];
+
+/// Two identical creatures that die together need no ordering of their triggers, though only one
+/// was blocking: a game with no card that asks records no difference between them.
+const ALIKE_AS_THEY_DIE: &[Scenario] = &[Scenario::new(
+    "Two Doomed Dissenters that die together are not ordered though only one was blocking",
+)
+.interaction(&[CANNONADE])
+.battlefield(P0, &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+.hand(P0, &[CANNONADE])
+.battlefield(P1, &[DISSENTER, DISSENTER])
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(BEARS),
+    ME.passes(),
+    THEM.chooses(DecisionKind::Blocker, DISSENTER),
+    ME.casts(CANNONADE),
+    Resolve,
+    Resolve,
+    Resolve,
+    THEM.controls("Zombie Token", 2),
+])];
 
 /// An Adventure spell's mana value is its own, and "any target that isn't a commander" leaves
 /// out each player's commander while keeping both players. The Adventure returns a legendary land.
@@ -239,4 +263,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WASITORA, SACRIFICE_OR_TOKEN),
     (SAREVOK, NOTHING_LEFT),
     (FIREBALL, BLAST),
+    (DISSENTER, ALIKE_AS_THEY_DIE),
 ];
