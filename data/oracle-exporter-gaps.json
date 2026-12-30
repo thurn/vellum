@@ -14745,6 +14745,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Agitator Ant",
+    "scenario": "a chosen creature that can't get the counters is not goaded",
+    "gap": "XMage does not ask a player whether to choose a creature. It asks for an optional target instead, so the exporter's answer to Vellum's question is never used and XMage reports it left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Hakbal of the Surging Soul",
     "scenario": "generated 10: to BeginningOfCombat of turn 4 on the battlefield",
     "gap": "XMage asks whether to choose the order in which the Merfolk explore, even with one Merfolk. The exporter has no answer to this extra question, so the later explore and land answers go to the wrong prompts. Forge plays the scenario."

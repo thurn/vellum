@@ -247,6 +247,7 @@ fn departed_original<L: Layout>(
         | Objects::VoteLeaders
         | Objects::Each
         | Objects::LastOfThose
+        | Objects::GotCounters
         | Objects::LookedAt
         | Objects::Sacrificed
         | Objects::DestroyedBySpell

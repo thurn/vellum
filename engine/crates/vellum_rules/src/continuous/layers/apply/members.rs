@@ -102,6 +102,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::VoteLeaders
         | Objects::Each
         | Objects::LastOfThose
+        | Objects::GotCounters
         | Objects::LookedAt
         | Objects::Sacrificed
         | Objects::DestroyedBySpell

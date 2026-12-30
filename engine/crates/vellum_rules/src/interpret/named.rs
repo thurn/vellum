@@ -233,7 +233,10 @@ impl<L: Layout> Scene<'_, L> {
         };
         self.objects(names).any(|slot| {
             let zone = self.s.object(slot).zone();
-            let revealed = matches!(names, Objects::Each | Objects::LastOfThose);
+            let revealed = matches!(
+                names,
+                Objects::Each | Objects::LastOfThose | Objects::GotCounters
+            );
             (zone.is_public() || revealed && zone == Zone::Library)
                 && self.s.copiable(slot).has_name(self.t, name)
         })

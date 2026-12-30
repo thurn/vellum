@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Spectacular Showdown and Agitator Ant goaded a creature that could not get the
+  counter, if the same player had put one on it earlier that turn. No reference
+  named what an instruction put counters on, so both cards asked what had a
+  counter put on it this turn. `Objects::GotCounters` names it. Guard: the
+  "can't get" scenario in each card file.
+
 - Synthesis Pod counted the X of the spell exiled to pay for it as 0, so Blaze
   with an X of 2 found a card with mana value 2 rather than 4. The last-known
   row of a card that a cost took keeps no X. A spell that such a cost takes from

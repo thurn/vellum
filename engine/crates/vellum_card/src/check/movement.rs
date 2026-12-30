@@ -351,6 +351,7 @@ impl Moved {
             | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::GotCounters
             | Objects::LookedAt
             | Objects::Granter
             | Objects::TriggeredDealer
@@ -411,6 +412,7 @@ impl Moved {
             | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::GotCounters
             | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
@@ -523,6 +525,7 @@ impl super::Scope<'_> {
             | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::GotCounters
             | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell

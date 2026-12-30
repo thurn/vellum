@@ -28,6 +28,9 @@ pub(crate) struct Outcome<L: Layout> {
     /// The card an [`vellum_card::Effect::RevealUntil`] stopped at, which
     /// [`Objects::LastOfThose`] names. Every other instruction leaves it `None`.
     pub(crate) last: Option<L::Slot>,
+    /// Those of `objects` an [`vellum_card::Effect::AddCounters`] put counters on, which
+    /// [`Objects::GotCounters`] names. Every other instruction leaves it empty.
+    pub(crate) got_counters: Bitboard<L::Slot>,
 }
 
 impl<L: Layout> Outcome<L> {
@@ -40,6 +43,7 @@ impl<L: Layout> Outcome<L> {
         hidden: false,
         players: PlayerSet::NOBODY,
         last: None,
+        got_counters: Bitboard::EMPTY,
     };
 
     /// The outcome of an instruction that acted on `objects`, counting any stacked tokens by
@@ -87,6 +91,7 @@ impl<L: Layout> Outcome<L> {
             hidden: self.hidden || other.hidden,
             players: self.players.union(other.players),
             last: other.last.or(self.last),
+            got_counters: self.got_counters | other.got_counters,
         })
     }
 }

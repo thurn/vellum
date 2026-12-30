@@ -264,6 +264,7 @@ impl Ctx {
             | Objects::VoteLeaders
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::GotCounters
             | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell

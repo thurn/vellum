@@ -102,6 +102,7 @@ impl Ctx {
             other @ (Objects::This
             | Objects::AttachedTo
             | Objects::LastOfThose
+            | Objects::GotCounters
             | Objects::LookedAt
             | Objects::ThisIn(_)
             | Objects::Granter

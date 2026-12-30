@@ -20943,22 +20943,6 @@
     ],
     "extra": []
   },
-  "Agitator Ant": {
-    "reason": "wording",
-    "note": "Each player chooses one of their creatures and it gets the two counters. The goaded creatures are those chosen that you put +1/+1 counters on this turn, which are the ones that had counters put on them this way.",
-    "missing": [
-      "had"
-    ],
-    "extra": [
-      "+1/+1",
-      "1",
-      "among",
-      "card",
-      "least",
-      "turn",
-      "you"
-    ]
-  },
   "Glass-Cast Heart": {
     "reason": "wording",
     "note": "\"Whenever you attack with one or more Vampires\" is the same event as one or more Vampires you control attacking, and the two sacrifices are one cost.",
@@ -20968,16 +20952,9 @@
   },
   "Spectacular Showdown": {
     "reason": "wording",
-    "note": "The goaded creatures are those just targeted or taken by overload that you put a counter on this turn, which are the ones that had a double strike counter put on them this way.",
-    "missing": [
-      "had"
-    ],
-    "extra": [
-      "among",
-      "card",
-      "turn",
-      "you"
-    ],
+    "note": "Both goad the creatures that got the counter; the renderer names both wordings in one paragraph, so only the order of the words differs.",
+    "missing": [],
+    "extra": [],
     "order": "double, goad, double -> double, goad"
   },
   "Frenzied Gorespawn": {
