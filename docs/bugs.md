@@ -2380,10 +2380,10 @@ was not found and fixed in the same session. Newest first.
   for a player's next spell is taken off as a spell becomes cast only in a game
   with `Capability::ProtectsNextSpell`, and the list of instructions that need
   it (`next_spell_capabilities`) left out the new
-  `NextSpellEffect::NextSpellFree`. Guard: the scenario "World War Hulk lets only
-  the next red or green creature be cast free" casts one free creature and finds
-  no offer for a second. No type can hold this, because the list is a `matches!`
-  that a new variant does not have to join.
+  `NextSpellEffect::NextSpellFree`. Guard: the scenario "World War Hulk lets
+  only the next red or green creature be cast free" casts one free creature and
+  finds no offer for a second. No type can hold this, because the list is a
+  `matches!` that a new variant does not have to join.
 
 - With `Sasaya's Essence` in play, a spell that two basic lands and a permanent
   sacrificed for mana could pay for together was not offered. A payment that
