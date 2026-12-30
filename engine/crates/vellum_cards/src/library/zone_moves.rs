@@ -340,46 +340,45 @@ const COPY_THAT_DIED: &[Scenario] =
     ];
 
 /// "You gain life equal to its toughness": the creature's as it last was on the battlefield.
-const TOUGHNESS_THAT_DIED: &[Scenario] =
-    &[
-        Scenario::new("Grim Feast gains the toughness an anthem gave the creature that died")
-            .interaction(&[BOLT, ANTHEM])
-            .battlefield(P0, &[GRIM_FEAST, MOUNTAIN])
-            .battlefield(P1, &[BEARS, ANTHEM])
-            .hand(P0, &[BOLT])
-            .actions(&[
-                KILLS_BEARS[0],
-                KILLS_BEARS[1],
-                KILLS_BEARS[2],
-                Resolve,
-                ME.life(23),
-            ]),
-        Scenario::new("Grim Feast gains the toughness the creature last had, counters and all")
-            .interaction(&[MURDER])
-            .battlefield(P0, &[GRIM_FEAST, SWAMP, SWAMP, SWAMP])
-            .permanents(P1, GROWN_BEARS)
-            .hand(P0, &[MURDER])
-            .actions(&[ME.casts(MURDER), Resolve, Resolve, ME.life(24)]),
-        Scenario::new("Grim Feast gains the printed toughness of a creature at its printed size")
-            .interaction(&[MURDER])
-            .battlefield(P0, &[GRIM_FEAST, SWAMP, SWAMP, SWAMP])
-            .battlefield(P1, &[BEARS])
-            .hand(P0, &[MURDER])
-            .actions(&[ME.casts(MURDER), Resolve, Resolve, ME.life(22)]),
-        Scenario::new("Grim Feast gains nothing for an opponent's creature card that is milled")
-            .interaction(&[SCOUR])
-            .battlefield(P0, &[GRIM_FEAST, ISLAND])
-            .library(P0, &[FOREST])
-            .library(P1, &[BEARS, BEARS])
-            .hand(P0, &[SCOUR])
-            .actions(&[
-                ME.casts(SCOUR),
-                ME.targets_player(THEM),
-                Resolve,
-                ME.has(Zone::Graveyard, SCOUR, 1),
-                ME.life(20),
-            ]),
-    ];
+const TOUGHNESS_THAT_DIED: &[Scenario] = &[
+    Scenario::new("Grim Feast gains the toughness an anthem gave the creature that died")
+        .interaction(&[BOLT, ANTHEM])
+        .battlefield(P0, &[GRIM_FEAST, MOUNTAIN])
+        .battlefield(P1, &[BEARS, ANTHEM])
+        .hand(P0, &[BOLT])
+        .actions(&[
+            KILLS_BEARS[0],
+            KILLS_BEARS[1],
+            KILLS_BEARS[2],
+            Resolve,
+            ME.life(23),
+        ]),
+    Scenario::new("Grim Feast gains the toughness the creature last had, counters and all")
+        .interaction(&[MURDER])
+        .battlefield(P0, &[GRIM_FEAST, SWAMP, SWAMP, SWAMP])
+        .permanents(P1, GROWN_BEARS)
+        .hand(P0, &[MURDER])
+        .actions(&[ME.casts(MURDER), Resolve, Resolve, ME.life(24)]),
+    Scenario::new("Grim Feast gains the printed toughness of a creature at its printed size")
+        .interaction(&[MURDER])
+        .battlefield(P0, &[GRIM_FEAST, SWAMP, SWAMP, SWAMP])
+        .battlefield(P1, &[BEARS])
+        .hand(P0, &[MURDER])
+        .actions(&[ME.casts(MURDER), Resolve, Resolve, ME.life(22)]),
+    Scenario::new("Grim Feast gains nothing for an opponent's creature card that is milled")
+        .interaction(&[SCOUR])
+        .battlefield(P0, &[GRIM_FEAST, ISLAND])
+        .library(P0, &[FOREST])
+        .library(P1, &[BEARS, BEARS])
+        .hand(P0, &[SCOUR])
+        .actions(&[
+            ME.casts(SCOUR),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.has(Zone::Graveyard, SCOUR, 1),
+            ME.life(20),
+        ]),
+];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as that card's
 /// ([`crate::library::by_card`]).
