@@ -7,6 +7,7 @@
 //! library in a random order.
 //! Whenever Muxus attacks, it gets +1/+1 until end of turn for each other Goblin you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
