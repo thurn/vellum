@@ -353,7 +353,11 @@ impl Ctx {
         };
         let mut text = self.clause(players, ("roll", "rolls"), |_| rolled);
         if highest_only {
-            text.push_str(" and ignore all but the highest roll");
+            text.push_str(if count == Amount::Fixed(2) {
+                " and ignore the lower roll"
+            } else {
+                " and ignore all but the highest roll"
+            });
         }
         if bonus != Amount::Fixed(0) {
             text.push_str(" and add ");
@@ -472,6 +476,13 @@ impl Ctx {
                 "{} gets +X/+0 until end of turn, where X is the result minus {n}",
                 self.objects(objects)
             ),
+            Effect::Scry {
+                player,
+                count: Amount::ThatMany,
+            } => {
+                let scry = self.clause(player, ("scry", "scries"), |_| "X".to_owned());
+                format!("{scry}, where X is the result")
+            }
             _ => return None,
         };
         let mut clauses = vec![self.roll_die(*roll), followup];

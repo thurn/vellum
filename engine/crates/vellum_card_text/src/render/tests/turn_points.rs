@@ -14,7 +14,7 @@ const fn at(turn: Option<Players>, point: TurnPoint) -> Condition {
 /// Veteran, Heart Wolf and the casting conditions of Defiant Stand-shaped spells.
 #[test]
 fn an_activation_only_during_a_point_in_the_turn_renders_its_oracle_phrase() {
-    static ROWS: [(Condition, &str); 9] = [
+    static ROWS: [(Condition, &str); 10] = [
         (
             at(Some(Players::You), TurnPoint::Step(TurnStep::Upkeep)),
             "during your upkeep",
@@ -59,6 +59,13 @@ fn an_activation_only_during_a_point_in_the_turn_renders_its_oracle_phrase() {
                 at(None, TurnPoint::BeforeStep(TurnStep::DeclareBlockers)),
             ]),
             "during combat before blockers are declared",
+        ),
+        (
+            Condition::Any(&[
+                at(None, TurnPoint::BeforeStep(TurnStep::BeginningOfCombat)),
+                at(None, TurnPoint::InPhaseBefore(TurnStep::DeclareBlockers)),
+            ]),
+            "before combat or during combat before blockers are declared",
         ),
     ];
     for (condition, phrase) in &ROWS {

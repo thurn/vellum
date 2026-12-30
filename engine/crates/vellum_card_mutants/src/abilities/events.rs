@@ -337,7 +337,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             | vellum_card::PlayerDesignation::EnduringStory,
         ) => Event::Takes(vellum_card::PlayerDesignation::Monarch),
         // Whatever the die shows.
-        Event::RolledNatural(_) => Event::RolledDice,
+        Event::RolledNatural(_) | Event::NaturalMaximum => Event::RolledDice,
         // One result sooner, or for the lowest result one later.
         Event::RolledAtLeast(n) => Event::RolledAtLeast(if n > 1 { n - 1 } else { 2 }),
         // Tempted with no creature to choose, or only with one.

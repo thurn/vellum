@@ -598,6 +598,12 @@ impl Trigger {
         Trigger::of(TriggerEvent::RolledNatural(n), Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] roll a die's highest natural result", once for each die kept that shows its
+    /// highest face ([`TriggerEvent::NaturalMaximum`]): Netherese Puzzle-Ward.
+    pub const fn natural_maximum(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::NaturalMaximum, Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "Whenever [whose] roll a [n] or higher", once for each die whose result is
     /// ([`TriggerEvent::RolledAtLeast`]): Mr. House, President and CEO.
     pub const fn rolled_at_least(whose: Players, n: u8) -> Trigger {

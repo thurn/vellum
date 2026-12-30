@@ -241,6 +241,7 @@ impl Ctx {
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
             | TriggerEvent::DiceKept
+            | TriggerEvent::NaturalMaximum
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid

@@ -41,7 +41,8 @@ pub(super) fn rolling(start: &Scenario, result: Option<u8>) -> Scenario {
 
 /// The ends of the rows of every results table on the card, in order, each once; a row
 /// with no upper end ends at the die's last face. A card that asks what a die came up as has
-/// the number it asks for and the one below.
+/// the number it asks for and the one below, and one that asks for a die's highest face has that
+/// face of the dice the card rolls and the one below.
 fn results(def: &CardDef) -> Vec<u8> {
     let results = RefCell::new(Vec::new());
     let add = |end: u8| {
@@ -50,6 +51,8 @@ fn results(def: &CardDef) -> Vec<u8> {
             results.push(end);
         }
     };
+    let highest_face = (def.faces.iter().flat_map(|face| face.abilities))
+        .any(|a| a.trigger().map(|t| t.event) == Some(TriggerEvent::NaturalMaximum));
     for ability in def.faces.iter().flat_map(|face| face.abilities) {
         if let Some(TriggerEvent::RolledNatural(n) | TriggerEvent::RolledAtLeast(n)) =
             ability.trigger().map(|t| t.event)
@@ -67,6 +70,10 @@ fn results(def: &CardDef) -> Vec<u8> {
                 ..
             }) = *instruction
             {
+                if highest_face {
+                    add(sides - 1);
+                    add(sides);
+                }
                 for end in rows.iter().flat_map(|row| [row.low, row.high.min(sides)]) {
                     add(end);
                 }

@@ -581,6 +581,9 @@ pub enum TriggerEvent {
     DiceKept,
     /// "When [whose] roll a natural [n]" (CR 706.2): a natural result, not ignored, is `n`.
     RolledNatural(u8),
+    /// "Whenever [whose] roll a die's highest natural result" (CR 706.2): a retained die showed its
+    /// highest face, before any modifier. Once for each such die, even of one group.
+    NaturalMaximum,
     /// "Whenever [whose] roll a [n] or higher" (CR 706.2): once for each final result kept.
     RolledAtLeast(u8),
     /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.

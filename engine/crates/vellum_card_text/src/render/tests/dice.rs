@@ -1,9 +1,9 @@
 //! A die roll and its results table, and a flavor word, against Oracle text.
 
-use super::{one_face, render};
+use super::{one_face, render, render_ability};
 use crate::prelude::{
     Ability, Amount, CardDef, CastFace, CastTerms, ChoiceEffect, Cost, Effect, Face, Filter,
-    FlavorWord, LibraryOrder, Objects, Players, Types, Zone, cards_in, dig, draw, mana,
+    FlavorWord, LibraryOrder, Objects, Players, Trigger, Types, Zone, cards_in, dig, draw, mana,
     may_cast_up_to_free, row, row_up, sequence, taken_into_hand, you,
 };
 
@@ -104,7 +104,7 @@ fn a_group_says_its_dice_its_bonus_and_what_follows() {
     );
     assert_eq!(
         render(&ROLLER),
-        "{0}: Roll two d20 and ignore all but the highest roll and add 3. Draw a card."
+        "{0}: Roll two d20 and ignore the lower roll and add 3. Draw a card."
     );
 }
 
@@ -249,5 +249,16 @@ fn dice_of_a_cost_and_of_an_entry_render_as_printed() {
         "As this creature enters, roll X d6. It enters with a number of +1/+1 counters on it \
          equal to the total of those results.\n{6}, Roll a d8: Monstrosity X, where X is the \
          result."
+    );
+}
+
+/// The trigger names the die's face, not a result.
+#[test]
+fn a_trigger_on_a_dies_highest_face_says_so() {
+    static WATCHER: Ability =
+        Ability::triggered(&Trigger::natural_maximum(Players::You)).effect(&draw(you(), 1));
+    assert_eq!(
+        render_ability(&WATCHER),
+        "Whenever you roll a die's highest natural result, draw a card."
     );
 }

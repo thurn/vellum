@@ -351,7 +351,14 @@ impl Ctx {
         } else {
             "blocks"
         };
-        format!("{} {verb} {when} if able", self.objects(objects))
+        let who = self.objects(objects);
+        // Creatures chosen before are the subject here, not the object: "They block".
+        let who = if crate::render::named::unmarked(&who) == "them" {
+            who.replace("them", "they")
+        } else {
+            who
+        };
+        format!("{who} {verb} {when} if able")
     }
 
     /// "Target creature attacks or blocks this turn if able": the two requirements, each of which

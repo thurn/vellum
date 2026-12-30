@@ -205,6 +205,7 @@ pub(super) fn watched(
         // The player who rolled the dice.
         | ClassifiedTrigger::RolledDice
         | ClassifiedTrigger::DiceKept
+        | ClassifiedTrigger::NaturalMaximum
         | ClassifiedTrigger::RolledNatural(_)
         | ClassifiedTrigger::RolledAtLeast(_)
         // The player who won or lost the flip.

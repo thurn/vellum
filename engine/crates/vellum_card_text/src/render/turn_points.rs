@@ -283,6 +283,22 @@ impl Ctx {
                     }),
                 ],
             ) => Some("during combat after blockers are declared".to_owned()),
+            // "Before combat or during combat before blockers are declared".
+            Condition::Any(
+                [
+                    Condition::During {
+                        turn: None,
+                        point: TurnPoint::BeforeStep(TurnStep::BeginningOfCombat),
+                    },
+                    during @ Condition::During {
+                        turn: None,
+                        point: TurnPoint::InPhaseBefore(_),
+                    },
+                ],
+            ) => {
+                let during = self.turn_point(*during)?;
+                Some(format!("before combat or {during}"))
+            }
             _ => None,
         }
     }

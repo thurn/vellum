@@ -511,6 +511,12 @@ impl Ctx {
                 super::dice::rolled(&player_verb("roll"), None)
             }
             TriggerEvent::RolledNatural(n) => super::dice::rolled(&player_verb("roll"), Some(n)),
+            TriggerEvent::NaturalMaximum => {
+                format!(
+                    "whenever {} a die's highest natural result",
+                    player_verb("roll")
+                )
+            }
             TriggerEvent::RolledAtLeast(n) => {
                 format!("whenever {} a {n} or higher", player_verb("roll"))
             }

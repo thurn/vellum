@@ -161,6 +161,7 @@ mod destroyed_power;
 mod destroyed_reveals;
 mod detain_and_piles;
 pub mod devotion;
+mod dice_heard_and_blocks;
 mod die_and_loyalty;
 mod different_names_exiled;
 pub mod dilemmas;
