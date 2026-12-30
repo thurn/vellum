@@ -59,6 +59,8 @@ impl Ctx {
                     format!(
                         "starting with the next opponent in turn order, each player chooses {what}"
                     )
+                } else if first == Players::You {
+                    format!("starting with you, each player chooses {what}")
                 } else {
                     format!("each player chooses {what}")
                 }

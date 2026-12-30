@@ -30,7 +30,8 @@ pub enum JointChoice {
     /// which they are "that player". The next instruction acts on every object picked, at once,
     /// as [`Objects::Those`]; one picked twice is acted on once. With `first`
     /// [`Players::EachPlayer`] the active player picks first, and with
-    /// [`Players::EachOpponent`] the next player after the controller does. A player with
+    /// [`Players::EachOpponent`] the next player after the controller does, and with
+    /// [`Players::You`] the controller does ("starting with you"). A player with
     /// nothing to pick is passed over. With `controllers_may`, "for each of them, its controller
     /// may": each player is offered those of `among` they control and picks any number, none
     /// included. Exhume; Disorienting Choice.

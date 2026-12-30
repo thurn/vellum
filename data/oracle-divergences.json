@@ -21687,5 +21687,24 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aspiring Champion",
+    "scenario": "Aspiring Champion shuffles when it reveals no creature",
+    "reason": [
+      "XMage passes the missing creature card to moveCards and throws when ",
+      "the library holds no creature card, instead of revealing the whole ",
+      "library and shuffling"
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AspiringChampion.java#AspiringChampionEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

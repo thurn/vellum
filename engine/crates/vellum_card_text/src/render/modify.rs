@@ -5,6 +5,7 @@
 //! [`Effect::Modify`]: crate::Effect::Modify
 
 use super::Ctx;
+use crate::Behavior;
 use super::filters::Kind;
 use super::words::{
     a_types, color_words, colors, keywords, land_types, list, other_types, possessive, pt_change,
@@ -12,7 +13,7 @@ use super::words::{
 };
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Modification};
-use crate::effect::Amount;
+use crate::effect::{Amount, Effect};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -144,11 +145,22 @@ impl Ctx {
         // them first as a subject would make the clause say "it".
         // The next instruction says "untap it" of one permanent and "untap them" of several.
         if let [Modification::Control] = modifications {
+            // "For each opponent, gain control of up to one target creature that player controls",
+            // of a chapter that does nothing else. Where an "untap" follows, it says the lead.
+            let alone = self.ability.is_some_and(|ability| {
+                ability.chapter_numbers().is_some()
+                    && matches!(ability.body(), Behavior::Data(Effect::Modify { .. }))
+            });
+            let lead = if alone {
+                self.per_lead(objects)
+            } else {
+                String::new()
+            };
             let said = self.clause(Players::You, ("gain", "gains"), |c| {
                 format!("control of {}", c.objects(objects))
             });
-            self.plural = self.is_plural(objects);
-            return said;
+            self.plural = lead.is_empty() && self.is_plural(objects);
+            return format!("{lead}{said}");
         }
         // "Target opponent gains control of target permanent you control", for the same reason.
         if let [Modification::ControlBy(player)] = modifications {

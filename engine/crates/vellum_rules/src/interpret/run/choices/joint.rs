@@ -142,6 +142,8 @@ fn collect_each<L: Layout>(
     crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
     let start = if first == Players::EachPlayer {
         run.state().turn().active()
+    } else if first == Players::You {
+        run.you()
     } else {
         run.state().next_player(run.you())
     };

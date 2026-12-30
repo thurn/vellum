@@ -171,16 +171,23 @@ impl Ctx {
     fn exiled_targets_replaced(&mut self, objects: Objects, effect: &Effect) -> Option<String> {
         let (
             Objects::Those,
-            &Effect::CreateTokens {
+            &(Effect::CreateTokens {
                 player: Players::ControllerOf(Objects::Each),
                 ..
-            },
+            }
+            | Effect::RevealUntil {
+                player: Players::ControllerOf(Objects::Each),
+                ..
+            }),
             [target],
         ) = (objects, effect, self.targets)
         else {
             return None;
         };
-        if self.done_this_way != Some("exiled") {
+        // Revealing for each says "each creature exiled this way" only of targets split by
+        // controller, as many as the caster likes.
+        let split = matches!(effect, Effect::RevealUntil { .. }) && target.different.is_none();
+        if self.done_this_way != Some("exiled") || split {
             return None;
         }
         let filter = target.filter;

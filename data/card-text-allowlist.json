@@ -22982,5 +22982,34 @@
     "extra": [
       "card"
     ]
+  },
+  "Aspiring Champion": {
+    "reason": "wording",
+    "note": "\"Put that card onto the battlefield and the rest back into your library\" shuffles the same library after the same card enters.",
+    "missing": [
+      "shuffle"
+    ],
+    "extra": [
+      "back"
+    ],
+    "order": "deal, sacrifice, reveal, reveal, shuffle, deal -> deal, sacrifice, reveal, reveal, deal"
+  },
+  "Neyam Shai Murad": {
+    "reason": "wording",
+    "note": "The target card goes from that player's graveyard to that player's hand, its owner's, and \"return it to the battlefield under your control\" puts the chosen card there just the same.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "The Horus Heresy": {
+    "reason": "wording",
+    "note": "\"Them\" after choosing is each creature chosen this way.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
   }
 }
