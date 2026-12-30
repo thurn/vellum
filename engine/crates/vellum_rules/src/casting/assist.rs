@@ -150,8 +150,7 @@ pub(super) fn may_undo<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> bool {
-    t.can(Capability::Assist)
-        && has(s, t, player, slot, s.copiable(slot).turned(t, face).face(t))
+    t.can(Capability::Assist) && has(s, t, player, slot, s.copiable(slot).turned(t, face).face(t))
 }
 
 /// What `player`, who may cast the card in `slot` but can't pay `cost`, its total cost

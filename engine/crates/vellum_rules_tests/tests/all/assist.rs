@@ -127,8 +127,7 @@ static CASCADER: CardDef = card(
     }],
 );
 static CARDS: CardTable = CardTable::new(&[
-    &SPELL, &COLORED, &LARGE_X, &FOREST, &TREASURE, &ALTAR, &BEAR, &TAX, &TAXING, &CHEAP,
-    &CASCADER,
+    &SPELL, &COLORED, &LARGE_X, &FOREST, &TREASURE, &ALTAR, &BEAR, &TAX, &TAXING, &CHEAP, &CASCADER,
 ]);
 const DECK: &Decklist = &[
     (4, "Test Assisted"),
