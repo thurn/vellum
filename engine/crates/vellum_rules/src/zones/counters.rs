@@ -24,6 +24,7 @@ use crate::state::{CounterKind, Duration, ObjectRef, RuleKind, State, Zone};
 
 pub(crate) mod any;
 pub(crate) mod at_once;
+pub(crate) mod chosen;
 pub(crate) mod copied_keywords;
 pub(crate) mod distribute;
 pub(crate) mod double;

@@ -12,6 +12,15 @@ was not found and fixed in the same session. Newest first.
   for an order. Guard: `each_controller_picks_which_creature_connives_next` in
   `vellum_rules_tests`.
 
+- A "if this has counters on it" trigger did nothing once its source had left
+  the battlefield in response, as Denry Klin, Editor in Chief's copying of its
+  counters. Only a source's characteristics were read as it last existed, not
+  its counters. Guard: the scenario of Denry Klin killed with its trigger on the
+  stack.
+- A counter moved onto one of a stack of like tokens (the layout that keeps
+  identical tokens together) went onto every token of the stack. The new moves
+  named the stack and did not take one token off it. They now do. No guard yet:
+  the scenario layouts do not keep these tokens stacked.
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and

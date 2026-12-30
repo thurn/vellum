@@ -7,12 +7,13 @@ use std::fmt::Write as _;
 use super::Ctx;
 use super::filters::Kind;
 use super::votes::SECRET_PAIR;
-use super::words::list;
+use super::words::{list, with_article};
 use crate::characteristics::BasicLandTypes;
 use crate::effect::{Amount, Arrival, ChoiceEffect, CounterChoice, Effect, Objects};
 use crate::filter::Filter;
 
 impl Ctx {
+    #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn later_choice(&mut self, choice: &ChoiceEffect) -> String {
         match *choice {
             ChoiceEffect::ChooseOneOfEach { among, .. } => {
@@ -97,8 +98,67 @@ impl Ctx {
                 let on = self.one_of(*objects);
                 format!("{lead} {} on {on}", list(&kinds, "or"))
             }
+            ChoiceEffect::Counters(CounterChoice::MoveChosenCounters { from, to, one }) => {
+                self.move_chosen_counters(from, to, one)
+            }
+            ChoiceEffect::Counters(CounterChoice::SpreadChosenKind {
+                from,
+                to,
+                absent_only,
+            }) => self.spread_chosen_kind(from, to, absent_only),
+            ChoiceEffect::Counters(CounterChoice::SubstituteEachKind {
+                among,
+                onto,
+                instead,
+            }) => {
+                let among = self.several(among, false);
+                self.plural = false;
+                let onto = self.objects(onto);
+                let instead = with_article(&format!("{} counter", instead.name()));
+                format!(
+                    "for each kind of counter on {among}, you may put your choice of {instead} or \
+                     a counter of that kind on {onto}"
+                )
+            }
             _ => unreachable!("`choice` sends only these here"),
         }
+    }
+
+    /// "Move a counter from this artifact onto that creature", or "move any number of
+    /// counters from among creatures you control onto that creature".
+    fn move_chosen_counters(&mut self, from: Objects, to: Objects, one: bool) -> String {
+        if one {
+            let from = self.objects(from);
+            let to = self.objects(to);
+            return format!("move a counter from {from} onto {to}");
+        }
+        let from = self.several(from, false);
+        self.plural = false;
+        let to = self.objects(to);
+        format!("move any number of counters from among {from} onto {to}")
+    }
+
+    /// "Choose a counter on a permanent you control. Put a counter of that kind on target
+    /// permanent you control if it doesn't have a counter of that kind on it", or "choose a
+    /// kind of counter on a creature you control. Put a counter of that kind on each other
+    /// creature you control".
+    fn spread_chosen_kind(&mut self, from: Objects, to: Objects, absent_only: bool) -> String {
+        let from = self.one_of(from);
+        if absent_only {
+            let to = self.objects(to);
+            return format!(
+                "choose a counter on {from}. Put a counter of that kind on {to} if it doesn't \
+                 have a counter of that kind on it"
+            );
+        }
+        let to = match to {
+            Objects::All { filter, .. } => {
+                let noun = self.noun(filter, Kind::Permanent);
+                format!("each other {}", noun.singular(Kind::Permanent))
+            }
+            _ => self.objects(to),
+        };
+        format!("choose a kind of counter on {from}. Put a counter of that kind on {to}")
     }
 
     /// One clause for each reward that does something, in the order of the wins it takes.

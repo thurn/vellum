@@ -4,7 +4,7 @@
 //! Implements: none. Reads conditions under the rules the modules they cite declare.
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{ColorWords, Colors, Condition, Filter, Objects, Players};
+use vellum_card::{ColorWords, Colors, Condition, CounterKind, Filter, Objects, Players};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::{AbilityKey, Met, ObjectMarks};
@@ -450,6 +450,15 @@ impl<L: Layout> Scene<'_, L> {
                 if let Some(types) = self.departed_triggered_on_types() =>
             {
                 types.intersects(self.types_among(*others))
+            }
+            // "If it has counters on it", asked of a source that has left the battlefield: the
+            // counters it last had there (see CR 608.2h).
+            Condition::Is(Objects::This, Filter::WithCounter(kind))
+                if self.departed_permanent(Objects::This).is_some() =>
+            {
+                (CounterKind::ALL.iter())
+                    .filter(|&&each| kind.is_none_or(|kind| kind == each))
+                    .any(|&each| self.departed_source_counters(each) > 0)
             }
             // See CR 608.2h: "including the source of the ability itself ... the effect
             // uses the object's last known information." Only test characteristics here:

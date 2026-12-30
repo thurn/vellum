@@ -13,6 +13,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Agent's Toolkit",
+    "scenario": "generated 3: cast a matching spell on the battlefield",
+    "gap": "XMage asks one choice of counter for \"you may move a counter\", with no yes-or-no question before it. The exporter's yes answer is read as the name of a counter. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Alms Collector",
     "scenario": "The drawing player chooses which of two opponents draws",
     "gap": "XMage's chooseReplacementEffect lists both opponents' Alms Collectors under the same text, and the exporter's choice names an effect only by its card. XMage takes the first in its own order, which is the other opponent's. Forge plays the scenario."

@@ -20,6 +20,64 @@ pub(super) fn neighbours(choice: CounterChoice, add: &mut impl FnMut(Kind, Strin
                 }
             }
         }
+        CounterChoice::MoveChosenCounters { from, to, one } => {
+            let changed = counters(CounterChoice::MoveChosenCounters {
+                from,
+                to,
+                one: !one,
+            });
+            if accepted(changed) {
+                add(Kind::SearchFilter, "one or any number".to_owned(), changed);
+            }
+            for (name, from) in objects(from) {
+                let changed = counters(CounterChoice::MoveChosenCounters { from, to, one });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
+        CounterChoice::SpreadChosenKind {
+            from,
+            to,
+            absent_only,
+        } => {
+            for (name, from) in objects(from) {
+                let changed = counters(CounterChoice::SpreadChosenKind {
+                    from,
+                    to,
+                    absent_only,
+                });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+            for (name, to) in objects(to) {
+                let changed = counters(CounterChoice::SpreadChosenKind {
+                    from,
+                    to,
+                    absent_only,
+                });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
+        CounterChoice::SubstituteEachKind {
+            among,
+            onto,
+            instead,
+        } => {
+            for (name, among) in objects(among) {
+                let changed = counters(CounterChoice::SubstituteEachKind {
+                    among,
+                    onto,
+                    instead,
+                });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
         CounterChoice::AddCountersOfChoice {
             objects: on,
             options,

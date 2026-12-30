@@ -230,6 +230,19 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::Counters(CounterChoice::MoveCountersAmong { from, to, kind }) => {
             counters::moved::move_among(run, from, to, kind)
         }
+        ChoiceEffect::Counters(CounterChoice::MoveChosenCounters { from, to, one }) => {
+            counters::chosen::move_chosen(run, from, to, one)
+        }
+        ChoiceEffect::Counters(CounterChoice::SpreadChosenKind {
+            from,
+            to,
+            absent_only,
+        }) => counters::chosen::spread(run, from, to, absent_only),
+        ChoiceEffect::Counters(CounterChoice::SubstituteEachKind {
+            among,
+            onto,
+            instead,
+        }) => counters::chosen::substitute(run, among, onto, instead),
         ChoiceEffect::Counters(CounterChoice::DuplicateCounterKind { to }) => {
             counters::any::duplicate_kind_instruction(run, to)
         }

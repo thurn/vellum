@@ -740,3 +740,54 @@ pub const fn time_travel() -> Effect {
         crate::CounterChoice::TimeTravel(Players::You),
     ))
 }
+
+/// [`crate::CounterChoice::MoveChosenCounters`]: "move a counter from [from] onto [to]".
+pub const fn move_a_chosen_counter(from: Objects, to: Objects) -> Effect {
+    move_chosen_counters(from, to, true)
+}
+
+/// [`crate::CounterChoice::MoveChosenCounters`]: "move any number of counters from among
+/// [from] onto [to]".
+pub const fn move_any_number_of_chosen_counters(from: Objects, to: Objects) -> Effect {
+    move_chosen_counters(from, to, false)
+}
+
+const fn move_chosen_counters(from: Objects, to: Objects, one: bool) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::MoveChosenCounters { from, to, one },
+    ))
+}
+
+/// [`crate::CounterChoice::SpreadChosenKind`]: "choose a counter on [from]. Put a counter of
+/// that kind on [to] if it doesn't have a counter of that kind on it".
+pub const fn put_chosen_kind_if_absent(from: Objects, to: Objects) -> Effect {
+    spread_chosen_kind(from, to, true)
+}
+
+/// [`crate::CounterChoice::SpreadChosenKind`]: "choose a kind of counter on [from]. Put a
+/// counter of that kind on each other [to]".
+pub const fn put_chosen_kind_on_others(from: Objects, to: Objects) -> Effect {
+    spread_chosen_kind(from, to, false)
+}
+
+const fn spread_chosen_kind(from: Objects, to: Objects, absent_only: bool) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::SpreadChosenKind {
+            from,
+            to,
+            absent_only,
+        },
+    ))
+}
+
+/// [`crate::CounterChoice::SubstituteEachKind`]: "for each kind of counter on [among], you may
+/// put your choice of [an `instead` counter] or a counter of that kind on [onto]".
+pub const fn may_put_each_kind_or(among: Objects, onto: Objects, instead: CounterKind) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::SubstituteEachKind {
+            among,
+            onto,
+            instead,
+        },
+    ))
+}

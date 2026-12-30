@@ -235,7 +235,11 @@ impl Mode {
         } else {
             default_option(purpose, decision)
         };
-        let end = actions::end_of(purpose, words);
+        // A kind of counter to put has an end only where the instruction may be declined.
+        let end = actions::end_of(purpose, words).filter(|end| {
+            purpose != Purpose::AddCounterKind
+                || decision.candidates.iter().any(|c| &c.option == end)
+        });
         let pass = end.as_ref().and_then(|end| {
             decision
                 .candidates
