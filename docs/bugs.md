@@ -25,6 +25,14 @@ was not found and fixed in the same session. Newest first.
   Guard: "Bounty of the Hunt divides its counters between two creatures", a
   scenario that fails on any decision it does not script.
 
+- "Whenever a creature you control is dealt damage, put a +1/+1 counter on it"
+  gave each of three identical tokens three counters, as did "is dealt N or more
+  damage". The tokens share one slot, and `each_token_triggers` did not list the
+  event, so each of the three triggers put its counter on all of them. Guard:
+  `each_token_dealt_damage_gets_one_counter` and
+  `each_token_dealt_enough_damage_gets_one_counter` in `counter_stacks`. No type
+  makes a new trigger event say whether each token triggers for itself.
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false

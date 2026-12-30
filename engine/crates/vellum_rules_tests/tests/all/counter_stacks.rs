@@ -6,8 +6,9 @@ use vellum_card::effect::build::{
     permanents, phase_out, sequence, target, that_card, you,
 };
 use vellum_card::{
-    Ability, CardDef, Cost, CostPart, CounterKind, Duration, Effect, Face, Filter, Keywords,
-    ManaCost, Modification, Players, Subject, TargetSpec, Trigger, TriggerEvent, Types,
+    Ability, Amount, CardDef, Cost, CostPart, CounterKind, Duration, Effect, Face, Filter,
+    Keywords, ManaCost, Modification, Players, Recipients, Subject, TargetSpec, Trigger,
+    TriggerEvent, Types,
 };
 
 use crate::facade::{
@@ -464,6 +465,21 @@ static ANYWHERE: Trigger = Trigger::of(
 .whose(Players::You);
 static ANYWHERE_WATCHER: CardDef = counter_watcher!("Test Anywhere Watcher", ANYWHERE);
 
+/// "This deals 1 damage to each creature."
+static PING: CardDef = free_sorcery!(
+    "Test Ping",
+    Effect::DealDamage {
+        to: Recipients::Permanents(permanents(CREATURE)),
+        amount: Amount::Fixed(1),
+    }
+);
+
+static DAMAGED: Trigger = Trigger::is_dealt_damage(YOUR_CREATURE, false);
+static DAMAGE_WATCHER: CardDef = counter_watcher!("Test Damage Watcher", DAMAGED);
+
+static DAMAGED_AT_LEAST: Trigger = Trigger::is_dealt_at_least(YOUR_CREATURE, 1);
+static AT_LEAST_WATCHER: CardDef = counter_watcher!("Test At Least Watcher", DAMAGED_AT_LEAST);
+
 static EVENT_CARDS: CardTable = CardTable::new(&[
     &LAND,
     &WHITE_TOKEN_SOURCE,
@@ -478,6 +494,9 @@ static EVENT_CARDS: CardTable = CardTable::new(&[
     &CHARGE_WATCHER,
     &THRESHOLD_WATCHER,
     &ANYWHERE_WATCHER,
+    &PING,
+    &DAMAGE_WATCHER,
+    &AT_LEAST_WATCHER,
 ]);
 
 const EVENT_DECK: &Decklist = &[
@@ -494,6 +513,9 @@ const EVENT_DECK: &Decklist = &[
     (4, "Test Threshold Watcher"),
     (4, "Test Anywhere Watcher"),
     (4, "Test White Token Source"),
+    (4, "Test Ping"),
+    (4, "Test Damage Watcher"),
+    (4, "Test At Least Watcher"),
 ];
 
 /// Casts `spell` while `watcher` is on the battlefield with a stack of three tokens, which the
@@ -581,6 +603,18 @@ fn each_token_you_put_counters_on_gets_one_counter() {
     assert_eq!(counters, [1; 3]);
 }
 
+#[test]
+fn each_token_dealt_damage_gets_one_counter() {
+    let counters = counters_after(&DAMAGE_WATCHER, "Test Ping", false, false);
+    assert_eq!(counters, [1; 3]);
+}
+
+#[test]
+fn each_token_dealt_enough_damage_gets_one_counter() {
+    let counters = counters_after(&AT_LEAST_WATCHER, "Test Ping", false, false);
+    assert_eq!(counters, [1; 3]);
+}
+
 /// "Target creature you control fights target creature you don't control."
 static BOUT: CardDef = CardDef {
     name: "Test Bout",
@@ -649,4 +683,58 @@ fn the_token_that_fights_gets_the_only_counter() {
         .collect();
     counters.sort_unstable();
     assert_eq!(counters, [0, 0, 1]);
+}
+
+static BLOCKS: Trigger = Trigger::of(TriggerEvent::Blocks { what: None }, YOUR_CREATURE);
+static BLOCK_WATCHER: CardDef = counter_watcher!("Test Block Watcher", BLOCKS);
+
+static BLOCK_CARDS: CardTable =
+    CardTable::new(&[&LAND, &WHITE_TOKEN_SOURCE, &BLOCK_WATCHER, &WALL]);
+
+const BLOCK_DECK: &Decklist = &[
+    (40, "Test Land"),
+    (4, "Test Block Watcher"),
+    (4, "Test White Token Source"),
+    (4, "Test Wall"),
+];
+
+/// Three tokens block one creature, and each gets one counter from its own trigger. The Wall dies.
+#[test]
+fn each_blocking_token_gets_one_counter() {
+    let (t, mut s) = large_game_of(&BLOCK_CARDS, BLOCK_DECK);
+    let me = refresh_and_decide(&t, &mut s).player;
+    let them = s.opponents_of(me).sole().expect("one opponent");
+    let watcher = put_token_stack_on_battlefield(&t, &mut s, them, &BLOCK_WATCHER, 1);
+    put_token_stack_on_battlefield(&t, &mut s, me, &WALL, 1);
+    put_token_stack_on_battlefield(&t, &mut s, them, &WHITE_TOKEN_SOURCE, 3);
+    let mut x = Scratch::new();
+    let mut blocks = 0;
+    loop {
+        let d = refresh_and_decide(&t, &mut s);
+        if blocks > 0 && s.turn().step() == TurnStep::PostcombatMain {
+            break;
+        }
+        let option = |i: usize| d.candidates.option(Choice::at(i));
+        let at = (0..d.len())
+            .find(|&i| {
+                s.turn().active() == me
+                    && matches!(option(i), Some(Opt::Attack { .. } | Opt::AttackAll(_)))
+            })
+            .or_else(|| {
+                (0..d.len())
+                    .find(|&i| matches!(option(i), Some(Opt::Block(_))))
+                    .inspect(|_| blocks += 1)
+            })
+            .or_else(|| (0..d.len()).find(|&i| matches!(option(i), Some(Opt::Pass | Opt::Done))))
+            .unwrap_or(0);
+        apply(&mut s, &t, &mut x, &mut Replay, Choice::at(at));
+    }
+    let counters: Vec<u64> = (s.battlefield().iter())
+        .filter(|&&slot| slot != watcher)
+        .flat_map(|&slot| {
+            let counters = s.counters_of(slot, CounterKind::PlusOne);
+            (0..s.multiplicity(slot)).map(move |_| counters)
+        })
+        .collect();
+    assert_eq!(counters, [1; 3]);
 }

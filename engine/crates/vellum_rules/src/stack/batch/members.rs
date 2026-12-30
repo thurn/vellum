@@ -86,8 +86,8 @@ fn grows_apart(t: &GameTable, ability: &Ability) -> bool {
 
 /// Whether each token of a stack triggers `ability` for itself alone (see CR 603.2c), so that what
 /// it triggered on is one of them: a permanent that entered, attacked, became tapped or untapped,
-/// was tapped by a player, dealt damage, transformed, became renowned, phased in, fought, changed
-/// controllers or got counters. A "one or more" ability triggers once for them all, except that
+/// was tapped by a player, dealt damage, was dealt damage, transformed, became renowned, phased
+/// in, fought, changed controllers or got counters. A "one or more" ability triggers once for them all, except that
 /// one about counters put on a permanent says "one or more counters", and triggers for each.
 pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
     ability.trigger().is_some_and(|trigger| {
@@ -107,6 +107,8 @@ pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
                     | TriggerEvent::Taps
                     | TriggerEvent::BecomesUntapped
                     | TriggerEvent::DealsDamage { .. }
+                    | TriggerEvent::IsDealtDamage { .. }
+                    | TriggerEvent::IsDealtDamageAtLeast(_)
                     | TriggerEvent::Transforms
                     | TriggerEvent::BecomesRenowned
                     | TriggerEvent::PhasesIn
