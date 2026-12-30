@@ -37,7 +37,6 @@ impl crate::RuleChange {
                     max.walk(visit);
                 }
             }
-            Governed::CastOneExiledWithThis(spells) => spells.walk(visit),
             Governed::CastTopWithCounter { spells, counter } => {
                 spells.walk(visit);
                 visit(Node::PlacedCounter(*counter));
@@ -81,7 +80,8 @@ impl crate::RuleChange {
                     visit(Node::PlacedCounter(*kind));
                 }
             }
-            Governed::CastFromOwnGraveyardExiling(spells)
+            Governed::CastOneExiledWithThis(spells)
+            | Governed::CastFromOwnGraveyardExiling(spells)
             | Governed::CastTopOfOwnGraveyardExiling(spells)
             | Governed::CastFromGraveyardForLife(spells)
             | Governed::CastFromAnyGraveyard { spells, .. } => spells.walk(visit),

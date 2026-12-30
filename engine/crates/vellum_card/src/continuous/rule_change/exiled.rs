@@ -150,11 +150,7 @@ impl Governed {
                 ..ExiledCasts::PLAIN
             })
         } else if let Governed::CastOneExiledWithThis(spells) = *self {
-            Some(ExiledCasts {
-                spells: Some(spells),
-                one_play: true,
-                ..ExiledCasts::PLAIN
-            })
+            Some(ExiledCasts::one_of(spells))
         } else if let Governed::PlayOwnedExiledWithThis = *self {
             Some(ExiledCasts {
                 lands: true,
@@ -219,6 +215,18 @@ impl Governed {
             })
         } else {
             None
+        }
+    }
+}
+
+impl ExiledCasts {
+    /// One spell that `spells` accepts, which ends the permission
+    /// ([`Governed::CastOneExiledWithThis`]).
+    const fn one_of(spells: Filter) -> ExiledCasts {
+        ExiledCasts {
+            spells: Some(spells),
+            one_play: true,
+            ..ExiledCasts::PLAIN
         }
     }
 }
