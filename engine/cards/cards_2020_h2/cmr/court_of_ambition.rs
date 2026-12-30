@@ -119,8 +119,8 @@ pub mod scenarios {
             ]),
         monarch("Each of the monarch's two opponents answers in turn order")
             .seats(3)
-            .hand(P1, &[FIRST])
-            .hand(P2, &[SECOND])
+            .hand(P1, &[FIRST, Card::Plains])
+            .hand(P2, &[SECOND, Card::Plains])
             .library(P2, &[Card::Plains; 4])
             .actions(&[
                 ME.casts(COURT),
@@ -133,6 +133,7 @@ pub mod scenarios {
                 THEM.no(),
                 Player(P2).yes(),
                 Player(P2).picks(SECOND),
+                Player(P2).picks(Card::Plains),
                 THEM.life(14),
                 Player(P2).life(20),
             ]),
