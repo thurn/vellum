@@ -540,6 +540,18 @@ impl Scope<'_> {
                     Err(malformed) => Err(malformed),
                 }
             }
+            // Both are done, the second after what the first moved.
+            Branches::Flips([first, other, _])
+                if matches!(
+                    effect,
+                    Effect::Choice(crate::ChoiceEffect::AssignPair { .. })
+                ) =>
+            {
+                match self.effect(first) {
+                    Ok(moved) => Scope { moved, ..self }.effect(other),
+                    Err(malformed) => Err(malformed),
+                }
+            }
             Branches::Flips(outcomes) => self.flips(outcomes),
             Branches::Single => Ok(self.moved.after(effect)),
         }

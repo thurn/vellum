@@ -104,6 +104,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) highest_rollers: PlayerSet,
     /// What the last group of dice came to ([`vellum_card::ChoiceEffect::ResultTable`]).
     pub(crate) rolled: u32,
+    /// The two results of the last group of dice, the highest first, where one player rolled it and
+    /// it has exactly two ([`vellum_card::ChoiceEffect::AssignPair`]).
+    pub(crate) rolled_pair: Option<[u8; 2]>,
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`vellum_card::Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
@@ -224,6 +227,7 @@ impl<L: Layout> Default for Registers<L> {
             collected: [PlayerSet::NOBODY; vellum_card::ChoiceEffect::MOST_COLLECTED],
             highest_rollers: PlayerSet::NOBODY,
             rolled: 0,
+            rolled_pair: None,
             destroyed: Bitboard::EMPTY,
             destroyed_refs: Vec::new(),
             destroyed_count: 0,

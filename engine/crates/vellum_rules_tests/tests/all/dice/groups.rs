@@ -7,7 +7,9 @@
 use vellum_card::ChoiceEffect;
 use vellum_card::prelude::*;
 
-use super::{ADVANTAGE, Game, WATCHER, game, life, roll, rolled, settle_triggers};
+use super::{
+    ADVANTAGE, DecisionKind, Game, Opt, WATCHER, game, life, roll, rolled, settle_triggers,
+};
 
 /// A creature that rolls `count` six-sided dice for each of `players` as one group, adds 3 and
 /// gains its controller life equal to the result.
@@ -64,6 +66,38 @@ pub(super) static TOP_ROLLERS: CardDef = card(
                 &[lose_life(Players::HighestRollers, 5)],
             ))],
         )],
+);
+
+/// "{0}: Roll two d6 and choose one result. You may gain life equal to that result. Then each
+/// opponent loses life equal to the other result."
+pub(super) static ASSIGNER: CardDef = card(
+    "Test Pair Roller",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::Choice(
+            ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+                players: Players::You,
+                count: Amount::Fixed(2),
+                sides: 6,
+                bonus: Amount::Fixed(0),
+                highest_only: false,
+                then: &[Effect::assign_pair(
+                    &may(
+                        you(),
+                        &Effect::GainLife {
+                            player: you(),
+                            amount: Amount::ThatMany,
+                        },
+                    ),
+                    &Effect::LoseLife {
+                        player: each_opponent(),
+                        amount: Amount::ThatMany,
+                    },
+                )],
+            }),
+        ))])],
 );
 
 /// CR 706.2: modifiers "add to or subtract from the natural result". A group's bonus is added once,
@@ -130,4 +164,35 @@ fn the_highest_rollers_are_all_who_tie_in_that_resolution() {
         expected = [expected[0] - lost[0], expected[1] - lost[1]];
         assert_eq!(lives(&game), expected);
     }
+}
+
+/// Either result can go to the first instruction, and the second reads the one left, though the
+/// first stops to ask and may do nothing. The dice are rolled once.
+#[test]
+fn the_result_left_is_read_whatever_the_first_instruction_did() {
+    for (chosen, left) in [(5, 2), (2, 5)] {
+        for (accept, gained) in [(Opt::Yes, i64::from(chosen)), (Opt::No, 0)] {
+            let (mut game, roller) = game(ASSIGNER.name, &[2, 5]);
+            let lives = |game: &Game| {
+                [game.me, game.them]
+                    .map(|seat| vellum_kernel::Number::to_i64(game.s.player(seat).life()))
+            };
+            let before = lives(&game);
+            roll(&mut game, roller);
+            let options: Vec<_> = game.current().candidates.options().collect();
+            assert_eq!(options, [Opt::Number(5), Opt::Number(2)]);
+            game.pick(Opt::Number(chosen));
+            game.pick(accept);
+            assert_eq!(lives(&game), [before[0] + gained, before[1] - left]);
+            assert_eq!(rolled(&mut game), [(6, 5), (6, 2)]);
+        }
+    }
+}
+
+/// Two equal results leave nothing to choose.
+#[test]
+fn equal_results_are_assigned_without_a_question() {
+    let (mut game, roller) = game(ASSIGNER.name, &[3, 3]);
+    roll(&mut game, roller);
+    assert_eq!(game.current().kind, DecisionKind::YesNo);
 }

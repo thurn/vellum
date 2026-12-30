@@ -34,6 +34,10 @@ impl Ctx {
             Amount::Plus(n, &Amount::X) if n > 0 => format!("X plus {n} {unit}"),
             Amount::Times(2, &Amount::X) => format!("twice X {unit}"),
             Amount::Times(3, &Amount::X) => format!("three times X {unit}"),
+            // "Damage equal to that result".
+            Amount::ThatMany if let Some(result) = self.result => {
+                format!("{unit} equal to {result}")
+            }
             Amount::ThatMany | Amount::Carried | Amount::TriggeringTargets => {
                 format!("that much {unit}")
             }

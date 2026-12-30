@@ -320,7 +320,19 @@ impl Ctx {
         text
     }
 
-    /// "Each player rolls a d20." or "roll two d20s and ignore all but the highest roll and add
+    /// "Choose one result. This deals damage equal to that result to each creature. Then create a
+    /// number of Treasure tokens equal to the other result"
+    /// ([`ChoiceEffect::AssignPair`]).
+    pub(super) fn assign_pair(&mut self, first: &Effect, other: &Effect) -> String {
+        let outer = self.result.replace("that result");
+        let first = super::abilities::sentences(&self.effect(first));
+        self.result = Some("the other result");
+        let other = self.effect(other).join(". ");
+        self.result = outer;
+        format!("choose one result. {first} Then {other}")
+    }
+
+    /// "Each player rolls a d20." or "roll two d20 and ignore all but the highest roll and add
     /// [bonus]", then what follows from the results
     /// ([`ChoiceEffect::RollGroup`](crate::effect::ChoiceEffect::RollGroup)).
     pub(super) fn roll_group(
@@ -337,7 +349,7 @@ impl Ctx {
                 let each = self.count_of(count, &die, &format!("{die}s"));
                 each.replacen(&format!("X {die}s"), &format!("a {die}"), 1)
             }
-            _ => self.count_of(count, &die, &format!("{die}s")),
+            _ => self.count_of(count, &die, &die),
         };
         let mut text = self.clause(players, ("roll", "rolls"), |_| rolled);
         if highest_only {
@@ -355,10 +367,16 @@ impl Ctx {
             _ => (then, None),
         };
         if !then.is_empty() {
-            text.push_str(". ");
-            // Whatever holds the instruction ends its last sentence.
-            let then = super::abilities::sentences(&self.effect(&Effect::Sequence(then)));
-            text.push_str(then.trim_end_matches('.'));
+            let then_said = self.effect(&Effect::Sequence(then));
+            if matches!(then[0], Effect::Choice(ChoiceEffect::AssignPair { .. })) {
+                text.push_str(" and ");
+                text.push_str(&then_said.join(". "));
+            } else {
+                text.push_str(". ");
+                // Whatever holds the instruction ends its last sentence.
+                let then_said = super::abilities::sentences(&then_said);
+                text.push_str(then_said.trim_end_matches('.'));
+            }
         }
         if let Some(results) = table {
             text.push('.');

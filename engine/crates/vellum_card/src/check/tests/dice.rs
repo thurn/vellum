@@ -138,3 +138,46 @@ fn a_groups_table_covers_each_total() {
     assert_eq!(check_effect(ALONE), Err(Malformed::DieTable));
     assert_eq!(check_effect(INSIDE), Err(Malformed::DieTable));
 }
+
+/// "Choose one result" is about two dice that one player just rolled, and once.
+#[test]
+fn a_pair_is_assigned_only_after_two_dice() {
+    static PAIR: Effect = Effect::assign_pair(&draw(you(), 1), &draw(you(), 2));
+    static THEN: [Effect; 1] = [PAIR];
+    static ROWS: [DieResult; 1] = [row(1, 20, &THEN)];
+    static ROLLED_BETWEEN: [Effect; 2] = [Effect::roll_d(6, &[]), PAIR];
+    let group = |players, count, bonus, highest_only| {
+        check_effect(Effect::Choice(ChoiceEffect::RollGroup(
+            crate::effect::GroupRoll {
+                players,
+                count: Amount::Fixed(count),
+                sides: 12,
+                bonus: Amount::Fixed(bonus),
+                highest_only,
+                then: &THEN,
+            },
+        )))
+    };
+    assert_eq!(group(Players::You, 2, 0, false), Ok(()));
+    for refused in [
+        group(Players::You, 3, 0, false),
+        group(Players::You, 2, 1, false),
+        group(Players::You, 2, 0, true),
+        group(Players::EachPlayer, 1, 0, false),
+        check_effect(PAIR),
+        check_effect(Effect::roll_d(20, &ROWS)),
+        // Another roll came between.
+        check_effect(Effect::Choice(ChoiceEffect::RollGroup(
+            crate::effect::GroupRoll {
+                players: Players::You,
+                count: Amount::Fixed(2),
+                sides: 12,
+                bonus: Amount::Fixed(0),
+                highest_only: false,
+                then: &ROLLED_BETWEEN,
+            },
+        ))),
+    ] {
+        assert!(matches!(refused, Err(Malformed::NotYet(_))), "{refused:?}");
+    }
+}

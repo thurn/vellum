@@ -236,6 +236,14 @@ impl Ability {
         })
     }
 
+    /// Whether its controller chooses one of two results they rolled as it resolves
+    /// ([`ChoiceEffect::AssignPair`](super::ChoiceEffect::AssignPair)). The definition check allows
+    /// an ability one, and no other choice of the kind.
+    pub fn assigns_pair(&self) -> bool {
+        let assigns = |e: &Effect| matches!(e, Effect::Choice(ChoiceEffect::AssignPair { .. }));
+        self.data_effects().any(|effect| effect.any(&assigns))
+    }
+
     /// The options that players are given one answer each among as it resolves
     /// ([`ChoiceEffect::CollectOptions`](super::ChoiceEffect::CollectOptions)), after the players and
     /// who answers for them, if it asks that. The definition check allows an ability one.

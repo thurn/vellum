@@ -103,7 +103,10 @@ const fn in_effect(effect: &Effect) -> usize {
             choices
         }
         Branches::Flips([won, lost, all]) => {
-            let own = matches!(effect, Effect::Choice(ChoiceEffect::SecretBinary { .. }));
+            let own = matches!(
+                effect,
+                Effect::Choice(ChoiceEffect::SecretBinary { .. } | ChoiceEffect::AssignPair { .. })
+            );
             own as usize + in_effect(won) + in_effect(lost) + in_effect(all)
         }
         Branches::Single => 0,

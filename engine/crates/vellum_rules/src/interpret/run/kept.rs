@@ -89,6 +89,17 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.not_lowest_number = not_lowest;
     }
 
+    /// Keeps the two results that one player's group of dice came to, or none for any other group,
+    /// until [`vellum_card::ChoiceEffect::AssignPair`] takes them.
+    pub(crate) fn keep_rolled_pair(&mut self, pair: Option<[u8; 2]>) {
+        self.registers.rolled_pair = pair;
+    }
+
+    /// Takes the results [`Run::keep_rolled_pair`] kept, so that nothing assigns them twice.
+    pub(crate) fn take_rolled_pair(&mut self) -> Option<[u8; 2]> {
+        self.registers.rolled_pair.take()
+    }
+
     /// Keeps the players tied for the highest result of a group of dice, for the rest of the effect
     /// ([`vellum_card::Players::HighestRollers`]).
     pub(crate) fn keep_highest_rollers(&mut self, highest: PlayerSet) {

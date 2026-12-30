@@ -15,6 +15,7 @@ pub mod amount_into_hand;
 pub mod amounts;
 pub mod announced_costs;
 mod ante;
+mod assigned_results;
 mod attach_and_instruct;
 mod attached_auras;
 pub mod attached_bans;

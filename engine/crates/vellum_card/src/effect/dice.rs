@@ -24,6 +24,16 @@
 //! a total of 0, as of a group with no dice, is in no row. In the row, [`Amount::ThatMany`] is that
 //! total.
 //!
+//! # `AssignPair`
+//!
+//! "Roll two d12 and choose one result. This deals damage equal to that result to each creature.
+//! Then create a number of Treasure tokens equal to the other result": in the `then` of a group of
+//! two dice that one player rolls, with no bonus, the controller chooses one of the two results
+//! (see CR 608.2d). `first` begins with it as [`Amount::ThatMany`], and once that is done `other`
+//! begins with the result left, whatever `first` came to. The results are offered highest first,
+//! in the order in which the dice are shown, and two equal results ask nothing. The pair is then
+//! used up.
+//!
 //! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 //! [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
 //! [CR 706.3a]: https://yawgatog.com/resources/magic-rules/#R7063a
@@ -288,6 +298,13 @@ impl Effect {
     /// ([`ChoiceEffect::ResultTable`]).
     pub const fn result_table(results: &'static [DieResult]) -> Effect {
         Effect::Choice(ChoiceEffect::ResultTable(results))
+    }
+
+    /// "Choose one result", of two dice just rolled ([`ChoiceEffect::AssignPair`]): `first` reads
+    /// the chosen result as [`Amount::ThatMany`], and then `other` reads the other one. It goes in
+    /// the [`GroupRoll::then`] of one player's roll of two dice, as Reckless Endeavor says.
+    pub const fn assign_pair(first: &'static Effect, other: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::AssignPair { first, other })
     }
 
     /// The row of `results` a roll of `result` falls in, if any.

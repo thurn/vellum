@@ -1,12 +1,12 @@
-//! Checks of a die roll's results table, and of "roll again" inside one.
+//! Checks of a die roll's results table, of "roll again" inside one and of what reads two results.
 
 use super::{Checked, Malformed};
 use crate::ability::{Ability, Behavior};
-use crate::effect::{Amount, Branches, ChoiceEffect, DieResult, Effect, Players};
+use crate::effect::{Amount, Branches, ChoiceEffect, DieResult, Effect, GroupRoll, Players};
 
 /// Whether each "roll again" of `ability` is in the table of the roll it repeats
-/// ([`Malformed::RollAgain`]), and each table of a group of dice directly in what follows its roll
-/// ([`Malformed::DieTable`]).
+/// ([`Malformed::RollAgain`]), each table of a group of dice directly in what follows its roll
+/// ([`Malformed::DieTable`]), and each "choose one result" right after the two dice it is about.
 pub(super) const fn ability(ability: &Ability) -> Checked {
     if let Some(modal) = ability.modes() {
         let mut i = 0;
@@ -28,6 +28,10 @@ const fn in_place(effect: &Effect) -> Checked {
         Err(Malformed::RollAgain)
     } else if misplaces(effect, Part::Table) {
         Err(Malformed::DieTable)
+    } else if misplaces(effect, Part::Pair) {
+        Err(Malformed::NotYet(
+            "results assigned anywhere but right after one player's roll of two dice with no bonus",
+        ))
     } else {
         Ok(())
     }
@@ -42,6 +46,26 @@ enum Part {
     /// A group's results table ([`ChoiceEffect::ResultTable`]), one of the instructions of its
     /// `then` and not inside another, so that [`group`] can check that it covers every total.
     Table,
+    /// "Choose one result" ([`ChoiceEffect::AssignPair`]), the first instruction after two dice of
+    /// one player with no bonus, before another roll can take their place.
+    Pair,
+}
+
+/// Whether `roll` leaves one player exactly two results, with no bonus that would be added to
+/// their total alone.
+const fn is_pair(roll: &GroupRoll) -> bool {
+    matches!(roll.count, Amount::Fixed(2))
+        && matches!(roll.bonus, Amount::Fixed(0))
+        && !roll.highest_only
+        && is_one_player(&roll.players)
+}
+
+/// Whether `players` is one player who rolls.
+const fn is_one_player(players: &Players) -> bool {
+    matches!(
+        players,
+        Players::You | Players::ThatPlayer | Players::Target(_) | Players::DefendingPlayer
+    )
 }
 
 /// Whether a row of `results` has a misplaced `part`.
@@ -60,8 +84,9 @@ const fn a_row_misplaces(results: &'static [DieResult], part: Part) -> bool {
 const fn misplaces(effect: &Effect, part: Part) -> bool {
     match (effect, part) {
         (Effect::RollAgain, Part::RollAgain)
-        | (Effect::Choice(ChoiceEffect::ResultTable(_)), Part::Table) => return true,
-        (Effect::Choice(ChoiceEffect::ResultTable(results)), Part::RollAgain) => {
+        | (Effect::Choice(ChoiceEffect::ResultTable(_)), Part::Table)
+        | (Effect::Choice(ChoiceEffect::AssignPair { .. }), Part::Pair) => return true,
+        (Effect::Choice(ChoiceEffect::ResultTable(results)), Part::RollAgain | Part::Pair) => {
             return a_row_misplaces(results, part);
         }
         (Effect::Choice(ChoiceEffect::RollGroup(crate::GroupRoll { then, .. })), Part::Table) => {
@@ -79,7 +104,21 @@ const fn misplaces(effect: &Effect, part: Part) -> bool {
             }
             return false;
         }
-        (Effect::RollDie(roll), Part::Table) => return a_row_misplaces(roll.results, part),
+        (Effect::Choice(ChoiceEffect::RollGroup(roll)), Part::Pair) if is_pair(roll) => {
+            if let [
+                Effect::Choice(ChoiceEffect::AssignPair { first, other }),
+                rest @ ..,
+            ] = roll.then
+            {
+                return misplaces(first, part)
+                    || misplaces(other, part)
+                    || misplaces(&Effect::Sequence(rest), part);
+            }
+        }
+        (Effect::RollDie(roll), Part::Table | Part::Pair) => {
+            return misplaces(&Effect::Sequence(roll.zero_or_less), part)
+                || a_row_misplaces(roll.results, part);
+        }
         _ => {}
     }
     match effect.branches() {
@@ -210,11 +249,7 @@ pub(super) const fn group(
     if sides == 0 || (sides > 20 && !one_die && !highest_only) {
         return Err(Malformed::DieTable);
     }
-    let one_player = matches!(
-        players,
-        Players::You | Players::ThatPlayer | Players::Target(_) | Players::DefendingPlayer
-    );
-    if !one_player && !one_die && !highest_only {
+    if !is_one_player(players) && !one_die && !highest_only {
         return Err(Malformed::NotYet(
             "a group of several dice kept by anyone but one player",
         ));
