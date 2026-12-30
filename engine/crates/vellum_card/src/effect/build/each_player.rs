@@ -18,6 +18,13 @@ pub const fn offer_each(
     }))
 }
 
+/// [`ChoiceEffect::PhaseOutUnchosen`]: "starting with you, each player chooses up to [keep]
+/// permanents they control. All permanents other than [except] that weren't chosen this way phase
+/// out".
+pub const fn phase_out_unchosen(keep: u8, except: Objects) -> Effect {
+    Effect::Choice(ChoiceEffect::PhaseOutUnchosen { keep, except })
+}
+
 /// [`JointChoice::CollectEach`]: each player, starting with `first`, picks one of `among`, for
 /// the next instruction to act on as [`Objects::Those`].
 pub const fn collect_each(first: Players, among: &'static Objects, prompt: Prompt) -> Effect {

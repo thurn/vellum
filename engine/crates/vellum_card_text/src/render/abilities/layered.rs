@@ -291,7 +291,19 @@ impl Ctx {
             crate::Filter::Types(crate::Types::LAND),
             crate::Filter::Whose(&crate::effect::Players::You),
         ]);
-        let (who, plural) = if layer.affected == Objects::Everywhere(your_lands) {
+        // Rootpath Purifier names the lands in two zones.
+        let lands_and_library = crate::Filter::All(&[
+            crate::Filter::Types(crate::Types::LAND),
+            crate::Filter::Whose(&crate::effect::Players::You),
+            crate::Filter::AnyOf(&[
+                crate::Filter::InZone(Zone::Battlefield),
+                crate::Filter::InZone(Zone::Library),
+            ]),
+        ]);
+        let (who, plural) = if layer.affected == Objects::Everywhere(lands_and_library) {
+            let lands = "lands you control and land cards in your library";
+            (lands.to_owned(), true)
+        } else if layer.affected == Objects::Everywhere(your_lands) {
             let lands = "lands you control and land cards you own that aren't on the battlefield";
             (lands.to_owned(), true)
         } else if layer.affected == Objects::Everywhere(off_battlefield) {

@@ -332,3 +332,25 @@ def test_a_look_answers_whether_to_pick_before_its_cards(
     )
     xmage_take.flush_look_take(exporter, stopped=True)
     assert lines == expected
+
+
+@pytest.mark.parametrize(
+    ("chooses", "expected"),
+    [
+        (True, ['setChoice(A, "Bear^Cat");', "setChoice(A, TestPlayer.CHOICE_SKIP);"]),
+        (False, ['addTarget(A, "Bear^Cat");', "addTarget(A, TestPlayer.TARGET_SKIP);"]),
+    ],
+)
+def test_permanents_to_keep_go_to_the_queue_that_the_card_reads(
+    monkeypatch: pytest.MonkeyPatch, chooses: bool, expected: list[str]
+) -> None:
+    """`Player.choose` reads the test player's choices, and `chooseTarget` its targets."""
+    monkeypatch.setattr(xmage_classes, "uses", lambda source, call: chooses)
+    lines: list[str] = []
+    exporter: Any = SimpleNamespace(lines=lines, emit=lines.append, keep_queued=None)
+    position: Any = SimpleNamespace(
+        stack=[{"name": "Keeper"}], object_name=lambda card: card
+    )
+    for card in ("Bear", "Cat", None):
+        xmage_take.keep_up_to(exporter, "A", card, position)
+    assert lines == expected

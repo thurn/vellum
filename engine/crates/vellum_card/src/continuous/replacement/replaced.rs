@@ -177,6 +177,9 @@ pub enum Replaced {
     /// One of these players surveiling, "you" being the permanent's controller
     /// ([`Replacement::surveils_more`]).
     Surveil(Players),
+    /// One of these players scrying one or more cards ([`Replacement::scries_plus`]), "you" being
+    /// the permanent's controller.
+    Scry(Players),
     /// The card the ability is on being discarded, from its owner's hand: madness's first
     /// ability ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "If a
     /// player would discard this card, that player discards it, but exiles it instead of

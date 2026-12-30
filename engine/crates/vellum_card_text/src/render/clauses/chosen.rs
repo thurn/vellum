@@ -371,6 +371,7 @@ impl Ctx {
     /// A run whose last instruction is "if you don't ... this way".
     pub(super) fn if_you_did_not(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.look_then_may_take(effects)
+            .or_else(|| self.look_then_may_put(effects))
             .or_else(|| self.draw_if_or_else(effects))
             .or_else(|| self.take_one_or_else(effects))
             .or_else(|| self.unpaid_tap_out(effects))

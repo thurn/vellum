@@ -508,6 +508,8 @@ pub enum Modification {
     /// "It's legendary." and the Ring's "Your Ring-bearer is legendary" say ([CR 613.1d]):
     /// "Layer 4: Type-changing effects are applied. These include effects that change an
     /// object's card type, subtype, and/or supertype."
+    /// On [`crate::Objects::Everywhere`] it reaches cards outside the battlefield too: Rootpath
+    /// Purifier's "Lands you control and land cards in your library are basic."
     ///
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     AddSupertypes(crate::Supertypes),

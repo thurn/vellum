@@ -126,7 +126,8 @@ pub(super) fn casts_a_prohibited_name<L: Layout>(
     let (of_permanents, by_choice) = of_permanents(t, by_choice);
     prohibited_names(s, t, by_choice, player).any(|name| spell.has_name(t, name))
         || started_names(s, t, by_choice, player).any(|name| spell.has_name(t, name))
-        || (!of_permanents.is_empty() && names_a_permanent(s, t, of_permanents, player, spell))
+        || (!of_permanents.is_empty()
+            && names_a_permanent(s, t, of_permanents, player, (spell, false)))
         || (!by_exiled.is_empty() && names_an_exiled_card(s, t, by_exiled, player, spell))
 }
 
@@ -166,7 +167,11 @@ fn has_a_prohibited_name<L: Layout>(
     let (of_permanents, by_choice) = of_permanents(t, in_force);
     prohibited_names(s, t, by_choice, player).any(|name| land.has_name(t, name))
         || started_names(s, t, by_choice, player).any(|name| land.has_name(t, name))
-        || (!of_permanents.is_empty() && names_a_permanent(s, t, of_permanents, player, land))
+        || (!of_permanents.is_empty() && {
+            // An effect may have made the card basic where it is, as in a library.
+            let made_basic = s.supertypes(t, slot).contains(Supertypes::BASIC);
+            names_a_permanent(s, t, of_permanents, player, (land, made_basic))
+        })
 }
 
 /// The bans among `rules` on the names of permanents ([`Named::OfPermanent`],
@@ -191,7 +196,8 @@ fn permanents_named(t: &GameTable, id: RuleId) -> Option<(Named, &'static Filter
 /// names for `player` (see [CR 201.2a]): "An object with no name doesn't have the same name as any
 /// other object". So a face-down spell or permanent matches nothing. The filter is read for the
 /// controller of each permanent that makes the ban, and a basic land may be played where the ban is
-/// on nonbasic ones ([`Named::NonbasicOfPermanent`]).
+/// on nonbasic ones ([`Named::NonbasicOfPermanent`]). With `made_basic`, an effect makes a card basic
+/// whose face doesn't say so.
 ///
 /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
 #[cold]
@@ -205,10 +211,10 @@ fn names_a_permanent<L: Layout>(
     t: &GameTable,
     rules: Rules,
     player: Seat,
-    card: Copiable<L>,
+    (card, made_basic): (Copiable<L>, bool),
 ) -> bool {
     let names = card.names(t);
-    let basic = card.face(t).supertypes.contains(Supertypes::BASIC);
+    let basic = made_basic || card.face(t).supertypes.contains(Supertypes::BASIC);
     s.permanents_with_derived().any(|(maker, d)| {
         made_for(s, t, rules, player, maker)
             .filter_map(|id| permanents_named(t, id))

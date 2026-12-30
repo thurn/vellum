@@ -173,6 +173,7 @@ impl Ability {
                 | Replaced::LoseLife(players)
                 | Replaced::Proliferate(players)
                 | Replaced::Surveil(players)
+                | Replaced::Scry(players)
                 | Replaced::SearchLibrary(players)
                 | Replaced::CoinFlips { players, .. }
                 | Replaced::VillainousChoice(players)

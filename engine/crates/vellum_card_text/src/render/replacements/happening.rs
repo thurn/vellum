@@ -209,6 +209,15 @@ impl Ctx {
                      {tokens} are created instead"
                 )
             }
+            (Replaced::Scry(players), Rewrite::Plus(n)) => {
+                let (who, they) = self.who_would(players);
+                let they = if they == "you" { "" } else { "they " };
+                format!(
+                    "if {who} would scry a number of cards, {they}scry that many cards plus {} \
+                     instead",
+                    number(n)
+                )
+            }
             (Replaced::Surveil(players), Rewrite::Plus(n)) => {
                 let (who, they) = self.who_would(players);
                 let cards = number(n);

@@ -151,6 +151,14 @@ impl Ctx {
                 self.plural = true;
                 format!("starting with you, each player may choose {what}")
             }
+            ChoiceEffect::PhaseOutUnchosen { keep, except } => {
+                let keep = super::words::number(keep);
+                let except = self.objects(except);
+                format!(
+                    "starting with you, each player chooses up to {keep} permanents they control. \
+                     All permanents other than {except} that weren't chosen this way phase out"
+                )
+            }
             ChoiceEffect::DiscardOrSacrifice { players, with_you } => {
                 let who = self.player(players);
                 self.done_this_way = Some("put into a graveyard");

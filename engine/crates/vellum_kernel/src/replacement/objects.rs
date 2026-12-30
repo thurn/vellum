@@ -168,6 +168,10 @@ pub(super) fn with_objects(
             reads_players(players)?;
             mask = mask | ReplacementKind::Surveil;
         }
+        (Replaced::Scry(players), Rewrite::Plus(n)) if n > 0 => {
+            reads_players(players)?;
+            mask = mask | ReplacementKind::Scry;
+        }
         (Replaced::ModularCounters(_), Rewrite::Plus(n)) if n > 0 => {
             mask = mask | ReplacementKind::Counters;
         }
@@ -269,6 +273,7 @@ pub(super) fn with_objects(
             | Replaced::Connive(_)
             | Replaced::Proliferate(_)
             | Replaced::Surveil(_)
+            | Replaced::Scry(_)
             | Replaced::SearchLibrary(_)
             | Replaced::CounteredByYou
             | Replaced::Counters { .. },

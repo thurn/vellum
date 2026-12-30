@@ -5,13 +5,14 @@
 use vellum_card::{Act, Amount, Players, prompt};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Flow, Part, Prompt, Purpose, Stop};
+use crate::card::{Part, Prompt, Purpose, Stop};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Number, Queue};
+use crate::replacement::amounts;
 use crate::replacement::event::{Event, EventKind};
 use crate::resolution::Resolution;
 use crate::state::TurnFlag;
@@ -28,13 +29,21 @@ use vellum_kernel::reference::Library;
 /// until the player is done; then those left are chosen one at a time from the top down.
 /// Every arrangement is one sequence of answers. [CR 701.22b](https://yawgatog.com/resources/magic-rules/#R70122b):
 /// "If a player is instructed to scry 0, no scry event occurs. Abilities that trigger whenever
-/// a player scries won't trigger."
+/// a player scries won't trigger." Returns how many cards the player looked at, which effects that
+/// add to the number they scry have raised.
 pub fn scry<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     n: u32,
-) -> Flow {
+) -> Result<u32, Stop> {
+    // CR 701.22b: "If a player is instructed to scry 0, no scry event occurs", so there is none
+    // to replace.
+    let n = if n == 0 {
+        0
+    } else {
+        amounts::scry_count(game, player, n)?
+    };
     let left = library::top(game.state, player, n);
     let looked = left.count();
     game.state.look(game.sink, player, left);
@@ -75,7 +84,7 @@ pub fn scry<L: Layout>(
             }
         }
     }
-    Ok(())
+    Ok(looked)
 }
 
 /// Has `player` deal out the cards `left`, the top of a library, between its bottom and its top
@@ -150,8 +159,7 @@ pub(crate) fn instruction<L: Layout>(
     let mut looked = 0;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        looked += library::top(game.state, player, count).count();
-        scry(game, resolution, player, count)?;
+        looked += scry(game, resolution, player, count)?;
     }
     Ok(Outcome::of(Bitboard::EMPTY, looked)?)
 }

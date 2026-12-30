@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Cornered Market` stopped a player from playing a land from the top of their
+  library that `Rootpath Purifier` had made basic, though it bans only nonbasic
+  lands. `names_a_permanent` in `continuous/rule_change/named.rs` read the
+  supertypes printed on the card. It now also reads those that effects give the
+  card where it is. Review found it before the card landed. Guard: the scenario
+  "a land made basic in the library is no nonbasic land to Cornered Market" in
+  `vellum_cards::library::unchosen_and_basic`.
+
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped
   creature's power") compared the power with the player's seat number, so a

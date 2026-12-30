@@ -218,6 +218,7 @@ impl Ctx {
             | ChoiceEffect::DistinctByOpponents(_)
             | ChoiceEffect::EachChoosesOwn { .. }
             | ChoiceEffect::EachMayChoosePermanent(_)
+            | ChoiceEffect::PhaseOutUnchosen { .. }
             | ChoiceEffect::DiscardOrSacrifice { .. }
             | ChoiceEffect::SacrificeFromHitThenReveal
             | ChoiceEffect::KeepSharingWithChosen) => self.kept_or_copied(c),

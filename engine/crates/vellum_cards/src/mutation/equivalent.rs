@@ -410,4 +410,10 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "without the may",
         "moving any number of counters includes moving none, which is all that declining does",
     ),
+    (
+        "Kenessos, Priest of Thassa",
+        "ability 1, step 2",
+        "under Players::You",
+        "the card comes from the top of its controller's own library, so they own it, and a card in a shared library enters under the control of the player who puts it onto the battlefield",
+    ),
 ];

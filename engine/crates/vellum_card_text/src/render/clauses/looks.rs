@@ -126,6 +126,61 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Look at the top card of your library. If it's a Serpent creature card, you may put it onto
+    /// the battlefield. If you don't put the card onto the battlefield, you may put it on the bottom
+    /// of your library."
+    pub(super) fn look_then_may_put(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let top = Objects::LibraryTop {
+            players: &Players::You,
+            count: &Amount::Fixed(1),
+        };
+        let [
+            look @ Effect::LookAt {
+                player: Players::You,
+                cards,
+            },
+            Effect::Choose {
+                player: Players::You,
+                among: Objects::Matching(Objects::Those, filter),
+                optional: true,
+                ..
+            },
+            Effect::PutOntoBattlefield(onto),
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then:
+                    Effect::May {
+                        player: Players::You,
+                        effect:
+                            Effect::PutIntoLibrary {
+                                objects: Objects::LookedAt,
+                                position: LibraryPosition::Bottom,
+                            },
+                    },
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let plain = crate::effect::build::onto_battlefield(Objects::Those);
+        if *cards != top || **onto != plain {
+            return None;
+        }
+        let mut clauses = self.effect(look);
+        let kind = super::super::filters::Kind::Card(None);
+        let card = self.noun(*filter, kind).indefinite(kind);
+        clauses.push(format!(
+            "if it's {card}, you may put it onto the battlefield"
+        ));
+        clauses.push(
+            "if you don't put the card onto the battlefield, you may put it on the bottom of your \
+             library"
+                .to_owned(),
+        );
+        Some(clauses)
+    }
+
     /// "Return a land you control to its owner's hand. If another Desert was returned this
     /// way, surveil 1": the definition asks about the chosen permanent before returning it,
     /// and returns it either way.

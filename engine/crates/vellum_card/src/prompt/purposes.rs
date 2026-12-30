@@ -534,7 +534,7 @@ purposes! {
     Enlist = "enlist" => Pick,
     /// Keep any number of creatures with total power up to the prompt count.
     KeepByPower = "keep-by-power" => Pick,
-    /// Keep up to [`Prompt::count`] permanents before the rest are sacrificed. One pick at a
+    /// Keep up to [`Prompt::count`] permanents before the rest are sacrificed or phase out. One pick at a
     /// time, and the end is always offered.
     KeepUpTo = "keep-up-to" => Pick,
     /// Find up to one card from each of the filter's two alternatives.

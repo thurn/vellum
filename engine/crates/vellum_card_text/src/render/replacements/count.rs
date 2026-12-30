@@ -231,6 +231,7 @@ impl Ctx {
             | Replaced::AllLoyaltyFromDamage(_)
             | Replaced::Proliferate(_)
             | Replaced::Surveil(_)
+            | Replaced::Scry(_)
             | Replaced::SearchLibrary(_)
             | Replaced::VillainousChoice(_)
             | Replaced::RollDie(_)

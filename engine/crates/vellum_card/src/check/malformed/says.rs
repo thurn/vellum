@@ -316,7 +316,7 @@ impl Malformed {
                 "an off-battlefield self-static ability can add card types, subtypes, or colors, or set base power and toughness"
             }
             Malformed::Everywhere => {
-                "`Objects::Everywhere` works only as what a static ability's `LayerSpec` affects, with no condition and with modifications that change types, subtypes, colors or keywords, or grant escape, retrace or dredge: elsewhere, use `Objects::All` with a zone"
+                "`Objects::Everywhere` works only as what a static ability's `LayerSpec` affects, with no condition and with modifications that change types, add supertypes, or change subtypes, colors or keywords, or grant escape, retrace or dredge: elsewhere, use `Objects::All` with a zone"
             }
             Malformed::StatValue(_) => {
                 "`Filter::Stat` compares with `StatValue::Amount` only where a caller evaluates it (not on a target), \"equal to\" as the subject filter of a cast trigger (`Trigger::casts`), \"equal to\" or \"at most\" as the filter of a search (`Effect::Search`, `Effect::SearchZones`), and \"greater than\" only of a mana value or a target's power among the objects of an instruction, in a rule that prohibits casting spells or in a permanent's ban on attacking (`Governed::Attack` for `Players::You`): elsewhere, use `StatValue::Number` or `StatValue::X`, or file a ticket for the missing vocabulary"
