@@ -144,6 +144,7 @@ impl Scope<'_> {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::GreatestAmong(..)
             | Filter::ControllerControls(_)
             | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
@@ -515,6 +516,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::GreatestAmong(..)
         | Filter::ControllerControls(_)
         | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)

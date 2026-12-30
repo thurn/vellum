@@ -130,6 +130,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::GreatestAmong(..)
         | Filter::ControllerControls(_)
         | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)

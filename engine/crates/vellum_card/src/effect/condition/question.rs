@@ -276,6 +276,9 @@ pub enum Condition {
     AttackingBattle(Objects),
     /// "As long as it's attacking alone." [Rules](super::combat_docs#attackingalone).
     AttackingAlone(Objects),
+    /// "If no other creatures are attacking that player."
+    /// [Rules](super::combat_docs#attackingthatplayeralone).
+    AttackingThatPlayerAlone(Objects),
     /// "If it was attacking or blocking alone." [Rules](super::combat_docs#foughtalone).
     FoughtAlone(Objects),
     /// "As long as it attacked a battle this turn."

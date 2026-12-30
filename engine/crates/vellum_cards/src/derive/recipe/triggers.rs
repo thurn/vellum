@@ -301,6 +301,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         }
         | TriggerEvent::FinalSagaChapterResolves
         | TriggerEvent::DestroyedByOpponentSpellOrAbility
+        | TriggerEvent::Destroyed
         | TriggerEvent::PermanentState { .. } => Vec::new(),
         // A door is unlocked as its half is cast, and by the special action, which the walk
         // from each place of a Room with a locked door takes.

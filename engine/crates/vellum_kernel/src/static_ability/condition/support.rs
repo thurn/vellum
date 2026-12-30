@@ -92,6 +92,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
+        | Condition::AttackingThatPlayerAlone(_)
         | Condition::FoughtAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::HadToAttackThisCombat(_)

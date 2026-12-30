@@ -541,4 +541,14 @@ with_first_capabilities! {
     /// so each card an ability exiles remembers which card's ability did so
     /// ([`crate::Memo::ExiledByAbilityOf`]).
     LendsAbilities = 400,
+    /// A card triggers when "one or more" creatures fight or become blocked
+    /// ([`vellum_card::Trigger::is_of_creatures_together`]), so those that do at one time are matched
+    /// together.
+    WatchesCreaturesTogether = 442,
+    /// A card triggers when a permanent is destroyed, whatever destroys it
+    /// ([`vellum_card::TriggerEvent::Destroyed`]).
+    WatchesDestruction = 443,
+    /// An "enters" ability about any player's permanents says "that player", the one who controlled
+    /// the permanent as it entered ([`vellum_card::Ability::names_the_entrants_controller`]).
+    NamesEntrantsController = 444,
 }

@@ -168,6 +168,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             Capability::DestroyedByOpponent,
         )
         | Capabilities::when(
+            matches!(event, TriggerEvent::Destroyed),
+            Capability::WatchesDestruction,
+        )
+        | Capabilities::when(
             matches!(event, TriggerEvent::DrawsChosenName),
             Capability::WatchesDraws,
         )
@@ -259,6 +263,8 @@ pub(super) fn counts_a_zone_change_once(trigger: &vellum_card::Trigger) -> bool 
                 | TriggerEvent::DiscardedByOpponent
                 | TriggerEvent::MillsBatch
                 | TriggerEvent::BecomesTapped
+                | TriggerEvent::Fights
+                | TriggerEvent::BecomesBlocked { by: None }
                 | TriggerEvent::Taps
                 | TriggerEvent::DealtExcessNoncombatDamage
                 | TriggerEvent::UntapsInUntapStep

@@ -68,6 +68,7 @@ pub(super) fn watched(
         // one a delayed ability carries, "when it dies under your control this turn".
         ClassifiedTrigger::Dies
         | ClassifiedTrigger::DestroyedByOpponent
+        | ClassifiedTrigger::Destroyed
         | ClassifiedTrigger::Leaves
         | ClassifiedTrigger::DiesOrExiled
         | ClassifiedTrigger::LeavesWithoutDying

@@ -5,7 +5,7 @@ use super::super::filters::Kind;
 use super::super::words::list;
 use super::controls;
 use super::turns::first_of_turn;
-use crate::effect::{Condition, Objects};
+use crate::effect::{Condition, Objects, Players};
 use crate::ids::Zone;
 
 impl Ctx {
@@ -31,6 +31,15 @@ impl Ctx {
             let kind = Kind::Permanent;
             let noun = self.noun(filter, kind).indefinite(kind);
             return format!("{noun} is sacrificed this way");
+        }
+        // "If an opponent created a token this way": the target player made the copy, and is one.
+        if let &[
+            Condition::Did,
+            Condition::IsPlayer(Players::Target(_), Players::EachOpponent),
+        ] = conditions
+            && (self.ability).is_some_and(|ability| ability.copies_triggered_on())
+        {
+            return "an opponent created a token this way".to_owned();
         }
         // "If it's the first combat phase of your turn."
         if let &[Condition::TurnOf(players), Condition::FirstOfTurn(step)] = conditions {

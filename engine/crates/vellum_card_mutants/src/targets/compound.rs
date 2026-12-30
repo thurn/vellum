@@ -149,6 +149,7 @@ pub(super) fn not_parts(
                 | Filter::Greatest(..)
                 | Filter::SameNameAsSpellCastThisTurn
                 | Filter::GreatestOfController(..)
+                | Filter::GreatestAmong(..)
                 | Filter::LeastOfController(..)
                 | Filter::Least(..)
                 | Filter::SharesNameWithAnother(_)

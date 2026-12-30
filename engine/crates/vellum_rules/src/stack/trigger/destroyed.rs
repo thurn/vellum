@@ -1,5 +1,5 @@
-//! Triggered abilities that watch a permanent be destroyed or put into a graveyard by a spell or
-//! ability an opponent controls (see [CR 701.8a](https://yawgatog.com/resources/magic-rules/#R7018a)).
+//! Triggered abilities that watch a permanent be destroyed, by anything or by a spell or ability
+//! an opponent controls, or be put into a graveyard by such a spell or ability (see [CR 701.8a](https://yawgatog.com/resources/magic-rules/#R7018a)).
 //!
 //! Implements: none. Matches destruction triggers under the rules declared by its parent module.
 
@@ -81,6 +81,42 @@ pub(crate) fn match_destroyed_by_opponent<L: Layout>(
             }
             Ok(())
         })?;
+    }
+    Ok(())
+}
+
+/// Matches each ability that triggers when a permanent is destroyed ([`TriggerEvent::Destroyed`])
+/// against each of `destroyed`, the permanents still destroyed after the replacement effects: by an
+/// instruction, or by the state-based actions for lethal damage and deathtouch (see CR 701.8b). None
+/// has left the battlefield, so an ability sees each as it last existed there, and one whose source
+/// is destroyed with them triggers too (see CR 603.10a).
+#[cold]
+#[inline(never)]
+pub(crate) fn match_destroyed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    destroyed: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    for slot in destroyed.sorted(|slot| slot) {
+        let object = s.object_ref(slot);
+        let waiting = s.triggers().len();
+        visit_kind(
+            s,
+            t,
+            EventKind::DestroyedByOpponent,
+            &mut |s, trigger, of, words| {
+                if trigger.event != TriggerEvent::Destroyed {
+                    return Ok(());
+                }
+                let own = words.unwrap_or_else(|| {
+                    (of.source).map_or(Words::NONE, |source| s.words_of(source.slot))
+                });
+                let to = Zone::Graveyard;
+                let left = Departure { object, to };
+                look_back(s, t, trigger, of, &own, left, words.is_some())
+            },
+        )?;
+        keep_last_known(s, object, waiting)?;
     }
     Ok(())
 }

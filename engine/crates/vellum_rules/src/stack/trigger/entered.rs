@@ -8,9 +8,32 @@ use vellum_card::{Amount, FaceIx, Node, Objects, TriggerEvent};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, TriggeredAbility, Zone};
 use crate::table::{Capability, GameTable};
+
+/// The player whom an "enters" ability that watches every player's permanents carries: for one that
+/// says "that player", the player under whose control the permanent `object` entered, and otherwise
+/// the ability's own controller, whom no effect reads.
+#[inline]
+pub(super) fn recorded_player<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    object: ObjectRef<L>,
+) -> Seat {
+    let you = of.controller.seat();
+    let controller = s.controller(object.slot);
+    if controller != you
+        && t.can(Capability::NamesEntrantsController)
+        && super::ability(t, of).names_the_entrants_controller()
+    {
+        controller
+    } else {
+        you
+    }
+}
 
 /// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for an
 /// ability that counts the times its creature was kicked or its squad cost was paid

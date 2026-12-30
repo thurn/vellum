@@ -45,6 +45,7 @@ impl Ctx {
         self.gains_or_loses_life(trigger)
             .or_else(|| self.loses_control(trigger))
             .or_else(|| self.whenever_attacks_or_blocks(trigger))
+            .or_else(|| self.whenever_one_subject(trigger))
     }
 
     /// "Whenever you gain or lose life": the two life events of one player, in either order.
@@ -66,6 +67,37 @@ impl Ctx {
             "gain or lose"
         };
         Some(format!("whenever {who} {verbs} life"))
+    }
+
+    /// "Whenever one or more creatures you control fight or become blocked" and "whenever a
+    /// noncreature artifact is sacrificed or destroyed": the subject, and a verb they share, are
+    /// said once.
+    fn whenever_one_subject(&mut self, trigger: &Trigger) -> Option<String> {
+        let mut events = trigger.events();
+        let (first, second) = (events.next()?, events.next()?);
+        if events.next().is_some() {
+            return None;
+        }
+        let (ends, end, joined) = match (first.event, second.event) {
+            (TriggerEvent::Fights, TriggerEvent::BecomesBlocked { by: None })
+                if first.batched && second.batched =>
+            {
+                (" fight", " become blocked", "fight or become blocked")
+            }
+            (TriggerEvent::Sacrifices, TriggerEvent::Destroyed)
+                if first.whose == Players::EachPlayer
+                    && matches!((first.subject, second.subject),
+                        (Subject::A(one), Subject::A(other)) if one == other) =>
+            {
+                let said = self.trigger_text(second);
+                let subject = said.strip_suffix(" is destroyed")?;
+                return Some(format!("{subject} is sacrificed or destroyed"));
+            }
+            _ => return None,
+        };
+        let (one, other) = (self.trigger_text(first), self.trigger_text(second));
+        let subject = one.strip_suffix(ends)?;
+        (Some(subject) == other.strip_suffix(end)).then(|| format!("{subject} {joined}"))
     }
 
     /// "Whenever a creature you control attacks or blocks": the two events of one subject.

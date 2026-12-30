@@ -98,7 +98,12 @@ pub(in crate::static_ability) fn inputs_read(condition: &Condition) -> Inputs {
         ),
         (
             reads_filter(condition, mentions_attacking)
-                || condition.any(&|c| matches!(c, Condition::AttackingAlone(_))),
+                || condition.any(&|c| {
+                    matches!(
+                        c,
+                        Condition::AttackingAlone(_) | Condition::AttackingThatPlayerAlone(_)
+                    )
+                }),
             Inputs::ATTACKERS,
         ),
         (reads_filter(condition, mentions_block), Inputs::BLOCKS),

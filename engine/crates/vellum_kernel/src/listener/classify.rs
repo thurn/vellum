@@ -222,6 +222,8 @@ pub enum ClassifiedTrigger {
     BecomesRenowned,
     Fights,
     DestroyedByOpponent,
+    /// A permanent destroyed, whatever destroyed it.
+    Destroyed,
     /// A spell or ability an opponent controls puts a permanent into a graveyard
     /// ([`TriggerEvent::PutIntoGraveyardByOpponent`]).
     PutIntoGraveyardByOpponent,
@@ -586,6 +588,7 @@ impl ClassifiedTrigger {
                 Self::PermanentState { filter, condition }
             }
             TriggerEvent::DestroyedByOpponentSpellOrAbility => Self::DestroyedByOpponent,
+            TriggerEvent::Destroyed => Self::Destroyed,
             TriggerEvent::PutIntoGraveyardByOpponent => Self::PutIntoGraveyardByOpponent,
             TriggerEvent::PutIntoLibrary => Self::PutIntoLibrary,
             TriggerEvent::MillsBatch => Self::MillsBatch,
@@ -783,7 +786,7 @@ impl ClassifiedTrigger {
             Self::PhasesIn | Self::PhasesOut => EventKind::PhasesIn,
             Self::BecomesRenowned => EventKind::BecomesRenowned,
             Self::Fights => EventKind::Fights,
-            Self::DestroyedByOpponent | Self::PutIntoGraveyardByOpponent => {
+            Self::DestroyedByOpponent | Self::Destroyed | Self::PutIntoGraveyardByOpponent => {
                 EventKind::DestroyedByOpponent
             }
             Self::PutIntoLibrary => EventKind::PutIntoLibrary,

@@ -275,6 +275,7 @@ pub(super) fn note_blocks<L: Layout>(s: &State<L>, sink: &mut Sink<L>) {
 #[inline(never)]
 pub(super) fn raise_blocked_pairs<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
     let mut seen = Bitboard::<L::Slot>::EMPTY;
+    let mut met = Bitboard::<L::Slot>::EMPTY;
     for i in 0..s.battlefield().len() {
         let attacker = s.battlefield()[i];
         if !s.object(attacker).is_attacking() {
@@ -296,6 +297,7 @@ pub(super) fn raise_blocked_pairs<L: Layout>(s: &mut State<L>, t: &GameTable) ->
                 block: BlockMade::Declared,
             };
             first_for_attacker = false;
+            met.insert(attacker);
             trigger::match_event(s, t, &event)?;
         }
         // No blocker was declared for it: "attacks and isn't blocked" (see CR 509.3g).
@@ -305,6 +307,10 @@ pub(super) fn raise_blocked_pairs<L: Layout>(s: &mut State<L>, t: &GameTable) ->
             };
             trigger::match_event(s, t, &event)?;
         }
+    }
+    // One declaration is one event for "one or more creatures become blocked" (see CR 603.2c).
+    if t.can(Capability::WatchesCreaturesTogether) {
+        trigger::together::match_together(s, t, EventKind::Blocked, met)?;
     }
     Ok(())
 }

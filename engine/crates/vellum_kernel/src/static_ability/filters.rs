@@ -164,6 +164,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::GreatestAmong(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)

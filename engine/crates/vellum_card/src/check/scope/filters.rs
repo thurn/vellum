@@ -357,6 +357,7 @@ impl Scope<'_> {
                 value: value @ StatValue::Amount(amount),
             } => self.stat_amount(*stat, *cmp, *value, amount),
             Filter::Greatest(stat, _)
+            | Filter::GreatestAmong(stat, ..)
             | Filter::Least(stat, ..)
             | Filter::GreatestOfController(stat, _)
             | Filter::LeastOfController(stat, _)
@@ -364,6 +365,14 @@ impl Scope<'_> {
             {
                 Err(Malformed::NotYet("the greatest or the least base power"))
             }
+            Filter::GreatestAmong(
+                _,
+                _,
+                Players::You | Players::EachOpponent | Players::EachPlayer,
+            ) => Ok(()),
+            Filter::GreatestAmong(..) => Err(Malformed::NotYet(
+                "the greatest among the permanents of players other than you, your opponents and everyone",
+            )),
             Filter::ChosenNumberIs(stats) if any_of_a_filter_alone(stats) => {
                 Err(Malformed::NotYet("a base power equal to a chosen number"))
             }

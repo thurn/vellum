@@ -162,6 +162,11 @@ pub enum Filter {
     /// creatures that die together, each tied for the greatest passes. An object of none of the
     /// types, or off the battlefield, never does.
     GreatestOfController(Stat, crate::Types),
+    /// A permanent of one of these types, controlled by one of these players, with the greatest value
+    /// of this stat among all the permanents of those types that those players control together, or
+    /// tied for it: Padishah Emperor Shaddam IV's "target creature with the greatest power among
+    /// creatures your opponents control". [`Filter::GreatestOfController`] compares each player's own.
+    GreatestAmong(Stat, crate::Types, &'static Players),
     /// [`Filter::GreatestOfController`] with the least value instead of the greatest: Witch-king,
     /// Bringer of Ruin's "a creature with the least power among creatures they control". Tied
     /// permanents all pass, so a sacrifice lets their controller choose among them.

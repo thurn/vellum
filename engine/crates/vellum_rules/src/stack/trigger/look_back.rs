@@ -404,7 +404,7 @@ pub(super) fn look_back<L: Layout>(
         controller: of.controller.seat(),
     };
     if !subject.matches_dying(left, words)
-        || (!trigger.event.is_sacrifice() && super::death_is_silent(s, t, left.slot, to))
+        || (!trigger.event.is_done_to_a_permanent() && super::death_is_silent(s, t, left.slot, to))
     {
         return Ok(());
     }

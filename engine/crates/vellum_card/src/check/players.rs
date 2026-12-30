@@ -181,10 +181,17 @@ impl Scope<'_> {
                 Some(trigger) if trigger.names_a_player() => Ok(()),
                 // "Whenever a creature enchanted player controls enters, that player loses 1 life"
                 // records the enchanted player, and "a land an opponent controls enters" the opponent
-                // who controlled it then. An entry otherwise names no player.
+                // who controlled it then. Of any player's, "whenever a token enters", it is the
+                // player who controlled the permanent as it entered. "One or more" that enter
+                // together name no player.
                 Some(trigger)
                     if matches!(trigger.event, crate::TriggerEvent::Enters)
-                        && matches!(trigger.whose, Players::Enchanted | Players::EachOpponent) =>
+                        && (matches!(
+                            trigger.whose,
+                            Players::Enchanted | Players::EachOpponent
+                        ) || matches!(trigger.whose, Players::EachPlayer)
+                            && !trigger.batched
+                            && trigger.alternative.is_none()) =>
                 {
                     Ok(())
                 }

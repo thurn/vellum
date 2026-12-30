@@ -173,6 +173,7 @@ impl Filter {
             | Filter::AttackingPlayer(players)
             | Filter::AttackingPlayerOrPlaneswalkers(players)
             | Filter::ProtectedBy(players)
+            | Filter::GreatestAmong(_, _, players)
             | Filter::AttachedToPlayer(players) => {
                 players.walk(visit);
             }
@@ -727,6 +728,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
+            | Condition::AttackingThatPlayerAlone(objects)
             | Condition::FoughtAlone(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::HadToAttackThisCombat(objects)

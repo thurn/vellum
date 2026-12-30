@@ -6,6 +6,11 @@ use crate::effect::Condition;
 use crate::filter::Filter;
 
 impl Trigger {
+    /// "Whenever [subject] is destroyed" ([`TriggerEvent::Destroyed`]).
+    pub const fn destroyed(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Destroyed, subject)
+    }
+
     /// "Whenever [filter] is destroyed by a spell or ability an opponent controls."
     pub const fn destroyed_by_opponent_spell_or_ability(filter: Filter) -> Trigger {
         Trigger::of(

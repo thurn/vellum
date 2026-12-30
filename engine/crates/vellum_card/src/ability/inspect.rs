@@ -172,6 +172,27 @@ impl Ability {
         named
     }
 
+    /// Whether this is an ability of "whenever [a permanent] enters", any player's, that refers to
+    /// the player who controlled the permanent as [`crate::Players::ThatPlayer`], in its effect, its
+    /// targets or its condition.
+    pub fn names_the_entrants_controller(&self) -> bool {
+        if !(self.trigger()).is_some_and(|trigger| {
+            matches!(trigger.event, crate::TriggerEvent::Enters)
+                && matches!(trigger.whose, crate::Players::EachPlayer)
+                && !trigger.batched
+        }) {
+            return false;
+        }
+        let mut named = false;
+        self.walk(&mut |node| {
+            named |= matches!(
+                node,
+                crate::Node::Players(crate::Players::ThatPlayer | crate::Players::YouAndThatPlayer)
+            );
+        });
+        named
+    }
+
     /// Whether the effect creates a token copy of the object this ability triggered on
     /// ([`Objects::TriggeredOn`]), or has a permanent become a copy of it.
     pub fn copies_triggered_on(&self) -> bool {

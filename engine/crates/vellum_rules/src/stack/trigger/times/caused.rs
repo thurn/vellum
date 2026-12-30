@@ -181,7 +181,7 @@ impl<L: Layout> Caused<L> {
         trigger: &Trigger,
         left: impl Iterator<Item = (L::Slot, Zone)>,
     ) -> Self {
-        if trigger.event.is_sacrifice() {
+        if trigger.event.is_done_to_a_permanent() {
             return Caused::Otherwise;
         }
         let (mut dying, mut away) = (Bitboard::EMPTY, Bitboard::EMPTY);

@@ -274,6 +274,10 @@ impl Scope<'_> {
                 trigger::fought_alone(self.ability, objects),
                 self.objects(objects),
             ),
+            Condition::AttackingThatPlayerAlone(objects) => both(
+                self.players(&crate::Players::DefendingPlayer),
+                both(self.unmoved(objects), self.objects(objects)),
+            ),
             Condition::ChoseOtherRingBearer => trigger::chose_other_ring_bearer(self.ability),
             Condition::ActivationCostHasX => trigger::activation_cost_has_x(self.ability),
             Condition::ActivationCostHasTap => trigger::activation_cost_has_tap(self.ability),

@@ -133,6 +133,10 @@ fn block_as<L: Layout>(
         };
         trigger::match_event(s, t, &event)?;
     }
+    if t.can(Capability::WatchesCreaturesTogether) {
+        let newly = attackers_of(s) & !blocked_before;
+        trigger::together::match_together(s, t, EventKind::Blocked, newly)?;
+    }
     Ok(())
 }
 
@@ -294,6 +298,11 @@ pub(crate) fn become_blocked_instruction<L: Layout>(
             };
             trigger::match_event(game.state, game.table, &event)?;
         }
+    }
+    let game = run.game();
+    if game.table.can(Capability::WatchesCreaturesTogether) {
+        let kind = EventKind::Blocked;
+        trigger::together::match_together(game.state, game.table, kind, affected)?;
     }
     Ok(Outcome::acted_on(run.state(), affected))
 }

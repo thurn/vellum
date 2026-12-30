@@ -130,6 +130,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
+            | Condition::AttackingThatPlayerAlone(objects)
             | Condition::FoughtAlone(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::HadToAttackThisCombat(objects)

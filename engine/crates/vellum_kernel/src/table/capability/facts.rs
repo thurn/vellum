@@ -95,6 +95,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             Capability::CarriesCardsThatLeftGraveyard,
         );
     }
+    found |= Capabilities::when(
+        ability.names_the_entrants_controller(),
+        Capability::NamesEntrantsController,
+    );
     found |= of_damage(ability) | super::targets::excess(ability);
     if let Some(trigger) = ability.trigger() {
         if trigger.delayed
@@ -109,6 +113,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         // "Whenever you cast a spell or activate an ability" watches by its second event.
         for event in trigger.events() {
             found |= abilities_watched(event.event) | cast_facts(event) | draw_facts(event);
+            found |= Capabilities::when(
+                event.is_of_creatures_together(),
+                Capability::WatchesCreaturesTogether,
+            );
         }
     }
     if ability.modes().is_some_and(|modal| modal.choose.unchosen) || ability.chooses_unchosen() {
