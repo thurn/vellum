@@ -40,6 +40,7 @@ pub static CARD: CardDef = Printed::ConeOfCold
             ),
         ],
     ))])
+    .wordings(&[Wording::of(0).says_each_controller()])
     .card();
 
 #[cfg(feature = "scenarios")]

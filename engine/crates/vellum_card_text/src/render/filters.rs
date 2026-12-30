@@ -164,7 +164,9 @@ impl Ctx {
             // The zone of `Filter::InZone` is the noun's own ("card in your graveyard"), which
             // `Filter::Whose` says.
             Filter::Any | Filter::InZone(_) => {}
-            Filter::Types(_) | Filter::Colorless if matches!(kind, Kind::Ability(_)) => {
+            Filter::Types(_) | Filter::Colorless | Filter::Not(&Filter::Types(_))
+                if matches!(kind, Kind::Ability(_)) =>
+            {
                 self.of_source(noun, filter);
             }
             Filter::Types(Types::PERMANENT) => noun.kind_or_adjective(vec!["permanent".to_owned()]),

@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::YouLookUponTheTarrasque
                 modify(
                     target(),
                     &[
-                        Modification::ModifyPt(Amount::Fixed(5), Amount::Fixed(5)),
+                        Modification::ModifyPt(5, 5),
                         Modification::AddKeywords(Keywords::INDESTRUCTIBLE),
                     ],
                     Duration::EndOfTurn,
