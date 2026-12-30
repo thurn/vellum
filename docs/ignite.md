@@ -1789,14 +1789,14 @@ Rules for trees:
   the build ceiling, down to 80% of it. It counts file sizes there, because
   trees seeded from each other share blocks that neither counts as its own. The
   lease stays with its holder. Three trees is the limit for both kinds together.
-  It skips busy trees and landing trees. It reads free space again after each tree and stops as soon as
-  the build fits. A cloud build cleans only its own checkout and configured
-  caches. After cleanup the build starts even below the estimate, unless its
-  measured growth alone exceeds free space. In that case it fails before
-  starting and says how many gigabytes to free. On 2026-12-03 a cloud
-  container's `ignite check` waited for hours with 27 GB free against the 30 GB
-  that half the default 60 GB ceiling asks for: its one tree's outputs were
-  under the ceiling, so nothing was cleaned, and nothing else was building.
+  It skips busy trees and landing trees. It reads free space again after each
+  tree and stops as soon as the build fits. A cloud build cleans only its own
+  checkout and configured caches. After cleanup the build starts even below the
+  estimate, unless its measured growth alone exceeds free space. In that case it
+  fails before starting and says how many gigabytes to free. On 2026-12-03 a
+  cloud container's `ignite check` waited for hours with 27 GB free against the
+  30 GB that half the default 60 GB ceiling asks for: its one tree's outputs
+  were under the ceiling, so nothing was cleaned, and nothing else was building.
 - The tree maintenance loop retires ticket trees after they have been free for
   24 hours, keeping the two most recently used free trees as warm donors. It
   removes the worktree, its build directories and its local database row. A
