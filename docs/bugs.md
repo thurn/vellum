@@ -21,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   107.1b). The saved number now keeps its sign, and whatever counts with it
   still takes a negative one as zero. Guard: the negative-power scenario of
   Serene Master.
+
 - A token that The Eleventh Hour made as a copy of a crewed Vehicle was still a
   Vehicle. The card said `CopyChange::CreatureType`, which replaces creature
   types only, though its ruling says the token loses every non-Alien subtype. It
@@ -39,11 +40,13 @@ was not found and fixed in the same session. Newest first.
   last known information now includes those players. The generated scenarios
   compare resolution with and without the source.
   [`a068deaf28`](https://github.com/thurn/vellum/commit/a068deaf28c704a22dff81e17fdae5e7141d0547)
+
 - A kicked creature that entered as a copy of another card, got the counters
   that the copied card, such as Pouncing Wurm, enters with if it was kicked. The
   entry condition asked only whether a kicker was paid, not whose. A copy of
   another card now counts as not kicked (see CR 607.2a). Guard:
   `a_kicked_creature_that_enters_as_a_copy_has_neither` in `vellum_rules_tests`.
+
 - An ability that prevents damage "by sources of the chosen color" compiled and
   prevented nothing. The damage rules read its filter of the source without what
   the permanent chose as it entered, so no source had the chosen color. `it` in
