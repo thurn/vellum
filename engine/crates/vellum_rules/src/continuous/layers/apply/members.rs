@@ -388,6 +388,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -415,6 +416,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -456,6 +458,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
+            | Filter::CreatedWithThis
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::Not(_)

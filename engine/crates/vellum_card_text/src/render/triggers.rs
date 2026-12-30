@@ -688,6 +688,13 @@ impl Ctx {
             {
                 "that creature"
             }
+            // "Whenever a nontoken creature leaves the battlefield, ... that creature."
+            TriggerEvent::Leaves
+                if matches!(trigger.subject, Subject::A(filter)
+                    if filter.requires(crate::Filter::Types(crate::Types::CREATURE))) =>
+            {
+                "that creature"
+            }
             TriggerEvent::Leaves
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::EntersAttached(_)

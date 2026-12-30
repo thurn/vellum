@@ -479,8 +479,8 @@ fn resolve_linear<L: Layout>(
             if !amount_is_invariant(&amt)
                 || !multiplied_alone(s, t, replaces)
                 || t.listens_anywhere().hears(EventKind::Tokens)
-                // Each token remembers what created it (see CR 201.5a).
-                || (t.can(Capability::NamesCreator) && token.names_creator())
+                // Each token remembers what created it.
+                || tokens::remembers_source(t, token)
             {
                 return Ok(BatchOutcome::PeelOne);
             }
@@ -522,6 +522,8 @@ fn resolve_linear<L: Layout>(
             if !amount_is_invariant(&amt)
                 || !multiplied_alone(s, t, replaces)
                 || t.listens_anywhere().hears(EventKind::Tokens)
+                // Each token is linked to what created it.
+                || t.can(Capability::LinksCreatedTokens)
             {
                 return Ok(BatchOutcome::PeelOne);
             }

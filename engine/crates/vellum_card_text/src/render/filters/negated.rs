@@ -354,6 +354,7 @@ impl Ctx {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::AttachedTo(_)
@@ -378,6 +379,8 @@ impl Ctx {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
+            | Filter::CreatedWithThis
             | Filter::CommanderKeyword(_)
             | Filter::Modal
             | Filter::CrewedByThisThisTurn

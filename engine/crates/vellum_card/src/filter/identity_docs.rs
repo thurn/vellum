@@ -186,6 +186,24 @@
 //! ([`crate::Objects::Sacrificed`]), as Chaotic Transformation needs. Conditions, instructions
 //! ([`Filter::compares_names`]) and permissions to cast from a library pass those types as X.
 //!
+//! # `ControllerHasAtMost`
+//!
+//! Controlled by a player who controls that many or fewer matching permanents: Sheltering Prayers'
+//! "basic lands each player controls have shroud as long as that player controls three or fewer
+//! lands", of lands and at most 3. Each player's permanents are counted apart, so one player's
+//! lands can pass while another's don't. The permanent itself is counted if it matches. The
+//! layers read it, by what the layers before have settled. An object off the battlefield never
+//! passes.
+//!
+//! # `CreatedWithThis`
+//!
+//! A token created with this permanent: Dual Nature's "exile all tokens created with this
+//! enchantment" ([CR 607.2]). It is a token that an ability of the object with this one created,
+//! whoever controls it now, even once that object has left the battlefield. A second permanent with
+//! the same name finds only its own tokens, and so does the same card once it has returned, which is
+//! a new object (see CR 400.7). A copy of such a token that something else creates is not one. Only
+//! the instructions of a resolving ability read it ([`Filter::compares_names`]).
+//!
 //! [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
 //! [CR 112.2]: https://yawgatog.com/resources/magic-rules/#R1122
 //! [CR 113.12]: https://yawgatog.com/resources/magic-rules/#R11312
@@ -198,6 +216,7 @@
 //! [CR 602.1]: https://yawgatog.com/resources/magic-rules/#R6021
 //! [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
 //! [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
+//! [CR 607.2]: https://yawgatog.com/resources/magic-rules/#R6072
 //! [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 //! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 //! [CR 700.6]: https://yawgatog.com/resources/magic-rules/#R7006

@@ -67,6 +67,20 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Governed::PlayLandsNamed(vellum_card::Named::SpellChosen | vellum_card::Named::Chosen),
             When::Never,
         ) => for_players(RuleKind::CantPlayLandsNamed),
+        // The filter is read of permanents, for the controller of the one that says it.
+        (
+            Governed::PlayLandsNamed(
+                vellum_card::Named::OfPermanent(permanents)
+                | vellum_card::Named::NonbasicOfPermanent(permanents),
+            ),
+            When::Never,
+        ) => {
+            if super::super::of_a_permanent(*permanents) {
+                for_players(RuleKind::CantPlayLandsNamed)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
         (Governed::PayLifeFromLibrary, When::AsUsual) => for_players(RuleKind::PayLife),
         (Governed::PlayLandsFrom(Zone::Graveyard), When::Never) => {
             for_players(RuleKind::CantCastFromZone)

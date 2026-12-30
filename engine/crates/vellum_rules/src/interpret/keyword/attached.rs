@@ -61,5 +61,5 @@ pub(super) fn instruction<L: Layout>(
             }
         }
     }
-    Ok(Outcome::acted_on(run.state(), created))
+    Ok(tokens::created(run, created)?)
 }

@@ -87,6 +87,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -116,6 +117,7 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -127,6 +129,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::Named(_)
             | Filter::OneOf(_)
+            | Filter::CreatedWithThis
             | Filter::Owned(_)
             | Filter::OwnedByController
             | Filter::Goaded

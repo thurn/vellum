@@ -173,6 +173,7 @@ pub(super) fn accepts_composed(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
@@ -193,6 +194,7 @@ pub(super) fn accepts_composed(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::Modal
         | Filter::CastFrom(_)
@@ -227,6 +229,7 @@ pub(super) fn accepts_composed(
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_) => {
             unreachable!("the card table refuses a filter that is not of a spell's own")

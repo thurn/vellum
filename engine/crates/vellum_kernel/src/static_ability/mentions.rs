@@ -42,7 +42,9 @@ pub(super) fn mentions_library_top(filter: Filter) -> bool {
 pub(super) fn mentions_tapped(filter: Filter) -> bool {
     match filter {
         Filter::Tapped => true,
-        Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_tapped(*filter),
+        Filter::Not(filter)
+        | Filter::EquippedWith(filter)
+        | Filter::ControllerHasAtMost(_, filter) => mentions_tapped(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_tapped),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_tapped(filter))
@@ -146,6 +148,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
@@ -183,6 +186,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
@@ -198,7 +202,9 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingAlone
         | Filter::AttackingPlayer(_) => true,
-        Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_attacking(*filter),
+        Filter::Not(filter)
+        | Filter::EquippedWith(filter)
+        | Filter::ControllerHasAtMost(_, filter) => mentions_attacking(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_attacking),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_attacking(filter))
@@ -296,6 +302,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
@@ -333,6 +340,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
@@ -384,7 +392,9 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::CountersAtLeast(..)
         | Filter::Modified
         | Filter::Suspended => true,
-        Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_counter(*filter),
+        Filter::Not(filter)
+        | Filter::EquippedWith(filter)
+        | Filter::ControllerHasAtMost(_, filter) => mentions_counter(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_counter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_counter(filter))
@@ -502,6 +512,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
@@ -519,6 +530,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature

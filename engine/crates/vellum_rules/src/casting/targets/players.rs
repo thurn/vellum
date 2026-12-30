@@ -123,6 +123,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -153,6 +154,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -189,6 +191,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
+            | Filter::CreatedWithThis
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::Not(_)

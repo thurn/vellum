@@ -114,6 +114,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -134,6 +135,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
@@ -161,6 +163,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
@@ -294,6 +297,7 @@ pub(super) fn spell_has_chosen(
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
@@ -314,6 +318,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
@@ -341,6 +346,7 @@ pub(super) fn spell_has_chosen(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature

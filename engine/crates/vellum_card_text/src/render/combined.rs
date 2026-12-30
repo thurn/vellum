@@ -3,12 +3,14 @@
 //! 3/3" and "is a Citizen with base power and toughness 1/1".
 
 use super::Ctx;
-use super::words::{colors, keywords, list, plural, supertypes, with_article};
+use super::filters::Kind;
+use super::words::{colors, how_many, keywords, list, plural, supertypes, with_article};
 use crate::ability::Ability;
 use crate::characteristics::{Subtype, Types};
 use crate::continuous::{Duration, LayerSpec, Modification};
-use crate::effect::{Amount, Effect, Objects};
+use crate::effect::{Amount, Comparison, Effect, Objects};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
     /// The creature types that `modifications` starts by adding, after a supertype if it adds
@@ -155,6 +157,40 @@ impl Ctx {
             .or_else(|| self.keywords_and_protection_borrowed(layer))
             .or_else(|| self.keywords_delved(layer))
             .or_else(|| self.lent_by_library_top(layer))
+            .or_else(|| self.while_each_controls_few(layer))
+    }
+
+    /// "Three or fewer lands": as many as a [`Filter::ControllerHasAtMost`] lets a player control.
+    pub(super) fn few_controlled(&mut self, most: u8, counted: Filter) -> String {
+        let noun = self.noun(counted, Kind::Permanent).plural(Kind::Permanent);
+        format!("{} {noun}", how_many(Comparison::AtMost, most))
+    }
+
+    /// "Basic lands each player controls have shroud as long as that player controls three or fewer
+    /// lands": a change to the permanents of each player who controls few enough of some kind
+    /// ([`Filter::ControllerHasAtMost`]).
+    fn while_each_controls_few(&mut self, layer: &LayerSpec) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All([rest @ .., Filter::ControllerHasAtMost(most, counted)]),
+        } = layer.affected
+        else {
+            return None;
+        };
+        if layer.condition.is_some() {
+            return None;
+        }
+        let who = (self.noun(Filter::All(rest), Kind::Permanent)).plural(Kind::Permanent);
+        let everyone = LayerSpec {
+            affected: crate::effect::build::permanents(Filter::Any),
+            ..*layer
+        };
+        let changed = self.layered(&everyone);
+        let changed = changed.split_once("permanents ")?.1;
+        let few = self.few_controlled(*most, **counted);
+        Some(format!(
+            "{who} each player controls {changed} as long as that player controls {few}"
+        ))
     }
 
     /// "All Forests are 1/1 creatures that are still lands": lands that a static ability

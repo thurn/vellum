@@ -402,4 +402,8 @@ with_first_capabilities! {
     /// A spell's cost takes half of its caster's permanents of a kind, rounded up
     /// ([`vellum_card::Measure::HalfUp`]), so casting a spell counts them.
     CostsHalf = 374,
+    /// An ability finds the tokens created with its source ([`vellum_card::Filter::CreatedWithThis`]),
+    /// so creating a token links it to the object whose ability creates it
+    /// ([`crate::Memo::PutOntoBattlefieldWith`]).
+    LinksCreatedTokens = 375,
 }

@@ -205,6 +205,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     face_down_lands_and_turns::BY_CARD,
     returned_as_creatures::BY_CARD,
     returned_transformed::BY_CARD,
+    names_counts_and_tokens::BY_CARD,
     returned_names::BY_CARD,
     reveal_or_pay::BY_CARD,
     extended_instructions::BY_CARD,

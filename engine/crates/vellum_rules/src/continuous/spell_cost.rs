@@ -502,6 +502,7 @@ fn last_drop_in_filter(
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
@@ -518,6 +519,7 @@ fn last_drop_in_filter(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
@@ -545,6 +547,7 @@ fn last_drop_in_filter(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature

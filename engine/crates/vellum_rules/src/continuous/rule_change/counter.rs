@@ -251,7 +251,7 @@ fn matches_spell<L: Layout>(
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
-        | Filter::OneOf(_)
+        | Filter::OneOf(_) | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
@@ -266,7 +266,7 @@ fn matches_spell<L: Layout>(
         | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
-        | Filter::GreatestOfController(..)
+        | Filter::GreatestOfController(..) | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
@@ -289,7 +289,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasLevelUp
-        | Filter::HasModular | Filter::CommanderKeyword(_)
+        | Filter::HasModular | Filter::HasFading | Filter::CommanderKeyword(_)
         | Filter::Modal
         | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn

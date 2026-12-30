@@ -53,13 +53,9 @@ pub(crate) fn instruction<L: Layout>(
             let words = army.subtype.alone(&resolution.words(game));
             let token = tokens::predefined(game.table, army.token);
             let token = token.read_through(game.table, &words)?;
-            tokens::create(
-                game,
-                player,
-                token,
-                L::Count::ONE,
-                tokens::TokenEntry::default(),
-            )?;
+            let entry = tokens::TokenEntry::default();
+            let created = tokens::create(game, player, token, L::Count::ONE, entry)?;
+            tokens::link_to_source(game, resolution, created)?;
             armies = controlled_armies(game, player);
         }
         if armies.is_empty() {

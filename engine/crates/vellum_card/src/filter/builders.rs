@@ -62,6 +62,19 @@ pub const fn with_modular() -> Filter {
     Filter::HasModular
 }
 
+/// [`Filter::HasFading`]: "each permanent with fading you control", as Parallax Inhibitor says. An
+/// object has fading while it has the first of the two abilities the keyword stands for
+/// ([CR 702.32a]): "“Fading N” means “This permanent enters with N fade counters on it” and “At the
+/// beginning of your upkeep, remove a fade counter from this permanent. If you can’t, sacrifice the
+/// permanent.”" It is read of the abilities the object has now, as [`with_level_up`] is, and not of
+/// its counters: a permanent whose last fade counter is gone still has fading, and one that has lost
+/// its abilities has none.
+///
+/// [CR 702.32a]: https://yawgatog.com/resources/magic-rules/#R70232a
+pub const fn with_fading() -> Filter {
+    Filter::HasFading
+}
+
 /// [`Filter::CommanderKeyword`]: "a card with doctor's companion", as An Unearthly Child says. It
 /// takes an object with exactly this ability ([CR 702.124n]): "If an effect refers to a partner
 /// ability by name, it means only that partner ability and not any others." It is read of the

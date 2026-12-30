@@ -468,6 +468,12 @@ impl Ctx {
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
             Filter::HasLevelUp => noun.suffix("with level up".to_owned()),
             Filter::HasModular => noun.suffix("with modular".to_owned()),
+            Filter::HasFading => noun.suffix("with fading".to_owned()),
+            Filter::CreatedWithThis => noun.suffix(format!("created with {}", self.this_word())),
+            Filter::ControllerHasAtMost(most, counted) => {
+                let few = self.few_controlled(most, *counted);
+                noun.suffix(format!("controlled by a player who controls {few}"));
+            }
             Filter::CommanderKeyword(keyword) => noun.suffix(keyword::partner_ability(*keyword)),
             Filter::WithToxic => noun.suffix("with toxic".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(

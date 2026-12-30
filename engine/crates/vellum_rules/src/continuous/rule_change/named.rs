@@ -3,13 +3,17 @@
 //! and "Spells with the chosen name can't be cast.", and those that keep the name chosen as the
 //! effect that started them resolved: "Opponents can't cast spells with the chosen name until your
 //! next turn." So do those that read the names of the cards exiled with the permanent making them:
-//! "Your opponents can't cast spells with the same name as the exiled card." And so do effects that
+//! "Your opponents can't cast spells with the same name as the exiled card.", and those that read the
+//! names of permanents: "Players can't cast spells with the same name as a nontoken permanent." And
+//! so do effects that
 //! keep the names of the permanent they returned: "That creature's owner can't cast spells with the
 //! same name as that creature until your next turn."
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{ChosenKind, FaceIx, Governed, Named, Objects, RuleChange, SpecIx};
+use vellum_card::{
+    ChosenKind, FaceIx, Filter, Governed, Named, Objects, RuleChange, SpecIx, Supertypes,
+};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::filter::same_name;
 use vellum_kernel::query::Copiable;
@@ -18,7 +22,7 @@ use super::super::change_rule_by;
 use super::{maker_of, player_rules_of};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::filter;
+use crate::filter::{self, Evaluate as _};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
@@ -119,8 +123,10 @@ pub(super) fn casts_a_prohibited_name<L: Layout>(
         .filter(|&id| matches!(t.rule(id).what, Governed::CastNamed(Named::ExiledWithThis)))
         .fold(Rules::NONE, Rules::with);
     let by_choice = in_force.without(by_exiled);
+    let (of_permanents, by_choice) = of_permanents(t, by_choice);
     prohibited_names(s, t, by_choice, player).any(|name| spell.has_name(t, name))
         || started_names(s, t, by_choice, player).any(|name| spell.has_name(t, name))
+        || (!of_permanents.is_empty() && names_a_permanent(s, t, of_permanents, player, spell))
         || (!by_exiled.is_empty() && names_an_exiled_card(s, t, by_exiled, player, spell))
 }
 
@@ -157,8 +163,64 @@ fn has_a_prohibited_name<L: Layout>(
         return false;
     }
     let land = s.copiable(slot).turned(t, face);
-    prohibited_names(s, t, in_force, player).any(|name| land.has_name(t, name))
-        || started_names(s, t, in_force, player).any(|name| land.has_name(t, name))
+    let (of_permanents, by_choice) = of_permanents(t, in_force);
+    prohibited_names(s, t, by_choice, player).any(|name| land.has_name(t, name))
+        || started_names(s, t, by_choice, player).any(|name| land.has_name(t, name))
+        || (!of_permanents.is_empty() && names_a_permanent(s, t, of_permanents, player, land))
+}
+
+/// The bans among `rules` on the names of permanents ([`Named::OfPermanent`],
+/// [`Named::NonbasicOfPermanent`]), and the others.
+fn of_permanents(t: &GameTable, rules: Rules) -> (Rules, Rules) {
+    let of_permanents = (rules.iter())
+        .filter(|&id| permanents_named(t, id).is_some())
+        .fold(Rules::NONE, Rules::with);
+    (of_permanents, rules.without(of_permanents))
+}
+
+/// The names of permanents that the rule change `id` bans, with the filter that finds them.
+fn permanents_named(t: &GameTable, id: RuleId) -> Option<(Named, &'static Filter)> {
+    let (Governed::CastNamed(named) | Governed::PlayLandsNamed(named)) = t.rule(id).what else {
+        return None;
+    };
+    named.permanents().map(|permanents| (named, permanents))
+}
+
+/// Whether `card`, a spell with the face being cast or a card with the land face being played, has
+/// a name in common with a permanent that one of `rules`, each a ban on the names of permanents,
+/// names for `player` (see [CR 201.2a]): "An object with no name doesn't have the same name as any
+/// other object". So a face-down spell or permanent matches nothing. The filter is read for the
+/// controller of each permanent that makes the ban, and a basic land may be played where the ban is
+/// on nonbasic ones ([`Named::NonbasicOfPermanent`]).
+///
+/// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of a card being played"
+)]
+fn names_a_permanent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    rules: Rules,
+    player: Seat,
+    card: Copiable<L>,
+) -> bool {
+    let names = card.names(t);
+    let basic = card.face(t).supertypes.contains(Supertypes::BASIC);
+    s.permanents_with_derived().any(|(maker, d)| {
+        made_for(s, t, rules, player, maker)
+            .filter_map(|id| permanents_named(t, id))
+            .filter(|(named, _)| !(basic && matches!(named, Named::NonbasicOfPermanent(_))))
+            .any(|(_, permanents)| {
+                let words = s.words_of(maker);
+                s.permanents_with_derived().any(|(slot, _)| {
+                    same_name(names, s.names_of(t, slot))
+                        && permanents.matches(s, t, slot, d.controller, &words)
+                })
+            })
+    })
 }
 
 /// Whether `spell` has a name in common with a card exiled with a permanent that makes one of

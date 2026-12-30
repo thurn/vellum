@@ -162,6 +162,9 @@ pub(super) fn passes<L: Layout>(
                 || attached(s, t, i, Subtype::Aura, Some(d.controller))
         }
         Filter::Equipped => attached(s, t, i, Subtype::Equipment, None),
+        Filter::ControllerHasAtMost(most, counted) => {
+            controller_has_at_most(s, t, (most, *counted), i, by)
+        }
         Filter::EquippedWith(accepted) => {
             let host = s.battlefield()[i];
             let has = t.subtypes().has(Subtype::Equipment);
@@ -218,6 +221,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingAlone
@@ -264,6 +268,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::CouldEnchant(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Blocked
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
@@ -310,6 +315,28 @@ fn has_greatest_mana_value<L: Layout>(
     rows[i].types.intersects(types)
         && (s.battlefield().iter().zip(rows))
             .all(|(&other, row)| !row.types.intersects(types) || s.mana_value(t, other) <= value)
+}
+
+/// Whether the player who controls the permanent at battlefield position `i`, as the layers so far
+/// left it, controls at most `most` permanents that pass `counted`
+/// ([`Filter::ControllerHasAtMost`]). A position that stands for several identical tokens counts
+/// each of them. Out of line: only a game with such a card comes here.
+#[cold]
+#[inline(never)]
+fn controller_has_at_most<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    (most, counted): (u8, Filter),
+    i: usize,
+    by: Reader,
+) -> bool {
+    let controller = s.rows()[i].controller;
+    let count = (s.battlefield().iter().enumerate())
+        .filter(|&(j, _)| s.rows()[j].controller == controller && passes(s, t, counted, j, by))
+        .fold(0_u64, |sum, (_, &slot)| {
+            sum.saturating_add(s.multiplicity(slot))
+        });
+    count <= u64::from(most)
 }
 
 /// Whether the permanent at battlefield position `i` is attached to `objects`, as "Each Aura and
@@ -484,6 +511,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(
             ChosenKind::CardName
             | ChosenKind::Player
@@ -522,6 +550,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::WithToxic => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
@@ -566,6 +595,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Equipped
         | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
         Filter::EquippedWith(accepted) => Characteristics::SUBTYPES.union(filter_reads(*accepted)),
+        // Whose permanents are counted, and which of them.
+        Filter::ControllerHasAtMost(_, counted) => {
+            Characteristics::CONTROLLER.union(filter_reads(*counted))
+        }
         // What it is attached to is no result of a layer, but what that permanent is may be.
         Filter::AttachedTo(_) => {
             static_ability::attached_to_a(filter).map_or(Characteristics::NONE, filter_reads)

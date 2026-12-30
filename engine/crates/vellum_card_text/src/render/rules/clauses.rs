@@ -42,6 +42,12 @@ impl Ctx {
         Some(format!("{clause} until your next turn"))
     }
 
+    /// "A nontoken permanent": one of the permanents `filter` accepts, whose names can't be used.
+    pub(super) fn a_permanent(&mut self, filter: crate::Filter) -> String {
+        self.noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent)
+    }
+
     /// The cards exiled with this object, whose names it stops being cast: "the exiled card" of one
     /// that exiles a card as it enters, and "a card exiled with this" of one whose ability can
     /// trigger again and exile more.
@@ -96,7 +102,8 @@ pub(super) fn only_more_spells(who: &str, more: u8) -> String {
 /// "Spells with the chosen name can't be cast": of the spells, not of who would cast them. Of a name
 /// chosen as an effect resolves, "opponents can't cast spells with the chosen name", of `who` for a
 /// while, and of every player as of a static ability's. Of an exiled card's name, "your opponents can't cast spells with the same name as the
-/// exiled card", which is `exiled`. Of the names of the creature the effect returned, "that
+/// exiled card", which is `exiled`. So it is of the permanents a filter accepts, "players can't cast
+/// spells with the same name as a nontoken permanent". Of the names of the creature the effect returned, "that
 /// creature's owner can't cast spells with the same name as that creature".
 pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str, exiled: &str) -> String {
     let spells = "spells with the chosen name";
@@ -123,6 +130,12 @@ pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str, exiled: &st
             };
             format!("{who} can't cast spells with the same name as {exiled}")
         }
+        (Named::OfPermanent(_) | Named::NonbasicOfPermanent(_), _) => {
+            format!(
+                "{} can't cast spells with the same name as {exiled}",
+                every_player(who)
+            )
+        }
         // "Your opponents can't cast spells with the chosen name" says who.
         (Named::Chosen, When::Never) if rule.players == Players::EachOpponent => {
             format!("your opponents can't cast {spells}")
@@ -137,6 +150,20 @@ pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str, exiled: &st
             | When::Optionally,
         ) => format!("{spells} can be cast only at a changed time"),
     }
+}
+
+/// "Players" for "each player" at the start of a clause that says what they can't do.
+fn every_player(who: &str) -> &str {
+    if who == "each player" { "players" } else { who }
+}
+
+/// "Players can't play nonbasic lands with the same name as a nontoken permanent", of the `lands`
+/// whose names `named` says.
+pub(super) fn play_lands_named(who: &str, lands: &str, named: &str) -> String {
+    format!(
+        "{} can't play {lands} with the same name as {named}",
+        every_player(who)
+    )
 }
 
 /// "Players can't get counters" and "enchanted player can't activate abilities that aren't mana

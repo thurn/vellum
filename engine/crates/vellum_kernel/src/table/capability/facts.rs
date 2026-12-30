@@ -471,10 +471,14 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         // The card types or name of a spell that left the stack before the ability resolved.
         Node::Filter(
-            Filter::SharesCardTypeWith(Objects::TriggeredOn)
-            | Filter::CouldBeTargetedBy(_)
-            | Filter::SameNameAs(Objects::TriggeredOn),
+            Filter::SharesCardTypeWith(Objects::TriggeredOn) | Filter::CouldBeTargetedBy(_),
         ) => Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit(),
+        // And the name of a permanent that left, as "that creature" of a leaves trigger has.
+        Node::Filter(Filter::SameNameAs(Objects::TriggeredOn)) => {
+            Capability::SameName.bit()
+                | Capability::ReadsDepartedTriggeringSpell.bit()
+                | Capability::ReadsTriggeringController.bit()
+        }
         // The types of a permanent that left before the ability resolved (see CR 608.2h).
         Node::Filter(Filter::SharesOneOf(_, Objects::TriggeredOn)) => {
             Capability::SameName.bit() | Capability::ReadsTriggeringController.bit()
@@ -548,6 +552,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::Creator) => Capability::NamesCreator.bit(),
         Node::Objects(Objects::AssimilatedWithThis) => Capability::NamesAssimilated.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
+        Node::Filter(Filter::CreatedWithThis) => {
+            Capability::SameName.bit() | Capability::LinksCreatedTokens.bit()
+        }
         Node::Filter(Filter::Suspected) => Capability::ReadsSuspected.bit(),
         Node::Filter(Filter::Modified) => Capability::ReadsModified.bit(),
         Node::Condition(Condition::Is(

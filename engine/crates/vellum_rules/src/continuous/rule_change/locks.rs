@@ -495,7 +495,9 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::PutCounterOnThisTurn
         | Filter::SharesColorWithLibraryTop
         | Filter::Targets { .. } => true,
-        Filter::Not(filter) | Filter::EquippedWith(filter) => reads_its_maker(*filter),
+        Filter::Not(filter)
+        | Filter::EquippedWith(filter)
+        | Filter::ControllerHasAtMost(_, filter) => reads_its_maker(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| reads_its_maker(filter))
         }
@@ -543,6 +545,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
@@ -585,6 +588,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature

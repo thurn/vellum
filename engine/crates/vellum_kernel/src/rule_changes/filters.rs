@@ -29,6 +29,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
         | Filter::CrewedOrSaddledThisThisTurn
@@ -119,6 +120,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
@@ -162,7 +164,9 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::Keywords(_)
         | Filter::InZone(_) => true,
-        Filter::Not(filter) | Filter::EquippedWith(filter) => of_a_permanent(*filter),
+        Filter::Not(filter)
+        | Filter::EquippedWith(filter)
+        | Filter::ControllerHasAtMost(_, filter) => of_a_permanent(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| of_a_permanent(filter))
         }
@@ -243,7 +247,9 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::ProtectedBy(_)
         | Filter::EnchantedByYou
         | Filter::SharesColorWithLibraryTop => true,
-        Filter::Not(filter) | Filter::EquippedWith(filter) => reads_block_rule_source(*filter),
+        Filter::Not(filter)
+        | Filter::EquippedWith(filter)
+        | Filter::ControllerHasAtMost(_, filter) => reads_block_rule_source(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().copied().any(reads_block_rule_source)
         }
@@ -329,6 +335,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
@@ -366,6 +373,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }

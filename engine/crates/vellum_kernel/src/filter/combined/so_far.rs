@@ -124,6 +124,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
@@ -151,6 +152,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::WithToxic
         | Filter::HasAdventure
@@ -183,6 +185,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::SharesColorWithThis => filter.matches(s, t, slot, you, words),

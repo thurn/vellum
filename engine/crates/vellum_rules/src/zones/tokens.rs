@@ -6,6 +6,7 @@
 
 mod attacking_each;
 mod copies;
+mod linked;
 mod one_of;
 mod reading;
 mod sized_both;
@@ -15,6 +16,7 @@ mod together;
 pub(crate) use attacking_each::create_copy_attacking_each;
 pub(crate) use copies::{as_copied, create_copies_instruction, inherited};
 use copies::{of_each, this_card};
+pub(crate) use linked::{created, link_to_source, remembers_source};
 pub(crate) use one_of::create_copy_of_one;
 pub(crate) use reading::ReadToken;
 use reading::defined;
@@ -382,7 +384,7 @@ fn create_predefined<L: Layout>(
             return Ok(Outcome::NOTHING);
         }
         let tokens = create_each_count(run, &per_player, what, kept, arrival)?;
-        return Ok(Outcome::acted_on(run.state(), tokens));
+        return Ok(created(run, tokens)?);
     }
     let count = run.scene().amount(count)?;
     if count.is_zero() {
@@ -394,7 +396,7 @@ fn create_predefined<L: Layout>(
         let what = defined(run, token)?;
         let kept = creator_kept(link);
         let tokens = create_for(run, who, &[(what, count, kept)], arrival)?;
-        return Ok(Outcome::acted_on(run.state(), tokens));
+        return Ok(created(run, tokens)?);
     }
     let arrival = (arrival, arrival::counters(run, arrival)?);
     let what = defined(run, token)?;
@@ -413,7 +415,7 @@ fn create_predefined<L: Layout>(
             },
         )?;
     }
-    Ok(Outcome::acted_on(run.state(), tokens))
+    Ok(created(run, tokens)?)
 }
 
 /// The players that permanents arriving as `arrival` says may attack, or none
@@ -486,7 +488,7 @@ fn create_sized_as<L: Layout>(
     let who = run.scene().players(sized.player);
     if who.sole().is_none() && arrival.attacking.is_none() {
         let tokens = create_for(run, who, &[(what, count, Inherited::x(size))], arrival)?;
-        return Ok(Outcome::acted_on(run.state(), tokens));
+        return Ok(created(run, tokens)?);
     }
     let arrival = (arrival, arrival::counters(run, arrival)?);
     let mut tokens = Bitboard::EMPTY;
@@ -505,7 +507,7 @@ fn create_sized_as<L: Layout>(
             },
         )?;
     }
-    Ok(Outcome::acted_on(run.state(), tokens))
+    Ok(created(run, tokens)?)
 }
 
 /// [`Bring::TokenWithStats`](vellum_card::Bring::TokenWithStats): a token whose power and
@@ -550,7 +552,7 @@ pub(crate) fn create_with_stats<L: Layout>(
             vellum_kernel::Number::to_i64(toughness),
         ))?;
     let tokens = create(game, controller, what, count, TokenEntry::default())?;
-    Ok(Outcome::acted_on(run.state(), tokens))
+    Ok(created(run, tokens)?)
 }
 
 /// [`Effect::CreateTokensWithCounters`](vellum_card::Effect::CreateTokensWithCounters): "[Player]

@@ -6,6 +6,7 @@
 mod so_far;
 
 use core::cmp::Ordering;
+use vellum_card::ability::CounterKeyword;
 use vellum_card::{
     Amount, CastingOption, CostKeyword, Face, GraveyardCopy, Objects, Players, Recipients, Stat,
     StatValue, Subtype, Words, Zone,
@@ -145,6 +146,9 @@ pub(super) fn combined<L: Layout>(
         }
         Filter::Greatest(stat, types) => {
             extreme(s, t, slot, (stat, types, NOTHING), Ordering::Greater, false)
+        }
+        Filter::ControllerHasAtMost(most, counted) => {
+            super::counted::controller_has_at_most(s, t, slot, (most, counted), (you, words, wide))
         }
         Filter::LeastOfController(stat, types) => {
             extreme(s, t, slot, (stat, types, NOTHING), Ordering::Less, true)
@@ -296,6 +300,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasUnearth => own_abilities::has_unearth(s, t, slot),
         Filter::HasLevelUp => own_abilities::has_level_up(s, t, slot),
         Filter::HasModular => own_abilities::has_modular(s, t, slot),
+        Filter::HasFading => own_abilities::has_counter_keyword(s, t, slot, CounterKeyword::Fading),
         Filter::CommanderKeyword(keyword) => {
             own_abilities::has_commander_keyword(s, t, slot, *keyword)
         }
@@ -410,6 +415,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::InZone(_) => unreachable!("handled by matches_wide"),
     }
 }

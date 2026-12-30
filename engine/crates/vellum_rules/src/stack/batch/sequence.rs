@@ -21,7 +21,7 @@ use crate::layout::Layout;
 use crate::query::Copiable;
 use crate::replacement::event::{EventKind, ReplacementKind, Sink};
 use crate::state::{StackEntry, State, TargetPlaces};
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 use crate::zones::tokens::{self, TokenEntry};
 
 use super::{BatchOutcome, finish_batch, pop_or_shrink, with_run};
@@ -148,8 +148,8 @@ pub(super) fn resolve_sequence<L: Layout>(
                     || replaces.replaces(ReplacementKind::Tokens)
                     || s.has_lasting_replacements()
                     || t.listens_anywhere().hears(EventKind::Tokens)
-                    // Each token remembers what created it (see CR 201.5a).
-                    || (t.can(Capability::NamesCreator) && token.names_creator())
+                    // Each token remembers what created it.
+                    || tokens::remembers_source(t, token)
                 {
                     return Ok(BatchOutcome::PeelOne);
                 }

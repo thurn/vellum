@@ -1,6 +1,7 @@
 //! Whether an object has unearth ([`Filter::HasUnearth`](vellum_card::Filter::HasUnearth)), level
 //! up ([`Filter::HasLevelUp`](vellum_card::Filter::HasLevelUp)), modular
-//! ([`Filter::HasModular`](vellum_card::Filter::HasModular)) or a partner ability
+//! ([`Filter::HasModular`](vellum_card::Filter::HasModular)), fading
+//! ([`Filter::HasFading`](vellum_card::Filter::HasFading)) or a partner ability
 //! ([`Filter::CommanderKeyword`](vellum_card::Filter::CommanderKeyword)) among the abilities it has
 //! now.
 //!
@@ -84,6 +85,11 @@ pub(super) fn has_commander_keyword<L: Layout>(
 /// Whether `face` prints the partner ability `keyword`.
 pub fn prints_commander_keyword(face: &Face, keyword: CommanderKeyword) -> bool {
     (face.abilities.iter()).any(|a| a.commander_keyword_of() == Some(keyword))
+}
+
+/// Whether `face` prints the counter keyword `keyword`, such as fading.
+pub fn prints_counter_keyword(face: &Face, keyword: CounterKeyword) -> bool {
+    (face.abilities.iter()).any(|ability| ability.is_counter_keyword(keyword))
 }
 
 /// Whether `face` prints modular.

@@ -99,7 +99,10 @@ fn create<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Full> {
     let game = run.game();
     let what = tokens::predefined(game.table, token);
-    tokens::create_sized(game, player, what, count, n)
+    let created = tokens::create_sized(game, player, what, count, n)?;
+    let (game, resolution) = run.resolving();
+    tokens::link_to_source(game, resolution, created)?;
+    Ok(created)
 }
 
 /// Who last controlled the ability's source or the object it triggered on, if `objects` names

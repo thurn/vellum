@@ -1,8 +1,8 @@
-//! Chosen-color casting prohibitions and opponent empty-hand static conditions.
+//! Chosen-color and shared-name casting prohibitions and opponent empty-hand static conditions.
 
 use vellum_card::{
-    Amount, ChosenKind, Colors, Comparison, Condition, Filter, Governed, LayerSpec, Modification,
-    Objects, Players, RuleChange, When,
+    Amount, ChosenKind, Colors, Comparison, Condition, Filter, Governed, Keywords, LayerSpec,
+    Modification, Named, Objects, Players, RuleChange, When,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::format::Format;
@@ -19,7 +19,7 @@ use crate::facade::{
 };
 
 use super::begin;
-use super::cast::{cast, index_of};
+use super::cast::{Game, cast, index_of};
 
 fn decide(t: &GameTable, s: &mut State, x: &mut Scratch) -> Decision {
     let Step::Decide(d) = next(s, t, x, &mut Replay) else {
@@ -232,4 +232,70 @@ fn fewest_opposing_hand_updates_with_hand_changes() {
         .unwrap();
     layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
     assert_eq!((s.power(&t, specter), s.toughness(&t, specter)), (2, 2));
+}
+
+/// "Your opponents can't cast spells with the same name as a permanent you control.": the filter
+/// is read for the controller of the permanent that says it, so a permanent of the opponent's own
+/// stops nothing, and the lock's controller may cast any name.
+#[test]
+fn names_of_permanents_are_read_for_the_locks_controller() {
+    static NAME_LOCK: CardDef = CardDef {
+        name: "Test Name Lock",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[Ability::rule_change(&RuleChange {
+                players: Players::EachOpponent,
+                what: Governed::CastNamed(Named::OfPermanent(&Filter::Whose(&Players::You))),
+                when: When::Never,
+            })],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    const BODY: Face = Face {
+        types: Types::CREATURE.union(Types::ARTIFACT),
+        power: Some(1),
+        toughness: Some(1),
+        keywords: Keywords::FLASH,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    };
+    const fn creature(name: &'static str) -> CardDef {
+        CardDef {
+            name,
+            shape: vellum_card::definition::Shape::Single,
+            faces: &[BODY],
+            tokens: &[],
+        }
+    }
+    static MINE: CardDef = creature("Test Mine");
+    static THEIRS: CardDef = creature("Test Theirs");
+    static CARDS: CardTable = CardTable::new(&[&NAME_LOCK, &MINE, &THEIRS]);
+    const DECK: &[(u8, &str)] = &[
+        (10, "Test Name Lock"),
+        (15, "Test Mine"),
+        (15, "Test Theirs"),
+    ];
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    g.give(me, "Test Name Lock", Zone::Battlefield);
+    g.give(me, "Test Mine", Zone::Battlefield);
+    g.give(them, "Test Theirs", Zone::Battlefield);
+    let [my_mine, my_theirs] =
+        ["Test Mine", "Test Theirs"].map(|name| g.give(me, name, Zone::Hand));
+    let [their_mine, their_theirs] =
+        ["Test Mine", "Test Theirs"].map(|name| g.give(them, name, Zone::Hand));
+    g.main(me);
+    assert!(g.offers_cast(my_mine) && g.offers_cast(my_theirs));
+    g.pick(Opt::Pass);
+    assert!(
+        !g.offers_cast(their_mine),
+        "a permanent the lock's controller controls has the name"
+    );
+    assert!(
+        g.offers_cast(their_theirs),
+        "only the opponent's own permanent has the name"
+    );
 }

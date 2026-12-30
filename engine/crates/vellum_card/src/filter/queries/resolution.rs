@@ -77,6 +77,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -103,6 +104,7 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -132,7 +134,8 @@ impl Filter {
             | Filter::ChosenNumberIs(_) => false,
             // Its reader passes the source of the resolving ability, or of the one that targets.
             // No reader outside a resolution asks what is attached to a player.
-            Filter::CrewedOrSaddledThisThisTurn
+            Filter::CreatedWithThis
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)

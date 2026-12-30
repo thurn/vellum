@@ -43,5 +43,5 @@ pub(super) fn instruction<L: Layout>(
             created |= tokens::create(game, player, what, L::Count::ONE, TokenEntry::default())?;
         }
     }
-    Ok(Outcome::acted_on(run.state(), created))
+    Ok(tokens::created(run, created)?)
 }

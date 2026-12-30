@@ -492,6 +492,15 @@ impl RuleKind {
             {
                 Ok(RuleKind::CantCastNamed)
             }
+            // The names of permanents that a filter accepts, whatever kind of spell has them.
+            (Governed::CastNamed(vellum_card::Named::NonbasicOfPermanent(_)), When::Never) => {
+                Err(Unchecked::Filter)
+            }
+            (Governed::CastNamed(vellum_card::Named::OfPermanent(permanents)), When::Never)
+                if !of_a_permanent(*permanents) =>
+            {
+                Err(Unchecked::Filter)
+            }
             (Governed::CastNamed(_), When::Never) => for_players(RuleKind::CantCastNamed),
             // Whoever would counter it, the change is asked of the spell, and is for every
             // player or for nobody.

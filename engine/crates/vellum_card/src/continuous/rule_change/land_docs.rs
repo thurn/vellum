@@ -24,7 +24,9 @@
 //! resolving effect, of the name chosen earlier in the same resolution ([`Named::SpellChosen`]),
 //! which the effect keeps. A card with two land faces may still be played with the face that has
 //! another name. An effect may still put such a land onto the battlefield, since that is not
-//! playing it (see CR 305.4). Conjurer's Ban says it beside [`Governed::CastNamed`].
+//! playing it (see CR 305.4). Conjurer's Ban says it beside [`Governed::CastNamed`]. A static
+//! ability says it of the names of permanents ([`Named::NonbasicOfPermanent`]), as Cornered Market
+//! does.
 //!
 //! # `PlayLandsFrom`
 //!
