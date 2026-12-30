@@ -294,3 +294,14 @@ fn landcycling_searches_for_the_land_type() {
         )]
     );
 }
+
+#[test]
+fn amass_with_two_armies_asks_for_an_army() {
+    let (_, scenarios) = (vellum_cards::scenarios().iter())
+        .find(|(card, _)| *card == names::MORIA_SCAVENGER)
+        .expect("Moria Scavenger has scenarios");
+    assert_eq!(
+        said(&scenarios[0], Purpose::Choose),
+        [("Choose an Army.".to_owned(), String::new())]
+    );
+}
