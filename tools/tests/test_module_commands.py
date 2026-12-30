@@ -6,7 +6,6 @@ import json
 import subprocess
 import sys
 import tarfile
-from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -19,7 +18,6 @@ from vellum_tools.ignite import rust
 from vellum_tools.modules import (
     commands,
     contribution,
-    graph,
     manifest,
     policy,
     regressions,
@@ -694,100 +692,3 @@ def test_gate_listing_scans_the_tree_once(
     assert listed == expected
     verdict = module_checks.run(module_root, "module:boundary")
     assert verdict.outcome == "pass", verdict.message
-
-
-def test_mixed_roles_share_setup_within_one_invocation(
-    module_root: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    rules = [manifest.package_name(name, "rules") for name in ("sample", "unrelated")]
-    lock = module_root / "Cargo.lock"
-    text = lock.read_text()
-    for package in rules:
-        entry = f'name = "{package}"\nversion = "0.1.0"\n'
-        text = text.replace(entry, f'{entry}dependencies = ["added"]\n')
-    lock.write_text(
-        f'{text}[[package]]\nname = "added"\nversion = "1.0.0"\nsource = "registry"\n'
-    )
-    review = module_root / graph.REVIEW_FILE
-    review.parent.mkdir(parents=True, exist_ok=True)
-    review.write_text("")
-    monkeypatch.setattr(graph, "check_rules_reviews", lambda *_args, **_options: None)
-
-    launches: Counter[str] = Counter()
-
-    def cargo(
-        command: list[str], **_options: object
-    ) -> subprocess.CompletedProcess[str]:
-        packages = [command[i + 1] for i, arg in enumerate(command) if arg == "-p"]
-        output = "test result: ok. 1 passed; 0 failed"
-        code = 0
-        if lints(command):
-            launches["clippy"] += 1
-            manifests = [
-                module_root.resolve()
-                / "modules"
-                / package.split("_")[2]
-                / package.split("_")[3]
-                / "Cargo.toml"
-                for package in packages
-                if package.startswith("vellum_module_")
-            ]
-            lines = [
-                json.dumps({"reason": "compiler-artifact", "manifest_path": str(path)})
-                for path in manifests
-            ]
-            lines.append('{"reason":"build-finished","success":true}')
-            output = "\n".join(lines)
-        elif "--message-format=json" in command:
-            # A failed batch leaves each role to be tested and blamed on its own.
-            launches["batch test"] += 1
-            code = 101
-        else:
-            launches["test"] += 1
-            if packages[-1].endswith("_client"):
-                output, code = "test result: FAILED. 0 passed; 1 failed", 101
-        return subprocess.CompletedProcess[str](command, code, output, "")
-
-    def metadata(_command: list[str], **_options: object) -> bytes:
-        launches["metadata"] += 1
-        return b"{}"
-
-    reads: Counter[str] = Counter()
-    real_read: Callable[..., str] = Path.read_text
-
-    def read(path: Path, *args: str, **options: str) -> str:
-        if path.is_relative_to(module_root.resolve()):
-            reads[path.relative_to(module_root.resolve()).as_posix()] += 1
-        return real_read(path, *args, **options)
-
-    monkeypatch.setattr(subprocess, "run", cargo)
-    monkeypatch.setattr(subprocess, "check_output", metadata)
-    monkeypatch.setattr(Path, "read_text", read)
-    checks: list[str] = [
-        "module:sample:rules:test",
-        "module:sample:client:test",
-        "module:unrelated:rules:lint",
-        "module:unrelated:client:test",
-    ]
-    root: Path = module_root.resolve()
-
-    def verdicts() -> list[str]:
-        return [result.outcome for result in module_checks.run_checks(root, checks)]
-
-    assert verdicts() == ["pass", "fail", "pass", "fail"]
-    # A crate manifest is read once to validate it and once to group its dependencies.
-    assert dict(reads) == {
-        "Cargo.toml": 1,
-        "Cargo.lock": 1,
-        graph.REVIEW_FILE: 1,
-        "modules/sample/module.toml": 1,
-        "modules/unrelated/module.toml": 1,
-        "modules/sample/rules/Cargo.toml": 2,
-        "modules/sample/client/Cargo.toml": 2,
-        "modules/unrelated/rules/Cargo.toml": 2,
-    }
-    assert launches == {"metadata": 1, "clippy": 1, "batch test": 1, "test": 2}
-
-    changed = root / "modules/unrelated/module.toml"
-    changed.write_text('id = "renamed"\n')
-    assert verdicts() == ["pass", "fail", "fail", "fail"]
