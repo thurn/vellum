@@ -349,6 +349,7 @@ pub mod pawprints;
 mod paying_life;
 pub mod permanent_rules;
 mod permanent_statics;
+mod permitted_affinity_and_exiled_spells;
 mod phasing_in;
 mod phasing_out;
 pub mod piles;

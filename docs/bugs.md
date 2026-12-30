@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Synthesis Pod counted the X of the spell exiled to pay for it as 0, so Blaze
+  with an X of 2 found a card with mana value 2 rather than 4. The last-known
+  row of a card that a cost took keeps no X. A spell that such a cost takes from
+  the stack is now kept with its stack entry (`State::keep_departed_spell`), as
+  one that a trigger names is. Guard: the scenario "Synthesis Pod counts the
+  announced X of the spell exiled to pay for it" in
+  `vellum_cards::library::permitted_affinity_and_exiled_spells`.
+
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped
   creature's power") compared the power with the player's seat number, so a

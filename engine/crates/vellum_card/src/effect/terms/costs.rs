@@ -3,10 +3,12 @@
 
 use super::CastTerms;
 use crate::CounterKind;
+use crate::ability::Ability;
 use crate::continuous::{Governed, RuleChange, SpellCost};
 
 /// The change to what spells cost that takes off a permission's increase
-/// ([`CastTerms::costs_more_unless`]). It is the one written at its address, as every rule change
+/// ([`CastTerms::costs_more_unless`]), or the affinity that a permission gives the spell
+/// ([`CastTerms::affinity`]). It is the one written at its address, as every rule change
 /// is, so two are the same only if they are one.
 #[derive(Clone, Copy, Debug)]
 pub struct Lowers(&'static RuleChange);
@@ -107,6 +109,53 @@ impl CastTerms {
             costs_more: generic,
             costs_more_unless: Some(Lowers(lowers)),
             ..self
+        }
+    }
+
+    /// These terms, with "if you do, it has affinity for [quality]", as Chiss-Goria, Forge Tyrant
+    /// says of the spell cast under them ([CR 702.41a]): "“Affinity for [text]” means “This spell
+    /// costs {1} less to cast for each [text] you control.”" `rule` says it, as it does for
+    /// [`Ability::affinity`]. The spell has it beside any affinity of its own, and each counts
+    /// ([CR 702.41b]): "If a spell has multiple instances of affinity, each of them applies." Said
+    /// only of a permission that lasts, and never of one with a condition or a status of its own.
+    ///
+    /// # Panics
+    ///
+    /// As the definition compiles, if `rule` is not a reduction for each permanent the caster
+    /// controls that a filter accepts.
+    ///
+    /// [CR 702.41a]: https://yawgatog.com/resources/magic-rules/#R70241a
+    /// [CR 702.41b]: https://yawgatog.com/resources/magic-rules/#R70241b
+    #[must_use]
+    pub const fn with_affinity(self, rule: &'static RuleChange) -> CastTerms {
+        assert!(
+            Ability::affinity_quality(rule).is_some(),
+            "affinity reduces a spell's cost for each permanent its caster controls"
+        );
+        CastTerms {
+            affinity: Some(Lowers(rule)),
+            ..self
+        }
+    }
+
+    /// The affinity that the spell cast under these terms has, if they give it one
+    /// ([`CastTerms::with_affinity`]).
+    #[must_use]
+    pub const fn given_affinity(&self) -> Option<&'static RuleChange> {
+        if let Some(Lowers(rule)) = self.affinity {
+            Some(rule)
+        } else {
+            None
+        }
+    }
+
+    /// The change to what spells cost that these terms say and only the spell cast under them
+    /// reads: what takes off an increase, or its affinity. The definition check allows one.
+    #[must_use]
+    pub const fn of_its_spell(&self) -> Option<&'static RuleChange> {
+        match self.lowered_by() {
+            Some(rule) => Some(rule),
+            None => self.given_affinity(),
         }
     }
 }

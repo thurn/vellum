@@ -139,7 +139,41 @@ pub(super) fn own_changes<L: Layout>(
             changes.add(change, 0);
         }
     }
+    // The affinity its permission gives it, beside its own (see [CR 702.41b]): "If a spell has
+    // multiple instances of affinity, each of them applies."
+    //
+    // [CR 702.41b]: https://yawgatog.com/resources/magic-rules/#R70241b
+    if let Some(change) = permitted_affinity(s, t, spell, player, face) {
+        let spell_card = Some(spell);
+        let by = count_of(
+            s, t, spell, player, player, spell_card, face, spelled, change,
+        )?;
+        changes.add(change, by);
+    }
     Ok(())
+}
+
+/// The reduction of the affinity that the permission `player` casts `face` of `spell` under gives
+/// it, as "If you do, it has affinity for artifacts." says
+/// ([`vellum_card::CastTerms::with_affinity`]). A spell on the stack remembers the card that gave
+/// the permission, and a card not cast yet has the permission itself.
+#[inline]
+fn permitted_affinity<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spell: L::Slot,
+    player: Seat,
+    face: &Face,
+) -> Option<SpellCost> {
+    let source = if s.object(spell).zone() == Zone::Stack {
+        s.affinity_given_by(s.object_ref(spell))?
+    } else {
+        casting::affinity_by_permission(s, t, player, spell, face)?
+    };
+    let Governed::SpellCosts { change, .. } = t.def(source).permit_affinity()?.what else {
+        unreachable!("affinity is a change to what a spell costs");
+    };
+    Some(change)
 }
 
 /// What takes off the increase in cost of the permission that `player` casts `face` of `spell`

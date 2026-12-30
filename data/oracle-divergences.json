@@ -19372,5 +19372,27 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Synthesis Pod",
+    "scenario": [
+      "A copy of a spell can be exiled for Synthesis Pod and has its mana ",
+      "value"
+    ],
+    "reason": [
+      "XMage moves the exiled spell's card, which a copy of a spell doesn't ",
+      "have, so the copy stays on the stack after it has paid for the ",
+      "ability. Nivmagus Elemental's class removes a copy from the stack ",
+      "itself."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SynthesisPod.java#SynthesisPodCost.pay",
+    "cr": [
+      "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"The ",
+      "player pays the total cost. First, they pay all costs that don't ",
+      "involve random elements or moving objects from the library to a public ",
+      "zone, in any order. Then they pay all remaining costs in any order. ",
+      "Partial payments are not allowed. Unpayable costs can't be paid.\""
+    ]
   }
 ]

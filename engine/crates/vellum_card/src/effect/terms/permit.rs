@@ -54,6 +54,10 @@ pub enum PermitStatus {
     ///
     /// [CR 702.143d]: https://yawgatog.com/resources/magic-rules/#R702143d
     ForetoldForLess,
+    /// A card that has an affinity as the spell its player casts under the permission
+    /// ([`CastTerms::with_affinity`]), which the granting card names. Only a permission in the
+    /// game has it: the terms a card writes leave the status [`PermitStatus::None`].
+    WithAffinity,
 }
 
 impl PermitStatus {
@@ -79,6 +83,14 @@ impl CastTerms {
     #[must_use]
     pub const fn of_noncreatures(&self) -> bool {
         matches!(self.spell, Some(Filter::Not(Filter::Types(types))) if types.0 == Types::CREATURE.0)
+    }
+
+    /// Whether they are for artifact spells, a kind of spell that a permission that lasts can keep:
+    /// "you may cast an artifact spell from among them this turn", as Chiss-Goria, Forge Tyrant
+    /// says.
+    #[must_use]
+    pub const fn of_artifacts(&self) -> bool {
+        matches!(self.spell, Some(Filter::Types(types)) if types.0 == Types::ARTIFACT.0)
     }
 
     /// Whether they are for permanent spells, a kind of spell that a permission that lasts can

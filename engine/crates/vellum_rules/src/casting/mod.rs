@@ -140,7 +140,7 @@ pub(crate) use spent::{
 pub use spent::{converge_x, sacrifice_x};
 pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack, unstack};
 pub use start::permission_met;
-pub(crate) use start::{increased_by_permission, search_cast_options};
+pub(crate) use start::{affinity_by_permission, increased_by_permission, search_cast_options};
 pub(crate) use steps::{
     begin_activate, begin_cast, cast_before, decision, from_elsewhere, note_played, perform,
     target_spec,

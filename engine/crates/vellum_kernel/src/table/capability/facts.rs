@@ -173,6 +173,7 @@ fn cost_facts(ability: &Ability) -> Capabilities {
     // information is kept too.
     Capabilities::when(reduced, Capability::AbilityCostReduction)
         | Capabilities::when(ability.reads_each_paid(), Capability::CarriesEntrants)
+        | Capabilities::when(ability.reads_exiled_spell(), Capability::ReadsDepartedSpell)
 }
 
 /// "Target player dealt damage by this" reads the record of the damage each source dealt.

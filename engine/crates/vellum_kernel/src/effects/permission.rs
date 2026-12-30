@@ -76,6 +76,9 @@ pub enum FacesPermitted {
     /// "You may cast noncreature spells from among those cards" ([`CastTerms::spell`]): a face
     /// that is no creature, so a creature card's Adventure is cast under it.
     Noncreatures,
+    /// "You may cast an artifact spell from among them this turn" ([`CastTerms::of_artifacts`]): a
+    /// face that is an artifact.
+    Artifacts,
     /// "You may cast permanent spells from among them" ([`CastTerms::of_permanents`]): a face
     /// with a permanent card type that isn't a land (see CR 305.9).
     Permanents,
@@ -105,6 +108,8 @@ impl FacesPermitted {
             FacesPermitted::Creatures
         } else if terms.of_noncreatures() {
             FacesPermitted::Noncreatures
+        } else if terms.of_artifacts() {
+            FacesPermitted::Artifacts
         } else if terms.of_permanents() {
             FacesPermitted::Permanents
         } else if terms.of_lands() {
@@ -286,7 +291,8 @@ pub struct Permission {
     /// Which mana can be spent to cast the spell. The spell keeps it as a
     /// [`CostChange`](super::CostChange).
     pub spends: SpendAs,
-    /// Whether the card is plotted or foretold while the permission lasts.
+    /// Whether the card is plotted or foretold while the permission lasts, or the spell cast
+    /// under it has an affinity.
     pub status: PermitStatus,
 }
 
@@ -339,6 +345,9 @@ impl std::hash::Hash for Permission {
         }
         if self.faces == FacesPermitted::Noncreatures {
             "noncreatures".hash(h);
+        }
+        if self.faces == FacesPermitted::Artifacts {
+            "artifacts".hash(h);
         }
         if self.faces == FacesPermitted::Permanents {
             "permanents".hash(h);
@@ -496,6 +505,7 @@ impl Permission {
             FacesPermitted::InstantsAndSorceries => face.is_instant_or_sorcery(),
             FacesPermitted::Creatures => face.types.contains(Types::CREATURE),
             FacesPermitted::Noncreatures => !face.types.contains(Types::CREATURE),
+            FacesPermitted::Artifacts => face.types.contains(Types::ARTIFACT),
             FacesPermitted::Permanents => {
                 face.types.intersects(Types::PERMANENT) && !face.types.contains(Types::LAND)
             }

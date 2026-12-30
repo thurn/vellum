@@ -4,7 +4,7 @@
 use super::{Ability, Behavior};
 use crate::{
     AbilityKind, Amount, Chosen, Condition, CostAction, CostPart, Effect, Filter, KeywordEffect,
-    Measure, Node, Subtype,
+    Measure, Node, Subtype, Zone,
 };
 
 impl Ability {
@@ -17,6 +17,17 @@ impl Ability {
             && (self.cost().taps_several()
                 || self.cost().exiles_by_symbols()
                 || self.cost().exiles_chosen())
+            && self.names_paid()
+    }
+
+    /// Whether it is an activated ability whose effect reads the spell that its cost exiled from the
+    /// stack, as "the exiled spell's mana value" does. Synthesis Pod.
+    pub fn reads_exiled_spell(&self) -> bool {
+        matches!(self.kind(), AbilityKind::Activated)
+            && self.cost().parts().iter().any(|part| {
+                matches!(part, CostPart::Chosen(CostAction::Exile, chosen)
+                    if chosen.zone == Zone::Stack)
+            })
             && self.names_paid()
     }
 
@@ -187,11 +198,15 @@ impl crate::Cost {
         false
     }
 
-    /// Whether it has a part that exiles chosen cards ([`CostAction::Exile`]).
+    /// Whether it has a part that exiles chosen cards ([`CostAction::Exile`]). A spell exiled from
+    /// the stack is none of them: the effect reads what the one spell was there, as Synthesis Pod's
+    /// "the exiled spell's mana value" does with its announced X, and not the card in exile.
     pub const fn exiles_chosen(&self) -> bool {
         let mut parts = self.parts();
         while let [part, rest @ ..] = parts {
-            if matches!(part, CostPart::Chosen(CostAction::Exile, _)) {
+            if let CostPart::Chosen(CostAction::Exile, chosen) = part
+                && !matches!(chosen.zone, Zone::Stack)
+            {
                 return true;
             }
             parts = rest;

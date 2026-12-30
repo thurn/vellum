@@ -259,7 +259,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// part, which takes exactly one object (station's "Tap another untapped creature you
 /// control", "Sacrifice a creature", "Exile a creature card from your graveyard") by tapping or
 /// sacrificing it or exiling it from a graveyard or a hand, and every reference to what the cost took names that
-/// part's action. The casting steps record that object on the ability's stack entry. It keeps a
+/// part's action. A spell exiled from the stack is kept too. The casting steps record that object on the ability's stack entry. It keeps a
 /// card discarded from a hand too, where the effect only asks what kind of card it was, "If the
 /// discarded card was a Zombie card", or its mana value, and so for a permanent returned to its
 /// owner's hand. It keeps the one card a cost exiles from the top of a library too
@@ -332,14 +332,15 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     if matches!(action, CostAction::Discard | CostAction::ReturnToHand) {
         return names_only(a, action) && asks_only_what_it_was(a);
     }
-    // A permanent or card exiled from the battlefield, a graveyard or a hand is recorded.
+    // A permanent, card or spell exiled from the battlefield, a graveyard, a hand or the stack is
+    // recorded.
     let exiles_card = a.cost().parts().iter().any(|part| {
         matches!(
             part,
             CostPart::Chosen(
                 CostAction::Exile,
                 Chosen {
-                    zone: Zone::Battlefield | Zone::Graveyard | Zone::Hand,
+                    zone: Zone::Battlefield | Zone::Graveyard | Zone::Hand | Zone::Stack,
                     ..
                 }
             )

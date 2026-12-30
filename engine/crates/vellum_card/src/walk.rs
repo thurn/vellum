@@ -341,6 +341,12 @@ impl CardDef {
         self.permission(crate::Effect::permit_costs_more_unless)
     }
 
+    /// The affinity that the permission to cast one of this card's abilities grants gives the spell
+    /// cast under it ([`crate::CastTerms::with_affinity`]). A card names one.
+    pub fn permit_affinity(&self) -> Option<&'static crate::RuleChange> {
+        self.permission(crate::Effect::permit_affinity)
+    }
+
     /// The spells that the permission to cast one of this card's abilities grants lets its player
     /// cast without paying their mana costs ([`crate::Effect::PermitCastFreeFor`]): "You may cast
     /// Equipment spells this way without paying their mana costs." A card names one such kind of

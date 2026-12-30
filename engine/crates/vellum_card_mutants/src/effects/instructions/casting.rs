@@ -354,6 +354,10 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         let max_casts = None;
         out.push(("any number of spells", CastTerms { max_casts, ..terms }));
     }
+    if terms.affinity.is_some() {
+        let affinity = None;
+        out.push(("with no affinity", CastTerms { affinity, ..terms }));
+    }
     if terms.spell.is_some() {
         let spell = None;
         out.push(("any kind of spell", CastTerms { spell, ..terms }));

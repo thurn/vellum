@@ -3,6 +3,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use crate::Duration;
+use crate::ability::Ability;
 use crate::effect::{Amount, CastTerms, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -61,6 +62,9 @@ impl Ctx {
         duration: Duration,
         terms: CastTerms,
     ) -> Option<Vec<String>> {
+        if let Some(said) = self.one_with_affinity(player, cards, duration, terms) {
+            return Some(said);
+        }
         if player == Players::OwnerOf(cards)
             && cards == Objects::Those
             && duration == Duration::EndOfTheirNextTurn
@@ -96,6 +100,37 @@ impl Ctx {
             ]);
         }
         None
+    }
+
+    /// "You may cast an artifact spell from among them this turn. If you do, it has affinity for
+    /// artifacts" ([`CastTerms::with_affinity`]).
+    fn one_with_affinity(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        duration: Duration,
+        terms: CastTerms,
+    ) -> Option<Vec<String>> {
+        let &quality = Ability::affinity_quality(terms.given_affinity()?)?;
+        let said = CastTerms {
+            spell: None,
+            affinity: None,
+            ..terms
+        };
+        if (player, cards) != (Players::You, Objects::Those)
+            || duration != Duration::EndOfTurn
+            || said != CastTerms::PLAIN.once()
+        {
+            return None;
+        }
+        let spell = self
+            .noun(*terms.spell?, Kind::Spell)
+            .indefinite(Kind::Spell);
+        let quality = self.noun(quality, Kind::Permanent).plural(Kind::Permanent);
+        Some(vec![
+            format!("you may cast {spell} from among them this turn"),
+            format!("if you do, it has affinity for {quality}"),
+        ])
     }
 
     /// "During any turn you attacked with a commander, you may play that card", of a permission that

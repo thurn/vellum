@@ -643,6 +643,8 @@ def choice_command(
         source or "", "MayExileCardFromHandPlottedEffect"
     ):
         return "addTarget"
+    if purpose == "exile-cost" and xmage_classes.exiles_spell_as_cost(source or ""):
+        return "addTarget"
     if purpose == "choose" and not choose_as_targets(exporter.cards, source or ""):
         return "setChoice"
     if purpose == "put-back" and chooses_put_back(source or ""):

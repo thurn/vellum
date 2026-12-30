@@ -393,8 +393,7 @@ pub(super) fn rule_change_capabilities(effect: &Effect) -> Capabilities {
             facts.set(facts.get() | facts_read_by_rule(rule));
         }
         // The spell cast under the permission reads it as a change of its own.
-        if (instruction.permitted_terms())
-            .is_some_and(|(_, terms)| terms.costs_more_unless.is_some())
+        if (instruction.permitted_terms()).is_some_and(|(_, terms)| terms.of_its_spell().is_some())
         {
             facts.set(facts.get() | Capability::SelfCostReduction.bit());
         }

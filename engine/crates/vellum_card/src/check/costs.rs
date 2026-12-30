@@ -225,6 +225,14 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
     if terms.only_if.is_some() && !matches!(terms.status, PermitStatus::None) {
         return Err(Malformed::Permitted);
     }
+    // Affinity is kept as the status too, and only one change to a cost is found by the terms.
+    if terms.affinity.is_some()
+        && (terms.only_if.is_some()
+            || !matches!(terms.status, PermitStatus::None)
+            || terms.costs_more_unless.is_some())
+    {
+        return Err(Malformed::Permitted);
+    }
     // Only an offer made as an effect resolves reads it ([`offered_terms`]).
     if terms.exiled_if.is_some() {
         return Err(Malformed::NotYet(
@@ -257,13 +265,14 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
         && !terms.of_instants_and_sorceries()
         && !terms.of_creatures()
         && !terms.of_noncreatures()
+        && !terms.of_artifacts()
         && !terms.of_permanents()
         && !terms.of_three_colors()
         && terms.of_one_color().is_none()
         && !terms.of_lands()
     {
         return Err(Malformed::NotYet(
-            "a lasting permission to cast one kind of spell, but for instants and sorceries, creatures, noncreatures, permanents, three colors, one color, or lands alone",
+            "a lasting permission to cast one kind of spell, but for instants and sorceries, creatures, noncreatures, artifacts, permanents, three colors, one color, or lands alone",
         ));
     }
     // A permission keeps one limit on the faces it allows, and an Adventure is no land.
@@ -327,6 +336,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         spell,
         adventure_only,
         max_casts,
+        affinity,
     } = *terms;
     if (free && (counters_for_mana_value.is_some() || pay_life_mana_value))
         || (pay_life_mana_value && counters_for_mana_value.is_some())
@@ -345,6 +355,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || worded_this_turn
         || adventure_only
         || max_casts.is_some()
+        || affinity.is_some()
         || (exiled_instead && bottomed_instead)
         || !matches!(status, PermitStatus::None)
         || matches!(spell, Some(kind) if !of_a_face(kind) || kind.stat_values() > 1)

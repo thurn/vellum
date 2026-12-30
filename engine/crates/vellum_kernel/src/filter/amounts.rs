@@ -79,13 +79,15 @@ fn stops_that_mana_value(ability: &Ability) -> usize {
 /// cast, as "a permanent spell from your hand with mana value equal to 1 plus the greatest mana
 /// value among other permanents you control", or of the objects it has a player choose among, as "the creature card
 /// in your graveyard with the greatest power", or of the cards it has a player discard, as "all cards
-/// with that spell's mana value".
+/// with that spell's mana value", or of the card a player reveals until, as "a card with mana value
+/// equal to 1 plus the exiled spell's mana value".
 fn instructions_for_amount(ability: &Ability) -> usize {
     let found = Cell::new(0);
     let count = |effect: &Effect| {
         effect.any(&|instruction| {
             if let Effect::Search { filter, .. }
             | Effect::SearchZones { filter, .. }
+            | Effect::RevealUntil { filter, .. }
             | Effect::Destroy {
                 objects: Objects::All { filter, .. },
                 ..
@@ -131,8 +133,8 @@ fn instructions_for_amount(ability: &Ability) -> usize {
 }
 
 /// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
-/// Chalice of the Void's cast trigger says, which only the cast-trigger matcher, a search, an
-/// offer to cast a card, a destroyed or changed set and a choice among objects evaluate.
+/// Chalice of the Void's cast trigger says, which only the cast-trigger matcher, a search, a
+/// reveal of a library until a card is found, an offer to cast a card, a destroyed or changed set and a choice among objects evaluate.
 const fn equals_amount(filter: &Filter) -> bool {
     matches!(
         filter,

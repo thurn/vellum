@@ -150,12 +150,13 @@ fn prices_without_its_maker(rule: &RuleChange) -> bool {
 }
 
 /// Whether `rule` takes off the increase in cost of a permission to cast that `ability` gives
-/// ([`vellum_card::CastTerms::costs_more_unless`]).
+/// ([`vellum_card::CastTerms::costs_more_unless`]), or is the affinity of the spell cast under it
+/// ([`vellum_card::CastTerms::with_affinity`]).
 fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
     let names = |effect: &vellum_card::Effect| {
         effect.any(&|instruction| {
             (instruction.permitted_terms())
-                .and_then(|(_, terms)| terms.lowered_by())
+                .and_then(|(_, terms)| terms.of_its_spell())
                 .is_some_and(|lowers| std::ptr::eq(lowers, rule))
         })
     };

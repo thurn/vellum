@@ -21363,5 +21363,16 @@
       "down"
     ],
     "extra": []
+  },
+  "Goldwardens' Gambit": {
+    "reason": "wording",
+    "note": "Choosing an Equipment and attaching it is \"you may attach an Equipment\". The Equipment left out are those already attached to one of the tokens, which the ruling that they all become attached at once rules out too.",
+    "missing": [],
+    "extra": [
+      "attached",
+      "card",
+      "not",
+      "permanent"
+    ]
   }
 }

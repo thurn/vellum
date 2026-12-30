@@ -46,6 +46,7 @@ import forge.game.cost.CostBlight;
 import forge.game.cost.CostChooseCreatureType;
 import forge.game.cost.CostDiscard;
 import forge.game.cost.CostExile;
+import forge.game.cost.CostExileFromStack;
 import forge.game.cost.CostExiledMoveToGrave;
 import forge.game.cost.CostForage;
 import forge.game.cost.CostPayment;
@@ -2298,6 +2299,37 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * "Exile a spell you control": Forge's AI exiles every spell the cost accepts. Exile the
+         * one the script picks, or the only one where Vellum asked nothing.
+         */
+        private final class ScriptedExileFromStack extends CostExileFromStack {
+            private final ArrayDeque<JsonObject> picks;
+            private SpellAbility exiled;
+
+            ScriptedExileFromStack(CostExileFromStack cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription());
+                this.picks = picks;
+            }
+
+            /** Forge may ask more than once, so the pick is kept. */
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                T decided = super.accept(visitor);
+                if (!(decided instanceof PaymentDecision every) || !((ICostVisitor<?>) visitor instanceof AiCostDecision)) {
+                    return decided;
+                }
+                if (exiled == null) {
+                    if (picks.isEmpty()) {
+                        return decided;
+                    }
+                    exiled = (SpellAbility) resolvePick(picks.poll(), List.copyOf(every.sp));
+                }
+                return (T) PaymentDecision.spellabilities(List.of(exiled));
+            }
+        }
+
+        /**
          * A spell whose additional cost is one of several ("blight 2 or pay {1}") is a spell for
          * each alternative in Forge (`GameActionUtil.getAdditionalCostSpell`), and its basic spell
          * pays none of them. Take the one Vellum paid: the alternative at the index of its
@@ -2465,6 +2497,7 @@ public final class VellumForgeHarness {
                     ability.setXManaCostPaid(picks.size());
                 }
                 payment.getCostParts().replaceAll(part -> part instanceof CostForage ? new ScriptedForage(picks)
+                        : part instanceof CostExileFromStack spells ? new ScriptedExileFromStack(spells, picks)
                         : part instanceof CostExile exile && !exile.payCostFromSource()
                         ? new ScriptedExile(exile, picks) : part);
             }

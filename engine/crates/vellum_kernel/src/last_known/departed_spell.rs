@@ -118,7 +118,7 @@ impl<L: Layout> State<L> {
 
     /// Keeps `entry`, a spell's, just taken off the stack while its card is still in the stack
     /// zone, when a waiting trigger or a stack entry can read its characteristics after it
-    /// leaves. Only a game with an ability that reads a departed spell needs a snapshot.
+    /// leaves, or an activated ability whose cost exiles it. Only a game with an ability that reads a departed spell needs a snapshot.
     pub(crate) fn keep_departed_spell(
         &mut self,
         t: &GameTable,
@@ -142,7 +142,7 @@ impl<L: Layout> State<L> {
             self.triggers.iter().any(|tr| {
                 (own && tr.of.source == object) || (triggering && tr.info.object == object)
             }) || self.stack.iter().any(|entry| {
-                (own && entry.source() == object)
+                (own && (entry.source() == object || entry.paid() == object))
                     || (triggering && entry.info().is_some_and(|info| info.object == object))
             });
         if !named {
@@ -261,14 +261,17 @@ impl<L: Layout> State<L> {
     pub(super) fn forget_departed_spells(&mut self) {
         let mut kept: L::Queue<DepartedSpell<L>, DEPARTED_SPELLS> = Default::default();
         for row in self.departed_spells.iter() {
-            // A spell is named as a trigger's source or object, an ability by its source.
+            // A spell is named as a trigger's source or object, or as what an activated ability's
+            // cost exiled, and an ability by its source.
             let spell = row.entry.spell().or(row.entry.source());
             if self
                 .triggers
                 .iter()
                 .any(|tr| tr.of.source == spell || tr.info.object == spell)
                 || self.stack.iter().any(|e| {
-                    e.source() == spell || e.info().is_some_and(|info| info.object == spell)
+                    e.source() == spell
+                        || e.paid() == spell
+                        || e.info().is_some_and(|info| info.object == spell)
                 })
                 || self.copied_each_upkeep(row)
             {

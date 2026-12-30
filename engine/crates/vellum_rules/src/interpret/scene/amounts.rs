@@ -574,7 +574,7 @@ impl<L: Layout> Scene<'_, L> {
                 self.departed_paid(|row| row.derived.toughness.to_i64())
             }
             Amount::ManaValue(Objects::Paid(_)) if self.paid_gone() => {
-                self.departed_paid(|row| known_mana_value(self.t, row))
+                self.departed_paid_mana_value()
             }
             Amount::ColorsOf(Objects::Paid(_)) if self.paid_gone() => {
                 self.departed_paid(|row| color_count(row.derived.colors))
