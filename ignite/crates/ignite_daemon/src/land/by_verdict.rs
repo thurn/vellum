@@ -374,6 +374,7 @@ impl Landing {
                 self.note_unstored(ctx, &ticket, &key, &at.head, (gated, false), left, since);
             };
             // Watch the previously failed checks too. They can take as long as the gate.
+            let resumed = saved.is_some();
             let result = match saved {
                 Some(saved) => Ok(saved),
                 None => super::watch::unless_settled(
@@ -463,17 +464,20 @@ impl Landing {
                     continue;
                 }
             };
-            self.observe_gate(&options, &gated, &excused);
-            if let Some(failed) = self.gate_refusal(ctx, &ticket, &at, &gated, &held.path) {
-                let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
-                return Err(Box::new(match &formatted {
-                    Some(done) => done.onto(failed),
-                    None => failed,
-                }));
+            // Only the gate record precedes the checkpoint. Repairs and verdict storage follow it.
+            if !resumed {
+                self.observe_gate(&options, &gated, &excused);
+                if let Some(failed) = self.gate_refusal(ctx, &ticket, &at, &gated, &held.path) {
+                    let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
+                    return Err(Box::new(match &formatted {
+                        Some(done) => done.onto(failed),
+                        None => failed,
+                    }));
+                }
+                let since = oldest_base.clone();
+                let saved = SavedGate::new(ctx, &at, &off, &gated, &excused, since);
+                self.records.save_gate(&ticket, saved);
             }
-            let since = oldest_base.clone();
-            let saved = SavedGate::new(ctx, &at, &off, &gated, &excused, since);
-            self.records.save_gate(&ticket, saved);
             self.require_repairs(ctx, &tree, &options, &repairs, &gated)?;
             off.note(&gated.run);
             off.note_known(&gated, &ticket);

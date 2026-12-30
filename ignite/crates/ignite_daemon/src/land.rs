@@ -599,30 +599,24 @@ impl Landing {
                 let refused = self.refused_express(ctx, &rebased, section, run, &options);
                 return Err(format_onto(refused));
             }
-            self.observe_gate(&options, &gated, &excused);
-            if expressed.is_none() {
-                if let Some(failed) =
-                    self.gate_refusal(ctx, &ticket, &rebased, &gated, &gate_tree.path)
-                {
-                    self.note_checked_gate(
-                        ctx,
-                        &ticket,
-                        &held.path,
-                        &rebased,
-                        (&gated, false),
-                        oldest_base.clone(),
-                    );
-                    let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
-                    return Err(format_onto(failed));
-                }
+            // A saved gate has already updated the claim history and recorded its verdict.
+            if !resumed {
+                self.observe_gate(&options, &gated, &excused);
+            }
+            if !resumed && expressed.is_none() {
+                let failed = self.gate_refusal(ctx, &ticket, &rebased, &gated, &gate_tree.path);
                 self.note_checked_gate(
                     ctx,
                     &ticket,
                     &held.path,
                     &rebased,
-                    (&gated, true),
+                    (&gated, failed.is_none()),
                     oldest_base.clone(),
                 );
+                if let Some(failed) = failed {
+                    let failed = timeline.onto(ctx.clock.now(), failed, gated.seconds);
+                    return Err(format_onto(failed));
+                }
                 let saved = SavedGate::new(ctx, &rebased, off, &gated, &excused, None);
                 self.records.save_gate(&ticket, saved);
             }

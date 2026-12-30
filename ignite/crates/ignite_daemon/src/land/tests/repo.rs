@@ -55,6 +55,7 @@ pub struct Repo {
     pub replays: Vec<(Commit, Commit)>,
     /// Merged blobs supplied by a test for paths both sides edited, one set per replay.
     pub replay_merges: VecDeque<BTreeMap<String, Oid>>,
+    pub tree_id_reads: usize,
     pub pushes: Vec<(PathBuf, Commit)>,
     /// Commits pushed to a branch other than the integration branch, by branch.
     pub branch_pushes: Vec<(String, Commit)>,
@@ -211,7 +212,8 @@ impl Repo {
     }
 
     /// [`ignite_core::traits::Git::tree_id`]: a digest of the files the tree has checked out.
-    pub fn tree_id(&self, tree: &Path) -> String {
+    pub fn tree_id(&mut self, tree: &Path) -> String {
+        self.tree_id_reads += 1;
         hex(&format!("{:?}", self.files[&self.checked_out[tree]]))
     }
 }

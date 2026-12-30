@@ -15,6 +15,11 @@
     "expect": "down"
   },
   {
+    "label": "A restarted landing skips recording a gate it already saved for the same handle and inputs.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Mana payment skips storage-counter plans when an ordinary payment already leaves the same outcome without spending counters.",
     "metric": "ignite.gate-instructions",
     "expect": "down"

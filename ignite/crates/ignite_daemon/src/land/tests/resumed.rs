@@ -66,6 +66,7 @@ fn a_landing_run_again_lands_without_repeating_its_gate() {
         for off in [true, false] {
             let world = cut_off_after_the_gate(mode, &[held("unit:a", off)]);
 
+            let reads = world.git.repo.lock().unwrap().tree_id_reads;
             let reply = run(&world, "L-1");
 
             assert_eq!(reply.exit, Exit::Success, "{mode:?} {off}: {}", reply.text);
@@ -82,6 +83,13 @@ fn a_landing_run_again_lands_without_repeating_its_gate() {
                 "{}",
                 reply.text
             );
+            if mode == LandMode::Strict {
+                // The first pass already read the Git tree ID to record its gate.
+                assert!(reads > 0);
+                assert_eq!(world.git.repo.lock().unwrap().tree_id_reads, reads);
+            }
+            assert_eq!(world.git.pushes().len(), 1);
+            assert_eq!(world.landings().len(), 1);
             let landed = &world.landings()[0];
             let on: &[CheckName] = if off {
                 &["unit:a".parse().unwrap()]
@@ -210,9 +218,13 @@ fn a_run_again_gates_as_usual_once_anything_the_gate_depended_on_changed() {
     let moved = cut_off_after_the_gate(LandMode::Strict, &[held("unit:a", true)]);
     moved.git.land_other(&[("c.txt", "theirs")]);
     for world in [held_since, moved] {
+        let reads = world.git.repo.lock().unwrap().tree_id_reads;
         let reply = run(&world, "L-1");
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
         assert_eq!(gates(&world), 2, "{}", reply.text);
+        assert!(world.git.repo.lock().unwrap().tree_id_reads > reads);
+        assert_eq!(world.git.pushes().len(), 1);
+        assert_eq!(world.landings().len(), 1);
         assert!(!reply.text.contains("resumed"), "{}", reply.text);
     }
 }
