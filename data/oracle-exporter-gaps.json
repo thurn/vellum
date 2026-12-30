@@ -15254,5 +15254,11 @@
     "card": "The Ever-Changing 'Dane",
     "scenario": "The Ever-Changing 'Dane changes again from a copy",
     "gap": "The script names the ability that the copy exception gives after The Ever-Changing 'Dane, where Forge words it with the name of the creature copied, so the harness does not find the ability that Forge offers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archelos, Lagoon Mystic",
+    "scenario": "an untapped Archelos has a land that enters tapped enter untapped",
+    "gap": "XMage asks the land's controller whether the land's own effect or Archelos's applies first, and the exporter writes no answer, so XMage fails with \"Missing CHOICE def\". Vellum has the land enter untapped without asking. Forge plays the scenario."
   }
 ]

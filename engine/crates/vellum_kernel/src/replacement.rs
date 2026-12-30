@@ -510,7 +510,7 @@ fn kinds(
                 mask = mask | ReplacementKind::LifeGain | ReplacementKind::LifeGainPlus;
             }
             (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(
-                vellum_card::Amount::StartingLife(Players::You),
+                vellum_card::Amount::StartingLife(Players::You) | vellum_card::Amount::Fixed(_),
             )) => {
                 mask = mask | ReplacementKind::LosingGame;
             }

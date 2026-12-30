@@ -8,7 +8,7 @@ use vellum_card::{Filter, Words};
 use super::Evaluate as _;
 use super::object_as_x;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::state::{State, Zone};
 use crate::table::{Capability, CardTable, GameTable};
 
@@ -222,6 +222,32 @@ pub(super) fn shares_with_spell<L: Layout>(
     let theirs = on_stack.map(|spell| s.names_of(t, spell)).or_else(|| {
         (s.departed_spells().iter())
             .find(|row| row.entry.spell().is_some_and(is))
+            .map(|row| row.copiable.names(t).into())
+    });
+    theirs.is_some_and(|theirs| same_name(s.names_of(t, slot), theirs))
+}
+
+/// Whether the object in `slot` has a name in common with the permanent `x` stands for
+/// ([`super::object_as_x`]): the source a target's "with the same name as this creature" compares
+/// with ([CR 201.2a]). A source that has left the battlefield is read as it last was
+/// (see [CR 608.2h]): "if it's no longer in that zone, ... the effect uses the object's last
+/// known information." With no source, `x` is 0 and nothing passes.
+///
+/// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(super) fn shares_with_source<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    x: u32,
+) -> bool {
+    let is = |source| object_as_x(source) == x;
+    let there = (s.battlefield().iter()).find(|&&source| is(s.object_ref(source)));
+    let theirs = there.map(|&source| s.names_of(t, source)).or_else(|| {
+        (s.last_known.iter())
+            .find(|row| is(row.object()))
             .map(|row| row.copiable.names(t).into())
     });
     theirs.is_some_and(|theirs| same_name(s.names_of(t, slot), theirs))

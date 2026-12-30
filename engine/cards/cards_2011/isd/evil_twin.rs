@@ -29,5 +29,43 @@ pub static CARD: CardDef = Printed::EvilTwin
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const TWIN: &str = Card::EvilTwin;
+    /// The Twin that copied it can target itself, but not the opponent's: "your opponents control".
+    const SCOUT: &str = Card::GladecoverScout;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the Twin destroys only a creature with the name it copied")
+                .interaction(&[SCOUT])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .battlefield(P1, &[SCOUT, Prop::Flier])
+                .hand(P0, &[TWIN])
+                .library(P0, &[Card::Island; 3])
+                .library(P1, &[Card::Island; 3])
+                .actions(&[
+                    ME.casts(TWIN),
+                    Resolve,
+                    ME.picks_up_to(SCOUT),
+                    ME.controls(SCOUT, 1),
+                    advance_to(2, TurnStep::BeginningOfCombat),
+                    THEM.passes(),
+                    THEM.done_attacking(),
+                    advance_to(3, TurnStep::PrecombatMain),
+                    ME.activates_granted(SCOUT, 0),
+                    Resolve,
+                    THEM.controls(Prop::Flier, 1),
+                    THEM.controls(SCOUT, 1),
+                    ME.has(Zone::Graveyard, TWIN, 1),
+                ]),
+        ];
 }

@@ -50,6 +50,13 @@ was not found and fixed in the same session. Newest first.
   `replacement/damage/modifiers.rs` now passes that choice to every such filter.
   Guard: none in general, because a filter read without its choice accepts
   nothing and says nothing. Prismatic Ward is the first card to use it.
+- Evil Twin could never destroy anything: "target creature with the same name as
+  this creature" found no legal target. Choosing a target reads its filter with
+  no resolution to name objects, and `Filter::SameNameAs(&Objects::This)` was
+  one of the filters that answers no there. The reader now passes the ability's
+  source to the filter, on the battlefield or as it last was. Guard: the
+  scenarios of Evil Twin and Callidus Assassin, and `Filter::reads_source_name`,
+  which the definition check uses to refuse the comparison beside a number.
 
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved

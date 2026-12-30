@@ -303,7 +303,8 @@ pub enum Rewrite {
     GainThatMuchLife,
     /// Replace that gain with drawing as many cards ([`Replacement::draws_instead_of_gaining`]).
     DrawInstead,
-    /// Exile this source first, then set the affected player's life total to the given amount.
+    /// Exile this source first, then set the affected player's life total to the given amount: their
+    /// starting life total (Exquisite Archangel) or a fixed number (The Golden Throne).
     ExileSourceAndSetLife(&'static Amount),
     /// Prevents all of the damage ([`Replaced::DamageTo`]): "Prevent all damage that would be
     /// dealt to you." Damage that can't be prevented is still dealt (see CR 615.12).

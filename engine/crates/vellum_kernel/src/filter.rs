@@ -265,6 +265,10 @@ impl Evaluate for Filter {
             Filter::SameNameAs(vellum_card::Objects::TriggeredOn) => {
                 names::shares_with_spell(s, t, slot, x)
             }
+            // A target's "with the same name as this creature": X is the ability's source.
+            Filter::SameNameAs(vellum_card::Objects::This) => {
+                names::shares_with_source(s, t, slot, x)
+            }
             // "Aura that's attached to a permanent": no other object needs naming. An Aura
             // that enchants a player is attached to no object (see CR 303.4b).
             Filter::AttachedTo(&vellum_card::Objects::All {
