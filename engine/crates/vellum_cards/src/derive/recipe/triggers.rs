@@ -178,6 +178,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
             | Draws::Nth(_)
             | Draws::FirstTo(_)
             | Draws::FirstExceptDrawStepFirst
+            | Draws::FirstEachTurn
             | Draws::FromCyclingOtherNonland,
         ) => on(event, Recipe::Draw),
         TriggerEvent::Draws(Draws::ExceptFirstInDrawStep) => {

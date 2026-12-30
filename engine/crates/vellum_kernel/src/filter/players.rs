@@ -430,12 +430,15 @@ pub(super) fn active_opponent_targets(def: &CardDef) -> usize {
 }
 
 /// How many protections "from that player" the resolving effects of `def` give
-/// ([`vellum_card::Protection::targeted_player`]). Each settles the player it targeted as it begins,
-/// so its filter is the only one that may name the target.
-pub(super) fn targeted_in_protections(def: &CardDef) -> usize {
+/// ([`vellum_card::Protection::targeted_player`]) from a player they target, or if not `targeted`, from
+/// the one whom an instruction for each player is about. Each settles the player as it begins,
+/// so its filter is the only one that may name them.
+pub(super) fn players_in_protections(def: &CardDef, targeted: bool) -> usize {
     let found = std::cell::Cell::new(0);
     let note = |protection: Protection| {
-        found.set(found.get() + usize::from(protection.targeted_player().is_some()));
+        let named = (protection.targeted_player())
+            .is_some_and(|player| matches!(player, Players::Target(_)) == targeted);
+        found.set(found.get() + usize::from(named));
     };
     for effect in (def.faces.iter())
         .flat_map(|face| face.abilities.iter().chain(face.grants))

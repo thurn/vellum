@@ -5,13 +5,14 @@
 //! Implements: none. Lists the effects of static abilities granted in the layers.
 
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::event::{ReplacementKind, Replaces};
 use vellum_kernel::static_ability::Inputs;
 
 use crate::card::{Ability, GrantIx};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue, index};
 use crate::state::{AbilityMask, GrantRef, GrantRow, GrantSource};
-use crate::table::GameTable;
+use crate::table::{Capabilities, Capability, GameTable};
 
 use super::{Applying, Listed, list_static};
 
@@ -86,6 +87,64 @@ pub(super) fn granted_layer_effects<L: Layout>(
     Ok(found)
 }
 
+/// What a game can do with a card that grants a replacement effect the rules read of the permanent
+/// that has it ([`replacing`]).
+pub(super) const GRANTS_REPLACEMENTS: Capabilities = Capabilities::any_of([
+    Capability::GrantsDamageReplacement,
+    Capability::MayDieOntoLibrary,
+    Capability::GrantsLeavingExiled,
+    Capability::GrantsOtherReplacement,
+]);
+
+/// The kinds of event that the replacement effects granted to permanents now replace: of a permanent's
+/// own damage, death or leaving ([`vellum_kernel::listener::replaces_for_itself`]), or for the player
+/// who controls it ([`vellum_kernel::listener::replaces_another_event`]).
+///
+/// Out of line: only a game with a card that grants one comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn replacing<L: Layout>(s: &Rederive<'_, L>, t: &GameTable) -> Replaces {
+    let mut replacing = Replaces::NONE;
+    if t.can(Capability::GrantsDamageReplacement)
+        && replaces(s, t, &vellum_kernel::listener::replaces_own_damage)
+    {
+        replacing |= Replaces::kind(ReplacementKind::Damage);
+    }
+    if t.can(Capability::MayDieOntoLibrary)
+        && replaces(s, t, &vellum_kernel::listener::replaces_own_death)
+    {
+        replacing |= Replaces::kind(ReplacementKind::Move) | ReplacementKind::MoveChoice;
+    }
+    if t.can(Capability::GrantsLeavingExiled)
+        && replaces(s, t, &vellum_kernel::listener::replaces_own_leaving)
+    {
+        replacing |= Replaces::kind(ReplacementKind::Move);
+    }
+    if t.can(Capability::GrantsOtherReplacement) {
+        replacing |= replacing_others(s, t);
+    }
+    replacing
+}
+
+/// The kinds of event that the replacement effects granted to permanents now replace for the players
+/// who control them ([`vellum_kernel::listener::replaces_another_event`]).
+///
+/// Out of line: only a game with a card that grants one comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn replacing_others<L: Layout>(s: &Rederive<'_, L>, t: &GameTable) -> Replaces {
+    let mut found = Replaces::NONE;
+    for kind in [ReplacementKind::Draw, ReplacementKind::Counters] {
+        let is = |ability: &vellum_card::Ability| {
+            vellum_kernel::listener::replaces_another_event(ability) == Some(kind)
+        };
+        if replaces(s, t, &is) {
+            found = found | kind;
+        }
+    }
+    found
+}
+
 /// Whether a permanent now has a granted ability that `is` accepts, a replacement effect about that
 /// permanent ([`vellum_kernel::listener::replaces_for_itself`]), which no face says. It is not among the
 /// abilities of a permanent that lost its abilities after it was granted (see CR 613.7).
@@ -96,7 +155,7 @@ pub(super) fn granted_layer_effects<L: Layout>(
 pub(super) fn replaces<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
-    is: fn(&vellum_card::Ability) -> bool,
+    is: &dyn Fn(&vellum_card::Ability) -> bool,
 ) -> bool {
     s.grant_rows().iter().enumerate().any(|(k, row)| {
         (row.ability(t)).is_some_and(is)

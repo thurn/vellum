@@ -173,7 +173,8 @@ impl Capability {
         found |= Capabilities::when(grants_damage, Capability::GrantsDamageReplacement);
         found |= Capabilities::when(grants_damage, Capability::GatherDamage);
         found |= replacements::granted_of_death(face.grants)
-            | replacements::granted_of_leaving(face.grants);
+            | replacements::granted_of_leaving(face.grants)
+            | replacements::granted_of_other_events(face.grants);
         found |= replacements::granted_sunburst(face.grants);
         let grants_rule = face.grants.iter().any(|a| a.rule().is_some());
         found |= Capabilities::when(grants_rule, Capability::GrantsRule);

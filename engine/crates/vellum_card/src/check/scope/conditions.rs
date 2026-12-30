@@ -82,6 +82,7 @@ impl Scope<'_> {
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)
+            | Condition::OneSourceDealtAtLeast(_)
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
             | Condition::StartingDeckAtLeast(_)

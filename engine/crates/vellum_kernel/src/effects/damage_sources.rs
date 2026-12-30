@@ -5,7 +5,9 @@
 //! [`crate::Capability::DamageToPlayersBySource`]. And how much a source has dealt in all, to
 //! permanents too: "if it has dealt 3 or more damage this turn", one entry on the game with the
 //! payload [`Payload::DamageBy`], written only in a game with
-//! [`crate::Capability::DamageBySource`].
+//! [`crate::Capability::DamageBySource`]. "A source you controlled dealt 5 or more damage this turn"
+//! is the same payload on the player who controlled the source as it dealt the damage, written only
+//! in a game with [`crate::Capability::DamageByControlledSource`].
 //!
 //! Each source is one entry on the player who controlled the source, with the payload
 //! [`Payload::DamageSource`]. It names the source as it was when it dealt the damage, so it
@@ -117,19 +119,51 @@ impl<L: Layout> State<L> {
     /// [`Full`] if the Effects store has no room for a first entry, or the sum is past what `L`
     /// counts.
     pub fn note_damage_by(&mut self, source: ObjectRef<L>, amount: L::Count) -> Result<(), Full> {
+        self.add_damage_by(Continuous::DamageBy(source, amount), source, amount)
+    }
+
+    /// Adds `amount` to the damage that `source` has dealt this turn while `player` controlled it
+    /// ([`vellum_card::Condition::OneSourceDealtAtLeast`]), whatever was dealt it. [`Full`] as
+    /// [`State::note_damage_by`] says.
+    pub fn note_controlled_damage(
+        &mut self,
+        player: Seat,
+        source: ObjectRef<L>,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        let noted = Continuous::ControlledDamageBy(player, source, amount);
+        self.add_damage_by(noted, source, amount)
+    }
+
+    /// Adds `amount` to the entry of `source` that affects what `noted` does, or starts `noted` if
+    /// there is none.
+    fn add_damage_by(
+        &mut self,
+        noted: Continuous<L>,
+        source: ObjectRef<L>,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        let affected = noted.affected();
         for e in self.effects.entries.as_mut_slice() {
             if let Payload::DamageBy(dealer, dealt) = &mut e.payload
                 && *dealer == source
+                && e.affected == affected
             {
                 *dealt = dealt.checked_add(amount).ok_or(Full::here())?;
                 return Ok(());
             }
         }
-        self.start_effect(
-            self.card(source.slot),
-            Continuous::DamageBy(source, amount),
-            Duration::Indefinite,
-        )
+        self.start_effect(self.card(source.slot), noted, Duration::Indefinite)
+    }
+
+    /// Whether one source has dealt at least `n` damage this turn while `player` controlled it, also
+    /// once it has left or another player controls it. With none noted, one AND.
+    #[inline]
+    pub fn one_source_dealt(&self, player: Seat, n: i64) -> bool {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter()).any(|e| {
+            e.affected == Affects::Player(player)
+                && matches!(e.payload, Payload::DamageBy(_, dealt) if dealt.to_i64() >= n)
+        })
     }
 
     /// How much damage `source` has dealt this turn, to all recipients
@@ -141,6 +175,7 @@ impl<L: Layout> State<L> {
             .find_map(|e| {
                 if let Payload::DamageBy(dealer, dealt) = e.payload
                     && dealer == source
+                    && e.affected == Affects::Game
                 {
                     Some(dealt)
                 } else {

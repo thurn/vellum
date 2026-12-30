@@ -35,6 +35,7 @@ pub(in crate::render) fn drawn_card(draws: Draws, whose: Players) -> String {
         (Draws::FirstExceptDrawStepFirst, _) => {
             "the first card that would be drawn each turn outside a draw step".to_owned()
         }
+        (Draws::FirstEachTurn, _) => "the first card that would be drawn each turn".to_owned(),
         (Draws::FromCyclingOtherNonland, _) => {
             "a card from a cycling ability of another nonland card".to_owned()
         }

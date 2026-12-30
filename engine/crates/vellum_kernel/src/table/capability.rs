@@ -562,4 +562,11 @@ with_first_capabilities! {
     /// A card asks which abilities on the stack target an object
     /// ([`vellum_card::Filter::TargetedByAbilityOf`]), so a target's reader looks for that question.
     ReadsTargetingAbilities = 435,
+    /// A card asks whether one source dealt enough damage while a player controlled it
+    /// ([`vellum_card::Condition::OneSourceDealtAtLeast`]), so all damage dealt is added up by its
+    /// source and that source's controller ([`crate::State::note_controlled_damage`]).
+    DamageByControlledSource = 447,
+    /// A card grants a replacement effect about something other than the permanent that gains it
+    /// ([`crate::listener::replaces_another_event`]).
+    GrantsOtherReplacement = 446,
 }

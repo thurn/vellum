@@ -388,6 +388,11 @@ fn player_condition_parts(
             .flatten()
             .map(|n| (format!("{n} or more"), Condition::CycledThisNameAtLeast(n)))
             .collect(),
+        Condition::OneSourceDealtAtLeast(n) => [n.checked_sub(1), n.checked_add(1)]
+            .into_iter()
+            .flatten()
+            .map(|n| (format!("{n} or more"), Condition::OneSourceDealtAtLeast(n)))
+            .collect(),
         // The first spell with the name is enough.
         Condition::CastAnotherOfThisName => vec![(
             "not cast another".to_owned(),

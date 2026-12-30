@@ -174,6 +174,18 @@ pub(in crate::table) fn ordered_replacements(
     if capabilities.contains(Capability::GrantsLeavingExiled) {
         found = found | ReplacementKind::Move;
     }
+    if capabilities.contains(Capability::GrantsOtherReplacement) {
+        let grants = (defs.iter())
+            .flat_map(|def| def.faces)
+            .flat_map(|face| face.grants);
+        for kind in grants.filter_map(crate::listener::replaces_another_event) {
+            found = found | kind;
+            // Its instructions may ask, so a run of the game must be able to wait for the answer.
+            if kind == ReplacementKind::Draw {
+                found = found | ReplacementKind::DrawInstructions;
+            }
+        }
+    }
     if starts_replacement(defs, |r| matches!(r, vellum_card::Rewrite::CreateUnder(_))) {
         found = found | ReplacementKind::Tokens;
     }

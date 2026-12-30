@@ -43,6 +43,7 @@ pub(super) fn other_qualities(from: Protection) -> Vec<Protection> {
         Protection::YOUR_OPPONENTS
         | Protection::CHOSEN_PLAYER
         | Protection::TARGET_PLAYER
+        | Protection::THAT_PLAYER
         | Protection::CardTypesOf(_) => {
             vec![Protection::EVERYTHING]
         }

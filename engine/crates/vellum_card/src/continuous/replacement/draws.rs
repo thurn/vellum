@@ -39,6 +39,10 @@ pub enum Draws {
     /// replacement that comes later in the turn than such a draw replaces none that turn. Only a
     /// replacement may ask for it.
     FirstExceptDrawStepFirst,
+    /// The first card they would draw each turn, that of their draw step included: "The first time you
+    /// would draw a card each turn" (Scion of Halaster). It counts the times a draw would have happened,
+    /// as [`Draws::FirstExceptDrawStepFirst`] does. Only a replacement may ask for it.
+    FirstEachTurn,
     /// A draw caused by a cycling ability of another nonland card
     /// ([CR 702.29a](https://yawgatog.com/resources/magic-rules/#R70229a)): "Cycling is an
     /// activated ability that functions only while the card with cycling is in a player's hand.
@@ -53,6 +57,15 @@ impl Replacement {
     pub const fn first_draw_except_draw_step_first(players: Players) -> Replacement {
         Replacement {
             replaces: Replaced::Draw(players, Draws::FirstExceptDrawStepFirst),
+            rewrite: Rewrite::Instead,
+        }
+    }
+
+    /// "The first time [players] would draw a card each turn, instead [the ability's body]"
+    /// ([`Draws::FirstEachTurn`]).
+    pub const fn first_draw_each_turn(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::Draw(players, Draws::FirstEachTurn),
             rewrite: Rewrite::Instead,
         }
     }

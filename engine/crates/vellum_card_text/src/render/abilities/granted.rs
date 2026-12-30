@@ -106,7 +106,8 @@ impl Ctx {
     }
 
     /// Two granted abilities whose text is one sentence, the second marked as in the paragraph of
-    /// the first: "You can't lose the game and your opponents can't win the game."
+    /// the first: "You can't lose the game and your opponents can't win the game.", or "When this
+    /// creature enters and at the beginning of your upkeep, ..." of two triggers of one effect.
     pub(in crate::render) fn granted_together(
         &mut self,
         first: GrantIx,
@@ -126,7 +127,7 @@ impl Ctx {
         if !shares {
             return None;
         }
-        if let Some(text) = self.entering_or_leaving(first, *second) {
+        if let Some(text) = self.entering_and_another(first, *second) {
             return Some(text);
         }
         let (first, second) = (self.granted(first), self.granted(*second));
@@ -135,20 +136,25 @@ impl Ctx {
         Some(format!("{first} and {second}"))
     }
 
-    /// Two granted triggers, on entering and on leaving, with one effect: "When this creature
-    /// enters or leaves the battlefield, draw a card." The two events can't both be one change of
-    /// zones, so one sentence says both abilities.
-    fn entering_or_leaving(&mut self, first: GrantIx, second: GrantIx) -> Option<String> {
+    /// Two granted triggers with one effect, on entering and on leaving, "When this creature
+    /// enters or leaves the battlefield, draw a card.", or on entering and at the beginning of a step,
+    /// "When this creature enters and at the beginning of your upkeep, ..." The two events can't be
+    /// one, so one sentence says both abilities.
+    fn entering_and_another(&mut self, first: GrantIx, second: GrantIx) -> Option<String> {
         let face = self.face?;
         let enters = face.grants.get(first.index())?;
-        let leaves = face.grants.get(second.index())?;
+        let other = face.grants.get(second.index())?;
         let is_this = |ability: &Ability, event| {
             (ability.trigger()).is_some_and(|trigger| trigger.is_this(event))
         };
-        if !is_this(enters, TriggerEvent::Enters) || !is_this(leaves, TriggerEvent::Leaves) {
+        let at_a_step =
+            (other.trigger()).is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Step(_)));
+        if !is_this(enters, TriggerEvent::Enters)
+            || !(at_a_step || is_this(other, TriggerEvent::Leaves))
+        {
             return None;
         }
-        let text = self.apart(|ctx| crate::render::card::merged(ctx, enters, leaves))?;
+        let text = self.apart(|ctx| crate::render::card::merged(ctx, enters, other))?;
         Some(format!("\"{text}\""))
     }
 

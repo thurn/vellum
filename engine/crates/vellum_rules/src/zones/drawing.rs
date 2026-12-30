@@ -169,8 +169,8 @@ fn draw_cards<L: Layout>(
     loop {
         let mut drawn: u64 = 0;
         let mut replaced = None;
-        // Whether the draw being made is one of those counted.
-        let mut counted = false;
+        // The count that holds the draw being made, if they are counted.
+        let mut counted = None;
         // The optional replacements this draw declined, recorded as applied until it is done.
         let mut declined = 0;
         let mut dredged = false;
@@ -184,7 +184,7 @@ fn draw_cards<L: Layout>(
                     continue;
                 }
             }
-            counted = firsts && replacement::counts_would_draw(game.state, game.table, player);
+            counted = firsts.then(|| replacement::would_draw_count(game.state, game.table, player));
             // A dredge mills and moves cards, events of their own after the cards drawn
             // before it, so the draws so far are settled first.
             if dredge && !replacement::dredges(game.state, game.table, player).is_empty() {
@@ -233,7 +233,7 @@ fn draw_cards<L: Layout>(
             } else {
                 left = 0;
             }
-            count_would_draw(game, player, std::mem::take(&mut counted))?;
+            count_would_draw(game, player, counted.take())?;
         }
         settle_draws(game, player, drawn)?;
         if dredged {
@@ -296,16 +296,16 @@ fn most_draws<L: Layout>(
     cards.min(library.saturating_add(1))
 }
 
-/// Counts a draw `player` would have made, if it is one of those `counted`
-/// ([`replacement::counts_would_draw`]).
+/// Counts a draw `player` would have made in the count that holds it, if they are counted
+/// ([`replacement::would_draw_count`]).
 #[inline]
 fn count_would_draw<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
-    counted: bool,
+    counted: Option<Count>,
 ) -> Result<(), Full> {
-    if counted {
-        game.state.count(game.table, Count::WouldDraw, player)?;
+    if let Some(count) = counted {
+        game.state.count(game.table, count, player)?;
     }
     Ok(())
 }
@@ -426,13 +426,13 @@ fn static_instructions<L: Layout>(
     let s = &*game.state;
     let source = replacement.permanent.into();
     // An ability of a card under a merged permanent is that card's, as its triggered
-    // abilities are.
+    // abilities are, and one that another object grants is of that object's card.
     let (card, face, index) = replacement.card(s, game.table);
     let of = AbilityRef {
         source: Some(source),
         card,
         face,
-        ability: TriggeredAbility::own(index),
+        ability: TriggeredAbility::of(index),
         controller: replacement.controller.into(),
     };
     instructions(

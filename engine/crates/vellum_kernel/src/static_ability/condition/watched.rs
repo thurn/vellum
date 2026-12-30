@@ -132,6 +132,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::OneSourceDealtAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)

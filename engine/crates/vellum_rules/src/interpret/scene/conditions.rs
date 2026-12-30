@@ -62,6 +62,10 @@ impl<L: Layout> Scene<'_, L> {
                 let of = &self.subject.of;
                 self.s.times_cycled(self.t, of.controller.seat(), of.card) >= n
             }
+            Condition::OneSourceDealtAtLeast(n) => {
+                let you = self.subject.of.controller.seat();
+                self.s.one_source_dealt(you, n.into())
+            }
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(),
             Condition::CastAnother(filter) => self.cast_another(filter),
             Condition::RolledAtLeast(n) | Condition::RemovedLoyaltyAtLeast(n) => {

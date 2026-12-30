@@ -10,6 +10,8 @@ pub(super) fn other_event(replaces: Replaced) -> Option<Replaced> {
             match draws {
                 // For the first extra draw, every later one is replaced too.
                 Draws::Each | Draws::FirstExceptDrawStepFirst => Draws::ExceptFirstInDrawStep,
+                // The first of a draw step is left alone, and the first extra one is replaced.
+                Draws::FirstEachTurn => Draws::FirstExceptDrawStepFirst,
                 Draws::ExceptFirstInDrawStep
                 | Draws::FirstInDrawStep
                 | Draws::Nth(_)

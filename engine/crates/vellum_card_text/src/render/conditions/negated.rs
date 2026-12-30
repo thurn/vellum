@@ -160,6 +160,9 @@ impl Ctx {
             Condition::WonFlip => "you lose the flip".to_owned(),
             Condition::WonClash => self.won_clash(false),
             Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, false),
+            Condition::OneSourceDealtAtLeast(n) => {
+                format!("no source you controlled dealt {n} or more damage this turn")
+            }
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(false),
             Condition::CastAnother(filter) => self.cast_another(filter, false),
             Condition::RolledAtLeast(n) => format!("none of those results was {n} or higher"),

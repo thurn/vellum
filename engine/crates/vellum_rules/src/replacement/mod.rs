@@ -31,7 +31,8 @@ use crate::table::{Capabilities, Capability, GameTable};
 use crate::zone::Place;
 use vellum_card::OneAtATime;
 use vellum_kernel::listener::{
-    replaces_for_itself, replaces_own_damage, replaces_own_death, replaces_own_leaving,
+    replaces_another_event, replaces_for_itself, replaces_own_damage, replaces_own_death,
+    replaces_own_leaving,
 };
 use vellum_kernel::reference::Spell;
 
@@ -95,8 +96,8 @@ pub mod turns;
 pub(crate) use damage::{ability_of, may_take_damage, shown_of};
 pub use draws::dredges;
 pub(crate) use draws::{
-    CycledDraw, DrawReplacement, DrawnInstead, ability_card, counts_would_draw, draw, dredge,
-    next_instruction, takes_from_bottom,
+    CycledDraw, DrawReplacement, DrawnInstead, ability_card, draw, dredge, next_instruction,
+    takes_from_bottom, would_draw_count,
 };
 pub(crate) use enchant::{
     Attaches, Enchants, could_enchant, could_have_enchanted, enchants, has_nothing_to_enchant,
@@ -476,7 +477,8 @@ fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>>
 /// Those of the face that is up come first, then those of the cards under a merged permanent
 /// (see [CR 702.140e]): "A mutated permanent has all abilities of each card and token that
 /// represents it." Then come those another object grants it that replace damage by or to the
-/// permanent or its own death ([`replaces_for_itself`]). The choice of a counter that an
+/// permanent or its own death ([`replaces_for_itself`]), or its controller's draws or how others enter
+/// ([`replaces_another_event`]). The choice of a counter that an
 /// entering permanent is granted is read as it enters ([`entry_choice`]), and the card table
 /// refuses every other granted replacement effect (`TableError::Granted`).
 ///
@@ -500,7 +502,10 @@ fn statics_unread<'a, L: Layout>(
     p: L::Slot,
 ) -> impl Iterator<Item = (ObjectAbility, &'static Ability, &'static Replacement)> + 'a {
     OneAtATime(s.abilities(t, p).filter_map(|(ability, a)| {
-        if matches!(ability, ObjectAbility::Granted(_)) && !replaces_for_itself(a) {
+        if matches!(ability, ObjectAbility::Granted(_))
+            && !replaces_for_itself(a)
+            && replaces_another_event(a).is_none()
+        {
             return None;
         }
         Some((ability, a, a.replacement()?))
@@ -510,7 +515,8 @@ fn statics_unread<'a, L: Layout>(
 /// Whether the permanent in `p` may have a replacement ability of `kind`: one of the face that
 /// is up, of a card under a merged permanent, or one it is granted ([`statics`]). The faces under
 /// it are read only in a game with a card that merges, and what it is granted only in a game
-/// with a card that grants a replacement of damage, of a death or of leaving the battlefield.
+/// with a card that grants a replacement of damage, of a death, of leaving the battlefield, of draws or
+/// of how others enter.
 #[inline]
 pub(crate) fn may_replace<L: Layout>(
     s: &State<L>,
@@ -523,6 +529,7 @@ pub(crate) fn may_replace<L: Layout>(
         Capability::GrantsDamageReplacement,
         Capability::MayDieOntoLibrary,
         Capability::GrantsLeavingExiled,
+        Capability::GrantsOtherReplacement,
     ]);
     s.definition(p).may_replace(t).replaces(kind)
         || (t.can_any(NOT_ON_ITS_FACE) && merged_or_granted_may_replace(s, t, p, kind))
@@ -548,6 +555,8 @@ fn merged_or_granted_may_replace<L: Layout>(
         || (kind == ReplacementKind::Move
             && t.can(Capability::GrantsLeavingExiled)
             && (s.granted_abilities(t, p)).any(|(_, a)| replaces_own_leaving(a)))
+        || (t.can(Capability::GrantsOtherReplacement)
+            && (s.granted_abilities(t, p)).any(|(_, a)| replaces_another_event(a) == Some(kind)))
         || (t.can(Capability::Merges)
             && s.merged_faces_now(t, p).any(|(card, face)| {
                 crate::definition::Definition::<L>::of_face(card, face)

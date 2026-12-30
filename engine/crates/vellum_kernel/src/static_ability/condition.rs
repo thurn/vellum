@@ -171,6 +171,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::OneSourceDealtAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)
@@ -309,6 +310,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::OneSourceDealtAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)
@@ -653,6 +655,7 @@ pub fn holds<L: Layout>(
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::OneSourceDealtAtLeast(_)
         | Condition::CastAnotherOfThisName
         | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)

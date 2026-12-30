@@ -122,6 +122,7 @@ impl<L: Layout> State<L> {
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::DamageBy(..)
+                | Continuous::ControlledDamageBy(..)
                 | Continuous::TurnFact(..)
                 | Continuous::SpellCast(..)
                 | Continuous::SpellResolved(..)

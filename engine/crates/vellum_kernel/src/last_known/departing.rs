@@ -27,6 +27,7 @@ const DEPARTING_SOURCES: Capabilities = Capabilities::any_of([
     Capability::DamageTriggersReadSource,
     Capability::ShieldsReadSource,
     Capability::RecordsDamageSources,
+    Capability::DamageByControlledSource,
     Capability::NoncombatDamageByColor,
     Capability::CountsCreatureDealers,
     Capability::NotesForSource,
@@ -101,6 +102,7 @@ impl<L: Layout> State<L> {
                 const {
                     Capabilities::any_of([
                         Capability::RecordsDamageSources,
+                        Capability::DamageByControlledSource,
                         Capability::NoncombatDamageByColor,
                         Capability::CountsCreatureDealers,
                         Capability::ReadsDepartedCosts,

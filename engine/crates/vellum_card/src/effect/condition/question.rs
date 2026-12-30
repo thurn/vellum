@@ -613,6 +613,10 @@ pub enum Condition {
     ///
     /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
     PutCounterOnThisTurn(Players, &'static Filter),
+    /// "If a source you controlled dealt [n] or more damage this turn": one source dealt that much
+    /// in all, whatever it was dealt to and however many times, while you controlled it.
+    /// [Rules](super::combat_docs#onesourcedealtatleast).
+    OneSourceDealtAtLeast(u8),
     /// A permanent of theirs was dealt excess damage.
     /// [Rules](super::combat_docs#dealtexcessdamage).
     DealtExcessDamage(Players),
