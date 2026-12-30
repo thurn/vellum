@@ -39,12 +39,18 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const BAG: &str = Card::BagOfTricks;
-    const FORESTS: &[&str] = &[Card::Forest; 5];
+    const BOARD: &[&str] = &[
+        BAG,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+    ];
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Bag of Tricks reveals a library with no such creature and keeps it")
-            .battlefield(P0, FORESTS)
-            .battlefield(P0, &[BAG])
+            .battlefield(P0, BOARD)
             .library(P0, &[Card::Island])
             .rolls(&[5])
             .actions(&[

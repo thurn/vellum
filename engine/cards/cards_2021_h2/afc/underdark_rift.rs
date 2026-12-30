@@ -38,12 +38,18 @@ pub mod scenarios {
 
     const RIFT: &str = Card::UnderdarkRift;
     const BEARS: &str = Card::GrizzlyBears;
-    const ISLANDS: &[&str] = &[Card::Island; 5];
+    const BOARD: &[&str] = &[
+        RIFT,
+        Card::Island,
+        Card::Island,
+        Card::Island,
+        Card::Island,
+        Card::Island,
+    ];
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Underdark Rift puts the permanent under a short library")
-            .battlefield(P0, ISLANDS)
-            .battlefield(P0, &[RIFT])
+            .battlefield(P0, BOARD)
             .battlefield(P1, &[BEARS])
             .library(P1, &[Card::Swamp])
             .rolls(&[8])

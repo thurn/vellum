@@ -48,7 +48,7 @@ pub mod scenarios {
             .actions(&[
                 ME.activates(PURSE, 0),
                 Resolve,
-                ME.controls("Treasure", 3),
+                ME.controls("Treasure Token", 3),
                 Player(P2).controls(PURSE, 1),
             ]),
     ];

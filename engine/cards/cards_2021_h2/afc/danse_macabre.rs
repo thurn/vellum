@@ -61,6 +61,14 @@ pub mod scenarios {
     const DANSE: &str = Card::DanseMacabre;
     const BEARS: &str = Card::GrizzlyBears;
     const COURSER: &str = Card::CentaurCourser;
+    const WITH_BEARS: &[&str] = &[
+        BEARS,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+    ];
     const LANDS: &[&str] = &[
         Card::Swamp,
         Card::Swamp,
@@ -84,7 +92,6 @@ pub mod scenarios {
             .rolls(&[12])
             .actions(&[
                 ME.casts(Card::ControlMagic),
-                ME.targets(COURSER),
                 Resolve,
                 ME.casts(DANSE),
                 Resolve,
@@ -93,8 +100,7 @@ pub mod scenarios {
         // Only the caster's creature adds to the roll: 12 and 2 is 14.
         Scenario::new("Danse Macabre returns one creature at 14, whatever the others sacrificed")
             .seats(3)
-            .battlefield(P0, LANDS)
-            .battlefield(P0, &[BEARS])
+            .battlefield(P0, WITH_BEARS)
             .hand(P0, &[DANSE])
             .battlefield(P1, &[COURSER])
             .battlefield(P2, &[COURSER])

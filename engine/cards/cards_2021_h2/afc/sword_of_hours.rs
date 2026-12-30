@@ -47,9 +47,8 @@ pub mod scenarios {
     const BEARS: &str = Card::GrizzlyBears;
     const BATTLE: Scenario = Scenario::setup()
         .battlefield(P0, &[Card::Forest, Card::Forest, BEARS, SWORD]);
-    const ATTACK: [Action; 5] = [
+    const ATTACK: [Action; 4] = [
         ME.activates(SWORD, 2),
-        ME.targets(BEARS),
         Resolve,
         ME.attacks_with(BEARS),
         ME.done_attacking(),
@@ -65,7 +64,6 @@ pub mod scenarios {
                 ATTACK[1],
                 ATTACK[2],
                 ATTACK[3],
-                ATTACK[4],
                 Resolve,
                 THEM.life(17),
                 Resolve,
@@ -78,7 +76,6 @@ pub mod scenarios {
                 ATTACK[1],
                 ATTACK[2],
                 ATTACK[3],
-                ATTACK[4],
                 Resolve,
                 THEM.life(17),
                 Resolve,

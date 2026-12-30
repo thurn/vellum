@@ -56,8 +56,7 @@ pub mod scenarios {
             .rolls(&[13])
             .actions(&[
                 ME.casts(SONG),
-                ME.picks_up_to(BEARS),
-                ME.picks_up_to(COURSER),
+                ME.target_count(2),
                 THEM.activates(Card::ScavengingOoze, 0),
                 THEM.targets(COURSER),
                 Resolve,

@@ -57,12 +57,11 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const FLY: &str = Card::EbonyFly;
-    const ISLANDS: &[&str] = &[Card::Island; 4];
+    const BOARD: &[&str] = &[FLY, Card::Island, Card::Island, Card::Island, Card::Island];
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Ebony Fly becomes a creature of the rolled size and attacks")
-            .battlefield(P0, ISLANDS)
-            .battlefield(P0, &[FLY])
+            .battlefield(P0, BOARD)
             .rolls(&[4])
             .actions(&[
                 ME.activates(FLY, 2),
@@ -73,8 +72,7 @@ pub mod scenarios {
                 THEM.life(16),
             ]),
         Scenario::new("Ebony Fly may stay an artifact")
-            .battlefield(P0, ISLANDS)
-            .battlefield(P0, &[FLY])
+            .battlefield(P0, BOARD)
             .rolls(&[4])
             .actions(&[ME.activates(FLY, 2), Resolve, ME.no()]),
     ];

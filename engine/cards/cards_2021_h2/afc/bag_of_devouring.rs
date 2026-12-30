@@ -91,7 +91,6 @@ pub mod scenarios {
             .rolls(&[1])
             .actions(&[
                 ME.casts(Card::ControlMagic),
-                ME.targets(COURSER),
                 Resolve,
                 ME.activates(BAG, 1),
                 Resolve,
