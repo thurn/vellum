@@ -1449,8 +1449,22 @@ def test_module_commands_follow_locked_inputs(
 
     check: Callable[..., None] = commands.check
 
-    def record(root: Path, module_id: str, *, role_only: str, run_tests: bool) -> None:
-        check(root, module_id, spy, role_only=role_only, run_tests=run_tests)
+    def record(
+        root: Path,
+        module_id: str,
+        *,
+        role_only: str,
+        run_tests: bool,
+        setup: commands.Setup | None,
+    ) -> None:
+        check(
+            root,
+            module_id,
+            spy,
+            role_only=role_only,
+            run_tests=run_tests,
+            setup=setup,
+        )
 
     monkeypatch.setattr(commands, "check", record)
     source = "modules/outside/rules/src/lib.rs"
