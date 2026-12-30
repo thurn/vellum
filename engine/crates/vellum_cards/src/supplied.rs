@@ -23,6 +23,47 @@ pub fn scenario_command() -> std::process::ExitCode {
     vellum_card_checks::scenario_command()
 }
 
+/// Fixed decklists and decks dealt from this registry.
+pub mod decks {
+    use vellum_card_checks::decks;
+    use vellum_engine::card::CardDef;
+
+    pub use vellum_card_checks::decks::{
+        DEADGUY_ALE, DEADGUY_ALE_SIDEBOARD, DIMIR_HOGAAK, DIMIR_HOGAAK_SIDEBOARD, FORGETFUL_FISH,
+        FUZZ_NONBASICS, KEYSTONE_FAMILIES, LEGACY_JESKAI_CONTROL, LEGACY_JESKAI_CONTROL_SIDEBOARD,
+        LEGACY_OMNI_ALUREN, LEGACY_OMNI_ALUREN_SIDEBOARD, NamedDeck, TEST_DECKS, fuzz_deck_from,
+        named, owned, rank, shared_deck, test_deck, test_pairing, test_pairing_keys,
+    };
+
+    /// The named keystone family with every basic land.
+    #[must_use]
+    pub fn keystone_family(name: &str) -> Option<Vec<&'static CardDef>> {
+        super::supplied();
+        decks::keystone_family(name)
+    }
+
+    /// Every keystone family together with the basic lands.
+    #[must_use]
+    pub fn keystone_pool() -> Vec<&'static CardDef> {
+        super::supplied();
+        decks::keystone_pool()
+    }
+
+    /// A deck dealt from the keystone pool.
+    #[must_use]
+    pub fn pool_deck(seed: u64) -> Vec<(u8, &'static str)> {
+        super::supplied();
+        decks::pool_deck(seed)
+    }
+
+    /// A deck dealt from all implemented card files.
+    #[must_use]
+    pub fn fuzz_deck(seed: u64) -> Vec<(u8, &'static str)> {
+        super::supplied();
+        decks::fuzz_deck(seed)
+    }
+}
+
 /// The scenarios generated from a card's definition.
 pub mod derive {
     use vellum_card_checks::derive;

@@ -14,13 +14,16 @@
 //! is small. The scenario generator, the rules library's scenarios and the checks that play them
 //! are in the crate `vellum_card_checks`, whose root is `checks.rs` beside this file.
 
+// Scenario builds already compile decks.rs in vellum_card_checks. Only builds without
+// that dependency need to compile it here on every card edit.
+#[cfg(not(feature = "scenarios"))]
 pub mod decks;
 #[cfg(feature = "scenarios")]
 mod supplied;
 
 #[cfg(feature = "scenarios")]
 pub use supplied::{
-    card_check, derive, generate, mutation, pairs, scenario_command, scenario_names, windows,
+    card_check, decks, derive, generate, mutation, pairs, scenario_command, scenario_names, windows,
 };
 // These read no card, so they need no registry.
 #[cfg(feature = "scenarios")]
