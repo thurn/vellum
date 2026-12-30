@@ -109,6 +109,7 @@ impl Ctx {
             | KeywordEffect::PhaseIn(_)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
+            | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase

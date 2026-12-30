@@ -10,7 +10,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::profile::Stops;
 use crate::rng::SplitMix64;
-use crate::state::{Pending, State};
+use crate::state::{Pending, StackItem, State};
 use crate::table::GameTable;
 
 /// While a resolution waits for one player's secret number, replaces each number that a player
@@ -99,6 +99,64 @@ pub(super) fn redraw<L: Layout>(
         {
             *number = drawn;
         }
+    }
+}
+
+/// While an opponent is asked to guess the number that the controller of the resolving ability chose
+/// ([`ChoiceEffect::GuessUnused`]), or the controller is asked which opponent guesses, replaces the
+/// number with one drawn uniformly from `rng` among those the ability's source has not used, in a
+/// state dealt for any player but the controller.
+///
+/// The choice is the first instruction of its ability, so the number is the first answer the
+/// resolution recorded. With one number left it was not asked, unless the profile asks lone questions, and
+/// there is nothing to hide.
+#[cold]
+#[inline(never)]
+pub(super) fn redraw_guessed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    viewer: Seat,
+    rng: &mut SplitMix64,
+) {
+    let secret = |e: &Effect| matches!(e, Effect::Choice(ChoiceEffect::GuessUnused { .. }));
+    let Some(entry) = s.stack().last() else {
+        return;
+    };
+    let StackItem::Triggered { of, .. } = entry.item else {
+        return;
+    };
+    let Some(Behavior::Data(effect)) = entry.ability_in(t).map(vellum_card::Ability::body) else {
+        return;
+    };
+    let asked = if let Effect::Sequence([first, ..]) = effect {
+        first
+    } else {
+        effect
+    };
+    let Effect::Choice(ChoiceEffect::GuessUnused { first, last }) = asked else {
+        debug_assert!(!effect.any(&secret), "the secret number comes first");
+        return;
+    };
+    let range = u32::from(last - first) + 1;
+    let left = u64::from(range - s.modes_chosen_before(&of, false).count_ones());
+    if entry.controller() == viewer || left < 2 {
+        return;
+    }
+    let Pending::Resolving(paused) = &mut s.pending else {
+        return;
+    };
+    // The number comes first, then the opponent where there are several, and then the guess. Once
+    // that is made the number is revealed.
+    let recorded = paused.record.len();
+    let guessing = paused.question.prompt.purpose == Purpose::ChooseNumber;
+    let choosing_who = paused.question.prompt.purpose == Purpose::Choose && recorded == 1;
+    if recorded == 0 || recorded > 2 || !(guessing || choosing_who) {
+        return;
+    }
+    if let Ok(drawn) = usize::try_from(rng.below(left))
+        && let Ok(drawn) = L::Index::try_from(drawn)
+    {
+        paused.record.as_mut_slice()[0] = drawn;
     }
 }
 

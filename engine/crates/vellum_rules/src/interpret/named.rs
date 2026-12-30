@@ -136,16 +136,20 @@ pub(crate) fn instruction<L: Layout>(
 /// [`Effect::LinkChosen`](vellum_card::Effect::LinkChosen): the source remembers what this
 /// resolution chose, as a permanent remembers a value chosen as it entered, so that its other
 /// abilities read it (see CR 607.2). A source that has left the battlefield is a new object
-/// (see CR 400.7), so nothing is kept for it.
+/// (see CR 400.7), so that object keeps nothing. A card name is kept with the source's last-known
+/// information, where another ability of it is still to resolve and may read it.
 ///
 /// Out of line: a game without a card that links so never comes here.
 #[cold]
 #[inline(never)]
 pub(crate) fn link_chosen<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
-    let source =
-        (run.scene().subject.of.source).filter(|&source| run.state().permanent(source).is_some());
-    if let (Some(source), Some(value)) = (source, run.chosen_value()) {
-        run.game().state.link_chosen(source.slot, value)?;
+    if let (Some(source), Some(value)) = (run.scene().subject.of.source, run.chosen_value()) {
+        // A phased-out source is still the same object (see CR 702.26d).
+        if run.state().is_current(source) {
+            run.game().state.link_chosen(source.slot, value)?;
+        } else {
+            run.game().state.keep_name_chosen(source, value)?;
+        }
     }
     Ok(Outcome::NOTHING)
 }

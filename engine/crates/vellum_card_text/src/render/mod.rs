@@ -98,6 +98,7 @@ mod fights;
 mod filters;
 mod granted_triggers;
 mod graveyard_cast;
+mod guesses;
 mod hands;
 mod identity;
 mod instead;

@@ -596,6 +596,23 @@ impl Ctx {
                     otherwise: None,
                 },
             ) if Ctx::creates_tokens(before) => self.unless_token_created(then),
+            // A wrong guess allowed the cast: "If you don't cast a spell this way, investigate."
+            (
+                Some(Effect::If {
+                    condition: Condition::Did,
+                    then: Effect::MayCast { .. },
+                    otherwise: None,
+                }),
+                Effect::If {
+                    condition: Condition::Not(Condition::Did),
+                    then,
+                    otherwise: None,
+                },
+            ) => {
+                let mut clauses = self.effect(then);
+                prefix(&mut clauses, "if you don't cast a spell this way, ");
+                clauses
+            }
             // A cast offered only under a condition may never have been offered, so "if you
             // don't" would be wrong: "If this spell was bargained, you may cast the exiled card
             // .... Put the exiled card into your hand if it wasn't cast this way."

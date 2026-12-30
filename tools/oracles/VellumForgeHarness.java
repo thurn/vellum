@@ -6606,6 +6606,24 @@ public final class VellumForgeHarness {
             return (int) amount;
         }
 
+        /** A number chosen in secret among those left, and then the opponent's guess of it. */
+        @Override
+        public int chooseNumber(SpellAbility sa, String title, List<Integer> values, Player relatedPlayer) {
+            // With one number left, Vellum asks neither player.
+            if (values.size() == 1) {
+                return values.get(0);
+            }
+            JsonObject chosen = run.takeFollowingFor(player, "choose-number");
+            if (chosen == null) {
+                return super.chooseNumber(sa, title, values, relatedPlayer);
+            }
+            int number = chosen.get("n").getAsInt();
+            if (!values.contains(number)) {
+                throw new StepFailed(number + " is not among " + values);
+            }
+            return number;
+        }
+
         @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max) {
             if (sa != null && sa.getApi() == ApiType.BidLife && bidIncrease > 0) {

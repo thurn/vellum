@@ -1,12 +1,14 @@
 //! Additional [`ChoiceEffect`] neighbours and choice helpers split from `choices.rs`.
 
 use vellum_card::{
-    ChoiceEffect, CoinFlips, Effect, Filter, LeftRight, Modification, Objects, Players, Prompt,
+    Amount, ChoiceEffect, CoinFlips, Effect, Filter, LeftRight, Modification, Objects, Players,
+    Prompt,
 };
 
 use super::super::super::super::targets::{Scope, filters_matching};
 use super::super::super::accepted;
-use super::super::super::leak_slice;
+use super::super::super::operands::amounts_matching;
+use super::super::super::{leak, leak_slice};
 use super::{Kind, objects_in};
 
 /// Neighbours for the later arms of [`ChoiceEffect`] in `super::neighbours`.
@@ -61,6 +63,27 @@ pub(super) fn later_neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, 
                 let fewer = Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(leak_slice(names)));
                 if accepted(fewer) {
                     add(Kind::SearchFilter, format!("without {left_out}"), fewer);
+                }
+            }
+        }
+        // A guess about a neighbouring amount.
+        ChoiceEffect::GuessAbove { player, over } => {
+            let build = |over: Amount| {
+                Effect::Choice(ChoiceEffect::GuessAbove {
+                    player,
+                    over: leak(over),
+                })
+            };
+            for (name, changed) in amounts_matching(*over, &|over| accepted(build(over))) {
+                add(Kind::Amount, name, build(changed));
+            }
+        }
+        // One number fewer or more to choose at the top of the range.
+        ChoiceEffect::GuessUnused { first, last } => {
+            for near in [last - 1, last + 1] {
+                let changed = Effect::Choice(ChoiceEffect::GuessUnused { first, last: near });
+                if accepted(changed) {
+                    add(Kind::Amount, format!("{first} through {near}"), changed);
                 }
             }
         }

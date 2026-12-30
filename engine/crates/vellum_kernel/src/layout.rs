@@ -245,6 +245,9 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
     type StackedMask: StackedSet<Self::Slot>;
     /// Batch count and per-member flag for identical triggers/stack entries, only in Large.
     type Batch: TriggerBatch;
+    /// The card names of a departed permanent beyond its first, which only Large can hold
+    /// ([`crate::last_known::OtherNames`]).
+    type OtherNames: crate::last_known::OtherNames;
     /// The command zone and the commanders of a Commander game, only in Large
     /// ([`crate::command_zone`]).
     type Command: crate::command_zone::CommandStore<Self>;
@@ -323,6 +326,7 @@ impl Layout for Small {
     type Multiplicity = ();
     type StackedMask = ();
     type Batch = ();
+    type OtherNames = ();
     type Command = ();
     type Ante = ();
 
@@ -414,6 +418,7 @@ impl Layout for Large {
     type Multiplicity = StackCount;
     type StackedMask = Bitboard<LargeSlot>;
     type Batch = Batch;
+    type OtherNames = Vec<u8>;
     type Command = crate::command_zone::Lazy<Large>;
     type Ante = crate::ante::Lazy<Large>;
 

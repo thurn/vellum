@@ -204,6 +204,21 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         if matches!(instruction, Effect::Choice(choice) if choice.asks_in_secret()) {
             walked.set(walked.get() | Capability::SecretVotes.bit());
         }
+        if matches!(
+            instruction,
+            Effect::Keyword(vellum_card::KeywordEffect::GoadNamedHere)
+        ) {
+            // The names chosen for the source are read once it has left too (see CR 608.2h).
+            walked.set(
+                walked.get() | Capability::ReadsChosen.bit() | Capability::SameName.bit(),
+            );
+        }
+        if matches!(
+            instruction,
+            Effect::Choice(vellum_card::ChoiceEffect::GuessUnused { .. })
+        ) {
+            walked.set(walked.get() | Capability::SecretNumbers.bit());
+        }
         if let Effect::Bring(vellum_card::Bring::SizedTokensOfChosen(_)) = instruction {
             // The token's color and type are read from what the source chose (see CR 608.2h).
             walked.set(walked.get() | Capability::ReadsChosen.bit());
@@ -378,7 +393,10 @@ pub(super) fn rule_change_capabilities(effect: &Effect) -> Capabilities {
     if effect.any(&|instruction| {
         matches!(instruction, Effect::ChangeRule { rule, .. }
             if RuleKind::of(rule).is_ok_and(RuleKind::is_combat))
-            || matches!(instruction, Effect::Goad(_))
+            || matches!(
+                instruction,
+                Effect::Goad(_) | Effect::Keyword(vellum_card::KeywordEffect::GoadNamedHere)
+            )
             || (instruction.shared_rules().iter())
                 .any(|rule| RuleKind::of(rule).is_ok_and(RuleKind::is_combat))
     }) {

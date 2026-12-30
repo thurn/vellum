@@ -78,7 +78,11 @@ pub(crate) fn decision<L: Layout>(
     Ok(match c.step {
         CastStep::X => options(
             DecisionKind::X,
-            super::super::x_options::x_options(s, t, c)?,
+            super::super::modal::x_with_room(
+                t,
+                top(s),
+                super::super::x_options::x_options(s, t, c)?,
+            )?,
             Prompt::new(Purpose::X),
         ),
         CastStep::Phyrexian => phyrexian::decision(s, t, c)?,
@@ -334,7 +338,8 @@ pub(crate) fn perform<L: Layout>(
         CastStep::OpponentTarget(_) => unreachable!("answered as a target"),
         CastStep::CostChoice => return super::super::cost_choice::perform(s, t, sink, c, option),
         CastStep::Modes(picks) => {
-            let x = super::super::costs::announces_x(t, top(s), c.free());
+            let x = super::super::costs::announces_x(t, top(s), c.free())
+                && !super::super::modal::chosen_after_x(t, top(s));
             c.step = super::super::modal::answer(s, t, &c, picks, option, x)?;
             if !matches!(c.step, CastStep::Modes(_)) {
                 parts::escalate::set_apart(s, t, sink)?;

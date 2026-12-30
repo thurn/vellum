@@ -19,7 +19,9 @@ use crate::table::GameTable;
 ///
 /// So is the source of an activated ability on the stack that copies a card by a name "that hasn't
 /// been chosen", which is chosen only as it resolves. Each name is remembered as a mode is, by its
-/// place in the list ([`vellum_card::ChoiceEffect::ChooseUnchosenCardCopy`]).
+/// place in the list ([`vellum_card::ChoiceEffect::ChooseUnchosenCardCopy`]). The same is so of the
+/// source of a triggered ability that chooses a number "that hasn't been chosen"
+/// ([`vellum_card::ChoiceEffect::GuessUnused`]).
 #[cold]
 #[inline(never)]
 pub(super) fn keep_sources<L: Layout>(
@@ -33,9 +35,15 @@ pub(super) fn keep_sources<L: Layout>(
         };
         let source = Some(permanent.into());
         let waiting = s.triggers().iter().find_map(|pending| {
-            let modal = ability(t, &pending.of).modes()?;
-            (pending.of.source == source && modal.choose.unchosen)
-                .then_some((pending.of, modal.choose.this_turn))
+            if pending.of.source != source {
+                return None;
+            }
+            let ability = ability(t, &pending.of);
+            if ability.chooses_unchosen() {
+                return Some((pending.of, false));
+            }
+            let modal = ability.modes()?;
+            (modal.choose.unchosen).then_some((pending.of, modal.choose.this_turn))
         });
         if let Some((of, this_turn)) = waiting {
             s.keep_modes_chosen(permanent, &of, this_turn)?;
@@ -43,13 +51,25 @@ pub(super) fn keep_sources<L: Layout>(
         let copying = s.stack().iter().find_map(|entry| match entry.item {
             StackItem::Activated { of, .. } if of.source == source => {
                 let ability = entry.ability_in(t)?;
-                ability.copies_unchosen_card().then_some(of)
+                ability.chooses_unchosen().then_some(of)
             }
             StackItem::Activated { .. } | StackItem::Triggered { .. } | StackItem::Spell { .. } => {
                 None
             }
         });
         if let Some(of) = copying {
+            s.keep_modes_chosen(permanent, &of, false)?;
+        }
+        let guessing = s.stack().iter().find_map(|entry| match entry.item {
+            StackItem::Triggered { of, .. } if of.source == source => {
+                let ability = entry.ability_in(t)?;
+                ability.chooses_unchosen().then_some(of)
+            }
+            StackItem::Activated { .. } | StackItem::Triggered { .. } | StackItem::Spell { .. } => {
+                None
+            }
+        });
+        if let Some(of) = guessing {
             s.keep_modes_chosen(permanent, &of, false)?;
         }
     }

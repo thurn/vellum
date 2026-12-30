@@ -68,8 +68,9 @@ impl KnownChoices {
                 known.number = value.number();
                 continue;
             }
-            // Of several card names only the first is kept, and of a card name and a creature type
-            // only the name, which is chosen first: no ability reads the others of a permanent that has left.
+            // Of several card names this is the first, and the row keeps the others beside it
+            // ([`super::LastKnown::other_names`]). Of a card name and a creature type only the name is
+            // kept, which is chosen first: no ability reads the type once the permanent has left.
             if known.kind_and_player & 0xf != 0 {
                 let first = KINDS.get(usize::from(known.kind_and_player & 0xf) - 1);
                 debug_assert!(
@@ -105,6 +106,19 @@ impl KnownChoices {
 
     pub(super) fn is_none(self) -> bool {
         self.kind_and_player == 0
+    }
+
+    /// Keeps the card name numbered `name` where no value but a player is kept yet. Whether it did.
+    pub(super) fn keep_name(&mut self, name: u8) -> bool {
+        if self.kind_and_player & 0xf != 0 || self.kind_and_player == Self::TWO_PLAYERS {
+            return false;
+        }
+        let place = (1..)
+            .zip(KINDS)
+            .find(|&(_, kind)| kind == ChosenKind::CardName);
+        self.kind_and_player |= place.expect("the list has card names").0;
+        self.number = name;
+        true
     }
 
     fn player(self) -> Option<Seat> {

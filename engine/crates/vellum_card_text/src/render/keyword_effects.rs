@@ -156,6 +156,13 @@ impl Ctx {
                 vec![format!("{what} {verb} no longer suspected")]
             }
             // "Each creature you control is no longer goaded".
+            KeywordEffect::GoadNamedHere => {
+                self.this_named.set(true);
+                let source = self.this_word();
+                vec![format!(
+                    "goad all creatures with a name chosen for {source}"
+                )]
+            }
             KeywordEffect::Ungoad(objects) => {
                 let what = self.objects(objects);
                 let verb = if self.is_plural(objects) { "are" } else { "is" };

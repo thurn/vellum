@@ -14875,5 +14875,29 @@
     "card": "Heirloom Blade",
     "scenario": "a Clone that died is compared as the creature it was",
     "gap": "The replay ends with no Grizzly Bears in hand, though XMage's Heirloom Blade compares with the equipped creature as it was. The fault is taken to be in the replay of Clone's copy choice, which was not traced. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cult of Skaro",
+    "scenario": "generated 16: attack a player with less life",
+    "gap": "Cult of Skaro chooses its mode at random as it attacks. Vellum and XMage use independent random number generators: Vellum's put the +1/+1 counter on the Cult, and XMage ended with another life total."
+  },
+  {
+    "oracle": "forge",
+    "card": "Cult of Skaro",
+    "scenario": "generated 16: attack a player with less life",
+    "gap": "Cult of Skaro chooses its mode at random as it attacks. Vellum and Forge use independent random number generators: Vellum's put the +1/+1 counter on the Cult, and Forge ended with another life total."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Seventh Doctor",
+    "scenario": "generated 32: attack a player with less life",
+    "gap": "The Forge harness finds an empty stack where the script resolves the attack trigger, in a script that begins in the main phase. The harness step at fault has not been traced. Forge plays the library's scenarios of the same right guess, which begin at combat, as Vellum does, and XMage plays this one."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Seventh Doctor",
+    "scenario": "generated 51: create Clue Token and activate its ability 0 on the battlefield",
+    "gap": "The Forge harness finds an empty stack where the script resolves the attack trigger, in a script that begins in the main phase. The harness step at fault has not been traced. Forge plays the library's scenarios of the same right guess, which begin at combat, as Vellum does, and XMage plays this one."
   }
 ]

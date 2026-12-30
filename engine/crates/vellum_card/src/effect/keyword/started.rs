@@ -48,6 +48,8 @@ impl KeywordEffect {
             crate::continuous::next_spell_has_rule(*keyword)
         } else if let KeywordEffect::NextSpellCostsLess(_, less) = self {
             crate::continuous::next_spell_costs_less_rule(*less)
+        } else if let KeywordEffect::GoadNamedHere = self {
+            Some(&crate::GOADED)
         } else {
             None
         }

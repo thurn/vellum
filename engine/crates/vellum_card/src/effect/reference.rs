@@ -528,7 +528,8 @@ pub enum Players {
     /// "Each player who doesn't win the subgame": the nonwinners recorded by the previous
     /// instruction, [`crate::Effect::Subgame`]. Every player is included when it ends in a draw.
     SubgameNonwinners,
-    /// "That player" after "clash with an opponent", won or not (see CR 701.30b).
+    /// "That player" after "clash with an opponent", won or not (see CR 701.30b), and "they" after
+    /// an opponent guessed a number ([`crate::ChoiceEffect::GuessUnused`]).
     ClashOpponent,
     /// "Each opponent who can't", "each player who can't", after an instruction that has them
     /// sacrifice permanents of their choice ([`crate::Effect::SacrificeChosen`]): the players

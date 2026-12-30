@@ -252,7 +252,8 @@ with_first_capabilities! {
     /// ([`crate::trackers::TurnFlag::BeganAsMonarch`]).
     BeganAsMonarch = 376,
     /// Each player secretly chooses a number
-    /// ([`vellum_card::ChoiceEffect::asks_secret_numbers`]), so a state dealt for one
+    /// ([`vellum_card::ChoiceEffect::asks_secret_numbers`]), or one player does and an opponent
+    /// guesses it ([`vellum_card::ChoiceEffect::GuessUnused`]), so a state dealt for one
     /// player draws the others' numbers anew ([`crate::observation::Observation::determinize`]).
     SecretNumbers = 318,
     /// A delayed ability lasts "for as long as any of those cards remain exiled"

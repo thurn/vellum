@@ -198,6 +198,8 @@ impl Ctx {
                 ""
             };
             format!("Choose {count} that hasn't been chosen{when} —")
+        } else if modal.choose.x {
+            "Choose X. You may choose the same mode more than once.".to_owned()
         } else if modal.repeat && modal.choose.min == 0 {
             let most = number(modal.choose.max);
             format!("Choose up to {most}. You may choose the same mode more than once.")

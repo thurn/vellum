@@ -35,6 +35,7 @@ impl Those {
             Effect::Choose { .. }
                 | Effect::Choice(
                     crate::ChoiceEffect::GuessChosenManaValue { .. }
+                        | crate::ChoiceEffect::GuessAbove { .. }
                         | crate::ChoiceEffect::ChooseUntilUnpaid { .. }
                 )
         ) {

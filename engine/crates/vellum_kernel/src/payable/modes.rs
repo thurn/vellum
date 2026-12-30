@@ -27,6 +27,7 @@ fn modal_kind_supported(
     match ability.kind() {
         // "Choose up to two": a spell reads no amount, and one that chose no mode remembers none,
         // so its modes would be asked for again after its X.
+        AbilityKind::Spell if modal.choose.x => face.is_instant_or_sorcery() && face.cost.x > 0,
         AbilityKind::Spell => {
             let up_to_number = modal.choose.up_to_number().is_some()
                 && modal.extra.is_none()
@@ -39,6 +40,7 @@ fn modal_kind_supported(
                 && uncosted
                 && modal.extra.is_none()
                 && modal.choose.budget == 0
+                && !modal.choose.x
                 && !(modal.repeat && modal.choose.unchosen)
         }
         AbilityKind::Triggered => {

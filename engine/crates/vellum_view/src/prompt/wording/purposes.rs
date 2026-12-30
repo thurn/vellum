@@ -365,8 +365,13 @@ impl Holes<'_> {
                 confirm: Msg::prompt_bid_life_confirm(0),
                 ..Said::default()
             },
+            // Composed: a guess of the number another player chose in secret (`most` marks it).
             Purpose::ChooseNumber => Said {
-                title: Msg::prompt_choose_number_title(),
+                title: if most == 1 {
+                    Msg::prompt_choose_number_guess_title()
+                } else {
+                    Msg::prompt_choose_number_title()
+                },
                 confirm: Msg::prompt_submit_alone(),
                 ..Said::default()
             },
