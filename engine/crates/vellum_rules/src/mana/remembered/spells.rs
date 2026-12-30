@@ -56,6 +56,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
@@ -256,6 +257,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

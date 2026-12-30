@@ -530,6 +530,18 @@ impl Scenario {
         self
     }
 
+    /// `colors` were chosen as `player` drafted the cards that note colors, as for Regicide
+    /// (`vellum_card::Filter::ColorNotedInDraft`).
+    #[must_use]
+    pub const fn noted_draft_colors(
+        mut self,
+        player: Seat,
+        colors: vellum_card::Colors,
+    ) -> Scenario {
+        self.setup.players[self.seat(player)].draft_colors = colors;
+        self
+    }
+
     /// `player` has cast their one commander from the command zone `casts` times before the
     /// scenario begins, so the next cast costs {2} more for each (CR 903.8).
     #[must_use]

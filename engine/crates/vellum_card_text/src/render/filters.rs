@@ -3,6 +3,7 @@
 //! and what a [`TargetSpec`] says: "up to one other target nonland permanent".
 
 use super::Ctx;
+use super::drafting::ONE_OR_MORE_OF;
 use super::protection::ONE_OR_MORE_COLORS;
 pub(super) use super::words::zone_name;
 use super::words::{colors, keywords, list, supertypes, types};
@@ -191,6 +192,13 @@ impl Ctx {
                 format!("that's {ONE_OR_MORE_COLORS}"),
                 format!("that are {ONE_OR_MORE_COLORS}"),
             ),
+            Filter::ColorNotedInDraft => {
+                let chosen = self.noted_colors();
+                noun.numbered_suffix(
+                    format!("that's {ONE_OR_MORE_OF} {chosen}"),
+                    format!("that are {ONE_OR_MORE_OF} {chosen}"),
+                );
+            }
             Filter::SharesColorWithThis => noun.numbered_suffix(
                 "that shares a color with it".to_owned(),
                 "that each share a color with it".to_owned(),

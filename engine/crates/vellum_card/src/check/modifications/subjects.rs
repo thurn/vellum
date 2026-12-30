@@ -59,6 +59,7 @@ pub(in crate::check) const fn about_the_object(filter: &crate::Filter, permanent
             | Filter::ColorWords(_)
             | Filter::Colorless
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Multicolored
             | Filter::ColorCount(_)
             | Filter::Token

@@ -91,6 +91,7 @@ mod devotion;
 mod dice;
 mod discover;
 mod doors;
+mod drafting;
 mod each_color;
 mod each_player;
 mod effects;

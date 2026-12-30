@@ -808,6 +808,7 @@ public final class VellumForgeHarness {
                 applyRingSetup();
                 applyRadSetup();
                 applyAnteSetup();
+                applyDraftSetup();
                 if (scenario.has("day_night")) {
                     // Forge keeps day and night as a Boolean that is true at night.
                     game.setDayTime(scenario.get("day_night").getAsString().equals("night"));
@@ -973,6 +974,21 @@ public final class VellumForgeHarness {
                 throw new StepFailed("p" + seat + " has no commander in Forge");
             }
             return commanders.get(0);
+        }
+
+        /**
+         * The colors each seat noted as it drafted Regicide, the one card whose notes the
+         * scenarios give: Forge reads them under its name, as lower-case color names.
+         */
+        private void applyDraftSetup() {
+            if (!scenario.has("draft_colors")) {
+                return;
+            }
+            JsonArray seats = scenario.getAsJsonArray("draft_colors");
+            for (int seat = 0; seat < seats.size(); seat++) {
+                game.getRegisteredPlayers().get(seat).setDraftNotes(
+                        java.util.Map.of("Regicide", seats.get(seat).getAsString()));
+            }
         }
 
         /**

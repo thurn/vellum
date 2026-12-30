@@ -22748,5 +22748,25 @@
       "time, in APNAP order (see rule 101.4). The most recently created turn ",
       "will be taken first.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Agent of Acquisitions",
+    "scenario": "Agent of Acquisitions is not a creature with no abilities",
+    "reason": [
+      "Forge's script declares the draft lines with Draft keywords that give ",
+      "the card in a game no ability, so Muraganda Petroglyphs counts Agent ",
+      "of Acquisitions as a creature with no abilities and it is 4/3."
+    ],
+    "code": "forge-gui/res/cardsfolder/a/agent_of_acquisitions.txt#Oracle",
+    "cr": [
+      "CR 113.1a (https://yawgatog.com/resources/magic-rules/#R1131a): \"An ",
+      "ability can be a characteristic an object has that lets it affect the ",
+      "game. An object's abilities are defined by its rules text or by the ",
+      "effect that created it. Abilities can also be granted to objects by ",
+      "rules or effects. (Effects that grant abilities usually use the words ",
+      "'has,' 'have,' 'gains,' or 'gain.') Abilities generate effects. (See ",
+      "rule 609, 'Effects.')\""
+    ]
   }
 ]

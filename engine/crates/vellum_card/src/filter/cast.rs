@@ -375,6 +375,7 @@ impl Filter {
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController

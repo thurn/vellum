@@ -204,6 +204,7 @@ impl Hasher {
             commanders,
             command,
             commander_color,
+            draft_colors,
             commander_casts,
             commander_damage,
             ring_level,
@@ -234,6 +235,9 @@ impl Hasher {
         // Hashed only where a scenario has one, so the other digests stay as they were.
         if commander_color != vellum_card::Colors::NONE {
             self.u8(commander_color.0);
+        }
+        if draft_colors != vellum_card::Colors::NONE {
+            self.u8(draft_colors.0);
         }
         self.u8(commander_casts);
         self.0.update(commander_damage);

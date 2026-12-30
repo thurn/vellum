@@ -121,7 +121,8 @@ pub(crate) fn printed(
         }
         Filter::ColorWords(words) => face.defined_colors().intersects(words.read(&Words::NONE)),
         Filter::Colorless => face.defined_colors().is_empty(),
-        Filter::Colored => !face.defined_colors().is_empty(),
+        // A colored partner may be of a color a draft notes.
+        Filter::Colored | Filter::ColorNotedInDraft => !face.defined_colors().is_empty(),
         Filter::Multicolored => face.defined_colors().is_multicolored(),
         Filter::ColorCount(n) => face.defined_colors().0.count_ones() == u32::from(n),
         Filter::Tapped => permanent.tapped,

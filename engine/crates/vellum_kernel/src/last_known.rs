@@ -664,6 +664,7 @@ pub fn reads_characteristics(filter: &vellum_card::Filter) -> bool {
             | Filter::Keywords(_)
             | Filter::ColorWords(_)
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Colorless
             | Filter::Multicolored
             | Filter::ColorCount(_)

@@ -123,7 +123,11 @@ fn table_shared(
     cards: &'static CardTable,
     scenario: &Scenario,
 ) -> Result<std::sync::Arc<GameTable>, Failure> {
-    if scenario.setup.shared.is_some() || scenario.setup.format == GameFormat::Commander {
+    let noted = |p: &PlayerSetup| p.draft_colors != Colors::NONE;
+    if scenario.setup.shared.is_some()
+        || scenario.setup.format == GameFormat::Commander
+        || scenario.setup.players().iter().any(noted)
+    {
         return table(cards, scenario).map(std::sync::Arc::new);
     }
     let players = scenario.setup.players();
@@ -185,6 +189,14 @@ fn table_shared(
 }
 
 fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Failure> {
+    let mut built = table_of_cards(cards, scenario)?;
+    for (seat, player) in Seat::ALL.into_iter().zip(scenario.setup.players()) {
+        built.note_draft_colors(seat, player.draft_colors);
+    }
+    Ok(built)
+}
+
+fn table_of_cards(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Failure> {
     let players = scenario.setup.players();
     let fail = |message: &str| Err(setup_failure(scenario, message.to_owned()));
     let commander = scenario.setup.format == GameFormat::Commander;

@@ -37,6 +37,10 @@ pub enum Filter {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     Colored,
+    /// "That's one or more of the colors chosen as you drafted cards named [this card]"
+    /// (Regicide): the colors the game's setup notes for the player who is "you", which are
+    /// none in a game with no draft. [Rules](identity_docs#noted-in-draft).
+    ColorNotedInDraft,
     /// Controlled by one of these players, or owned by one off the battlefield and stack.
     /// [Rules](identity_docs#whose).
     Whose(&'static Players),

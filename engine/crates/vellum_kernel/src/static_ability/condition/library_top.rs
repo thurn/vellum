@@ -45,6 +45,7 @@ fn reads_card(filter: Filter) -> bool {
                 Filter::ColorWords(_)
                     | Filter::Colorless
                     | Filter::Colored
+                    | Filter::ColorNotedInDraft
                     | Filter::Multicolored
                     | Filter::ColorCount(_)
             )

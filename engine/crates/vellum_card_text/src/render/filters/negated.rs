@@ -101,6 +101,10 @@ impl Ctx {
             ),
             Filter::Colorless => noun.adjectives.push("colored".to_owned()),
             Filter::Colored => noun.adjectives.push("colorless".to_owned()),
+            Filter::ColorNotedInDraft => {
+                let chosen = self.noted_colors();
+                noun.suffix(format!("that's none of {chosen}"));
+            }
             Filter::Tapped => noun.adjectives.push("untapped".to_owned()),
             Filter::Attacking => noun.adjectives.push("nonattacking".to_owned()),
             Filter::AttackingAlone => noun.suffix("that isn't attacking alone".to_owned()),
