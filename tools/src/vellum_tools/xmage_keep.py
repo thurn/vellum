@@ -24,6 +24,29 @@ def keep_up_to(exporter: Exporter, who: str, card: str | None, p: Position) -> N
     command, skip = (
         ("setChoice", "CHOICE_SKIP") if chooses else ("addTarget", "TARGET_SKIP")
     )
+    queue_joined(exporter, who, command, skip, card, p)
+
+
+def takes_one_of_each_milled(source: str) -> bool:
+    """Whether resolving `source` mills, then asks once which card of each of two types to
+    take from among the milled cards (Sludge Titan)."""
+    return (
+        bool(source)
+        and xmage_classes.uses(source, "new TargetCardAndOrCard(")
+        and xmage_classes.uses(source, "millCards(")
+    )
+
+
+def queue_joined(
+    exporter: Exporter,
+    who: str,
+    command: str,
+    skip: str,
+    card: str | None,
+    p: Position,
+) -> None:
+    """One command naming every pick of a choice XMage asks once, "A^B". The picks of one
+    choice are merged into it, and a Done ends it with a `skip`."""
     if card is None:
         exporter.emit(f"{command}({who}, TestPlayer.{skip});")
         return
