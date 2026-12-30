@@ -683,3 +683,110 @@ fn the_defender_can_resolve_firebending_separately_from_the_other_attack_trigger
     assert_eq!(play.view.players.at(Side::OPPONENT).mana.red, 2);
     assert_eq!(play.view.players.at(Side::OPPONENT).life, 19);
 }
+
+/// Odric attacks with three others. Two defenders have blockers and the
+/// attacker chooses for both. Their hands stay private throughout.
+fn one_chooser() -> Play {
+    use crate::shortcuts::recorded_among;
+    use vellum_cards::names::{GRIZZLY_BEARS, ODRIC_MASTER_TACTICIAN, WETLAND_SAMBAR};
+    use vellum_scenario::{P2, P3};
+    use vellum_session::protocol::Status;
+
+    const BOARD: Scenario = Scenario::new("Odric attacks two defenders")
+        .seats(4)
+        .at(3, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[
+                ODRIC_MASTER_TACTICIAN,
+                SNAPCASTER_MAGE,
+                SAVANNAH_LIONS,
+                ELITE_SPELLBINDER,
+            ],
+        )
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .battlefield(P3, &[WETLAND_SAMBAR])
+        .hand(P1, &[ISLAND])
+        .hand(P2, &[ISLAND])
+        .hand(P3, &[ISLAND])
+        .library(P0, &[ISLAND; 5])
+        .library(P1, &[ISLAND; 5])
+        .library(P2, &[ISLAND; 5])
+        .library(P3, &[ISLAND; 5]);
+    let (game, view) = recorded_among(
+        &BOARD,
+        &[0],
+        &[],
+        |view| matches!(&view.status, Status::Deciding { decision } if decision.kind == Kind::Attacker),
+    );
+    let mut play = Play { game, view };
+    for (name, player) in [
+        (ODRIC_MASTER_TACTICIAN, Side::OPPONENT),
+        (SNAPCASTER_MAGE, Side::OPPONENT),
+        (SAVANNAH_LIONS, Side::new(3)),
+        (ELITE_SPELLBINDER, Side::new(3)),
+    ] {
+        let slot = play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+        play.on(slot).unwrap();
+        play.click(Click::On {
+            on: Subject::Player { player },
+        })
+        .unwrap();
+    }
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    pass_to(&mut play, Kind::Blocker);
+    play
+}
+
+#[test]
+fn one_chooser_reviews_both_defenders_before_confirming_in_turn_order() {
+    use vellum_cards::names::{GRIZZLY_BEARS, WETLAND_SAMBAR};
+    use vellum_scenario::{P2, P3};
+    use vellum_session::protocol::Status;
+    let mut play = one_chooser();
+    let bears = play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::OPPONENT)[0];
+    let sambar = play.named(WETLAND_SAMBAR, ZoneName::Battlefield, Side::new(3))[0];
+    let mage = play.named(SNAPCASTER_MAGE, ZoneName::Battlefield, Side::YOU)[0];
+    let lions = play.named(SAVANNAH_LIONS, ZoneName::Battlefield, Side::YOU)[0];
+    let from = play.game.replay().log.len();
+    // Start with the last defender. Its only other attacker flies.
+    let last = play.on(sambar).unwrap();
+    assert!(last.contains(&format!("#{sambar}>#{lions}")), "{last}");
+    let aiming = play.on(bears).unwrap();
+    assert_eq!(play.on(lions).unwrap(), aiming);
+    let both = play.on(mage).unwrap();
+    assert!(both.contains("confirm[2 Blockers]"), "{both}");
+    assert!(!play.on(sambar).unwrap().contains(&format!("#{sambar}>")));
+    assert_eq!(play.on(sambar).unwrap().matches('>').count(), 2);
+    assert_eq!(play.game.replay().log.len(), from);
+    for seat in [P1, P2, P3] {
+        let view = play.game.view_for(seat);
+        assert!(!matches!(view.status, Status::Deciding { .. }));
+    }
+    assert!(
+        play.view
+            .objects
+            .iter()
+            .filter(|o| o.zone == ZoneName::Hand && o.owner != Side::YOU)
+            .all(|o| o.name.is_none())
+    );
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    let mut picked = one_chooser();
+    picked.choose(|c| *c == Candidate::Block { slot: bears });
+    picked.choose(|c| *c == Candidate::Object { slot: mage });
+    picked.choose(|c| *c == Candidate::Block { slot: sambar });
+    assert_eq!(play.game.large().unwrap(), picked.game.large().unwrap());
+}
+
+#[test]
+fn one_chooser_can_leave_the_first_or_both_defenders_without_blocks() {
+    use vellum_cards::names::WETLAND_SAMBAR;
+    let mut play = one_chooser();
+    let sambar = play.named(WETLAND_SAMBAR, ZoneName::Battlefield, Side::new(3))[0];
+    play.on(sambar).unwrap();
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert_ne!(play.decision().kind, Kind::Blocker);
+    let mut play = one_chooser();
+    assert_eq!(play.press(ButtonId::Decline), None);
+    assert_ne!(play.decision().kind, Kind::Blocker);
+}

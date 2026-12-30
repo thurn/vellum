@@ -394,3 +394,225 @@ fn choosing_blocks_focuses_the_defending_seat_on_a_compact_table() {
     assert!(printed.contains("text \"Choose blockers.\""), "{printed}");
     assert!(printed.contains("card \"Wetland Sambar\""), "{printed}");
 }
+
+struct BlockingTable {
+    view: vellum_protocol::PlayerView,
+    first: ObjectId,
+    second: ObjectId,
+    independent: ObjectId,
+    mage: ObjectId,
+    lions: ObjectId,
+}
+
+fn blocking_table() -> BlockingTable {
+    use vellum_protocol::protocol::PlayerState;
+    let mut builder = ViewBuilder::new();
+    let mut creature = |side, name| {
+        let card = builder.card(ZoneName::Battlefield, Side::OPPONENT, name);
+        card.controller = side;
+        card.owner = side;
+        card.types = vec![CardType::Creature];
+        card.slot
+    };
+    let first = creature(Side::OPPONENT, "Grizzly Bears");
+    let second = creature(Side::new(2), "Wetland Sambar");
+    let independent = creature(Side::new(3), "Wall of Omens");
+    let mage = creature(Side::YOU, "Snapcaster Mage");
+    let lions = creature(Side::YOU, "Savannah Lions");
+    builder.card(ZoneName::Hand, Side::OPPONENT, "Island");
+    let mut view = builder.build();
+    view.players
+        .seats
+        .resize_with(4, || PlayerState::neutral(20));
+    view.script = Some(ScriptBuilder::reset().build());
+
+    BlockingTable {
+        view,
+        first,
+        second,
+        independent,
+        mage,
+        lions,
+    }
+}
+
+impl BlockingTable {
+    fn open(
+        &self,
+        client: &mut app_client::Client,
+        own: bool,
+    ) -> vellum_protocol::protocol::DecisionId {
+        use vellum_protocol::protocol::Kind;
+        let Input::Update(mut update) = deciding(self.prompt(own, &[])) else {
+            unreachable!()
+        };
+        let Status::Deciding { mut decision } = update.view.status else {
+            unreachable!()
+        };
+        decision.kind = Kind::Blocker;
+        decision.acting_for = (!own).then_some(Side::OPPONENT);
+        update.view = self.view.clone();
+        if own {
+            // The third defender sees the attacker as their first opponent.
+            decision.id.seq += 1;
+            for object in &mut update.view.objects {
+                let side = [Side::OPPONENT, Side::new(2), Side::new(3), Side::YOU]
+                    [object.controller.index()];
+                object.owner = side;
+                object.controller = side;
+            }
+            update.view.turn.active = Side::OPPONENT;
+        }
+        let id = decision.id;
+        update.view.status = Status::Deciding { decision };
+        client.handle(Input::Update(update));
+        id
+    }
+
+    fn prompt(&self, own: bool, picks: &[ObjectId]) -> vellum_protocol::prompt::PromptView {
+        use super::flat_layer::prompt_button;
+        use vellum_protocol::prompt::{ButtonId, Marked, Pair, Purpose, ShapeBody};
+        use vellum_protocol::script::{Arrow, Mark, Subject};
+        use vellum_protocol::testing;
+        let Self {
+            first,
+            second,
+            independent,
+            mage,
+            lions,
+            ..
+        } = *self;
+        let subject = |slot| Subject::Object { slot };
+        let eligible = if own {
+            &[independent][..]
+        } else {
+            &[first, second][..]
+        };
+        let pairs = picks
+            .iter()
+            .map(|&from| Pair {
+                from,
+                to: subject(if from == first { mage } else { lions }),
+            })
+            .collect();
+        let button = match picks.len() {
+            0 => prompt_button(ButtonId::Decline, "No Blocks", true),
+            1 => prompt_button(ButtonId::Confirm, "1 Blocker", true),
+            _ => prompt_button(ButtonId::Confirm, "2 Blockers", true),
+        };
+        let mut prompt = testing::prompt(
+            Purpose::Block,
+            "Choose blockers.",
+            vec![button],
+            ShapeBody::Declare {
+                arrow: Arrow::Block,
+                pairs,
+                lined: true,
+                aiming: Vec::new(),
+            },
+        );
+        prompt.marks = eligible
+            .iter()
+            .map(|&slot| Marked {
+                on: subject(slot),
+                mark: if picks.contains(&slot) {
+                    Mark::Selected
+                } else {
+                    Mark::Eligible
+                },
+            })
+            .collect();
+        prompt
+    }
+}
+
+/// The attacking player assigns the first two defenders' blockers. The third
+/// defender chooses independently. Phone badges change only the visible board.
+#[test]
+fn one_chooser_can_revisit_each_defenders_blockers_across_layouts() {
+    use super::flat_layer::{centre, find, pointer};
+    use app_client::command::{Reply, SessionCommand};
+    use kit_ui::input::{Input as DeviceInput, PointerPhase};
+    use vellum_protocol::prompt::{ButtonId, Click, ClickReply};
+    use vellum_protocol::script::Subject;
+    let board = blocking_table();
+    let BlockingTable {
+        first,
+        second,
+        independent,
+        ..
+    } = board;
+    for (paged, own) in [(false, false), (true, false), (false, true), (true, true)] {
+        let mut client = client();
+        if paged {
+            client.handle(Input::Device(DeviceInput::Surface {
+                size: Size {
+                    width: 393.0,
+                    height: 759.0,
+                },
+                scale: 2.0,
+                safe_area: Insets::default(),
+            }));
+        }
+        let id = board.open(&mut client, own);
+        let mut now = 0;
+        let mut press = |client: &mut app_client::Client, role, name: &str| {
+            client.frame(now);
+            now += 1_000_000_000;
+            let frame = client.frame(now);
+            let point = centre(frame, find(frame, role, name));
+            client.handle(pointer(PointerPhase::Down, point));
+            client.handle(pointer(PointerPhase::Up, point));
+        };
+        let shared = [
+            (first, "Grizzly Bears", None),
+            (second, "Wetland Sambar", Some("opponent 2's badge")),
+            (first, "Grizzly Bears", Some("opponent's badge")),
+            (first, "Grizzly Bears", None),
+        ];
+        let separate = [(independent, "Wall of Omens", None)];
+        let path = if own { &separate[..] } else { &shared[..] };
+        let mut picks = Vec::new();
+        for &(slot, name, badge) in path {
+            if paged && let Some(label) = badge {
+                press(&mut client, Role::Region, label);
+            }
+            press(&mut client, Role::Card, name);
+            let Some(SessionCommand::Click(request)) = client.next_command() else {
+                panic!("pressing {name} should send a prompt click");
+            };
+            assert_eq!(request.decision, id);
+            assert_eq!(
+                request.click,
+                Click::On {
+                    on: Subject::Object { slot }
+                }
+            );
+            if picks.contains(&slot) {
+                picks.retain(|&picked| picked != slot);
+            } else {
+                picks.push(slot);
+            }
+            let mut next = board.prompt(own, &picks);
+            next.revision = request.revision + 1;
+            client.handle(Input::Reply(Reply::Click(Ok(ClickReply::Open {
+                prompt: Box::new(next),
+            }))));
+        }
+        press(
+            &mut client,
+            Role::Button,
+            if own { "1 Blocker" } else { "2 Blockers" },
+        );
+        let Some(SessionCommand::Click(request)) = client.next_command() else {
+            panic!("the declaration has one confirmation");
+        };
+        assert_eq!(request.decision, id);
+        assert_eq!(
+            request.click,
+            Click::Button {
+                button: ButtonId::Confirm
+            }
+        );
+    }
+}

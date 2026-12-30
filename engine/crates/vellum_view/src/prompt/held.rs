@@ -193,8 +193,7 @@ impl Held {
     }
 
     /// Takes `click`, made in the game `s` at the prompt's decision `d` (none at a halt),
-    /// and says what it did. A change counts a revision. Only a payment reads the game: what
-    /// its picks leave to pay is the engine's to say after each one.
+    /// and says what it did. A change counts a revision. Payments and grouped blocks check their picks against the game.
     pub fn click<L: Layout>(
         &mut self,
         s: &State<L>,
@@ -215,7 +214,7 @@ impl Held {
                 Some(d) => pay.click(s, t, d, click),
                 None => Clicked::Same,
             },
-            Shaped::Declare(declare) => declare.click(click),
+            Shaped::Declare(declare) => declare.click(s, t, d, click),
             Shaped::Throw(throw) => throw.click(click),
             Shaped::Forage(forage) => forage.click(click),
         };

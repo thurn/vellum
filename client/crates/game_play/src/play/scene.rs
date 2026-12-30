@@ -516,5 +516,11 @@ fn record(
     update: Option<&vellum_protocol::GameUpdate>,
     slot: vellum_protocol::protocol::ObjectId,
 ) -> Option<&vellum_protocol::protocol::ObjectView> {
-    update?.view.objects.get(usize::from(slot.0))
+    // Multiplayer seats can have gaps between their slots. A line from an
+    // offscreen blocker still needs its controller to find the right badge.
+    let objects = &update?.view.objects;
+    objects
+        .get(usize::from(slot.0))
+        .filter(|object| object.slot == slot)
+        .or_else(|| objects.iter().find(|object| object.slot == slot))
 }
