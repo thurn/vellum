@@ -555,6 +555,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::SharesColorWithActivationMana
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::CameUnderControlThisTurn

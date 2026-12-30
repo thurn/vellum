@@ -299,6 +299,8 @@ pub struct GameTable {
     draft_colors: [vellum_card::Colors; Seat::MAX],
     /// [`GameTable::draft_notes`].
     draft_notes: [vellum_card::DraftNotes; Seat::MAX],
+    /// The keywords printed on the creature cards each player removed from the draft face up.
+    removed_draft_keywords: [vellum_card::Keywords; Seat::MAX],
     /// The players' win goals and each card's relevance to them ([`GameTable::has_win_goal`]).
     goals: goals::Goals,
 }
@@ -634,6 +636,7 @@ impl GameTable {
             protections,
             draft_colors: Default::default(),
             draft_notes: [vellum_card::DraftNotes::NONE; Seat::MAX],
+            removed_draft_keywords: [vellum_card::Keywords::NONE; Seat::MAX],
             goals: goals::Goals::default(),
         };
         let shortcut_wins = goals::shortcut_wins(table.shortcuts());

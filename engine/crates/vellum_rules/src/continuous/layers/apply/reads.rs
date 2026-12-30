@@ -448,7 +448,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | vellum_card::LentFrom::LastChosen
             | vellum_card::LentFrom::Carried
             | vellum_card::LentFrom::Target(_)
-            | vellum_card::LentFrom::DelvePayment => Characteristics::NONE,
+            | vellum_card::LentFrom::DelvePayment
+            | vellum_card::LentFrom::RemovedFromDraft => Characteristics::NONE,
         };
     }
     if let vellum_card::Modification::HexproofFromOwnColors = spec.modifications[usize::from(part)]

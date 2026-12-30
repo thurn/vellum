@@ -261,6 +261,7 @@ fn names_no_source(filter: &Filter) -> bool {
         | Filter::Colorless
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Multicolored
         | Filter::Token
         | Filter::Tapped

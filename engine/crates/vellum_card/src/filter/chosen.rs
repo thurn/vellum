@@ -59,6 +59,7 @@ impl Filter {
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -251,6 +252,7 @@ impl Filter {
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -445,6 +447,7 @@ impl Filter {
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -642,6 +645,7 @@ impl Filter {
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers

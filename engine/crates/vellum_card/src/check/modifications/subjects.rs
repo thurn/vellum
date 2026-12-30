@@ -60,6 +60,7 @@ pub(in crate::check) const fn about_the_object(filter: &crate::Filter, permanent
             | Filter::Colorless
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Multicolored
             | Filter::ColorCount(_)
             | Filter::Token

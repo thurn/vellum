@@ -232,3 +232,82 @@ fn nothing_is_gained_where_no_creature_has_any() {
     assert_eq!(g.s.keywords(&g.t, bear), Keywords::NONE);
     assert_eq!(g.s.effects().len(), 0);
 }
+
+/// "If you removed a creature card with flying from the draft with cards named [this card], this
+/// creature has flying. The same is true for hexproof and menace" ([`LentFrom::RemovedFromDraft`]).
+static HUNGRY: CardDef = card(
+    "Test Hungry Avatar",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(4, 4)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[Modification::BorrowKeywords {
+                keywords: Keywords::FLYING
+                    .union(Keywords::HEXPROOF_FAMILY)
+                    .union(Keywords::MENACE),
+                from: &LentFrom::RemovedFromDraft,
+            }],
+        })])],
+);
+
+static WARDED: CardDef = card(
+    "Test Warded Bird",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .keywords(
+            Keywords::FLYING
+                .union(Keywords::TRAMPLE)
+                .union(Keywords::HEXPROOF_FROM_WHITE),
+        )],
+);
+
+static MENACING_RELIC: CardDef = card(
+    "Test Menacing Relic",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .keywords(Keywords::MENACE)],
+);
+
+static DRAFTED: CardTable = CardTable::new(&[&LAND, &BEAR, &HUNGRY, &WARDED, &MENACING_RELIC]);
+
+const DRAFTED_DECK: &Decklist = &[(34, "Test Land"), (6, "Test Hungry Avatar")];
+
+/// A removed card lends each keyword the ability names, as it is printed: "hexproof from white"
+/// is lent as that, by Animus of Predation's ruling. The cards removed are in no deck of the game,
+/// and one that is no creature card lends nothing.
+#[test]
+fn creature_cards_removed_from_a_draft_lend_the_keywords_they_print() {
+    let mut g = Game::with(&DRAFTED, DRAFTED_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let removed = vellum_card::DraftNotes {
+        removed_face_up: &["Test Warded Bird", "Test Menacing Relic"],
+        ..vellum_card::DraftNotes::NONE
+    };
+    g.t.note_draft(me, removed, &DRAFTED).unwrap();
+    let mine = g.give(me, "Test Hungry Avatar", Zone::Battlefield);
+    let second = g.give(me, "Test Hungry Avatar", Zone::Battlefield);
+    let theirs = g.give(them, "Test Hungry Avatar", Zone::Battlefield);
+    refresh(&mut g);
+    let lent = Keywords::FLYING.union(Keywords::HEXPROOF_FROM_WHITE);
+    assert_eq!(g.s.keywords(&g.t, mine), lent);
+    assert_eq!(g.s.keywords(&g.t, second), lent);
+    assert_eq!(
+        g.s.keywords(&g.t, theirs),
+        Keywords::NONE,
+        "its controller removed nothing"
+    );
+}
+
+#[test]
+fn a_removed_card_that_no_table_has_is_refused() {
+    let mut g = Game::with(&DRAFTED, DRAFTED_DECK, Profile::EXACT);
+    let me = g.me;
+    let removed = vellum_card::DraftNotes {
+        removed_face_up: &["No Such Card"],
+        ..vellum_card::DraftNotes::NONE
+    };
+    assert_eq!(g.t.note_draft(me, removed, &DRAFTED), Err("No Such Card"));
+}

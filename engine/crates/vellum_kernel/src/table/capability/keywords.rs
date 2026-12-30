@@ -130,6 +130,14 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                         keywords.contains(Keywords::READ_AHEAD),
                         Capability::GrantsEntryChoice,
                     )
+            } else if let Modification::BorrowKeywords {
+                keywords,
+                from: LentFrom::RemovedFromDraft,
+            } = modification
+            {
+                // The cards that lend them are in no deck, so no other card of the game says that
+                // these keywords can be there.
+                found | granted_keyword_capabilities(*keywords)
             } else if let Modification::HexproofFromChosenColor
             | Modification::HexproofFromOwnColors = modification
             {

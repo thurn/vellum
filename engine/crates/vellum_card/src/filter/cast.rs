@@ -388,6 +388,7 @@ impl Filter {
             | Filter::NoAbilities
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController

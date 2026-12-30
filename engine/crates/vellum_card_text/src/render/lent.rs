@@ -64,6 +64,7 @@ impl Ctx {
                 | crate::LentFrom::ChosenPermanent
                 | crate::LentFrom::LibraryTop(_)
                 | crate::LentFrom::DelvePayment
+                | crate::LentFrom::RemovedFromDraft
                 | crate::LentFrom::Carried
                 | crate::LentFrom::Target(_)
                 | crate::LentFrom::LastChosen => self.lent(&crate::Lent {
@@ -123,6 +124,9 @@ impl Ctx {
             crate::LentFrom::Carried => format!("{which} of that card"),
             crate::LentFrom::Target(spec) => {
                 format!("{which} of {}", self.objects(Objects::Target(spec)))
+            }
+            crate::LentFrom::RemovedFromDraft => {
+                format!("{which} of {}", self.removed_from_draft())
             }
             crate::LentFrom::DelvePayment => format!(
                 "{which} of all creature cards exiled with {}'s delve ability",
@@ -389,18 +393,29 @@ impl Ctx {
         if layer.condition.is_some() {
             return None;
         }
-        let names = borrowed_names(*keywords, false);
+        self.has_each_of(layer.affected, *keywords, |first, this| {
+            format!("a creature card with {first} was exiled with {this}'s delve ability")
+        })
+    }
+
+    /// "If [a card had flying], [objects] has flying. The same is true for ...", for each of
+    /// `keywords`: `had` says the condition from the first keyword's name and this object's.
+    pub(super) fn has_each_of(
+        &mut self,
+        objects: Objects,
+        keywords: crate::Keywords,
+        had: impl FnOnce(&str, &str) -> String,
+    ) -> Option<String> {
+        let names = borrowed_names(keywords, false);
         let (first, rest) = names.split_first()?;
-        let this = self.this.clone();
-        let has = if self.is_plural(layer.affected) {
+        let condition = had(first, &self.this);
+        let has = if self.is_plural(objects) {
             "have"
         } else {
             "has"
         };
-        let who = self.modified_objects(layer.affected);
-        let said = format!(
-            "if a creature card with {first} was exiled with {this}'s delve ability, {who} {has} {first}"
-        );
+        let who = self.modified_objects(objects);
+        let said = format!("if {condition}, {who} {has} {first}");
         Some(if rest.is_empty() {
             said
         } else {
@@ -443,6 +458,7 @@ impl Ctx {
             crate::LentFrom::DelvePayment => {
                 format!("a creature card exiled with {this}'s delve ability")
             }
+            crate::LentFrom::RemovedFromDraft => self.removed_from_draft(),
             crate::LentFrom::LibraryTop(_) => "the top card of your library".to_owned(),
         }
     }

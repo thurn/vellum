@@ -95,6 +95,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Colorless
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::NameNotedInDraft
@@ -343,6 +344,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::SharesColorWithActivationMana
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking

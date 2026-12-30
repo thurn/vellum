@@ -190,6 +190,7 @@ pub mod door_costs;
 pub mod door_counts;
 pub mod doors;
 pub mod doubled_x_and_exploits;
+mod draft_notes;
 mod dragon_and_gate_mana;
 pub mod dungeons;
 pub mod duskmourn_clauses;

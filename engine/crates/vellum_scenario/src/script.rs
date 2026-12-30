@@ -577,10 +577,20 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
     }
     if player.draft_notes != vellum_card::DraftNotes::NONE {
         let notes = player.draft_notes;
+        let types: Vec<String> = (notes.creature_types.iter())
+            .map(|noted| format!("Subtype::{noted:?}"))
+            .collect();
         let _ = writeln!(
             text,
-            "    .noted_draft(P{p}, DraftNotes {{ names: &{:?}, removed: {}, highest: {}, players: {}, mana_colors: Colors({}) }})",
-            notes.names, notes.removed, notes.highest, notes.players, notes.mana_colors.0
+            "    .noted_draft(P{p}, DraftNotes {{ names: &{:?}, removed: {}, highest: {}, players: {}, mana_colors: Colors({}), creature_types: &[{}], removed_face_up: &{:?}, guessed: {} }})",
+            notes.names,
+            notes.removed,
+            notes.highest,
+            notes.players,
+            notes.mana_colors.0,
+            types.join(", "),
+            notes.removed_face_up,
+            notes.guessed
         );
     }
     if player.commander_casts > 0 {

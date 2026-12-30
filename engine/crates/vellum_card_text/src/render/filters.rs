@@ -197,10 +197,12 @@ impl Ctx {
                 format!("that are {ONE_OR_MORE_COLORS}"),
             ),
             Filter::NameNotedInDraft => {
-                noun.suffix(format!(
-                    "with a name noted as you drafted cards named {}",
-                    self.name
-                ));
+                let name = self.noted_name();
+                noun.suffix(format!("with {name}"));
+            }
+            Filter::CreatureTypeNotedInDraft => {
+                let noted = self.noted_type();
+                noun.suffix(format!("of {noted}"));
             }
             Filter::ColorNotedInDraft => {
                 let chosen = self.noted_colors();

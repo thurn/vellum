@@ -246,6 +246,19 @@ impl Hasher {
             self.i16(draft_notes.highest.cast_signed());
             self.u8(draft_notes.players);
             self.u8(draft_notes.mana_colors.0);
+            // Hashed only where a scenario has one, as the notes are.
+            if !draft_notes.creature_types.is_empty() {
+                self.usize(draft_notes.creature_types.len());
+                for noted in draft_notes.creature_types {
+                    self.opt_str(Some(noted.name()));
+                }
+            }
+            if !draft_notes.removed_face_up.is_empty() {
+                self.strs(draft_notes.removed_face_up);
+            }
+            if draft_notes.guessed {
+                self.u8(1);
+            }
         }
         self.u8(commander_casts);
         self.0.update(commander_damage);

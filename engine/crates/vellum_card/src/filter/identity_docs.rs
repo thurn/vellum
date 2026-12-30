@@ -9,6 +9,13 @@
 //! passes: a Regicide then has no legal target and can't be cast. A colorless object passes in
 //! no game.
 //!
+//! # `CreatureTypeNotedInDraft` {#noted-type}
+//!
+//! Has a creature type that "you" noted as they drafted (Paliano Vanguard), which the game's
+//! setup says for each player. It reads the types an object has now, after the effects of layer
+//! 4 (see CR 613.1d), so a creature with every creature type passes once any type is noted. An
+//! object with two noted types passes once.
+//!
 //! # `Whose`
 //!
 //! Controlled by (on the battlefield or stack) or owned by (elsewhere) one of these players,

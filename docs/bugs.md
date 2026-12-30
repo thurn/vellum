@@ -47,6 +47,13 @@ was not found and fixed in the same session. Newest first.
   `each_token_dealt_damage_gets_one_counter` and
   `each_token_dealt_enough_damage_gets_one_counter` in `counter_stacks`. No type
   makes a new trigger event say whether each token triggers for itself.
+- Animus of Predation had menace, deathtouch or hexproof from a card removed
+  from the draft, but one creature could block it, its damage destroyed nothing
+  larger, and opponents could target it. A game checks these keywords only when
+  one of its cards can have them, and a card removed from a draft is in no deck.
+  An effect that borrows from such cards now says it can give each keyword it
+  names. No type ties a source of keywords to that check. Guard: the scenarios
+  of Animus of Predation in which no other card has the keyword.
 
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every

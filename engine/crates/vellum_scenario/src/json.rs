@@ -107,13 +107,17 @@ fn no_notes(notes: &vellum_card::DraftNotes) -> bool {
 
 fn draft_notes<S: Serializer>(notes: &vellum_card::DraftNotes, s: S) -> Result<S::Ok, S::Error> {
     use serde::ser::SerializeStruct;
-    let mut out = s.serialize_struct("DraftNotes", 5)?;
+    let mut out = s.serialize_struct("DraftNotes", 8)?;
     out.serialize_field("names", notes.names)?;
     out.serialize_field("removed", &notes.removed)?;
     out.serialize_field("highest", &notes.highest)?;
     out.serialize_field("players", &notes.players)?;
     let colors = vellum_card::naming::colors(notes.mana_colors).join(" ");
     out.serialize_field("mana_colors", &colors)?;
+    let types: Vec<&str> = notes.creature_types.iter().map(|t| t.name()).collect();
+    out.serialize_field("creature_types", &types)?;
+    out.serialize_field("removed_face_up", notes.removed_face_up)?;
+    out.serialize_field("guessed", &notes.guessed)?;
     out.end()
 }
 

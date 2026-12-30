@@ -60,6 +60,8 @@ pub(super) fn passes<L: Layout>(
         Filter::SharesMostCommonColor => d.colors.intersects(counts::most_common_colors(s)),
         Filter::Colored => !d.colors.is_empty(),
         Filter::ColorNotedInDraft => d.colors.intersects(t.noted_draft_colors(by.you)),
+        // The types that layer 4 left it (see CR 613.1d), so a changeling has any noted one.
+        Filter::CreatureTypeNotedInDraft => t.noted_draft_type(by.you, d.subtypes),
         Filter::SharesColorWithObjects(vellum_card::Objects::AttachedTo)
         | Filter::SharesCreatureTypeWithObjects(vellum_card::Objects::AttachedTo) => {
             shares_with_host(s, t, filter, d, by)
@@ -668,6 +670,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // The subtypes of what is attached, and for an Aura whether its controller is the
         // permanent's or the reader.
         Filter::SubtypeWord(_)
+        | Filter::CreatureTypeNotedInDraft
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::Chosen(

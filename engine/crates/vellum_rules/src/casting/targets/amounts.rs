@@ -75,6 +75,10 @@ pub(super) fn compared<L: Layout>(
         // targets are chosen and again on resolution (see CR 608.2b). A negative total goes
         // through as its two's complement, which the filter reads back as signed.
         Some(s.player(you).life().to_i64().cast_unsigned())
+    } else if let Amount::HighestNotedInDraft = amount {
+        // "The highest number you noted", of the player who controls the ability as it is read,
+        // 0 for one who drafted no such card.
+        Some(t.draft_notes(you).highest.into())
     } else if let Amount::Tally(Players::You, tally, span) = *amount {
         // "The amount of life you lost this turn", of the ability's controller, read as targets
         // are chosen and again on resolution (see CR 608.2b).

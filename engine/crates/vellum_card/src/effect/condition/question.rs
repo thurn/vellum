@@ -765,4 +765,7 @@ pub enum Condition {
     ///
     /// [CR 701.23]: https://yawgatog.com/resources/magic-rules/#R70123
     SearchedLibraryThisWay,
+    /// "If you guessed correctly for a card named [this card]" (Spire Phantasm): the game's setup
+    /// says whether "you" did while drafting, which nobody did in a game with no draft.
+    GuessedInDraft,
 }

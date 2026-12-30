@@ -490,6 +490,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController

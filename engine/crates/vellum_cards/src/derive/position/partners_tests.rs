@@ -56,6 +56,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Colorless
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Tapped

@@ -43,6 +43,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::Colorless => so_far.colors.is_empty(),
         Filter::Colored => !so_far.colors.is_empty(),
         Filter::ColorNotedInDraft => so_far.colors.intersects(t.noted_draft_colors(you)),
+        Filter::CreatureTypeNotedInDraft => t.noted_draft_type(you, so_far.subtypes),
         Filter::Multicolored => so_far.colors.is_multicolored(),
         Filter::ColorCount(n) => so_far.colors.0.count_ones() == u32::from(n),
         Filter::Historic => Filter::is_historic(so_far.types, so_far.supertypes, || {

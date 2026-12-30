@@ -60,6 +60,7 @@ impl Filter {
             | Filter::ColorWords(_)
             | Filter::Colored
             | Filter::ColorNotedInDraft
+            | Filter::CreatureTypeNotedInDraft
             | Filter::Colorless
             | Filter::Commander
             | Filter::DealtDamageThisTurn

@@ -189,6 +189,7 @@ fn characteristic(filter: Filter) -> bool {
         | Filter::Colorless
         | Filter::Colored
         | Filter::ColorNotedInDraft
+        | Filter::CreatureTypeNotedInDraft
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Stat { .. }
