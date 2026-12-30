@@ -3,14 +3,85 @@
 //!
 //! Implements: none. Reads the links that [`super::Link`] keeps.
 
-use super::{Kinds, Memo};
+use super::{Kinds, Memo, MemosOf};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::GameTable;
 
+impl<L: Layout> MemosOf<'_, L> {
+    /// The tokens on the board that were created for this card as it was exiled
+    /// ([`Memo::ExiledFor`]).
+    pub fn exiled_for(&self) -> impl Iterator<Item = L::Slot> + '_ {
+        self.iter().filter_map(|memo| {
+            let Memo::ExiledFor(link) = memo else {
+                return None;
+            };
+            link.is(self.state.object_ref(link.slot))
+                .then_some(link.slot)
+        })
+    }
+}
+
+impl<L: Layout> MemosOf<'_, L> {
+    /// The permanent this card in exile is encoded on ([`Memo::EncodedOn`]), while it is still on
+    /// the battlefield.
+    pub fn encoded_on(&self) -> Option<L::Slot> {
+        self.iter().find_map(|memo| {
+            let Memo::EncodedOn(link) = memo else {
+                return None;
+            };
+            link.is(self.state.object_ref(link.slot))
+                .then_some(link.slot)
+        })
+    }
+
+    /// The permanent this card in exile haunts ([`Memo::Haunts`]), while it is still on the
+    /// battlefield.
+    pub fn haunts(&self) -> Option<L::Slot> {
+        self.iter().find_map(|memo| {
+            let Memo::Haunts(link) = memo else {
+                return None;
+            };
+            link.is(self.state.object_ref(link.slot))
+                .then_some(link.slot)
+        })
+    }
+}
+
 impl<L: Layout> State<L> {
+    /// The cards in exile currently encoded on a permanent on the battlefield, with their host
+    /// and the timestamp at which they were encoded (see [CR 702.99a]
+    /// and see [CR 613.7a]). With no card exiled with another, one AND.
+    ///
+    /// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
+    /// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
+    #[inline]
+    pub fn encoded(&self) -> impl Iterator<Item = (L::Slot, L::Slot, u16)> + '_ {
+        self.memos.of(Kinds::EXILED_WITH).iter().filter_map(|e| {
+            let Memo::EncodedOn(link) = e.memo else {
+                return None;
+            };
+            (link.is(self.object_ref(link.slot)) && self.object(link.slot).on_battlefield())
+                .then(|| (e.slot, link.slot, self.object(e.slot).timestamp))
+        })
+    }
+
+    /// The cards in exile currently encoded on a battlefield permanent, whose timestamps layer 6
+    /// compares ([`State::encoded`]).
+    #[inline]
+    pub(crate) fn encoded_cards(&self) -> Bitboard<L::Slot> {
+        let mut cards = Bitboard::EMPTY;
+        for (card, _, _) in self.encoded() {
+            cards.insert(card);
+        }
+        for (card, _, _) in self.exiled_combat_casts() {
+            cards.insert(card);
+        }
+        cards
+    }
+
     /// Whether the object in `slot` has a name in common with a card exiled with the object in
     /// `source` (see CR 201.2a and see CR 607.2a).
     #[cold]

@@ -144,7 +144,7 @@ pub fn link<L: Layout>(
 }
 
 /// [`link`] for cards that an ability of the card `by` exiled with `source`, which may have that
-/// ability from another card. See [CR 607.5]: "If an object acquires a pair of linked abilities as
+/// ability from another card ([CR 607.5]): "If an object acquires a pair of linked abilities as
 /// part of the same effect, the abilities will be similarly linked to one another on that object
 /// even though they weren't printed on that object. They can't be linked to any other ability,
 /// regardless of what other abilities the object may currently have or may have had in the past."

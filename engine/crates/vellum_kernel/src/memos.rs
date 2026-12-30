@@ -30,7 +30,6 @@ use crate::ids::{Seat, SlotId};
 use crate::invariants::{At, Violation, check};
 use crate::layout::{Layout, Number, Queue, Small};
 use crate::observation::Observation;
-use crate::reference::{CardIn, Exile};
 use crate::relayout::{Relayout, queue, slot};
 use crate::state::{State, Zone};
 use crate::store::{Duration, Ended, Store};
@@ -69,6 +68,7 @@ mod secret;
 mod sector;
 mod spell;
 mod stored_kinds;
+mod until;
 mod variant;
 mod world;
 
@@ -412,46 +412,6 @@ impl<L: Layout> MemosOf<'_, L> {
     }
 }
 
-impl<L: Layout> MemosOf<'_, L> {
-    /// The tokens on the board that were created for this card as it was exiled
-    /// ([`Memo::ExiledFor`]).
-    pub fn exiled_for(&self) -> impl Iterator<Item = L::Slot> + '_ {
-        self.iter().filter_map(|memo| {
-            let Memo::ExiledFor(link) = memo else {
-                return None;
-            };
-            link.is(self.state.object_ref(link.slot))
-                .then_some(link.slot)
-        })
-    }
-}
-
-impl<L: Layout> MemosOf<'_, L> {
-    /// The permanent this card in exile is encoded on ([`Memo::EncodedOn`]), while it is still on
-    /// the battlefield.
-    pub fn encoded_on(&self) -> Option<L::Slot> {
-        self.iter().find_map(|memo| {
-            let Memo::EncodedOn(link) = memo else {
-                return None;
-            };
-            link.is(self.state.object_ref(link.slot))
-                .then_some(link.slot)
-        })
-    }
-
-    /// The permanent this card in exile haunts ([`Memo::Haunts`]), while it is still on the
-    /// battlefield.
-    pub fn haunts(&self) -> Option<L::Slot> {
-        self.iter().find_map(|memo| {
-            let Memo::Haunts(link) = memo else {
-                return None;
-            };
-            link.is(self.state.object_ref(link.slot))
-                .then_some(link.slot)
-        })
-    }
-}
-
 impl<L: Layout> PartialEq for MemosOf<'_, L> {
     /// Two permanents of which each has a secret choice are never alike, whatever was chosen:
     /// whether a list of candidates offers one of them or both would tell another player that
@@ -466,37 +426,6 @@ impl<L: Layout> PartialEq for MemosOf<'_, L> {
 impl<L: Layout> Eq for MemosOf<'_, L> {}
 
 impl<L: Layout> State<L> {
-    /// The cards in exile currently encoded on a permanent on the battlefield, with their host
-    /// and the timestamp at which they were encoded (see [CR 702.99a]
-    /// and see [CR 613.7a]). With no card exiled with another, one AND.
-    ///
-    /// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
-    /// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
-    #[inline]
-    pub fn encoded(&self) -> impl Iterator<Item = (L::Slot, L::Slot, u16)> + '_ {
-        self.memos.of(Kinds::EXILED_WITH).iter().filter_map(|e| {
-            let Memo::EncodedOn(link) = e.memo else {
-                return None;
-            };
-            (link.is(self.object_ref(link.slot)) && self.object(link.slot).on_battlefield())
-                .then(|| (e.slot, link.slot, self.object(e.slot).timestamp))
-        })
-    }
-
-    /// The cards in exile currently encoded on a battlefield permanent, whose timestamps layer 6
-    /// compares ([`State::encoded`]).
-    #[inline]
-    pub(crate) fn encoded_cards(&self) -> Bitboard<L::Slot> {
-        let mut cards = Bitboard::EMPTY;
-        for (card, _, _) in self.encoded() {
-            cards.insert(card);
-        }
-        for (card, _, _) in self.exiled_combat_casts() {
-            cards.insert(card);
-        }
-        cards
-    }
-
     /// Has the object in `slot` keep `memo` until it leaves its zone (see
     /// [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)). Each [`Memo`] defines
     /// duplicates. The layer results are stale if the layers read the memo.
@@ -672,134 +601,6 @@ impl<L: Layout> State<L> {
             if e.slot == slot && matches!(e.memo, Memo::Really(_)) {
                 e.memo = Memo::Really(card);
             }
-        }
-    }
-
-    /// The cards exiled until the permanent in `source` leaves the battlefield
-    /// (see [CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)): those exiled until
-    /// the object in the slot now, never an earlier one ([`Link`]). With no card in the game
-    /// exiled this way, one AND.
-    #[inline]
-    pub fn exiled_until(&self, source: L::Slot) -> Bitboard<L::Slot> {
-        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
-            return Bitboard::EMPTY;
-        }
-        let until = Memo::ExiledUntil(Link::to(self.object_ref(source)));
-        self.memos.remembering(Kinds::EXILED_UNTIL, until)
-    }
-
-    /// What waits for the permanent in `source` to leave the battlefield: the cards exiled until
-    /// it does ([`State::exiled_until`]) and the permanents phased out until it does
-    /// ([`Memo::PhasedOutUntil`]). With nothing in the game that waits so, one AND.
-    #[inline]
-    pub fn waiting_for(&self, source: L::Slot) -> Bitboard<L::Slot> {
-        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
-            return Bitboard::EMPTY;
-        }
-        let link = Link::to(self.object_ref(source));
-        let until =
-            |memo| matches!(memo, Memo::ExiledUntil(by) | Memo::PhasedOutUntil(by) if by == link);
-        (self.memos.of(Kinds::EXILED_UNTIL).iter())
-            .filter(|e| until(e.memo))
-            .map(|e| e.slot)
-            .collect()
-    }
-
-    /// The permanents phased out until another leaves the battlefield ([`Memo::PhasedOutUntil`]),
-    /// which no untap step phases in. With nothing in the game that waits so, one AND.
-    #[inline]
-    pub fn phased_out_until_any(&self) -> Bitboard<L::Slot> {
-        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
-            return Bitboard::EMPTY;
-        }
-        (self.memos.of(Kinds::EXILED_UNTIL).iter())
-            .filter(|e| matches!(e.memo, Memo::PhasedOutUntil(_)))
-            .map(|e| e.slot)
-            .collect()
-    }
-
-    /// Every card exiled until some permanent leaves the battlefield ([`State::exiled_until`]).
-    /// With no card in the game exiled this way, one AND.
-    #[inline]
-    pub fn exiled_until_any(&self) -> Bitboard<L::Slot> {
-        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
-            return Bitboard::EMPTY;
-        }
-        self.all_exiled_until()
-    }
-
-    /// [`State::exiled_until_any`], once some card is exiled this way.
-    #[cold]
-    #[inline(never)]
-    fn all_exiled_until(&self) -> Bitboard<L::Slot> {
-        (self.memos.of(Kinds::EXILED_UNTIL).iter())
-            .filter(|e| matches!(e.memo, Memo::ExiledUntil(_)))
-            .map(|e| e.slot)
-            .collect()
-    }
-
-    /// Ends `card`'s memo of what it was exiled until, if it has one: the card
-    /// stays in exile as that permanent leaves, as an Aura with nothing it could enchant does
-    /// (see [CR 303.4g](https://yawgatog.com/resources/magic-rules/#R3034g)): "If an Aura is
-    /// entering the battlefield and there is no legal object or player for it to enchant, the
-    /// Aura remains in its current zone". It is exiled until nothing any more.
-    #[cold]
-    #[inline(never)]
-    pub fn end_exiled_until(&mut self, card: CardIn<Exile, L>) {
-        let slot = card.slot();
-        let done = self
-            .memos
-            .end(|e| !(e.slot == slot && matches!(e.memo, Memo::ExiledUntil(_))));
-        self.settle_ended(done);
-    }
-
-    /// The player under whose control the phased-out permanent in `slot` phased out, if it is not
-    /// its base controller ([`Memo::PhasedOutUnder`]). With no permanent in the game that
-    /// remembers one, one AND.
-    #[inline]
-    pub fn phased_out_under(&self, slot: L::Slot) -> Option<Seat> {
-        let under = |memo| {
-            if let Memo::PhasedOutUnder(p) = memo {
-                Some(p)
-            } else {
-                None
-            }
-        };
-        self.memos.find(Kinds::PHASED_OUT_UNDER, slot, under)
-    }
-
-    /// The phased-out permanents that are tapped as they phase in ([`Memo::PhasesInTapped`]). With
-    /// nothing in the game that waits for another permanent to leave, one AND.
-    #[inline]
-    pub(crate) fn phases_in_tapped(&self) -> Bitboard<L::Slot> {
-        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
-            return Bitboard::EMPTY;
-        }
-        (self.memos.of(Kinds::EXILED_UNTIL).iter())
-            .filter(|e| matches!(e.memo, Memo::PhasesInTapped))
-            .map(|e| e.slot)
-            .collect()
-    }
-
-    /// Ends the [`Memo::PhasedOutUntil`] and [`Memo::PhasesInTapped`] of the permanents in `slots` as they phase in, or as what
-    /// they waited for leaves while they can't.
-    pub fn forget_phased_out_until(&mut self, slots: Bitboard<L::Slot>) {
-        if self.memos.kinds.0 & Kinds::EXILED_UNTIL != 0 {
-            let done = self.memos.end(|e| {
-                !(matches!(e.memo, Memo::PhasedOutUntil(_) | Memo::PhasesInTapped)
-                    && slots.contains(e.slot))
-            });
-            self.settle_ended(done);
-        }
-    }
-
-    /// Ends the [`Memo::PhasedOutUnder`] of the permanents in `slots` as they phase in.
-    pub(crate) fn forget_phased_out_under(&mut self, slots: Bitboard<L::Slot>) {
-        if self.memos.kinds.0 & Kinds::PHASED_OUT_UNDER != 0 {
-            let done = self
-                .memos
-                .end(|e| !(matches!(e.memo, Memo::PhasedOutUnder(_)) && slots.contains(e.slot)));
-            self.settle_ended(done);
         }
     }
 
