@@ -9,7 +9,6 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::RebelInformer
     .abilities(&[
         Ability::rule_change(&RuleChange {
@@ -20,10 +19,7 @@ pub static CARD: CardDef = Printed::RebelInformer
         Ability::activated(Cost::mana(mana("{3}")))
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
-                Filter::All(&[
-                    Filter::Subtype(Subtype::Rebel),
-                    Filter::Not(&Filter::Token),
-                ]),
+                Filter::All(&[Filter::Subtype(Subtype::Rebel), Filter::Not(&Filter::Token)]),
             ))
             .effect(&put_into_library(target(), LibraryPosition::Bottom)),
     ])

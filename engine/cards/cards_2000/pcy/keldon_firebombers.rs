@@ -8,7 +8,6 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::KeldonFirebombers
     .abilities(&[when_enters(&Effect::Keep(KeepEffect::Exactly {
         players: each_player(),

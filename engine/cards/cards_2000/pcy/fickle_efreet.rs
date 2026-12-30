@@ -9,7 +9,6 @@
 
 use crate::prelude::*;
 
-
 static AT_END_OF_COMBAT: Effect = delay(2);
 
 static FLIP: Effect = sequence(&[

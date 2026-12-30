@@ -9,7 +9,6 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::MercenaryInformer
     .abilities(&[
         Ability::rule_change(&RuleChange {

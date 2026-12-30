@@ -9,7 +9,6 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::LaccolithWarrior
     .abilities(&[Ability::triggered(&Trigger::BECOMES_BLOCKED)
         .target(&TargetSpec::creature())

@@ -10,16 +10,13 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::LavaRunner
     .keywords(Keywords::HASTE)
     .abilities(&[
-        Ability::triggered(&Trigger::BECOMES_TARGET_OF_SPELL_OR_ABILITY).effect(
-            &sacrifice_chosen(
-                controller_of(Objects::TriggeredOn),
-                Filter::Types(Types::LAND),
-                1,
-            ),
-        ),
+        Ability::triggered(&Trigger::BECOMES_TARGET_OF_SPELL_OR_ABILITY).effect(&sacrifice_chosen(
+            controller_of(Objects::TriggeredOn),
+            Filter::Types(Types::LAND),
+            1,
+        )),
     ])
     .card();

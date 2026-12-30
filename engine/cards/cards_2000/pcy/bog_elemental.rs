@@ -9,13 +9,14 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::BogElemental
     .abilities(&[
         Ability::static_ability(&LayerSpec {
             affected: this(),
             condition: None,
-            modifications: &[Modification::AddProtection(Protection::Colors(Colors::WHITE))],
+            modifications: &[Modification::AddProtection(Protection::Colors(
+                Colors::WHITE,
+            ))],
         }),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&unless(
             &sacrifice(this()),

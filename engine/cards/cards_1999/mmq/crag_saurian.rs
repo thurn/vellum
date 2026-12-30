@@ -9,17 +9,18 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::CragSaurian
-    .abilities(&[Ability::triggered(&Trigger::is_dealt_damage_by_each_source(
-        vellum_card::Subject::This,
-        false,
-    ))
-    .effect(&modify(
-        this(),
-        &[Modification::ControlBy(&Players::ControllerOf(
-            Objects::TriggeredOn,
+    .abilities(
+        &[Ability::triggered(&Trigger::is_dealt_damage_by_each_source(
+            vellum_card::Subject::This,
+            false,
+        ))
+        .effect(&modify(
+            this(),
+            &[Modification::ControlBy(&Players::ControllerOf(
+                Objects::TriggeredOn,
+            ))],
+            Duration::Indefinite,
         ))],
-        Duration::Indefinite,
-    ))])
+    )
     .card();

@@ -9,7 +9,6 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::SewerRats
     .abilities(&[
         Ability::activated(Cost::of(mana("{B}"), &[CostPart::Life(1)]))

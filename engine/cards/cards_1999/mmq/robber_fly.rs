@@ -10,7 +10,6 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::RobberFly
     .keywords(Keywords::FLYING)
     .abilities(&[

@@ -8,7 +8,6 @@
 
 use crate::prelude::*;
 
-
 static MILLED_LAND: Objects = Objects::Matching(&Objects::Milled, Filter::Types(Types::LAND));
 
 pub static CARD: CardDef = Printed::SaprazzanBreaker

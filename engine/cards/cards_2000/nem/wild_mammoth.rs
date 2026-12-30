@@ -9,7 +9,6 @@
 
 use crate::prelude::*;
 
-
 const CREATURES: Amount = Amount::Count(&permanents(Filter::All(&[
     Filter::Types(Types::CREATURE),
     Filter::Whose(&Players::You),

@@ -8,7 +8,6 @@
 
 use crate::prelude::*;
 
-
 pub static CARD: CardDef = Printed::SilentAssassin
     .abilities(&[
         Ability::activated(Cost::mana(mana("{3}{B}")))
