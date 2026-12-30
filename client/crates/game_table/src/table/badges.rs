@@ -31,6 +31,7 @@ use vellum_protocol::protocol::{
 
 use crate::faces::ListedFace;
 use crate::words::Words;
+use kit_base::data::light::OwnIcon;
 use kit_base::data::{BadgeTuning, Card, Data};
 use kit_base::pose::Pose;
 use kit_base::tokens::{badge, color, type_style};
@@ -70,6 +71,8 @@ pub fn name_style(tuning: &BadgeTuning) -> TypeStyle {
 pub struct BadgeSizes {
     pub tuning: BadgeTuning,
     pub card: Card,
+    /// The coin every token wears in its bottom left corner, which the foot starts after.
+    pub coin: OwnIcon,
 }
 
 impl BadgeSizes {
@@ -79,6 +82,7 @@ impl BadgeSizes {
         Self {
             tuning: data.badges,
             card: data.card,
+            coin: data.own.coin,
         }
     }
 
@@ -514,7 +518,13 @@ impl Badges {
         // A copy's label on the foot, at its left.
         let x = -corner.x + self.tuning().counter.left * self.em();
         let mut foot = tags::Foot::new(x, room);
+        // A token's coin is drawn over the foot's left end, so its row starts after the coin.
         let mut taken = 0.0;
+        if object.token {
+            let coin = self.sizes().coin;
+            let right = (coin.at.x + coin.size / 2.0) * 2.0 * corner.x;
+            taken = (right + self.tuning().ability.gap * self.em() - x).max(0.0);
+        }
         if copies > 0 {
             if let Some(station) = &object.station {
                 let at = (corner, taken);

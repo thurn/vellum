@@ -52,6 +52,7 @@ mod counters_among;
 mod counters_or_tokens;
 mod craft_materials;
 mod damage_shields;
+mod decayed_plate;
 mod decider_saves;
 mod declarations;
 mod delegate;

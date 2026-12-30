@@ -250,7 +250,9 @@ pub(super) fn stack_item_cast<L: Layout>(
     );
     let (speed, (title, text)) = inherent_plate(t, obs, e, &name, (title, text));
     let controller = side(obs, e.controller());
-    let text = counted.or_else(|| plate_text(t, obs, e, face)).or(text);
+    let text = counted
+        .or_else(|| plate_text(t, obs, e, face, ability))
+        .or(text);
     let activator = (!triggered && ability.is_for_others()).then_some(controller);
     let text = activator_text(obs, activator, text, rules);
     StackItem::Ability {
@@ -540,14 +542,21 @@ fn replicate_text(
         })
 }
 
-/// The words an entry shows in place of its whole ability's: warp's, those of a keyword that
-/// triggers on its cast, or those of the modes chosen for a modal ability.
+/// The words an entry shows in place of its whole ability's: warp's, those of decayed's
+/// delayed sacrifice, those of a keyword that triggers on its cast, or those of the modes
+/// chosen for a modal ability.
 fn plate_text<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     e: &StackEntry<L>,
     face: &vellum_engine::card::Face,
+    ability: &vellum_engine::card::Ability,
 ) -> Option<String> {
+    // Decayed makes this trigger inside its reminder text, so no printed paragraph says it
+    // ([CR 702.147a](https://yawgatog.com/resources/magic-rules/#R702147a): "When this
+    // creature attacks, sacrifice it at end of combat.").
+    let decayed =
+        || (ability.is_decayed_sacrifice()).then(|| "Sacrifice it at end of combat.".to_owned());
     let on_cast = || {
         let vellum_engine::state::StackItem::Triggered { of, .. } = e.item else {
             return None;
@@ -555,6 +564,7 @@ fn plate_text<L: Layout>(
         super::keyword_line::cast_trigger(t, t.def(e.card()), e.face(), of.ability)
     };
     warp_trigger_text(t, e, face)
+        .or_else(decayed)
         .or_else(on_cast)
         .or_else(|| super::rules_text::entry_modes_text(t, obs, e))
 }

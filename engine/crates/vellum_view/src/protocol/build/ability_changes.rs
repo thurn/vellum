@@ -118,7 +118,12 @@ pub(super) fn of<L: Layout>(
     if restricted.attack {
         gain(MarkedAbility::CantAttack);
     }
-    if restricted.block {
+    // MTG Arena badges a decayed creature as unable to block even when its face prints
+    // decayed, as a Zombie token does (`E5Hzcz9AWLk` 36:28.0). [CR 702.147a]: "Decayed
+    // represents a static ability and a triggered ability."
+    //
+    // [CR 702.147a]: https://yawgatog.com/resources/magic-rules/#R702147a
+    if restricted.block || has.intersects(Keywords::DECAYED) {
         gain(MarkedAbility::CantBlock);
     }
     // The layer results hold what a permanent has protection from, its own printed protection
