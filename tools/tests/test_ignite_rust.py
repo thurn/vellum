@@ -804,9 +804,7 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     passes = ("pass", "outside warning", "cargo warning", "registry")
-    assert clippy_iteration.lint([package]) == (
-        0 if prepared_result in passes else 101
-    )
+    assert clippy_iteration.lint([package]) == (0 if prepared_result in passes else 101)
     expected = []
     if prepared_result != "no proxy":
         expected.append(
