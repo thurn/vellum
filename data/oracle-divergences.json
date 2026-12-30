@@ -21288,5 +21288,31 @@
       "next time a player would receive priority, the card ceases to be ",
       "revealed.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deny the Witch",
+    "scenario": [
+      "Deny the Witch counters an ability and its controller loses life"
+    ],
+    "reason": [
+      "XMage looks for the controller of the countered object only among ",
+      "permanents and spells, so the controller of a countered ability loses ",
+      "no life."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/target/targetpointer/TargetPointerImpl.java",
+      "#getControllerOfFirstTargetOrLKI"
+    ],
+    "cr": [
+      "CR 113.8 (https://yawgatog.com/resources/magic-rules/#R1138): \"The ",
+      "controller of an activated ability on the stack is the player who ",
+      "activated it. The controller of a triggered ability on the stack ",
+      "(other than a delayed triggered ability) is the player who controlled ",
+      "the ability's source when it triggered, or, if it had no controller, ",
+      "the player who owned the ability's source when it triggered. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
   }
 ]

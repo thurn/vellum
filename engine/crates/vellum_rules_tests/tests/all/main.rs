@@ -158,6 +158,7 @@ mod counted_entries;
 mod counted_names;
 mod counter_durations;
 mod counter_each;
+mod countered_controller;
 mod counter_growth;
 mod counter_mana;
 mod counter_protection;

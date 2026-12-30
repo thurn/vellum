@@ -97,12 +97,16 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             StackItem::Activated { .. } => entry.x,
             StackItem::Triggered { .. } | StackItem::Spell { .. } => L::Count::from(0_u8),
         };
+        // Read now, while each targeted ability is still on the stack (see CR 608.2h).
+        let ability_controllers =
+            super::scene::ability_controllers(game.state, entry.targets.as_slice(), &legal);
         Run {
             game,
             resolving,
             subject,
             registers: Registers {
                 legal,
+                ability_controllers,
                 chosen,
                 counters_paid,
                 ..Registers::default()

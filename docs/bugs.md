@@ -14341,3 +14341,10 @@ was not found and fixed in the same session. Newest first.
   the grants on the card. A spell given cascade any other way is now marked as
   it becomes cast. Guard: the scenarios of The First Doctor with Quandrix,
   Bloodbraid Marauder and TARDIS in `vellum_cards`' rules library.
+
+- Countering an activated or triggered ability with "its controller loses life"
+  or "its controller draws a card" did nothing to anyone, as with Ertai
+  Resurrected. An ability on the stack is no object, so `controller_of(target())`
+  found no player. Each resolution now records the controller of every legal
+  ability target as it begins. Guard:
+  `the_controller_of_a_countered_ability_loses_the_life` in `vellum_rules_tests`.

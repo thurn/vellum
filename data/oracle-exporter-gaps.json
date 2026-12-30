@@ -15291,5 +15291,11 @@
     "card": "Archelos, Lagoon Mystic",
     "scenario": "an untapped Archelos has a land that enters tapped enter untapped",
     "gap": "XMage asks the land's controller whether the land's own effect or Archelos's applies first, and the exporter writes no answer, so XMage fails with \"Missing CHOICE def\". Vellum has the land enter untapped without asking. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ertai Resurrected",
+    "scenario": "Ertai Resurrected counters an ability and its controller draws",
+    "gap": "XMage targets the only ability on the stack for Ertai's enters trigger without asking, so the exporter's target command goes unused. Forge plays the scenario."
   }
 ]

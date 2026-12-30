@@ -290,6 +290,17 @@ impl<L: Layout> Scene<'_, L> {
         for known in self.moved(objects) {
             who.insert(known.controller);
         }
+        // An ability on the stack is controlled by whoever activated it or controlled its
+        // source as it triggered (see CR 113.8), countered or not.
+        if let Objects::Target(spec) = objects {
+            for (place, _) in self.targets(spec) {
+                for &(of, controller) in &self.registers.ability_controllers {
+                    if of == place {
+                        who.insert(controller);
+                    }
+                }
+            }
+        }
         who
     }
 

@@ -11,7 +11,9 @@ use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::interpret::run::choices::vote::Ballot;
 use crate::layout::{Layout, PerPlayer, Table, TargetRow};
-use crate::state::{ObjectRef, TARGETS, TargetPlace, TargetPlaces};
+use crate::state::{
+    AbilityTarget, ObjectRef, State, TARGETS, Target, TargetPlace, TargetPlaces, placed,
+};
 
 /// The cards that each player's search found.
 pub(crate) type Finds<L> = Vec<(Seat, Bitboard<<L as Layout>::Slot>)>;
@@ -34,6 +36,10 @@ pub(crate) struct Registers<L: Layout> {
     /// begins to resolve, and "Illegal targets, if any, won't be affected by parts of a
     /// resolving spell's effect for which they're illegal."
     pub(crate) legal: TargetPlaces<L>,
+    /// The controller of each legal target that is an ability, by its place, read as the
+    /// resolution began. An ability is no object, and one countered has left the stack, so this
+    /// is what answers "its controller" for it (see CR 608.2h).
+    pub(crate) ability_controllers: Vec<(TargetPlace, Seat)>,
     /// The targets an instruction set out to move, and what was known of each, by its
     /// place, as it did. One that is no longer where it was has moved; one the instruction
     /// could not move is read where it is.
@@ -216,6 +222,7 @@ impl<L: Layout> Default for Registers<L> {
     fn default() -> Self {
         Registers {
             legal: TargetPlaces::default(),
+            ability_controllers: Vec::new(),
             noted: TargetPlaces::default(),
             known: L::TargetRow::empty(),
             outcome: Outcome::default(),
@@ -350,4 +357,24 @@ impl<L: Layout> Registers<L> {
         }
         self.chosen = Some(value);
     }
+}
+
+/// [`Registers::ability_controllers`] for the `legal` ones of `targets`.
+///
+/// See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s last known
+/// information."
+pub(crate) fn ability_controllers<L: Layout>(
+    s: &State<L>,
+    targets: &[Target<L>],
+    legal: &TargetPlaces<L>,
+) -> Vec<(TargetPlace, Seat)> {
+    placed(targets)
+        .filter(|&(place, _)| legal.contains(place))
+        .filter_map(|(place, target)| {
+            let Some(AbilityTarget::At(at)) = target.as_ability() else {
+                return None;
+            };
+            Some((place, s.stack().get(at)?.controller()))
+        })
+        .collect()
 }
