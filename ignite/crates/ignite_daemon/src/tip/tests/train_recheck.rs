@@ -23,6 +23,15 @@ impl Fleet {
     /// Train 2 contains CUT, which train 1 deferred, and FIX, which changed the same lines.
     /// `edit` changes the decision that train 1 recorded.
     fn conflicting(edit: impl FnOnce(&mut Disposition)) -> Self {
+        let fleet = Self::excluding_again(edit);
+        fleet.world.git.script_revert(RevertOutcome::Conflict {
+            files: vec!["src/a".into()],
+        });
+        fleet
+    }
+
+    /// As [`Self::conflicting`], before the revert that excludes CUT from train 2.
+    fn excluding_again(edit: impl FnOnce(&mut Disposition)) -> Self {
         let fleet = Self::new();
         fleet.defer_and_ship(true);
         {
@@ -36,10 +45,22 @@ impl Fleet {
             .unwrap();
         }
         fleet.later_cut(FIX, false);
-        fleet.world.git.script_revert(RevertOutcome::Conflict {
-            files: vec!["src/a".into()],
-        });
         fleet
+    }
+
+    /// Excluding CUT from train 2 gives the commit [`EXCLUDED`], where the build check `lint` has
+    /// the outcome `after`. It has the outcome `before` at the train's head.
+    fn excluding_with_lint(before: Outcome, after: Outcome) -> (Self, TipCheck) {
+        let fleet = Self::excluding_again(|_| {});
+        fleet.clean(EXCLUDED);
+        let mut lint = check("lint", 'f');
+        lint.kind = TipCheckKind::Build;
+        lint.inputs = check("a", 'a').inputs;
+        let work = &fleet.world.work;
+        work.set_checks(&commit(EXCLUDED), vec![lint.clone()]);
+        work.set_outcome(&commit(FIX), &lint.check, before);
+        work.set_outcome(&commit(EXCLUDED), &lint.check, after);
+        (fleet, lint)
     }
 
     fn exclude(&self) {
@@ -82,6 +103,9 @@ impl Fleet {
         self.peer().round(&self.windows, 0).unwrap().unwrap().1
     }
 }
+
+/// The commit that excludes CUT from train 2.
+const EXCLUDED: &str = "dddd003";
 
 /// The original failure with its key on `os`.
 fn failed_on(os: Os) -> ResultKey {
@@ -310,4 +334,90 @@ fn an_operator_cannot_report_a_recheck() {
     };
     assert!(train::send(&fleet.linux, action).is_err());
     assert_eq!(fleet.waits_for(), [Os::Linux]);
+}
+
+/// On December 29, 2026 a lint failure in the cut of release train 65 blocked every attempt at an
+/// exclusion, so the train verified nothing and nobody was given the repair.
+#[test]
+fn a_failure_already_at_the_head_does_not_block_an_exclusion() {
+    let (mut fleet, lint) = Fleet::excluding_with_lint(Outcome::Fail, Outcome::Fail);
+    // This check needs what the broken build makes, so it has no verdict at either commit.
+    let corpus = name("validator:corpus");
+    fleet.linux.config.revert.preflight_checks = vec![corpus.clone()];
+    let (head, excluded) = (commit(FIX), commit(EXCLUDED));
+    let work = &fleet.world.work;
+    work.set_outcome(&head, &corpus, Outcome::Incomplete);
+    work.set_outcome(&excluded, &corpus, Outcome::Incomplete);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    let record = fleet.active();
+    assert_eq!(record.pin.head, excluded);
+    assert_eq!((record.exclusion_conflict, record.blocked), (None, None));
+
+    // The train's own verification reports the failure, and the train waits for its repair.
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    let record = fleet.active();
+    assert_eq!(record.phase, Phase::Repairing);
+    assert_eq!(record.broken_build, Some(lint.key));
+}
+
+#[test]
+fn a_failure_that_the_exclusion_causes_is_tried_once_and_gets_an_owner() {
+    let (fleet, lint) = Fleet::excluding_with_lint(Outcome::Pass, Outcome::Fail);
+    fleet.exclude();
+    let head = commit(FIX);
+    assert_eq!(fleet.active().pin.head, head);
+    assert_eq!(fleet.waits_for(), [Os::Linux]);
+
+    // The original check still fails at the head, so the owner must resolve the conflict.
+    let work = &fleet.world.work;
+    let original = check("a", 'd');
+    work.set_checks(&head, vec![original.clone()]);
+    work.set_outcome(&head, &original.check, Outcome::Fail);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert!(fleet.held());
+    let told = fleet.told();
+    assert_eq!(told.len(), 1);
+    assert!(told[0].contains(lint.check.as_str()), "{told:?}");
+
+    // No later round builds the exclusion again.
+    let attempts = |fleet: &Fleet| {
+        let runs = fleet.world.work.runs();
+        runs.iter().filter(|run| run.1 == commit(EXCLUDED)).count()
+    };
+    assert_eq!(attempts(&fleet), 1);
+    fleet.clean(EXCLUDED);
+    let _ = fleet.local().round(&fleet.linux, 0);
+    assert_eq!(attempts(&fleet), 1);
+    assert_eq!(fleet.told().len(), 1);
+}
+
+#[test]
+fn a_failure_with_no_verdict_at_the_head_blocks_the_exclusion_until_a_retry() {
+    let (fleet, lint) = Fleet::excluding_with_lint(Outcome::Incomplete, Outcome::Fail);
+    fleet.exclude();
+    let record = fleet.active();
+    assert_eq!(record.pin.head, commit(FIX));
+    assert_eq!(record.exclusion_conflict, None);
+    assert!(record.blocked.unwrap().contains(lint.check.as_str()));
+    // Nothing shows that the exclusion caused the failure, so the next round tries again.
+    fleet.clean(EXCLUDED);
+    let work = &fleet.world.work;
+    work.set_outcome(&commit(FIX), &lint.check, Outcome::Fail);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.active().pin.head, commit(EXCLUDED));
+}
+
+#[test]
+fn a_broken_build_at_the_head_does_not_hide_a_failure_that_the_exclusion_causes() {
+    let (mut fleet, _) = Fleet::excluding_with_lint(Outcome::Fail, Outcome::Fail);
+    let corpus = name("validator:corpus");
+    fleet.linux.config.revert.preflight_checks = vec![corpus.clone()];
+    let work = &fleet.world.work;
+    work.set_outcome(&commit(EXCLUDED), &corpus, Outcome::Fail);
+    fleet.exclude();
+    let record = fleet.active();
+    assert_eq!(record.pin.head, commit(FIX));
+    let conflict = record.exclusion_conflict.unwrap();
+    assert!(conflict.reason.contains("validator:corpus"));
+    assert!(!conflict.reason.contains("lint"), "{}", conflict.reason);
 }

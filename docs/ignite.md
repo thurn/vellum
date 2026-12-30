@@ -7218,8 +7218,18 @@ Every later train applies the recorded exclusions again, and a train whose
 exclusion cannot be applied waits for a safe resolution. A passing boundary
 never restores deferred work.
 
+Before a verifier pushes an exclusion, it runs the build checks that the
+exclusion affects and the checks in `[revert] preflight_checks` on the result. A
+check that also fails at the head the exclusion started from does not block it.
+The exclusion did not cause that failure, and the train's own verification
+reports it and files its repair. On December 29, 2026 a lint failure in the cut
+of release train 65 blocked each of its attempts to exclude a landing, so the
+train ran no checks and nobody was given the repair.
+
 An exclusion cannot be applied when later work changed the same lines, because
-its inverse patch then conflicts. Before the hub holds the train for that, it
+its inverse patch then conflicts, or when a check passes at the train's head and
+fails after the exclusion, because later work needs the landing. The verifier
+does not try again at that head. Before the hub holds the train for that, it
 asks for the deferred landing's original failing checks at the train's head, on
 each platform where they failed. The verifiers run them without using a stored
 result. If they all pass, the hub writes that to the train's journal and the
@@ -7420,7 +7430,8 @@ machine and the reason in the journal.
   train's deferred landing. A landing that an earlier train excluded but that
   stayed on staging is in every later cut, so each later train must exclude it
   again. When another ticket's later landing changed the same lines, the
-  exclusion's inverse patch conflicts. The hub first has the original failing
+  exclusion's inverse patch conflicts. An exclusion also conflicts when a check
+  that passes at the train's head fails after it. The hub first has the original failing
   checks run again at the head (see "Repairs, deferral and reverts" above). If
   they do not all pass, it records the conflict on the train, hands out no
   exclusion of that landing at that head, and comments on the deferred landing's

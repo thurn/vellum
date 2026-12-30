@@ -1,6 +1,8 @@
 //! An earlier train excluded a landing that stayed on staging, so every later cut contains it
 //! and must exclude it again. When a later landing changed the same lines, the inverse patch
-//! conflicts, and retrying at the same head can never succeed: release train 16 retried such an
+//! conflicts. When a later landing needs the excluded one, a check that passes at the head fails
+//! after the exclusion. In both cases the exclusion conflicts with later work, and
+//! retrying at the same head can never succeed: release train 16 retried such an
 //! exclusion on every round and verified nothing. The hub instead records the conflict, runs the
 //! landing's original failing checks at that head (see `recheck`), and if they do not all pass, stops
 //! handing out the exclusion at that head, and tells the deferred landing's owner. Dispatch
@@ -355,7 +357,7 @@ fn notify(
     }
     let text = format!(
         "Release train {} cannot exclude the deferred landing {source} at head {head}, \
-         because its inverse patch conflicts with later work. The train is held until this \
+         because the exclusion conflicts with later work. The train is held until this \
          ticket resolves it. Until then it is offered ahead of other work whatever its allocation.\n{reason}",
         train.pin.train.0,
     );

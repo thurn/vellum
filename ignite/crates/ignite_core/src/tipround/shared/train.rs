@@ -136,10 +136,10 @@ pub struct Record {
     pub first_failure_at: Option<Timestamp>,
     pub defer_at: Option<Timestamp>,
     pub escalate_at: Timestamp,
-    /// The inverse patch of an earlier train's exclusion would not apply at this head, because
-    /// later work changed the same lines. Retrying at the same head cannot succeed, so the hub
-    /// hands out no exclusion of this source until the head changes or its owner nominates a
-    /// replacement ([`Remedy::Nominate`]). An older hub leaves it out.
+    /// An earlier train's exclusion cannot be applied at this head, because later work changed
+    /// the same lines, or because a check that passes at the head fails without the landing.
+    /// Retrying at the same head cannot succeed, so the hub hands out no exclusion of this source
+    /// until the head changes or its owner nominates a replacement ([`Remedy::Nominate`]). An older hub leaves it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exclusion_conflict: Option<ExclusionConflict>,
     /// The adaptations of earlier trains' repairs that had not landed on `staging` in time for
@@ -148,12 +148,12 @@ pub struct Record {
     pub owed: Vec<OwedAdaptation>,
 }
 
-/// An exclusion that conflicted at a head, and the ticket that owns its repair.
+/// An exclusion that cannot be applied at a head, and the ticket that owns its repair.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExclusionConflict {
     /// The receipt of the earlier train's deferred landing.
     pub source: Commit,
-    /// The train head at which the inverse patch conflicted.
+    /// The train head at which the exclusion could not be applied.
     pub head: Commit,
     /// The deferred landing's owner, told the ways to resolve it and offered
     /// like a train repair until then.
@@ -577,8 +577,9 @@ pub enum Action {
     ExclusionBlocked {
         lease: Lease,
         reason: String,
-        /// The inverse patch conflicts with later work at this head, so a retry at the same head
-        /// cannot succeed. An older daemon leaves it out, and the hub retries as before.
+        /// The inverse patch conflicts with later work at this head, or a check passes at this
+        /// head and fails after the exclusion. A retry at the same head cannot succeed. An older
+        /// daemon leaves it out, and the hub retries as before.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         conflict: bool,
     },

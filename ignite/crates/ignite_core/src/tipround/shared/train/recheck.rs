@@ -1,9 +1,10 @@
 //! The original failing checks of a deferred landing, run again before a train is held for it.
 //!
 //! Every train excludes a landing that an earlier train deferred and that stayed on staging. When
-//! later work changed the same lines, the inverse patch conflicts. The conflict alone does not
-//! say whether the failure is still there, because the cut may already contain its fix. So each
-//! platform first runs the checks that failed on it, at the head where the exclusion conflicted.
+//! later work changed the same lines, the inverse patch conflicts, and when later work needs the
+//! landing, a check that passes at the head fails without it. Neither conflict says whether the
+//! failure is still there, because the cut may already contain its fix. So each platform first
+//! runs the checks that failed on it, at the head where the exclusion conflicted.
 
 use std::collections::BTreeMap;
 

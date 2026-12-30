@@ -120,8 +120,81 @@ impl TipVerifier {
         if ctx.config.revert_first() || ctx.config.effective_train().is_some() {
             self.foreign_builds(ctx, revert, paths)?;
         }
-        let builds: Vec<CheckName> = self
-            .round_builds
+        // A validator may need a product whose build failed. Check builds first so
+        // the missing validator verdict does not hide a failure the retry can fix.
+        let builds = self.preflight_builds(paths, already_passed);
+        self.check_revert(ctx, revert, &builds)?;
+        let validators = self.preflight_validators(ctx, paths, already_passed, &builds);
+        self.check_revert(ctx, revert, &validators)
+    }
+
+    /// Checks `exclusion`, the commit that undoes an earlier train's deferred landing on the
+    /// train's `head`, as [`Self::undo_preflight`] checks a revert. A check that also fails at
+    /// `head` does not block it: the exclusion did not cause that failure, and the train's own
+    /// verification reports it and files its repair. On December 29, 2026 a lint failure in the
+    /// cut of release train 65 blocked every attempt at an exclusion, so the train verified
+    /// nothing and the repair was never filed.
+    ///
+    /// [`PreflightFailure::Fails`] names only checks that pass at `head`, so building the same
+    /// exclusion there again cannot succeed.
+    pub(super) fn exclusion_preflight(
+        &self,
+        ctx: &Context,
+        head: &Commit,
+        exclusion: &Commit,
+        paths: &[String],
+    ) -> Result<(), PreflightFailure> {
+        self.foreign_builds(ctx, exclusion, paths)?;
+        let builds = self.preflight_builds(paths, None);
+        let broken = self.check_exclusion(ctx, head, exclusion, &builds, false)?;
+        let validators = self.preflight_validators(ctx, paths, None, &builds);
+        self.check_exclusion(ctx, head, exclusion, &validators, broken)
+            .map(|_| ())
+    }
+
+    /// Runs `names` at `exclusion`, and those that do not pass at `head` too. Returns whether
+    /// `head` already had one of the failures. `broken` says that a build fails at both commits:
+    /// a validator that needs its product then has no verdict at either, which does not block
+    /// the exclusion.
+    fn check_exclusion(
+        &self,
+        ctx: &Context,
+        head: &Commit,
+        exclusion: &Commit,
+        names: &[CheckName],
+        broken: bool,
+    ) -> Result<bool, PreflightFailure> {
+        let (fails, mut unknown) = self.verdicts(ctx, exclusion, names)?;
+        let mut suspects = fails.clone();
+        if broken {
+            suspects.extend(unknown.iter().cloned());
+        }
+        let (fails_at_head, unknown_at_head) = self.verdicts(ctx, head, &suspects)?;
+        let (undecided, caused): (Vec<_>, Vec<_>) = fails
+            .into_iter()
+            .filter(|name| !fails_at_head.contains(name))
+            .partition(|name| unknown_at_head.contains(name));
+        if !caused.is_empty() {
+            return Err(PreflightFailure::Fails(caused));
+        }
+        if broken {
+            unknown.retain(|name| !unknown_at_head.contains(name));
+        }
+        unknown.extend(undecided);
+        if unknown.is_empty() {
+            Ok(!fails_at_head.is_empty())
+        } else {
+            Err(PreflightFailure::Unknown(unknown))
+        }
+    }
+
+    /// The build checks that a change to `paths` affects and that this machine can run.
+    fn preflight_builds(
+        &self,
+        paths: &[String],
+        already_passed: Option<&CheckName>,
+    ) -> Vec<CheckName> {
+        self.round_builds
             .iter()
             .filter(|check| {
                 check.runnable
@@ -129,10 +202,17 @@ impl TipVerifier {
                     && touches(paths, &check.inputs)
             })
             .map(|check| check.check.clone())
-            .collect();
-        // A validator may need a product whose build failed. Check builds first so
-        // the missing validator verdict does not hide a failure the retry can fix.
-        self.check_revert(ctx, revert, &builds)?;
+            .collect()
+    }
+
+    /// The configured preflight checks that a change to `paths` may affect, without `builds`.
+    fn preflight_validators(
+        &self,
+        ctx: &Context,
+        paths: &[String],
+        already_passed: Option<&CheckName>,
+        builds: &[CheckName],
+    ) -> Vec<CheckName> {
         let mut names = Vec::new();
         for name in &ctx.config.revert.preflight_checks {
             if Some(name) == already_passed || builds.contains(name) || names.contains(name) {
@@ -151,7 +231,7 @@ impl TipVerifier {
                 names.push(name.clone());
             }
         }
-        self.check_revert(ctx, revert, &names)
+        names
     }
 
     /// A local run cannot stand in for an affected native build. The
@@ -212,12 +292,29 @@ impl TipVerifier {
         revert: &Commit,
         names: &[CheckName],
     ) -> Result<(), PreflightFailure> {
+        let (fails, unknown) = self.verdicts(ctx, revert, names)?;
+        if !unknown.is_empty() {
+            Err(PreflightFailure::Unknown(unknown))
+        } else if !fails.is_empty() {
+            Err(PreflightFailure::Fails(fails))
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Runs `names` at `at`. Returns the checks that fail there, and those that gave no verdict.
+    fn verdicts(
+        &self,
+        ctx: &Context,
+        at: &Commit,
+        names: &[CheckName],
+    ) -> Result<(Vec<CheckName>, Vec<CheckName>), PreflightFailure> {
         if names.is_empty() {
-            return Ok(());
+            return Ok((Vec::new(), Vec::new()));
         }
         let fresh = ctx.config.revert_first() || ctx.config.effective_train().is_some();
         let runs = self
-            .try_probe(ctx, revert, names, fresh)
+            .try_probe(ctx, at, names, fresh)
             .map_err(|error| PreflightFailure::Refused(names.to_vec(), error.to_string()))?;
         let outcome = |name: &CheckName| runs.iter().find(|r| r.check == *name).map(|r| r.outcome);
         let mut fails = Vec::new();
@@ -230,13 +327,7 @@ impl TipVerifier {
                 Some(Outcome::Incomplete | Outcome::Flaky) | None => unknown.push(name.clone()),
             }
         }
-        if !unknown.is_empty() {
-            Err(PreflightFailure::Unknown(unknown))
-        } else if !fails.is_empty() {
-            Err(PreflightFailure::Fails(fails))
-        } else {
-            Ok(())
-        }
+        Ok((fails, unknown))
     }
 
     /// The landings after `landing` up to `base`, oldest first, that use a word `landing`

@@ -34,10 +34,11 @@ struct Undo {
     sources: Vec<Commit>,
 }
 
-/// Why an exclusion could not be built. A conflict of the inverse patch with later work tells
-/// the hub that a retry at the same head cannot succeed.
+/// Why an exclusion could not be built.
 struct Blocked {
     error: Error,
+    /// A retry at the same head cannot succeed, because the inverse patch conflicts with later
+    /// work, or because a check passes at the head and fails after the exclusion.
     conflict: bool,
 }
 
@@ -239,8 +240,23 @@ impl TipVerifier {
         let listing = self.undo_checks(ctx, &commit, &[])?;
         self.record_preflight(ctx, &listing);
         let paths: Vec<_> = undone.into_iter().flat_map(|l| l.paths).collect();
-        self.undo_preflight(ctx, &commit, &paths, None)
-            .map_err(|e| Error::Conflict(format!("exclusion preflight failed: {e:?}")))?;
+        self.exclusion_preflight(ctx, base, &commit, &paths)
+            .map_err(|failure| match failure {
+                PreflightFailure::Fails(checks) => Blocked {
+                    error: Error::Conflict(format!(
+                        "these checks pass at {base} and fail after the exclusion: {}",
+                        checks
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )),
+                    conflict: true,
+                },
+                failure => {
+                    Error::Conflict(format!("incomplete exclusion preflight: {failure:?}")).into()
+                }
+            })?;
         Ok(commit)
     }
 

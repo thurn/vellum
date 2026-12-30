@@ -975,8 +975,9 @@ fn operator_remedy(
     Ok(())
 }
 
-/// An exclusion was not pushed, for the given reason. When its inverse patch `conflicted`, the
-/// train is held only if the original failing checks do not pass at its head.
+/// An exclusion was not pushed, for the given reason. When it `conflicted`, a retry at the same
+/// head cannot succeed (see [`Action::ExclusionBlocked`]), so the hub hands it out there no more,
+/// and holds the train only if the original failing checks do not pass at its head.
 fn exclusion_blocked(
     tx: &mut Transaction<'_>,
     record: &Record,
