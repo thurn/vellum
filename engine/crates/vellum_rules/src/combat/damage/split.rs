@@ -108,7 +108,7 @@ pub(crate) fn unpreventable<L: Layout>(
 
 /// [`Effect::DealDamageUnstoppable`](vellum_card::Effect::DealDamageUnstoppable): "If [this]
 /// would deal damage to a creature, that damage can't be prevented or dealt instead to another
-/// permanent or player" (see CR 614.9, CR 615.12).
+/// permanent or player" (see CR 614.9, see CR 615.12).
 #[cold]
 #[inline(never)]
 pub(crate) fn unstoppable<L: Layout>(

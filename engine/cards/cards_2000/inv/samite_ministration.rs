@@ -5,6 +5,7 @@
 //! Prevent all damage that would be dealt to you this turn by a source of your choice. Whenever
 //! damage from a black or red source is prevented this way this turn, you gain that much life.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

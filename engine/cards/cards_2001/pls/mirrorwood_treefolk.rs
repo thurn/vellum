@@ -5,6 +5,7 @@
 //! {2}{R}{W}: The next time damage would be dealt to this creature this turn, that damage is dealt
 //! to any target instead.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

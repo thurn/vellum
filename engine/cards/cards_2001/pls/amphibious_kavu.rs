@@ -30,17 +30,17 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Two blue blockers give +3/+3 once")
-            .interaction(&[Card::MerfolkOfThePearlTrident])
+        Scenario::new("A blue and a black blocker give +3/+3 once")
+            .interaction(&[Card::MerfolkOfThePearlTrident, Card::ScatheZombies])
             .battlefield(P0, &[Card::AmphibiousKavu])
             .battlefield(
                 P1,
-                &[Card::MerfolkOfThePearlTrident, Card::MerfolkOfThePearlTrident],
+                &[Card::MerfolkOfThePearlTrident, Card::ScatheZombies],
             )
             .actions(&[
                 ME.attacks_with(Card::AmphibiousKavu),
                 THEM.chooses(DecisionKind::Blocker, Card::MerfolkOfThePearlTrident),
-                THEM.chooses(DecisionKind::Blocker, Card::MerfolkOfThePearlTrident),
+                THEM.chooses(DecisionKind::Blocker, Card::ScatheZombies),
                 Resolve,
                 ME.pt(Card::AmphibiousKavu, 5, 5),
             ]),

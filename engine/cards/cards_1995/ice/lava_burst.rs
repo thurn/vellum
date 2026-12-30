@@ -5,6 +5,7 @@
 //! Lava Burst deals X damage to any target. If Lava Burst would deal damage to a creature, that
 //! damage can't be prevented or dealt instead to another permanent or player.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
