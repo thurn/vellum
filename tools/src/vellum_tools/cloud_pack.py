@@ -22,6 +22,9 @@ the `counts` checks without compiling the benchmarks, which took 7 minutes on cy
 `bench.count_script` builds) and which owner stamp to write, so that the gate's script does not
 run `cargo clean` on it.
 
+Each run also counts the `staging` tip's instructions once, which publishes the count for the
+containers that compare a change with it (`count_publish.py`).
+
 It also builds the release `ignite` of the `staging` tip and uploads it as
 `ignite-linux-<commit>.tar.zst`, which `tools/cloud/setup.sh` downloads instead of building.
 Every build runs as `ignite run --class batch`, so the daemon accounts for its cores.
@@ -519,6 +522,26 @@ def upload_ignite(root: Path, commit: str) -> int:
     return publish_ignite(target / "release", commit)
 
 
+def publish_count(commit: str) -> None:
+    """Counts the clone's `commit` with the count gate, which publishes the count for the
+    containers that start from it (`count_publish.py`). Once per commit. A failure only means
+    that each container counts that commit itself, so it does not fail the run."""
+    counted = CLONE.parent / "count-published"
+    if not (CLONE / "tools/src/vellum_tools/count_publish.py").is_file():
+        return
+    if counted.is_file() and counted.read_text() == commit:
+        return
+    with tempfile.TemporaryDirectory() as scratch:
+        command = ["uv", "run", "--quiet", "--exact", "--project", "tools", "vl"]
+        command += ["count-gate", "--measure", str(Path(scratch) / "count.json")]
+        code = run_waiting(batch(command), CLONE, None, deque(maxlen=OUTPUT_LINES))
+    # 1 is a count over the bar, which is counted and published like any other.
+    if code in (0, 1):
+        counted.write_text(commit)
+    else:
+        print(f"cloud-pack: counting {commit[:10]} failed ({code})", file=sys.stderr)
+
+
 def publish_ignite(release: Path, commit: str) -> int:
     """Uploads `release/ignite`, built from `commit`, as `ignite-linux-<commit>.tar.zst`."""
     name = ignite_name(commit)
@@ -654,6 +677,8 @@ def build_once() -> str | None:
         # their setup budget compiling it. A failed build must not fail the run, so its result is
         # not checked.
         upload_ignite(CLONE, commit)
+    # Before the pack too: workers need the count of the tip they started from.
+    publish_count(commit)
     if existing_pack:
         print(f"cloud-pack: the hub has {existing_pack}")
         if not missing:

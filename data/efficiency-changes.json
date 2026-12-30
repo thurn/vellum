@@ -6120,5 +6120,10 @@
     "label": "A landing that gates again after a resolved conflict carries over a family that an earlier gate listed by name alone, when the family cannot read the conflicted files. A cloud container keeps no other listing, so it judged `card-scenarios` again and built its program, 270 to 955 CPU-seconds in three measured landings.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A `just count-gate` run in a cloud container that is over the count bar or near it downloads the base commit's count, which the calibrated verifier publishes, instead of building and counting the base itself: 870 of 1,880 CPU-seconds in one measured run.",
+    "metric": "repeated-command agent-hours a week for just count-gate",
+    "expect": "down"
   }
 ]
