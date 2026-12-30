@@ -356,6 +356,15 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bwhenever a player attacks with (\w+ or more [\w ]*?creatures)\b",
         r"whenever \1 attack",
     ),
+    # Combat damage dealt "to one of your opponents" is dealt to an opponent of yours, and
+    # "that player" after either is the one dealt it. Only damage is matched, so that choosing
+    # or counting "one of your opponents" still differs.
+    (r"\bdamage to one of your opponents\b", "damage to an opponent"),
+    # Oracle counts six or more mana of one color where the renderer writes each symbol.
+    (
+        r"\badd (six|seven|eight|nine|ten) (\{[wubrgc]\})",
+        lambda said: "add " + said[2] * int(NUMBERS[said[1]]),
+    ),
     # Damage and losses to all of a player's opponents.
     (r"\beach of your opponents\b", "each opponent"),
     # Only a face-down permanent can be turned face up (Sumala Sentry says it, Secret Plans

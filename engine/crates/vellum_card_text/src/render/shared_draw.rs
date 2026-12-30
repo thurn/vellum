@@ -1,4 +1,5 @@
-//! "You and target opponent each draw two cards".
+//! "You and target opponent each draw two cards", and "you and that player each draw that
+//! many cards".
 
 use super::Ctx;
 use crate::effect::{Amount, Effect, Players};
@@ -6,6 +7,20 @@ use crate::effect::{Amount, Effect, Players};
 impl Ctx {
     /// "You and target opponent each draw two cards": the same number for both, more than one.
     pub(super) fn you_and_target_draw(&mut self, effects: &[Effect]) -> Option<String> {
+        if let [
+            Effect::Draw {
+                player: Players::You,
+                count: Amount::ThatMany,
+            },
+            Effect::Draw {
+                player: Players::ThatPlayer,
+                count: Amount::ThatMany,
+            },
+        ] = effects
+        {
+            let other = self.player(Players::ThatPlayer);
+            return Some(format!("you and {other} each draw that many cards"));
+        }
         let [
             Effect::Draw {
                 player: Players::You,
