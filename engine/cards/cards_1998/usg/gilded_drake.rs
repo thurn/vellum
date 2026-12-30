@@ -7,6 +7,7 @@
 //! opponent controls. If you don't or can't make an exchange, sacrifice this creature. This ability
 //! still resolves if its target becomes illegal.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

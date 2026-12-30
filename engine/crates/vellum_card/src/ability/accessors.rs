@@ -308,7 +308,7 @@ impl Ability {
     /// Whether a player other than the controller of its object may activate it.
     #[inline]
     pub const fn is_for_others(&self) -> bool {
-        self.flags & (OPPONENTS_ONLY | ANY_PLAYER | ONLY_GRANTER | OWNER_ONLY) != 0
+        self.flags & (OPPONENTS_ONLY | ANY_PLAYER | ONLY_GRANTER) != 0 || self.is_for_owner()
     }
 
     /// Whether its effect links the cards it exiles to the tokens it creates for them

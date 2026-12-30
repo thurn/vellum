@@ -7,6 +7,7 @@
 //! Enchanted creature has "{T}: This creature deals X damage to target attacking or blocking
 //! creature, where X is the number of arrow counters on Archery Training."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

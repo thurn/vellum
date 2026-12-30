@@ -5,6 +5,7 @@
 //! {R}, {T}: Destroy target artifact. That artifact deals damage equal to its mana value to this
 //! creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

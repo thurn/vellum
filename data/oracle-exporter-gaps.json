@@ -319,6 +319,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Eunuchs' Intrigues",
+    "scenario": "Creatures not chosen can't block after Eunuchs' Intrigues",
+    "gap": "XMage asks the targeted opponent for the creature with chooseTarget, and our script answers it as a plain choice, so the test player finds no target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eunuchs' Intrigues",
+    "scenario": "The chosen creature can still block after Eunuchs' Intrigues",
+    "gap": "XMage asks the targeted opponent for the creature with chooseTarget, and our script answers it as a plain choice, so the test player finds no target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eunuchs' Intrigues",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the targeted opponent for the creature with chooseTarget, and our script answers it as a plain choice, so the test player finds no target."
+  },
+  {
+    "oracle": "xmage",
     "card": "Fade Away",
     "scenario": "each player pays for some creatures and all sacrifices wait for both",
     "gap": "XMage asks how many creatures to pay for with getAmount and then takes the mana in a payOrRollback, and the exporter has no answer for that amount. XMage also sacrifices for each player before the next one pays."
