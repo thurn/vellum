@@ -325,7 +325,8 @@ impl Effect {
             | Effect::AddCountersToBoth { kind, .. }
             | Effect::EntersWithAdditional { kind, .. }
             | Effect::Choice(
-                crate::ChoiceEffect::Counters(crate::CounterChoice::PutOrRemoveCounter {
+                crate::ChoiceEffect::Counters(crate::CounterChoice::PutUpTo { kind, .. }
+                | crate::CounterChoice::PutOrRemoveCounter {
                     kind, ..
                 })
                 | crate::ChoiceEffect::Joint(crate::JointChoice::CountersOnOwn { kind, .. }),

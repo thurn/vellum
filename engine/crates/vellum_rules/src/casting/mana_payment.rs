@@ -480,9 +480,15 @@ pub(super) fn whole_cost_payable<L: Layout>(
         .for_costs(t, face, costs, from.free())
         .with_tap_cost(s, t, slot, face_index, face, costs)
         // The least X, 0, takes no life.
-        .owing_all(owed::of_face(t, face, costs, 0).and_life(life).and_life(
-            super::graveyard::life_to_begin(s, t, player, slot, face_index, costs, 0).into(),
-        ));
+        .owing_all(
+            owed::of_face(t, face, costs, 0)
+                .and_life(life)
+                .and_life(super::commander::life_owed(s, t, player, slot).into())
+                .and_life(
+                    super::graveyard::life_to_begin(s, t, player, slot, face_index, costs, 0)
+                        .into(),
+                ),
+        );
     let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana);
     let paying = mana.paying(t, paying);
     Ok(

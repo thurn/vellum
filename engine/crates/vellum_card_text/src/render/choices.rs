@@ -526,6 +526,11 @@ impl Ctx {
                      or remove one from it"
                 )
             }
+            &ChoiceEffect::Counters(CounterChoice::PutUpTo {
+                objects,
+                kind,
+                most,
+            }) => self.counters_up_to_amount(objects, kind, *most),
             &ChoiceEffect::Counters(CounterChoice::RepeatPlacedCounters(on)) => {
                 self.repeat_placed_counters(on)
             }

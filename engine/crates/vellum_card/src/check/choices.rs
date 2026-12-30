@@ -89,6 +89,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::Counters(
             CounterChoice::TimeTravel(_)
             | CounterChoice::RepeatPlacedCounters(_)
+            | CounterChoice::PutUpTo { .. }
             | CounterChoice::PutOrRemoveCounter { .. }
             | CounterChoice::PutEachKindAmong { .. }
             | CounterChoice::AdjustEachCounterKind { .. }

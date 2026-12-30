@@ -209,4 +209,12 @@ pub enum CounterChoice {
     /// these players, the resolving one first, may put or remove one time counter on each permanent
     /// they control with one and each suspended card they own, all at once. Outcome: what changed.
     TimeTravel(Players),
+    /// "Put up to X [kind] counters on [objects]", where the limit is worked out as the
+    /// instruction is carried out ([`super::Effect::AddCountersUpTo`] with an amount). Clockwork
+    /// Beast's limit is the lesser of X and seven less the counters it has.
+    PutUpTo {
+        objects: Objects,
+        kind: crate::CounterKind,
+        most: &'static super::Amount,
+    },
 }

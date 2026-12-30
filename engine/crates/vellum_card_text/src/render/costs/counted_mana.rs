@@ -9,12 +9,20 @@ use crate::effect::Objects;
 
 impl Ctx {
     /// The sentence after an ability's effect that says what the {X} of its cost is: "X is the mana
-    /// value of the exiled card." None once the cost is said as the mana it comes to.
+    /// value of the exiled card." Or, where the cost has mana of its own and the generic mana is
+    /// a number of objects, "This ability costs {1} more to activate for each ...". None once the cost is said as the mana it comes to.
     pub(in crate::render) fn define_cost_x(&mut self, ability: &Ability, text: &mut String) {
         if self.mana_totaled {
             return;
         }
         for &amount in ability.cost().generic_amounts() {
+            if matches!(amount, Amount::Count(_)) && !ability.cost().mana.is_zero() {
+                let more = self
+                    .less_by(amount, "activate")
+                    .replacen(" less ", " more ", 1);
+                let _ = write!(text, " This ability costs {more}.");
+                continue;
+            }
             let x = if let Amount::ManaValue(objects) = amount {
                 format!("the mana value of {}", self.objects(objects))
             } else {

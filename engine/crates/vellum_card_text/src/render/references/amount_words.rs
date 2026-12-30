@@ -30,7 +30,7 @@ impl Ctx {
             Amount::X
             | Amount::TriggeringX
             | Amount::Divided {
-                total: crate::DividedTotal::X,
+                total: crate::DividedTotal::X | crate::DividedTotal::Carried,
                 ..
             } => "X".to_owned(),
             Amount::Divided {

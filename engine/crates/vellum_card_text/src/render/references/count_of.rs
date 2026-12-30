@@ -95,12 +95,18 @@ impl Ctx {
             | Amount::TriggeringX
             | Amount::Divided {
                 total:
-                    crate::DividedTotal::X | crate::DividedTotal::Of(_) | crate::DividedTotal::UpTo(_),
+                    crate::DividedTotal::X
+                    | crate::DividedTotal::Carried
+                    | crate::DividedTotal::Of(_)
+                    | crate::DividedTotal::UpTo(_),
                 ..
             }
             | Amount::DividedEvenly {
                 total:
-                    crate::DividedTotal::X | crate::DividedTotal::Of(_) | crate::DividedTotal::UpTo(_),
+                    crate::DividedTotal::X
+                    | crate::DividedTotal::Carried
+                    | crate::DividedTotal::Of(_)
+                    | crate::DividedTotal::UpTo(_),
                 ..
             } => format!("X {plural}"),
             // "Draw cards equal to that result".

@@ -138,6 +138,8 @@ fn total_of<L: Layout>(
     Ok(match total {
         DividedTotal::Fixed(n) => L::Count::from(n),
         DividedTotal::X => entry.x,
+        // What the reflexive ability carries, which its payment settled.
+        DividedTotal::Carried => entry.info().map_or(L::Count::ZERO, |info| info.amount),
         DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => {
             // A spell reads it as itself: "where X is the number of creature cards in your
             // graveyard as you cast this spell".
@@ -160,7 +162,8 @@ fn total_of<L: Layout>(
     })
 }
 
-/// Records every share of each division of an [`DividedTotal::Of`] or [`DividedTotal::UpTo`]
+/// Records every share of each division of an [`DividedTotal::Of`], [`DividedTotal::UpTo`] or
+/// [`DividedTotal::Carried`]
 /// amount that was not asked, the forced ones, so that the division stays as announced when the
 /// amount changes before the ability resolves (see CR 601.2d). A chosen total is kept as the
 /// share of the last target until here ([`total_chosen`]).
@@ -176,8 +179,10 @@ pub(super) fn keep<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Ful
         let spec = target.spec();
         let len = group(entry, place).len();
         rest += len;
-        let Some((_, total @ (DividedTotal::Of(_) | DividedTotal::UpTo(_)))) =
-            division(s, t, entry, spec)
+        let Some((
+            _,
+            total @ (DividedTotal::Of(_) | DividedTotal::UpTo(_) | DividedTotal::Carried),
+        )) = division(s, t, entry, spec)
         else {
             continue;
         };

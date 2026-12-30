@@ -148,6 +148,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
                     energy: for_mana,
                 })
                 .and_life(paid_life)
+                .and_life(crate::casting::commander::life_owed(s, t, player, slot).into())
                 .and_life(graveyard::life_to_begin(s, t, player, slot, face, costs, x).into())
                 .and_life(now.target_life.get().into())
         } else {

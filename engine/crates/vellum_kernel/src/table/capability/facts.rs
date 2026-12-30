@@ -41,6 +41,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         .map_or(Capabilities::NONE, facts_read_by_rule);
     found |= x_facts(ability) | damaged_player_target_facts(ability);
     found |= kept_target_facts(ability);
+    if let Some(vellum_card::CommanderKeyword::TaxPaidInLife(_)) = ability.commander_keyword_of() {
+        found |= Capability::CommanderTaxInLife.bit();
+    }
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
     // once that has left, and "enchanted creature deals damage equal to its power" reads a
     // creature that has left (see CR 608.2h).

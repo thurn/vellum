@@ -115,6 +115,22 @@ pub(super) fn neighbours(choice: CounterChoice, add: &mut impl FnMut(Kind, Strin
                 }
             }
         }
+        CounterChoice::PutUpTo {
+            objects: on,
+            kind,
+            most,
+        } => {
+            for (name, on) in objects(on) {
+                let changed = counters(CounterChoice::PutUpTo {
+                    objects: on,
+                    kind,
+                    most,
+                });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
         CounterChoice::RepeatPlacedCounters(on) => {
             for (name, on) in objects(on) {
                 let changed = counters(CounterChoice::RepeatPlacedCounters(on));

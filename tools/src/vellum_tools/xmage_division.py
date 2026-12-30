@@ -166,15 +166,35 @@ def queue_amounts(
         raise Unsupported("the announced division does not match the total")
 
 
-def trigger_division(cards: Cards, source: str) -> tuple[int, bool] | None:
-    """The announced total and whether XMage takes its division before a plain target."""
+CARRIED = "the carried amount"
+"""How the export writes a total that a reflexive trigger carries, such as the X that was
+paid before it."""
+
+
+def carried(exporter: Exporter) -> int:
+    """The latest X announced, answered or forced, before the trigger's targets."""
+    for index in range(exporter.index, -1, -1):
+        action = exporter.actions[index]
+        if action["action"] == "Answer" and action["kind"] == "X":
+            return number(action)
+        for answer in reversed(exporter.trace[index].forced):
+            if answer["kind"] == "X":
+                return number(answer)
+    raise Unsupported("a carried divided total without an announced X")
+
+
+def trigger_division(cards: Cards, source: str) -> tuple[int | None, bool] | None:
+    """The announced total, none for a carried one, and whether XMage takes its division
+    before a plain target."""
     for ability in cards.abilities(source):
         if ability["kind"] != "Triggered":
             continue
         instructions = cast(list[Json], ability.get("instructions", []))
         for effect in instructions:
             total = effect.get("divided")
-            if not isinstance(total, int):
+            if total == CARRIED:
+                total = None
+            elif not isinstance(total, int):
                 continue
             if (
                 effect.get("objects") == "Target 0"
@@ -234,7 +254,14 @@ def announce_trigger(
     shares = [number(a) for a in answers if a["kind"] == "ChooseObject"]
     who = exporter.player(targets[0]["player"])
     if divided:
-        queue_amounts(exporter, who, position, divided, shares, total)
+        queue_amounts(
+            exporter,
+            who,
+            position,
+            divided,
+            shares,
+            carried(exporter) if total is None else total,
+        )
     elif shares:
         raise Unsupported("a divided counter trigger with shares and no recipients")
     else:

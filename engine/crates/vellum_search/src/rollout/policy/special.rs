@@ -128,6 +128,14 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
     {
         return None;
     }
+    // So is a commander whose tax is paid with life.
+    if p.t.can(Capability::CommanderTaxInLife)
+        && let Opt::Cast { slot, .. } = o
+        && let Some(life) = vellum_engine::commander_life_cost(p.obs.shown(), p.t, p.me, slot)
+        && p.obs.player(p.me).life().quantity_i64() - i64::from(life) <= 5
+    {
+        return None;
+    }
     // So is one from a graveyard for life beside its other costs.
     if p.t.can(Capability::CastsFromGraveyard)
         && let Opt::Cast { slot, .. } = o

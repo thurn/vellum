@@ -47,6 +47,19 @@ pub(super) fn cost_to_cast<L: Layout>(
             return life.map(|life| format!("{life} life"));
         }
     }
+    // So does a commander whose tax is paid with life.
+    if object.zone() == Zone::Command
+        && let Some(life) = vellum_engine::commander_life_cost(obs.shown(), t, obs.viewer(), slot)
+    {
+        // The life is beside the mana cost, which cost changes may still alter.
+        let mana = match vellum_engine::cost_in_hand(obs.shown(), t, slot) {
+            Some(cost) => vellum_card_text::mana_text(
+                cost.map_generic(|n| u32::try_from(n).unwrap_or(u32::MAX)),
+            ),
+            None => vellum_card_text::mana_text(obs.shown().copiable(slot).face(t).cost),
+        };
+        return Some(format!("{mana}, {life} life"));
+    }
     // A card the viewer may cast from their graveyard for life beside its other costs (see
     // CR 118.8) shows both: "{2}, 3 life".
     if object.zone() == Zone::Graveyard

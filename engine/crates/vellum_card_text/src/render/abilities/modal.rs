@@ -44,6 +44,14 @@ impl Ctx {
             // "Choose one. Activate only as a sorcery." is said before the modes.
             let mut when = String::new();
             self.activation_instructions(ability, &mut when);
+            // "X can't be 0." is said in each mode, of the X that the mode reads.
+            let refuses_zero = " X can't be 0.";
+            if when.contains(refuses_zero) {
+                when = when.replacen(refuses_zero, "", 1);
+                modes = modes.replace("\n\u{2022}", &format!("{refuses_zero}\n\u{2022}"));
+                modes = modes.replacen(refuses_zero, "", 1);
+                modes.push_str(refuses_zero);
+            }
             let modes = if when.is_empty() {
                 modes
             } else {

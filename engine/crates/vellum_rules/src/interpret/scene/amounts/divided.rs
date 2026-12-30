@@ -21,6 +21,7 @@ impl<L: Layout> Scene<'_, L> {
         let total = match total {
             DividedTotal::Fixed(n) => i64::from(n),
             DividedTotal::X => self.x.to_i64(),
+            DividedTotal::Carried => self.value(vellum_card::Amount::Carried)?,
             DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => self.value(*amount)?,
         };
         let legal = self.targets(spec).count();

@@ -13,6 +13,7 @@ use crate::layout::Layout;
 use crate::state::{Permitted, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capabilities, Capability, GameTable};
 
+use super::super::commander::taxed;
 use super::super::costs::{From, Only, option_sets};
 use super::super::start;
 use super::super::{commander, graveyard, land};
@@ -99,19 +100,6 @@ pub(super) struct Ways {
     pub(super) only: Option<Only>,
 }
 
-/// `increase`, with the commander tax on the card in `slot` if `player` may cast it from the
-/// command zone. An offer of the cast without paying its mana cost has the tax too, which is an
-/// additional cost (see CR 903.8).
-#[inline]
-fn taxed<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, increase: u8) -> u8 {
-    if s.has_command_zone_cards() && commander::castable(s, player, slot) {
-        let tax = u8::try_from(commander::tax(s, slot)).unwrap_or(u8::MAX);
-        increase.saturating_add(tax)
-    } else {
-        increase
-    }
-}
-
 impl Ways {
     /// All candidates can share these ways when a cast is part of a resolving effect, or
     /// when priority has no permission or extra way to cast from a graveyard.
@@ -183,7 +171,7 @@ impl Ways {
                 only,
                 instead,
                 ..
-            } => Self::plain(free, only).costing(taxed(s, player, slot, instead)),
+            } => Self::plain(free, only).costing(taxed(s, t, player, slot, instead)),
             From::Priority | From::PriorityFree => {
                 let permission = start::permission(s, t, player, slot, FaceIx::FRONT);
                 // CR 702.138a: escape "functions while the card with escape is in a player's
@@ -246,7 +234,8 @@ impl Ways {
                     added::Open::NONE
                 };
                 let foretold = permission.is_some_and(|p| p.terms.status.is_foretold());
-                let increase = taxed(s, player, slot, permission.map_or(0, |p| p.terms.generic()));
+                let terms = permission.map_or(0, |p| p.terms.generic());
+                let increase = taxed(s, t, player, slot, terms);
                 Ways {
                     plain: !foretold
                         && (!(granted_escape
