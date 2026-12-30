@@ -27,6 +27,7 @@ impl Scope<'_> {
     /// counters is refused: a game asks the order of
     /// replacements (see CR 616.1) only when a static ability among its cards can need it, which one
     /// of these would not say.
+    #[expect(clippy::too_many_lines, reason = "one check for each accepted rewrite")]
     pub(super) const fn lasting_replacement(
         self,
         replacement: &crate::Replacement,
