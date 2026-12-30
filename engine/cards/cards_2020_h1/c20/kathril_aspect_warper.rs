@@ -78,7 +78,10 @@ static WARP: Effect = sequence(&[
         HexproofFromBlack,
         Filter::Keywords(Keywords::HEXPROOF_FROM_BLACK)
     ),
-    step!(HexproofFromRed, Filter::Keywords(Keywords::HEXPROOF_FROM_RED)),
+    step!(
+        HexproofFromRed,
+        Filter::Keywords(Keywords::HEXPROOF_FROM_RED)
+    ),
     step!(
         HexproofFromGreen,
         Filter::Keywords(Keywords::HEXPROOF_FROM_GREEN)
@@ -139,7 +142,13 @@ pub mod scenarios {
     const SEASON: &str = Card::DoublingSeason;
     const BOLT: &str = Card::LightningBolt;
 
-    const LANDS: &[&str] = &[Card::Plains, Card::Swamp, Card::Forest, Card::Plains, Card::Swamp];
+    const LANDS: &[&str] = &[
+        Card::Plains,
+        Card::Swamp,
+        Card::Forest,
+        Card::Plains,
+        Card::Swamp,
+    ];
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("each hexproof variant is a counter of its own and no plain hexproof")
@@ -179,7 +188,14 @@ pub mod scenarios {
             .graveyard(P0, &[KNIGHT, HAWK])
             .battlefield(
                 P0,
-                &[BEARS, Card::Plains, Card::Swamp, Card::Forest, Card::Plains, Card::Swamp],
+                &[
+                    BEARS,
+                    Card::Plains,
+                    Card::Swamp,
+                    Card::Forest,
+                    Card::Plains,
+                    Card::Swamp,
+                ],
             )
             .actions(&[
                 ME.casts(KATHRIL),
@@ -199,7 +215,14 @@ pub mod scenarios {
             .graveyard(P0, &[HAWK])
             .battlefield(
                 P0,
-                &[SOLEMNITY, Card::Plains, Card::Swamp, Card::Forest, Card::Plains, Card::Swamp],
+                &[
+                    SOLEMNITY,
+                    Card::Plains,
+                    Card::Swamp,
+                    Card::Forest,
+                    Card::Plains,
+                    Card::Swamp,
+                ],
             )
             .actions(&[
                 ME.casts(KATHRIL),
@@ -214,7 +237,14 @@ pub mod scenarios {
             .graveyard(P0, &[HAWK])
             .battlefield(
                 P0,
-                &[SEASON, Card::Plains, Card::Swamp, Card::Forest, Card::Plains, Card::Swamp],
+                &[
+                    SEASON,
+                    Card::Plains,
+                    Card::Swamp,
+                    Card::Forest,
+                    Card::Plains,
+                    Card::Swamp,
+                ],
             )
             .actions(&[
                 ME.casts(KATHRIL),
