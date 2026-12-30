@@ -84,7 +84,7 @@ use crate::server::Context;
 /// How old the sweep takes the newest result of a check to be when the hub's records show none:
 /// half the bound on how long a check may go without a verdict. The check then runs before
 /// everything that ran more recently, and after the checks closer to the bound.
-const UNRECORDED_AGE_S: f64 = VERDICT_BOUND_HOURS / 2.0 * 3600.0;
+pub(super) const UNRECORDED_AGE_S: f64 = VERDICT_BOUND_HOURS / 2.0 * 3600.0;
 
 /// Decides when a deferred sweep should poll the hub for a due train while a listing, build,
 /// resource wait or batch is in flight.
@@ -231,21 +231,27 @@ impl TipVerifier {
     /// Lists `master`'s checks for a deferred sweep while watching for a due train. When a
     /// scheduled boundary or poll interval elapses during a long listing build or tree wait and
     /// the hub selects a train, cancels the listing through the round's own stop and yields.
+    /// Leaves out the `postponed` families.
     fn list_deferred_checks(
         &mut self,
         ctx: &Context,
         master: &Commit,
         canonical: bool,
+        postponed: &BTreeSet<String>,
     ) -> Result<std::result::Result<TipSet, ListYield>> {
-        let edited = self.edited_since_swept(ctx, master);
+        let mut edited = self.edited_since_swept(ctx, master);
+        for family in postponed {
+            edited.entry(family.clone()).or_default();
+        }
         let whole = canonical && self.lists_whole(&edited);
         if whole {
             self.begin_whole_listing(ctx, master);
         }
-        let filter = FamilyFilter::Edited(Narrowed {
+        let every = FamilyFilter::Edited(Narrowed {
             edited: &edited,
             required: false,
         });
+        let filter = FamilyFilter::Except(&every, postponed);
         let listing = match self.list_unless_needed(ctx, canonical, !whole, || {
             self.candidate_checks_for(ctx, master, ListingPhase::All, filter, false)
         })? {
@@ -285,7 +291,17 @@ impl TipVerifier {
         self.own_outputs.clear();
         let coverage = ctx.hub.tip_coverage()?;
         let scope = Scope::new(ctx, self, master, master, &coverage)?;
-        let mut listing = match self.list_deferred_checks(ctx, master, platform.is_some())? {
+        let postponed = self.postponed_listings(ctx, master);
+        if !postponed.is_empty() {
+            let families: Vec<&str> = postponed.iter().map(String::as_str).collect();
+            eprintln!(
+                "ignite: another family has waited longer for a verdict; the sweep of {master} \
+                 leaves the listing of {} to its next round",
+                families.join(", ")
+            );
+        }
+        let listed = self.list_deferred_checks(ctx, master, platform.is_some(), &postponed)?;
+        let mut listing = match listed {
             Ok(listing) => listing,
             Err(ListYield::Train(by)) => return Ok(TipOutcome::Superseded { by }),
             Err(ListYield::Replay) => {
@@ -381,7 +397,11 @@ impl TipVerifier {
         }
         let names: Vec<CheckName> = failed.iter().map(|check| check.check.clone()).collect();
         self.file_deferred_failures(ctx, (earlier.as_ref(), master), &failed, &verdicts)?;
-        self.mark_swept(master, unrun, listing.partial);
+        if postponed.is_empty() || unrun > 0 {
+            self.mark_swept(master, unrun, listing.partial);
+        } else {
+            self.note_others_swept(ctx, master);
+        }
         Ok(TipOutcome::Swept {
             ran: tally.ran,
             failed: names,
@@ -430,15 +450,7 @@ impl TipVerifier {
             return;
         }
         let scores = self.score(ctx, master, master, checks);
-        let ages = ctx.hub.verdict_ages().unwrap_or_else(|error| {
-            eprintln!("ignite: could not read how long each family has waited: {error}");
-            None
-        });
-        let measured: HashMap<&str, Timestamp> = ages
-            .iter()
-            .flat_map(|ages| &ages.families)
-            .map(|age| (age.family.as_str(), age.newest))
-            .collect();
+        let measured = measured_verdicts(ctx);
         let half_bound = ctx.clock.now().plus_seconds(-UNRECORDED_AGE_S);
         let has_history: HashSet<&str> = scores
             .iter()
@@ -627,6 +639,18 @@ fn helps(ctx: &Context, host: &str, check: &TipCheck) -> bool {
     check.key.platform.is_none()
         && ctx.config.train_helper(host)
         && runs_on(ctx, host, &check.family)
+}
+
+/// Each family's oldest verdict, as the hub last measured it for the verdict bound.
+pub(super) fn measured_verdicts(ctx: &Context) -> HashMap<String, Timestamp> {
+    let ages = ctx.hub.verdict_ages().unwrap_or_else(|error| {
+        eprintln!("ignite: could not read how long each family has waited: {error}");
+        None
+    });
+    ages.into_iter()
+        .flat_map(|ages| ages.families)
+        .map(|age| (age.family, age.newest))
+        .collect()
 }
 
 /// Whether `host`'s `families` list, if it has one, names `family`. A helper takes a train's

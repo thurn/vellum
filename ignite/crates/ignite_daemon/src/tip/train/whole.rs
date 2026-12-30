@@ -43,6 +43,14 @@
 //! A sweep that listed a family in part has not swept `master` for it. The sweep is due again at
 //! the same `master` when the family's whole listing is, and a failure is searched for from the
 //! last `master` at which the family was swept whole.
+//!
+//! A sweep runs no check until every family it covers is listed. On December 30, 2026, between
+//! 7:30 AM and 12:00 PM Pacific, the listings of `script` took most of the sweeps on three
+//! machines, 78 of the 86 minutes of one of them. Trains ended those sweeps before
+//! `client-interface`, listed long before, had run a check, and it went over 24 hours without a
+//! verdict. So when another family has waited longer, and more than half the verdict bound, the
+//! sweep first lists and runs everything but the costly families. The next round at the same
+//! `master` lists those (see [`TipVerifier::postponed_listings`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -53,6 +61,7 @@ use ignite_core::traits::Result;
 use serde::{Deserialize, Serialize};
 
 use super::super::candidate::Selected;
+use super::after::{UNRECORDED_AGE_S, measured_verdicts, runs_on};
 use super::super::{FamilyFilter, ListingPhase, TipOutcome, TipSet, TipVerifier};
 use crate::server::Context;
 
@@ -81,6 +90,9 @@ pub(in crate::tip) struct WholeListings {
     /// The `master` at which a sweep began to list a family whole and has not finished, and when
     /// it began.
     making: Option<(Commit, Timestamp)>,
+    /// The `master` at which a sweep ran every check but those of the costly families, whose
+    /// listing it postponed. The next sweep there lists them.
+    others_swept: Option<Commit>,
 }
 
 impl WholeListings {
@@ -137,6 +149,48 @@ impl TipVerifier {
     pub(super) fn lists_whole(&self, edited: &BTreeMap<String, Vec<String>>) -> bool {
         let families = self.work.costly_listings();
         families.iter().any(|family| !edited.contains_key(family))
+    }
+
+    /// The costly families that a sweep of `master` leaves to its next round, because a family
+    /// that this machine sweeps has waited longer for a verdict, and more than half the bound.
+    /// A costly family has waited at least since its last whole listing here: the hub measures it
+    /// over the few checks that the newest train listed, so its verdict there looks recent.
+    /// The hub measures the waits once an hour, so a round that ran the other families is
+    /// remembered: the round after it at the same `master` postpones nothing.
+    pub(super) fn postponed_listings(&self, ctx: &Context, master: &Commit) -> BTreeSet<String> {
+        let costly = self.work.costly_listings();
+        if costly.is_empty() || self.whole.others_swept.as_ref() == Some(master) {
+            return BTreeSet::new();
+        }
+        let ages = measured_verdicts(ctx);
+        let half_bound = ctx.clock.now().plus_seconds(-UNRECORDED_AGE_S);
+        let overdue = ages
+            .iter()
+            .filter(|(family, since)| {
+                !costly.contains(*family)
+                    && **since < half_bound
+                    && runs_on(ctx, &self.host, family)
+            })
+            .map(|(_, since)| *since)
+            .min();
+        let Some(overdue) = overdue else {
+            return BTreeSet::new();
+        };
+        costly
+            .into_iter()
+            .filter(|family| {
+                let measured = ages.get(family).copied().unwrap_or(half_bound);
+                let whole = self.whole.listed.get(family).map(|(_, at)| *at);
+                overdue < whole.map_or(measured, |at| measured.min(at))
+            })
+            .collect()
+    }
+
+    /// Remembers that a sweep of `master` ran every check but those of the costly families it
+    /// postponed.
+    pub(super) fn note_others_swept(&mut self, ctx: &Context, master: &Commit) {
+        self.whole.others_swept = Some(master.clone());
+        self.save(ctx);
     }
 
     /// Remembers that the sweep of `master` makes a whole listing, before it starts, so that a

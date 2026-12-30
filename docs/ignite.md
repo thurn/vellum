@@ -6883,6 +6883,16 @@ generation it has passed.
   the whole listing is 12 hours old, and a failure is searched for from the last
   `master` swept whole for the family. The verifier keeps the commit and time of
   each whole listing in its saved state.
+- A sweep runs no check until every family it covers is listed. So when another
+  family that the machine sweeps has waited longer for a verdict than such a
+  costly family, and more than half the bound below, the sweep lists and runs
+  everything but the costly family. The next round at the same `master` lists
+  it. A costly family has waited at least since its last whole listing on that
+  machine, because the hub measures it over the few checks a train listed. On December 30, 2026, between 7:30 AM and 12:00 PM Pacific, the listings
+  of `script` took most of the sweeps on three machines, 78 of the 86 minutes of
+  one on cygnus. Trains ended those sweeps before they ran a
+  `client-interface` check, and that family went over 24 hours without a
+  verdict.
 - A sweep that makes such a whole listing finishes at the `master` it began
   with. The adapter of `script` keeps the plays of each card by the hash of the
   program, so a listing that was stopped goes on where it ended only at the same

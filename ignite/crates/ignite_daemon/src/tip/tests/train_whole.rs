@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use super::deferred::{promoting, ran_at, round, ship};
 use super::*;
+use ignite_core::tipround::shared::train::{FamilyVerdictAge, VerdictAges};
 use ignite_core::traits::Clock;
 
 const HOUR: f64 = 3600.0;
@@ -493,4 +494,58 @@ fn full_validation_published_during_a_train_starts_with_the_next_cut() {
     assert_eq!(budget(&fleet), (0, 0));
     let stored = candidate_round::policy(&fleet.db.lock().unwrap()).unwrap();
     assert!(stored.unwrap().full_train);
+}
+
+/// Stores the hub's measure of how many hours ago each family's oldest verdict was.
+fn measure(fleet: &Fleet, hours: &[(&str, f64)]) {
+    let measured_at = fleet.world.clock.now();
+    let families = hours
+        .iter()
+        .map(|(family, hours)| FamilyVerdictAge {
+            family: (*family).to_owned(),
+            check: name(&format!("{family}:oldest")),
+            newest: measured_at.plus_seconds(-hours * HOUR),
+            checks: 1,
+        })
+        .collect();
+    let ages = VerdictAges {
+        measured_at,
+        families,
+    };
+    let body = serde_json::to_string(&ages).unwrap();
+    let sql = "INSERT OR REPLACE INTO meta(key, value) VALUES ('family_verdict_ages', ?1)";
+    fleet.db.lock().unwrap().execute(sql, [body]).unwrap();
+}
+
+/// On December 30, 2026 the listing of `script` took 78 of the 86 minutes of a sweep that ran no
+/// check, while `client-interface` went over 24 hours without a verdict.
+#[test]
+fn a_family_that_waited_longer_runs_before_a_costly_family_is_listed() {
+    for (listed_h, unit_h, zeta_h, postponed) in [
+        (12.0, 20.0, 14.0, true),
+        (12.0, 14.0, 20.0, false),
+        (12.0, 8.0, 2.0, false),
+        // The hub dates `zeta` by the few checks a train listed. Its last whole listing is older.
+        (12.0, 13.0, 2.0, true),
+        (14.0, 13.0, 2.0, false),
+    ] {
+        let (fleet, mut verifier) = swept();
+        fleet.world.clock.advance(listed_h * HOUR);
+        let checks = vec![check("edited", '7'), card("old", '8')];
+        let unit = checks[0].check.clone();
+        advance(&fleet, "cccc011", "new", checks);
+        measure(&fleet, &[("unit", unit_h), ("zeta", zeta_h)]);
+        let before = fleet.world.work.runs().len();
+        if postponed {
+            assert_eq!(sweep(&fleet, &mut verifier), (1, vec![]));
+            assert_eq!(ran_at(&fleet, "cccc011", before), [unit]);
+            // The hub has not measured the waits again, and the next round lists `zeta` anyway.
+            assert_eq!(sweep(&fleet, &mut verifier), (1, vec![]));
+        } else {
+            assert_eq!(sweep(&fleet, &mut verifier), (2, vec![]));
+        }
+        assert!(partly(&fleet).is_empty());
+        assert!(ran_at(&fleet, "cccc011", before).contains(&name("zeta:old")));
+        assert!(!due(&fleet, &verifier));
+    }
 }
