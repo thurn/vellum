@@ -201,6 +201,17 @@ impl<L: Layout> State<L> {
             .filter_map(ContinuousEffect::permission)
     }
 
+    /// The rule changes that resolved spells and abilities have in force for `player`, each with
+    /// the card that made it, oldest first. Unlike [`State::rules_for`], two resolutions of one
+    /// ability are two here.
+    pub fn rules_made_for(&self, player: Seat) -> impl Iterator<Item = (L::Card, RuleId)> + '_ {
+        self.effects.entries.iter().filter_map(move |e| {
+            e.player_rule()
+                .filter(|&(on, _)| on == player)
+                .map(|(_, rule)| (e.source, rule))
+        })
+    }
+
     /// The rule changes in force for `player` now, whoever makes them: a static ability of
     /// a permanent (see [CR 604.1](https://yawgatog.com/resources/magic-rules/#R6041): "Static
     /// abilities do something all the time rather than being activated or triggered.") or

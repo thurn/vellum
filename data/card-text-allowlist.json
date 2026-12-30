@@ -24973,5 +24973,26 @@
       "land"
     ],
     "extra": []
+  },
+  "Curse of Shallow Graves": {
+    "reason": "wording",
+    "note": "\"Whenever a player attacks enchanted player with one or more creatures\" is the trigger that fires once each time the enchanted player is attacked, which the renderer says as \"is attacked\".",
+    "missing": [
+      "1",
+      "attack",
+      "least"
+    ],
+    "extra": [
+      "attacked"
+    ]
+  },
+  "Yidris, Maelstrom Wielder": {
+    "reason": "wording",
+    "note": "\"As you cast spells from your hand this turn, they gain cascade\" is spells you cast from your hand having cascade until end of turn.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }
