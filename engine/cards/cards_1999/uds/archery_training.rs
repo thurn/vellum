@@ -46,6 +46,8 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Archery Training gives an attacker damage for each arrow counter")
+            // Cast after combat, so that no attack is offered before the upkeep.
+            .at(1, P0, TurnStep::PostcombatMain)
             .hand(P0, &[TRAINING])
             .battlefield(P0, &[Card::Plains, Prop::Vanilla])
             .actions(&[
@@ -62,6 +64,8 @@ pub mod scenarios {
             ]),
         // The Aura's counters are read as it last was (see CR 608.2h).
         Scenario::new("Archery Training counts its arrows after it has left")
+            // Cast after combat, so that no attack is offered before the upkeep.
+            .at(1, P0, TurnStep::PostcombatMain)
             .hand(P0, &[TRAINING, Card::Disenchant])
             .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains, Prop::Vanilla])
             .interaction(&[Card::Disenchant])

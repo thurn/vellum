@@ -25059,6 +25059,14 @@
       "owner"
     ]
   },
+  "Eunuchs' Intrigues": {
+    "reason": "wording",
+    "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
   "Imperial Edict": {
     "reason": "wording",
     "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\".",

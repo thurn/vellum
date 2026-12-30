@@ -40,6 +40,7 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(DRAKE),
                 Resolve,
+                ME.target_count(1),
                 ME.targets(Prop::GreenCreature),
                 Resolve,
                 ME.controls(Prop::GreenCreature, 1),
@@ -65,6 +66,7 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(DRAKE),
                 Resolve,
+                ME.target_count(1),
                 ME.targets(Prop::GreenCreature),
                 ME.casts(Prop::Removal),
                 ME.targets(Prop::GreenCreature),

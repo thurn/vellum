@@ -202,6 +202,17 @@ impl Ctx {
             AbilityKind::Triggered => {
                 let mut clauses = self.triggered(ability);
                 if ability.says_it_resolves_without_targets() {
+                    // "If you don't or can't make an exchange, sacrifice ~", which the exchange
+                    // that didn't happen is (see CR 701.12a).
+                    if matches!(ability.body(), Behavior::Data(Effect::Sequence([Effect::ExchangeControl(..), ..])))
+                    {
+                        for clause in &mut clauses {
+                            *clause = clause.replace(
+                                "if you don't,",
+                                "if you don't or can't make an exchange,",
+                            );
+                        }
+                    }
                     clauses.push("this ability still resolves if its target becomes illegal".into());
                 }
                 clauses

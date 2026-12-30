@@ -30,7 +30,6 @@ pub mod scenarios {
             .hand(P1, &[COUNTER])
             .actions(&[
                 ME.casts(Prop::Vanilla),
-                ME.passes(),
                 THEM.casts(COUNTER),
                 Resolve,
                 Resolve,
