@@ -33,3 +33,43 @@ pub static CARD: CardDef = Printed::EllieBrickMaster
     .flavor_words(&[FlavorWord::new(0, "Distract the Horde")])
     .card()
     .creating(&[&INFECTED]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ELLIE: &str = Card::EllieBrickMaster;
+    const PLAIN: &str = Prop::Vanilla;
+    const INFECTED: &str = Token::CordycepsInfected.name;
+
+    const fn at(attacker: Player, defender: Player) -> Action {
+        attacker.answers(
+            DecisionKind::AttackTarget,
+            Pick::Player {
+                player: defender.seat(),
+            },
+        )
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The token is the attacking opponent's, and attacks Ellie's other opponent.
+        Scenario::new("an opponent attacking another gets an attacking Infected")
+            .seats(3)
+            .battlefield(P0, &[ELLIE])
+            .battlefield(P1, &[PLAIN])
+            .library(P0, &[Card::Island; 3])
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(PLAIN),
+                at(THEM, Player(P2)),
+                Resolve,
+                THEM.controls(INFECTED, 1),
+                THEM.tapped(INFECTED, 1),
+                advance_to(2, TurnStep::PostcombatMain),
+                Player(P2).life(17),
+                ME.life(20),
+            ]),
+    ];
+}

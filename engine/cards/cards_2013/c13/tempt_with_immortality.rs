@@ -49,3 +49,47 @@ pub static CARD: CardDef = Printed::TemptWithImmortality
     ]))])
     .flavor_words(&[FlavorWord::new(0, "Tempting offer")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TEMPT: &str = Card::TemptWithImmortality;
+    const BEARS: &str = Prop::GreenCreature;
+    const PLAIN: &str = Prop::Vanilla;
+    const THEIRS: &str = Prop::Flier;
+    const SWAMPS: [&str; 5] = [Card::Swamp; 5];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The third player has no creature card and is not asked.
+        Scenario::new("an opponent who returns a creature earns another return")
+            .seats(3)
+            .battlefield(P0, &SWAMPS)
+            .hand(P0, &[TEMPT])
+            .graveyard(P0, &[BEARS, PLAIN])
+            .graveyard(P1, &[THEIRS])
+            .actions(&[
+                ME.casts(TEMPT),
+                Resolve,
+                ME.picks(PLAIN),
+                THEM.yes(),
+                ME.controls(PLAIN, 1),
+                ME.controls(BEARS, 1),
+                THEM.controls(THEIRS, 1),
+            ]),
+        Scenario::new("a declined offer returns one creature")
+            .battlefield(P0, &SWAMPS)
+            .hand(P0, &[TEMPT])
+            .graveyard(P0, &[BEARS, PLAIN])
+            .graveyard(P1, &[THEIRS])
+            .actions(&[
+                ME.casts(TEMPT),
+                Resolve,
+                ME.picks(PLAIN),
+                THEM.no(),
+                ME.controls(PLAIN, 1),
+                ME.controls(BEARS, 0),
+                THEM.controls(THEIRS, 0),
+            ]),
+    ];
+}

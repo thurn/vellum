@@ -55,3 +55,48 @@ pub static CARD: CardDef = Printed::DrEggman
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const EGGMAN: &str = Card::DrEggman;
+    const SKIFF: &str = Card::SkySkiff;
+    const LAND: &str = Card::Island;
+
+    const fn choose(player: Player, n: u8) -> Action {
+        player.answers(DecisionKind::Mode, Pick::Number { n })
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The first opponent has no card to discard and may still choose that.
+        Scenario::new("each opponent of Eggman chooses in turn")
+            .interaction(&[SKIFF])
+            .seats(3)
+            .battlefield(P0, &[EGGMAN])
+            .hand(P0, &[SKIFF])
+            .library(P0, &[LAND, LAND])
+            .actions(&[
+                advance_to(1, TurnStep::End),
+                Resolve,
+                choose(THEM, 0),
+                choose(Player(P2), 1),
+                ME.picks(SKIFF),
+                ME.controls(SKIFF, 1),
+                ME.has_cards(Zone::Hand, 1),
+            ]),
+        Scenario::new("Eggman's controller may decline to put a card")
+            .interaction(&[SKIFF])
+            .battlefield(P0, &[EGGMAN])
+            .hand(P0, &[SKIFF])
+            .library(P0, &[LAND, LAND])
+            .actions(&[
+                advance_to(1, TurnStep::End),
+                Resolve,
+                choose(THEM, 1),
+                ME.done_picking(),
+                ME.controls(SKIFF, 0),
+                ME.has_cards(Zone::Hand, 2),
+            ]),
+    ];
+}

@@ -27,3 +27,21 @@ pub static CARD: CardDef = Printed::RoseNoble
         Ability::commander_keyword(CommanderKeyword::DoctorsCompanion),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ROSE: &str = Card::RoseNoble;
+    const BARBARA: &str = Card::BarbaraWright;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Barbara Wright is no Doctor.
+        Scenario::new("Rose draws for a companion that is no Doctor")
+            .interaction(&[BARBARA])
+            .battlefield(P0, &[ROSE, Card::Plains, Card::Plains])
+            .hand(P0, &[BARBARA])
+            .library(P0, &[Card::Island])
+            .actions(&[ME.casts(BARBARA), Resolve, ME.has(Zone::Hand, Card::Island, 1)]),
+    ];
+}

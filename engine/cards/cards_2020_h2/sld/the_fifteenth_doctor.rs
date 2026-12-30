@@ -39,3 +39,55 @@ pub static CARD: CardDef = Printed::TheFifteenthDoctor
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DOCTOR: &str = Card::TheFifteenthDoctor;
+    const BOLT: &str = Card::LightningBolt;
+    const BEARS: &str = Prop::GreenCreature;
+    const SCIMITAR: &str = Card::LeoninScimitar;
+
+    const fn can_cast(card: &'static str, available: bool) -> Action {
+        Action::assert(Assertion::CastAvailable {
+            player: P0,
+            zone: Zone::Hand,
+            card,
+            available,
+        })
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("an artifact helps cast the first nonartifact spell")
+            .interaction(&[SCIMITAR])
+            .battlefield(P0, &[DOCTOR, Card::Forest, SCIMITAR])
+            .hand(P0, &[BEARS])
+            .actions(&[can_cast(BEARS, true)]),
+        // The Bolt was cast before the Doctor entered, and was the first.
+        Scenario::new("a spell cast before the Doctor entered was the first")
+            .interaction(&[BOLT, SCIMITAR])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Plains,
+                    Card::Plains,
+                    SCIMITAR,
+                ],
+            )
+            .hand(P0, &[BOLT, DOCTOR, BEARS, Card::Forest])
+            .actions(&[
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.casts(DOCTOR),
+                Resolve,
+                Resolve,
+                ME.plays(Card::Forest),
+                can_cast(BEARS, false),
+            ]),
+    ];
+}

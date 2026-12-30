@@ -55,3 +55,47 @@ pub static CARD: CardDef = Printed::EstridTheMasked
     .wordings(&[Wording::of(0).says_each()])
     .card()
     .creating(&[&MASK]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ESTRID: &str = Card::EstridTheMasked;
+    const COURSER: &str = Card::NyxbornCourser;
+    const PACIFISM: &str = Card::Pacifism;
+    const BOLT: &str = Card::LightningBolt;
+    const PLAIN: &str = Prop::Vanilla;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Nothing but the returning Courser can take the Pacifism.
+        Scenario::new("Estrid's Auras can enchant an enchantment returned before them")
+            .interaction(&[COURSER, PACIFISM])
+            .permanents(
+                P0,
+                &[Permanent::new(ESTRID).counters(CounterKind::Loyalty, 8)],
+            )
+            .graveyard(P0, &[PACIFISM, COURSER])
+            .library(P0, &[Card::Island; 8])
+            .actions(&[
+                ME.activates(ESTRID, 2),
+                Resolve,
+                ME.controls(COURSER, 1),
+                ME.controls(PACIFISM, 1),
+            ]),
+        Scenario::new("the Mask saves the permanent it is attached to")
+            .interaction(&[BOLT])
+            .battlefield(P0, &[ESTRID, PLAIN, Card::Mountain])
+            .hand(P0, &[BOLT])
+            .actions(&[
+                ME.activates(ESTRID, 1),
+                ME.targets(PLAIN),
+                Resolve,
+                ME.controls(Token::Mask.name, 1),
+                ME.casts(BOLT),
+                ME.targets(PLAIN),
+                Resolve,
+                ME.controls(PLAIN, 1),
+                ME.controls(Token::Mask.name, 0),
+            ]),
+    ];
+}
