@@ -22,7 +22,7 @@ fn counting_every_aura_on_the_source_says_it_is_enchanted() {
     ));
     assert_eq!(
         render_ability(&ABILITY),
-        "If it's enchanted by exactly two Auras, draw a card."
+        "If this spell is enchanted by exactly two Auras, draw a card."
     );
 }
 
@@ -41,7 +41,7 @@ fn counting_only_your_auras_does_not_say_every_aura() {
         ),
         &draw(you(), 1),
     ));
-    assert!(!render_ability(&ABILITY).contains("enchanted by"));
+    assert!(!render_ability(&ABILITY).contains("is enchanted by"));
 }
 
 /// The controller goads, so "you may goad" and not "you may have goad".

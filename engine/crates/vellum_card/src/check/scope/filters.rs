@@ -216,7 +216,10 @@ impl Scope<'_> {
                 if matches!(
                     (stat, amount),
                     (Stat::ManaValue, Amount::ManaValue(_))
-                        | (Stat::Power, Amount::Power(Objects::Target(_)) | Amount::Count(_))
+                        | (
+                            Stat::Power,
+                            Amount::Power(Objects::Target(_)) | Amount::Count(_)
+                        )
                 ) {
                     self.amount(amount)
                 } else {

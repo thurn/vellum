@@ -4,8 +4,8 @@ use super::super::filters::{are_blocking, zone_name};
 use super::super::words::{how_many, with_article};
 use super::{Ctx, whole_zone};
 use crate::Condition;
-use crate::effect::{Amount, Comparison, Objects, Players, Quality};
 use crate::Subtype;
+use crate::effect::{Amount, Comparison, Objects, Players, Quality};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -101,7 +101,7 @@ impl Ctx {
             // "As long as this creature is enchanted by exactly two Auras".
             Amount::Count(objects) if counts_auras_on_this(*objects) => {
                 let auras = if n == 1 { "Aura" } else { "Auras" };
-                Some(format!("it's enchanted by {many} {auras}"))
+                Some(format!("{} is enchanted by {many} {auras}", self.this))
             }
             Amount::Count(objects) => {
                 if let Some((players, zone)) = whole_zone(*objects)

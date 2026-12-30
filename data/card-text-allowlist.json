@@ -14728,10 +14728,9 @@
   },
   "Kitsune Mystic // Autumn-Tail, Kitsune Sage": {
     "reason": "wording",
-    "note": "The new creature is no target, so the renderer says it as a choice on resolution among creatures other than the Aura's host that it could enchant. \"There are two or more Auras attached\" is \"is enchanted by two or more Auras\".",
+    "note": "The new creature is no target, so the renderer says it as a choice on resolution among creatures other than the Aura's host that it could enchant.",
     "missing": [
-      "another",
-      "enchanted"
+      "another"
     ],
     "extra": [
       "could",
