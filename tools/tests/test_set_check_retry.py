@@ -13,8 +13,8 @@ from vellum_tools.card_ingest import marker
 from vellum_tools.card_ingest.report import Report
 from vellum_tools.card_ingest.steps import build
 
-from .test_card_ingest import KEPT, OLD, WEAK, commands, sources
-from .test_set_check import LOSING, HandCommands, check, tree
+from .test_card_ingest import BROKEN, KEPT, OLD, WEAK, commands, sources
+from .test_set_check import LOSING, HandCommands, check, tree, written
 
 __all__ = ["commands", "sources", "tree"]  # fixtures
 
@@ -35,9 +35,12 @@ def test_a_card_that_only_its_file_or_proof_fails_skips_the_costly_steps(
     printed = capsys.readouterr().out
     assert "marker:edited draft" in printed and "play:unproven" in printed
     assert f"having failed first: {KEPT}, {WEAK}." in printed
-    # The edited draft shares the eligible cards' render and play, so its faults there show too.
+    # The edited draft is not rendered or played. The others are, whatever they then fail.
+    [rendered] = [a for a in tree.ran if "render" in a]
     [played] = [a for a in tree.ran if a[:2] == [*build.COMMAND_RUN, "check"]]
-    assert {KEPT, WEAK, OLD} <= set(played)
+    for args in (rendered, played):
+        assert KEPT not in args and WEAK in args and OLD in args
+    assert f"Not rendered or played, being edited drafts: {KEPT}." in printed
     [oracle] = [args for args in tree.ran if "oracle" in args]
     assert OLD in oracle and KEPT not in oracle and WEAK not in oracle
     both = f"'{KEPT}' '{WEAK}'"
@@ -49,6 +52,58 @@ def test_a_card_that_only_its_file_or_proof_fails_skips_the_costly_steps(
     assert check(sources, KEPT, WEAK) == 1
     assert build.COMMAND not in tree.ran
     assert not any("oracle" in args for args in tree.ran)
+
+
+@pytest.mark.parametrize("fast", [False, True])
+def test_an_edited_draft_costs_a_clean_card_nothing_and_cannot_qualify(
+    sources: card.Sources,
+    tree: HandCommands,
+    capsys: pytest.CaptureFixture[str],
+    fast: bool,
+) -> None:
+    def operations() -> list[list[str]]:
+        """The commands after the build that name cards, which the oracles may repeat."""
+        found = [a for a in tree.ran if a[:2] != ["cargo", "build"]]
+        tree.ran.clear()
+        return found
+
+    def named(commands: list[list[str]], name: str) -> int:
+        return sum(name in args for args in commands)
+
+    edited: Path = tree.path(KEPT)
+    edited.write_text(marker.stamp(edited.read_text()) + "// edited\n")
+    before = edited.read_text()
+    clean = tree.path(OLD).read_text()
+    assert check(sources, OLD, fast=fast, mark=not fast) == 0
+    alone = operations()
+    marked = tree.path(OLD).read_text()
+    capsys.readouterr()
+
+    tree.path(OLD).write_text(clean)
+    assert check(sources, KEPT, OLD, fast=fast, mark=not fast) == 1
+    mixed = operations()
+    assert named(mixed, KEPT) == 0, "no step after the build takes the edited draft"
+    assert named(mixed, OLD) == named(alone, OLD) > 0
+    assert tree.path(OLD).read_text() == marked, "the same debts as alone"
+    assert edited.read_text() == before, "not marked"
+    printed = capsys.readouterr().out
+    assert f"FAIL  {KEPT}" in printed and f"pass  {OLD}" in printed
+    assert "marker:edited draft" in printed and "1 of 2 cards pass" in printed
+    assert f"just set check --fast '{KEPT}'" in printed
+
+
+def test_an_edited_draft_that_does_not_build_is_still_reported_and_restored(
+    sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
+) -> None:
+    broken = BROKEN[0]
+    path: Path = tree.path(broken)
+    path.write_text(marker.stamp(written(broken)) + "// edited\n")
+    before = path.read_text()
+    assert check(sources, broken, OLD, fast=True) == 1
+    printed = capsys.readouterr().out
+    assert "marker:edited draft" in printed and "\n      build\n" not in printed
+    assert f"FAIL  {broken}" in printed and f"pass  {OLD}" in printed
+    assert path.read_text() == before
 
 
 def test_a_batch_of_only_edited_drafts_runs_no_step_and_marks_nothing(

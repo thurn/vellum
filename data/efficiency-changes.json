@@ -5870,5 +5870,10 @@
     "label": "Preparing an oracle batch for playback reads each card store record once, not once each for the cache key, XMage and Forge. A batch of 17 scenarios on four cards went from 69 store reads to 22.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` no longer renders or plays an edited draft, which fails whatever those steps say, when other cards of its batch go on. The draft is still built. In a test batch of one edited draft and one clean card, the steps after the build now take the clean card only. CPU time saved was not measured.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
