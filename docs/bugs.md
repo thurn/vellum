@@ -15035,3 +15035,9 @@ was not found and fixed in the same session. Newest first.
   it. Guard: `two_triggers_of_a_permanent_that_left_are_taken_once` in
   `vellum_rules_tests`, and the scenarios of a destroyed Priority Boarding in
   `engine/crates/vellum_cards/src/library/revealed_by_dice.rs`.
+
+- Auto-pay tapped Gold Myr or Llanowar Elves for a generic cost and left an
+  untapped land, so the creature could no longer attack or block. A mana creature
+  had the same rank as a basic land, and the tie went to whichever card name came
+  first. A source that is a creature now ranks after one that is not. Guard:
+  `automatic_payment_taps_lands_before_mana_creatures_in_either_seat`.
