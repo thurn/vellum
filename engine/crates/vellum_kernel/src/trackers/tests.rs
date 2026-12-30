@@ -557,6 +557,28 @@ fn the_cycles_of_a_third_card_need_large() {
     assert!(large.fits::<Small>().is_err());
 }
 
+/// The names of the creatures that dealt combat damage share that number too, a bit each above the
+/// cycles and the casts, and a name noted twice is noted once.
+#[test]
+fn combat_victims_share_the_number_of_cycles_and_casts() {
+    let (mut t, mut s) = counting(false);
+    t.ask_cycles(&[0]);
+    t.ask_named_casts(&[1]);
+    t.ask_combat_victims(&["Asked First", "Asked Second"]);
+    let card = crate::CardIx::new;
+    for _ in 0..2 {
+        s.add_combat_victim(&t, Seat::P1, 1).unwrap();
+    }
+    s.add_named_cast(&t, Seat::P1, 0).unwrap();
+    let hit = |player| {
+        ["Asked First", "Asked Second", "Never Asked"].map(|name| s.combat_victim(&t, player, name))
+    };
+    assert_eq!(hit(Seat::P1), [false, true, false]);
+    assert_eq!(hit(Seat::P0), [false; 3]);
+    assert_eq!(s.named_casts(&t, Seat::P1, card(1)), 1);
+    assert_eq!(s.times_cycled(&t, Seat::P1, card(0)), 0);
+}
+
 /// The casts by name share a player's number with the cycles, each card at bits of its own, and
 /// stop at the most a card can tell apart.
 #[test]

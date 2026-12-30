@@ -31,6 +31,18 @@ const SPELL_TYPES: [Types; 8] = [
     Types::SORCERY,
 ];
 
+/// The card types a permanent can have, by their bits in [`Count::SacrificedTypes`]: the six
+/// permanent types (see CR 110.4) and kindred.
+const PERMANENT_TYPES: [Types; 7] = [
+    Types::ARTIFACT,
+    Types::BATTLE,
+    Types::CREATURE,
+    Types::ENCHANTMENT,
+    Types::KINDRED,
+    Types::PLANESWALKER,
+    Types::LAND,
+];
+
 /// How many kinds a count of kinds has a bit for.
 pub(crate) const MOST_KINDS: usize = 63;
 
@@ -38,6 +50,19 @@ pub(crate) const MOST_KINDS: usize = 63;
 /// [`Count::SpellKindsCast`], for the numbers a count can hold: 0 to 62.
 fn kind_bit(number: usize) -> Option<i64> {
     (number < MOST_KINDS).then(|| 1 << number)
+}
+
+/// One bit for each of `types` that is in `order`, by its place there. [`Full`] if a bit is past
+/// those of [`Layout::Count`]: none of [`SPELL_TYPES`] or [`PERMANENT_TYPES`] is, since the byte of
+/// [`crate::layout::Small`] has room for eight.
+fn type_bits<L: Layout>(types: Types, order: &[Types]) -> Result<L::Count, Full> {
+    let mut kinds = 0;
+    for (number, &one) in order.iter().enumerate() {
+        if types.intersects(one) {
+            kinds |= kind_bit(number).ok_or(Full::here())?;
+        }
+    }
+    L::Count::try_from_i64(kinds).ok_or(Full::here())
 }
 
 /// The bit of `filter` among `filters`, or none when no card of the game asks about it.
@@ -141,14 +166,26 @@ impl<L: Layout> State<L> {
         player: Seat,
         types: Types,
     ) -> Result<(), Full> {
-        let mut kinds = 0;
-        for (number, &one) in SPELL_TYPES.iter().enumerate() {
-            if types.intersects(one) {
-                kinds |= kind_bit(number).ok_or(Full::here())?;
-            }
-        }
-        let kinds = L::Count::try_from_i64(kinds).ok_or(Full::here())?;
+        let kinds = type_bits::<L>(types, &SPELL_TYPES)?;
         self.note_kinds(t, Count::SpellTypesCast, None, player, kinds, false)?;
+        Ok(())
+    }
+
+    /// Adds `types`, the card types of permanents `player` sacrifices, to those of the permanents
+    /// they sacrificed this turn ([`Count::SacrificedTypes`]). Nothing, in a game no card of which
+    /// asks ([`GameTable::tally_place`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the count has no room.
+    pub fn note_sacrificed_types(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        types: Types,
+    ) -> Result<(), Full> {
+        let kinds = type_bits::<L>(types, &PERMANENT_TYPES)?;
+        self.note_kinds(t, Count::SacrificedTypes, None, player, kinds, false)?;
         Ok(())
     }
 

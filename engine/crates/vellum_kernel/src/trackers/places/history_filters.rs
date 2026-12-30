@@ -36,6 +36,8 @@ pub(crate) struct HistoryFilters {
     /// The cards that ask whether a player cast another spell with their name, by their place in
     /// the game's table.
     pub(crate) named_casts: Vec<usize>,
+    /// The names cards give the creatures that dealt a player combat damage this game.
+    pub(crate) combat_victims: Vec<&'static str>,
     /// The moves between zones that tallies count, at most [`MOVE_PLACES`].
     pub(crate) moves: Vec<ZoneMoves>,
     /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].

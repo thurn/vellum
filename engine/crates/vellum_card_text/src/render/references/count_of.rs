@@ -350,6 +350,10 @@ impl Ctx {
                 "{} for each card type among spells you've cast this turn",
                 super::super::words::with_article(singular)
             ),
+            Amount::Tally(Players::You, Tally::SacrificedTypes, Span::ThisTurn) => format!(
+                "{} for each card type among permanents you've sacrificed this turn",
+                super::super::words::with_article(singular)
+            ),
             // Iridescent Hornbeetle's "create a ... token for each +1/+1 counter you've put on
             // creatures under your control this turn".
             Amount::Tally(Players::You, Tally::PlusOnePlacedOnOwnCreatures, Span::ThisTurn) => {

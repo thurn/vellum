@@ -140,8 +140,10 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// player combat damage ([`Filter::ControlledByDealtCombatDamageBy`]) or the creatures a player
 /// attacked with ([`Condition::AttackedWithAtLeast`]), the permanents a player put a counter on
 /// ([`Condition::PutCounterOnThisTurn`]), and those by which one
-/// counts the permanents a player sacrificed ([`Tally::SacrificedMatching`]), each once, in the
-/// order the cards name them. No game is played with more of the last four than there are places
+/// counts the permanents a player sacrificed ([`Tally::SacrificedMatching`]), and the names of the
+/// creatures that dealt a player combat damage ([`Tally::CombatVictimsByName`]), each once, in the
+/// order the cards name them. No game is played with more of the moves, counters removed,
+/// permanents counted once and sacrifices counted than there are places
 /// for ([`crate::trackers::MOVE_PLACES`], [`crate::trackers::REMOVED_KIND_PLACES`],
 /// [`crate::trackers::MET_PLACES`], [`crate::trackers::SACRIFICED_FILTER_PLACES`]). What each
 /// face asks as its spell becomes cast ([`crate::trackers::AskedAsCast`]) is found with them.
@@ -227,6 +229,11 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             }
             Node::Amount(&Amount::Tally(_, Tally::GreatestCastManaValue(filter), _)) => {
                 add(&mut found.greatest_casts, filter);
+            }
+            Node::Amount(&Amount::Tally(_, Tally::CombatVictimsByName(name), _))
+                if !found.combat_victims.contains(name) =>
+            {
+                found.combat_victims.push(*name);
             }
             Node::Amount(&Amount::Tally(_, Tally::CountersRemoved(kind), _))
                 if !found.removed.contains(&kind) =>

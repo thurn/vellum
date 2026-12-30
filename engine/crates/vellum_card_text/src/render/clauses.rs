@@ -439,6 +439,40 @@ impl Ctx {
                 }
                 clauses
             }
+            // "Attacking creatures get +1/+1 until end of turn. If [condition], untap those creatures
+            // and they get an additional +2/+2 until end of turn."
+            (
+                Some(Effect::Modify {
+                    modifications: [Modification::ModifyPt(..)],
+                    duration: Duration::EndOfTurn,
+                    ..
+                }),
+                Effect::If {
+                    then:
+                        Effect::Sequence(
+                            [
+                                Effect::Untap(Objects::Those),
+                                Effect::Modify {
+                                    objects: Objects::Those,
+                                    modifications: [Modification::ModifyPt(..)],
+                                    duration: Duration::EndOfTurn,
+                                },
+                            ],
+                        ),
+                    otherwise: None,
+                    ..
+                },
+            ) => {
+                let clauses = self.effect(effect);
+                let [untap, grow] = clauses.as_slice() else {
+                    return clauses;
+                };
+                let untap = untap.replacen("untap them", "untap those creatures", 1);
+                vec![format!(
+                    "{untap} and {}",
+                    grow.replacen(" get ", " get an additional ", 1)
+                )]
+            }
             // "Exile X target creatures. Return the exiled cards to the battlefield ...".
             (
                 Some(Effect::Exile(exiled @ Objects::Target(_))),

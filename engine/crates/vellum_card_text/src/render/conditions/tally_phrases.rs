@@ -189,7 +189,14 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
         Tally::Scried if you && span == Span::ThisTurn => format!("you've scried {when}"),
         Tally::Scried => format!("{who} scried {when}"),
         Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
-        Tally::PermanentsSacrificed => format!("{who} sacrificed a permanent {when}"),
+        // A permanent has at least one card type, so one type among them is one permanent.
+        Tally::PermanentsSacrificed | Tally::SacrificedTypes => {
+            format!("{who} sacrificed a permanent {when}")
+        }
+        Tally::CombatVictimsByName(name) => format!(
+            "{who} {} dealt combat damage {when} by a creature named {name}",
+            if you { "were" } else { "was" }
+        ),
         Tally::SacrificedMatching(_) => format!("{who} sacrificed one of those permanents {when}"),
     }
 }
@@ -231,7 +238,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::TokensCreated => "create a token",
         Tally::SpellsCastManaValue => "cast a spell with mana value 1 or greater",
         Tally::ManaSpentOnSpells => "spend mana to cast spells",
-        Tally::PermanentsSacrificed => "sacrifice a permanent",
+        Tally::PermanentsSacrificed | Tally::SacrificedTypes => "sacrifice a permanent",
         Tally::PlayedFromElsewhere => "play a land or cast a spell from anywhere other than a hand",
         Tally::PlayedFromExile => "play a card from exile",
         Tally::Surveiled => "surveil",
@@ -271,7 +278,8 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::SacrificedMatching(_)
         | Tally::GreatestCastManaValue(_)
         | Tally::SpellsCastMatching(_)
-        | Tally::SpellsPaidFrom(_) => return None,
+        | Tally::SpellsPaidFrom(_)
+        | Tally::CombatVictimsByName(_) => return None,
     })
 }
 

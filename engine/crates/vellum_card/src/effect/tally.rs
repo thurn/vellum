@@ -404,6 +404,23 @@ pub enum Tally {
     ///
     /// [CR 700.3]: https://yawgatog.com/resources/magic-rules/#R7003
     GuessesAndPiles,
+    /// The different card types among the permanents the player sacrificed: Korvold, Gleeful
+    /// Glutton's "for each card type among permanents you've sacrificed this turn". Each permanent
+    /// is judged as it last existed on the battlefield ([CR 608.2h]): "the effect uses the object's
+    /// last known information." So a token counts, an artifact creature counts both of its types,
+    /// and a type that several of them had counts once. Kindred is a card type too, but a supertype
+    /// such as legendary is none (see CR 300.1). Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    SacrificedTypes,
+    /// Whether the player was dealt combat damage by a creature with this name, 1 or 0: Gollum,
+    /// Obsessed Stalker's "each opponent dealt combat damage this game by a creature named Gollum,
+    /// Obsessed Stalker". The creature's name is read as it deals the damage, so a copy with that
+    /// name counts and a face-down card with it does not, whoever controlled the creature and
+    /// whatever became of it since. Damage to a planeswalker or a battle is dealt to no player (see
+    /// CR 120.1). Kept for [`Span::ThisGame`] only. The name is behind a
+    /// reference of one word, so a [`Tally`] stays as small as its other entries make it.
+    CombatVictimsByName(&'static &'static str),
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -508,7 +525,8 @@ pub enum Span {
     ThisTurn,
     /// The turn before this one, whoever's turn it was.
     LastTurn,
-    /// Since the game began: only [`Tally::SpellsCast`] is kept so long.
+    /// Since the game began: only [`Tally::SpellsCast`] and [`Tally::CombatVictimsByName`] are
+    /// kept so long.
     ThisGame,
     /// Since the last turn of the player it is counted for ended, or since the game began for one
     /// who has had no turn: only [`Tally::CombatDamageTaken`] is kept so. Marchesa, Resolute
@@ -563,8 +581,8 @@ impl Tally {
     }
 
     /// Whether a tally of `span` is kept at all: a flag kind only this turn, and only
-    /// [`Tally::SpellsCast`] for the whole game or [`Tally::CombatDamageTaken`] since a player's
-    /// last turn.
+    /// [`Tally::SpellsCast`] and [`Tally::CombatVictimsByName`] for the whole game or
+    /// [`Tally::CombatDamageTaken`] since a player's last turn.
     #[inline]
     pub const fn kept_for(self, span: Span) -> bool {
         match span {
@@ -575,7 +593,9 @@ impl Tally {
                         | Tally::PutCounterOnCreature(CounterKind::PlusOne)
                 ) || !matches!(
                     self,
-                    Tally::CountersPutOnYourPermanents(_) | Tally::PutCounterOnCreature(_)
+                    Tally::CountersPutOnYourPermanents(_)
+                        | Tally::PutCounterOnCreature(_)
+                        | Tally::CombatVictimsByName(_)
                 )
             }
             Span::LastTurn => {
@@ -599,11 +619,15 @@ impl Tally {
                             | Tally::SpellsCastManaValue
                             | Tally::GreatestCastManaValue(_)
                             | Tally::SpellCardTypes
+                            | Tally::SacrificedTypes
+                            | Tally::CombatVictimsByName(_)
                             | Tally::TokensCreated
                             | Tally::SpellsPaidFrom(_)
                     )
             }
-            Span::ThisGame => matches!(self, Tally::SpellsCast),
+            Span::ThisGame => {
+                matches!(self, Tally::SpellsCast | Tally::CombatVictimsByName(_))
+            }
             Span::SinceYourLastTurn => matches!(self, Tally::CombatDamageTaken),
         }
     }

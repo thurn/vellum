@@ -103,7 +103,9 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 // All of them added up, and of any kind.
                 Tally::GreatestCastManaValue(_) => Some(Tally::SpellsCastManaValue),
                 // A permanent of another kind.
-                Tally::SacrificedMatching(_) => Some(Tally::PermanentsSacrificed),
+                Tally::SacrificedMatching(_)
+                // How many there were, whatever their card types.
+                | Tally::SacrificedTypes => Some(Tally::PermanentsSacrificed),
                 // A permanent card that arrived in the graveyard, and one that left it.
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 // A creature that was exiled, or left for any zone, and one that died.

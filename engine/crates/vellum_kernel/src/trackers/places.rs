@@ -178,6 +178,9 @@ pub struct Tallies {
     /// The cards that ask whether a player cast another spell with their name this game
     /// ([`Tallies::named_casts`]).
     named_casts: Vec<usize>,
+    /// The names cards give the creatures that dealt a player combat damage this game
+    /// ([`Tallies::combat_victims`]).
+    combat_victims: Vec<&'static str>,
     /// Whether some card asks what left the battlefield or went to a graveyard this turn
     /// ([`Tallies::notes_departures`]).
     departures: bool,
@@ -234,6 +237,7 @@ impl Tallies {
         met: Vec::new(),
         cycled: Vec::new(),
         named_casts: Vec::new(),
+        combat_victims: Vec::new(),
         departures: false,
         ranks_entries: false,
         first_casts: false,
@@ -270,6 +274,7 @@ impl Tallies {
         tallies.met = history.met;
         tallies.cycled = history.cycled;
         tallies.named_casts = history.named_casts;
+        tallies.combat_victims = history.combat_victims;
         tallies.ranks_entries = history.ranks_entries;
         tallies.first_casts = history.first_casts;
         tallies.ranks_casts = history.ranks_casts;
@@ -402,6 +407,7 @@ impl Tallies {
             Count::CreaturesExiled,
             Count::CreaturesLeft,
             Count::PermanentsSacrificed,
+            Count::SacrificedTypes,
             Count::CardsPutIntoExile,
         ];
         self.departures = !self.sacrifice_filters.is_empty()
@@ -544,6 +550,14 @@ impl Tallies {
     #[inline]
     pub(crate) fn named_casts(&self) -> &[usize] {
         &self.named_casts
+    }
+
+    /// The names that cards of the game give the creatures that dealt a player combat damage this
+    /// game ([`Tally::CombatVictimsByName`]), each once. The place of one in this list finds its bit
+    /// ([`State::combat_victim`]).
+    #[inline]
+    pub(crate) fn combat_victims(&self) -> &[&'static str] {
+        &self.combat_victims
     }
 
     /// Each kind of counter whose removals from permanents a card counts
