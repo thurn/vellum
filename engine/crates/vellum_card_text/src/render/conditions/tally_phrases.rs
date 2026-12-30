@@ -1,9 +1,11 @@
 //! Phrases for whether a turn tally happened or did not happen.
 
 use crate::effect::{Amount, Comparison, Condition, Span, Tally};
+use crate::{Filter, Zone};
 
 use super::super::amounts::{has_done, span_words};
 use super::super::words::{mana_color, with_article};
+use super::turn_history::cast_zone;
 
 /// "[Who] gained life this turn", "[who] descended this turn", "a creature died this turn":
 /// that the tally happened at least once.
@@ -29,6 +31,15 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
         Tally::InstantsAndSorceriesCast => format!(
             "{who}{} an instant or sorcery spell {when}",
             has_done(you, span, "cast", "cast")
+        ),
+        Tally::SpellsCastMatching(&Filter::CastFrom(zone)) if zone != Zone::Hand => format!(
+            "{who}{} a spell from {} {when}",
+            has_done(you, span, "cast", "cast"),
+            if zone == Zone::Graveyard {
+                "a graveyard"
+            } else {
+                cast_zone(zone)
+            }
         ),
         Tally::SpellsCastMatching(_) => format!(
             "{who}{} one of those spells {when}",
@@ -102,6 +113,10 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
         Tally::PlaneswalkerLoyaltyActivations => {
             format!("{who} activated a loyalty ability of a planeswalker {when}")
         }
+        Tally::GraveyardActivations => format!(
+            "{who}{} an ability of a card in a graveyard {when}",
+            has_done(you, span, "activated", "activated")
+        ),
         Tally::CreaturesExiled => {
             let whose = whose(who, you);
             format!("a creature was exiled under {whose} control {when}")
@@ -252,6 +267,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::CardsDiscarded => "discard a card",
         Tally::ExhaustActivations => "activate an exhaust ability",
         Tally::PlaneswalkerLoyaltyActivations => "activate a loyalty ability of a planeswalker",
+        Tally::GraveyardActivations => "activate an ability of a card in a graveyard",
         Tally::SpellsWarped => "warp a spell",
         Tally::EnergyPaidOrLost => "pay or lose {E}",
         Tally::CreaturesDied
@@ -290,14 +306,22 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
     })
 }
 
-/// "You've scried or surveilled this turn": two flags of one player's turn, whose sentences `each`
-/// holds, share their first and last words.
+/// "You've scried or surveilled this turn", "you've cast a spell from a graveyard or activated an
+/// ability of a card in a graveyard this turn": two things one player did this turn, whose sentences
+/// `each` holds, share their first and last words.
 pub(super) fn scried_or_surveilled(conditions: &[Condition], each: &[String]) -> Option<String> {
     let did = |condition: &Condition| {
         matches!(
             condition,
             Condition::Compare(
-                Amount::Tally(_, Tally::Scried | Tally::Surveiled, Span::ThisTurn),
+                Amount::Tally(
+                    _,
+                    Tally::Scried
+                        | Tally::Surveiled
+                        | Tally::SpellsCastMatching(Filter::CastFrom(_))
+                        | Tally::GraveyardActivations,
+                    Span::ThisTurn
+                ),
                 Comparison::AtLeast,
                 Amount::Fixed(1)
             )

@@ -112,9 +112,9 @@ pub use player::{
     protected_from_opponents,
 };
 pub(crate) use player::{
-    draws_allowed, exhaust_begun, exhausts_again, life_can_change, life_can_rise, limits_draws,
-    on_any_turn, player_protection_maker, player_rule_any, protected_from, protection_giver,
-    settle_for_draws, started_protections, unspent_mana,
+    draws_allowed, exhaust_begun, exhausts_again, graveyard_ability_begun, life_can_change,
+    life_can_rise, limits_draws, on_any_turn, player_protection_maker, player_rule_any,
+    protected_from, protection_giver, settle_for_draws, started_protections, unspent_mana,
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub(crate) use power_up::{power_up_activated, power_up_open};

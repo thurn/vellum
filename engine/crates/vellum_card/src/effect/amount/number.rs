@@ -241,6 +241,14 @@ pub enum Amount {
     Life(Players),
     /// The last life total noted for each of these permanents (see CR 607.2).
     NotedLifeTotal(Objects),
+    /// "The life paid as [this] entered" ([`crate::Rewrite::PayLifeAsEnters`]), and 0 for a permanent
+    /// that paid none. Only of [`Objects::This`], in an ability that has no X of its own and
+    /// counts nothing that paid for it: an ability
+    /// on the stack still reads it once its source has left ([CR 608.2h]). A permanent that becomes a
+    /// copy of this one later paid nothing. Phyrexian Processor.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    EntryLifePaid(Objects),
     /// The most any of the players has of an amount, as "an opponent controls more lands
     /// than you" holds the most lands any opponent controls against yours. The amount is
     /// read for each of them in your place: its "you" is that player. Zero with no such

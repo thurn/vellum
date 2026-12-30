@@ -919,12 +919,6 @@
     "gap": "XMage asks the opponent to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
   },
   {
-    "oracle": "forge",
-    "card": "Vizkopa Confessor",
-    "scenario": "generated 3: cast from hand",
-    "gap": "Forge's script for Vizkopa Confessor pays the life as a cost whose amount its AI picks without asking the harness, so the script cannot give the amount Vellum chose."
-  },
-  {
     "oracle": "xmage",
     "card": "Wizard Class",
     "scenario": "Level three triggers for each card drawn",
@@ -3045,24 +3039,6 @@
     "card": "Tyvar, the Pummeler",
     "scenario": "generated 17: activate ability 0 and on to the next upkeep on the battlefield with a 2/1 of mana value 1",
     "gap": "The script names the ability by the short name Tyvar, and Forge words it with the full name Tyvar, the Pummeler, so the script finds no ability to activate."
-  },
-  {
-    "oracle": "forge",
-    "card": "Necrodominance",
-    "scenario": "Necrodominance draws as many cards as the life paid",
-    "gap": "Forge's script pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
-  },
-  {
-    "oracle": "forge",
-    "card": "Necrodominance",
-    "scenario": "Necrodominance draws nothing when no life is paid",
-    "gap": "Forge's script pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
-  },
-  {
-    "oracle": "forge",
-    "card": "Necrodominance",
-    "scenario": "generated 89: wait for a step twice on the battlefield",
-    "gap": "Forge's script pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
   },
   {
     "oracle": "forge",
@@ -14881,5 +14857,17 @@
     "card": "Heirloom Blade",
     "scenario": "a Clone that died is compared as the creature it was",
     "gap": "The replay ends with no Grizzly Bears in hand, though XMage's Heirloom Blade compares with the equipped creature as it was. The fault is taken to be in the replay of Clone's copy choice, which was not traced. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Laboratory Drudge",
+    "scenario": "Laboratory Drudge draws after a mana ability of a card in a graveyard",
+    "gap": "XMage's test player finds no mana ability of a card in a graveyard, so the exporter's script can't exile Jack-o'-Lantern to pay for the spell."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Runadi, Behemoth Caller",
+    "scenario": "Runadi counts the X of a spell in its mana value",
+    "gap": "Feral Hydra enters with its own counters and Runadi's, and XMage asks which of the two replacement effects applies first. Either order gives the same counters, so Vellum asks nothing and the exporter scripts no answer (\"Missing CHOICE def\"). Forge plays the scenario."
   }
 ]

@@ -49,6 +49,8 @@ pub struct Entry<L: Layout = Small> {
     pub time_of_day: Option<vellum_card::TimeOfDay>,
     /// Life as the permanent enters, before triggered abilities can change it.
     pub noted_life: Option<L::Life>,
+    /// The life its controller paid as it entered ([`vellum_card::Rewrite::PayLifeAsEnters`]).
+    pub life_paid: Option<L::Life>,
     /// Whether this entering permanent enters tapped if it is a land.
     pub lands_tapped: bool,
     /// Its controller paid, before the move, the cost a replacement that lets it enter only
@@ -189,6 +191,12 @@ pub(crate) fn arrive<L: Layout>(
         s.remember(
             slot,
             Memo::NotedLife(vellum_kernel::memos::PackedLife(life)),
+        )?;
+    }
+    if let Some(life) = entry.life_paid {
+        s.remember(
+            slot,
+            Memo::EntryLifePaid(vellum_kernel::memos::PackedLife(life)),
         )?;
     }
     if let Some(time) = entry.time_of_day {

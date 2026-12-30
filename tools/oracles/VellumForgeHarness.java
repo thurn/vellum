@@ -6245,8 +6245,11 @@ public final class VellumForgeHarness {
             // "You may pay {X}" as a trigger resolves: Vellum's player chooses X as they pay.
             if (ability.getPayCosts() != null && ability.getPayCosts().hasXInAnyCostPart()) {
                 JsonObject x = run.takeFollowing(player, Set.of("X"));
-                if (x != null) {
-                    ability.setXManaCostPaid(x.get("n").getAsInt());
+                // "Pay any amount of life" is a cost of X life, whose X Forge's AI takes from what was
+                // set here instead of asking.
+                JsonObject paid = x != null ? x : run.takeFollowingFor(player, "pay-any-life");
+                if (paid != null) {
+                    ability.setXManaCostPaid(paid.get("n").getAsInt());
                 }
             } else if (ability.isTrigger() && ability.getTrigger().getSpawningAbility() == null
                     && ability.getTrigger().getMode() == TriggerType.ChangesZone

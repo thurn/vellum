@@ -232,6 +232,7 @@ impl<L: Layout> State<L> {
                 | Memo::SecretOpponent { .. }
                 | Memo::FaceUnderCopy(_)
                 | Memo::NotedLife(_)
+                | Memo::EntryLifePaid(_)
                 | Memo::NotedType(_)
                 | Memo::NotedMana(_)
                 | Memo::NotedManaOf(..)

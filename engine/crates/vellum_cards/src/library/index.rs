@@ -417,6 +417,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     shared::BY_CARD,
     shared_qualities::BY_CARD,
     speed::BY_CARD,
+    graveyard_activity_and_entry_life::BY_CARD,
     radiation::BY_CARD,
     milled_cards::BY_CARD,
     spell_control::BY_CARD,

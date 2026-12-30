@@ -110,6 +110,8 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 | Tally::SacrificedTypes => Some(Tally::PermanentsSacrificed),
                 // A permanent card that arrived in the graveyard, and one that left it.
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
+                // A card whose ability was activated in a graveyard, and one that left it.
+                Tally::GraveyardActivations => Some(Tally::CardsLeftGraveyard),
                 // A creature that was exiled, or left for any zone, and one that died.
                 Tally::CreaturesExiled | Tally::CreaturesLeft => Some(Tally::CreaturesDied),
                 // A creature declared twice, two that attack one player, and a creature that

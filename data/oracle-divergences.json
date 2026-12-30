@@ -19793,5 +19793,200 @@
       "'until end of turn'). If no duration is stated, it lasts until the end ",
       "of the game.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Laboratory Drudge",
+    "scenario": [
+      "Laboratory Drudge draws after an ability of a card in a graveyard is ",
+      "activated"
+    ],
+    "reason": [
+      "LaboratoryDrudgeWatcher.watch reads the zone of the ACTIVATED_ABILITY ",
+      "event, which PlayerImpl.playAbility never sets, so no activation of a ",
+      "card in a graveyard is ever counted and no card is drawn."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/l/LaboratoryDrudge.java",
+      "#LaboratoryDrudgeWatcher.watch"
+    ],
+    "cr": [
+      "CR 602.2a (https://yawgatog.com/resources/magic-rules/#R6022a): \"The ",
+      "player announces that they are activating the ability. If an activated ",
+      "ability is being activated from a hidden zone, the card that has that ",
+      "ability is revealed (see rule 701.20a). That ability is created on the ",
+      "stack as an object that's not a card. It becomes the topmost object on ",
+      "the stack. It has the text of the ability that created it, and no ",
+      "other characteristics. Its controller is the player who activated the ",
+      "ability. The ability remains on the stack until it's countered, it ",
+      "resolves, or an effect moves it elsewhere.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Laboratory Drudge",
+    "scenario": [
+      "Laboratory Drudge draws at the end of an opponent's turn for that ",
+      "turn's activation"
+    ],
+    "reason": [
+      "LaboratoryDrudgeWatcher.watch reads the zone of the ACTIVATED_ABILITY ",
+      "event, which PlayerImpl.playAbility never sets, so no activation of a ",
+      "card in a graveyard is ever counted and no card is drawn."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/l/LaboratoryDrudge.java",
+      "#LaboratoryDrudgeWatcher.watch"
+    ],
+    "cr": [
+      "CR 602.2a (https://yawgatog.com/resources/magic-rules/#R6022a): \"The ",
+      "player announces that they are activating the ability. If an activated ",
+      "ability is being activated from a hidden zone, the card that has that ",
+      "ability is revealed (see rule 701.20a). That ability is created on the ",
+      "stack as an object that's not a card. It becomes the topmost object on ",
+      "the stack. It has the text of the ability that created it, and no ",
+      "other characteristics. Its controller is the player who activated the ",
+      "ability. The ability remains on the stack until it's countered, it ",
+      "resolves, or an effect moves it elsewhere.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Laboratory Drudge",
+    "scenario": "Laboratory Drudge draws nothing for a spell cast from hand",
+    "reason": [
+      "Forge's script puts the condition on the trigger as CheckSVar, so the ",
+      "ability doesn't trigger unless a graveyard card was already used. The ",
+      "card's \"if\" follows \"draw a card\", so the ability always triggers ",
+      "and asks as it resolves."
+    ],
+    "code": "forge-gui/res/cardsfolder/l/laboratory_drudge.txt#T:Mode$ Phase",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Laboratory Drudge",
+    "scenario": [
+      "Laboratory Drudge draws nothing for an ability activated from hand"
+    ],
+    "reason": [
+      "Forge's script puts the condition on the trigger as CheckSVar, so the ",
+      "ability doesn't trigger unless a graveyard card was already used. The ",
+      "card's \"if\" follows \"draw a card\", so the ability always triggers ",
+      "and asks as it resolves."
+    ],
+    "code": "forge-gui/res/cardsfolder/l/laboratory_drudge.txt#T:Mode$ Phase",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Laboratory Drudge",
+    "scenario": [
+      "Laboratory Drudge draws nothing for an opponent's graveyard ability"
+    ],
+    "reason": [
+      "Forge's script puts the condition on the trigger as CheckSVar, so the ",
+      "ability doesn't trigger unless a graveyard card was already used. The ",
+      "card's \"if\" follows \"draw a card\", so the ability always triggers ",
+      "and asks as it resolves."
+    ],
+    "code": "forge-gui/res/cardsfolder/l/laboratory_drudge.txt#T:Mode$ Phase",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Laboratory Drudge",
+    "scenario": "generated 10: to End of turn 4 on the battlefield",
+    "reason": [
+      "Forge's script puts the condition on the trigger as CheckSVar, so the ",
+      "ability doesn't trigger unless a graveyard card was already used. The ",
+      "card's \"if\" follows \"draw a card\", so the ability always triggers ",
+      "and asks as it resolves."
+    ],
+    "code": "forge-gui/res/cardsfolder/l/laboratory_drudge.txt#T:Mode$ Phase",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phyrexian Processor",
+    "scenario": [
+      "Phyrexian Processor destroyed in response still says the life paid"
+    ],
+    "reason": [
+      "The effect looks up the life paid under the artifact's zone change ",
+      "counter less one, which names the entry only while the artifact is on ",
+      "the battlefield. Once it has left, the counter is one higher, nothing ",
+      "is found and no token is made."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PhyrexianProcessor.java",
+      "#PhyrexianProcessorCreateTokenEffect.apply"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

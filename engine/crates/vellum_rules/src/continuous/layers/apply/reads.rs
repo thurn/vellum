@@ -254,6 +254,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
+            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::CommanderCasts(_)
             | Amount::GreatestCommanderManaValue(_)

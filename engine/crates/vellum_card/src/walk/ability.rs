@@ -21,6 +21,16 @@ impl Ability {
         counts
     }
 
+    /// Whether the ability reads the life its source's controller paid as it entered
+    /// ([`Amount::EntryLifePaid`]).
+    pub fn reads_entry_life(&self) -> bool {
+        let mut reads = false;
+        self.walk(&mut |node| {
+            reads |= matches!(node, Node::Amount(crate::Amount::EntryLifePaid(_)));
+        });
+        reads
+    }
+
     /// The most times that an instruction of the ability asks whether it was activated this turn
     /// ([`crate::Condition::ActivatedAtLeastThisTurn`]), or none if no instruction asks.
     pub fn counts_activations(&self) -> Option<u8> {
@@ -427,6 +437,7 @@ impl Ability {
                 | Rewrite::ExploreTwice
                 | Rewrite::DrawFirst(_)
                 | Rewrite::NoteLifeTotal
+                | Rewrite::PayLifeAsEnters
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife

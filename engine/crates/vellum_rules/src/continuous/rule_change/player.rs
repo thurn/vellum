@@ -362,6 +362,26 @@ pub(crate) fn on_any_turn<L: Layout>(
     player_rule(s, t, player, PlayerRules::FORETELL_ANY_TURN) && ability.is_foretell()
 }
 
+/// Counts an ability of the object in `slot` that `player` begins to activate, a mana ability or not,
+/// if the object is a card in a graveyard ([`Count::GraveyardActivations`]). It is counted before the
+/// costs are paid, so a card that its own cost exiles still counts. In a game with no card that asks,
+/// one load of the table.
+#[inline]
+pub(crate) fn graveyard_ability_begun<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> Result<(), crate::fixed::Full> {
+    let count = Count::GraveyardActivations;
+    if t.tally_place(count, vellum_card::Span::ThisTurn).is_some()
+        && s.object(slot).zone() == vellum_card::Zone::Graveyard
+    {
+        s.count(t, count, player)?;
+    }
+    Ok(())
+}
+
 /// Counts an exhaust ability `player` begins to activate, a mana ability or not, in a game a card
 /// of which asks (see [CR 702.177b]): "Such an effect allows that action only if you haven't begun
 /// to activate an exhaust ability this turn." The rule changes in force are found again at once,

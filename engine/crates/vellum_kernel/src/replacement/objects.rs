@@ -291,6 +291,7 @@ pub(super) fn with_objects(
             | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersUntapped
             | Rewrite::NoteLifeTotal
+            | Rewrite::PayLifeAsEnters
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::DrawInstead

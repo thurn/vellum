@@ -152,6 +152,14 @@ pub enum Tally {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     PlaneswalkerLoyaltyActivations,
+    /// The abilities of cards in a graveyard that the player activated, mana abilities included:
+    /// Laboratory Drudge's "if you've ... activated an ability of a card in a graveyard this turn".
+    /// Each counts by where its card was as the player began to activate it ([CR 602.2a]), so it
+    /// doesn't matter whether the cost exiled the card or whether the ability resolved. A special
+    /// action is no ability, and a spell cast from a graveyard is none either.
+    ///
+    /// [CR 602.2a]: https://yawgatog.com/resources/magic-rules/#R6022a
+    GraveyardActivations,
     /// The spells the player cast from their own hand, whatever became of them: Canyon Crab's "if
     /// you haven't cast a spell from your hand this turn". Each is counted as it becomes cast, by
     /// the zone it was in "before starting the process of casting" ([CR 601.2a]). So a spell cast

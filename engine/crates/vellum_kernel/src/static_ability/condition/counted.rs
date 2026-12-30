@@ -358,6 +358,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
         | Amount::NotedLifeTotal(_)
+        | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::CommanderCasts(_)
         | Amount::GreatestCommanderManaValue(_)

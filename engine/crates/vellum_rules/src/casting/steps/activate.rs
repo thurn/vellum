@@ -84,6 +84,9 @@ pub(crate) fn begin_activate<L: Layout>(
     {
         s.mark(slot, ObjectMarks::ACTIVATED_THIS_TURN)?;
     }
+    if !a.is_special_action() {
+        rule_change::graveyard_ability_begun(s, t, slot, player)?;
+    }
     // A special action is no activated ability, and foretell exiles its card unseen.
     if s.object(slot).zone() == Zone::Hand && !a.is_special_action() {
         parts::reveal_activation_source(s, sink, player, slot);

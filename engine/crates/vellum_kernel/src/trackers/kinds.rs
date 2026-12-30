@@ -571,6 +571,10 @@ kinds! {
         SpellsCastOwnTurn = "spells cast during their last turn" => None,
         /// What [`Count::NontokensPut`] was as the player's own last turn ended, in the same way.
         NontokensPutOwnTurn = "nontoken permanents they put onto the battlefield during their last turn" => None,
+        /// The abilities of cards in a graveyard the player activated this turn (`vellum_card`'s
+        /// `Tally::GraveyardActivations`), a mana ability or not. Kept only in a game with a card
+        /// that asks.
+        GraveyardActivations = "abilities of cards in a graveyard activated this turn" => None,
     }
 }
 

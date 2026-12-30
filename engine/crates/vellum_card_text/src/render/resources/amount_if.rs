@@ -112,6 +112,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
+            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::CommanderCasts(_)
             | Amount::GreatestCommanderManaValue(_)

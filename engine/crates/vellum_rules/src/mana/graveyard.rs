@@ -22,7 +22,7 @@ use vellum_kernel::UnsignedNumber as _;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ManaColor, ObjectAbility};
 use crate::continuous::ability_cost::{Begins, reduced_mana_at};
-use crate::continuous::rule_change::card_mana_locked;
+use crate::continuous::rule_change::{self, card_mana_locked};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -161,6 +161,7 @@ pub(super) fn finish<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
 ) -> Result<(), Full> {
+    rule_change::graveyard_ability_begun(s, t, slot, player)?;
     let watched = resolved::begin(s, t, player, slot, false)?;
     let words = s.ability_words(t, slot, ability);
     let source = s.object_ref(slot);
@@ -187,6 +188,7 @@ pub(super) fn activate_planned<L: Layout>(
 ) -> Result<(), Full> {
     let (_, printed) =
         ability_of(s, t, player, slot).expect("a card that makes mana in a graveyard");
+    rule_change::graveyard_ability_begun(s, t, slot, player)?;
     let watched = resolved::begin(s, t, player, slot, false)?;
     let source: ObjectRef<L> = s.object_ref(slot);
     event::move_one_by(s, t, sink, player, slot, Zone::Exile, Reason::Exile)?;

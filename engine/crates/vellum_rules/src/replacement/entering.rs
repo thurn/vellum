@@ -207,6 +207,9 @@ pub(super) fn entering<L: Layout>(
         match replacement.rewrite {
             Rewrite::EntersTapped => entry.tapped = true,
             Rewrite::NoteLifeTotal => entry.noted_life = Some(s.player(controller).life()),
+            Rewrite::PayLifeAsEnters => {
+                entry.life_paid = Some(super::paid_entry::pay_any_life(s, t, sink, slot, controller)?);
+            }
             // See CR 723.3a: "Some spells and abilities cause a permanent with a prepare
             // spell to become prepared or state that a permanent enters prepared."
             Rewrite::EntersPrepared => entry.preparation = Preparation::Prepared,

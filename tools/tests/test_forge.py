@@ -4083,6 +4083,7 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
         ("door", False),
         ("one-of", False),
         ("vote", False),
+        ("pay-any-life", False),
         ("read-ahead", False),
         ("add-counter-kind", False),
         ("choose-keyword", False),

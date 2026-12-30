@@ -92,6 +92,7 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
+            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::IdentityColors(_)
             | Amount::GreatestCommanderManaValue(_)

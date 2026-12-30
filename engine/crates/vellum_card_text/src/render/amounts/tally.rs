@@ -237,6 +237,10 @@ impl Ctx {
             Tally::PlaneswalkerLoyaltyActivations => {
                 format!("the number of loyalty abilities of planeswalkers {who} activated {when}")
             }
+            Tally::GraveyardActivations => {
+                let activated = has_done(you, span, "activated", "activated");
+                format!("the number of abilities of cards in a graveyard {who}{activated} {when}")
+            }
             Tally::SearchedLibrary => format!(
                 "the number of times {who} searched {} library {when}",
                 self.possessive(players)

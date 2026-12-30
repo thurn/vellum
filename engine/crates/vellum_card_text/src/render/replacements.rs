@@ -2,6 +2,8 @@
 //! enters tapped".
 
 mod as_enters;
+mod conditioned;
+mod damage;
 mod entering_attached;
 pub(in crate::render) use as_enters::choose_together;
 mod others_enter;
@@ -101,6 +103,9 @@ impl Ctx {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
             (_, Rewrite::NoteLifeTotal) => vec![format!("as {this} enters, note your life total")],
+            (_, Rewrite::PayLifeAsEnters) => {
+                vec![format!("as {this} enters, pay any amount of life")]
+            }
             (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(amount)) => {
                 vec![format!(
                     "if you would lose the game, instead exile {this} and your life total becomes equal to {}",
@@ -501,137 +506,13 @@ impl Ctx {
                 "if {this} would be put into a graveyard from the battlefield, instead exile it \
                  and take an extra turn after this one"
             )],
-            (Replaced::Damage(matching), Rewrite::Multiply(n)) => {
-                vec![self.doubles_all_damage(*matching, n).unwrap_or_else(|| {
-                    self.replaced_damage(*matching, super::prevention::Dealt::Times(n))
-                })]
-            }
-            (Replaced::Damage(matching), Rewrite::Plus(n)) => {
-                vec![self.replaced_damage(*matching, super::prevention::Dealt::Plus(n))]
-            }
-            (Replaced::Damage(matching), Rewrite::PlusAmount(amount)) => {
-                vec![self.replaced_damage(*matching, super::prevention::Dealt::PlusAmount(*amount))]
-            }
-            (Replaced::Damage(matching), Rewrite::AtLeast(amount)) => {
-                vec![self.replaced_damage(*matching, super::prevention::Dealt::AtLeast(*amount))]
-            }
-            (Replaced::Damage(matching), Rewrite::PreventAll) => vec![self.prevented(*matching)],
-            (Replaced::Damage(matching), Rewrite::Prevent(n)) => {
-                vec![self.replaced_damage(*matching, super::prevention::Dealt::Prevented(n))]
-            }
-            (Replaced::Damage(matching), rewrite) if rewrite.prevents_counted() => {
-                vec![self.counted_prevention(*matching, rewrite)]
-            }
-            (Replaced::Damage(matching), Rewrite::PreventAllBut(n)) => {
-                vec![self.replaced_damage(*matching, super::prevention::Dealt::AllButPrevented(n))]
-            }
-            (Replaced::Damage(matching), Rewrite::PreventHalfRoundedUp) => {
-                vec![self.half_prevented(*matching)]
-            }
-            (Replaced::Damage(matching), Rewrite::PreventAndExileFromGraveyard) => {
-                self.prevented_to_exile_from_graveyard(*matching)
-            }
-            (Replaced::Damage(matching), Rewrite::ExileGraveyardOrLose) => {
-                self.exiled_from_graveyard_or_lost(*matching)
-            }
-            (Replaced::Damage(matching), _)
-                if let Some(clauses) = self.prevented_and_then(*matching, rewrite) =>
-            {
-                clauses
-            }
-            (Replaced::Damage(matching), Rewrite::InsteadDamagedPlayerMills) => {
-                vec![self.damaged_player_mills(*matching)]
-            }
-            (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf) => {
-                vec![self.prevented_and_both_draw(*matching)]
-            }
-            (Replaced::Damage(matching), Rewrite::PreventAndPutCounter(kind)) => {
-                vec![self.prevented_matching_for_a_counter(*matching, kind)]
-            }
-            (Replaced::Damage(matching), Rewrite::AsCounters(kind)) => {
-                vec![self.damage_as_counters(*matching, kind)]
-            }
-            (Replaced::Damage(matching), Rewrite::AsCountersOnThis(kind)) => {
-                vec![self.damage_as_counters_on_this(*matching, kind)]
-            }
-            (Replaced::DamageTo(players), Rewrite::PreventAll) => {
-                vec![self.prevented_to(players)]
-            }
-            (Replaced::DamageTo(players), Rewrite::PreventAndPutCounter(kind)) => {
-                let whom = self.player(players);
-                vec![super::prevention::prevented_for_a_counter(
-                    &whom, &this, kind,
-                )]
-            }
-            (Replaced::DamageToThis, Rewrite::PreventAndPutCounter(kind)) => {
-                vec![super::prevention::prevented_for_a_counter(
-                    &this, &this, kind,
-                )]
-            }
-            (Replaced::NoncombatDamageToThis, Rewrite::PreventAndAddCounters(kind)) => {
-                let counter = super::words::with_article(&format!("{} counter", kind.name()));
-                vec![
-                    format!("if noncombat damage would be dealt to {this}, prevent that damage"),
-                    format!("put {counter} on {this} for each 1 damage prevented this way"),
-                ]
-            }
-            (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(kind)) => {
-                let name = kind.name();
-                vec![format!(
-                    "if damage would be dealt to {this}, prevent that damage and put that many \
-                     {name} counters on it"
-                )]
-            }
-            // The condition stands before it: "if you control a creature, damage that would ...".
-            (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(n)) => {
-                vec![self.life_floor(players, n)]
-            }
-            (Replaced::DamageToThis, Rewrite::PreventAndRemoveOneCounter(kind)) => {
-                let name = kind.name();
-                vec![format!(
-                    "if damage would be dealt to {this} while it has a {name} counter on it, \
-                     prevent that damage and remove a {name} counter from it"
-                )]
-            }
-            (Replaced::DamageToThis, Rewrite::PreventAlwaysAndRemoveOneCounter(kind)) => {
-                let counter = with_article(&format!("{} counter", kind.name()));
-                vec![format!(
-                    "if {this} would be dealt damage, prevent that damage and remove {counter} \
-                     from it"
-                )]
-            }
-            (Replaced::DamageToThis, Rewrite::PreventAndRemoveCounters(kind, then)) => {
-                self.prevented_to_remove_counted(kind, then)
-            }
-            (Replaced::DamageToThis, Rewrite::PreventRemoveAndDistribute { remove, give }) => {
-                vec![self.prevented_to_distribute(remove, give)]
-            }
-            (Replaced::DamageToThis, Rewrite::PreventAndRemoveUpTo(kind)) => {
-                vec![self.prevented_to_remove(kind, None)]
-            }
-            (Replaced::DamageToThis, Rewrite::PreventRemoveAndCreateTokens(kind, token)) => {
-                vec![self.prevented_to_remove(kind, Some(token.0))]
-            }
-            (Replaced::DamageToThis, Rewrite::PreventAndSourceControllerDraws) => {
-                super::prevention::source_controller_draws(&this)
-            }
-            (Replaced::DamageToThis, Rewrite::PreventAndTrigger(then)) => {
-                let mut clauses = vec![format!(
-                    "if damage would be dealt to {this}, prevent that damage"
-                )];
-                clauses.extend(self.when_prevented(then));
-                clauses
-            }
-            (Replaced::Damage(matching), Rewrite::DealtTo(objects)) => {
-                vec![self.redirected_damage(*matching, objects)]
-            }
-            (Replaced::DamageTo(players), Rewrite::DealtTo(objects)) => {
-                let whom = self.player(players);
-                let instead = self.objects(objects);
-                vec![format!(
-                    "all damage that would be dealt to {whom} is dealt to {instead} instead"
-                )]
-            }
+            (
+                Replaced::Damage(_)
+                | Replaced::DamageTo(_)
+                | Replaced::DamageToThis
+                | Replaced::NoncombatDamageToThis,
+                _,
+            ) if let Some(clauses) = self.damage_replaced(&this, replaces, rewrite) => clauses,
             // "Instead you get one poison counter and you can't get additional poison counters this
             // turn": the rule change is the ability's body.
             (Replaced::Counters { kind, .. }, Rewrite::OneThenChangeRule) => {
@@ -807,54 +688,7 @@ impl Ctx {
                 | Rewrite::ReturnToBattlefield,
             ) => self.body(ability.body()),
         };
-        if let Some(&condition) = ability.condition() {
-            // "This land enters tapped unless it's your first, second, or third turn of the
-            // game."
-            if rewrite == Rewrite::EntersTapped
-                && condition == crate::Condition::NOT_IN_YOUR_FIRST_THREE_TURNS
-            {
-                if let Some(first) = clauses.first_mut() {
-                    first.push_str(" unless it's your first, second, or third turn of the game");
-                }
-                return clauses;
-            }
-            // "This creature enters tapped unless it's your turn."
-            if rewrite == Rewrite::EntersTapped
-                && condition
-                    == crate::Condition::Not(&crate::Condition::TurnOf(crate::Players::You))
-            {
-                if let Some(first) = clauses.first_mut() {
-                    first.push_str(" unless it's your turn");
-                }
-                return clauses;
-            }
-            // "As long as a permanent left the battlefield under your control this turn, if a source
-            // you control would deal noncombat damage": revolt's condition stands before the "if".
-            // "As long as you control a creature, if damage dealt to a planeswalker" does too.
-            // "As long as this Equipment is attached to a creature, the first time you would create
-            // one or more tokens each turn" does too.
-            if matches!(replaces, Replaced::AllLoyaltyFromDamage(_))
-                || matches!(rewrite, Rewrite::MayCreateCopiesOf(_))
-                || matches!(replaces, Replaced::Damage(_))
-                    && ability.designation() == crate::ability::Designation::Revolt
-            {
-                let condition = self.condition(condition);
-                if let Some(first) = clauses.first_mut() {
-                    *first = format!("as long as {condition}, {first}");
-                }
-                return clauses;
-            }
-            if let Some(first) = clauses.first_mut()
-                && let Some(clause) = self.worded_after(replaces, rewrite, condition, first)
-            {
-                *first = clause;
-                return clauses;
-            }
-            let condition = self.condition(condition);
-            if let Some(first) = clauses.first_mut() {
-                *first = format!("if {condition}, {first}");
-            }
-        }
+        self.conditioned(ability, &mut clauses);
         clauses
     }
 }

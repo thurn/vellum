@@ -223,6 +223,7 @@ fn kinds(
                 Replaced::ThisEnters,
                 Rewrite::EntersTapped
                 | Rewrite::NoteLifeTotal
+                | Rewrite::PayLifeAsEnters
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst

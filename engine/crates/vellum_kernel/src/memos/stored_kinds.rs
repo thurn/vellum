@@ -31,6 +31,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretChoice { .. }
             | Memo::SecretOpponent { .. }
             | Memo::NotedLife(_)
+            | Memo::EntryLifePaid(_)
             | Memo::NotedType(_)
             | Memo::NotedMana(_)
             | Memo::NotedManaOf(..)

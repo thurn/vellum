@@ -54,6 +54,7 @@ impl Scope<'_> {
                 | Rewrite::EntersTappedAndAttacking
                 | Rewrite::EntersUntapped
                 | Rewrite::NoteLifeTotal
+                | Rewrite::PayLifeAsEnters
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife

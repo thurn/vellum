@@ -543,6 +543,15 @@ impl Scope<'_> {
             {
                 self.objects(&Objects::TriggeredOn)
             }
+            // An ability whose source has left keeps the life in the place of its X.
+            Amount::EntryLifePaid(Objects::This)
+                if !self.announces_x() && !self.ability.counts_its_payment() =>
+            {
+                self.objects(&Objects::This)
+            }
+            Amount::EntryLifePaid(_) => Err(Malformed::NotYet(
+                "Amount::EntryLifePaid of anything but Objects::This, or beside an X or a payment",
+            )),
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::NotedLifeTotal(objects)
