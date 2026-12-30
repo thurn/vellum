@@ -85,17 +85,22 @@ fn grows_apart(t: &GameTable, ability: &Ability) -> bool {
 }
 
 /// Whether each token of a stack triggers `ability` for itself alone (see CR 603.2c), so that what
-/// it triggered on is one of them: a permanent that entered, dealt damage, transformed or became
-/// renowned.
+/// it triggered on is one of them: a permanent that entered, attacked, became tapped, dealt damage,
+/// transformed or became renowned. A "one or more" ability triggers once for them all.
 pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
     ability.trigger().is_some_and(|trigger| {
-        matches!(
-            trigger.event,
-            TriggerEvent::Enters
-                | TriggerEvent::DealsDamage { .. }
-                | TriggerEvent::Transforms
-                | TriggerEvent::BecomesRenowned
-        )
+        !trigger.batched
+            && matches!(
+                trigger.event,
+                TriggerEvent::Enters
+                    | TriggerEvent::Attacks
+                    | TriggerEvent::AttacksBattle
+                    | TriggerEvent::BecomesTapped
+                    | TriggerEvent::BecomesTappedNotAttacking
+                    | TriggerEvent::DealsDamage { .. }
+                    | TriggerEvent::Transforms
+                    | TriggerEvent::BecomesRenowned
+            )
     })
 }
 

@@ -10,7 +10,9 @@ use vellum_card::{
     Modification, Players, Subject, Trigger, TriggerEvent, Types,
 };
 
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Replay, Scratch, apply};
+use crate::facade::{
+    CardTable, Choice, DecisionKind, Decklist, Opt, Replay, Scratch, TurnStep, apply,
+};
 
 use super::LAND;
 use super::stacks::{
@@ -174,6 +176,138 @@ static WARDEN: CardDef = CardDef {
     }],
     tokens: &[],
 };
+
+/// "A creature you control".
+const YOUR_CREATURE: Subject = Subject::A(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Whose(&Players::You),
+]));
+
+/// "Whenever a creature you control attacks".
+static ATTACKS: Trigger = Trigger::of(TriggerEvent::Attacks, YOUR_CREATURE);
+
+/// "Whenever a creature you control becomes tapped".
+static BECOMES_TAPPED: Trigger = Trigger::of(TriggerEvent::BecomesTapped, YOUR_CREATURE);
+
+/// "Whenever a creature you control attacks, put a +1/+1 counter on it."
+static CHEERLEADER: CardDef = CardDef {
+    name: "Test Cheerleader",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::triggered(&ATTACKS).effect(&add_counters(
+            that_card(),
+            CounterKind::PlusOne,
+            1,
+        ))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "Whenever a creature you control becomes tapped, put a +1/+1 counter on it."
+static TAPPER: CardDef = CardDef {
+    name: "Test Tapper",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::triggered(&BECOMES_TAPPED).effect(&add_counters(
+            that_card(),
+            CounterKind::PlusOne,
+            1,
+        ))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// The same attack trigger, going on: "... and it gains haste until end of turn."
+static BANNERET: CardDef = CardDef {
+    name: "Test Banneret",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::triggered(&ATTACKS).effect(&sequence(&[
+            add_counters(that_card(), CounterKind::PlusOne, 1),
+            modify(
+                that_card(),
+                &[Modification::AddKeywords(Keywords::HASTE)],
+                Duration::EndOfTurn,
+            ),
+        ]))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static ATTACK_CARDS: CardTable =
+    CardTable::new(&[&LAND, &WHITE_TOKEN_SOURCE, &CHEERLEADER, &TAPPER, &BANNERET]);
+
+const ATTACK_DECK: &Decklist = &[
+    (40, "Test Land"),
+    (4, "Test Banneret"),
+    (4, "Test White Token Source"),
+    (4, "Test Cheerleader"),
+    (4, "Test Tapper"),
+];
+
+/// Attacks with all of a stack of three tokens while `watcher` is on the battlefield, and returns
+/// each token's +1/+1 counters and how much life the defending player lost.
+fn attack_beside(watcher: &CardDef) -> (Vec<u64>, i64) {
+    let (t, mut s) = large_game_of(&ATTACK_CARDS, ATTACK_DECK);
+    let me = refresh_and_decide(&t, &mut s).player;
+    let watcher = put_token_stack_on_battlefield(&t, &mut s, me, watcher, 1);
+    put_token_stack_on_battlefield(&t, &mut s, me, &WHITE_TOKEN_SOURCE, 3);
+    let mut x = Scratch::new();
+    let mut attacked = false;
+    let defender = s.opponents_of(me).sole().expect("one opponent");
+    let life = s.player(defender).life();
+    loop {
+        let d = refresh_and_decide(&t, &mut s);
+        if attacked && s.turn().step() == TurnStep::PostcombatMain {
+            break;
+        }
+        let option = |i: usize| d.candidates.option(Choice::at(i));
+        let at = (0..d.len())
+            .find(|&i| matches!(option(i), Some(Opt::AttackAll(_))))
+            .inspect(|_| attacked = true)
+            .or_else(|| (0..d.len()).find(|&i| matches!(option(i), Some(Opt::Pass | Opt::Done))))
+            .unwrap_or(0);
+        apply(&mut s, &t, &mut x, &mut Replay, Choice::at(at));
+    }
+    let counters = (s.battlefield().iter())
+        .filter(|&&slot| slot != watcher)
+        .flat_map(|&slot| {
+            let counters = s.counters_of(slot, CounterKind::PlusOne);
+            (0..s.multiplicity(slot)).map(move |_| counters)
+        })
+        .collect();
+    (counters, life - s.player(defender).life())
+}
+
+/// Each attacking token's own trigger puts one counter on it.
+#[test]
+fn each_attacking_token_gets_one_counter_from_its_attack() {
+    assert_eq!(attack_beside(&CHEERLEADER).0, [1; 3]);
+}
+
+/// Each token that becomes tapped gets one counter from its own trigger.
+#[test]
+fn each_tapped_token_gets_one_counter() {
+    assert_eq!(attack_beside(&TAPPER).0, [1; 3]);
+}
+
+/// Each token taken off the attacking stack to be "it" is still attacking.
+#[test]
+fn a_token_taken_off_an_attacking_stack_still_attacks() {
+    let (counters, lost) = attack_beside(&BANNERET);
+    assert_eq!(counters, [1; 3]);
+    assert_eq!(lost, attack_beside(&CHEERLEADER).1);
+    assert!(lost > 0);
+}
 
 static MUSTER_CARDS: CardTable = CardTable::new(&[
     &LAND,
