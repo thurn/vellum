@@ -142,32 +142,15 @@ pub const fn distribute_among_by(objects: Objects, kind: CounterKind, count: Amo
 /// already asked whether to choose any. Without this, "any number" includes none ([CR 107.1c]).
 ///
 /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
-pub const fn choosing_some(distribution: Effect) -> Effect {
-    match distribution {
-        Effect::DistributeCounters {
-            objects,
-            kind,
-            count,
-            some: _,
-        } => Effect::DistributeCounters {
-            objects,
-            kind,
-            count,
-            some: true,
-        },
-        Effect::DistributeCountersBy {
-            objects,
-            kind,
-            count,
-            some: _,
-        } => Effect::DistributeCountersBy {
-            objects,
-            kind,
-            count,
-            some: true,
-        },
-        _ => panic!("only a distribution of counters chooses some of its objects"),
+pub const fn choosing_some(mut distribution: Effect) -> Effect {
+    if let Effect::DistributeCounters { some, .. } | Effect::DistributeCountersBy { some, .. } =
+        &mut distribution
+    {
+        *some = true;
+    } else {
+        panic!("only a distribution of counters chooses some of its objects");
     }
+    distribution
 }
 
 /// [`Effect::Earthbend`]: "earthbend [count]", of the land `target` names.
