@@ -148,7 +148,12 @@ impl Attack {
                 g.pick_object(DecisionKind::Target, at);
             }
             while g.s.object(doom).zone() == Zone::Stack {
-                g.pick(DecisionKind::Priority, Opt::Pass);
+                // CR 506.4c: an attacker whose planeswalker is gone may still be blocked.
+                if g.decide().kind == DecisionKind::Blocker {
+                    g.pick(DecisionKind::Blocker, Opt::Done);
+                } else {
+                    g.pick(DecisionKind::Priority, Opt::Pass);
+                }
             }
             assert!(!g.on_battlefield(at));
         }
