@@ -241,24 +241,43 @@ impl Ctx {
         let [
             Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
             Modification::AddTypes(Types::CREATURE),
-        ] = layer.modifications
+            ref rest @ ..,
+        ] = *layer.modifications
         else {
             return None;
+        };
+        let gained = match *rest {
+            [] => None,
+            [Modification::AddKeywords(set)] => Some(set),
+            _ => return None,
         };
         let Objects::All { filter, .. } = layer.affected else {
             return None;
         };
-        let lands = matches!(filter, Filter::Types(Types::LAND))
-            || matches!(filter, Filter::SubtypeWord(word)
-                if word.read(&self.words).card_type() == Types::LAND);
+        let lands = filter.conjunction().map_or_else(
+            || self.is_land_filter(filter),
+            |parts| parts.iter().any(|&part| self.is_land_filter(part)),
+        );
         if !lands || layer.condition.is_some() {
             return None;
         }
         let who = self.modified_objects(layer.affected);
         let who = who.strip_prefix("each ").map_or(who.clone(), str::to_owned);
         self.plural = self.is_plural(layer.affected);
-        self.plural
-            .then(|| format!("{who} are {power}/{toughness} creatures that are still lands"))
+        // "Lands you control are 2/2 creatures with first strike. They're still lands."
+        self.plural.then(|| match gained {
+            None => format!("{who} are {power}/{toughness} creatures that are still lands"),
+            Some(set) => format!(
+                "{who} are {power}/{toughness} creatures with {}. They're still lands",
+                list(&keywords(set), "and")
+            ),
+        })
+    }
+
+    fn is_land_filter(&self, filter: Filter) -> bool {
+        matches!(filter, Filter::Types(Types::LAND))
+            || matches!(filter, Filter::SubtypeWord(word)
+                if word.read(&self.words).card_type() == Types::LAND)
     }
 
     /// "As long as enchanted artifact isn't a creature, it's an artifact creature with power

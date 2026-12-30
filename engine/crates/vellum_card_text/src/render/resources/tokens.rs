@@ -348,20 +348,31 @@ impl Ctx {
                 format!("{adjectives}{subtypes} tokens"),
             )
         };
-        // Mycoloth's "create a 1/1 green Saproling creature token for each +1/+1 counter on this
-        // creature".
-        if let Amount::Counters(objects, kind) = count
-            && !self.where_x
-            && !self.says_number_of()
-        {
-            return format!(
-                "{} for each {} counter on {}",
-                words::with_article(&one),
-                kind.name(),
-                self.objects(objects)
-            );
+        if let Some(said) = self.tokens_for_each(count, &one) {
+            return said;
         }
         self.count_of(count, &one, &many)
+    }
+
+    /// One token "for each" of what `count` counts, where Oracle text words the number so.
+    fn tokens_for_each(&mut self, count: Amount, one: &str) -> Option<String> {
+        if self.where_x || self.says_number_of() {
+            return None;
+        }
+        let each = match count {
+            // Mycoloth's "create a 1/1 green Saproling creature token for each +1/+1 counter on
+            // this creature".
+            Amount::Counters(objects, kind) => {
+                format!("{} counter on {}", kind.name(), self.objects(objects))
+            }
+            // Domain's "Create a 1/1 blue Bird creature token with flying for each basic land
+            // type among lands you control."
+            Amount::Distinct(crate::Quality::BasicLandType, objects) => {
+                format!("basic land type among {}", self.tallied(*objects))
+            }
+            _ => return None,
+        };
+        Some(format!("{} for each {each}", words::with_article(one)))
     }
 
     /// The subtypes of a token, as the text that creates it says them.

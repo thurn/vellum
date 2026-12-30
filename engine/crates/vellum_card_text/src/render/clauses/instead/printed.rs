@@ -164,6 +164,7 @@ impl Ctx {
             return None;
         };
         let mut clauses = self.effect(otherwise);
+        let condition_checked = condition;
         let condition = said_of_you(self.condition(condition));
         if let (
             Effect::DealDamage {
@@ -198,7 +199,11 @@ impl Ctx {
             return Some(clauses);
         }
         let mut alternative = self.effect(then);
-        self.name_target_again(then, &mut alternative);
+        // "If that creature is white or blue, it deals 4 damage to it instead": a condition on
+        // the target itself keeps the recipient.
+        if !damages_the_checked_target(&condition_checked, then) {
+            self.name_target_again(then, &mut alternative);
+        }
         if condition_last && self.this.starts_with("this ") {
             self.name_again(then, otherwise, &mut alternative);
         }
@@ -421,6 +426,20 @@ fn name_sacrificed_again(then: &Effect, otherwise: &Effect, clauses: &mut [Strin
     {
         *clause = format!("{many} of those creatures of their choice");
     }
+}
+
+/// Whether `condition` is about the one target that `then` deals damage to.
+fn damages_the_checked_target(condition: &Condition, then: &Effect) -> bool {
+    matches!(
+        (condition, then),
+        (
+            Condition::Is(checked @ Objects::Target(_), _),
+            Effect::DealDamage {
+                to: Recipients::Permanents(damaged),
+                ..
+            },
+        ) if checked == damaged
+    )
 }
 
 /// "You had a land enter the battlefield under your control this turn", as the second sentence

@@ -219,6 +219,13 @@ impl Ctx {
                 } else {
                     things
                 };
+                // "No opponent controls a white or blue creature".
+                if many == "no" && counts_opponents_colored_permanents(*objects) {
+                    let one = self.one_of_counted(*objects);
+                    if let Some(one) = one.strip_suffix(" your opponents control") {
+                        return Some(format!("no opponent controls {}", with_article(one)));
+                    }
+                }
                 are_blocking(&many, *objects, &things)
                     .or_else(|| are_attached(&many, comparison, *objects, &things))
                     .or_else(|| Some(format!("there are {many} {things}")))
@@ -533,6 +540,16 @@ impl Ctx {
             | Amount::BushidoPoints(_) => None,
         }
     }
+}
+
+/// Whether `objects` is the opponents' permanents of some color, which Oracle text counts as
+/// "no opponent controls a", not as "your opponents control no".
+fn counts_opponents_colored_permanents(objects: Objects) -> bool {
+    matches!(objects, Objects::All { zone: Zone::Battlefield, filter }
+    if filter.conjunction().is_some_and(|parts| {
+        parts.contains(&Filter::Whose(&Players::EachOpponent))
+            && parts.iter().any(|part| matches!(part, Filter::ColorWords(_)))
+    }))
 }
 
 /// Whether `objects` is every Aura attached to the source and nothing narrower, such as an

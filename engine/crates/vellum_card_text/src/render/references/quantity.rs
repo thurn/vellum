@@ -63,6 +63,11 @@ impl Ctx {
             Amount::Times(n, Amount::Count(objects)) => {
                 format!("{n} {unit} for each {}", self.one_of_counted(**objects))
             }
+            // Domain's "You gain 2 life for each basic land type among lands you control."
+            Amount::Times(n, &Amount::Distinct(Quality::BasicLandType, objects)) => {
+                let among = self.tallied(*objects);
+                format!("{n} {unit} for each basic land type among {among}")
+            }
             // "You gain 2 life for each creature in your party."
             Amount::Times(n, &Amount::Party(Players::You)) => {
                 format!("{n} {unit} for each creature in your party")
