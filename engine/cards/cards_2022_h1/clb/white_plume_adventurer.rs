@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::WhitePlumeAdventurer
                     choose(
                         you(),
                         permanents(creature_you_control()),
-                        Prompt::new(Purpose::Choose),
+                        Prompt::new(Purpose::Choose).most(1),
                     ),
                     Effect::Untap(those()),
                 ]),
