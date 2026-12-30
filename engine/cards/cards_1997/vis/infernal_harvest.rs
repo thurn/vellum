@@ -51,6 +51,7 @@ pub mod scenarios {
                 .hand(P0, &[HARVEST])
                 .battlefield(P1, &[BEAR, FLIER])
                 .hand(P1, &[Card::Fling])
+                .interaction(&[Card::Fling])
                 .actions(&[
                     ME.casts(HARVEST),
                     ME.x(2),
