@@ -25157,5 +25157,42 @@
       "chosen"
     ],
     "extra": []
+  },
+  "Circle of Protection: Shadow": {
+    "reason": "wording",
+    "note": "The renderer says \"creature source with shadow\" for the chosen source; only a creature with shadow can be chosen, as \"a creature of your choice with shadow\" says.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
+  },
+  "Hidden Retreat": {
+    "reason": "wording",
+    "note": "\"All damage that would be dealt by target spell\" and \"all damage target spell would deal\" prevent the same damage this turn.",
+    "diff": [
+      "Hidden Retreat: put a card from your hand on top of your library : prevent all damage [-that would be dealt by-] target instant or sorcery spell {+would deal+} this turn ."
+    ]
+  },
+  "Thran Tome": {
+    "reason": "wording",
+    "note": "The opponent picks exactly one of the cards this ability revealed; the renderer calls that \"the card you revealed\" instead of \"one of those cards\".",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "revealed",
+      "you"
+    ]
+  },
+  "Volrath's Laboratory": {
+    "reason": "wording",
+    "note": "The token is sized by X with X fixed at 2, so it is the printed 2/2 of the chosen color and type.",
+    "missing": [
+      "2/2"
+    ],
+    "extra": [
+      "2",
+      "x/x"
+    ]
   }
 }

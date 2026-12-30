@@ -1,0 +1,17 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Infernal Tribute {B}{B}{B}
+//! Enchantment
+//!
+//! {2}, Sacrifice a nontoken permanent: Draw a card.
+// End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::InfernalTribute
+    .abilities(&[Ability::activated(Cost::of(
+        mana("{2}"),
+        &[CostPart::sacrifice(Filter::Not(&Filter::Token))],
+    ))
+    .effect(&draw(you(), 1))])
+    .card();
