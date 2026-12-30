@@ -2,8 +2,8 @@
 //! other than a player's hand.
 
 use vellum_card::{Castings, FaceIx};
-use vellum_engine::state::CounterKind;
 use vellum_engine::TurnStep;
+use vellum_engine::state::CounterKind;
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
@@ -30,7 +30,10 @@ const FINAL_CHAPTER: &[Scenario] = &[
     Scenario::new("A countered final chapter still made an Angel")
         .interaction(&[IMPERIUM, STIFLE])
         .battlefield(P0, &[BOON, ISLAND])
-        .permanents(P0, &[Permanent::new(IMPERIUM).counters(CounterKind::Lore, 2)])
+        .permanents(
+            P0,
+            &[Permanent::new(IMPERIUM).counters(CounterKind::Lore, 2)],
+        )
         .hand(P0, &[STIFLE])
         .library(P0, &[ISLAND; 3])
         .library(P1, &[ISLAND; 3])
@@ -45,7 +48,10 @@ const FINAL_CHAPTER: &[Scenario] = &[
     Scenario::new("An earlier chapter makes no Angel")
         .interaction(&[IMPERIUM])
         .battlefield(P0, &[BOON])
-        .permanents(P0, &[Permanent::new(IMPERIUM).counters(CounterKind::Lore, 1)])
+        .permanents(
+            P0,
+            &[Permanent::new(IMPERIUM).counters(CounterKind::Lore, 1)],
+        )
         .library(P0, &[ISLAND; 3])
         .library(P1, &[ISLAND; 3])
         .actions(&[
