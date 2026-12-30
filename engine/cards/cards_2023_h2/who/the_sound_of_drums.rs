@@ -64,6 +64,10 @@ pub mod scenarios {
                 Resolve,
                 ME.casts(Card::AuraGraft),
                 Resolve,
+                // Your own creature is no longer goaded, so you may stay back.
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
                 advance_to(2, TurnStep::DeclareAttackers),
                 // The Bears now have to attack, for twice their power.
                 THEM.attacking(Card::GrizzlyBears, 1),
