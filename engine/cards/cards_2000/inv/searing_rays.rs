@@ -5,6 +5,7 @@
 //! Choose a color. Searing Rays deals damage to each player equal to the number of creatures of
 //! that color that player controls.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

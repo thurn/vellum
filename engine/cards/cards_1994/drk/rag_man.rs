@@ -5,6 +5,7 @@
 //! {B}{B}{B}, {T}: Target opponent reveals their hand and discards a creature card at random.
 //! Activate only during your turn.
 // End of the generated card header.
+// Provisional (proof, no-oracle, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

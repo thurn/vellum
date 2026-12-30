@@ -6,6 +6,7 @@
 //! Search that player's graveyard, hand, and library for all cards with the same name as the chosen
 //! card and exile them. Then that player shuffles.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

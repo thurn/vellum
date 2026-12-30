@@ -5,6 +5,7 @@
 //! Choose a card name other than a basic land card name. Reveal the top seven cards of your library
 //! and put all of them with that name into your hand. Exile the rest.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

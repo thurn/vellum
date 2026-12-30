@@ -5,6 +5,7 @@
 //! At the beginning of your upkeep, you may search your library for a basic land card, reveal that
 //! card, put it into your hand, then shuffle. If you do, you skip your draw step this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

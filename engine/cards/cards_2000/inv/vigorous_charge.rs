@@ -6,6 +6,7 @@
 //! Target creature gains trample until end of turn. Whenever that creature deals combat damage this
 //! turn, if this spell was kicked, you gain life equal to that damage.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

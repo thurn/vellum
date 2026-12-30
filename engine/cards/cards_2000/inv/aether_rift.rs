@@ -5,6 +5,7 @@
 //! At the beginning of your upkeep, discard a card at random. If you discard a creature card this
 //! way, return it from your graveyard to the battlefield unless any player pays 5 life.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
