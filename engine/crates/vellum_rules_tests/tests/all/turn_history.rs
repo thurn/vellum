@@ -2,10 +2,10 @@
 //! the cards a player discarded, the creatures that entered under their control, the kinds of
 //! spell they cast, "another" permanent of a kind, and the greatest mana value among permanents.
 
-use vellum_card::effect::build::{gain_life, if_then, you};
+use vellum_card::effect::build::{gain_life, if_then, permanents, you};
 use vellum_card::phrases::power_is;
 use vellum_card::prelude::{
-    Ability, Amount, CardDef, Comparison, Condition, Face, Filter, LayerSpec, Modification,
+    Ability, Amount, CardDef, Comparison, Condition, Effect, Face, Filter, LayerSpec, Modification,
     Objects, Players, Span, Stat, Subtype, Subtypes, Types, Zone as CardZone, card, mana,
     mana_value_at_least, mana_value_is,
 };
@@ -13,9 +13,11 @@ use vellum_card::prelude::{
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::bitboard::Bitboard;
+use crate::facade::decision::Opt;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::{self, Entry, Reason};
-use crate::facade::state::{Count, Zone};
+use crate::facade::state::{Count, TurnStep, Zone};
+use crate::facade::turn;
 use crate::facade::{CardTable, Decklist, Profile};
 
 const VILLAINS: Objects = Objects::All {
@@ -110,8 +112,59 @@ static CURIOUS: CardDef = card(
         ))])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &SCHEMER, &HUNTER, &FIVE, &ZERO, &OTHERS, &CURIOUS]);
+/// "You gain life equal to your life total as this turn began."
+static LIFE_ECHO: CardDef = card(
+    "Test Life Echo",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::LifeAsTurnBegan(Players::You),
+        })])],
+);
+/// "You gain life equal to the number of untapped lands you controlled as this turn began."
+static LAND_ECHO: CardDef = card(
+    "Test Land Echo",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::UntappedLandsAsTurnBegan(Players::You),
+        })])],
+);
+/// "You gain life equal to the number of lands you have played this turn."
+static PLAY_ECHO: CardDef = card(
+    "Test Play Echo",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::LandsPlayedThisTurn(Players::You),
+        })])],
+);
+/// "You gain 1 life for each creature you haven't controlled continuously since the turn
+/// began."
+static NEWCOMERS: CardDef = card(
+    "Test Newcomers",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::Count(&permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::CameUnderControlThisTurn,
+            ]))),
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &SCHEMER, &HUNTER, &FIVE, &ZERO, &OTHERS, &CURIOUS, &LIFE_ECHO, &LAND_ECHO, &PLAY_ECHO,
+    &NEWCOMERS,
+]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
     (8, "Test Schemer"),
@@ -119,6 +172,10 @@ const DECK: &Decklist = &[
     (4, "Test Five"),
     (4, "Test Zero"),
     (4, "Test Others"),
+    (2, "Test Life Echo"),
+    (2, "Test Land Echo"),
+    (2, "Test Play Echo"),
+    (2, "Test Newcomers"),
 ];
 
 fn game() -> Game {
@@ -275,4 +332,82 @@ fn a_ninth_kind_of_spell_needs_the_large_layout() {
     let me = g.me;
     let spell = g.give(me, "Test Curious", Zone::Hand);
     assert!(g.s.note_spell_kinds(&g.t, me, spell).is_err());
+}
+
+/// Ends the turn and begins the next one, then gives `me` their main phase of it, whoever's
+/// turn it is.
+fn next_turn(g: &mut Game) {
+    let active = g.s.turn().active();
+    g.at(active, TurnStep::End);
+    turn::end_step(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    turn::begin_turn(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    g.s.set_cleanup_check(false);
+    let active = g.s.turn().active();
+    g.main(active);
+}
+
+/// Casts `name` from `me`'s hand, resolves it and says how much life it gained them.
+fn gained(g: &mut Game, name: &str) -> i64 {
+    let me = g.me;
+    let before = i64::from(g.s.player(me).life());
+    let spell = g.give(me, name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    i64::from(g.s.player(me).life()) - before
+}
+
+/// The life recorded is the life as the turn began, whatever it is by the time it is read, and
+/// each turn records it again, below zero too.
+#[test]
+fn a_life_total_as_the_turn_began_does_not_move_with_the_life_total() {
+    let mut g = game();
+    let me = g.me;
+    g.s.board().set_life(me, 7);
+    next_turn(&mut g);
+    next_turn(&mut g);
+    g.s.board().set_life(me, 2);
+    assert_eq!(gained(&mut g, "Test Life Echo"), 7);
+    g.s.board().set_life(me, -3);
+    g.s.begin_turn(&g.t).unwrap();
+    g.s.note_turn_start(&g.t);
+    assert_eq!(i64::from(g.s.life_as_turn_began(me)), -3);
+}
+
+/// Lands are counted before anything untaps, and one that arrives later is not counted.
+#[test]
+fn a_land_tapped_as_the_turn_began_was_not_untapped_then() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, "Test Land", Zone::Battlefield);
+    let tapped = g.give(me, "Test Land", Zone::Battlefield);
+    next_turn(&mut g);
+    g.s.board().set_tapped(tapped, true);
+    next_turn(&mut g);
+    g.give(me, "Test Land", Zone::Battlefield);
+    assert_eq!(gained(&mut g, "Test Land Echo"), 1);
+}
+
+/// A land played counts, and a land put onto the battlefield does not.
+#[test]
+fn only_a_land_that_was_played_counts_as_played() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, "Test Land", Zone::Battlefield);
+    assert_eq!(gained(&mut g, "Test Play Echo"), 0);
+    let land = g.give(me, "Test Land", Zone::Hand);
+    g.pick(Opt::PlayLand(land));
+    assert_eq!(gained(&mut g, "Test Play Echo"), 1);
+}
+
+/// A creature that entered this turn was not controlled continuously since it began, and on the
+/// next turn it was.
+#[test]
+fn a_creature_that_entered_this_turn_came_under_control_this_turn() {
+    let mut g = game();
+    let me = g.me;
+    let creature = g.give(me, "Test Hunter", Zone::Hand);
+    moves(&mut g, &[creature], Zone::Battlefield, Reason::Effect);
+    assert_eq!(gained(&mut g, "Test Newcomers"), 1);
+    next_turn(&mut g);
+    assert_eq!(gained(&mut g, "Test Newcomers"), 0);
 }

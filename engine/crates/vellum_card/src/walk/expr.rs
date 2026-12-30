@@ -56,6 +56,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::CameUnderControlThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
@@ -495,6 +496,9 @@ impl Amount {
             | Amount::AllPlayerCounters(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
+            | Amount::LifeAsTurnBegan(players)
+            | Amount::UntappedLandsAsTurnBegan(players)
+            | Amount::LandsPlayedThisTurn(players)
             | Amount::CommanderCasts(players)
             | Amount::GreatestCommanderManaValue(players)
             | Amount::IdentityColors(players)

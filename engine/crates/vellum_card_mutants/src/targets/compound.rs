@@ -89,6 +89,7 @@ pub(super) fn not_parts(
             Filter::Tapped
                 | Filter::Token
                 | Filter::EnteredThisTurn
+                | Filter::CameUnderControlThisTurn
                 | Filter::PutIntoGraveyardThisCombat
                 | Filter::PutIntoGraveyardThisTurn { .. }
                 | Filter::DiscardedByYouThisTurn

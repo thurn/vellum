@@ -67,6 +67,7 @@ pub(super) fn passes<L: Layout>(
         Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
         // Noted as the permanent entered, and forgotten as the next turn begins.
         Filter::EnteredThisTurn => s.tracked(Tracker::EnteredThisTurn, s.battlefield()[i]),
+        Filter::CameUnderControlThisTurn => s.came_under_control_this_turn(s.battlefield()[i]),
         // Noted as the attack was declared, and forgotten as the next turn begins or the permanent
         // leaves. One put onto the battlefield attacking was never declared (see CR 508.4).
         Filter::AttackedThisTurn => s.tracked(Tracker::AttackedThisTurn, s.battlefield()[i]),
@@ -96,6 +97,9 @@ pub(super) fn passes<L: Layout>(
             s.who_chose(t, s.battlefield()[at], place)
                 .contains(d.controller)
         }),
+        Filter::Whose(players) if *players == vellum_card::phrases::ACTIVE_PLAYER => {
+            d.controller == s.turn().active()
+        }
         Filter::Whose(players) => filter::is_for(players, d.controller, by.you),
         Filter::Owned(players) => (s.object(s.battlefield()[i]).owner())
             .is_some_and(|o| filter::is_for(players, o, by.you)),
@@ -472,6 +476,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn

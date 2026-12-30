@@ -155,6 +155,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn

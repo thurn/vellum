@@ -162,6 +162,10 @@ fn take_turn<L: Layout>(
         s.begin_awaited_turn(active);
     }
     layers::refresh(s, t, sink)?;
+    // Read once the effects that end as the turn begins have ended, and before the untap step.
+    if t.can(Capability::BeganLife) || t.can(Capability::BeganUntappedLands) {
+        s.note_turn_start(t);
+    }
     // "Target creature attacks this planeswalker during its controller's next turn if able."
     if t.can(Capability::BoundDurations) {
         s.begin_controllers_turn();

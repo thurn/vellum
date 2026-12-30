@@ -94,6 +94,7 @@ pub(super) fn last_drop_in_filter(
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn

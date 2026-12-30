@@ -89,6 +89,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         // A permanent's entry marks the results stale, and so does the beginning of a turn while
         // a permanent's ability asks ([`Inputs::TURN`]).
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         // So do the declaration of an attacker ([`crate::State::track`]) and that beginning.
         | Filter::AttackedThisTurn
         // Which turn was a player's last changes only as a turn begins.

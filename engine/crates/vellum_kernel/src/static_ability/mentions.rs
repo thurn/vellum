@@ -72,6 +72,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
@@ -240,6 +241,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
@@ -397,6 +399,7 @@ pub(super) fn mentions_entered(filter: Filter) -> bool {
             node,
             vellum_card::Node::Filter(
                 Filter::EnteredThisTurn
+                    | Filter::CameUnderControlThisTurn
                     | Filter::AttackedThisTurn
                     | Filter::Past(PastFact::AttackedDuringYourLastTurn)
                     | Filter::PutCounterOnThisTurn
@@ -446,6 +449,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn

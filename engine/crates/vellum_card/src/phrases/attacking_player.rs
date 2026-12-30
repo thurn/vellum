@@ -11,6 +11,10 @@ use crate::{Condition, Players};
 pub const ATTACKING_PLAYER: Players =
     Players::Who(&Players::EachPlayer, &Condition::TurnOf(Players::You));
 
+/// "The active player", in a filter on permanents: whose turn it is. Nettling Imp, Siren's
+/// Call.
+pub const ACTIVE_PLAYER: Players = ATTACKING_PLAYER;
+
 /// "Defending player" in a spell or ability that is about no attacking creature: each defending
 /// player of this combat, which is every opponent of the attacking player ([CR 802.2]): "all the
 /// attacking player's opponents are defending players during the combat phase." A target that such

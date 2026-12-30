@@ -342,6 +342,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::EnteredThisTurn
+            | Filter::CameUnderControlThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn

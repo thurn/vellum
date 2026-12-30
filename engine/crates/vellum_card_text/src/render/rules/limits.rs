@@ -116,7 +116,9 @@ impl Ctx {
 
     /// "You may play an additional land on each of your turns."
     pub(super) fn extra_lands(&mut self, players: Players, who: &str, n: u8) -> String {
-        let lands = if n == 1 {
+        let lands = if n == u8::MAX {
+            "any number of lands".to_owned()
+        } else if n == 1 {
             "an additional land".to_owned()
         } else {
             format!("{} additional lands", number(n))

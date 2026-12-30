@@ -55,7 +55,7 @@ fn layout_contract() {
     // the permanent that made the mana, a slot and an incarnation, for an ability that asks which
     // spells were cast with it.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 10);
-    assert_eq!(size_of::<State<Small>>(), 21_536);
+    assert_eq!(size_of::<State<Small>>(), 21_544);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -642,7 +642,7 @@ fn turn_trackers() {
     assert_eq!(Count::ALL.len(), COUNTS.len());
     assert_eq!(TALLY_PLACES, 2 * Count::ALL.len());
     assert_eq!(SMALL_PLACES, 5);
-    assert_eq!(size_of::<crate::trackers::Trackers<Small>>(), 120);
+    assert_eq!(size_of::<crate::trackers::Trackers<Small>>(), 128);
 }
 
 /// A duration stays in one byte, so that a continuous effect entry stays 24 bytes.

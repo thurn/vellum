@@ -56,6 +56,8 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::AnyOf(filters) => filters.iter().any(each),
         Filter::Not(filter) => !each(filter),
         Filter::EnteredThisTurn => row.entered_this_turn(),
+        // A row does not keep it, and no card asks it of a permanent that has left.
+        Filter::CameUnderControlThisTurn => false,
         Filter::Token => row.is_token(),
         Filter::AttackedThisTurn => row.attacked_this_turn(),
         // The record names the source as it was when it dealt the damage.
@@ -84,6 +86,9 @@ pub(crate) fn departed_matches_x<L: Layout>(
         }
         Filter::Whose(Players::Chosen) => {
             x.checked_sub(1) == Some(u32::from(known.controller.get()))
+        }
+        Filter::Whose(players) if *players == vellum_card::phrases::ACTIVE_PLAYER => {
+            known.controller == s.turn().active()
         }
         Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
         Filter::OwnedByController => {

@@ -22118,5 +22118,38 @@
     "extra": [
       "among"
     ]
+  },
+  "Sengir, the Dark Baron": {
+    "reason": "wording",
+    "note": "No format here has teams, so another player is the same as an opponent.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Nettling Imp": {
+    "reason": "wording",
+    "note": "\"A creature the player has controlled continuously since the turn began\" is said as the player controlling it and its controller having held it that long. Both name the same creatures.",
+    "missing": [],
+    "extra": [
+      "began",
+      "control",
+      "controller"
+    ]
+  },
+  "Siren's Call": {
+    "reason": "wording",
+    "note": "The exemption (\"ignore this effect for each creature the player didn't control continuously since the beginning of the turn\") is said as part of which creatures are destroyed. The same creatures are destroyed.",
+    "missing": [
+      "effect",
+      "ignore"
+    ],
+    "extra": [
+      "began",
+      "controlled",
+      "controller"
+    ]
   }
 }

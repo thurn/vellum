@@ -106,6 +106,7 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::Tapped
         | Filter::Token
         | Filter::EnteredThisTurn
+        | Filter::CameUnderControlThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::WasCast
         | Filter::RepresentedByCard

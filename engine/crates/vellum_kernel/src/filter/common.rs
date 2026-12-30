@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the queries that implement the rules.
 
-use vellum_card::phrases::DEFENDING_PLAYERS;
+use vellum_card::phrases::{ACTIVE_PLAYER, DEFENDING_PLAYERS};
 use vellum_card::{Players, Types};
 
 use super::players::{is_for_x, owned_by_all};
@@ -62,9 +62,10 @@ pub(super) fn controlled_by<L: Layout>(
     }
 }
 
-/// [`controlled_by`] for the players a condition names. The card table admits two: the defending
-/// players of the combat ([`DEFENDING_PLAYERS`], see CR 802.2), and in a target the opponent whose
-/// turn it is ([`vellum_card::Filter::ACTIVE_OPPONENT`]).
+/// [`controlled_by`] for the players a condition names. The card table admits three: the defending
+/// players of the combat ([`DEFENDING_PLAYERS`], see CR 802.2), the player whose turn it is
+/// ([`ACTIVE_PLAYER`], see CR 102.1), and in a target the opponent whose turn it is
+/// ([`vellum_card::Filter::ACTIVE_OPPONENT`]).
 #[cold]
 #[inline(never)]
 fn player_by_condition_controls<L: Layout>(
@@ -74,6 +75,9 @@ fn player_by_condition_controls<L: Layout>(
     you: Seat,
 ) -> bool {
     let controller = s.controller(slot);
+    if *players == ACTIVE_PLAYER {
+        return s.turn().active() == controller;
+    }
     if *players == DEFENDING_PLAYERS {
         s.defending_players().contains(controller)
     } else {

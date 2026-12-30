@@ -252,6 +252,12 @@ with_first_capabilities! {
     /// A card asks whether a player was the monarch as the turn began
     /// ([`crate::trackers::TurnFlag::BeganAsMonarch`]).
     BeganAsMonarch = 376,
+    /// A card asks what a player's life total was as the turn began
+    /// ([`vellum_card::Amount::LifeAsTurnBegan`]), so each turn records it.
+    BeganLife = 395,
+    /// A card asks how many untapped lands a player controlled as the turn began
+    /// ([`vellum_card::Amount::UntappedLandsAsTurnBegan`]), so each turn counts them.
+    BeganUntappedLands = 394,
     /// Each player secretly chooses a number
     /// ([`vellum_card::ChoiceEffect::asks_secret_numbers`]), or one player does and an opponent
     /// guesses it ([`vellum_card::ChoiceEffect::GuessUnused`]), so a state dealt for one
