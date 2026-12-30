@@ -471,7 +471,10 @@ pub(super) fn other_rewrites(
         ),
         Rewrite::PreventAndBothDrawHalf => ("drawing nothing", Rewrite::PreventAll),
         // Nobody is dealt it.
-        Rewrite::DealtToItsController => ("dealt to nobody", Rewrite::PreventAll),
+        Rewrite::DealtToItsController | Rewrite::DealtToSourceController => {
+            ("dealt to nobody", Rewrite::PreventAll)
+        }
+        Rewrite::PreventAllIfSharesColor => ("whatever the colors", Rewrite::PreventAll),
         Rewrite::PreventHalfRoundedUp => ("all of it", Rewrite::PreventAll),
         Rewrite::PreventAndExileTop | Rewrite::PreventAndExileFromGraveyard => {
             ("exiling nothing", Rewrite::PreventAll)

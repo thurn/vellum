@@ -60,6 +60,12 @@ pub(super) enum Change {
     PreventOfSource(u32),
     /// Prevents all but N of it, or of what each token of a stack deals of it.
     PreventAllBut(u8),
+    /// Prevents what each of some tokens of a stack deals of it, those that deal N or less each, while
+    /// others deal more ([`limits`](super::limits)). [`Change::PreventAll`] says it of all of them.
+    PreventUpTo(u8),
+    /// Has the source, or each token of a stack, that would deal more than N of it deal N
+    /// ([`vellum_card::Rewrite::AtMost`]).
+    AtMost(u8),
     /// Halves it, rounded down, or what each token of a stack deals of it: by preventing half of it,
     /// rounded up, or by having its source deal half as much instead.
     Half { prevents: bool },
@@ -87,6 +93,8 @@ pub(super) enum Change {
     RedirectToChosen,
     /// Deals it to the controller of the permanent it would be dealt to ([`to_controller`]).
     RedirectToController,
+    /// Deals it to the controller of its source ([`vellum_card::Rewrite::DealtToSourceController`]).
+    RedirectToSourceController,
     /// Deals as much of it as is left of the effect to what was chosen as the effect began, and
     /// uses that much up ([`redirect_next`]).
     RedirectNext,

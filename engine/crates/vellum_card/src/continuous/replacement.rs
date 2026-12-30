@@ -23,6 +23,7 @@ mod next_enter;
 mod numbers;
 mod of_ability;
 mod put_into;
+mod redirected_amount;
 mod replaced;
 mod rewrite;
 mod searched;
@@ -35,8 +36,9 @@ pub use damage_match::DamageMatch;
 pub use draws::Draws;
 pub use entry_choice::EntryAction;
 pub use numbers::AddedToken;
+pub use redirected_amount::RedirectedAmount;
 pub use replaced::Replaced;
-pub use rewrite::{RedirectedAmount, Rewrite};
+pub use rewrite::Rewrite;
 
 /// A replacement effect of a static ability
 /// ([CR 614.1](https://yawgatog.com/resources/magic-rules/#R6141)): "Some continuous effects

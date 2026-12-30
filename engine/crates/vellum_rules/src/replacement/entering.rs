@@ -593,6 +593,10 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventCountedPerSource(_)
             | Rewrite::MayPreventCounted(_)
             | Rewrite::PreventAllBut(_)
+            | Rewrite::PreventAllIfAtMost(_)
+            | Rewrite::AtMost(_)
+            | Rewrite::DealtToSourceController
+            | Rewrite::PreventAllIfSharesColor
             | Rewrite::CreateUnder(_)
             | Rewrite::HalveRoundedDown
             | Rewrite::EnterAsCopyOf(_)

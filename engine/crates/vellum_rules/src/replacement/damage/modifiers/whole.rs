@@ -28,6 +28,20 @@ pub(super) fn change(rewrite: Rewrite) -> Option<Change> {
     }
 }
 
+/// What `rewrite` does to the damage, if it puts one counter on its permanent, has the permanent that
+/// would be dealt the damage shuffled away or has two players draw, as well as preventing all of the
+/// damage where that is `preventable`.
+pub(super) fn beside_prevention(rewrite: Rewrite, preventable: bool) -> Option<Change> {
+    let prevents = preventable;
+    if let Rewrite::PreventAndPutCounter(kind) = rewrite {
+        Some(Change::PreventForCounter { kind, prevents })
+    } else if rewrite == Rewrite::PreventAndShuffleIntoLibrary {
+        Some(Change::PreventForShuffle { prevents })
+    } else {
+        (rewrite == Rewrite::PreventAndBothDrawHalf).then_some(Change::PreventForDraw { prevents })
+    }
+}
+
 /// The effect of `found` that prevents all of `p` and would be applied first: one that is not used
 /// up, before a shield, and a shield before a shield counter.
 pub(super) fn prevention<L: Layout>(
@@ -103,6 +117,7 @@ pub(super) fn moves_in_any_order<S: Copy>(
                 | Change::MultiplyNext(_)
                 | Change::Plus(_)
                 | Change::AtLeast(_)
+                | Change::AtMost(_)
                 | Change::Exactly(1..)
         )
     };

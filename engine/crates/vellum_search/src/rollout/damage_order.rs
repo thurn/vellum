@@ -12,7 +12,8 @@
 //! more (`a * n + k <= (a + k) * n`). Raising the damage to a minimum last never deals more than
 //! multiplying or adding after it (`max(a * n, m) <= max(a, m) * n`). An ability that prevents all
 //! but some of the damage leaves the least after everything that makes it more, and before a
-//! shield, which then has less to prevent. An effect that sets the damage to one amount is placed
+//! shield, which then has less to prevent. One that has a source deal no more than some amount is
+//! placed there too. An effect that sets the damage to one amount is placed
 //! the same way. The policy reads only the objects
 //! offered, which are public.
 //!
@@ -39,7 +40,7 @@ impl<L: Layout> Policy<'_, L> {
     pub(super) fn damage_order(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
         let leaves_some = (0..d.len()).map(Choice::at).any(|c| {
             matches!(d.candidates.option(c), Some(Opt::Object(slot))
-                if matches!(self.damage_change(slot), Some(Rewrite::PreventAllBut(_) | Rewrite::SetDamage(_))))
+                if matches!(self.damage_change(slot), Some(Rewrite::PreventAllBut(_) | Rewrite::AtMost(_) | Rewrite::SetDamage(_))))
         });
         pick.choose_fixed(d, |c| {
             let slot = c.object()?;
@@ -55,7 +56,7 @@ impl<L: Layout> Policy<'_, L> {
                 // It destroys the permanent, unless something before it leaves no damage.
                 Some(Rewrite::DestroyInsteadOnce) => -5,
                 Some(Rewrite::AtLeast(_)) => -1,
-                Some(Rewrite::PreventAllBut(_) | Rewrite::SetDamage(_)) => -3,
+                Some(Rewrite::PreventAllBut(_) | Rewrite::AtMost(_) | Rewrite::SetDamage(_)) => -3,
                 None if leaves_some => -4,
                 None => 3,
                 // It deals nothing, but has the player mill what a shield did not prevent.
@@ -145,6 +146,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::AsCounters(_)
                     | Rewrite::AsCountersOnThis(_)
                     | Rewrite::PreventAllBut(_)
+                    | Rewrite::AtMost(_)
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::InsteadDamagedPlayerMills

@@ -47,13 +47,14 @@ fn divided<L: Layout>(dealing: Dealers<L>, change: Change, before: u64, left: u6
             | Change::RedirectNext
             | Change::AlsoDealt
             | Change::DestroyInstead
+            | Change::PreventUpTo(_)
     ) {
         had
     } else if let Change::PreventEach(n) | Change::MayPreventEach(n) | Change::PreventOfSource(n) =
         change
     {
         had.saturating_sub(n.into())
-    } else if let Change::PreventAllBut(n) = change {
+    } else if let Change::PreventAllBut(n) | Change::AtMost(n) = change {
         had.min(n.into())
     } else if let Change::Multiply(n) | Change::MultiplyNext(n) = change {
         had.saturating_mul(n.into())

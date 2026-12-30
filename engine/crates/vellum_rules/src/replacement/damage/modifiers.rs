@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Gathers the damage modifiers that its parent module applies.
 
-use super::{Candidate, Change, Damage, Key, Prevented, affected, chosen_pair, per_source};
+use super::{Candidate, Change, Damage, Key, Prevented, affected, chosen_pair, limits, per_source};
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::continuous::rule_change;
 use crate::departed::departed_matches_x;
@@ -16,16 +16,17 @@ use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::state::{ObjectRef, RuleKind, State};
 use crate::table::GameTable;
 
-use vellum_card::{
-    ChosenKind, DamageMatch, Filter, Governed, Objects, Players, Recipients, Types, Words,
-};
+use vellum_card::{ChosenKind, DamageMatch, Filter, Governed, Objects, Players, Recipients, Words};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 mod another;
 mod followed;
 mod milled;
 mod order;
+mod redirected;
 mod whole;
+pub(crate) use redirected::redirects;
+pub(super) use redirected::{redirect, redirected, redirected_to};
 
 /// The active player has every prohibition because each applies to everyone (see CR 615.12).
 /// For a source filter, "you" is the current controller of each permanent making
@@ -58,7 +59,8 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
-/// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), put counters
+/// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), lower it to one it
+/// is above ([`Rewrite::AtMost`]), put counters
 /// instead of it ([`Rewrite::AsCounters`]), or prevent it
 /// ("prevent all combat damage that would be dealt to this",
 /// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`], or an amount counted now of it,
@@ -86,6 +88,9 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::Plus(_)
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
+                | Rewrite::AtMost(_)
+                | Rewrite::PreventAllIfAtMost(_)
+                | Rewrite::PreventAllIfSharesColor
                 | Rewrite::AsCounters(_)
                 | Rewrite::AsCountersOnThis(_)
                 | Rewrite::PreventAll
@@ -142,11 +147,13 @@ pub(super) fn changed<L: Layout>(
                 Change::AtLeast(n)
             } else if let Some(change) = whole::change(rewrite) {
                 change
-            } else if let Rewrite::PreventAndPutCounter(kind) = rewrite {
-                Change::PreventForCounter {
-                    kind,
-                    prevents: preventable,
+            } else if limits::says(rewrite) {
+                match limits::change(s, t, (p, counters), rewrite) {
+                    Some(change) => change,
+                    None => continue,
                 }
+            } else if let Some(change) = whole::beside_prevention(rewrite, preventable) {
+                change
             } else if let Rewrite::Prevent(n) = rewrite {
                 Change::PreventEach(n.into())
             } else if let Rewrite::PreventAllBut(n) = rewrite {
@@ -159,14 +166,6 @@ pub(super) fn changed<L: Layout>(
                 change
             } else if let Some(change) = followed::change(rewrite) {
                 change
-            } else if rewrite == Rewrite::PreventAndShuffleIntoLibrary {
-                Change::PreventForShuffle {
-                    prevents: preventable,
-                }
-            } else if rewrite == Rewrite::PreventAndBothDrawHalf {
-                Change::PreventForDraw {
-                    prevents: preventable,
-                }
             } else {
                 unreachable!("only damage modifiers were selected")
             };
@@ -194,6 +193,8 @@ fn only_prevents(change: Rewrite) -> bool {
                 | Rewrite::PreventCountedPerSource(_)
                 | Rewrite::MayPreventCounted(_)
                 | Rewrite::PreventAllBut(_)
+                | Rewrite::PreventAllIfAtMost(_)
+                | Rewrite::PreventAllIfSharesColor
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileFromGraveyard
         )
@@ -419,120 +420,6 @@ pub(super) fn prevented_to_player<L: Layout>(
     Ok(())
 }
 
-/// Whether a permanent now has a static ability that deals damage to a permanent instead
-/// ([`Rewrite::DealtTo`]), whoever the damage would be dealt to: the damage of one time is then
-/// replaced before any of it is dealt, so that one source's damage to one permanent is one
-/// amount. Out of line: only a game with a permanent that replaces damage asks.
-#[cold]
-#[inline(never)]
-pub(crate) fn redirects<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    if !(s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::Damage)) {
-        return false;
-    }
-    let redirects = |_, a: &Ability, r: &Replacement| {
-        (a.kind() == AbilityKind::Replacement
-            && matches!(
-                r.rewrite,
-                Rewrite::DealtTo(_) | Rewrite::DealtToItsController
-            ))
-        .then_some(())
-    };
-    super::super::replacements(s, t, ReplacementKind::Damage, redirects)
-        .next()
-        .is_some()
-}
-
-/// Adds the static abilities that deal the damage `p` to a permanent instead
-/// ([`Rewrite::DealtTo`]): "All damage that would be dealt to you is dealt to enchanted creature
-/// instead", "All damage that would be dealt to you and other permanents you control is dealt to
-/// this creature instead"; or to the controller of the permanent it would be dealt to
-/// ([`super::to_controller`]). One that names no permanent on the battlefield does not apply (see
-/// CR 614.9), nor one that names the permanent the damage would be dealt to already. They are no
-/// prevention effects, so they apply to damage that can't be prevented too. Out of line: only a
-/// game with such a card or another damage replacement comes here.
-#[cold]
-#[inline(never)]
-pub(super) fn redirected<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    p: &Damage<L>,
-    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
-) -> Result<(), Full> {
-    let redirects = |_, a: &Ability, r: &Replacement| {
-        let to = if let Rewrite::DealtTo(to) = r.rewrite {
-            Some(to)
-        } else if r.rewrite == Rewrite::DealtToItsController {
-            None
-        } else {
-            return None;
-        };
-        (a.kind() == AbilityKind::Replacement).then_some((r.replaces, to))
-    };
-    for (slot, ability, a, (replaces, to)) in
-        super::super::replacements(s, t, ReplacementKind::Damage, redirects)
-    {
-        let applies = match (replaces, p.to) {
-            (Replaced::DamageTo(players), Recipient::Player(player)) => {
-                crate::filter::is_for(&players, player, s.controller(slot))
-            }
-            (Replaced::Damage(matching), _) => accepts(s, t, matching, slot, p),
-            _ => false,
-        };
-        if !applies {
-            continue;
-        }
-        let Some(to) = to else {
-            if let Some(candidate) = super::to_controller::candidate(s, p, (slot, ability)) {
-                crate::coverage::hit(a);
-                add(candidate)?;
-            }
-            continue;
-        };
-        let to_this = matches!(to, Objects::This);
-        let Some(host) = redirected_to(s, slot, to_this) else {
-            continue;
-        };
-        if matches!(p.to, Recipient::Permanent(r) if r.slot == host) {
-            continue;
-        }
-        crate::coverage::hit(a);
-        add(Candidate {
-            key: Key::Ability(slot, ability),
-            change: Change::RedirectTo { to_this },
-            at: 0,
-            shown: Some(slot),
-        })?;
-    }
-    Ok(())
-}
-
-/// The permanent the redirection of the permanent in `slot` names: that permanent, or the one
-/// it is attached to, while it is one that damage can be dealt to ([CR 614.9]): "If one of those
-/// permanents is no longer on the battlefield when the damage would be redirected, or is no
-/// longer a battle, creature, or planeswalker when the damage would be redirected, the effect
-/// does nothing."
-///
-/// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
-pub(super) fn redirected_to<L: Layout>(
-    s: &State<L>,
-    slot: L::Slot,
-    to_this: bool,
-) -> Option<L::Slot> {
-    if to_this {
-        Some(slot)
-    } else {
-        s.object(slot).attached_to()
-    }
-    .filter(|&host| {
-        s.object(host).on_battlefield()
-            && s.derived(host).types.intersects(
-                Types::CREATURE
-                    .union(Types::PLANESWALKER)
-                    .union(Types::BATTLE),
-            )
-    })
-}
-
 /// `c` with an object to show for it, where it has none yet and is a shield whose card is in a
 /// public zone ([`super::shown`]) or a player's protection ([`super::protection_shown`]). A
 /// shield that prevents all the damage and protection are shown by none until another effect is
@@ -592,6 +479,11 @@ fn shown_by_its_card<L: Layout>(
 /// ([`Change::DestroyInstead`]) is offered as one that puts counters instead, but against more damage
 /// no order matters. A shield that gives something for what it prevents
 /// ([`Change::PreventByShieldAndThen`]) is offered as an ability that does the same.
+///
+/// An effect that has each source deal no more than some amount ([`Change::AtMost`]) is a kind of its
+/// own, offered after what makes the damage more. Beside an ability that prevents all but some, the
+/// lesser amount is left in either order, so it waits for that. One that prevents what some tokens of
+/// a stack deal, which is little enough ([`Change::PreventUpTo`]), is a kind of its own too.
 ///
 /// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
 /// and redirections. Effects of one of those kinds give the same damage in any order, so shields
@@ -770,6 +662,8 @@ pub(super) fn choose<L: Layout>(
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
     let exact = found().find(|c| matches!(c.change, Change::Exactly(_)));
+    let most = found().find(|c| matches!(c.change, Change::AtMost(_)));
+    let up_to = found().find(|c| matches!(c.change, Change::PreventUpTo(_)));
     let mut kinds = [
         also,
         prevention,
@@ -789,6 +683,8 @@ pub(super) fn choose<L: Layout>(
         plus,
         least,
         exact,
+        most.filter(|_| all_but.is_none()),
+        up_to,
         for_counters,
         other_counters,
         half.filter(|_| for_counters.is_some()),
@@ -806,7 +702,11 @@ pub(super) fn choose<L: Layout>(
     let no_less = |c: &Candidate<L::Slot>| {
         matches!(
             c.change,
-            Change::DestroyInstead | Change::Multiply(_) | Change::Plus(_) | Change::AtLeast(_)
+            Change::DestroyInstead
+                | Change::Multiply(_)
+                | Change::Plus(_)
+                | Change::AtLeast(_)
+                | Change::AtMost(_)
         )
     };
     if destroys.is_some() && kinds.iter().flatten().all(no_less) {
@@ -827,30 +727,4 @@ pub(super) fn choose<L: Layout>(
     let more = others.into_iter().skip(1).map(Some);
     let kinds: Vec<_> = kinds.into_iter().chain(more).collect();
     order::ask(game, p, &kinds, first)
-}
-
-/// A redirection effect deals "the same damage ... to another battle, creature, planeswalker,
-/// or player" (CR 614.9). A resolved effect remembers the permanent that was chosen.
-pub(super) fn redirect<L: Layout>(
-    game: &mut Game<'_, L>,
-    p: &mut Damage<L>,
-    candidate: Candidate<L::Slot>,
-    counters: &super::Prevented<L>,
-) -> Result<(), Full> {
-    let to = match (candidate.key, candidate.change) {
-        (Key::Redirect(_, chosen), Change::RedirectToChosen) => chosen,
-        (Key::Ability(source, _), Change::RedirectTo { to_this }) => {
-            let Some(host) = redirected_to(game.state(), source, to_this) else {
-                return Ok(());
-            };
-            host
-        }
-        _ => unreachable!("only a redirection changes the recipient"),
-    };
-    p.to = Recipient::Permanent(game.state().object_ref(to));
-    p.shielded = counters.shielded(p.to);
-    if game.table().can(crate::table::Capability::Morph) {
-        super::turn_up_before_damage(game, p)?;
-    }
-    Ok(())
 }
