@@ -3,6 +3,7 @@
 //! networks block a direct path. A relay delivers a key's traffic only to the endpoint that
 //! registered last, which no test over `MemoryLink` or with relays off can see.
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -10,6 +11,7 @@ use super::app::TestApp;
 use vellum_client::multiplayer::connect::Connector;
 use vellum_client::multiplayer::{Peers, connect_endpoints};
 use vellum_link_iroh::{Endpoints, Network};
+use vellum_session::{ReplayFile, is_backup_generation};
 use vellum_test_relay::TestRelay;
 
 /// The guest concedes once it has pressed this often, the number of decisions after which
@@ -82,10 +84,17 @@ pub(super) fn open_multiplayer(app: &mut TestApp) {
 
 /// Hosts a Dandân room from the Multiplayer page and returns its invite, once it has one.
 pub(super) fn host_room(app: &mut TestApp) -> String {
+    host_room_with(app, "Dandân", &[])
+}
+
+fn host_room_with(app: &mut TestApp, format: &str, options: &[&str]) -> String {
     app.click("Host game");
-    app.wait_for("the Dandân button", |app| app.shows("Dandân"));
-    app.click("Dandân");
-    app.wait_for("the room's invite", |app| app.shows("Copy invite link"));
+    app.wait_for("the room settings", |app| app.can_press(format));
+    for option in options {
+        app.click(option);
+    }
+    app.click(format);
+    app.wait_for("the room's invite", |app| app.can_press("Copy invite link"));
     app.copy_invite()
 }
 
@@ -219,76 +228,178 @@ fn a_whole_game_is_played_through_a_relay_of_32_kilobytes_a_second() {
 }
 
 #[test]
-fn best_of_three_relay_stories_play_the_next_game_and_open_new_game() {
+fn best_of_three_relay_rejoins_a_locked_seat_and_plays_again() {
     use vellum_client::ffi::VELLUM_POINTER_MOUSE;
 
     let _hook = crate::write_failures::hook_lock();
     let mut pair = Pair::start(TestRelay::start());
     open_multiplayer(&mut pair.host);
-    pair.host.click("Host game");
-    pair.host
-        .wait_for("the match settings", |app| app.can_press("Best of 3"));
-    pair.host.click("Best of 3");
-    pair.host.click("Constructed");
-    pair.host
-        .wait_for("the room's invite", |app| app.can_press("Copy invite link"));
-    let invite = pair.host.copy_invite();
+    let invite = host_room_with(&mut pair.host, "Constructed", &["Best of 3", "Ante"]);
     join(&mut pair.guest, &invite);
     wait_joined(&mut pair.guest);
-    assert!(pair.guest.shows("Best of 3") && pair.guest.shows("Ante off"));
-    pick_lands(&mut pair.host);
-    pick_lands(&mut pair.guest);
+    for app in [&mut pair.host, &mut pair.guest] {
+        assert!(app.shows("Best of 3") && app.shows("Ante on"));
+        pick_lands(app);
+    }
     start_game(&mut pair);
     keep_opening_hands(&mut pair);
 
     concede(&mut pair.host);
     for app in [&mut pair.host, &mut pair.guest] {
-        app.wait_for("the first sideboard break", |app| app.can_press("Done"));
+        app.wait_for("the first sideboard break", |app| {
+            app.shows("sideboard editor") && !app.shows("game over")
+        });
         assert!(!app.shows("New Game"));
     }
+    assert_editor_score(&pair.host, [0, 1]);
+    assert_editor_score(&pair.guest, [1, 0]);
     pair.guest.click("View Battlefield");
     pair.guest.wait_for("the game-one battlefield", |app| {
         app.can_press("Return to Sideboard")
     });
     pair.guest.click("Return to Sideboard");
-    pair.guest
-        .wait_for("the guest's sideboard", |app| app.can_press("Done"));
+    pair.guest.wait_for("the guest's opening split", |app| {
+        app.shows("Sideboard 16/15")
+    });
+    assert!(!pair.guest.can_press("Done"));
     pair.guest.drag_copy(
         "sideboard",
         "Disruptor Flute",
         "main deck",
         VELLUM_POINTER_MOUSE,
     );
-    assert!(pair.guest.shows("Main deck 62/60") && pair.guest.shows("Sideboard 14/15"));
+    assert!(pair.guest.shows("Main deck 62/60") && pair.guest.shows("Sideboard 15/15"));
     pair.guest.click("Done");
     pair.guest.wait_for("the guest's locked draft", |app| {
         app.shows("Waiting on Your Opponent")
     });
-    assert!(pair.host.shows("Main deck 61/60") && pair.host.shows("Sideboard 15/15"));
-    pair.host.click("Done");
+    assert!(pair.host.shows("Main deck 60/60") && pair.host.shows("Sideboard 15/15"));
+
+    let mut pair = pair.restart();
+    continue_match(&mut pair.host);
     pair.host
-        .wait_for("the next game's play or draw choice", |app| {
-            app.shows("Play or draw?") && app.can_press("Play")
-        });
-    assert!(!pair.host.shows("sideboard editor"));
+        .wait_for("the host's open draft", |app| app.can_press("Done"));
+    continue_match(&mut pair.guest);
+    pair.guest.wait_for("the guest's restored lock", |app| {
+        app.shows("Waiting on Your Opponent")
+    });
+    assert!(!pair.guest.can_press("Done"));
+    assert_editor_score(&pair.host, [0, 1]);
+    assert_editor_score(&pair.guest, [1, 0]);
+
+    pair.host.drag_copy(
+        "sideboard",
+        "Grafdigger's Cage",
+        "main deck",
+        VELLUM_POINTER_MOUSE,
+    );
+    assert!(pair.host.shows("Main deck 61/60") && pair.host.shows("Sideboard 14/15"));
+    pair.host.click("Done");
+    pair.host.wait_for("the host's game-two choice", |app| {
+        app.shows("Play or draw?") && app.can_press("Play")
+    });
+    pair.guest.wait_for("the guest's game two", |app| {
+        app.shows("Your opponent is choosing which player will play first.")
+    });
+    assert!(!pair.host.shows("sideboard editor") && !pair.guest.shows("sideboard editor"));
     pair.host.click("Play");
     keep_opening_hands(&mut pair);
+    for (app, score) in [
+        (&mut pair.host, "Game 2 · 0–1"),
+        (&mut pair.guest, "Game 2 · 1–0"),
+    ] {
+        app.wait_for("the game-two score", |app| app.shows(score));
+    }
 
     concede(&mut pair.host);
-    pair.host.wait_for("the match result", |app| {
-        app.shows("Match Defeat") && app.can_press("New Game")
-    });
-    pair.guest.wait_for("the guest's match result", |app| {
-        app.shows("Match Victory") && app.can_press("New Game")
-    });
-    assert!(pair.host.shows("0–2") && pair.guest.shows("2–0"));
-    pair.guest.click("New Game");
-    pair.guest
-        .wait_for("the guest's room after New Game", |app| {
-            app.shows("start") && app.shows("Room") && !app.at_table()
+    for (app, result, score) in [
+        (&mut pair.host, "Match Defeat", "0–2"),
+        (&mut pair.guest, "Match Victory", "2–0"),
+    ] {
+        app.wait_for(result, |app| {
+            assert!(
+                !app.shows("sideboard editor"),
+                "a clincher must end the match"
+            );
+            app.shows(result) && app.shows(score) && app.can_press("New Game")
         });
+        app.click("New Game");
+    }
+    play_again(&mut pair);
     pair.guest.close(pair.guest_dir.path());
     pair.host.close(pair.host_dir.path());
+
+    assert_match_replays(pair.host_dir.path());
+}
+
+fn continue_match(app: &mut TestApp) {
+    app.wait_for("Continue for the unfinished match", |app| {
+        app.can_press("Continue")
+    });
+    app.click("Continue");
+}
+
+fn play_again(pair: &mut Pair) {
+    pair.host
+        .wait_for("the completed room", |app| app.can_press("Play again"));
+    pair.host.click("Play again");
+    pair.host
+        .wait_for("the reopened room", |app| app.shows("Start"));
+    assert!(!pair.host.can_press("Start"), "the guest must ready again");
+    wait_joined(&mut pair.guest);
+    start_game(pair);
+    keep_opening_hands(pair);
+    for app in [&mut pair.host, &mut pair.guest] {
+        app.wait_for("game one of a fresh match", |app| app.shows("Game 1 · 0–0"));
+    }
+}
+
+fn assert_editor_score(app: &TestApp, expected: [u8; 2]) {
+    let names = app.names();
+    let scores: Vec<u8> = names
+        .iter()
+        .filter_map(|name| name.rsplit_once("  ")?.1.parse().ok())
+        .collect();
+    assert_eq!(scores, expected, "sideboard score in {names:?}");
+}
+
+fn assert_match_replays(data: &Path) {
+    let mut paths: Vec<_> = std::fs::read_dir(data.join("replays"))
+        .expect("the installed host saves its games")
+        .map(|entry| entry.expect("a replay entry").path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .filter(|path| !is_backup_generation(path))
+        .collect();
+    paths.sort_unstable();
+    let [first, second, fresh] = paths.as_slice() else {
+        panic!("expected two match games and one fresh game, got {paths:?}");
+    };
+    let read = |path: &Path| -> ReplayFile {
+        let file = std::fs::File::open(path).expect("the replay opens");
+        serde_json::from_reader(file).expect("the host's replay reads")
+    };
+    let [first, second, fresh] = [first, second, fresh].map(|path| read(path));
+    assert!(first.ante && second.ante && fresh.ante);
+    let first_match = first.match_game.as_ref().expect("the first match");
+    let second_match = second.match_game.as_ref().expect("game two of the match");
+    let fresh_match = fresh.match_game.as_ref().expect("the fresh match");
+    assert_eq!(first_match.opening, second_match.opening);
+    assert_ne!(first_match.opening, fresh_match.opening);
+    assert_eq!(
+        [first_match.number, second_match.number, fresh_match.number],
+        [1, 2, 1]
+    );
+    assert_ne!(first.seed, second.seed);
+
+    let copies = |deck: &[(u8, String)], name| {
+        deck.iter()
+            .filter_map(|(count, card)| (card == name).then_some(*count))
+            .sum::<u8>()
+    };
+    assert_eq!(copies(&second.decks[0], "Grafdigger's Cage"), 1);
+    assert_eq!(copies(&second.decks[1], "Disruptor Flute"), 3);
+    assert_eq!(fresh.decks, first.decks);
+    assert_eq!(fresh.sideboards, first.sideboards);
 }
 
 /// Let both seats keep their opening hands before conceding a game.
