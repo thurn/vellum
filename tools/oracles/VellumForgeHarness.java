@@ -6281,11 +6281,13 @@ public final class VellumForgeHarness {
          * creature enter as a copy of ..."), whether Vellum's script copies, or null for any other
          * effect or where the script does not say. Vellum asks one pick of the permanent to copy,
          * or none, where Forge asks whether to apply the effect and then which permanent: a pick
-         * of a card applies the effect and is left for that choice; declining is taken here.
+         * of a card applies the effect and is left for that choice; declining is taken here. The
+         * same holds where tokens are made copies of a permanent chosen as they are created.
          */
         private Boolean copies(ReplacementEffect re) {
             SpellAbility copy = re.getOverridingAbility();
-            if (!re.hasParam("Optional") || copy == null || copy.getApi() != ApiType.Clone) {
+            if (!re.hasParam("Optional") || copy == null
+                    || (copy.getApi() != ApiType.Clone && !choosesCopied(copy))) {
                 return null;
             }
             JsonObject step = run.peekPastAsserts();
@@ -6297,6 +6299,11 @@ public final class VellumForgeHarness {
             }
             run.take(player, Set.of("ChooseUpTo"), "copy " + re);
             return false;
+        }
+
+        /** Whether `sa` makes tokens copies of a permanent it has its player choose. */
+        private static boolean choosesCopied(SpellAbility sa) {
+            return sa.getApi() == ApiType.ReplaceToken && sa.hasParam("ValidChoices");
         }
 
         @Override
@@ -6981,7 +6988,7 @@ public final class VellumForgeHarness {
                 throw new StepFailed("no " + pick + " among " + options);
             }
             // The permanent a copy effect copies is Vellum's one pick of it, whatever the count.
-            boolean copying = sa != null && sa.getApi() == ApiType.Clone;
+            boolean copying = sa != null && (sa.getApi() == ApiType.Clone || choosesCopied(sa));
             if (options.size() == 1 && !isOptional && !copying) {
                 return options.get(0);
             }

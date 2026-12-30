@@ -9,7 +9,7 @@ use vellum_kernel::UnsignedNumber as _;
 
 use crate::card::{Ability, SpecIx, TargetSpec};
 use crate::continuous::ability_cost::{
-    aimed_increase, aimed_reduction, any_aimed_increase, may_be_aimed,
+    accepts_target, aimed_increase, aimed_reduction, any_aimed, any_aimed_increase, may_be_aimed,
 };
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -119,6 +119,9 @@ fn most_of_specs<L: Layout>(
     let source = Some(s.object_ref(slot));
     let words = s.words_of(slot);
     let mut most = aimed_reduction(s, t, player, slot, ability, chosen);
+    if ability.reduces_for_all_targets() {
+        most = most.max(all_of_a_kind(s, t, player, (slot, ability, x), chosen));
+    }
     let mut targets = chosen.to_vec();
     let up_to = u8::try_from(x).unwrap_or(u8::MAX);
     for spec in specs.iter().filter(|spec| spec.most(up_to, 0) > 0) {
@@ -131,6 +134,75 @@ fn most_of_specs<L: Layout>(
         }
     }
     most
+}
+
+/// The most generic mana taken off an ability that costs less if all of its targets are of one kind
+/// ([`Ability::costs_less_if_all_targets`]), over the choices of the targets after those `chosen`
+/// that make all of them so. 0 if there is no such choice.
+#[cold]
+#[inline(never)]
+fn all_of_a_kind<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    (slot, ability, x): (L::Slot, &Ability, u64),
+    chosen: &[L::Slot],
+) -> u32 {
+    let Some((_, filter)) = ability.target_reduction() else {
+        return 0;
+    };
+    let accepts = |&target: &L::Slot| accepts_target(s, t, player, filter, target);
+    if !chosen.iter().all(accepts) {
+        return 0;
+    }
+    let (source, words) = (Some(s.object_ref(slot)), s.words_of(slot));
+    // The targets in the order they are chosen: the candidates for each, the place of the first of
+    // its instance of "target", and whether that says "another".
+    let mut places = Vec::new();
+    for spec in ability.targets() {
+        let set =
+            super::candidates_through(s, t, spec, player, Itself::default(), x, source, words);
+        let candidates: Vec<L::Slot> = (set.objects.sorted(|slot| slot).into_iter())
+            .filter(accepts)
+            .collect();
+        let first = places.len();
+        let from = if spec.distinct { 0 } else { first };
+        places.extend((0..spec.count).map(|_| (candidates.clone(), from)));
+    }
+    // One choice is as good as another unless a permanent's ability reads the targets too.
+    let any = !any_aimed(t);
+    let mut best = 0;
+    let mut chosen = chosen.to_vec();
+    fill(&places, &mut chosen, &mut |targets| {
+        best = best.max(aimed_reduction(s, t, player, slot, ability, targets));
+        any
+    });
+    best
+}
+
+/// Calls `found` with each way to complete `chosen` from `places`, the candidates of each target and
+/// the place of the first target it must differ from, until `found` returns true. Returns whether
+/// it did.
+fn fill<S: Copy + Eq>(
+    places: &[(Vec<S>, usize)],
+    chosen: &mut Vec<S>,
+    found: &mut dyn FnMut(&[S]) -> bool,
+) -> bool {
+    let Some((candidates, from)) = places.get(chosen.len()) else {
+        return found(chosen);
+    };
+    for &candidate in candidates {
+        if chosen[*from..].contains(&candidate) {
+            continue;
+        }
+        chosen.push(candidate);
+        let done = fill(places, chosen, found);
+        chosen.pop();
+        if done {
+            return true;
+        }
+    }
+    false
 }
 
 /// The most generic mana that the objects `chosen` and the targets the activation on top of the

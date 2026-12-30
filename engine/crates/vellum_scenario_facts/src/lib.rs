@@ -155,6 +155,11 @@ pub struct AbilityFacts {
     /// A pair of cards exiled to copy one (`Rewrite::CopyOneExilePair`) is not: `XMage` asks about it only
     /// while two such cards lie in graveyards.
     pub enters_as_copy: bool,
+    /// What it does to tokens as they are created: `"Chosen"` for one that may make them copies of
+    /// a permanent its controller chooses (`Rewrite::FirstTokensAsChosenCopies`), `"Other"` for any
+    /// other replacement, whose order beside it `XMage` asks for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub replaces_tokens: Option<&'static str>,
     /// A level up ability (CR 702.87a), which an oracle names by its keyword rather than by
     /// a cost and effect its Oracle text does not write out.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -541,6 +546,18 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
                     | vellum_card::Rewrite::EnterAsCopyWithCounters { .. }
                     | vellum_card::Rewrite::EnterAsCopyWithCopiedCounters { .. }
             )
+        }),
+        replaces_tokens: ability.replacement().and_then(|r| {
+            if let vellum_card::Rewrite::FirstTokensAsChosenCopies(_) = r.rewrite {
+                return Some("Chosen");
+            }
+            matches!(
+                r.replaces,
+                vellum_card::Replaced::Tokens { .. }
+                    | vellum_card::Replaced::TokensOfSubtype { .. }
+                    | vellum_card::Replaced::TokensOfSubtypes(_)
+            )
+            .then_some("Other")
         }),
         level_up: ability.is_level_up(),
         any_time: ability.kind() == AbilityKind::Activated

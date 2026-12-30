@@ -177,6 +177,17 @@ impl Ctx {
                 self.token_beside(players, subtype.name(), token.0)
             }
             (_, Rewrite::MayCreateInstead(tokens)) => self.tokens_instead(tokens),
+            (_, Rewrite::FirstTokensAsChosenCopies(among)) => {
+                let kind = Kind::Permanent;
+                let noun = self.noun(*among, kind);
+                let (chosen, copied) = (noun.indefinite(kind), noun.singular(kind));
+                format!(
+                    "the first time you would create one or more tokens during each of your \
+                     turns, you may instead choose {chosen} other than {} and create that many \
+                     tokens that are copies of that {copied}",
+                    self.this
+                )
+            }
             (
                 Replaced::Tokens {
                     players,

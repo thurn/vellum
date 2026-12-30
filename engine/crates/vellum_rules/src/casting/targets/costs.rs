@@ -205,6 +205,11 @@ fn affordable_activation<L: Layout>(
     let to_come = aimed::reduction_to_come(s, t, c.player, entry, next, &chosen, entry.x.to_u64());
     let less = |target: L::Slot| {
         let targets: Vec<L::Slot> = chosen.iter().copied().chain([target]).collect();
+        // Whether all of the targets are of one kind depends on this one and those after it.
+        if ability.reduces_for_all_targets() {
+            let x = entry.x.to_u64();
+            return aimed::reduction_to_come(s, t, c.player, entry, next, &targets, x);
+        }
         let now = aimed_reduction(s, t, c.player, source.slot, ability, &targets);
         now.max(to_come)
     };

@@ -540,6 +540,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::EntersWithCountersAnd(..)
+            | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::MayCreateCopiesOf(_) => continue,
         }
         crate::coverage::hit(ability);

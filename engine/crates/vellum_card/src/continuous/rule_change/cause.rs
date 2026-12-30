@@ -90,6 +90,16 @@ pub enum TriggerCause {
     ///
     /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
     YourCreatureHitsPlayer,
+    /// "If a creature you control being dealt damage causes a triggered ability ... to trigger": a
+    /// creature you control was dealt damage, in combat or not, whoever controls the source. "You"
+    /// is the controller of the permanent that says this. An ability that triggers when a creature
+    /// is dealt damage or when a source deals damage to one is caused by it
+    /// ([CR 603.2d]): "An ability may state that a triggered ability triggers additional times."
+    /// One that triggers on a result of the damage, such as life gained from lifelink or the
+    /// creature dying, is not. Wayta, Trainer Prodigy.
+    ///
+    /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+    DamageToYourCreature,
 }
 
 /// Whose triggered abilities trigger an additional time ([`super::Governed::TriggersAgain`]),
@@ -196,7 +206,8 @@ impl TriggerCause {
             | TriggerCause::CreatureAttacking
             | TriggerCause::YouGainLife
             | TriggerCause::CardDrawn
-            | TriggerCause::YourCreatureHitsPlayer => None,
+            | TriggerCause::YourCreatureHitsPlayer
+            | TriggerCause::DamageToYourCreature => None,
         }
     }
 }

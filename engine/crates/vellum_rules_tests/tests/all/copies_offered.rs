@@ -56,6 +56,16 @@ static CROWN: CardDef = card(
         )
         .only_if(&Condition::Is(Objects::AttachedTo, creature()))])],
 );
+/// "The first time you would create one or more tokens during each of your turns, you may instead
+/// choose a creature other than this and create that many tokens that are copies of that creature."
+static FRACTAL: CardDef = card(
+    "Test Fractal",
+    &[CREATURE
+        .power_toughness(4, 4)
+        .abilities(&[Ability::replacing(
+            &Replacement::first_tokens_as_chosen_copies(&creature()),
+        )])],
+);
 static CHIPS: CardDef = card(
     "Test Chips",
     &[SPELL.abilities(&[Ability::spell().effect(&create_tokens(you(), &CHIP, 2))])],
@@ -92,7 +102,7 @@ static MUSTER: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BIG, &SMALL, &TURNER, &RELIC, &CROWN, &CHIPS, &SEER, &RETURN, &MUSTER,
+    &LAND, &BIG, &SMALL, &TURNER, &RELIC, &CROWN, &CHIPS, &SEER, &RETURN, &MUSTER, &FRACTAL,
 ]);
 const DECK: &Decklist = &[
     (25, LAND.name),
@@ -105,6 +115,7 @@ const DECK: &Decklist = &[
     (2, SEER.name),
     (2, RETURN.name),
     (1, MUSTER.name),
+    (2, FRACTAL.name),
 ];
 
 fn game() -> Game {
@@ -225,6 +236,62 @@ fn two_crowns_are_two_offers() {
         assert_eq!((tokens(&g, BIG.name), tokens(&g, SMALL.name)), (big, small));
         assert_eq!(tokens(&g, CHIP.name), 2 - big - small);
     }
+}
+
+/// It is another effect than the crown's, so each is offered once, the earlier permanent's first.
+#[test]
+fn a_creature_is_chosen_beside_a_crowns_offer() {
+    for (chosen, crowned, big, small) in [
+        (Some(()), Opt::No, 0, 2),
+        (Some(()), Opt::Yes, 2, 0),
+        (None, Opt::Yes, 2, 0),
+        (None, Opt::No, 0, 0),
+    ] {
+        let mut g = game();
+        g.give(g.me, FRACTAL.name, Zone::Battlefield);
+        let small_one = g.give(g.me, SMALL.name, Zone::Battlefield);
+        let big_one = g.give(g.me, BIG.name, Zone::Battlefield);
+        crown_on(&mut g, big_one);
+        casts(&mut g, CHIPS.name);
+        assert_eq!(g.current().kind, DecisionKind::ChooseUpTo);
+        // Declining, or the two creatures other than the one that offers.
+        assert_eq!(g.current().len(), 3);
+        g.pick(chosen.map_or(Opt::Done, |()| Opt::Object(small_one)));
+        assert_eq!(g.current().kind, DecisionKind::YesNo);
+        g.pick(crowned);
+        assert_asks_nothing(&mut g);
+        assert_eq!((tokens(&g, BIG.name), tokens(&g, SMALL.name)), (big, small));
+    }
+}
+
+/// Two of them may each be chosen for the other's tokens, and the last choice is what is made.
+#[test]
+fn two_that_offer_a_choice_are_two_choices() {
+    let mut g = game();
+    let first = g.give(g.me, FRACTAL.name, Zone::Battlefield);
+    let second = g.give(g.me, FRACTAL.name, Zone::Battlefield);
+    casts(&mut g, CHIPS.name);
+    g.pick(Opt::Object(second));
+    assert_eq!(g.current().len(), 2, "itself is not offered");
+    g.pick(Opt::Object(first));
+    assert_asks_nothing(&mut g);
+    assert_eq!(tokens(&g, FRACTAL.name), 2);
+    casts(&mut g, CHIPS.name);
+    assert_asks_nothing(&mut g);
+    assert_eq!((tokens(&g, FRACTAL.name), tokens(&g, CHIP.name)), (2, 2));
+}
+
+/// Tokens created with nothing to choose are the first of the turn all the same.
+#[test]
+fn a_time_with_nothing_to_choose_is_used_up() {
+    let mut g = game();
+    g.give(g.me, FRACTAL.name, Zone::Battlefield);
+    casts(&mut g, CHIPS.name);
+    assert_asks_nothing(&mut g);
+    g.give(g.me, BIG.name, Zone::Battlefield);
+    casts(&mut g, CHIPS.name);
+    assert_asks_nothing(&mut g);
+    assert_eq!((tokens(&g, BIG.name), tokens(&g, CHIP.name)), (0, 4));
 }
 
 #[test]

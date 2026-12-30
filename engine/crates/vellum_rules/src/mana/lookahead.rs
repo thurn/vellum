@@ -369,6 +369,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
             | Rewrite::MayCreateCopiesOf(_)
+            | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::Madness
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary

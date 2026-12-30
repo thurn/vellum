@@ -45,6 +45,13 @@ impl Scope<'_> {
         {
             return Err(error);
         }
+        if self.ability.reduces_for_all_targets()
+            && !super::costs::takes_fixed_permanents(self.ability)
+        {
+            return Err(Malformed::NotYet(
+                "a cost reduced if every target is of one kind, for targets that aren't a fixed number of permanents",
+            ));
+        }
         // A colored reduction beyond the printed symbols takes generic mana, which an X that is
         // still to be announced would hide.
         if let Some(reduction) = self.ability.mana_reduction() {

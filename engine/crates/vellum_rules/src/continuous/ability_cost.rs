@@ -187,10 +187,14 @@ pub(crate) fn aimed_reduction<L: Layout>(
         })
     });
     // "This ability costs {1} less to activate if it targets a creature with power 3 or less."
+    // Until all of its targets are chosen, not all of them are of the kind it names.
     let own = own.saturating_add(ability.target_reduction().map_or(0, |(generic, filter)| {
-        let accepted = targets.iter().any(|&target| {
-            s.object(target).on_battlefield() && filter.matches(s, t, target, player, &Words::NONE)
-        });
+        let accepts = |&target: &L::Slot| accepts_target(s, t, player, filter, target);
+        let accepted = if ability.reduces_for_all_targets() {
+            targets.len() == fixed_targets(ability) && targets.iter().all(accepts)
+        } else {
+            targets.iter().any(accepts)
+        };
         if accepted { u32::from(generic) } else { 0 }
     }));
     if targets.is_empty() || ability.is_special_action() || !any_aimed(t) {
@@ -198,6 +202,25 @@ pub(crate) fn aimed_reduction<L: Layout>(
     }
     let rules = reductions_in_force(s, t, player, source, ability, targets, Begins::Counted).less;
     own.saturating_add(rules)
+}
+
+/// Whether `filter`, of an ability that `player` activates, accepts the permanent `target`.
+pub(crate) fn accepts_target<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    filter: &Filter,
+    target: L::Slot,
+) -> bool {
+    s.object(target).on_battlefield() && filter.matches(s, t, target, player, &Words::NONE)
+}
+
+/// How many targets an ability has whose every instance of "target" takes a fixed number of them,
+/// as one does that is reduced for all of them ([`Ability::costs_less_if_all_targets`]).
+fn fixed_targets(ability: &Ability) -> usize {
+    (ability.targets().iter())
+        .map(|spec| usize::from(spec.count))
+        .sum()
 }
 
 /// Counts an activation by `player` whose `targets` are chosen and whose total cost is found, if one

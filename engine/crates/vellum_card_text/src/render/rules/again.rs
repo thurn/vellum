@@ -144,6 +144,9 @@ impl Ctx {
             TriggerCause::YourCreatureHitsPlayer => {
                 "a creature you control dealing combat damage to a player".to_owned()
             }
+            TriggerCause::DamageToYourCreature => {
+                "a creature you control being dealt damage".to_owned()
+            }
         };
         format!(
             "if {cause} causes a triggered ability of {source} to trigger, that ability triggers \

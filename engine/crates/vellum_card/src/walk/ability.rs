@@ -296,6 +296,7 @@ impl Ability {
                 | Rewrite::CopyOneExilePair { filter }
                 | Rewrite::ChoosePermanent { among: filter, .. }
                 | Rewrite::EntersAttachedToChosen(filter)
+                | Rewrite::FirstTokensAsChosenCopies(filter)
                 | Rewrite::EntersTappedUnlessRevealOrControl(filter)
                 | Rewrite::EntersTappedUnlessReveal(filter) => filter.walk(visit),
                 Rewrite::PutCounterOnControlled { among, kind } => {
