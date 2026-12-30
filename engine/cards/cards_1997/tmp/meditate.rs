@@ -11,9 +11,8 @@ use crate::prelude::*;
 const SKIP_TURN: KeywordEffect = KeywordEffect::NextTime(NextTime::SkipTurn(you()));
 
 pub static CARD: CardDef = Printed::Meditate
-    .abilities(&[Ability::spell().effect(&sequence(&[
-        draw(you(), 4),
-        Effect::Keyword(&SKIP_TURN),
-    ]))])
+    .abilities(
+        &[Ability::spell().effect(&sequence(&[draw(you(), 4), Effect::Keyword(&SKIP_TURN)]))],
+    )
     .wordings(&[Wording::of(0).says_you()])
     .card();

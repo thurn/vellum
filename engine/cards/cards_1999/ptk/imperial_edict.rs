@@ -25,16 +25,17 @@ pub static CARD: CardDef = Printed::ImperialEdict
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Imperial Edict destroys the only creature of the targeted opponent",
-    )
-    .hand(P0, &[Card::ImperialEdict])
-    .battlefield(P0, &[Card::Swamp, Card::Swamp, Prop::Vanilla])
-    .battlefield(P1, &[Prop::Vanilla])
-    .actions(&[
-        ME.casts(Card::ImperialEdict),
-        Resolve,
-        THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
-        ME.has(Zone::Battlefield, Prop::Vanilla, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Imperial Edict destroys the only creature of the targeted opponent")
+                .hand(P0, &[Card::ImperialEdict])
+                .battlefield(P0, &[Card::Swamp, Card::Swamp, Prop::Vanilla])
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    ME.casts(Card::ImperialEdict),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+                    ME.has(Zone::Battlefield, Prop::Vanilla, 1),
+                ]),
+        ];
 }
