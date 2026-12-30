@@ -3,6 +3,7 @@
 use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{
+    Follow,
     Amount, DividedTotal, Effect, Objects, OwnRecipient, Players, PreventSide, Prevention,
     Recipients,
 };

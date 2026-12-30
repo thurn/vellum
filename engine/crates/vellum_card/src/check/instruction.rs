@@ -506,7 +506,8 @@ impl Scope<'_> {
             Effect::Dig { .. } => super::movement::dig(effect),
             Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. } => super::prevention::damage(effect),
+            | Effect::DealDamageUnpreventable { .. }
+            | Effect::DealDamageUnstoppable { .. } => super::prevention::damage(effect),
             Effect::Delay { .. } => self.delay(effect),
             Effect::GrantTrigger { ability, player } => {
                 super::trigger::granted(self.face, *ability, player.is_some())

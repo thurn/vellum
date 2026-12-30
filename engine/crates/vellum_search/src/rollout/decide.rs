@@ -753,6 +753,10 @@ fn self_and_creature_damage_target<L: Layout>(
         | Effect::DealDamageUnpreventable {
             to: Recipients::Both(Players::You, Objects::Target(spec)),
             amount: Amount::ChosenNumber,
+        }
+        | Effect::DealDamageUnstoppable {
+            to: Recipients::Both(Players::You, Objects::Target(spec)),
+            amount: Amount::ChosenNumber,
         } => Some(spec),
         _ => None,
     })?;

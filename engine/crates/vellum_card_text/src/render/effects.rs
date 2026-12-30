@@ -503,6 +503,9 @@ impl Ctx {
             Effect::DealDamageUnpreventable { to, amount } => {
                 self.deal_unpreventable_damage(to, amount)
             }
+            Effect::DealDamageUnstoppable { to, amount } => {
+                self.deal_unstoppable_damage(to, amount)
+            }
             Effect::PreventDamage {
                 to,
                 prevention,

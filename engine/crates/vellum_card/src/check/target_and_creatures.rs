@@ -22,6 +22,9 @@ pub(super) const fn unread(effect: &Effect) -> bool {
         } | Effect::DealDamageUnpreventable {
             to: Recipients::TargetAndCreatures(_),
             ..
+        } | Effect::DealDamageUnstoppable {
+            to: Recipients::TargetAndCreatures(_),
+            ..
         } | Effect::PreventDamage {
             to: Recipients::TargetAndCreatures(_),
             ..
