@@ -27,5 +27,47 @@ pub static CARD: CardDef = Printed::OrcishLibrarian
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Orcish Librarian exiles four of eight and keeps the rest on top")
+            .battlefield(P0, &[Card::OrcishLibrarian, Card::Mountain])
+            .library(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                ME.activates(Card::OrcishLibrarian, 0),
+                Resolve,
+                ME.has(Zone::Exile, Card::Island, 4),
+                ME.has_cards(Zone::Library, 6),
+            ]),
+        Scenario::new("Orcish Librarian with a short library still exiles four")
+            .battlefield(P0, &[Card::OrcishLibrarian, Card::Mountain])
+            .library(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                ME.activates(Card::OrcishLibrarian, 0),
+                Resolve,
+                ME.has(Zone::Exile, Card::Island, 4),
+                ME.has_cards(Zone::Library, 1),
+            ]),
+    ];
 }

@@ -42,5 +42,34 @@ pub static CARD: CardDef = Printed::FromTheAshes
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // P1 loses three lands and may find three basics; P0 lost none and does not search.
+        Scenario::new("From the Ashes: a basic land for each nonbasic land destroyed")
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::FromTheAshes])
+            .battlefield(P1, &[Card::Tundra, Card::Tundra, Card::Tundra])
+            .library(P0, &[Card::Island])
+            .library(P1, &[Card::Island, Card::Plains, Card::Swamp, Card::Forest])
+            .actions(&[
+                ME.casts(Card::FromTheAshes),
+                Resolve,
+                THEM.yes(),
+                THEM.picks_up_to(Card::Island),
+                THEM.picks_up_to(Card::Plains),
+                THEM.picks_up_to(Card::Swamp),
+                THEM.controls(Card::Tundra, 0),
+                THEM.controls(Card::Island, 1),
+                THEM.controls(Card::Plains, 1),
+                THEM.controls(Card::Swamp, 1),
+                ME.has_cards(Zone::Library, 1),
+            ]),
+    ];
 }

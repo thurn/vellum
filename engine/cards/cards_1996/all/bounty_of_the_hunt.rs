@@ -46,5 +46,29 @@ pub static CARD: CardDef = Printed::BountyOfTheHunt
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Bounty of the Hunt's counters come off at the cleanup step")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Prop::Vanilla,
+                    ],
+                )
+                .hand(P0, &[Card::BountyOfTheHunt])
+                .library(P1, &[Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(Card::BountyOfTheHunt),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.counters(Prop::Vanilla, CounterKind::PlusOne, 3),
+                    advance_to(2, TurnStep::Upkeep),
+                    ME.counters(Prop::Vanilla, CounterKind::PlusOne, 0),
+                ]),
+        ];
 }

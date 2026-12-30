@@ -38,5 +38,29 @@ pub static CARD: CardDef = Printed::DarigaazTheIgniter
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Darigaaz deals damage for each card of the chosen color in hand")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::DarigaazTheIgniter,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(
+                    P1,
+                    &[Card::LightningBolt, Card::LightningBolt, Card::Island],
+                )
+                .actions(&[
+                    ME.attacks_with(Card::DarigaazTheIgniter),
+                    ME.done_attacking(),
+                    Resolve,
+                    ME.yes(),
+                    ME.chooses_color(Colors::RED),
+                    THEM.life(12),
+                ]),
+        ];
 }

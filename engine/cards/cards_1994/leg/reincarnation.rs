@@ -32,5 +32,29 @@ pub static CARD: CardDef = Printed::Reincarnation
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // P1's creature dies; P0 picks a different creature card in P1's graveyard, which P1
+        // then controls.
+        Scenario::new("Reincarnation returns a card of the dead creature's owner to that owner")
+            .battlefield(
+                P0,
+                &[Card::Forest, Card::Forest, Card::Forest, Card::Mountain],
+            )
+            .hand(P0, &[Card::Reincarnation, Card::LightningBolt])
+            .battlefield(P1, &[Prop::Vanilla])
+            .graveyard(P1, &[Prop::Flier])
+            .actions(&[
+                ME.casts(Card::Reincarnation),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                Resolve,
+                ME.picks(Prop::Flier),
+                THEM.controls(Prop::Flier, 1),
+                ME.controls(Prop::Flier, 0),
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
+    ];
 }

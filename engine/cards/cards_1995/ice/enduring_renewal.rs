@@ -40,5 +40,32 @@ pub static CARD: CardDef = Printed::EnduringRenewal
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // Each of the three draws is replaced on its own: the creature goes to the graveyard and
+        // the two lands are drawn.
+        Scenario::new("Enduring Renewal replaces each draw")
+            .battlefield(P0, &[Card::EnduringRenewal, Card::Island])
+            .hand(P0, &[Card::AncestralRecall])
+            .library(
+                P0,
+                &[Prop::Vanilla, Card::Island, Card::Plains, Card::Swamp],
+            )
+            .actions(&[
+                ME.casts(Card::AncestralRecall),
+                ME.targets_player(P0),
+                Resolve,
+                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                ME.has_cards(Zone::Hand, 2),
+            ]),
+        Scenario::new("Enduring Renewal returns your creature that dies")
+            .battlefield(P0, &[Card::EnduringRenewal, Card::Mountain, Prop::Vanilla])
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Hand, Prop::Vanilla, 1),
+            ]),
+    ];
 }

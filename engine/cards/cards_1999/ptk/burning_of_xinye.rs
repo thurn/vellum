@@ -45,5 +45,36 @@ pub static CARD: CardDef = Printed::BurningOfXinye
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // P0 destroys four of six Mountains first; P1, with only three lands, loses all of them.
+        // Then 4 damage kills the creature.
+        Scenario::new("Burning of Xinye: four of yours, then all three of theirs")
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::BurningOfXinye])
+            .battlefield(
+                P1,
+                &[Card::Island, Card::Island, Card::Island, Prop::Vanilla],
+            )
+            .actions(&[
+                ME.casts(Card::BurningOfXinye),
+                Resolve,
+                ME.picks(Card::Mountain),
+                ME.picks(Card::Mountain),
+                ME.picks(Card::Mountain),
+                ME.picks(Card::Mountain),
+                ME.controls(Card::Mountain, 2),
+                THEM.controls(Card::Island, 0),
+                THEM.controls(Prop::Vanilla, 0),
+            ]),
+    ];
 }

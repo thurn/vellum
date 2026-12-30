@@ -31,5 +31,36 @@ pub static CARD: CardDef = Printed::CastingOfBones
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // The Forest already in hand is not among the three drawn, so it stays.
+        Scenario::new("Casting of Bones: draw three and discard one of those")
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Prop::Vanilla,
+                ],
+            )
+            .hand(
+                P0,
+                &[Card::CastingOfBones, Card::LightningBolt, Card::Forest],
+            )
+            .library(P0, &[Card::Island, Card::Plains, Card::Swamp])
+            .actions(&[
+                ME.casts(Card::CastingOfBones),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                Resolve,
+                ME.picks(Card::Island),
+                ME.has(Zone::Graveyard, Card::Island, 1),
+                ME.has(Zone::Hand, Card::Forest, 1),
+                ME.has_cards(Zone::Hand, 3),
+            ]),
+    ];
 }

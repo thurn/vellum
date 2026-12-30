@@ -40,5 +40,32 @@ pub static CARD: CardDef = Printed::GrinningTotem
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Grinning Totem: an unplayed card goes to its owner's graveyard")
+            .battlefield(P0, &[Card::GrinningTotem, Card::Island, Card::Island])
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Mountain, Card::Island, Card::Island])
+            .actions(&[
+                ME.activates(Card::GrinningTotem, 0),
+                ME.targets_player(P1),
+                Resolve,
+                ME.picks(Card::Mountain),
+                THEM.has(Zone::Exile, Card::Mountain, 1),
+                advance_to(3, TurnStep::PrecombatMain),
+                THEM.has(Zone::Graveyard, Card::Mountain, 1),
+            ]),
+        Scenario::new("Grinning Totem: a land played with it stays")
+            .battlefield(P0, &[Card::GrinningTotem, Card::Island, Card::Island])
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Mountain, Card::Island, Card::Island])
+            .actions(&[
+                ME.activates(Card::GrinningTotem, 0),
+                ME.targets_player(P1),
+                Resolve,
+                ME.picks(Card::Mountain),
+                ME.plays(Card::Mountain),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.controls(Card::Mountain, 1),
+            ]),
+    ];
 }

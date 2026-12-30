@@ -30,5 +30,22 @@ pub static CARD: CardDef = Printed::IllGottenGains
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // P1's graveyard is empty until the discard, so the card it gets back is the one it
+        // discarded. Both players' picks come back.
+        Scenario::new("Ill-Gotten Gains: discard first, then both return")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P0, &[Card::IllGottenGains])
+            .graveyard(P0, &[Prop::Vanilla])
+            .hand(P1, &[Prop::Flier])
+            .actions(&[
+                ME.casts(Card::IllGottenGains),
+                Resolve,
+                ME.picks_up_to(Prop::Vanilla),
+                THEM.picks_up_to(Prop::Flier),
+                ME.has(Zone::Hand, Prop::Vanilla, 1),
+                THEM.has(Zone::Hand, Prop::Flier, 1),
+                ME.has(Zone::Exile, Card::IllGottenGains, 1),
+            ]),
+    ];
 }
