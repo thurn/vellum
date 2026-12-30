@@ -1,0 +1,6 @@
+id = "commander"
+title = "title"
+authors = ["Vellum contributors"]
+kind = ["mode"]
+needs = []
+platforms = []

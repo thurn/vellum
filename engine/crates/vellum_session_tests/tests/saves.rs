@@ -509,7 +509,9 @@ fn historical_deals() -> [(&'static [u8], StartGame); 3] {
             },
         ),
         (
-            include_bytes!("replays/commander_two_seats_before_mode_ids.json"),
+            include_bytes!(
+                "../../../../modules/commander/saves/commander_two_seats_before_mode_ids.json"
+            ),
             StartGame {
                 seed: 17,
                 format: Format::COMMANDER,
@@ -528,7 +530,9 @@ fn historical_deals() -> [(&'static [u8], StartGame); 3] {
             },
         ),
         (
-            include_bytes!("replays/commander_four_seats_before_mode_ids.json"),
+            include_bytes!(
+                "../../../../modules/commander/saves/commander_four_seats_before_mode_ids.json"
+            ),
             StartGame {
                 seed: 41,
                 format: Format::COMMANDER,

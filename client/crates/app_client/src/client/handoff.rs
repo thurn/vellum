@@ -34,7 +34,7 @@ impl Client {
             "commander": form.commander,
             "format": form.format.id(),
             // A version from before Dandân was a format of its own reads only this.
-            "commanderGame": form.format == start::FormatPick::COMMANDER,
+            "commanderGame": form.format.id() == start::FormatPick::COMMANDER.id(),
             "opponents": form.opponents,
             "effort": form.effort,
             "fair": form.fair,
@@ -108,12 +108,15 @@ impl Client {
         let named = given
             .get("format")
             .and_then(Value::as_str)
-            .and_then(start::FormatPick::find);
+            .and_then(|id| self.features.mode_menu.find(id));
         if let Some(format) = named {
             form.format = format;
         } else if let Some(commander) = given.get("commanderGame").and_then(Value::as_bool) {
             form.format = if commander {
-                start::FormatPick::COMMANDER
+                self.features
+                    .mode_menu
+                    .find(start::FormatPick::COMMANDER.id())
+                    .unwrap_or(form.format)
             } else {
                 start::FormatPick::CONSTRUCTED
             };
@@ -142,7 +145,12 @@ impl Client {
         if let Some(seed) = given.get("seed").and_then(Value::as_str) {
             seed.clone_into(&mut form.seed);
         }
-        self.update_start(&start::Message::Restore(form));
+        let commander = self
+            .features
+            .mode_menu
+            .find(start::FormatPick::COMMANDER.id())
+            .unwrap_or(start::FormatPick::COMMANDER);
+        self.update_start(&start::Message::Restore(form, commander));
     }
 
     /// The element keyboard focus is on, if any: a focus target, or else the flat layer's

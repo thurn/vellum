@@ -1,9 +1,8 @@
 //! The abilities that say which cards can be commanders: the keywords that let a card be one of two
 //! ([CR 702.124]), which are partner, partner with, choose a Background, Doctor's companion and
-//! friends forever, and "This card can be your commander." They work before a Commander game begins, where
-//! `vellum_card_names::decks::validate_commander` reads them from the Oracle text, so once a game
-//! is dealt they do nothing. The one exception is [`Ability::choose_commander_color`], whose
-//! chosen color the commander has for the whole game.
+//! friends forever, and "This card can be your commander." The Commander module reads them from
+//! the Oracle text during deck construction. For a commander that chooses a color, the engine
+//! applies the chosen color throughout the game ([`Ability::choose_commander_color`]).
 //!
 //! [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
 

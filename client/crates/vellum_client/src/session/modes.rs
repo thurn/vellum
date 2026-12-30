@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use vellum_module::{Mode, Modes};
 use vellum_module_client::ClientRegistration;
 use vellum_protocol::match_play::MatchId;
-use vellum_protocol::{CONSTRUCTED_MODE, DECKS, StartRequest};
+use vellum_protocol::{CONSTRUCTED_MODE, DANDAN_MODE, DECKS, StartRequest};
 use vellum_session::{SessionError, SessionId};
 
 use super::Live;
@@ -55,13 +55,18 @@ impl ModeFactory {
     }
 
     fn select(self, request: &StartRequest) -> Selection {
-        // New modules can offer decks outside the built-in catalog. Legacy requests
-        // still use the protocol's format aliases and implicit deck selection.
-        match &request.mode {
-            Some(mode) => self.by_id(&mode.id),
-            None => request
-                .normalized_mode(&DECKS)
-                .map_or_else(|_| Selection::default(), |mode| self.by_id(&mode.id)),
+        // Explicit IDs can name a deck offered only by an installed mode.
+        // One historical request selects the shared library by its deck key alone.
+        match request.requested_mode_id() {
+            Ok(Some(id)) => self.by_id(id),
+            Ok(None)
+                if DECKS
+                    .iter()
+                    .any(|deck| deck.shared && deck.key == request.deck) =>
+            {
+                self.by_id(DANDAN_MODE)
+            }
+            _ => Selection::default(),
         }
     }
 

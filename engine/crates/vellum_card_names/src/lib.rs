@@ -6,7 +6,6 @@
 //! depends on a changed crate, so a crate that depended on `vellum_cards` for its names
 //! recompiled after an edit to any card file. This crate's only input is the card store.
 
-mod commander;
 mod commander_decks;
 mod families;
 
@@ -511,9 +510,6 @@ pub mod decks {
         (2, names::SVYELUNITE_TEMPLE),
     ];
 
-    pub use crate::commander::{
-        Deck, commander_color_choices, validate_commander, validate_commander_with_color,
-    };
     pub use crate::commander_decks::{
         COMMANDER_ADELINE, COMMANDER_GRISELBRAND, COMMANDER_REKI, COMMANDER_URZA,
     };
@@ -530,9 +526,7 @@ pub mod decks {
 
 #[cfg(test)]
 mod tests {
-    use super::decks::{
-        COMMANDER_DECKS, Deck, TEST_DECKS, named, test_deck, test_pairing, validate_commander,
-    };
+    use super::decks::{TEST_DECKS, named, test_deck, test_pairing};
 
     /// Consecutive seeds, as many as there are ordered pairs, deal every pairing of the test
     /// decks once in each seat order, mirrors included.
@@ -560,21 +554,6 @@ mod tests {
         for seed in 0..3 * len {
             let key = TEST_DECKS[(seed % len) as usize];
             assert_eq!(test_deck(seed), named(key).unwrap(), "seed {seed}");
-        }
-    }
-
-    /// Each Commander test-bed deck is legal (CR 903.5) and has 37 lands and 62 nonland cards.
-    #[test]
-    fn the_commander_test_decks_are_legal() {
-        for &key in COMMANDER_DECKS {
-            let deck = named(key).unwrap();
-            let result = validate_commander(&Deck {
-                commanders: deck.commanders,
-                list: deck.list,
-                companion: None,
-            });
-            assert_eq!(result, Ok(()), "{key}");
-            assert!(!deck.shared && deck.sideboard.is_empty(), "{key}");
         }
     }
 }

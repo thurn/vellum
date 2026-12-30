@@ -16,6 +16,9 @@ bench = false
 workspace = true
 
 [dependencies]
+# Read the same card facts as the live session in module tests.
+vellum_card_store = { path = "../vellum_card_store" }
+vellum_module = { path = "../vellum_module" }
 # Arrange a test position with the same layout and format as the game.
 vellum_kernel = { path = "../vellum_kernel" }
 

@@ -1,0 +1,3 @@
+# This sample records a core replay version. The core owns its migration.
+first_version = 22
+version = 22

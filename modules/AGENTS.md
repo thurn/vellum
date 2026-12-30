@@ -126,7 +126,9 @@ link to pass to the reviewer. See
 relies on them, so they get no exemption: the AI must play them as well as any
 core game, and their tests block a landing. The final app reads this core file
 to decide which modes to offer. A module manifest cannot promote the module or
-make it active by default. An unregistered scaffold is invisible to the menus.
+make it active by default. An unregistered scaffold is invisible to the menus. Commander owns its deck catalog,
+seat assignments and deck-construction checks. The core reads existing replay
+lists to reconstruct the command zone and pregame color choices.
 
 Dandân must stay in the `Small` layout, where the AI's search is fastest. Never
 give its mode a rules hook, or a `Format` value that the search would have to

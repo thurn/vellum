@@ -1,6 +1,8 @@
 //! The built-in deck choices exposed by the compatibility readers.
 
-use crate::{CONSTRUCTED_MODE, DANDAN_MODE};
+use crate::{
+    CONSTRUCTED_MODE, DANDAN_MODE, ModeError, SelectedMode, StartRequest, multiplayer::RoomView,
+};
 
 /// The deck key that asks the session to pick one of the constructed decks of [`DECKS`] from
 /// the game's seed, so that a seed replays the same decks.
@@ -104,6 +106,7 @@ pub const DECKS: [DeckChoice; 13] = [
         shared: false,
         format: None,
     },
+    // Older readers and test clients still recognize the historical Commander keys.
     DeckChoice {
         key: "commander-adeline",
         mode_id: COMMANDER_FORMAT,
@@ -137,3 +140,42 @@ pub const DECKS: [DeckChoice; 13] = [
         format: Some(COMMANDER_FORMAT),
     },
 ];
+
+// Keep catalog selection outside the set of sources hashed into the core wire schema.
+fn explicit_mode_id<'a>(
+    mode: Option<&'a SelectedMode>,
+    format: Option<&str>,
+) -> Result<Option<&'a str>, ModeError> {
+    let legacy = match format {
+        Some(CONSTRUCTED_MODE) => Some(CONSTRUCTED_MODE),
+        Some(COMMANDER_FORMAT) => Some(COMMANDER_FORMAT),
+        Some(DANDAN_MODE | "sharedDeck") => Some(DANDAN_MODE),
+        Some(unknown) => return Err(ModeError::UnknownMode(unknown.to_owned())),
+        None => None,
+    };
+    let current = mode.map(|mode| mode.id.as_str());
+    if let (Some(selected), Some(legacy)) = (current, legacy)
+        && selected != legacy
+    {
+        return Err(ModeError::ContradictoryMode {
+            selected: selected.to_owned(),
+            legacy: legacy.to_owned(),
+        });
+    }
+    Ok(current.or(legacy))
+}
+
+impl StartRequest {
+    /// Read an explicit current or historical mode ID without consulting a deck catalog.
+    pub fn requested_mode_id(&self) -> Result<Option<&str>, ModeError> {
+        explicit_mode_id(self.mode.as_ref(), self.format.as_deref())
+    }
+}
+
+impl RoomView {
+    /// Read the current or legacy mode ID. The selected mode supplies the deck catalog.
+    pub fn requested_mode_id(&self) -> Result<&str, ModeError> {
+        let format = (!self.format.is_empty()).then_some(self.format.as_str());
+        explicit_mode_id(self.mode.as_ref(), format)?.ok_or(ModeError::MissingMode)
+    }
+}

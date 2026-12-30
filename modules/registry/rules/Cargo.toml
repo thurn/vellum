@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 vellum_module = { path = "../../../engine/crates/vellum_module" }
+module_commander = { package = "vellum_module_commander_rules", path = "../../commander/rules" }
 module_dandan = { package = "vellum_module_dandan_rules", path = "../../dandan/rules" }
 
 [build-dependencies]

@@ -1,4 +1,6 @@
-//! Words of a printed type line.
+//! Facts read from printed card records.
+
+pub mod deck_colors;
 
 /// Reads the words before the long dash, where the card types and supertypes
 /// appear. [CR 205.4a] says that “A card’s supertypes are printed directly

@@ -2,6 +2,13 @@
 
 const _: () = {
     assert!(matches!(
+        module_commander::MODE.id.as_str().as_bytes(),
+        b"commander"
+    ));
+};
+
+const _: () = {
+    assert!(matches!(
         module_dandan::MODE.id.as_str().as_bytes(),
         b"dandan"
     ));
@@ -9,11 +16,13 @@ const _: () = {
 
 #[rustfmt::skip]
 pub static MODES: &[vellum_module::Mode] = &[
+    module_commander::MODE,
     module_dandan::MODE,
 ];
 
 /// Fingerprints of the mode modules enabled on this target.
 #[rustfmt::skip]
 pub static MODULE_VERSIONS: &[(&str, &str)] = &[
+    ("commander", env!("VELLUM_MODULE_commander")),
     ("dandan", env!("VELLUM_MODULE_dandan")),
 ];

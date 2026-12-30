@@ -722,14 +722,29 @@ fn engine_colors(colors: vellum_card_store::ColorSet) -> Colors {
 /// The colors a seat may choose for a commander that asks for one, those that let it lead `deck`
 /// (CR 903.4b).
 fn commander_color_choices(deck: &[(u8, &'static str)], leaders: &[(u8, &'static str)]) -> Colors {
-    let leaders: Vec<&str> = leaders.iter().map(|&(_, name)| name).collect();
-    engine_colors(vellum_card_names::decks::commander_color_choices(
-        &vellum_card_names::decks::Deck {
-            commanders: &leaders,
-            list: deck,
-            companion: None,
-        },
-    ))
+    use vellum_card_store::facts::deck_colors::{
+        chooses_color, marked_colors, recorded_deck_color_choices,
+    };
+
+    let store = &vellum_card_store::STORE;
+    let records: Vec<_> = leaders
+        .iter()
+        .filter_map(|&(_, name)| store.card(name))
+        .collect();
+    if !records.iter().any(chooses_color) {
+        return Colors::NONE;
+    }
+    if records.len() != leaders.len() {
+        return Colors::ALL;
+    }
+    let library: Vec<_> = deck
+        .iter()
+        .filter_map(|&(_, entry)| {
+            let (name, marks) = marked_colors(entry);
+            store.card(name).map(|card| (card, marks))
+        })
+        .collect();
+    engine_colors(recorded_deck_color_choices(&records, &library))
 }
 
 #[cfg(test)]

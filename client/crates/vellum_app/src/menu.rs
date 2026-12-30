@@ -78,9 +78,27 @@ pub(super) fn installed() -> Result<&'static ModeMenu, &'static str> {
         {
             available.push(FormatPick::dandan(deck.key));
         }
+        if let Some(commander) = commander() {
+            available.push(commander);
+        }
         Ok(policy.menu(&available))
     });
     MENU.as_ref().map_err(String::as_str)
+}
+
+fn commander() -> Option<FormatPick> {
+    static DECKS: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
+        MODES
+            .iter()
+            .find(|mode| mode.id.as_str() == FormatPick::COMMANDER.id())
+            .into_iter()
+            .flat_map(|mode| mode.decks.iter().map(|deck| deck.key))
+            .collect()
+    });
+    let mode = MODES
+        .iter()
+        .find(|mode| mode.id.as_str() == FormatPick::COMMANDER.id())?;
+    (!DECKS.is_empty()).then(|| FormatPick::commander(&DECKS, mode.format.seats().max))
 }
 
 #[cfg(test)]
@@ -88,15 +106,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn module_menu_keeps_shipped_modes_after_dandan_registration() {
+    fn module_menu_keeps_shipped_modes_in_order() {
         assert!(installed().unwrap().more.is_empty());
         assert_eq!(
-            installed().unwrap().primary,
-            [
-                FormatPick::DANDAN,
-                FormatPick::CONSTRUCTED,
-                FormatPick::COMMANDER
-            ],
+            installed()
+                .unwrap()
+                .primary
+                .iter()
+                .map(|mode| mode.id())
+                .collect::<Vec<_>>(),
+            ["dandan", "constructed", "commander"],
         );
     }
 

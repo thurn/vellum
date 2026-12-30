@@ -18,3 +18,12 @@ pub fn position<L: Layout>(table: &GameTable) -> Result<State<L>, Misfit> {
     state.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
     Ok(state)
 }
+
+/// The embedded printed card records for a module's in-memory validation tests.
+pub struct StoredCardFacts;
+
+impl vellum_module::CardFacts for StoredCardFacts {
+    fn card(&self, name: &str) -> Option<vellum_module::CardRecord> {
+        vellum_card_store::STORE.card(name)
+    }
+}

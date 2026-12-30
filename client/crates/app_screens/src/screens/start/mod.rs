@@ -232,7 +232,7 @@ pub enum Message {
     Amethyst(amethyst::Message),
     /// Set every control of the new-game form at once, as when a new version of the library
     /// takes over the form the previous version showed.
-    Restore(Form),
+    Restore(Form, FormatPick),
 }
 
 /// The new-game form's values: what a player set on the start screen before starting a game.
@@ -460,7 +460,7 @@ impl Feature for StartScreen {
                 state.fair_info = !state.fair_info;
             }
             Message::Seed(text) => state.seed.clone_from(text),
-            Message::Restore(form) => restore(state, form),
+            Message::Restore(form, commander) => restore(state, form, *commander),
             // The Multiplayer page's messages went to `multiplayer::update` above.
             _ => {}
         }
@@ -516,7 +516,10 @@ impl Default for State {
 impl State {
     /// The new-game form's values as the player has set them.
     #[must_use]
-    pub fn form(&self) -> Form {
+    pub fn form(&self, menu: &ModeMenu) -> Form {
+        let commander = menu
+            .find(FormatPick::COMMANDER.id())
+            .unwrap_or(FormatPick::COMMANDER);
         Form {
             deck: self
                 .chosen(FormatPick::CONSTRUCTED)
@@ -524,10 +527,7 @@ impl State {
                 .to_owned(),
             opponent_deck: self.opponent_deck.key().to_owned(),
             format: self.format,
-            commander: self
-                .chosen(FormatPick::COMMANDER)
-                .map_or("", DeckPick::key)
-                .to_owned(),
+            commander: self.chosen(commander).map_or("", DeckPick::key).to_owned(),
             opponents: self.opponents,
             effort: self.effort(),
             fair: self.fair,
@@ -655,8 +655,8 @@ fn continue_saved(
     reset
 }
 
-fn restore(state: &mut State, form: &Form) {
-    state.restore_decks(form);
+fn restore(state: &mut State, form: &Form, commander: FormatPick) {
+    state.restore_decks(form, commander);
     if OPPONENTS.contains(&form.opponents) {
         state.opponents = form.opponents;
     }

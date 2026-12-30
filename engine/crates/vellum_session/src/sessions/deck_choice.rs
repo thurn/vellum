@@ -93,7 +93,7 @@ impl MatchState {
 
 impl StartGame {
     /// Resolve a solo request with the selected descriptor. Older requests still name
-    /// the format and deck through the built-in catalog.
+    /// the mode through the historical format field.
     pub fn from_mode_request(
         cards: &'static CardTable,
         mode: &Mode,
@@ -109,12 +109,22 @@ impl StartGame {
         request: &StartRequest,
         finish: impl FnOnce(Self, SetupInput<'_>, &SelectedMode) -> Result<T, SessionError>,
     ) -> Result<T, SessionError> {
-        let selected = match (&request.mode, &request.format) {
-            (Some(selected), None) => selected.clone(),
-            _ => request
-                .normalized_mode(&DECKS)
-                .map_err(|e| invalid(e.to_string()))?,
+        let requested = request
+            .requested_mode_id()
+            .map_err(|error| invalid(error.to_string()))?;
+        let id = match requested {
+            Some(id) => id,
+            None if mode.format.decks().contains(&DeckRole::SharedLibrary) => {
+                // Older requests implicitly selected the shared mode by deck key.
+                mode.id.as_str()
+            }
+            None => return Err(invalid("missing mode selection")),
         };
+        let selected = request.mode.clone().unwrap_or_else(|| SelectedMode {
+            id: id.to_owned(),
+            options: Default::default(),
+            module: None,
+        });
         let count = 1 + usize::from(request.opponents.unwrap_or(1));
         check_seats(mode.format, count)?;
         let seats: Vec<_> = Seat::ALL[..count]
@@ -126,9 +136,7 @@ impl StartGame {
                     human,
                     deck: if human {
                         Some(request.deck.as_str())
-                    } else if request.mode.is_none()
-                        && mode.format.decks().contains(&DeckRole::SharedLibrary)
-                    {
+                    } else if request.mode.is_none() {
                         None
                     } else {
                         request.opponent_deck.as_deref()
@@ -341,9 +349,9 @@ fn check_lists(
 /// The game the UI's request starts: the decks it names against the agent it names, in each
 /// of the opponents' seats, the human in seat 0 under the smart stops.
 ///
-/// A Commander request (`StartRequest::format`) seats the human with `deck` and the other
-/// Commander decks of `DECKS` in the AI seats ([`start_commander`]). A format the deck is not
-/// built for is refused.
+/// A standalone legacy Commander request seats the human with their selected deck and uses
+/// the other test decks for the AI seats ([`start_commander`]). A deck must fit the
+/// requested format.
 pub(super) fn requested_game(request: &StartRequest) -> Result<StartGame, SessionError> {
     let opponent = crate::ai::opponent(request);
     let selected = request
@@ -461,9 +469,9 @@ pub fn start_table(
     Ok(start)
 }
 
-/// Builds the [`StartGame`] of a Commander game: the human in seat 0 playing `deck` (a key of a
+/// Builds a standalone test deal for Commander: the human in seat 0 playing `deck` (a key of a
 /// `vellum_protocol::DECKS` entry whose format is Commander) and `opponents` AI seats after
-/// them, playing the other Commander decks in the order `DECKS` lists them, starting over
+/// them, playing the other Commander decks in the frozen test catalog's order, starting over
 /// when there are more opponents than other decks. Each seat's commanders are its
 /// sideboard, which `ReplayFile::setup` puts into the command zone (a Commander game has no
 /// sideboard, CR 903.5f).
@@ -477,10 +485,7 @@ pub fn start_commander(
     opponent: &str,
     seed: u64,
 ) -> Result<StartGame, SessionError> {
-    let commander_decks: Vec<&'static str> = (vellum_protocol::DECKS.iter())
-        .filter(|choice| choice.format == Some(vellum_protocol::COMMANDER_FORMAT))
-        .map(|choice| choice.key)
-        .collect();
+    let commander_decks = decks::COMMANDER_DECKS;
     if !commander_decks.contains(&deck) {
         return Err(unknown_deck(deck, false));
     }
@@ -488,7 +493,8 @@ pub fn start_commander(
     check_seats(Format::COMMANDER, seats)?;
     let mut start = StartGame::table(Format::COMMANDER, seed, seats, vec![Seat::P0], opponent);
     let others = commander_decks
-        .into_iter()
+        .iter()
+        .copied()
         .filter(|&key| key != deck)
         .cycle();
     for (index, key) in std::iter::once(deck)
