@@ -110,7 +110,7 @@ impl CardGoal {
     }
 
     /// Keeps the goal current on a thread of its own, which ends once the goal is dropped.
-    pub(crate) fn keep_current(goal: &Arc<Self>, clock: impl Clock + Send + 'static) {
+    pub(crate) fn keep_current(goal: &Arc<Self>, clock: impl Clock + 'static) {
         let goal = Arc::downgrade(goal);
         thread::spawn(move || {
             while let Some(goal) = goal.upgrade() {
