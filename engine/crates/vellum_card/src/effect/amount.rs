@@ -13,6 +13,7 @@ mod tallied;
 pub use aggregate::Quality;
 pub use divided::DividedTotal;
 pub use number::Amount;
+
 impl Amount {
     /// "The number of card types among [objects]" ([CR 300.1]): each card type counted once,
     /// however many of the cards have it. Tokens are not cards and count for nothing.
