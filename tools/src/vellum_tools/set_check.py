@@ -21,8 +21,10 @@ With no names it takes the card files this change adds or edits. `--fast` stops 
 A card that already fails does not go on to `oracles` and `ui`: it has to be run again anyway,
 and those two steps cost far more than the three before them. That is a card that fails `build`,
 `render` or `play`, one edited without recording that someone read it, and one that had passed
-before and is now unproven. The other cards of the batch go on. The command line client, which
-only `ui` needs, is built when a card gets that far. A batch of only unread edits runs no step.
+before and is now unproven. The edited one is still built, because a file that does not compile
+would stop the other cards, but it is not rendered or played. The other cards of the batch go on.
+The command line client, which only `ui` needs, is built when a card gets that far. A batch of only
+unread edits runs no step.
 
 What a run finds is a failure or a debt. A failure means the card is wrong. A debt means that
 something is not settled yet (`provisional.DEBTS`), and `--mark` writes the debts on the
@@ -129,6 +131,8 @@ class Verdicts:
     moments: list[str] = field(default_factory=list)
     # The cards that failed before `oracles` and `ui`, so those steps did not run them.
     skipped: list[str] = field(default_factory=list)
+    # The cards that built but were not rendered or played, being edited drafts.
+    unplayed: list[str] = field(default_factory=list)
     # The batch, when every card failed on its file alone and no step ran.
     unbuilt: list[str] = field(default_factory=list)
 
@@ -506,17 +510,19 @@ def verify(
 
     with begin("build"):
         alive = build.SCENARIO_STEP.run(alive, report, True)
-    if not alive:
-        return found
-    with begin("render"):
-        # The build just produced the test-profile binary. A separate cargo run
-        # would build the dev profile and replace that binary before play.
-        texts = render.Render(pins=True, scenario=build.COMMAND_RUN)
-        texts.run(alive, report, True)
-        found.worded = {name: diff.lines for name, diff in texts.differing.items()}
-        found.compared = texts.compared
-    with begin("play"):
-        play(alive, found)
+    # Only the marker has rejected a card that built, and it must be read and run again.
+    eligible = [c for c in alive if not report.failures[c.name]]
+    found.unplayed = [c.name for c in alive if report.failures[c.name]]
+    texts = render.Render(pins=True, scenario=build.COMMAND_RUN)
+    if eligible:
+        with begin("render", len(eligible)):
+            # The build just produced the test-profile binary. A separate cargo run
+            # would build the dev profile and replace that binary before play.
+            texts.run(eligible, report, True)
+            found.worded = {name: diff.lines for name, diff in texts.differing.items()}
+            found.compared = texts.compared
+        with begin("play", len(eligible)):
+            play(eligible, found)
     for one, file in files.items():
         if not file.may_owe and (unproven := found.unproven.get(one.name)):
             report.reject(one, "play", "\n".join(unproven), "play:unproven")
@@ -598,6 +604,11 @@ def lines(
             "",
             "Interface faults that a card may land with, owing `ui`. The UI sweep settles them:",
             *looks,
+        ]
+    if found.unplayed:
+        out += [
+            "",
+            f"Not rendered or played, being edited drafts: {', '.join(found.unplayed)}.",
         ]
     if found.skipped:
         out += [

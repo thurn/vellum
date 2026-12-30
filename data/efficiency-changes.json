@@ -5880,5 +5880,10 @@
     "label": "A check's Cargo command lets builds of other products add to the compiled crates they share while it waits for cores. From 8:44 to 10:30 PM Pacific on December 29, 2026, one session waited 332 s and 190 s for outputs that its engine tests held through core waits of 311 s and 188 s: 8.3 of the 50 minutes in such waits of 20 s or more.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` no longer renders or plays an edited draft, which fails whatever those steps say, when other cards of its batch go on. The draft is still built. In a test batch of one edited draft and one clean card, the steps after the build now take the clean card only. CPU time saved was not measured.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
