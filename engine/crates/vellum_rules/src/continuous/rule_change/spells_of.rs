@@ -175,6 +175,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayersCreaturesAttackYouIfAble
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
+        | Governed::AtLeastOneAttacker
         | Governed::AttackLimitAgainst(..)
         | Governed::AllAttackIfAnyDoes
         | Governed::AllAttackIfAnyMatchingDoes(_)

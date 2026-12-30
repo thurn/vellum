@@ -140,6 +140,7 @@ impl Ctx {
             }
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
+            Governed::AtLeastOneAttacker => requirements::must_attack_with_one(who),
             Governed::AllAttackIfAnyDoes => requirements::all_attack_if_any_does().to_owned(),
             Governed::AllAttackIfAnyMatchingDoes(filter) => self.all_attack_if_any_matching(filter),
             Governed::AttacksIfOthersAttack(objects) => {

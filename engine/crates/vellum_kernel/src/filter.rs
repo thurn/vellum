@@ -466,7 +466,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         } = filter
         {
             bound_casting_player = amount.casters_permanents().is_some();
-        } else if let Filter::AttackingPlayer(Players::Enchanted)
+        } else if let Filter::AttackingPlayer(Players::Enchanted | Players::Chosen)
         | Filter::Whose(Players::Enchanted)
         | Filter::Owned(Players::Enchanted) = filter
         {

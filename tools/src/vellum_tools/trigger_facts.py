@@ -133,6 +133,16 @@ def _enlist(cards: Cards, card: str) -> Json | None:
     return None
 
 
+def _ravenous(cards: Cards, card: str) -> Json | None:
+    """The first triggered ability of `card`, the one that draws a card, where its text says
+    "Ravenous" (CR 702.156a): a keyword that the facts do not name."""
+    if not any(
+        p.startswith("Ravenous") for p in cards.oracle.get(card, "").split("\n")
+    ):
+        return None
+    return next((a for a in cards.abilities(card) if a["kind"] == "Triggered"), None)
+
+
 def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     """The start of a written trigger, or the casting keyword that supplies it."""
     triggers = [a for a in cards.abilities(card) if a["kind"] == "Triggered"]
@@ -151,6 +161,9 @@ def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     enlist = _enlist(cards, card)
     if ability is enlist:
         return ENLIST, True
+    ravenous = _ravenous(cards, card)
+    if ability is ravenous:
+        return "Ravenous", True
     written = [
         a
         for a in triggers
@@ -158,6 +171,7 @@ def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
         and a is not prowess
         and a is not firebending
         and a is not enlist
+        and a is not ravenous
     ]
     heads = [i for i, a in enumerate(written) if not a.get("shares_paragraph")]
     paragraphs = [

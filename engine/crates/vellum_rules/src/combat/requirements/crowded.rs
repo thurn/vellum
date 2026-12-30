@@ -25,11 +25,11 @@
 
 use super::hosts::{self, attacked, obeyed_at};
 use super::solitary::{company_to_attack, may_join, only_attacks_alone};
-use super::{Also, attack_limit, needs_greater_power_to_attack, toll};
+use super::{Also, attack_limit, needs_greater_power_to_attack, one_attacker, toll};
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost;
 use crate::combat::unattackable::declared_targets;
-use crate::combat::{attackable, banding, crowded, eligible_attackers};
+use crate::combat::{attack_parts, attackable, banding, crowded, eligible_attackers};
 use crate::continuous::combat_rules::{attack_prices, attacks_for_free};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
@@ -273,6 +273,25 @@ impl<L: Layout> Field<L> {
         field
     }
 
+    /// The same with only the attacks that nobody pays for: no creature is required to attack
+    /// beside another that has a place only at a cost (see CR 508.1d).
+    #[cold]
+    #[inline(never)]
+    fn unpaid(&self, s: &State<L>, t: &GameTable) -> Result<Field<L>, Full> {
+        let mut field = self.clone();
+        for class in &mut field.classes {
+            for &slot in (s.battlefield().iter()).filter(|&&slot| class.members.contains(slot)) {
+                let owes = attack_parts::owes(s, t, slot);
+                for (own, place) in class.toward.iter_mut().zip(&self.places) {
+                    if owes || !attacks_for_free(s, t, slot, place.target)? {
+                        *own = None;
+                    }
+                }
+            }
+        }
+        Ok(field)
+    }
+
     /// The most requirements that the creatures not declared yet can obey together, those that can
     /// only attack alone left out.
     fn most(&self) -> i128 {
@@ -447,7 +466,11 @@ pub(super) fn attack_options<L: Layout>(
             && toll::conditional_possible(s, t)
             && field.unconditional().goal() == Some(0)
     };
-    let done = legal.is_none() || (!field.short() && (goal == 0 || can_stay_home()));
+    let mut done = legal.is_none() || (!field.short() && (goal == 0 || can_stay_home()));
+    if done && one_attacker::demanded(s, t, usize::try_from(field.count).unwrap_or(usize::MAX)) {
+        let unpaid = field.unpaid(s, t)?;
+        done = (0..unpaid.classes.len()).all(|of| unpaid.with_one_of(of).is_none());
+    }
     let mut kept = Bitboard::EMPTY;
     for (of, class) in field.classes.iter().enumerate() {
         if field.with_one_of(of).is_some_and(|most| most >= goal) {

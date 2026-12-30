@@ -520,7 +520,9 @@
 //! token is its owner ([CR 111.2]), so the copies encore makes must attack an opponent of
 //! the player who activated it (Trove Tracker). [`Players::EachPlayer`] is "a player", and
 //! [`Players::You`] is the player who controls the effect, whoever owns the creatures: "Target
-//! creature an opponent controls attacks you this turn if able." (Alluring Siren). Made
+//! creature an opponent controls attacks you this turn if able." (Alluring Siren).
+//! [`Players::Target`] is the player the spell or ability targets: "target creature attacks target
+//! opponent this turn if able" (Ravener). Made
 //! with [`When::AsUsual`] by a resolving effect about the creatures it names. A static ability
 //! says it of the creatures a filter accepts and of the controller of what its permanent is
 //! attached to: "All creatures attack enchanted creature's controller each combat if able."
@@ -568,6 +570,15 @@
 //! A creature that could attack you only by paying need not. Two permanents that say it make two
 //! requirements, which the same creature obeys. Made with [`When::AsUsual`] for each opponent, as
 //! a static ability of a permanent. Trove of Temptation.
+//!
+//! # `AtLeastOneAttacker`
+//!
+//! "Each opponent must attack with at least one creature each combat if able.": one requirement of
+//! the whole declaration of each player it applies to, and not of any one creature ([CR 508.1d]).
+//! Any one attacker obeys it, whichever player, planeswalker or battle that creature attacks. A
+//! creature that can't attack, or only by paying, need not. Two permanents that say it ask no more
+//! than one does. Made with [`When::AsUsual`] for each opponent, as a static ability of a
+//! permanent. Seeker of Slaanesh.
 //!
 //! # `AllAttackIfAnyDoes`
 //!

@@ -45,6 +45,7 @@ mod crowded;
 mod declaration;
 mod hosts;
 mod if_others;
+mod one_attacker;
 mod places;
 mod solitary;
 mod together;
@@ -128,6 +129,7 @@ pub(super) fn attack_options<L: Layout>(
                 .union(t.rules_of(RuleKind::AttacksPermanent))
                 .union(t.rules_of(RuleKind::AttacksHostsController))
                 .is_empty());
+    let must_attack = one_attacker::demanded(s, t, count);
     let mut joining = Vec::new();
 
     // With neither an individual requirement nor a restriction on attacking alone,
@@ -161,7 +163,8 @@ pub(super) fn attack_options<L: Layout>(
                 }
             }
         }
-        (count <= limit, kept)
+        let done = count <= limit && !(must_attack && one_attacker::possible(s, t)?);
+        (done, kept)
     } else {
         let declaration = Declaration {
             attackers,
@@ -172,6 +175,7 @@ pub(super) fn attack_options<L: Layout>(
             unmet,
             has_requirement,
             conditional,
+            must_attack,
         };
         let picks = declaration.picks(s, t)?;
         joining = picks.joining;

@@ -706,6 +706,7 @@ impl Ctx {
             | Governed::BlocksByRandomPiles
             | Governed::AttacksOthersIfAble(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AtLeastOneAttacker
             | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
             | Governed::AllAttackIfAnyMatchingDoes(_)

@@ -437,6 +437,7 @@ impl crate::RuleChange {
             | Governed::GetAnyCounters
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AtLeastOneAttacker
             | Governed::AttackTaxPerCounter
             | Governed::WalkerAttackTax(_)
             | Governed::AttackNearest(_)

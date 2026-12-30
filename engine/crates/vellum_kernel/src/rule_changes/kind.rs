@@ -697,9 +697,9 @@ pub enum RuleKind {
     /// abilities controlled by the affected player as though they didn't have hexproof
     /// (see CR 702.11).
     IgnoresOpponentHexproof,
-    /// Each opponent of the player whose permanent says it must attack that player or a planeswalker
-    /// they control with at least one creature, each combat if able (see CR 508.1d). Only a static
-    /// ability makes it, and the declaration of attackers reads the permanents that say it.
+    /// Each opponent of the player whose permanent says it must attack with at least one creature
+    /// each combat if able: that player or a planeswalker they control, or anything (see CR 508.1d).
+    /// Only a static ability makes it. The declaration of attackers reads the permanents that say it.
     MustAttackYouOrPlaneswalkers,
     /// The players this applies to can't activate the loyalty abilities of permanents with some card
     /// types (see [CR 602.5]): "A player can't begin to activate an ability that's prohibited from

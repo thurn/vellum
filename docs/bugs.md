@@ -64,6 +64,15 @@ was not found and fixed in the same session. Newest first.
   review found it before any card asked from a static ability. Guard: none, as
   nothing ties a filter that reads a memo of the turn to the inputs that make
   layer results stale.
+- "Must attack with at least one creature each combat if able" (Seeker of
+  Slaanesh) could force a player to pay to attack. With room for one attacker
+  against one opponent, and a cost to attack the other, two creatures that can't
+  attack alone had a legal attack only if one of them was paid for, and
+  declaring no attacker was refused (CR 508.1d). Each creature was asked alone
+  whether it could attack for free. The solver now completes the declaration
+  with free attacks only, and so does the enumerating reference. Guard:
+  `nobody_has_to_pay_for_the_company_of_a_free_attacker` in
+  `vellum_rules_tests`' `any_attacker` tests.
 
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either

@@ -87,6 +87,8 @@ pub(in crate::render) fn attacked(players: Players) -> &'static str {
         Players::Enchanted => "enchanted player",
         Players::ThatPlayer => "them",
         Players::DefendingPlayer => "that player",
+        // Only a static ability of a permanent that keeps choosing one says it (Triarch Stalker).
+        Players::Chosen => "the last chosen player",
         Players::MostLife => "the player with the most life or tied for most life",
         _ => "a player",
     }
@@ -107,7 +109,10 @@ pub(super) fn attacked_or_planeswalkers(players: Players) -> &'static str {
 pub(super) fn add_attacked(noun: &mut Noun, players: Players) {
     let whom = attacked(players);
     let one = format!("that's attacking {whom}");
-    if matches!(players, Players::ThatPlayer | Players::DefendingPlayer) {
+    if matches!(
+        players,
+        Players::ThatPlayer | Players::DefendingPlayer | Players::Chosen
+    ) {
         noun.numbered_suffix(one, format!("attacking {whom}"));
     } else {
         noun.suffix(one);

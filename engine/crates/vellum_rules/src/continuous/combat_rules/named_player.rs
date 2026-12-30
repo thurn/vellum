@@ -11,12 +11,12 @@ use crate::layout::Layout;
 use crate::state::{Continuous, Duration, Subject};
 
 /// Starts a requirement to attack the player named during resolution, who is "that player", the
-/// player an instruction before it chose ([`Players::Chosen`]) or the controller of the spell or
-/// ability, "you" (see [CR 508.1d]):
+/// player an instruction before it chose ([`Players::Chosen`]), a player the spell or ability
+/// targets ([`Players::Target`]) or its controller, "you" (see [CR 508.1d]):
 /// "If the number of requirements that are being obeyed is fewer than the maximum possible
 /// number of requirements that could be obeyed without disobeying any restrictions, the
 /// declaration of attackers is illegal." The store keeps the seat with the affected creature. With
-/// nobody chosen there is no requirement.
+/// nobody chosen, or a target that has become illegal, there is no requirement.
 ///
 /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 pub(crate) fn must_attack_named_player<L: Layout>(
@@ -27,9 +27,9 @@ pub(crate) fn must_attack_named_player<L: Layout>(
 ) -> Result<(), Full> {
     let player = if rule.players == Players::You {
         run.you()
-    } else if rule.players == Players::Chosen {
-        let chosen = run.scene().players(Players::Chosen);
-        let Some(player) = chosen.in_seat_order().next() else {
+    } else if matches!(rule.players, Players::Chosen | Players::Target(_)) {
+        let named = run.scene().players(rule.players);
+        let Some(player) = named.in_seat_order().next() else {
             return Ok(());
         };
         player
