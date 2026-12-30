@@ -42,6 +42,7 @@ pub static CARD: CardDef = Printed::ZaffaiThunderConductor
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
+    use crate::tokens::ELEMENTAL_TOKEN;
 
     const ZAFFAI: &str = Card::ZaffaiThunderConductor;
     const BLAZE: &str = Card::Blaze;

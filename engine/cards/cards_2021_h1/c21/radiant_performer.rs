@@ -49,7 +49,7 @@ pub mod scenarios {
                 ME.casts(PERFORMER),
                 Resolve,
                 Resolve,
-                stack(4),
+                stack(2),
                 Resolve,
                 Resolve,
                 Resolve,

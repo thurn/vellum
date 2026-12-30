@@ -41,15 +41,15 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Fiery Encore deals the discarded card's mana value to a creature")
-            .interaction(&[BEARS])
             .battlefield(P0, &[Card::Mountain; 5])
             .hand(P0, &[ENCORE, BEARS])
             .library(P0, &[Card::Island])
             .battlefield(P1, &[Prop::GreenWhiteCreature])
             .actions(&[
                 ME.casts(ENCORE),
+                // Storm, with no spell before this one, then the spell.
                 Resolve,
-                ME.targets(Prop::GreenWhiteCreature),
+                Resolve,
                 Resolve,
                 ME.has(Zone::Graveyard, BEARS, 1),
                 ME.has(Zone::Hand, Card::Island, 1),
@@ -63,6 +63,7 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(ENCORE),
                 Resolve,
+                Resolve,
                 stack(0),
                 ME.has(Zone::Graveyard, Card::Forest, 1),
                 ME.has(Zone::Hand, Card::Island, 1),
@@ -75,6 +76,7 @@ pub mod scenarios {
             .battlefield(P1, &[Prop::GreenCreature])
             .actions(&[
                 ME.casts(ENCORE),
+                Resolve,
                 Resolve,
                 stack(0),
                 ME.has(Zone::Hand, Card::Island, 1),

@@ -53,7 +53,7 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(DRAKE, 2),
                 ME.token_pt(DRAKE, 1, 1),
-                ME.has_subtype(DRAKE, Subtype::Spirit),
+                ME.has_subtype(DRAKE, Subtype::Spirit, true),
                 ME.casts(DRAKE),
                 stack(1),
                 Resolve,
