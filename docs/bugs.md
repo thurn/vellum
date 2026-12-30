@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   exceptions and the effects on that one spell. The filter now asks it too, so
   no color filter reads colors in its own way. Guard: the scenarios of Red
   Elemental Blast and Fork that counter such a spell.
+
 - False Cure never made anyone lose life, and Hunter's Insight drew no cards.
   Their delayed triggered abilities counted with `Amount::ThatMany`, what the
   instruction before did, which is 0 before the first instruction. What the
@@ -24,6 +25,7 @@ was not found and fixed in the same session. Newest first.
   order changes nothing. Only counters alone counted as alike in any order.
   Guard: "Bounty of the Hunt divides its counters between two creatures", a
   scenario that fails on any decision it does not script.
+
 - `Crashing Wave` with one tapped creature of an opponent gave it all three stun
   counters without a question, and `Blessing of Frost`, `Invoke Justice` and
   `Feast of the Victorious Dead` could not choose none either, though "any
