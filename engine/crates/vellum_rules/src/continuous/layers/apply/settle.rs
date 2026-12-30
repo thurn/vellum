@@ -1,7 +1,5 @@
 //! What a change does to each permanent once the amounts its static ability reads are read
 //! ([`LayerChange::Read`]).
-//!
-//! Implements: CR 613.1b, CR 613.4
 
 use vellum_card::Modification;
 use vellum_kernel::derive::Rederive;
