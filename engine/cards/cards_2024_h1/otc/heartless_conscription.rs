@@ -6,6 +6,7 @@
 //! remains exiled, and mana of any type can be spent to cast that spell. Exile Heartless
 //! Conscription.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
