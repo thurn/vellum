@@ -740,12 +740,12 @@ def test_coverage_reports_each_crate_again_after_shared_input_edit(
         corpus.hashlib, "file_digest", wraps=corpus.hashlib.file_digest
     ) as reads:
         assert client_corpus.coverage_main(["run", *checks], tmp_path) == 0
-        assert reads.call_count == 4
+        assert reads.call_count == 6
         reads.reset_mock()
         assert client_corpus.coverage_main(["run", *checks], tmp_path) == 0
-        # Each retry still reads the selected pack. Unix also reuses the baseline input
+        # Each retry still reads each crate's selected pack. Unix also reuses the baseline input
         # digest when the pack, inspector and profile have the same file identity.
-        assert reads.call_count == (4 if os.name == "nt" else 1)
+        assert reads.call_count == (6 if os.name == "nt" else 3)
 
     generation = 2
     expected_pack = "baseline-2.bin"
