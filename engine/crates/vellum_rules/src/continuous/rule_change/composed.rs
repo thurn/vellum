@@ -39,6 +39,9 @@ pub(super) fn accepts_composed(
         | Filter::Not(&Filter::InZone(Zone::Hand))
         | Filter::Owned(Players::EachPlayer) => true,
         Filter::Types(asked) => types.intersects(asked),
+        // See CR 113.12: what the face prints. What effects give the spell is asked of it on
+        // the stack, where the mana that reads this is spent.
+        Filter::NoAbilities => vellum_kernel::filter::prints_no_abilities(face),
         // X is the card types to share one of (see CR 205.2b).
         Filter::SharesCardTypeWith(_) => u64::from(types.0) & x != 0,
         Filter::Supertypes(asked) => supertypes.intersects(asked),
@@ -235,7 +238,6 @@ pub(super) fn accepts_composed(
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic
-        | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)

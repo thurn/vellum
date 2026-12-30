@@ -18905,6 +18905,15 @@
       "long"
     ]
   },
+  "Sceptre of Eternal Glory": {
+    "reason": "wording",
+    "note": "The renderer adds \"as one another\" after \"with the same name\", which means the same requirement that three lands share a name.",
+    "missing": [],
+    "extra": [
+      "1",
+      "another"
+    ]
+  },
   "Endless Atlas": {
     "reason": "wording",
     "note": "The renderer adds \"as one another\" after \"with the same name\", which means the same requirement that three lands share a name.",
@@ -19113,6 +19122,35 @@
     "extra": [
       "among",
       "permanent"
+    ]
+  },
+  "Biophagus": {
+    "reason": "wording",
+    "note": "\"If that mana is spent on a creature spell\" means the same as \"If this mana is spent to cast a creature spell\".",
+    "missing": [
+      "cast"
+    ],
+    "extra": []
+  },
+  "Jasmine Boreal of the Seven": {
+    "reason": "wording",
+    "note": "\"Can't be blocked except by creatures with no abilities\" means the same as \"can't be blocked by creatures with abilities\".",
+    "missing": [],
+    "extra": [
+      "except"
+    ]
+  },
+  "Rasputin, the Oneiromancer": {
+    "reason": "wording",
+    "note": "The renderer counts opponents as \"each opponent\" and says \"an amount of {C} equal to the number of dream counters removed this way\" for \"that much {C}\".",
+    "missing": [
+      "much",
+      "you"
+    ],
+    "extra": [
+      "amount",
+      "removed",
+      "thi"
     ]
   },
   "Animal Attendant": {

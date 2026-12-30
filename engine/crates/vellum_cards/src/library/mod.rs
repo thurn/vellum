@@ -35,6 +35,7 @@ pub mod attacking;
 mod attacking_groups;
 mod awaken;
 mod bans_and_partial_prevention;
+mod bare_spell_mana;
 pub mod barred_attacks;
 mod barred_by_the_source;
 mod barred_counters;
