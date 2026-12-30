@@ -106,6 +106,24 @@ static RAIDER: CardDef = creature!(
         .first_time_each_turn()
         .effect(&COUNTER)],
 );
+/// "Whenever you create one or more tokens for the first time each turn, put a +1/+1 counter on
+/// this creature."
+static MINTER: CardDef = creature!(
+    "Test Minter",
+    Keywords::NONE,
+    &[
+        Ability::triggered(&const { Trigger::creates_tokens(Players::You, Filter::Any) })
+            .first_time_each_turn()
+            .effect(&COUNTER),
+    ],
+);
+static TOKEN: CardDef = creature!("Test Minted Token", Keywords::NONE, &[]);
+/// "Create two tokens."
+static MINT: CardDef = instant!(
+    "Test Mint",
+    &[Ability::spell().effect(&create_tokens(you(), &TOKEN, 2))],
+)
+.creating(&[&TOKEN]);
 /// A creature of power 1 that can attack in each combat of a turn.
 static SENTINEL: CardDef = creature!("Test First Sentinel", Keywords::VIGILANCE, &[]);
 static LIFELINKER: CardDef = creature!("Test First Lifelinker", Keywords::LIFELINK, &[]);
@@ -175,6 +193,8 @@ static CARDS: CardTable = CardTable::new(&[
     &PUMP,
     &REDIRECT,
     &FORK,
+    &MINTER,
+    &MINT,
     &REFUSED,
 ]);
 
@@ -191,6 +211,8 @@ const DECK: &Decklist = &[
     (4, PUMP.name),
     (1, REDIRECT.name),
     (1, FORK.name),
+    (1, MINTER.name),
+    (3, MINT.name),
 ];
 
 fn game() -> Game {
@@ -388,6 +410,56 @@ fn life_gained_before_it_entered_was_the_first_time() {
     life(&mut g, ME, 1);
     settle(&mut g);
     assert_eq!(counters(&g, healer), 1, "the first gain of the next turn");
+}
+
+/// `player` casts and resolves "Create two tokens." The spell each player keeps in hand, which can
+/// target the tokens, holds the turn where it is once the stack is empty.
+fn mint(g: &mut Game, mine: bool) {
+    let player = if mine { g.me } else { g.them };
+    let turn = g.s.turn().number();
+    g.main(player);
+    let spell = g.give(player, MINT.name, crate::facade::state::Zone::Hand);
+    g.pick(cast(spell));
+    settle(g);
+    assert_eq!(g.s.turn().number(), turn, "it is still the same turn");
+}
+
+/// A game in which each player holds a spell that can target a creature.
+fn minting() -> Game {
+    let mut g = game();
+    for player in [g.me, g.them] {
+        g.give(player, PUMP.name, crate::facade::state::Zone::Hand);
+    }
+    g
+}
+
+#[test]
+fn two_tokens_at_once_trigger_it_once_and_later_tokens_do_not() {
+    let mut g = minting();
+    let minter = mine(&mut g, MINTER.name);
+    mint(&mut g, ME);
+    assert_eq!(counters(&g, minter), 1);
+    mint(&mut g, ME);
+    assert_eq!(counters(&g, minter), 1, "a second creation in the turn");
+    next_turn(&mut g, THEM);
+    mint(&mut g, THEM);
+    assert_eq!(counters(&g, minter), 1, "an opponent creates them");
+}
+
+#[test]
+fn tokens_created_before_it_entered_were_the_first_time() {
+    let mut g = minting();
+    mint(&mut g, ME);
+    let minter = mine(&mut g, MINTER.name);
+    mint(&mut g, ME);
+    assert_eq!(counters(&g, minter), 0);
+    next_turn(&mut g, ME);
+    mint(&mut g, ME);
+    assert_eq!(
+        counters(&g, minter),
+        1,
+        "the first creation of the next turn"
+    );
 }
 
 #[test]

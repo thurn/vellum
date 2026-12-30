@@ -469,12 +469,14 @@ pub(super) fn shuffled_instead(this: &str, zone: Zone) -> String {
     )
 }
 
-/// The card types a choice of one offers: "a card type other than creature", or "a card type"
-/// of a filter that leaves out none in those words.
+/// The card types a choice of one offers: "a card type other than creature", "artifact, creature, or
+/// enchantment" of a filter that lists them, or "a card type" of any other.
 pub(super) fn card_type_among(among: &Filter) -> String {
     if let Filter::Not(&Filter::Types(types)) = *among {
         let left_out = super::super::words::types(types).join(" or ");
         format!("a card type other than {left_out}")
+    } else if let Filter::Types(types) = *among {
+        super::super::words::list(&super::super::words::types(types), "or")
     } else {
         "a card type".to_owned()
     }

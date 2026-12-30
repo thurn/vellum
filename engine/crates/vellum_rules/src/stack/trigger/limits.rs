@@ -253,6 +253,14 @@ pub(super) fn first_time<L: Layout>(
             .to_i64()
             == i64::from(cards.count()));
     }
+    // The count already holds the tokens of this event, so it is the first where there are no
+    // others. A stack of tokens counts each of them.
+    if let MatchedEvent::Tokens { controller, tokens } = *e {
+        let count = crate::state::Count::TokensMade;
+        let made = s.counted(t, count, vellum_card::Span::ThisTurn, controller);
+        let now: u64 = tokens.sum(|slot| s.multiplicity(slot));
+        return Ok(u64::try_from(made.to_i64()).is_ok_and(|made| made <= now));
+    }
     if let MatchedEvent::Cycled { player, .. } = *e {
         return Ok(s
             .counted(

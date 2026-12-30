@@ -102,7 +102,97 @@ static BLUE_INST: CardDef = CardDef {
     tokens: &[],
 };
 
-static LOCK_CARDS: CardTable = CardTable::new(&[&COLOR_LOCK, &RED_INST, &RW_INST, &BLUE_INST]);
+/// "As this creature enters, choose artifact or instant. Players can't cast spells of the chosen
+/// type."
+static TYPE_LOCK: CardDef = CardDef {
+    name: "Test Type Lock",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[
+            Ability::replacing(&Replacement::choose_card_type_as_enters_among(
+                &Filter::Types(Types::ARTIFACT.union(Types::INSTANT)),
+            )),
+            Ability::rule_change(&RuleChange {
+                players: Players::EachPlayer,
+                what: Governed::CastSpells(Filter::Chosen(ChosenKind::CardType)),
+                when: When::Never,
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// An artifact creature with flash, which its owner may cast when they may cast an instant.
+static FLASH_GOLEM: CardDef = CardDef {
+    name: "Test Flash Golem",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        power: Some(1),
+        toughness: Some(1),
+        keywords: Keywords::FLASH,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static LOCK_CARDS: CardTable = CardTable::new(&[
+    &COLOR_LOCK,
+    &RED_INST,
+    &RW_INST,
+    &BLUE_INST,
+    &TYPE_LOCK,
+    &FLASH_GOLEM,
+]);
+
+/// "Players can't cast spells of the chosen type" stops every player, the controller among them. A
+/// spell with another card type beside the chosen one is of that type too. Two permanents that make
+/// the same rule change each stop the type they chose, and one that chose none stops nothing.
+#[test]
+fn chosen_card_type_cast_lock_blocks_every_player() {
+    const DECK: &[(u8, &str)] = &[
+        (10, "Test Type Lock"),
+        (10, "Test Red Instant"),
+        (10, "Test Flash Golem"),
+    ];
+    let artifact = ChosenValue::CardType(card_type_number(Types::ARTIFACT));
+    let instant = ChosenValue::CardType(card_type_number(Types::INSTANT));
+    for (chosen, instants, golems) in [
+        (&[][..], true, true),
+        (&[artifact][..], true, false),
+        (&[instant][..], false, true),
+        (&[artifact, instant][..], false, false),
+    ] {
+        let mut g = Game::with(&LOCK_CARDS, DECK, Profile::EXACT);
+        let (me, them) = (g.me, g.them);
+        // One of the permanents belongs to each player.
+        for (&value, owner) in chosen.iter().zip([me, them]) {
+            let lock = g.give(owner, "Test Type Lock", Zone::Battlefield);
+            g.s.link_chosen(lock, value).unwrap();
+        }
+        for player in [me, them] {
+            g.main(player);
+            let instant = g.give(player, "Test Red Instant", Zone::Hand);
+            let golem = g.give(player, "Test Flash Golem", Zone::Hand);
+            let d = g.decide();
+            assert_eq!(d.player, player);
+            assert_eq!(index_of(&d, cast(instant)).is_some(), instants);
+            assert_eq!(index_of(&d, cast(golem)).is_some(), golems);
+        }
+    }
+}
+
+/// The number by which a permanent keeps its choice of the card type `types`.
+fn card_type_number(types: Types) -> u8 {
+    let at = (vellum_kernel::chosen::CARD_TYPES.iter()).position(|&(each, _)| each == types);
+    u8::try_from(at.expect("a card type")).unwrap()
+}
 
 /// "Your opponents can't cast spells of the chosen color": opponents cannot cast mono-colored
 /// or multicolored spells of that color, can cast other colors, and the controller can still

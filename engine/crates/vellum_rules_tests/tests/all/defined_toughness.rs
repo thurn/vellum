@@ -11,7 +11,7 @@
 //! [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 
 use vellum_card::mana::mana;
-use vellum_card::phrases::toughness_is;
+use vellum_card::phrases::{pt_are, toughness_is};
 use vellum_card::{Amount, Colors, Objects, Players, Subtype, Subtypes};
 
 use crate::facade::card::{Ability, CardDef, Face, LayerSpec, Types};
@@ -108,7 +108,33 @@ static BEAR: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&WOODS, &DEVOTED, &FOREST, &SHRINE, &BEAR]);
+/// "The number of other creature cards in your graveyard".
+static OTHERS: Amount = Amount::Count(&Objects::Other(&Objects::InZoneOf {
+    zone: Zone::Graveyard,
+    players: &Players::You,
+    filter: Filter::Types(Types::CREATURE),
+}));
+
+/// "This creature's power and toughness are each equal to the number of other creature cards in
+/// your graveyard."
+static BURIED: CardDef = CardDef {
+    name: "Test Buried",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(0),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[pt_are(&OTHERS, &OTHERS)],
+        })],
+        ..Face::EMPTY.cost(mana("{2}{B}"))
+    }],
+    tokens: &[],
+};
+
+static CARDS: CardTable = CardTable::new(&[&WOODS, &DEVOTED, &FOREST, &SHRINE, &BEAR, &BURIED]);
 
 fn game() -> (GameTable, State) {
     let deck: &[(u8, &str)] = &[
@@ -117,6 +143,7 @@ fn game() -> (GameTable, State) {
         (6, "Test Forest"),
         (4, "Test Shrine"),
         (2, "Test Bear"),
+        (2, "Test Buried"),
     ];
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
     let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
@@ -280,4 +307,41 @@ fn damage_marked_kills_it_once_its_devotion_falls() {
     assert_eq!(pt(&s, devoted), (2, 2));
     state_based_actions(&t, &mut s);
     assert_eq!(s.object(devoted).zone(), Zone::Graveyard);
+}
+
+/// "Other creature cards in your graveyard" leaves out the card itself, which is one of them while
+/// it is in the graveyard ([CR 604.3]: "Characteristic-defining abilities function in all zones."),
+/// and counts another copy of it. A permanent, a card in a hand and a spell count them all.
+///
+/// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
+#[test]
+fn in_the_graveyard_it_does_not_count_itself() {
+    let (t, mut s) = game();
+    let here = put(&t, &mut s, Seat::P0, "Test Buried", Zone::Battlefield);
+    assert_eq!(pt(&s, here), (0, 0));
+    put(&t, &mut s, Seat::P0, "Test Bear", Zone::Graveyard);
+    put(&t, &mut s, Seat::P0, "Test Forest", Zone::Graveyard);
+    put(&t, &mut s, Seat::P1, "Test Bear", Zone::Graveyard);
+    assert_eq!(pt(&s, here), (1, 1));
+    let buried = put(&t, &mut s, Seat::P0, "Test Buried", Zone::Graveyard);
+    assert_eq!(
+        pt(&s, here),
+        (2, 2),
+        "the card in the graveyard is another one"
+    );
+    assert_eq!(s.power(&t, buried), 1);
+    s.move_object(&mut Sink::off(), here, Zone::Graveyard, Place::Top)
+        .unwrap();
+    refresh(&t, &mut s);
+    assert_eq!(s.power(&t, buried), 2);
+    s.move_object(&mut Sink::off(), here, Zone::Hand, Place::Top)
+        .unwrap();
+    refresh(&t, &mut s);
+    assert_eq!(s.power(&t, here), 2, "in a hand it counts every such card");
+    let spell = s.spell_power_toughness(&t, Seat::P0, buried, vellum_card::FaceIx::FRONT);
+    assert_eq!(
+        spell,
+        (1, 1),
+        "a spell cast from the graveyard is no longer in it"
+    );
 }

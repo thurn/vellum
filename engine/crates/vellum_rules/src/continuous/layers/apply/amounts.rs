@@ -359,6 +359,17 @@ pub(super) fn defined<L: Layout>(
                 s.cards_in_hand_scope(scope, Some(by.you), chosen)
             }
         }
+        // "The number of other creature cards in your graveyard", without the card with the ability:
+        // it is `member` where a card off the battlefield defines its own power.
+        Amount::Count(objects)
+            if let Some((scope, filter)) = static_ability::other_graveyard_cards(objects) =>
+        {
+            let (scope, you) = graveyard_scope(s, scope, by);
+            match by.at.map(|at| s.battlefield()[at]).or(member) {
+                Some(it) => s.other_graveyard_cards_passing(t, it, (scope, filter), you, &by.words),
+                None => s.graveyard_cards_passing(t, scope, you, filter, &by.words),
+            }
+        }
         Amount::Count(objects) => {
             let (scope, filter) = static_ability::graveyard_cards(objects)
                 .expect("card table checks graveyard amounts");

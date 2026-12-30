@@ -5,7 +5,7 @@
 use super::filters::read_when;
 use super::graveyards::{
     GraveyardScope, HandScope, exiled_owned, graveyard_cards, graveyards_with,
-    most_in_an_opponents_hand,
+    most_in_an_opponents_hand, other_graveyard_cards,
 };
 use super::namesakes::{
     counted_for_each, counts_named_as_exiled, others_than_it, permanents_or_others,
@@ -175,6 +175,8 @@ pub(super) fn read_as_the_layer_applies(
         {
             Ok(())
         }
+        // "The number of other creature cards in your graveyard", without the card itself.
+        Amount::Count(objects) if other_graveyard_cards(objects).is_some() => Ok(()),
         // No layer changes a mana cost, and the arms above say when each set of objects is read.
         Amount::ManaSymbols { ref objects, .. }
             if *objects == Objects::Those

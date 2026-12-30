@@ -180,6 +180,17 @@ pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
     reads_printed(filter).then_some((scope, filter))
 }
 
+/// The same of "the number of other [cards] in your graveyard": those cards without the one that
+/// has the ability, which may be in that graveyard itself, since an ability that defines its
+/// power works in every zone (see CR 604.3).
+pub fn other_graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
+    if let Objects::Other(cards) = objects {
+        graveyard_cards(cards)
+    } else {
+        None
+    }
+}
+
 /// The graveyards and the filter of "the greatest power among [cards] in your graveyard", if
 /// `amount` is that and the layers can find those cards ([`graveyard_cards`]).
 pub fn greatest_graveyard_power(amount: &Amount) -> Option<(GraveyardScope, Filter)> {

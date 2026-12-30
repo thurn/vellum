@@ -138,6 +138,27 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// The cards in the graveyards that `scope` names for `you` that pass `filter`, without the
+    /// card in `slot`, wherever it is.
+    #[cold]
+    #[inline(never)]
+    pub fn other_graveyard_cards_passing(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        (scope, filter): (GraveyardScope, Filter),
+        you: Option<Seat>,
+        words: &Words,
+    ) -> usize {
+        let object = self.object(slot);
+        let counts_itself = object.zone() == Zone::Graveyard
+            && !object.is_token()
+            && self.is_in_graveyards(slot, scope, you)
+            && (filter == Filter::Any || self.passes_printed(t, slot, filter, words));
+        self.graveyard_cards_passing(t, scope, you, filter, words)
+            .saturating_sub(counts_itself.into())
+    }
+
     /// Whether the card in `slot` is in one of the graveyards that `scope` names for `you`.
     fn is_in_graveyards(&self, slot: L::Slot, scope: GraveyardScope, you: Option<Seat>) -> bool {
         (self.graveyard_owners(scope, you).in_seat_order())

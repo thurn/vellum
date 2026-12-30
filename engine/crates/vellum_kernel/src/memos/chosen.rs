@@ -3,13 +3,13 @@
 //! Implements: none. Reads the values from the memo store.
 
 use super::{Kinds, Layout, Memo, State};
-use crate::chosen::ChosenValue;
+use crate::chosen::{CARD_TYPES, ChosenValue};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::object::ObjectRef;
 use crate::player_set::PlayerSet;
 use crate::table::{Capability, GameTable};
-use vellum_card::{ChosenKind, Colors, Filter};
+use vellum_card::{ChosenKind, Colors, Filter, Types};
 
 impl<L: Layout> State<L> {
     /// The value the permanent in `slot` chose as it entered
@@ -237,6 +237,18 @@ impl<L: Layout> State<L> {
                 return None;
             };
             self.permanent_at(entry.slot).map(|_| (entry.slot, number))
+        })
+    }
+
+    /// The permanents on the battlefield that chose a card type as they entered, with their card
+    /// types. A phased-out one is left out, as in [`State::chosen_names`].
+    pub fn chosen_card_types(&self) -> impl Iterator<Item = (L::Slot, Types)> {
+        (self.memos.of(Kinds::CHOSEN).iter()).filter_map(move |entry| {
+            let Memo::Chosen(ChosenValue::CardType(n)) = entry.memo else {
+                return None;
+            };
+            self.permanent_at(entry.slot)
+                .map(|_| (entry.slot, CARD_TYPES[usize::from(n)].0))
         })
     }
 

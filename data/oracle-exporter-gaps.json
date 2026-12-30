@@ -324,6 +324,12 @@
     "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Full Flowering",
+    "scenario": "Full Flowering with X of 2 makes two copies of a Saproling",
+    "gap": "XMage asks which creature token the second populate copies, though the two Saprolings are alike. Vellum asks nothing there, so the script has no answer to give. Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Glistening Sphere",
     "scenario": "Glistening Sphere makes three of one color once corrupted",
