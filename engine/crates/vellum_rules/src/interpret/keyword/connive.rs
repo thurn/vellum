@@ -2,14 +2,14 @@
 //!
 //! [CR 701.50]: https://yawgatog.com/resources/magic-rules/#R70150
 
-use vellum_card::{Act, Amount, Objects, Players, Types};
+use vellum_card::{Act, Amount, Objects, Players, Prompt, Purpose, Types};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::actions::discard;
 use crate::card::Stop;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::acting;
 use crate::replacement::event::EventKind;
@@ -19,6 +19,7 @@ use crate::state::{CounterKind, ObjectRef, Zone};
 use crate::zones::{
     counters::{self, Putter},
     drawing,
+    tokens::stack,
 };
 
 /// [`KeywordEffect::Connive`](vellum_card::KeywordEffect::Connive) ([CR 701.50a]): "Certain
@@ -47,9 +48,11 @@ use crate::zones::{
 /// instructed to connive at the same time, the first player in APNAP order who controls (or,
 /// in the case of a permanent no longer on the battlefield, last controlled; see rule
 /// 701.50b) one or more of those permanents chooses one of them and it connives. Then this
-/// process is repeated for each remaining instruction to connive." Each player's permanents
-/// connive in the order they entered the battlefield rather than an order they choose. The
-/// outcome is the permanents that connived.
+/// process is repeated for each remaining instruction to connive." A player with several left
+/// picks the next one, which draws, discards and gets its counters before the next pick; the
+/// last is not asked for. Each token of a stack connives on its own, split off it in turn, so
+/// the order picked doesn't change how often they connive. The outcome is the permanents that
+/// connived.
 ///
 /// Effects that have a player draw first do so once before each permanent connives
 /// ([`acting::draws_before_conniving`]), and an ability that triggers on conniving
@@ -87,15 +90,29 @@ pub(super) fn instruction<L: Layout>(
             connive(game, resolution, player, conniver, n)?;
         }
     }
+    let mut instructed = named;
     for player in run.in_turn_order(Players::EachPlayer) {
         let state = run.state();
-        let mut theirs = state.permanents_in(named.filter(|slot| state.controller(slot) == player));
-        while let Some(permanent) = run.state().next_permanent(&mut theirs) {
+        let mut theirs = named.filter(|slot| state.controller(slot) == player);
+        loop {
             let (game, resolution) = run.resolving();
-            connive(game, resolution, player, permanent.into(), n)?;
+            theirs &= game.state.in_zone(Zone::Battlefield);
+            let slot = match theirs.sole() {
+                Some(slot) => stack::split_one(game.state, game.sink, slot)?,
+                None if theirs.is_empty() => break,
+                None => {
+                    let prompt = Prompt::new(Purpose::Choose).most(1);
+                    choices::pick(game, resolution, player, theirs, prompt)?
+                }
+            };
+            // A token split off a stack leaves the rest of the stack still to connive.
+            theirs.remove(slot);
+            instructed.insert(slot);
+            let conniver = game.state.object_ref(slot);
+            connive(game, resolution, player, conniver, n)?;
         }
     }
-    Ok(Outcome::acted_on(run.state(), named))
+    Ok(Outcome::acted_on(run.state(), instructed))
 }
 
 /// `player` draws `n` cards, discards `n` cards, and puts a +1/+1 counter on `conniver` for
