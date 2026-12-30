@@ -79,6 +79,20 @@ class Phrases(unittest.TestCase):
             " token .",
         )
 
+    def test_a_team_of_one_player(self) -> None:
+        self.assert_same_words(
+            "if your team controls another warrior , draw a card .",
+            "if you control another warrior , draw a card .",
+        )
+        self.assert_same_words(
+            "if your team gained life this turn , draw a card .",
+            "if you gained life this turn , draw a card .",
+        )
+        self.assert_same_words(
+            "whenever a creature attacks one of your opponents , draw a card .",
+            "whenever a creature attacks an opponent , draw a card .",
+        )
+
     def test_fewer_than_two_opponents(self) -> None:
         # The renderer says the condition first, which the card-text check ignores: only the
         # words are compared.

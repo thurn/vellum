@@ -3759,15 +3759,6 @@
     ],
     "order": "sacrifice, discard -> discard, discard, sacrifice"
   },
-  "Gix, Yawgmoth Praetor": {
-    "reason": "wording",
-    "note": "The player dealt damage is one of your opponents either way. Whoever controls the creature decides whether to pay 1 life, and \"its controller\" who then draws is the player the card calls \"they\".",
-    "missing": [
-      "1",
-      "every-opponent"
-    ],
-    "extra": []
-  },
   "Ajani, Sleeper Agent": {
     "reason": "wording",
     "note": "Three counters give each target at least one, so \"any number of target creatures\" (at most three, as the target range says) means \"up to three\". The revealed card came from your library, so the bottom of its owner's library is the bottom of yours.",
@@ -18382,17 +18373,6 @@
       "wasn't"
     ]
   },
-  "Puppet Master, String Puller": {
-    "reason": "wording",
-    "note": "The trigger listens to combat damage dealt to any opponent, which is the same as \"one of your opponents\".",
-    "missing": [
-      "1",
-      "every-opponent"
-    ],
-    "extra": [
-      "opponent"
-    ]
-  },
   "Shiko and Narset, Unified": {
     "reason": "wording",
     "note": "Copying the spell when it targets a permanent or player and otherwise drawing a card is equivalent to copying it if it targets a permanent or player and drawing if you do not copy a spell this way.",
@@ -20215,17 +20195,6 @@
     "missing": [],
     "extra": [
       "choice"
-    ]
-  },
-  "Edric, Spymaster of Trest": {
-    "reason": "wording",
-    "note": "A creature dealing combat damage to one of your opponents is dealing it to an opponent of yours.",
-    "missing": [
-      "1",
-      "every-opponent"
-    ],
-    "extra": [
-      "opponent"
     ]
   },
   "Mari, the Killing Quill": {
@@ -22254,15 +22223,11 @@
   },
   "Maeve, Insidious Singer": {
     "reason": "wording",
-    "note": "\"One of your opponents\" is an opponent, and \"you draw a card\" is \"draw a card\", both said of the ability's controller.",
+    "note": "\"You draw a card\" is \"draw a card\", both said of the ability's controller.",
     "missing": [
-      "1",
-      "every-opponent",
       "you"
     ],
-    "extra": [
-      "opponent"
-    ]
+    "extra": []
   },
   "Blast-Furnace Hellkite": {
     "reason": "wording",
