@@ -323,17 +323,13 @@ pub(super) fn object_rules<L: Layout>(
     slot: L::Slot,
 ) -> (Option<String>, Option<String>) {
     let object = obs.object(slot);
-    let exchanged = super::exchanged_text::shown(t, obs, slot);
-    let words = match exchanged {
-        Some(_) => obs.type_line_words(slot),
-        None => obs.words_of(slot),
-    };
+    let words = super::exchanged_text::words_of_the_face(obs, slot);
     let changed = obs
         .card(slot)
         .and_then(|card| changed(t, card, object.face(), &words));
     let (mut text, mut type_line) =
         changed.map_or((None, None), |(text, line)| (Some(text), Some(line)));
-    text = exchanged.or(text);
+    text = super::exchanged_text::shown(t, obs, slot).or(text);
     let mut copy_subtypes = None;
     if object.flags().has(Flag::Copy)
         && !object.face().is_face_down()
@@ -375,12 +371,8 @@ pub(super) fn object_rules<L: Layout>(
         let types = d.types;
         let subtypes = d.subtypes;
         let keywords = d.keywords;
-        let mut prior_subtypes =
-            copy_subtypes.unwrap_or_else(|| t.subtypes().of(face.subtypes.read(&words)));
-        if obs.exchanged_text(slot).is_some() {
-            // Every creature type is what changeling says, which is in the text box.
-            prior_subtypes = prior_subtypes.without_printed_changeling(t.subtypes());
-        }
+        let prior = copy_subtypes.unwrap_or_else(|| t.subtypes().of(face.subtypes.read(&words)));
+        let prior_subtypes = super::exchanged_text::left_on_the_type_line(t, obs, slot, prior);
         if supertypes != face.supertypes || types != face.types || subtypes != prior_subtypes {
             // Omit arbitrary deck-numbered creature or nonbasic land subtypes when the permanent
             // has all of them (CR 702.73a, CR 205.3i).

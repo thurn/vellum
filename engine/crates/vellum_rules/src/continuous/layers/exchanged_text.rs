@@ -53,7 +53,7 @@ pub(super) fn list<L: Layout>(
         let row = &mut s.results()[at];
         for (_, n) in face.abilities.iter().zip(0..) {
             match row.lost.with(AbilityIx::new(n)) {
-                Some(lost) => row.lost = lost,
+                Some(without) => row.lost = without,
                 None => listed = Err(Full::here()),
             }
         }

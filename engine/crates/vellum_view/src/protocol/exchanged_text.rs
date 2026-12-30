@@ -2,6 +2,8 @@
 
 use vellum_card_text::{render_ability_of_read, render_face_read};
 use vellum_engine::card::{FaceAbility, FaceIx, Keywords, Words};
+use vellum_engine::state::StackEntry;
+use vellum_engine::subtypes::GameSubtypes;
 use vellum_engine::{GameTable, Layout, Observation};
 
 use super::rules_text::{printed_text, unprinted_read};
@@ -56,6 +58,44 @@ pub(super) fn ability<L: Layout>(
     let said = render_ability_of_read(def, face, def.face(face).ability(place), words);
     let name = obs.shown().permanent_name(t, slot);
     Some(renamed(&said, def.face_name(face), name))
+}
+
+/// [`ability`] for the ability `at`, by its face and its place there, that `entry` on the stack is,
+/// while its source is still the same object.
+pub(super) fn on_the_stack<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    entry: &StackEntry<L>,
+    (face, place): (FaceIx, FaceAbility),
+    words: &Words,
+) -> Option<String> {
+    let source = (entry.source()).filter(|&source| obs.shown().is_current(source))?;
+    ability(t, obs, source.slot, (entry.card(), face, place), words)
+}
+
+/// The text changes that what is printed on the object in `slot` is read through: with exchanged
+/// text, those of its type line alone, since the rest of its face shows the text it took.
+pub(super) fn words_of_the_face<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> Words {
+    if obs.exchanged_text(slot).is_some() {
+        obs.type_line_words(slot)
+    } else {
+        obs.words_of(slot)
+    }
+}
+
+/// `printed`, the subtypes the permanent in `slot` has before type-changing effects, without every
+/// creature type if its changeling went with its text box.
+pub(super) fn left_on_the_type_line<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    printed: GameSubtypes,
+) -> GameSubtypes {
+    if obs.exchanged_text(slot).is_some() {
+        printed.without_printed_changeling(t.subtypes())
+    } else {
+        printed
+    }
 }
 
 /// The keywords in the text box of the permanent in `slot`: those of its face, or of the text it
