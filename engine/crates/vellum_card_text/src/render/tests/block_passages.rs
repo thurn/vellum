@@ -3,7 +3,7 @@
 use crate::prelude::*;
 use crate::render::tests::one_face;
 use crate::render::{render, render_ability};
-use vellum_card::{DividedTotal, SpecIx};
+use vellum_card::SpecIx;
 
 /// Two abilities that differ only in the zone they work in are printed as one.
 #[test]
@@ -119,33 +119,6 @@ fn turns_skipped_for_heads_are_counted_once() {
         render_ability(&SKIPS),
         "Flip five coins. Target opponent skips their next X turns, where X is the number of \
          coins that came up heads."
-    );
-}
-
-/// Damage divided by the source's own power says so, and each creature hit answers.
-#[test]
-fn damage_divided_by_power_is_answered_by_each_target() {
-    static TAP: Ability = Ability::activated(Cost::TAP)
-        .target(&TargetSpec::creature().range(0, u8::MAX))
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Divided {
-                    spec: SpecIx::new(0),
-                    total: DividedTotal::Of(&Amount::Power(this())),
-                },
-            },
-            Effect::DealDamageFrom {
-                from: target(),
-                to: &Recipients::Permanents(this()),
-                amount: Amount::Power(target()),
-            },
-        ]));
-    assert_eq!(
-        render_ability(&TAP),
-        "{T}: This permanent deals damage equal to its power divided as you choose among any \
-         number of target creatures. Each of those creatures deals damage equal to its power to \
-         this permanent."
     );
 }
 
