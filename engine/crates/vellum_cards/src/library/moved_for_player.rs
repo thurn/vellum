@@ -66,12 +66,7 @@ const LIGHT_SCENARIOS: &[Scenario] = &[
         .interaction(&[BOLT, DIVINATION])
         .graveyard(P0, &[BOLT, DIVINATION])
         .battlefield(P2, &[GIANT])
-        .actions(&[
-            ME.casts(LIGHT),
-            Resolve,
-            THEM.life(20),
-            Player(P2).life(17),
-        ]),
+        .actions(&[ME.casts(LIGHT), Resolve, THEM.life(20), Player(P2).life(17)]),
 ];
 
 const fn guff(title: &'static str) -> Scenario {
@@ -127,26 +122,27 @@ const GUFF_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-const LICH_SCENARIOS: &[Scenario] = &[
-    Scenario::new("Vindictive Lich gives each chosen mode a different opponent")
-        .seats(3)
-        .interaction(&[BOLT])
-        .battlefield(P0, &[LICH, MOUNTAIN])
-        .hand(P0, &[BOLT])
-        .battlefield(P1, &[BEARS])
-        .actions(&[
-            ME.casts(BOLT),
-            ME.targets(LICH),
-            Resolve,
-            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
-            ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
-            ME.targets_player(THEM),
-            Resolve,
-            THEM.has(Zone::Graveyard, BEARS, 1),
-            THEM.life(20),
-            Player(P2).life(15),
-        ]),
-];
+const LICH_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Vindictive Lich gives each chosen mode a different opponent")
+            .seats(3)
+            .interaction(&[BOLT])
+            .battlefield(P0, &[LICH, MOUNTAIN])
+            .hand(P0, &[BOLT])
+            .battlefield(P1, &[BEARS])
+            .actions(&[
+                ME.casts(BOLT),
+                ME.targets(LICH),
+                Resolve,
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.has(Zone::Graveyard, BEARS, 1),
+                THEM.life(20),
+                Player(P2).life(15),
+            ]),
+    ];
 
 const BALROG_SCENARIOS: &[Scenario] = &[
     Scenario::new("The Balrog of Moria exiles itself, then a creature of each opponent")
@@ -188,8 +184,7 @@ const BALROG_SCENARIOS: &[Scenario] = &[
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (LIGHT, LIGHT_SCENARIOS),
     (GUFF, GUFF_SCENARIOS),
     (LICH, LICH_SCENARIOS),

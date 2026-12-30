@@ -93,7 +93,10 @@ impl Ctx {
         // "Up to two other target planeswalkers you control phase out at the beginning of the
         // next end step": the targets are named where the delayed ability acts on them.
         if let Some(Objects::Target(spec)) = object
-            && matches!(delayed.body(), Behavior::Data(&Effect::PhaseOut(Objects::Carried)))
+            && matches!(
+                delayed.body(),
+                Behavior::Data(&Effect::PhaseOut(Objects::Carried))
+            )
             && let Some(chosen) = self.target(spec)
             && let Some(first) = clauses.first_mut()
         {

@@ -61,7 +61,9 @@ impl<L: Layout> Scene<'_, L> {
         (self.registers.exiled_permanents.iter())
             .filter(|(object, _)| cards.contains(object.slot))
             .filter_map(|&(object, _)| self.s.last_known(object))
-            .fold(0i64, |sum, row| sum.saturating_add(row.derived.power.to_i64()))
+            .fold(0i64, |sum, row| {
+                sum.saturating_add(row.derived.power.to_i64())
+            })
     }
 
     /// [`Amount::ManaValueDestroyed`]: the mana values that the destroyed permanents last had,

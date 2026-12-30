@@ -221,7 +221,9 @@ impl Ctx {
             }
             // "The nonland card they exiled".
             Objects::Matching(&Objects::MovedForPlayer(_), filter) => {
-                let noun = self.noun(filter, Kind::Card(None)).singular(Kind::Card(None));
+                let noun = self
+                    .noun(filter, Kind::Card(None))
+                    .singular(Kind::Card(None));
                 format!("the {noun} they exiled")
             }
             // "The creature cards among the top ten cards of your library".

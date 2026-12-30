@@ -13,8 +13,7 @@ use crate::prelude::*;
 
 const EVEN: Filter = mana_value_even();
 
-const ODD_PERMANENT: Filter =
-    Filter::All(&[Filter::Types(Types::PERMANENT), mana_value_odd()]);
+const ODD_PERMANENT: Filter = Filter::All(&[Filter::Types(Types::PERMANENT), mana_value_odd()]);
 
 pub static CARD: CardDef = Printed::DesecrateReality
     .abilities(&[Ability::spell()
