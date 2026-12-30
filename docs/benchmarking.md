@@ -106,10 +106,9 @@ just bench -p vellum_bench --bench example_timing
   counts its base only when needed. The owner of a calibration publishes each
   commit's count to the hub, and `vl cloud-pack` counts each `staging` tip, so a
   sharer downloads its base's count when the sources, tools, calibration and
-  counting command all match. A `--relative` run builds and counts the
-  checkout, and its base unless that count is stored. When Cygnus's runtime
-  changes, count at its new revision on each cloud runtime before keeping that
-  sharer's entry.
+  counting command all match. A `--relative` run builds and counts the checkout,
+  and its base unless that count is stored. When Cygnus's runtime changes, count
+  at its new revision on each cloud runtime before keeping that sharer's entry.
 
 - `just count-gate --relative [<base>]` counts the base commit and this checkout
   on the same host, then prints the `decide` count before and after and the
