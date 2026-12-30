@@ -6,6 +6,7 @@
 //! creates X Treasure tokens and this enchantment deals X damage to each player, where X is the
 //! number of descent counters on this enchantment.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

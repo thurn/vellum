@@ -7,6 +7,7 @@
 //! 10—19 | Its controller creates a 2/2 green Boar creature token.
 //! 20 | Its controller creates a 0/1 white Goat creature token.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -8,6 +8,7 @@
 //! 20 | Each opponent sacrifices a creature with the greatest power among creatures that player
 //! controls.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

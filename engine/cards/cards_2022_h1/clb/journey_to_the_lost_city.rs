@@ -9,6 +9,7 @@
 //! 20 | Put all permanent cards exiled with this enchantment onto the battlefield, then sacrifice
 //! it.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

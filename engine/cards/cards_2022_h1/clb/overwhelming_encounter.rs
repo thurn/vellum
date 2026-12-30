@@ -7,6 +7,7 @@
 //! 10—19 | Put two +1/+1 counters on each creature you control.
 //! 20 | Put four +1/+1 counters on each creature you control.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

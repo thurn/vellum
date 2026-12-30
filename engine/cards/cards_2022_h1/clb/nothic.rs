@@ -7,6 +7,7 @@
 //! 10—19 | You draw two cards and you lose 2 life.
 //! 20 | You draw seven cards and you lose 7 life.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
