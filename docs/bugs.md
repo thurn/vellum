@@ -37,11 +37,13 @@ was not found and fixed in the same session. Newest first.
   amount without "other", and any amount it did not list counted the cards
   exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
   Acolyte with counters on creatures of both players.
+
 - A land sacrificed for its own mana did not count as tapped for mana: a player
   who used Crystal Vein's second ability took no damage from Manabarbs. The
   matcher of the trigger looked for the land where it was, and it had already
   left. It now reads the land as it last was. Guard:
   `a_land_that_left_is_read_as_it_last_was` in `vellum_rules_tests`.
+
 - A permanent defined to enter with one counter for each cast of its
   controller's commander passed the card check, but entered with none unless the
   game also had a card that pays with objects: the interpreter counted only the
@@ -133,6 +135,7 @@ was not found and fixed in the same session. Newest first.
   way to cast now refuses a way that Elsha's permission doesn't offer. Guard:
   Elsha's scenario with Bolas's Citadel in
   `engine/crates/vellum_cards/src/library/restricted_plays.rs`.
+
 - A Primeval Spawn put onto the battlefield face down, or while an effect took
   its abilities, was exiled, and a token copy of one that a replacement effect
   came with took the added tokens with it. The new replacement read the front
