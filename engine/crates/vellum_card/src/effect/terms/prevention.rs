@@ -1,6 +1,6 @@
 //! Damage prevention terms for [`crate::Effect::PreventDamage`].
 
-use crate::color::Colors;
+use crate::Colors;
 use crate::counter::CounterKind;
 use crate::effect::operands::Operands;
 use crate::effect::{Amount, Objects, Recipients};
