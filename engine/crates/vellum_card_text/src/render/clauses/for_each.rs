@@ -81,23 +81,20 @@ impl Ctx {
         // that's a copy of that creature, ...": name the targets once before copying each.
         if let Objects::Target(n) = objects
             && self.mentioned.get(n.index()) != Some(&true)
-            && matches!(
-                effect,
-                Effect::CreateCopies {
-                    of: Objects::Each,
-                    ..
-                }
-            )
+            && (effect.is_faced_by_each_controller()
+                || matches!(
+                    effect,
+                    Effect::CreateCopies {
+                        of: Objects::Each,
+                        ..
+                    }
+                ))
             && let Some(spec) = self.targets.get(n.index()).copied()
             && spec.kind == TargetKind::Permanent
             && spec.count > 1
         {
             let choose = format!("choose {}", self.objects(objects));
-            let reference = if spec.filter == Filter::Types(Types::CREATURE)
-                || matches!(
-                    spec.filter,
-                    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])
-                ) {
+            let reference = if names_only_creatures(spec.filter) {
                 "that creature"
             } else {
                 "that permanent"
@@ -235,4 +232,16 @@ impl Ctx {
         let noun = self.noun(filter, Kind::Permanent);
         Some(format!("of those {}", noun.plural(Kind::Permanent)))
     }
+}
+
+/// Whether `filter` is "creature", "creature you control" or "creature you don't control".
+fn names_only_creatures(filter: Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Types(Types::CREATURE)
+            | Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You) | Filter::Not(&Filter::Whose(&Players::You)),
+            ])
+    )
 }

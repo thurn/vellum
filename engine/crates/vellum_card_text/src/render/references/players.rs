@@ -380,7 +380,9 @@ impl Ctx {
         }
         match players {
             Players::You => "your".to_owned(),
-            Players::ThatPlayer if self.group.is_some() => "their".to_owned(),
+            Players::ThatPlayer if self.group.is_some() || self.that_player == Some("they") => {
+                "their".to_owned()
+            }
             // "Any number of target players' graveyards".
             Players::Target(n)
                 if self.target_is_plural(n) && self.mentioned.get(n.index()) == Some(&false) =>

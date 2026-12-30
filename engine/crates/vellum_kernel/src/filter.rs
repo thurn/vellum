@@ -505,6 +505,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         || that_player
             == that_player_in_targets(def)
                 + that_player_among_milled(def)
+                + that_player_among_choices(def)
                 + that_player_of_what_left(def))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
         && (who_chose == 0 || who_chose == players::who_chose_in_statics(def))
@@ -526,6 +527,42 @@ fn that_player_among_milled(def: &CardDef) -> usize {
         ));
     });
     found
+}
+
+/// How many filters of `def` ask for a permanent that "that player" owns, among those an instruction
+/// has a player choose from ([`vellum_card::Effect::Choose`]): "they shuffle another creature they
+/// own into their library". The resolving instruction's scene finds the player.
+fn that_player_among_choices(def: &CardDef) -> usize {
+    let found = std::cell::Cell::new(0);
+    let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
+    for ability in abilities {
+        let vellum_card::Behavior::Data(effect) = ability.body() else {
+            continue;
+        };
+        effect.any(&|instruction| {
+            if let vellum_card::Effect::Choose {
+                among:
+                    Objects::All {
+                        zone: vellum_card::ids::Zone::Battlefield,
+                        filter,
+                    },
+                ..
+            } = instruction
+            {
+                filter.walk(&mut |node| {
+                    found.set(
+                        found.get()
+                            + usize::from(matches!(
+                                node,
+                                vellum_card::Node::Filter(Filter::Owned(Players::ThatPlayer))
+                            )),
+                    );
+                });
+            }
+            false
+        });
+    }
+    found.get()
 }
 
 /// How many filters of `def` ask what "that player" controlled of what a resolution destroyed,

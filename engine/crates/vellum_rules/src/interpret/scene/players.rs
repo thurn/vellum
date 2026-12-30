@@ -345,8 +345,8 @@ impl<L: Layout> Scene<'_, L> {
             }),
             Players::RightOfController => self.right_of_you(),
             // See CR 702.105a: "the player with the most life or tied for most life".
-            Players::MostLife => self.with_life(i64::max),
-            Players::LeastLife => self.with_life(i64::min),
+            Players::MostLife => self.with_life(self.s.players(), i64::max),
+            Players::LeastLife => self.with_life(self.s.players(), i64::min),
             // The controller of the last such spell that dealt "you" damage, if still in the game.
             Players::Who(
                 among,
@@ -650,10 +650,13 @@ impl<L: Layout> Scene<'_, L> {
         named
     }
 
-    /// Every player in the game whose life total is the one that `extreme` picks among all of them:
+    /// Every one of `players` whose life total is the one that `extreme` picks among all of them:
     /// the greatest or the least.
-    fn with_life(&self, extreme: fn(i64, i64) -> i64) -> PlayerSet {
-        let players = self.s.players();
+    pub(in crate::interpret) fn with_life(
+        &self,
+        players: PlayerSet,
+        extreme: fn(i64, i64) -> i64,
+    ) -> PlayerSet {
         let life = |player| self.s.player(player).life().to_i64();
         let Some(picked) = players.in_seat_order().map(life).reduce(extreme) else {
             return PlayerSet::NOBODY;

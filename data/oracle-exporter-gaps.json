@@ -14971,5 +14971,26 @@
     "card": "The Seventh Doctor",
     "scenario": "generated 51: create Clue Token and activate its ability 0 on the battlefield",
     "gap": "The Forge harness finds an empty stack where the script resolves the attack trigger, in a script that begins in the main phase. The harness step at fault has not been traced. Forge plays the library's scenarios of the same right guess, which begin at combat, as Vellum does, and XMage plays this one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Master, Gallifrey's End",
+    "scenario": "the opponent with the most life chooses though the controller has more",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage's class has the controller choose the opponent as a target even when one alone has the most life. Vellum asks nothing then, so the script queues no target. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "This Is How It Ends",
+    "scenario": "an owner with no other creature may choose to shuffle one, and nothing happens",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
+    "gap": "XMage's class has the owner choose the creature as a target, and its test player fails when it is asked for a target and none is queued, even where no creature could be one. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Master, Gallifrey's End",
+    "scenario": "the token copies the exiled card and not what the creature was a copy of",
+    "failure": "Can't find ability to activate command: Cast Shatter",
+    "gap": "XMage's test player finds no Shatter it can cast after Phyrexian Metamorph has entered as a copy. The script also doesn't choose how XMage pays Metamorph's {U/P}. Which of its lines stops the cast was not traced. Forge plays the scenario."
   }
 ]

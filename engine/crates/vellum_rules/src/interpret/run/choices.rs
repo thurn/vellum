@@ -38,6 +38,7 @@ mod kinds;
 mod left_right;
 mod look_offer;
 mod misc;
+mod most_life;
 mod multi_player;
 mod named_hand;
 mod own;
@@ -225,6 +226,7 @@ pub(super) fn instruction<L: Layout>(
             not_attacked_last_combat: spared,
         } => Ok(random_opponent::choose(run, spared)?),
         ChoiceEffect::OtherOpponentAtRandom => Ok(random_opponent::choose_other(run)?),
+        ChoiceEffect::ChooseWithMostLife(among) => most_life::choose(run, among),
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
             crate::combat::damage::or_planeswalker::to_creature_or_player(run, amount)
         }

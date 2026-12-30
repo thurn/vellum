@@ -3,7 +3,7 @@
 
 use super::super::Ctx;
 use super::{prefix, subject_of};
-use crate::effect::{Amount, Effect, Objects, Players, Span, Tally};
+use crate::effect::{Amount, ChoiceEffect, Effect, Objects, Players, Span, Tally};
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::trigger::TriggerEvent;
@@ -106,6 +106,15 @@ impl Ctx {
                 "each player returns to the battlefield all cards they own exiled with it"
                     .to_owned(),
             ];
+        }
+        // "Each opponent faces a villainous choice — ...".
+        if let &Effect::Choice(ChoiceEffect::OneOfBy {
+            player: Players::ThatPlayer,
+            effects,
+            villainous: true,
+        }) = effect
+        {
+            return vec![self.chooses_one(players, effects, true)];
         }
         if subject_of(effect) == Some(Players::ThatPlayer) {
             let saved = self.group.replace(players);

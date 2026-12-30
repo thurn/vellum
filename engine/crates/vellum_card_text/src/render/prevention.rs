@@ -264,6 +264,10 @@ impl Ctx {
     /// Who is dealt damage: "you", "target creature", "any target".
     pub(super) fn recipients(&mut self, to: Recipients) -> String {
         match to {
+            // "They exile a card and this deals 2 damage to that player": "they" is no object.
+            Recipients::Players(Players::ThatPlayer) if self.that_player == Some("they") => {
+                "that player".to_owned()
+            }
             Recipients::Players(players) => self.player(players),
             // "Each creature target player controls".
             Recipients::Permanents(Objects::InZoneOf {

@@ -21604,5 +21604,68 @@
       "legola"
     ],
     "extra": []
+  },
+  "Davros, Dalek Creator": {
+    "reason": "wording",
+    "note": "The renderer calls the player who faces the choice \"they\" in both options, where the card says \"that player\".",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Ensnared by the Mara": {
+    "reason": "wording",
+    "note": "\"Their mana value\" is the total mana value of the cards just exiled, and those cards come from that player's library whoever is said to exile them.",
+    "missing": [
+      "exiled",
+      "total"
+    ],
+    "extra": []
+  },
+  "Hunted by The Family": {
+    "reason": "wording",
+    "note": "A 1/1 creature is one with base power and toughness 1/1.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
+  },
+  "Sycorax Commander": {
+    "reason": "wording",
+    "note": "The difference between the number of cards discarded and 1, never below zero, is \"that many cards minus one\", and discarding their hand is discarding all the cards in it.",
+    "missing": [
+      "1",
+      "many",
+      "minu"
+    ],
+    "extra": [
+      "difference"
+    ]
+  },
+  "The Dalek Emperor": {
+    "reason": "wording",
+    "note": "The renderer calls the player who faces the choice \"they\", where the card says \"that player\".",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "The Master, Gallifrey's End": {
+    "reason": "wording",
+    "note": "\"That player\" is the opponent just chosen, whom the renderer calls \"the chosen player\".",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "This Is How It Ends": {
+    "reason": "wording",
+    "note": "The target is in its owner's library by the time a creature is chosen, so any creature they own on the battlefield is \"another\" one.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
   }
 }

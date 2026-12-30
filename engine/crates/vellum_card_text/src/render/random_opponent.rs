@@ -28,6 +28,16 @@ impl Ctx {
         }
     }
 
+    /// "Choose an opponent with the most life among your opponents".
+    pub(super) fn one_with_most_life(&mut self, among: Players) -> String {
+        let (one, all) = match among {
+            Players::EachOpponent => ("an opponent".to_owned(), "your opponents".to_owned()),
+            Players::EachPlayer => ("a player".to_owned(), "all players".to_owned()),
+            other => ("a player".to_owned(), self.player(other)),
+        };
+        format!("choose {one} with the most life among {all}")
+    }
+
     /// "Choose an opponent at random ... This creature attacks that player this combat if able. If
     /// you can't choose an opponent this way, tap this creature."
     pub(super) fn attacks_the_opponent_chosen(

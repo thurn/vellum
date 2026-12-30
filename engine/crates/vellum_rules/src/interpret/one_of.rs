@@ -123,6 +123,11 @@ pub(super) fn instruction<L: Layout>(
         return run.carry_out_or_nothing(None);
     }
     let optional = offer == Offer::OrNone;
+    // "For each of them, that creature's controller faces a villainous choice": about that creature.
+    let about = (offer == Offer::Every)
+        .then_some(run.registers.each)
+        .flatten()
+        .map_or(Bitboard::EMPTY, Bitboard::single);
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::OneOf);
     let options = offered
@@ -136,7 +141,7 @@ pub(super) fn instruction<L: Layout>(
         DecisionKind::Mode,
         options,
         prompt,
-        Bitboard::EMPTY,
+        about,
     )?;
     let Opt::Number(place) = chosen else {
         return run.carry_out_or_nothing(None);

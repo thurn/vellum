@@ -283,6 +283,7 @@ impl Ctx {
             &ChoiceEffect::OtherOpponentAtRandom => {
                 "choose another one of your opponents at random".to_owned()
             }
+            &ChoiceEffect::ChooseWithMostLife(among) => self.one_with_most_life(among),
             &ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
                 let amt = self.amount(amount);
                 let this = self.this_word();
