@@ -14,15 +14,17 @@ static BOAR: CardDef = Token::BoarToken.card();
 
 pub static CARD: CardDef = Printed::StampedeSurfer
     .keywords(Keywords::HASTE)
-    .abilities(&[Ability::triggered(&Trigger::ATTACKS).effect(&for_each_player(
-        each_opponent(),
-        &create_tokens_arriving(
-            you(),
-            &BOAR,
-            Amount::Fixed(1),
-            Arrival::attacking_that_player(),
-        ),
-    ))])
+    .abilities(&[
+        Ability::triggered(&Trigger::ATTACKS).effect(&for_each_player(
+            each_opponent(),
+            &create_tokens_arriving(
+                you(),
+                &BOAR,
+                Amount::Fixed(1),
+                Arrival::attacking_that_player(),
+            ),
+        )),
+    ])
     .card()
     .creating(&[&BOAR]);
 

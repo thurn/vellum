@@ -15,17 +15,19 @@ const PROFIT: Amount = Amount::Votes(0);
 const SECURITY: Amount = Amount::Votes(1);
 
 pub static CARD: CardDef = Printed::EmissaryGreen
-    .abilities(&[Ability::triggered(&Trigger::ATTACKS).effect(&Effect::vote(
-        &["profit", "security"],
-        &sequence(&[
-            create_tokens_arriving(you(), &TREASURE, Amount::Times(2, &PROFIT), Arrival::NONE),
-            Effect::AddCounters {
-                objects: permanents(creature_you_control()),
-                kind: CounterKind::PlusOne,
-                count: SECURITY,
-            },
-        ]),
-    ))])
+    .abilities(
+        &[Ability::triggered(&Trigger::ATTACKS).effect(&Effect::vote(
+            &["profit", "security"],
+            &sequence(&[
+                create_tokens_arriving(you(), &TREASURE, Amount::Times(2, &PROFIT), Arrival::NONE),
+                Effect::AddCounters {
+                    objects: permanents(creature_you_control()),
+                    kind: CounterKind::PlusOne,
+                    count: SECURITY,
+                },
+            ]),
+        ))],
+    )
     .card()
     .creating(&[&TREASURE]);
 
