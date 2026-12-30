@@ -225,6 +225,11 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Sacrifice up to three permanents", which may be none.
+        | CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen { zone: Zone::Battlefield, measure: Measure::UpTo(_), .. },
+        )
         // "Sacrifice one or more artifacts", as many as the player likes.
         | CostPart::Chosen(
             CostAction::Sacrifice,

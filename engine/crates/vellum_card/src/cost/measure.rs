@@ -296,6 +296,21 @@ impl CostPart {
         )
     }
 
+    /// "Sacrifice up to N [filter]s", none if the player likes, sacrificed together: Baba
+    /// Lysaga's "Sacrifice up to three permanents". The effect counts the card types among them,
+    /// [`crate::Amount::CardTypesAmong`] of [`Objects::Paid`].
+    pub const fn sacrifice_up_to(filter: Filter, n: u8) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::UpTo(n),
+            },
+        )
+    }
+
     /// "... and any number of other [filter]s", none if the player likes, beside
     /// [`CostPart::SACRIFICE`] in an activated ability's cost: Emrakul's Evangel's "Sacrifice this
     /// creature and any number of other non-Eldrazi creatures". All of them are sacrificed

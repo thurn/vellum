@@ -11,12 +11,14 @@ impl Ability {
     /// Whether it is an activated ability whose effect reads each of several objects that its
     /// cost took ([`crate::Objects::Paid`]): "Tap two untapped creatures you control", and then
     /// "shares a creature type with each creature tapped this way", or Baron Helmut Zemo's
-    /// "Copy those exiled cards".
+    /// "Copy those exiled cards", or Baba Lysaga's "card types among the sacrificed
+    /// permanents".
     pub const fn reads_each_paid(&self) -> bool {
         matches!(self.kind(), AbilityKind::Activated)
             && (self.cost().taps_several()
                 || self.cost().exiles_by_symbols()
-                || self.cost().exiles_chosen())
+                || self.cost().exiles_chosen()
+                || self.cost().sacrifices_up_to())
             && self.names_paid()
     }
 
@@ -225,6 +227,26 @@ impl crate::Cost {
         while let [part, rest @ ..] = parts {
             if let CostPart::Chosen(CostAction::Exile, chosen) = part
                 && !matches!(chosen.zone, Zone::Stack)
+            {
+                return true;
+            }
+            parts = rest;
+        }
+        false
+    }
+
+    /// Whether it has a part that sacrifices up to a number of permanents, which its player
+    /// chooses: "Sacrifice up to three permanents".
+    pub const fn sacrifices_up_to(&self) -> bool {
+        let mut parts = self.parts();
+        while let [part, rest @ ..] = parts {
+            if let CostPart::Chosen(
+                CostAction::Sacrifice,
+                Chosen {
+                    measure: Measure::UpTo(_),
+                    ..
+                },
+            ) = part
             {
                 return true;
             }

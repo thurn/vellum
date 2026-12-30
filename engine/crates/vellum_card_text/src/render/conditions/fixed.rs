@@ -293,7 +293,12 @@ impl Ctx {
                     self.counted_objects(*objects)
                 };
                 let types = quality.singular();
-                Some(format!("there are {many} {types}s among {among}"))
+                // What a cost sacrificed is gone, so it is asked about in the past.
+                let are = match *objects {
+                    Objects::Paid(crate::CostAction::Sacrifice) => "were",
+                    _ => "are",
+                };
+                Some(format!("there {are} {many} {types}s among {among}"))
             }
             Amount::Distinct(quality, objects) => {
                 let different = super::super::references::with_different(quality)?;

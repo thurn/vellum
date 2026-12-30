@@ -124,7 +124,15 @@ impl Ctx {
             };
             return Some(self.total_power(verb, &nouns, chosen.other, n));
         }
-        let things = (self.one_for_each_kind(chosen, kind))
+        // "Sacrifice up to three permanents", which need not be untapped as those tapped do.
+        let up_to = match chosen.measure {
+            Measure::UpTo(n) if action == CostAction::Sacrifice => {
+                Some(format!("up to {} {}", number(n), noun.plural(kind)))
+            }
+            _ => None,
+        };
+        let things = up_to
+            .or_else(|| self.one_for_each_kind(chosen, kind))
             .or_else(|| Self::chosen_nouns(chosen, &noun, kind))?;
         if verb == "return" {
             let hand = if chosen.measure == Measure::Count(1) {

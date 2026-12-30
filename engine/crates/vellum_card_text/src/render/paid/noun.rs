@@ -83,6 +83,16 @@ impl Ctx {
     /// ("sacrifice another creature or artifact"), says "the sacrificed permanent".
     #[allow(clippy::too_many_lines, reason = "one arm per action")]
     pub(in crate::render) fn paid_noun(&mut self, action: CostAction) -> String {
+        // "Sacrifice up to three permanents" took "the sacrificed permanents".
+        if action == CostAction::Sacrifice
+            && self.ability.is_some_and(|a| a.cost().sacrifices_up_to())
+            && let Some(filter) = self.paid_noun_filter(action)
+        {
+            let kind = super::super::filters::Kind::Permanent;
+            let nouns = self.noun(filter, kind).plural(kind);
+            let nouns = paid_permanent_noun(action, &nouns);
+            return format!("the sacrificed {nouns}");
+        }
         // "Exile any number of black cards ...: Copy those exiled cards."
         if (self.ability).is_some_and(|ability| ability.cost().exiles_by_symbols()) {
             return "those exiled cards".to_owned();
