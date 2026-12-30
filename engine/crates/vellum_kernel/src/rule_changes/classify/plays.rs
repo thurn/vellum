@@ -175,6 +175,7 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // For the card's own costs, and one cast, which a resolved effect's entry counts.
         (
             Governed::CastOnceFromGraveyard { spells, .. }
+            | Governed::CastOnceFromGraveyardOf { filter: spells, .. }
             | Governed::CastFromOwnGraveyardExiling(spells)
             | Governed::CastTopOfOwnGraveyardExiling(spells)
             | Governed::CastFromAnyGraveyard { spells, .. },

@@ -119,6 +119,19 @@ impl Governed {
                 pay_life: false,
                 top_only: false,
             })
+        } else if let Governed::CastOnceFromGraveyardOf { filter, .. } = *self {
+            // Whose graveyard it is, and the mana of any color, are read of the variant itself.
+            Some(GraveyardCasts {
+                spells: filter,
+                parts: &[],
+                enters_with: None,
+                changed: &[],
+                once: true,
+                any_graveyard: true,
+                exiled_instead: false,
+                pay_life: false,
+                top_only: false,
+            })
         } else {
             None
         }

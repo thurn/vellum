@@ -93,7 +93,7 @@ impl Catalog {
                 Purpose::BasicLandType => land_that_asks(table),
                 // The list can cover the target on the battlefield. Keep its face above the
                 // filter while the player chooses which lands will copy it.
-                Purpose::NonbasicLandType => table
+                Purpose::NonbasicLandType | Purpose::LandType => table
                     .d
                     .and_then(|d| d.about.sole())
                     .and_then(|slot| table.object(ObjectId(slot.num())))

@@ -74,7 +74,8 @@ def queue_word_answer(
             said = java_string(cast(str, pick["name"]).lower())
         exporter.emit(f"setChoice({who}, {said});")
     elif (
-        purpose_of(action, p) in ("basic-land-type", "nonbasic-land-type", "card-type")
+        purpose_of(action, p)
+        in ("basic-land-type", "nonbasic-land-type", "land-type", "card-type")
         and what == "Named"
     ):
         xmage_commander.queue_looked_at_opponent(exporter, who, source)

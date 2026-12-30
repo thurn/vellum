@@ -536,6 +536,12 @@ impl RuleChange {
                     spells(filter)
                 )
             }
+            (Governed::CastOnceFromGraveyardOf { filter, .. }, _) => {
+                format!(
+                    "able to cast one of {} from that player's graveyard",
+                    spells(filter)
+                )
+            }
             (Governed::CastFromOwnGraveyardExiling(filter), _) => {
                 format!(
                     "able to cast {} from your graveyard and exile them instead",

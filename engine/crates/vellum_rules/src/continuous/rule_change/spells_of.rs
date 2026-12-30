@@ -275,6 +275,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
+        | Governed::CastOnceFromGraveyardOf { .. }
         | Governed::CastFromOwnGraveyardExiling(_)
         | Governed::CastTopOfOwnGraveyardExiling(_)
         | Governed::CastFromGraveyardForLife(_)

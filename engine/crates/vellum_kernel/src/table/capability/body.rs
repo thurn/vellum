@@ -592,6 +592,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                     ..
                 }
                 | Governed::ControlSearchAndExileFound
+                | Governed::CastOnceFromGraveyardOf { .. }
         ),
         Capability::AnyTypeMana,
     ) | Capabilities::when(

@@ -118,6 +118,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::LeftRight(_)
         | ChoiceEffect::DistributeControlToOpponents(_)
         | ChoiceEffect::RotateNonlands(_)
+        | ChoiceEffect::EachTakesFromRight { .. }
         | ChoiceEffect::AddManaCostOf(_)
         | ChoiceEffect::CopyLandsOfChosenType { .. }
         | ChoiceEffect::SeparatePermanents { .. }
@@ -236,6 +237,15 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Players::YouAndTarget(_) | Players::EachPlayer | Players::EachOpponent
             );
             if known && *max > 1 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
+        // As above: every player is asked, so there are at least two numbers, and a state dealt
+        // for one player takes those who chose before them to be among all players.
+        ChoiceEffect::SecretNumbersKept { players, least } => {
+            if matches!(players, Players::EachPlayer) && *least < u8::MAX as u16 {
                 Ok(())
             } else {
                 Err(Malformed::Chosen)

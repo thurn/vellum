@@ -224,6 +224,10 @@ macro_rules! with_later_purposes {
             /// A card to put onto the battlefield attached to the permanent this pick is about
             /// ([`crate::ChoiceEffect::AttachToEach`]). Done skips this permanent.
             ChooseAttachment = "choose-attachment" => Pick,
+            /// "Choose a land type.", basic or not ([CR 205.3i]).
+            ///
+            /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
+            LandType = "land-type" => Catalog,
         }
     };
 }

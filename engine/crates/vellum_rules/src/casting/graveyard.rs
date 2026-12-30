@@ -72,6 +72,7 @@ use marked::{Under, use_marking};
 pub(super) mod outside;
 mod shared;
 pub(super) use shared::{lands, play_land};
+pub(super) mod theirs;
 mod top_card;
 pub(super) use top_card::collapsed;
 
@@ -189,6 +190,7 @@ pub(super) fn rule<L: Layout>(
             let cast = terms(t, id);
             !cast.pay_life
                 && (own_graveyard || cast.any_graveyard)
+                && theirs::reaches(s, t, player, id, slot)
                 && t.rule(id).what.added_grant().is_none()
                 && top_card::may_begin(s, player, slot, cast)
                 && accepts(s, t, player, id, slot, face, x)
@@ -774,7 +776,7 @@ pub(super) fn use_permission<L: Layout>(
     };
     if let Some(rule) = s.cast_from_graveyard_by(object) {
         if terms(t, rule).once {
-            s.use_up_rule(player, rule);
+            theirs::use_up(s, t, player, rule, object);
         }
         let owed = life_owed(s, t, object);
         if owed > 0 {

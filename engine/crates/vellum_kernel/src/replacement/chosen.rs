@@ -66,6 +66,7 @@ pub(super) fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         | ChosenKind::Opponent
         | ChosenKind::TwoPlayers
         | ChosenKind::NonbasicLandType
+        | ChosenKind::LandType
         | ChosenKind::Number { .. } => false,
     }
 }

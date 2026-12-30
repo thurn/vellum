@@ -228,6 +228,10 @@ impl Settled {
                     | Modification::LoseBandsWithOther
                     | Modification::LoseWard
                     | Modification::LoseLandwalk
+                    | Modification::Chosen {
+                        kind: vellum_card::ChosenKind::LandType,
+                        ..
+                    }
             )
         };
         let mut modifications = spec.modifications.iter();

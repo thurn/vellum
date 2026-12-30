@@ -44,8 +44,8 @@ pub(crate) use become_copy::{become_copy_instruction, change_mana_instruction};
 pub(crate) use by_choice::{by_choice_instruction, modify_at_random};
 pub use control::gain_control;
 pub(crate) use control::{
-    at_random as control_at_random, can_exchange, exchange_instruction, rotate_nonlands,
-    to_opponents as control_to_opponents,
+    at_random as control_at_random, can_exchange, each_takes_from_right, exchange_instruction,
+    rotate_nonlands, to_opponents as control_to_opponents,
 };
 pub(crate) use rule_instruction::change_rule_instruction;
 

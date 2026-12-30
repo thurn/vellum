@@ -1,6 +1,7 @@
 //! Numbers that each player chooses in secret and that are then revealed
-//! ([`vellum_card::ChoiceEffect::EachPlayerSecretlyChoosesNumber`] and
-//! [`vellum_card::ChoiceEffect::EachPlayerRevealsSecretNumber`]).
+//! ([`vellum_card::ChoiceEffect::EachPlayerSecretlyChoosesNumber`],
+//! [`vellum_card::ChoiceEffect::EachPlayerRevealsSecretNumber`] and
+//! [`vellum_card::ChoiceEffect::SecretNumbersKept`]).
 //!
 //! Implements: none. The turn module owns the order of simultaneous choices (see CR 101.4).
 
@@ -95,7 +96,7 @@ pub(super) fn opponents_bid_for_exiled<L: Layout>(
                 list
             });
     let most = highest_life(run).saturating_add(1).max(LEAST_BOUND);
-    let chosen = choose_and_reveal_for(run, Players::EachOpponent, most)?;
+    let chosen = choose_and_reveal_for(run, Players::EachOpponent, 0, most)?;
     if chosen.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -162,6 +163,48 @@ pub(super) fn opponents_bid_for_exiled<L: Layout>(
     Ok(Outcome::of(moved, u32::from(highest))?)
 }
 
+/// "Each player hides at least one item, then all players reveal them simultaneously. Each player
+/// loses life equal to the number of items they revealed. The player who revealed the fewest items
+/// then loses half their life, rounded up. If two or more players are tied for fewest, each loses
+/// half their life, rounded up."
+///
+/// Each of `players` chooses a number from `least` through the highest life total of a player, in
+/// turn order from the active player (see [CR 101.4]: "Then the actions happen simultaneously."),
+/// and at least two numbers are offered so that everyone is asked. The numbers are kept until the
+/// effect is done. Every player loses their number before any life is halved, since the card says
+/// "then" (see [CR 608.2c]: "The controller of the spell or ability follows its instructions in the
+/// order written."). Half of a life total of 0 or less is 0 (see [CR 107.1b]). The outcome is
+/// nothing.
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+#[cold]
+#[inline(never)]
+pub(super) fn hidden_items<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    least: u16,
+) -> Result<Outcome<L>, Stop> {
+    let least = u8::try_from(least).unwrap_or(u8::MAX);
+    let most = highest_life(run).max(i64::from(least) + 1);
+    let chosen = choose_and_reveal_for(run, players, least, most)?;
+    for &(player, number) in &chosen {
+        let lost = L::Life::try_from_i64(number.into()).ok_or(Full::here())?;
+        life::lose(run.game(), player, lost)?;
+    }
+    let fewest = chosen.iter().map(|&(_, number)| number).min();
+    for (player, number) in chosen {
+        if Some(number) != fewest {
+            continue;
+        }
+        let life = run.state().player(player).life().to_i64().max(0);
+        let half = L::Life::try_from_i64(life / 2 + life % 2).ok_or(Full::here())?;
+        life::lose(run.game(), player, half)?;
+    }
+    Ok(Outcome::NOTHING)
+}
+
 /// The least that the highest number offered by [`reveal`] may be, however low the life totals.
 const LEAST_BOUND: i64 = 20;
 
@@ -181,19 +224,21 @@ fn choose_and_reveal<L: Layout>(
     run: &mut Run<'_, '_, L>,
     most: i64,
 ) -> Result<Vec<(Seat, u8)>, Stop> {
-    choose_and_reveal_for(run, Players::EachPlayer, most)
+    choose_and_reveal_for(run, Players::EachPlayer, 0, most)
 }
 
+/// As [`choose_and_reveal`], for `players` alone and numbers from `least`.
 fn choose_and_reveal_for<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
+    least: u8,
     most: i64,
 ) -> Result<Vec<(Seat, u8)>, Stop> {
     let most = u8::try_from(most).unwrap_or(u8::MAX);
     let mut chosen = Vec::new();
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let numbers = (0..=most).map(L::Count::from);
+        let numbers = (least..=most).map(L::Count::from);
         let prompt = Prompt::new(Purpose::ChooseNumber);
         let number = choices::number(game, resolution, player, numbers, prompt)?;
         chosen.push((player, number.to_u8_saturating()));

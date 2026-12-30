@@ -538,6 +538,10 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_nonbasic_land_type_unnamed(),
                 ..Said::picks(Msg::prompt_nonbasic_land_type_title())
             },
+            Purpose::LandType => Said {
+                subtitle: Msg::prompt_land_type_unnamed(),
+                ..Said::picks(Msg::prompt_land_type_title())
+            },
             Purpose::Parity => Said {
                 subtitle: Msg::prompt_parity_unnamed(),
                 ..Said::picks(Msg::prompt_parity_title())

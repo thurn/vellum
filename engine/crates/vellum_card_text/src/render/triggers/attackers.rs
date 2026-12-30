@@ -28,6 +28,7 @@ impl Ctx {
     /// "Whenever you attack", "whenever you attack with one or more [subject]", "whenever you
     /// attack with three or more creatures" and "whenever two or more creatures attack"
     /// ([`crate::TriggerEvent::PlayerAttacks`]).
+    #[allow(clippy::too_many_lines, reason = "one arm per way of declaring attackers")]
     pub(super) fn player_attacks_text(&mut self, trigger: &Trigger, declared: Declared) -> String {
         if declared.is_at_your_opponents() {
             return "whenever one or more of your opponents are attacked".to_owned();
@@ -133,6 +134,14 @@ impl Ctx {
             && !declared.per_player()
         {
             return format!("whenever {how_many} {other}{attackers} attack");
+        }
+        // "Whenever three or more creatures you control with flying attack", where another
+        // card says "whenever you attack with three or more creatures with flying".
+        if trigger.whose == Players::You && declared != Declared::ANY && self.says_yours_attack() {
+            let mut yours = self.noun(filter, Kind::Permanent);
+            yours.prepend_suffix("you control".to_owned());
+            let yours = yours.plural(Kind::Permanent);
+            return format!("whenever {how_many} {other}{yours} attack");
         }
         format!("whenever {attack} with {how_many} {other}{attackers}")
     }

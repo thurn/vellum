@@ -491,6 +491,24 @@ impl Ctx {
         format!("{who} may cast {spell} from {whose} graveyard this turn{then}")
     }
 
+    /// "You may cast a creature spell from that player's graveyard this turn, and you may spend
+    /// mana as though it were mana of any color to cast that spell"
+    /// ([`Governed::CastOnceFromGraveyardOf`]).
+    pub(super) fn cast_once_from_graveyard_of(
+        &mut self,
+        players: Players,
+        player: Players,
+        filter: Filter,
+    ) -> String {
+        let who = self.player(players);
+        let whose = self.possessive(player);
+        let spell = with_article(&self.noun(filter, Kind::Spell).singular(Kind::Spell));
+        format!(
+            "{who} may cast {spell} from {whose} graveyard this turn, and {who} may spend mana \
+             as though it were mana of any color to cast that spell"
+        )
+    }
+
     /// "You may cast instant and sorcery spells from any graveyard. If a spell cast this way would
     /// be put into a graveyard, exile it instead" ([`Governed::CastFromAnyGraveyard`]).
     pub(super) fn cast_from_any_graveyard(

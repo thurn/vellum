@@ -112,6 +112,10 @@ pub enum ChosenKind {
     /// permanent keeps them as one value, which a static ability gives with
     /// [`crate::Modification::Chosen`].
     Keywords,
+    /// A land type, basic or not, as Traveler's Cloak's "As this Aura enters, choose a land
+    /// type." ([CR 205.3i](https://yawgatog.com/resources/magic-rules/#R2053i)): "Lands have
+    /// their own unique set of subtypes; these subtypes are called land types."
+    LandType,
 }
 
 impl ChosenKind {
@@ -150,6 +154,7 @@ impl ChosenKind {
             ChosenKind::Anchor | ChosenKind::WordOfEach => Purpose::Anchor,
             ChosenKind::Number { .. } => Purpose::ChooseNumber,
             ChosenKind::Keywords => Purpose::ChooseKeyword,
+            ChosenKind::LandType => Purpose::LandType,
         }
     }
 
@@ -170,6 +175,7 @@ impl ChosenKind {
             Purpose::ChoosePlayer => Some(ChosenKind::Player),
             Purpose::BasicLandType => Some(ChosenKind::BasicLandType),
             Purpose::NonbasicLandType => Some(ChosenKind::NonbasicLandType),
+            Purpose::LandType => Some(ChosenKind::LandType),
             Purpose::CardType => Some(ChosenKind::CardType),
             Purpose::Parity => Some(ChosenKind::Parity),
             Purpose::Anchor => Some(ChosenKind::Anchor),

@@ -748,6 +748,25 @@ pub enum ChoiceEffect {
         objects: Objects,
         otherwise: &'static super::Effect,
     },
+    /// "Each player gains control of a [filter] permanent of your choice controlled by the player
+    /// to their right" ([`build::each_takes_from_right`]). The ability's controller makes every
+    /// choice as it resolves, then all the permanents change control at once and indefinitely.
+    /// "Right" is about the seats, not the turn order. A player whose neighbour has no such
+    /// permanent gains nothing. The outcome is the permanents that changed control. Inniaz, the
+    /// Gale Force.
+    ///
+    /// [`build::each_takes_from_right`]: crate::build::each_takes_from_right
+    EachTakesFromRight { filter: Filter },
+    /// "Each player hides at least one item, then all players reveal them simultaneously. Each
+    /// player loses life equal to the number of items they revealed. The player who revealed the
+    /// fewest items then loses half their life, rounded up." Each of `players` chooses a number
+    /// of at least `least` in secret, in turn order from the active player ([CR 101.4]), and no
+    /// one learns a number until all are chosen. The numbers are then revealed together, each of
+    /// them loses that much life at once, and then each of them tied for the fewest loses half
+    /// their life, rounded up. `players` is each player. Goblin Game.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    SecretNumbersKept { players: Players, least: u16 },
 }
 
 mod types;

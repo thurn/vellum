@@ -596,6 +596,9 @@ impl Ctx {
             | Governed::CastFromAnyGraveyard { .. } => {
                 return self.cast_from_graveyard_rule(rule.players, rule.what);
             }
+            Governed::CastOnceFromGraveyardOf { player, filter } => {
+                return self.cast_once_from_graveyard_of(rule.players, player, filter);
+            }
             Governed::AlternativeCost { .. } => return self.alternative_cost(rule, &who),
             Governed::PayManaValueInstead(spells) => {
                 return self.pay_mana_value_instead(spells, &who);

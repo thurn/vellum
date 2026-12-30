@@ -114,16 +114,19 @@ impl Spends {
     /// What a permanent that lets the card in `slot` be cast from exile says
     /// ([`exiled::permission_as`], for the spell of `face`), or an effect that lets it be cast from an
     /// opponent's library
-    /// ([`super::legal::their_library::permission`]).
+    /// ([`super::legal::their_library::permission`]) or from a player's graveyard for one spell
+    /// ([`super::graveyard::theirs::any_color`]).
     #[inline]
     fn from_exile<'a, L: Layout>(
         s: &State<L>,
         t: &GameTable,
         player: Seat,
         slot: L::Slot,
-        face: impl FnOnce() -> &'a Face,
+        face: impl Fn() -> &'a Face,
     ) -> Spends {
-        if super::legal::their_library::permission(s, t, player, slot) == Some(true) {
+        if super::legal::their_library::permission(s, t, player, slot) == Some(true)
+            || super::graveyard::theirs::any_color(s, t, player, slot, &face)
+        {
             return Spends::AnyColor;
         }
         match exiled::permission_as(s, t, player, slot, face) {

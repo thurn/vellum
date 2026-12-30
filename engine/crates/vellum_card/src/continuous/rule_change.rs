@@ -800,4 +800,6 @@ pub enum Governed {
         counted_as: &'static str,
         by_spell: &'static str,
     },
+    /// "You may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color to cast that spell." ([rules](permission_docs#castoncefromgraveyardof)).
+    CastOnceFromGraveyardOf { player: Players, filter: Filter },
 }

@@ -132,24 +132,39 @@ fn prices_without_its_maker(rule: &RuleChange) -> bool {
     {
         return false;
     }
+    of_the_chosen_name(rule)
+        || matches!(
+            rule.what,
+            Governed::SpellCosts {
+                spells,
+                change: SpellCost::More(_)
+                    | SpellCost::Less(_)
+                    | SpellCost::LessBy(_)
+                    | SpellCost::NextLessBy(_)
+                    | SpellCost::NextUndaunted
+                    | SpellCost::NextAffinity(_)
+                    | SpellCost::AtLeast(_)
+                    | SpellCost::LessMana(_)
+                    | SpellCost::LessColoredMana(_)
+                    | SpellCost::MoreColoredMana(_),
+                ..
+            } if !spells.reads_spell_targets()
+                && !spells.reads_chosen()
+                && spells.shares_card_type_with().is_none()
+        )
+}
+
+/// Whether `rule` lowers the cost of the spells with the card name chosen as an effect resolved,
+/// as "Spells with the chosen name cost {1} less to cast this turn." does. The effect keeps the
+/// name itself, so it needs no permanent that chose one.
+const fn of_the_chosen_name(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
         Governed::SpellCosts {
-            spells,
-            change: SpellCost::More(_)
-                | SpellCost::Less(_)
-                | SpellCost::LessBy(_)
-                | SpellCost::NextLessBy(_)
-                | SpellCost::NextUndaunted
-                | SpellCost::NextAffinity(_)
-                | SpellCost::AtLeast(_)
-                | SpellCost::LessMana(_)
-                | SpellCost::LessColoredMana(_)
-                | SpellCost::MoreColoredMana(_),
-            ..
-        } if !spells.reads_spell_targets()
-            && !spells.reads_chosen()
-            && spells.shares_card_type_with().is_none()
+            spells: Filter::Chosen(vellum_card::ChosenKind::CardName),
+            change: SpellCost::Less(_),
+            nth: None,
+        }
     )
 }
 
@@ -192,7 +207,8 @@ const fn bans_types_for_everyone(rule: &RuleChange) -> bool {
 /// resolved ([`vellum_card::Named::SpellChosen`]) or on its target's names
 /// ([`vellum_card::Named::FirstTarget`]), a number of further spells this turn
 /// ([`Governed::MoreSpellsThisTurn`]), the opponent whose cards a player may play
-/// ([`Governed::PlayFromHandOf`]), the cards its source exiled, played for less mana
+/// ([`Governed::PlayFromHandOf`]) or cast from their graveyard
+/// ([`Governed::CastOnceFromGraveyardOf`]), the cards its source exiled, played for less mana
 /// ([`Governed::PlayExiledWithThisForLess`]), the player who chooses which creatures attack or how they block
 /// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), how the players vote
 /// ([`Governed::ChooseVotes`]), the mana that blocking costs, read as the effect began
@@ -209,6 +225,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::PlayLandsNamed(vellum_card::Named::SpellChosen)
             | Governed::MoreSpellsThisTurn(_)
             | Governed::PlayFromHandOf { .. }
+            | Governed::CastOnceFromGraveyardOf { .. }
             | Governed::PlayExiledWithThisForLess(_)
             | Governed::PlayOneExiledWithThis
             | Governed::PlayOwnedExiledWithThis
@@ -418,7 +435,7 @@ fn number_for(
                             spells: Filter::Chosen(_),
                             ..
                         }
-                )
+                ) && !of_the_chosen_name(rule)
                 || matches!(
                     rule.what,
                     Governed::CastSpells(filter)

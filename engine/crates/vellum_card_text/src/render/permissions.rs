@@ -522,7 +522,10 @@ impl Ctx {
                 Some(clause.replacen(" without paying", " this turn without paying", 1))
             }
             // The words of each say "this turn" themselves.
-            (Governed::CastOnceFromGraveyard { .. }, When::AsUsual)
+            (
+                Governed::CastOnceFromGraveyard { .. } | Governed::CastOnceFromGraveyardOf { .. },
+                When::AsUsual,
+            )
             | (Governed::MoreSpellsThisTurn(_), When::Never) => Some(self.rule_change(rule)),
             (Governed::MustBlock(objects), _) => {
                 let attackers = self.objects(objects);

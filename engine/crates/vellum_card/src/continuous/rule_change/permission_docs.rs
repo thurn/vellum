@@ -115,6 +115,16 @@
 //! and subtypes. A copy of the spell has neither. Made with [`When::AsUsual`]. The Tomb of
 //! Aclazotz.
 //!
+//! # `CastOnceFromGraveyardOf`
+//!
+//! "You may cast a creature spell from that player's graveyard this turn, and you may spend mana
+//! as though it were mana of any color to cast that spell.": as `CastOnceFromGraveyard`, but from
+//! the graveyard of `player`, found as the effect starts, whose seat the effect keeps in place of
+//! an amount. It covers cards that reach that graveyard later. Each time an ability says it
+//! allows one more cast. The mana of any color is for that spell alone: "this affects only how
+//! the player may pay a cost" (see [CR 609.4b]). Only a resolving effect starts it. Made with
+//! [`When::AsUsual`]. Whispersteel Dagger.
+//!
 //! # `CastFromAnyGraveyard`
 //!
 //! Cast matching spells from any graveyard ([CR 601.3]). With `exiled_instead`, exile a
