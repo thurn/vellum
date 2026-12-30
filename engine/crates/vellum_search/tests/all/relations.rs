@@ -21,6 +21,37 @@ fn swapping_seats_preserves_the_outcome() {
 }
 
 #[test]
+fn swapping_seats_preserves_the_payment_decision() {
+    use vellum_scenario::prelude::*;
+
+    const SCENARIO: Scenario = Scenario::new("pay with mana left by Orzhov Basilica")
+        .seed(34_126_084_181_873)
+        .at(3, P0, vellum_engine::TurnStep::PrecombatMain)
+        .hand(P0, &[names::CHANNEL_HARM, names::CAPASHEN_STANDARD])
+        .battlefield(
+            P0,
+            &[
+                names::SNOW_COVERED_SWAMP,
+                names::NIVIX_AERIE_OF_THE_FIREMIND,
+                names::ORZHOV_BASILICA,
+                names::ISLAND,
+                names::FIERY_ISLET,
+                names::WOODED_RIDGELINE,
+                names::SPECTRAL_GATEGUARDS,
+            ],
+        )
+        .library(P0, &[names::ISLAND; 8])
+        .library(P1, &[names::ISLAND; 8])
+        .actions(&[
+            ME.casts(names::CAPASHEN_STANDARD),
+            Resolve,
+            ME.activates(names::CAPASHEN_STANDARD, 2),
+            Resolve,
+        ]);
+    assert!(compare(Relation::Seats, &SCENARIO).unwrap());
+}
+
+#[test]
 fn enabling_unused_rules_preserves_the_outcome() {
     compare_generated(Relation::UnusedRules);
 }
