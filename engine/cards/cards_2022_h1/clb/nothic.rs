@@ -11,6 +11,7 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Nothic
+    .flavor_words(&[FlavorWord::new(0, "Weird Insight")])
     .abilities(&[Ability::triggered(&Trigger::DIES).effect(&Effect::roll_d(
         20,
         &[
@@ -19,5 +20,4 @@ pub static CARD: CardDef = Printed::Nothic
             row(20, 20, &[draw(you(), 7), lose_life(you(), 7)]),
         ],
     ))])
-    .card()
-    .flavor_words(&[FlavorWord::new(0, "Weird Insight")]);
+    .card();

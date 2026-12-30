@@ -19,9 +19,8 @@ const ARTIFACTS_ENTER: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::IngeniousArtillerist
     .abilities(&[Ability::triggered(&ARTIFACTS_ENTER)
-        .counts_entrants()
         .effect(&Effect::DealDamage {
             to: Recipients::Players(each_opponent()),
-            amount: Amount::Carried,
+            amount: Amount::Count(&Objects::Carried),
         })])
     .card();
