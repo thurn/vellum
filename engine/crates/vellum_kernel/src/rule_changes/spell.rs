@@ -457,6 +457,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
         | Filter::RepresentedByCard
+        | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::HasDealtCombatDamage

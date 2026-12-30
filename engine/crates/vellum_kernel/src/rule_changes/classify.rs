@@ -11,7 +11,9 @@ mod statuses;
 mod triggers;
 mod untap;
 
-use vellum_card::{AbilitySources, Governed, Objects, Players, RuleChange, SpellCost, When, Zone};
+use vellum_card::{
+    AbilitySources, Filter, Governed, Objects, Players, RuleChange, SpellCost, When, Zone,
+};
 
 use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_spells_characteristics, of_ability_cost, of_casting,
@@ -159,6 +161,10 @@ impl RuleKind {
                 },
                 When::AsUsual,
             ) => for_controller(RuleKind::ManaAbilitiesCostLife),
+            // Read of a spell on the stack alone, whose costs have been paid.
+            (Governed::GrantSplitSecond(Filter::PaidWithManaFrom(_)), When::AsUsual) => {
+                for_players(RuleKind::giving_keyword(&rule.what))
+            }
             (
                 Governed::GrantEmerge { spells: cards }
                 | Governed::GrantMadness(cards)

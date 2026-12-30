@@ -118,6 +118,7 @@ was not found and fixed in the same session. Newest first.
   rolled" for single instructions, and it walks a roll as one with a table of
   rows. Guard: `a_die_result_is_read_after_the_roll`, which checks a roll with
   rows and one without.
+
 - Under Word of Command a land whose mana ability sacrifices a permanent, such
   as Phyrexian Tower, was never offered, and a Forest with Wild Growth was
   refused for {G}. A payment that spends all it makes was paid by plans alone,

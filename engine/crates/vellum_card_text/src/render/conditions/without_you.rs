@@ -46,6 +46,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
         | Filter::RepresentedByCard
+        | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::HasDealtCombatDamage

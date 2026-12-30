@@ -83,6 +83,7 @@ impl Filter {
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
             | Filter::RepresentedByCard
+            | Filter::PaidWithManaFrom(_)
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::HasDealtCombatDamage

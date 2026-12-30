@@ -106,6 +106,7 @@ pub(super) fn last_drop_in_filter(
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
         | Filter::RepresentedByCard
+        | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::HasDealtCombatDamage

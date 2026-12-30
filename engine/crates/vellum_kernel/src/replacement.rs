@@ -109,6 +109,7 @@ fn kinds(
             (
                 Replaced::ThisEnters,
                 Rewrite::ChoosePermanent { .. }
+                | Rewrite::ExchangeRulesTextWithChosen(_)
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::EntersAttachedToChosen(_),
             ) if (def.faces.iter())
@@ -261,6 +262,7 @@ fn kinds(
                 }
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
+                | Rewrite::ExchangeRulesTextWithChosen(_)
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)

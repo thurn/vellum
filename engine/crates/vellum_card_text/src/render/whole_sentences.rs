@@ -85,6 +85,7 @@ impl Ctx {
             .or_else(|| self.chosen_returned_to_hand(effects))
             .or_else(|| self.put_from_revealed_hand(effects))
             .or_else(|| self.chosen_type_revealed_sorted(effects))
+            .or_else(|| super::chosen::first_type_becomes_second(effects))
             .or_else(|| self.random_revealed_and_discarded(effects))
             .or_else(|| self.hands_revealed_for_discards(effects))
             .or_else(|| self.owner_lost_it(effects))

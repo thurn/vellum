@@ -415,6 +415,7 @@ impl Evaluate for Filter {
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::PaidWithManaFrom(_)
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)

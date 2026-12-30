@@ -108,6 +108,7 @@ impl Scope<'_> {
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
             | Filter::RepresentedByCard
+            | Filter::PaidWithManaFrom(_)
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::HasDealtCombatDamage
@@ -521,6 +522,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
         | Filter::RepresentedByCard
+        | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::HasDealtCombatDamage

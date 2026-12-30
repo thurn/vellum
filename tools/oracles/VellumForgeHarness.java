@@ -6917,12 +6917,13 @@ public final class VellumForgeHarness {
          * effect or where the script does not say. Vellum asks one pick of the permanent to copy,
          * or none, where Forge asks whether to apply the effect and then which permanent: a pick
          * of a card applies the effect and is left for that choice; declining is taken here. The
-         * same holds where tokens are made copies of a permanent chosen as they are created.
+         * same holds where tokens are made copies of a permanent chosen as they are created, and
+         * where the permanent exchanges its text box with that of a chosen one as it enters.
          */
         private Boolean copies(ReplacementEffect re) {
             SpellAbility copy = re.getOverridingAbility();
             if (!re.hasParam("Optional") || copy == null
-                    || (copy.getApi() != ApiType.Clone && !choosesCopied(copy))) {
+                    || (copy.getApi() != ApiType.Clone && !choosesCopied(copy) && !choosesExchanged(copy))) {
                 return null;
             }
             JsonObject step = run.peekPastAsserts();
@@ -6939,6 +6940,12 @@ public final class VellumForgeHarness {
         /** Whether `sa` makes tokens copies of a permanent it has its player choose. */
         private static boolean choosesCopied(SpellAbility sa) {
             return sa.getApi() == ApiType.ReplaceToken && sa.hasParam("ValidChoices");
+        }
+
+        /** Whether `sa` has its player choose a permanent to exchange text boxes with. */
+        private static boolean choosesExchanged(SpellAbility sa) {
+            return sa.getApi() == ApiType.ChooseCard && sa.getSubAbility() != null
+                    && sa.getSubAbility().getApi() == ApiType.ExchangeTextBox;
         }
 
         @Override

@@ -343,6 +343,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
         | Filter::RepresentedByCard
+        | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::HasDealtCombatDamage

@@ -50,6 +50,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::DealtNoncombatDamageThisTurn
                 | Filter::WasCast
                 | Filter::RepresentedByCard
+                | Filter::PaidWithManaFrom(_)
                 | Filter::SpellCastOrdinalThisTurn(_)
                 | Filter::AttachedTo(_)
                 | Filter::AttachedToPlayer(_)

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The rules crate's `casting::legal::split_second` holds what split second does.
 
-use vellum_card::{Governed, Words};
+use vellum_card::{Filter, Governed, Words};
 
 use super::Evaluate as _;
 use crate::ids::Seat;
@@ -25,12 +25,17 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn given_split_second(&self, t: &GameTable, slot: L::Slot, controller: Seat) -> bool {
-        let in_force = self
-            .rules_for(controller)
-            .common(t.rules_of(RuleKind::GrantSplitSecond));
-        in_force.iter().any(|id| {
-            matches!(t.rule(id).what, Governed::GrantSplitSecond(spells)
-                if spells.matches(self, t, slot, controller, &Words::NONE))
-        })
+        // "Each spell you cast" is about the player who cast it, whoever controls it now, and
+        // "spells you control" about its controller.
+        let is_given_to = |player: Seat, by_casting: bool| {
+            let in_force = (self.rules_for(player)).common(t.rules_of(RuleKind::GrantSplitSecond));
+            in_force.iter().any(|id| {
+                matches!(t.rule(id).what, Governed::GrantSplitSecond(spells)
+                    if matches!(spells, Filter::PaidWithManaFrom(_)) == by_casting
+                        && spells.matches(self, t, slot, player, &Words::NONE))
+            })
+        };
+        is_given_to(controller, false)
+            || is_given_to(self.spell_taken_from(slot).unwrap_or(controller), true)
     }
 }

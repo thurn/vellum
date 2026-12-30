@@ -178,6 +178,7 @@ impl Count {
             | Rewrite::EntersAttachedToChosen(_)
             | Rewrite::MayAttachTo(_)
             | Rewrite::ChoosePermanent { .. }
+            | Rewrite::ExchangeRulesTextWithChosen(_)
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
             | Rewrite::NameFromHands(..)

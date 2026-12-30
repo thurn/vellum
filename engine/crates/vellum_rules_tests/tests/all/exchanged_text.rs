@@ -4,12 +4,13 @@
 
 use vellum_card::effect::build::{become_copy, exchange_rules_text, nth_target};
 use vellum_card::{
-    Ability, CardDef, Colors, Cost, Duration, Effect, Face, Keywords, LayerSpec, Modification,
-    Objects, Protection, SourceBound, Subtype, SubtypeWords, Subtypes, TargetSpec, Types,
+    Ability, CardDef, Colors, Cost, Duration, Effect, Face, Filter, Keywords, LayerSpec,
+    Modification, Objects, Protection, Replacement, SourceBound, Subtype, SubtypeWords, Subtypes,
+    TargetSpec, Types,
 };
 
 use super::LAND;
-use super::cast::{Game, object_index};
+use super::cast::{Game, cast, object_index};
 use crate::facade::continuous::layers;
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
@@ -141,15 +142,31 @@ static SHIFTER: CardDef = permanent(
     }],
 );
 
+/// A 5/3 with vigilance and "As this creature enters, you may exchange its text box and another
+/// creature's."
+static TRADER: CardDef = permanent(
+    "Test Trader",
+    &[Face {
+        power: Some(5),
+        toughness: Some(3),
+        keywords: Keywords::VIGILANCE,
+        abilities: &[Ability::replacing(
+            &Replacement::exchange_rules_text_as_enters(&Filter::Types(Types::CREATURE)),
+        )],
+        ..BODY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &EXCHANGER, &COPIER, &BIRD, &BEAST, &SHIFTER, &WARD, &GOLD,
+    &LAND, &EXCHANGER, &COPIER, &BIRD, &BEAST, &SHIFTER, &WARD, &GOLD, &TRADER,
 ]);
 
 fn game() -> Game {
     Game::with(
         &CARDS,
         &[
-            (17, LAND.name),
+            (14, LAND.name),
+            (3, TRADER.name),
             (3, EXCHANGER.name),
             (2, COPIER.name),
             (3, BIRD.name),
@@ -379,4 +396,55 @@ fn devoid_and_protection_go_with_the_text() {
     assert_eq!({ g.s.derived(beast).colors }, Colors::NONE);
     assert!(blocks(&mut g, ward), "the Ward gave its protection away");
     assert!(!blocks(&mut g, beast), "the Beast has it now");
+}
+
+/// The first player casts Test Trader, which exchanges its text box with `other`'s as it enters, or
+/// with none.
+fn trade(g: &mut Game, other: Option<Slot>) -> Slot {
+    let trader = g.give(g.me, TRADER.name, Zone::Hand);
+    g.pick(cast(trader));
+    g.pass_both();
+    match other {
+        Some(other) => g.pick(Opt::Object(other)),
+        None => g.pick(Opt::Done),
+    }
+    g.decide();
+    check(g);
+    g.main(g.me);
+    trader
+}
+
+/// The exchange has no duration, so each creature keeps the other's text once the other has left
+/// (CR 611.2a). A second one that enters may take the text that the first one now has.
+#[test]
+fn an_exchange_made_as_a_creature_enters_outlasts_it() {
+    let mut g = game();
+    let bird = g.give(g.them, BIRD.name, Zone::Battlefield);
+    g.main(g.me);
+    let first = trade(&mut g, Some(bird));
+    assert!(has(&g, first, Keywords::FLYING) && !has(&g, first, Keywords::VIGILANCE));
+    assert!(has(&g, bird, Keywords::VIGILANCE) && !has(&g, bird, Keywords::FLYING));
+    let second = trade(&mut g, Some(first));
+    assert!(has(&g, second, Keywords::FLYING) && !has(&g, second, Keywords::VIGILANCE));
+    assert!(has(&g, first, Keywords::VIGILANCE) && !has(&g, first, Keywords::FLYING));
+    remove(&mut g, first);
+    remove(&mut g, second);
+    assert!(has(&g, bird, Keywords::VIGILANCE) && !has(&g, bird, Keywords::FLYING));
+}
+
+/// "You may": a player who exchanges nothing leaves both text boxes as they are, and the choice is of
+/// another creature, so with no other there is none.
+#[test]
+fn a_creature_that_enters_need_not_exchange_its_text() {
+    let mut g = game();
+    let bird = g.give(g.them, BIRD.name, Zone::Battlefield);
+    g.main(g.me);
+    let trader = trade(&mut g, None);
+    assert!(has(&g, trader, Keywords::VIGILANCE) && has(&g, bird, Keywords::FLYING));
+    let mut g = game();
+    let trader = g.give(g.me, TRADER.name, Zone::Hand);
+    g.pick(cast(trader));
+    g.pass_both();
+    assert_ne!(g.current().kind, DecisionKind::ChooseObject);
+    assert!(has(&g, trader, Keywords::VIGILANCE));
 }

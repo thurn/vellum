@@ -309,7 +309,8 @@ fn entering_copy_what<L: Layout>(
 }
 
 /// What the permanent entering from `slot` chooses as it enters
-/// ([`Rewrite::ChoosePermanent`]), puts a counter on ([`Rewrite::PutCounterOnControlled`]) or
+/// ([`Rewrite::ChoosePermanent`]), exchanges text boxes with
+/// ([`Rewrite::ExchangeRulesTextWithChosen`]), puts a counter on ([`Rewrite::PutCounterOnControlled`]) or
 /// enters attached to ([`Rewrite::EntersAttachedToChosen`]):
 /// "creature you control". Of a revealed card it names ([`Rewrite::NameFromHands`]), "a nonland
 /// card".
@@ -326,7 +327,9 @@ fn chosen_as_enters_what<L: Layout>(
             let objects = vellum_card::Objects::All { zone, filter };
             vellum_card_text::render_choosable(objects, &Words::NONE)
         };
-        if let Rewrite::ChoosePermanent { among, .. } = ability.replacement()?.rewrite {
+        if let Rewrite::ChoosePermanent { among, .. }
+        | Rewrite::ExchangeRulesTextWithChosen(among) = ability.replacement()?.rewrite
+        {
             what(among)
         } else if let Rewrite::PutCounterOnControlled { among, .. }
         | Rewrite::EntersAttachedToChosen(among) = ability.replacement()?.rewrite

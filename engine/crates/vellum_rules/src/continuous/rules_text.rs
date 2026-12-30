@@ -3,15 +3,18 @@
 //! Implements: CR 612.5, CR 701.12h
 
 use vellum_card::Objects;
+use vellum_kernel::reference::Permanent;
 
 use super::control::two_permanents;
 use super::{bound, lasting, layers};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::state::Continuous;
-use crate::table::Capability;
+use crate::replacement::event::Sink;
+use crate::state::{Continuous, Duration, State};
+use crate::table::{Capability, GameTable};
 use crate::zones::tokens::stack::split_permanent;
 
 /// [`Effect::ExchangeRulesText`](vellum_card::Effect::ExchangeRulesText): "exchange the text boxes
@@ -45,12 +48,42 @@ pub(crate) fn exchange_instruction<L: Layout>(
     } else {
         None
     };
+    let card = resolution.entry.card();
+    let exchanged = exchange(game, (a, b), card, (holder, duration))?;
+    Ok(Outcome::acted_on(game.state, exchanged))
+}
+
+/// Exchanges the text boxes of `by`, which has just entered, and `chosen`, the permanent chosen as it
+/// did ([`vellum_card::Rewrite::ExchangeRulesTextWithChosen`]). No duration is stated, so each half
+/// goes on as long as its permanent is there (see CR 611.2a).
+#[cold]
+#[inline(never)]
+pub(crate) fn exchange_as_entered<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    by: Permanent<L>,
+    chosen: Permanent<L>,
+) -> Result<(), Full> {
+    let card = s.card_really_is(by.slot());
+    let mut game = Game::new(s, t, sink);
+    exchange(&mut game, (by, chosen), card, (None, Duration::Indefinite))?;
+    Ok(())
+}
+
+/// Gives each of two permanents the text box of the other, from an effect of `card` that lasts as
+/// said, bound to the permanent `holder` if to one. Returns the two.
+fn exchange<L: Layout>(
+    game: &mut Game<'_, L>,
+    (a, b): (Permanent<L>, Permanent<L>),
+    card: L::Card,
+    (holder, duration): (Option<Permanent<L>>, Duration),
+) -> Result<Bitboard<L::Slot>, Full> {
     // Of several identical tokens kept as one object, only one is exchanged.
     let a = split_permanent(game.state, game.sink, a)?;
     let b = split_permanent(game.state, game.sink, b)?;
     let of_a = game.state.rules_text(game.table, a.slot())?;
     let of_b = game.state.rules_text(game.table, b.slot())?;
-    let card = resolution.entry.card();
     let mut exchanged = Bitboard::EMPTY;
     for (permanent, text) in [(a, of_b), (b, of_a)] {
         let effect = Continuous::RulesText(permanent, text);
@@ -71,7 +104,7 @@ pub(crate) fn exchange_instruction<L: Layout>(
             }
         }
     }
-    Ok(Outcome::acted_on(game.state, exchanged))
+    Ok(exchanged)
 }
 
 /// Whether "exchange the text boxes of [first] and [second]" would do anything now: a player who

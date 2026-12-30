@@ -196,6 +196,7 @@ pub(super) fn combined<L: Layout>(
             s.object(slot).zone == Zone::Stack && s.cast_from(slot) == Some(zone)
         }
         Filter::SpellCastOrdinalThisTurn(number) => s.was_nth_cast(t, slot, number),
+        Filter::PaidWithManaFrom(types) => s.was_paid_with_mana_from(t, slot, types),
         // See CR 506.5: "A creature is attacking alone if it's attacking but no other creatures are."
         Filter::AttackingAlone => s.is_attacking_alone(slot),
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),

@@ -202,6 +202,10 @@ impl ManaMarks {
                     let place = marks.place(ManaMark::Subtype(*from));
                     marks.of_spells_paid_from |= 1 << place;
                 }
+                if let Node::Filter(vellum_card::Filter::PaidWithManaFrom(from)) = node {
+                    let place = marks.place(ManaMark::Types(*from));
+                    marks.of_spells_paid_from |= 1 << place;
+                }
                 let Some((objects, mark)) = ManaMark::asked(node) else {
                     return;
                 };

@@ -4,6 +4,7 @@ use super::super::Ctx;
 use crate::continuous::FirstKeyword;
 use crate::continuous::Governed;
 use crate::continuous::RuleChange;
+use crate::{Filter, Players};
 
 impl Ctx {
     /// Alternative and additional costs, and the keywords and abilities that a rule gives to spells.
@@ -61,6 +62,12 @@ impl Ctx {
             Governed::GrantEmerge { spells } => self.granted_emerge(spells, who),
             Governed::GrantMadness(cards) => self.granted_madness(cards),
             Governed::GrantRebound(spells) => self.granted_keyword(spells, "rebound"),
+            Governed::GrantSplitSecond(Filter::PaidWithManaFrom(from))
+                if rule.players == Players::You =>
+            {
+                let mana = super::super::filters::mana_from(from);
+                format!("each spell you cast has split second if {mana} was spent to cast it")
+            }
             Governed::GrantSplitSecond(spells) => self.granted_keyword(spells, "split second"),
             Governed::GrantConspire(spells) => self.granted_conspire(spells, None),
             Governed::GrantConspireFrom { spells, from } => {

@@ -350,6 +350,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersAttachedToChosen(_)
             | Rewrite::MayAttachTo(_)
             | Rewrite::ChoosePermanent { .. }
+            | Rewrite::ExchangeRulesTextWithChosen(_)
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
             | Rewrite::NameFromHands(..)

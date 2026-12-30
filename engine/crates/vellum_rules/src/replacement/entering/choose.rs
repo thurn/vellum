@@ -525,7 +525,8 @@ fn pick<L: Layout>(
 /// made as a result of the first ability." An attachment whose other ability makes what it is
 /// attached to a copy of the one chosen keeps that one's copiable values
 /// ([`State::keep_entry_choice`]), read now, before its own copy effect applies. One chosen for a
-/// counter gets the counter and remembers nothing. One that has left the battlefield since is no
+/// counter gets the counter and remembers nothing, and one chosen for its text box exchanges it
+/// ([`vellum_card::Rewrite::ExchangeRulesTextWithChosen`]). One that has left the battlefield since is no
 /// longer there to choose, as one the entering permanent devoured.
 ///
 /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
@@ -561,6 +562,13 @@ pub(in crate::replacement) fn remember_permanents<L: Layout>(
             let put = counters::add(&mut Game::new(s, t, sink), permanent, kind, one, putter);
             sink.leave();
             put?;
+            continue;
+        }
+        let exchanges = (face.abilities.iter())
+            .filter_map(vellum_card::Ability::replacement)
+            .any(|r| matches!(r.rewrite, Rewrite::ExchangeRulesTextWithChosen(_)));
+        if exchanges {
+            crate::continuous::rules_text::exchange_as_entered(s, t, sink, by, permanent)?;
             continue;
         }
         let memo = Memo::linked(LinkKind::ChosenAsEntered, s.object_ref(chooser));

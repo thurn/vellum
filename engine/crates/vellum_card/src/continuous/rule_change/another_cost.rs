@@ -512,7 +512,9 @@ impl RuleChange {
     }
 
     /// "[Spells] you control have split second" ([`Governed::GrantSplitSecond`]), as "Instant and
-    /// sorcery spells you control have split second."
+    /// sorcery spells you control have split second." With [`Filter::PaidWithManaFrom`] it is about the
+    /// spells you cast, whoever controls them now: "Each spell you cast has split second if mana from
+    /// an artifact was spent to cast it."
     pub const fn spells_have_split_second(spells: Filter) -> RuleChange {
         RuleChange {
             players: Players::You,

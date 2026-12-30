@@ -412,6 +412,8 @@ pub enum Rewrite {
         among: &'static Filter,
         optional: bool,
     },
+    /// Exchange text boxes with a chosen permanent ([`Replacement::exchange_rules_text_as_enters`]).
+    ExchangeRulesTextWithChosen(&'static Filter),
     /// [Rules](other_docs#putcounteroncontrolled).
     PutCounterOnControlled {
         among: &'static Filter,

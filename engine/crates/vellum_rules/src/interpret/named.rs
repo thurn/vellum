@@ -504,6 +504,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
             | Filter::RepresentedByCard
+            | Filter::PaidWithManaFrom(_)
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::HasDealtCombatDamage
@@ -649,7 +650,12 @@ impl<L: Layout> Scene<'_, L> {
             Some(ChosenKind::Opponent) | None => ChosenKind::Player,
             Some(kind) => kind,
         };
-        match self.registers.chosen.filter(|value| value.kind() == kind) {
+        let chosen = if kind == ChosenKind::LandType {
+            self.registers.land_type
+        } else {
+            self.registers.chosen
+        };
+        match chosen.filter(|value| value.kind() == kind) {
             Some(value) => match value.player() {
                 Some(seat) if !self.s.players().contains(seat) => 0,
                 _ => value.x(),

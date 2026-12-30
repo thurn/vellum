@@ -168,8 +168,45 @@ static SIZED: CardDef = card(
 )
 .creating(&[&SPIRIT]);
 
+/// "When this enchantment enters, create a token that's a copy of target nontoken creature. When
+/// this enchantment leaves the battlefield, exile the token. When the token leaves the battlefield,
+/// sacrifice this enchantment."
+static DANCE: CardDef = card(
+    "Test Dance",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        has_mana_cost: true,
+        abilities: &[
+            Ability::triggered(&Trigger::ENTERS)
+                .target(&TargetSpec::one(
+                    TargetKind::Permanent,
+                    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Token)]),
+                ))
+                .effect(&create_copy(you(), target())),
+            Ability::triggered(&Trigger::LEAVES)
+                .effect(&exile(permanents(Filter::CreatedWithThis))),
+            Ability::triggered(&Trigger::of(
+                vellum_card::TriggerEvent::Leaves,
+                Subject::A(Filter::CreatedWithThis),
+            ))
+            .effect(&sacrifice(this())),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+/// "Exile target permanent."
+static BANISH: CardDef = card(
+    "Test Banish",
+    &[instant(&[Ability::spell()
+        .target(&TargetSpec::one(TargetKind::Permanent, Filter::Any))
+        .effect(&exile(target()))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
+    &DANCE,
+    &BANISH,
     &GRIME,
     &BEAR,
     &CLONE,
@@ -182,7 +219,9 @@ static CARDS: CardTable = CardTable::new(&[
     &SIZED,
 ]);
 const DECK: &Decklist = &[
-    (30, "Test Land"),
+    (26, "Test Land"),
+    (2, "Test Dance"),
+    (2, "Test Banish"),
     (4, "Test Bear"),
     (2, "Test Grime"),
     (1, "Test Clone"),
@@ -376,4 +415,46 @@ fn populate_copies_the_size_of_a_sized_token() {
             .iter()
             .all(|&(_, power, toughness)| (power, toughness) == (3, 3))
     );
+}
+
+/// A game in which the opponent has a Test Bear and the player two Test Dances, each with a token copy
+/// of it: the Bear, and each Dance with its token.
+fn with_two_dances() -> (Game, Slot, [(Slot, Slot); 2]) {
+    let mut g = game();
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let pairs = [(); 2].map(|()| {
+        let before: Vec<Slot> = g.s.battlefield().to_vec();
+        let dance = casts(&mut g, DANCE.name, &[]);
+        let token = (g.s.battlefield().iter().copied())
+            .find(|slot| *slot != dance && !before.contains(slot))
+            .expect("a token");
+        assert!(g.s.object(token).is_token());
+        (dance, token)
+    });
+    (g, bear, pairs)
+}
+
+fn is_here(g: &Game, slot: Slot) -> bool {
+    g.s.battlefield().contains(&slot)
+}
+
+/// Of two permanents that each made a token, only the one whose token leaves is sacrificed (see
+/// CR 607.2a), and neither is as the copied creature leaves.
+#[test]
+fn a_permanent_triggers_only_on_its_own_token_leaving() {
+    let (mut g, bear, [(first, one), (second, two)]) = with_two_dances();
+    casts(&mut g, BANISH.name, &[two]);
+    assert!(!is_here(&g, second) && !is_here(&g, two));
+    assert!(is_here(&g, first) && is_here(&g, one));
+    casts(&mut g, BANISH.name, &[bear]);
+    assert!(is_here(&g, first) && is_here(&g, one));
+}
+
+/// The other way round: a permanent that leaves takes its own token alone.
+#[test]
+fn a_permanent_that_leaves_exiles_only_its_own_token() {
+    let (mut g, _, [(first, one), (second, two)]) = with_two_dances();
+    casts(&mut g, BANISH.name, &[first]);
+    assert!(!is_here(&g, first) && !is_here(&g, one));
+    assert!(is_here(&g, second) && is_here(&g, two));
 }

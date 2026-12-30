@@ -94,6 +94,11 @@ pub(super) fn replacement_capabilities(
             | Capability::SpellsCast.bit()
             | Capability::PlayerMarks.bit();
     }
+    // A permanent with exchanged text has abilities of a face that is not its own, as a merged
+    // permanent has.
+    if matches!(replacement.rewrite, Rewrite::ExchangeRulesTextWithChosen(_)) {
+        found |= Capability::Merges.bit();
+    }
     found |= chosen_keywords(replacement.rewrite);
     if let Replaced::Draw(_, draws) = replacement.replaces {
         found |= draw_counts(draws);

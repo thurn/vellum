@@ -86,6 +86,8 @@ impl Ctx {
             format!("that {} could enchant", self.objects(auras))
         } else if let Filter::SpellCastOrdinalThisTurn(number) = filter {
             format!("that's {}", nth_spell(number))
+        } else if let Filter::PaidWithManaFrom(types) = filter {
+            format!("that {} was spent to cast", mana_from(types))
         } else if filter == Filter::SameNameAsSpellCastThisTurn {
             "with the same name as a spell that was cast this turn".to_owned()
         } else if let Filter::Greatest(stat, _) = filter {
@@ -223,6 +225,15 @@ pub(super) const fn stat_name(stat: Stat) -> &'static str {
         Stat::BasePower => "base power",
         Stat::BaseToughness => "base toughness",
     }
+}
+
+/// "Mana from an artifact", of a permanent of one of the card types `from`
+/// ([`Filter::PaidWithManaFrom`]).
+pub(in crate::render) fn mana_from(from: crate::Types) -> String {
+    let names: Vec<_> = (crate::render::words::types(from).iter())
+        .map(|name| with_article(name))
+        .collect();
+    format!("mana from {}", names.join(" or "))
 }
 
 /// "The second spell cast this turn", and of its caster's alone "the first spell its controller

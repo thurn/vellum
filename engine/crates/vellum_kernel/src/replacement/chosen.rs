@@ -13,7 +13,9 @@ pub(super) fn permanents_chosen(face: &vellum_card::Face) -> usize {
         .filter(|r| {
             matches!(
                 r.rewrite,
-                Rewrite::ChoosePermanent { .. } | Rewrite::PutCounterOnControlled { .. }
+                Rewrite::ChoosePermanent { .. }
+                    | Rewrite::PutCounterOnControlled { .. }
+                    | Rewrite::ExchangeRulesTextWithChosen(_)
             )
         })
         .count()

@@ -271,6 +271,11 @@ impl Ctx {
             Objects::RevealedAsNamed => {
                 "each revealed card with the name its player chose".to_owned()
             }
+            // The other half of "when the token leaves the battlefield".
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::CreatedWithThis,
+            } => "the token".to_owned(),
             // What an enchanted Equipment is attached to is named after the condition said so.
             Objects::PutOntoBattlefieldWithThis
             | Objects::AttachedToOf(_)

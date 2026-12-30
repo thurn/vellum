@@ -358,7 +358,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Condition::ActivationSpentFrom(_)
             | Condition::SpentSnowMana
             | Condition::SpentSnowManaOfSpellsColor,
-        ) => Capability::MarksMana.bit(),
+        )
+        | Node::Filter(Filter::PaidWithManaFrom(_)) => Capability::MarksMana.bit(),
         Node::Amount(Amount::Paid(
             PaidAmount::ManaSpent(Objects::This) | PaidAmount::ColorSpentOnX(_),
         ))

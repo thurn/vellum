@@ -116,6 +116,22 @@ impl<L: Layout> State<L> {
         (self.memos.find(Kinds::CAST, slot, counted)).unwrap_or(L::Count::ZERO)
     }
 
+    /// Whether the object in `slot` is a spell that mana from a permanent with one of the card types
+    /// `from` was spent to cast ([`vellum_card::Filter::PaidWithManaFrom`]). A copy was not cast (see
+    /// CR 707.10), so it remembers no mana.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn was_paid_with_mana_from(
+        &self,
+        t: &crate::table::GameTable,
+        slot: L::Slot,
+        from: vellum_card::Types,
+    ) -> bool {
+        self.object(slot).zone == Zone::Stack
+            && t.mana_mark(crate::mana_memory::marks::ManaMark::Types(from))
+                .is_some_and(|mark| !self.mana_spent_from(slot, mark).is_zero())
+    }
+
     /// Whether the object in `slot` is on the stack and was the spell cast this turn that `number`
     /// says, of every player's or of its caster's ([`Memo::CastOrdinal`]). A copy was not cast (see
     /// CR 707.10), so it remembers no number and is none of them.

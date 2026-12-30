@@ -5,6 +5,7 @@
 //! [CR 305.7]: https://yawgatog.com/resources/magic-rules/#R3057
 //! [CR 613.8]: https://yawgatog.com/resources/magic-rules/#R6138
 
+mod chosen_pair;
 mod words_of_all;
 
 use vellum_card::{

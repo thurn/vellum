@@ -8,13 +8,61 @@ use crate::ability::Ability;
 use crate::continuous::Modification;
 use crate::continuous::Rewrite;
 use crate::{
-    ChoiceEffect, ChosenKind, Colors, ControlSpan, Effect, ExceptIx, Filter, LibraryPosition,
-    Objects, Players, Regeneration, Replaced, Supertypes, TriggerEvent, Types,
+    ChoiceEffect, ChosenKind, Colors, ControlSpan, Duration, Effect, ExceptIx, Filter,
+    LibraryPosition, Objects, Players, Regeneration, Replaced, Supertypes, TriggerEvent, Types,
+    Zone,
 };
 
 /// The player a permanent chose as it entered, or a resolution chose
 /// ([`crate::Players::Chosen`]).
 pub(super) const PLAYER: &str = "the chosen player";
+
+/// "Choose a land type and a basic land type. Each land of the first chosen type becomes the second
+/// chosen type until end of turn."
+pub(super) fn first_type_becomes_second(effects: &[Effect]) -> Option<Vec<String>> {
+    let &[
+        Effect::ChooseValue {
+            player: Players::You,
+            kind: ChosenKind::LandType,
+            among: None,
+        },
+        Effect::ChooseValue {
+            player: Players::You,
+            kind: ChosenKind::BasicLandType,
+            among: None,
+        },
+        Effect::Modify {
+            objects:
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter:
+                        Filter::All(
+                            &[
+                                Filter::Types(Types::LAND),
+                                Filter::Chosen(ChosenKind::LandType),
+                            ],
+                        ),
+                },
+            modifications:
+                &[
+                    Modification::Chosen {
+                        kind: ChosenKind::BasicLandType,
+                        set: true,
+                    },
+                ],
+            duration: Duration::EndOfTurn,
+            ..
+        },
+    ] = effects
+    else {
+        return None;
+    };
+    Some(vec![
+        "choose a land type and a basic land type".to_owned(),
+        "each land of the first chosen type becomes the second chosen type until end of turn"
+            .to_owned(),
+    ])
+}
 
 /// "As this creature enters, choose a player": `this` chooses a value of `kind` as it enters.
 pub(super) fn as_enters(this: &str, kind: ChosenKind) -> String {

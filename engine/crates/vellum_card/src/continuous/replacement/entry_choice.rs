@@ -304,6 +304,18 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EntersAttachedToChosen(among))
     }
 
+    /// "As this enters, you may exchange its text box and another [permanent `among` accepts]'s"
+    /// ([CR 612.5], [`Rewrite::ExchangeRulesTextWithChosen`]): "This replaces all of the rules text of
+    /// each object with the rules text of the other object." The permanent is chosen before entry
+    /// among those already there, with no target (see CR 614.12a), and the text boxes are exchanged
+    /// as this has entered, before anything triggers. Each half lasts as long as its permanent
+    /// stays. Deadpool, Trading Card.
+    ///
+    /// [CR 612.5]: https://yawgatog.com/resources/magic-rules/#R6125
+    pub const fn exchange_rules_text_as_enters(among: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ExchangeRulesTextWithChosen(among))
+    }
+
     /// "As this enters, put a [kind] counter on a [permanent `among` accepts] you control"
     /// ([`Rewrite::PutCounterOnControlled`]). The filter need not say "you control".
     pub const fn put_counter_as_enters(among: &'static Filter, kind: CounterKind) -> Replacement {
@@ -599,6 +611,7 @@ impl Rewrite {
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
+                | Rewrite::ExchangeRulesTextWithChosen(_)
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_)

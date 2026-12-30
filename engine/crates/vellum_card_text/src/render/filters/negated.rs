@@ -147,6 +147,10 @@ impl Ctx {
                 let nth = super::names::nth_spell(number);
                 noun.suffix(format!("that isn't {nth}"));
             }
+            Filter::PaidWithManaFrom(from) => {
+                let mana = super::names::mana_from(from);
+                noun.suffix(format!("that no {mana} was spent to cast"));
+            }
             Filter::HasDealtDamage => noun.suffix("that hasn't dealt damage yet".to_owned()),
             Filter::HasDealtCombatDamage => {
                 noun.suffix("that hasn't dealt combat damage yet".to_owned());

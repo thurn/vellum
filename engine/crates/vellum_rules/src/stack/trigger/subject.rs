@@ -55,6 +55,11 @@ impl<L: Layout> MatchSubject<'_, L> {
             Subject::A(Filter::OneOf(Objects::PutOntoBattlefieldWithThis)) => {
                 return self.state.is_current(object) && self.put_with_source(object.slot);
             }
+            Subject::A(Filter::CreatedWithThis) => {
+                return self.state.is_current(object)
+                    && self.state.object(object.slot).is_token()
+                    && self.put_with_source(object.slot);
+            }
             Subject::A(filter) => filter,
             Subject::Another(filter) => {
                 if self.source == Some(object.slot)

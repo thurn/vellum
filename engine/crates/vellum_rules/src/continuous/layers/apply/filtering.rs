@@ -53,6 +53,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::Modal
+        | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::CastFrom(_) => false,
         // Every change of the top card makes the layers' results stale.
@@ -506,6 +507,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
         | Filter::RepresentedByCard
+        | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::HasDealtCombatDamage

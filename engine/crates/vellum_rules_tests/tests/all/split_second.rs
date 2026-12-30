@@ -6,8 +6,8 @@
 
 use vellum_card::effect::build::{counter, gain_life, target, you};
 use vellum_card::{
-    Ability, CardDef, CastingOption, Cost, Face, ManaColor, ManaCost, RuleChange, TargetSpec,
-    Types, card,
+    Ability, CardDef, CastingOption, Cost, Face, Filter, ManaColor, ManaCost, ManaSet, RuleChange,
+    TargetSpec, Types, card,
 };
 
 use super::LAND;
@@ -95,9 +95,45 @@ static GIVER: CardDef = card(
         )],
 );
 
+/// "Each spell you cast has split second if mana from an artifact was spent to cast it."
+static CHAOS: CardDef = card(
+    "Test Chaos Control",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(
+            &[Ability::rule_change(&RuleChange::spells_have_split_second(
+                Filter::PaidWithManaFrom(Types::ARTIFACT),
+            ))],
+        )],
+);
+/// An artifact creature with "{T}: Add {W}."
+static MYR: CardDef = card(
+    "Test Myr",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT.union(Types::CREATURE))
+        .power_toughness(1, 1)
+        .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::White))])],
+);
+/// "Storm. You gain 1 life." for {1}, with no split second of its own.
+static SLOW_STORM: CardDef = card(
+    "Test Slow Storm",
+    &[instant(1).abilities(&[Ability::storm(), Ability::spell().effect(&GAIN)])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &SPLIT, &SPLIT_TWO, &SLOW, &COUNTER, &CASCADER, &STORMER, &HIT, &PINGER, &MORPH, &GIVER,
 ]);
+static CHAOS_CARDS: CardTable =
+    CardTable::new(&[&LAND, &SLOW, &SLOW_STORM, &COUNTER, &PINGER, &CHAOS, &MYR]);
+const CHAOS_DECK: &Decklist = &[
+    (16, LAND.name),
+    (4, SLOW.name),
+    (4, SLOW_STORM.name),
+    (4, COUNTER.name),
+    (4, PINGER.name),
+    (4, CHAOS.name),
+    (4, MYR.name),
+];
 
 const DECK: &Decklist = &[
     (16, LAND.name),
@@ -359,4 +395,95 @@ fn split_second_is_given_to_no_other_spell() {
     g.pick(cast(slow));
     let theirs = pass(&mut g);
     assert!(index_of(&theirs, cast(counter)).is_some(), "{theirs:?}");
+}
+
+/// A game in which the first player has `givers` Test Chaos Controls and the permanent `source` to
+/// pay with, the opponent has Test Pinger, a land and Test Counter, and the first player has cast
+/// `spell`. Whether the opponent then has anything to do but pass or make mana.
+fn cast_with_chaos(givers: usize, source: &CardDef, spell: &CardDef) -> (Game, Slot, bool) {
+    let mut g = Game::with(&CHAOS_CARDS, CHAOS_DECK, Profile::EXACT);
+    for _ in 0..givers {
+        g.give(g.me, CHAOS.name, Zone::Battlefield);
+    }
+    g.give(g.me, source.name, Zone::Battlefield);
+    g.give(g.them, PINGER.name, Zone::Battlefield);
+    g.give(g.them, LAND.name, Zone::Battlefield);
+    g.give(g.them, COUNTER.name, Zone::Hand);
+    let spell = g.give(g.me, spell.name, Zone::Hand);
+    g.pick(cast(spell));
+    let theirs = pass(&mut g);
+    assert_eq!(theirs.player, g.them);
+    let answers = offers_action(&theirs);
+    (g, spell, answers)
+}
+
+/// Only mana from an artifact gives the spell split second. An artifact creature is an artifact, and
+/// a second permanent that says the same changes nothing (CR 702.61c).
+#[test]
+fn a_spell_has_split_second_if_an_artifact_paid_for_it() {
+    assert!(cast_with_chaos(1, &LAND, &SLOW).2);
+    assert!(!cast_with_chaos(1, &MYR, &SLOW).2);
+    assert!(!cast_with_chaos(2, &MYR, &SLOW).2);
+    assert!(cast_with_chaos(0, &MYR, &SLOW).2);
+}
+
+/// The permanent is asked while the spell is on the stack: under another player's control it gives
+/// the spell nothing.
+#[test]
+fn a_spell_paid_for_by_an_artifact_needs_its_casters_giver() {
+    let (mut g, ..) = cast_with_chaos(1, &MYR, &SLOW);
+    let giver = (g.s.battlefield().iter().copied())
+        .find(|&slot| g.s.definition_name(&g.t, slot) == CHAOS.name)
+        .unwrap();
+    g.s.board().set_controller(giver, g.them);
+    crate::facade::rederive(&mut g.s, &g.t).unwrap();
+    let theirs = g.current();
+    assert!(offers_action(&theirs), "{theirs:?}");
+}
+
+/// "Each spell you cast" is about who cast the spell: one that another player has gained control of
+/// keeps split second from its caster's permanent, and gets none from its new controller's.
+#[test]
+fn a_stolen_spell_an_artifact_paid_for_has_its_casters_split_second() {
+    for casters_giver in [true, false] {
+        let (mut g, spell, _) = cast_with_chaos(1, &MYR, &SLOW);
+        if !casters_giver {
+            let giver = (g.s.battlefield().iter().copied())
+                .find(|&slot| g.s.definition_name(&g.t, slot) == CHAOS.name)
+                .unwrap();
+            g.s.board().set_controller(giver, g.them);
+        }
+        let spell = g.s.spell(g.s.object_ref(spell)).unwrap();
+        assert!(g.s.take_spell(spell, g.them).unwrap());
+        crate::facade::rederive(&mut g.s, &g.t).unwrap();
+        let theirs = g.current();
+        assert_eq!(offers_action(&theirs), !casters_giver, "{theirs:?}");
+    }
+}
+
+/// A copy of a spell isn't cast (CR 707.10), so no mana was spent to cast it: with the original
+/// countered, the copy alone locks nobody.
+#[test]
+fn a_copy_of_a_spell_an_artifact_paid_for_has_no_split_second() {
+    let mut g = Game::with(&CHAOS_CARDS, CHAOS_DECK, Profile::EXACT);
+    for name in [CHAOS.name, MYR.name] {
+        g.give(g.me, name, Zone::Battlefield);
+    }
+    g.give(g.them, PINGER.name, Zone::Battlefield);
+    let source = g.give(g.me, SLOW_STORM.name, Zone::Hand);
+    // One spell cast before it this turn, so storm copies it once.
+    g.s.count(&g.t, crate::facade::state::Count::SpellsCast, g.me)
+        .unwrap();
+    g.pick(cast(source));
+    g.pass_both();
+    assert_eq!(g.s.stack().len(), 2, "the original and its copy");
+    let theirs = pass(&mut g);
+    assert!(!offers_action(&theirs), "{theirs:?}");
+    let spell = g.s.spell(g.s.object_ref(source)).unwrap();
+    let mut game = game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    assert!(
+        crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None).unwrap()
+    );
+    let theirs = g.current();
+    assert!(offers_action(&theirs), "{theirs:?}");
 }

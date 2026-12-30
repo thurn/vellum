@@ -391,6 +391,13 @@ impl Ctx {
                     vec![format!("as {this} enters, choose {article} {what}")]
                 }
             }
+            (_, Rewrite::ExchangeRulesTextWithChosen(among)) => {
+                let kind = Kind::Permanent;
+                let what = self.noun(*among, kind).singular(kind);
+                vec![format!(
+                    "as {this} enters, you may exchange its text box and another {what}'s"
+                )]
+            }
             (_, Rewrite::PutCounterOnControlled { among, kind }) => {
                 let what = self.controlled(1, *among);
                 let counter = with_article(kind.name());

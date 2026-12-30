@@ -345,6 +345,7 @@ impl Ability {
                 | Rewrite::CopyOneExilePair { filter }
                 | Rewrite::ChoosePermanent { among: filter, .. }
                 | Rewrite::EntersAttachedToChosen(filter)
+                | Rewrite::ExchangeRulesTextWithChosen(filter)
                 | Rewrite::MayAttachTo(filter)
                 | Rewrite::FirstTokensAsChosenCopies(filter)
                 | Rewrite::EntersTappedUnlessRevealOrControl(filter)

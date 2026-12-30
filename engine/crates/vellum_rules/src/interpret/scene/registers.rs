@@ -100,6 +100,10 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) controlled: PerPlayer<L, Bitboard<L::Slot>>,
     /// What [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
     pub(crate) chosen: Option<ChosenValue<L>>,
+    /// The land type this resolution chose ([`ChosenKind::LandType`]), kept though a basic land type
+    /// was chosen after it, so that "each land of the first chosen type becomes the second chosen
+    /// type" reads both.
+    pub(crate) land_type: Option<ChosenValue<L>>,
     /// The number this resolution chose last, kept though a name was chosen too.
     pub(crate) number: Option<u8>,
     /// The total power and toughness of the permanents that the last choice of one for each player
@@ -304,6 +308,7 @@ impl<L: Layout> Default for Registers<L> {
             putter: Putter::Performer,
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
+            land_type: None,
             number: None,
             group_pt: None,
             damage_source: None,
@@ -459,13 +464,16 @@ fn total_of<L: Layout>(counts: &PerPlayer<L, L::Count>, who: PlayerSet) -> i64 {
 
 impl<L: Layout> Registers<L> {
     /// Keeps `value` as what this resolution chose. A number is also kept apart, so that "a
-    /// card name and a number" keeps both.
+    /// card name and a number" keeps both, and so is a land type.
     pub(crate) fn keep_chosen(&mut self, value: ChosenValue<L>) {
         if let ChosenValue::Number(number) = value {
             self.number = Some(number);
             if (self.chosen).is_some_and(|kept| kept.kind() == ChosenKind::CardName) {
                 return;
             }
+        }
+        if value.kind() == ChosenKind::LandType {
+            self.land_type = Some(value);
         }
         self.chosen = Some(value);
     }

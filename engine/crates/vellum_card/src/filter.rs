@@ -691,6 +691,13 @@ pub enum Filter {
     CouldEnchant(&'static crate::Objects),
     /// Could be enchanted by every one of these Auras ([`enchantable_by_all`]).
     EnchantableByAll(&'static crate::Objects),
+    /// "Mana from [a permanent of one of these card types] was spent to cast it", of a spell on the
+    /// stack ([CR 106.3]): "If mana is produced by an ability, the source of that mana is the source
+    /// of that ability". The source is judged as it makes the mana. A copy was not cast (see
+    /// CR 707.10), so it never passes. Shadow the Hedgehog.
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    PaidWithManaFrom(crate::Types),
     /// Is the nth spell cast this turn, by all or by its caster, on the stack ([`nth_cast_this_turn`]).
     SpellCastOrdinalThisTurn(crate::CastNumber),
     /// [`Filter::GreatestOfController`] among the permanents of these types that anyone controls:

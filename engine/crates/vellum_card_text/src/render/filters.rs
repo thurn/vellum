@@ -29,6 +29,7 @@ mod keyword;
 mod modified;
 mod mounted;
 mod names;
+pub(super) use names::mana_from;
 mod negated;
 mod noun;
 mod owner;
@@ -342,6 +343,7 @@ impl Ctx {
             | Filter::Greatest(..)
             | Filter::Least(..)
             | Filter::SameNameAsSpellCastThisTurn
+            | Filter::PaidWithManaFrom(_)
             | Filter::SpellCastOrdinalThisTurn(_) => noun.suffix(self.which(filter)),
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that was dealt damage this turn".to_owned());

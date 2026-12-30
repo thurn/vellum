@@ -249,6 +249,7 @@ impl Ctx {
                 "when",
                 format!("the creature put onto the battlefield with {}", self.this),
             ),
+            Subject::A(crate::Filter::CreatedWithThis) => ("when", "the token".to_owned()),
             Subject::A(filter) => {
                 let kind = subject_kind(trigger.event, filter);
                 let named = super::parts::named_before_the_verb(trigger.event, filter);

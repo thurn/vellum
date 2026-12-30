@@ -475,6 +475,9 @@ pub(super) fn entering<L: Layout>(
             Rewrite::ChoosePermanent { among, optional } => {
                 choose::permanent(s, t, sink, slot, controller, (among, optional))?;
             }
+            Rewrite::ExchangeRulesTextWithChosen(among) => {
+                choose::permanent(s, t, sink, slot, controller, (among, true))?;
+            }
             // It changes how the permanent enters, so what an effect would have it enter attached to
             // gives way to the one chosen.
             Rewrite::EntersAttachedToChosen(among) => {

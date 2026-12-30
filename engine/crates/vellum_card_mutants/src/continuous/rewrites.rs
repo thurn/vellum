@@ -552,6 +552,9 @@ pub(super) fn chosen_permanents(
             Rewrite::ChoosePermanent { among, optional }
         }),
         Rewrite::EntersAttachedToChosen(among) => (among, &Rewrite::EntersAttachedToChosen),
+        Rewrite::ExchangeRulesTextWithChosen(among) => {
+            (among, &Rewrite::ExchangeRulesTextWithChosen)
+        }
         Rewrite::MayAttachTo(among) => (among, &Rewrite::MayAttachTo),
         Rewrite::PutCounterOnControlled { among, kind } => (among, &move |among| {
             Rewrite::PutCounterOnControlled { among, kind }
