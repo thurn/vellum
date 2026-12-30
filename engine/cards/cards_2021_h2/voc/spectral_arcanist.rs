@@ -7,6 +7,7 @@
 //! equal to the number of Spirits you control from a graveyard without paying its mana cost. If
 //! that spell would be put into a graveyard, exile it instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
