@@ -20,7 +20,7 @@ use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 use serde_json::Value;
-use vellum_card::{CardDef, Supertypes};
+use vellum_card::{CardDef, Subtype, Supertypes, Types};
 use vellum_scenario::Scenario;
 
 use crate::{CARDS, library, props};
@@ -120,16 +120,26 @@ fn rooms() -> &'static BTreeSet<&'static str> {
     })
 }
 
-/// Whether these fields are the pick of a dungeon's room by its name ([`rooms`]). A card on the
+/// Whether `name` is a creature type. A player who chooses one names no card, though a card may be
+/// called the same: Shapeshifter is a card and a creature type.
+fn is_creature_type(name: &str) -> bool {
+    (Subtype::ALL.iter())
+        .any(|kind| kind.name() == name && kind.card_type().contains(Types::CREATURE))
+}
+
+/// Whether these fields are the pick of a dungeon's room by its name ([`rooms`]) or of a creature
+/// type ([`is_creature_type`]). A card on the
 /// table is another kind of pick. A card to copy is picked by name as a room is, so one that a
 /// room is named after would be read as the room: the card that offers it lists its name
 /// ([`CardDef::copies_by_name`]).
-fn picks_a_room(fields: &serde_json::Map<String, Value>) -> bool {
+fn picks_a_room_or_type(fields: &serde_json::Map<String, Value>) -> bool {
     let field = |field| fields.get(field).and_then(Value::as_str);
-    field("pick") == Some("Named") && field("name").is_some_and(|name| rooms().contains(name))
+    field("pick") == Some("Named")
+        && field("name").is_some_and(|name| rooms().contains(name) || is_creature_type(name))
 }
 
-/// The strings in a scenario's setup and actions, without the names of the rooms chosen.
+/// The strings in a scenario's setup and actions, without the names of the rooms and
+/// creature types chosen.
 fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
     fn walk(value: &Value, into: &mut BTreeSet<String>) {
         match value {
@@ -137,7 +147,7 @@ fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
                 into.insert(s.clone());
             }
             Value::Array(items) => items.iter().for_each(|v| walk(v, into)),
-            Value::Object(fields) if picks_a_room(fields) => {}
+            Value::Object(fields) if picks_a_room_or_type(fields) => {}
             Value::Object(fields) => {
                 for (field, value) in fields {
                     // Enum tags (the serde `tag` of each action, pick, assertion or ending,
