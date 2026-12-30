@@ -48,6 +48,7 @@ pub mod scenarios {
                 ME.targets_player(THEM),
                 ME.casts(PERFORMER),
                 Resolve,
+                stack(99),
                 Resolve,
                 stack(2),
                 Resolve,
