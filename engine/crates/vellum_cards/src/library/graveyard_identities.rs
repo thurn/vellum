@@ -29,7 +29,7 @@ const SCOUTED: &[Scenario] =
             .library(P0, &[ISLAND, SWAMP, ISLAND, ISLAND])
             .actions(&[
                 ME.attacks_with(WRAITH),
-                ME.picks_up_to(WRAITH),
+                ME.yes(),
                 ME.picks(ISLAND),
                 ME.picks_up_to(ISLAND),
                 ME.picks_up_to(ISLAND),
