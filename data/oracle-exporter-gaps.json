@@ -464,6 +464,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Okaun, Eye of Chaos",
+    "scenario": "generated 16: play a land on the battlefield",
+    "gap": "The exporter gives XMage no coin flip results, so its test player stops at the first flip of the beginning of combat trigger. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Okaun, Eye of Chaos",
+    "scenario": "generated 201: search for 1 of several cards from hand",
+    "gap": "The exporter gives XMage no coin flip results, so its test player stops at the first flip of the beginning of combat trigger. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Omarthis, Ghostfire Initiate",
     "scenario": "generated 16: target the source with removal on the battlefield",
     "gap": "The scenario casts Sink into Stupor at the face-down manifested Island by the card's name. XMage gives a face-down creature no name, so the exporter's target finds nothing."
@@ -1019,6 +1031,12 @@
     "card": "Taigam, Sidisi's Hand",
     "scenario": "generated 170: act on another permanent on the battlefield and on to the next upkeep",
     "gap": "The exporter does not answer XMage's choice for Taigam's upkeep look at the top three cards in the form XMage's test player expects. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tangle Wire",
+    "scenario": "A player with fewer permanents than fade counters taps them all",
+    "gap": "XMage asks the player to target the permanents even when all of them must be tapped. The exporter gives no answer in the upkeep. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -4390,6 +4408,24 @@
     "card": "Keys to the House",
     "scenario": "a locked door is unlocked by the same words",
     "gap": "The exporter names the target by its card, Grand Entryway // Elegant Rotunda, but XMage's test player picks a target by the name the permanent has, and a Room has only the names of its unlocked doors (CR 709.5), so it never finds the Room with one door locked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zndrsplt, Eye of Wisdom",
+    "scenario": "generated 101: search for 1 of several cards from hand",
+    "gap": "The exporter gives XMage no coin flip results, so its test player stops at the first flip of the beginning of combat trigger. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zndrsplt, Eye of Wisdom",
+    "scenario": "generated 89: search for a matching card as the source enters from hand",
+    "gap": "The exporter gives XMage no coin flip results, so its test player stops at the first flip of the beginning of combat trigger. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zndrsplt, Eye of Wisdom",
+    "scenario": "generated 50: play another permanent beside enters trigger on the battlefield",
+    "gap": "XMage asks a choice at the beginning of combat that the exporter does not answer. Forge plays the scenario."
   },
   {
     "oracle": "xmage",

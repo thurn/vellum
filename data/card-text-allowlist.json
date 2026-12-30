@@ -23494,5 +23494,36 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Chani, Blade of Sietch Tabr": {
+    "reason": "wording",
+    "note": "The condition reads the land that entered, though the renderer calls it a creature, and the creature it then names is the one target. The three keywords are the same in another order.",
+    "diff": [
+      "Chani, Blade of Sietch Tabr: landfall — whenever a land you control enters , put a +1/+1 counter on target creature . if that [-land-] {+creature+} is a Desert , [-that creature-] {+it+} gains vigilance , [-hexproof-] {+haste+} , and [-haste-] {+hexproof+} until end of turn ."
+    ]
+  },
+  "Daretti, Ingenious Iconoclast": {
+    "reason": "wording",
+    "note": "The renderer names the artifact card in a graveyard or artifact on the battlefield as the thing copied instead of choosing it in a sentence of its own. The one target is chosen at activation either way.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Princess Irulan Corrino": {
+    "reason": "wording",
+    "note": "\"That player\" is the opponent who drew the card, the same player as \"they\".",
+    "diff": [
+      "Princess Irulan Corrino: whenever an opponent draws their second card each turn , [-they lose-] {+that player loses+} 2 life ."
+    ]
+  },
+  "Tangle Wire": {
+    "reason": "wording",
+    "note": "The renderer says the player chooses that many of their untapped artifacts, creatures and lands and then taps them, which is what tapping one for each fade counter does.",
+    "missing": [],
+    "extra": [
+      "among",
+      "card"
+    ]
   }
 }
