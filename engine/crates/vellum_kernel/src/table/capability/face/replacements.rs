@@ -13,16 +13,14 @@ pub(super) fn replacement_capabilities(
     condition: Option<&vellum_card::Condition>,
 ) -> Capabilities {
     let mut found = Capabilities::NONE;
-    if matches!(replacement.rewrite, Rewrite::TransformAndSetLifeOrLose(_)) {
-        found |= Capability::GatherDamage.bit();
-    }
+    let sets_life = matches!(replacement.rewrite, Rewrite::TransformAndSetLifeOrLose(_));
+    found |= Capabilities::when(sets_life, Capability::GatherDamage);
     // It reads the life that all the damage dealt at one time has a player lose and gain.
     if matches!(replacement.rewrite, Rewrite::DamageLifeFloor(_)) {
         found |= Capability::DamageLifeFloor.bit() | Capability::GatherDamage.bit();
     }
-    if matches!(replacement.rewrite, Rewrite::Dredge(_)) {
-        found |= Capability::Dredge.bit();
-    }
+    let dredges = matches!(replacement.rewrite, Rewrite::Dredge(_));
+    found |= Capabilities::when(dredges, Capability::Dredge);
     if let Rewrite::EnterTappedForCounters(kind, _) = replacement.rewrite {
         found |=
             Capability::PlayerCounters.bit() | super::super::keywords::counter_capabilities(kind);
@@ -113,7 +111,7 @@ pub(super) fn replacement_capabilities(
     if asks_while_paying(replacement) {
         found |= Capability::ManaReplacementOrder.bit();
     }
-    let acts = acts_as(replacement.replaces);
+    let acts = acts_as(replacement);
     if acts != Capabilities::NONE {
         found |= acts;
     } else if replacement.replaces.is_destruction() {
@@ -128,12 +126,16 @@ pub(super) fn replacement_capabilities(
 
 /// What a permanent that does something as it transforms, becomes attached or is turned face up
 /// needs, or nothing for an event of another kind.
-fn acts_as(replaces: Replaced) -> Capabilities {
+fn acts_as(replacement: &Replacement) -> Capabilities {
+    let replaces = replacement.replaces;
     let transforms = matches!(replaces, Replaced::ThisTransforms);
     let attaches = matches!(replaces, Replaced::ThisAttaches(_));
+    // One that chooses a value and enters attached chooses it as it enters.
+    let enters_choosing = attaches && matches!(replacement.rewrite, Rewrite::Choose(..));
     let turned_up = matches!(replaces, Replaced::ThisTurnedFaceUp);
     Capabilities::when(transforms, Capability::ActsAsTransforms)
         | Capabilities::when(attaches, Capability::ActsAsAttached)
+        | Capabilities::when(enters_choosing, Capability::ChoosesAsEnters)
         | Capabilities::when(turned_up, Capability::ActsAsTurnedUp)
 }
 

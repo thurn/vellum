@@ -242,6 +242,26 @@ was not found and fixed in the same session. Newest first.
   its stack. It now counts them before any damage is dealt. Guard: the test
   `each_token_is_asked_about_with_the_damage_of_every_source`.
 
+- Two legendary creatures that each got a chosen name no card of the game has
+  ("Another card") would have been taken for two with the same name, so the
+  legend rule put one into the graveyard. Readers of `State::permanent_name`
+  compared the text that stands for such a name as if it were a name. They now
+  ask `State::compared_name` or `count_different`, which know that it is the
+  same as no other. Review found it in new code for Psychic Paper. Guard: the
+  scenario "Two Psychic Papers that each name a card outside the game give no
+  shared name" in
+  `engine/crates/vellum_cards/src/library/chosen_as_attached.rs`.
+
+- A creature with "all activated and triggered abilities of the exiled card" had
+  none of them where the card was exiled "until this creature leaves the
+  battlefield", though the same creature counted that card's mana value. The
+  readers of `LentFrom::ExiledWithThis` looked only for the memo of a card
+  exiled for good (`LinkKind::ExiledWith`), and the reference check made the
+  same mistake, so it agreed. All of them now ask
+  `State::exiled_by_abilities_of`, which reads both memos. Guard: the scenarios
+  of Idris, Soul of the TARDIS in
+  `engine/crates/vellum_cards/src/library/chosen_as_attached.rs`.
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The

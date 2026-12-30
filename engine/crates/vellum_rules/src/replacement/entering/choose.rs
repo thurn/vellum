@@ -55,12 +55,12 @@ pub(super) fn choose<L: Layout>(
 }
 
 /// The value of `kind` that the permanent in `slot` chooses as it enters under `player`'s
-/// control ([`Rewrite::Choose`]), among the names of cards `among` accepts if it says, asked
+/// control, or as it becomes attached to a creature ([`Rewrite::Choose`]), among the names of cards `among` accepts if it says, asked
 /// through the record of answers ([`answer`]). A catalog longer than one decision holds is
 /// asked a page at a time ([`catalog::entering_page`]), each page a question of its own. A
 /// player is one pick among the players offered ([`player`]), and none is chosen where
 /// none can be.
-fn choose_value<L: Layout>(
+pub(crate) fn choose_value<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

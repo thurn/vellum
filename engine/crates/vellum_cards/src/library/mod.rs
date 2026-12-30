@@ -68,6 +68,7 @@ mod chaos_and_replicas;
 pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
+mod chosen_as_attached;
 mod chosen_blocks;
 mod chosen_copies_and_fights;
 mod chosen_counters_and_x_sacrifices;

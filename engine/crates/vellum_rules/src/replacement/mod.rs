@@ -97,9 +97,9 @@ pub(crate) use entering::enters_with_additional;
 pub use entering::life_to_enter;
 pub(crate) use entering::others::settle_entering_counters;
 pub(crate) use entering::{
-    choose_player, chosen_to_enter, controls_at_least, copy_question, entering_player,
-    entering_values, enters_as_named_copy, few_other_lands, shown_with_face, tokens_choose_whom,
-    tokens_enter_as_named_copy, told_to_enter_untapped, values_copied,
+    choose_player, choose_value, chosen_to_enter, controls_at_least, copy_question,
+    entering_player, entering_values, enters_as_named_copy, few_other_lands, shown_with_face,
+    tokens_choose_whom, tokens_enter_as_named_copy, told_to_enter_untapped, values_copied,
 };
 use entering::{entering, entering_as, entering_destinations, selected_copy};
 pub(crate) use entry_choice::{
@@ -705,7 +705,7 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// resolution may. A battle whose controller has several opponents asks which of them protects
 /// it as it enters ([`Capability::Battles`]). An instruction to transform may ask what a permanent
 /// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]), and one to attach a
-/// permanent what it chooses as it becomes attached ([`Capability::ActsAsAttached`]). A spell to be
+/// permanent or put one onto the battlefield what it chooses as it becomes attached ([`Capability::ActsAsAttached`]). A spell to be
 /// plotted as it resolves may ask whether that or its buyback, its rebound or its Adventure
 /// says where it goes ([`State::plots_as_resolves`]). A game with none of them pays the ANDs
 /// [`may_ask`] does and ten more.
@@ -741,7 +741,8 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || t.can(Capability::ReplacesDestruction)
         || t.can(Capability::GrantsEntryChoice)
         || turn_start_may_ask(t)
-        || (t.can(Capability::ActsAsAttached) && ability.is_some_and(Ability::attaches))
+        || (t.can(Capability::ActsAsAttached)
+            && ability.is_some_and(|a| a.attaches() || a.may_enter_permanent()))
         || (t.can(Capability::ActsAsTransforms)
             && ability
                 .is_some_and(|a| (a.data_effects()).any(|e| e.any(&|e| e.turns_over().is_some()))))

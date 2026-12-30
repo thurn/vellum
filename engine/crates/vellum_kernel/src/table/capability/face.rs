@@ -361,7 +361,7 @@ impl Capability {
                     found |= Capability::DefinesPt.bit();
                 }
                 for modification in spec.modifications {
-                    if modification.sets_name().is_some() {
+                    if modification.names() {
                         found |= Capability::SetsNames.bit();
                     }
                     if modification.adds_all_names().is_some() {

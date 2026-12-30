@@ -3,7 +3,7 @@
 use super::super::Ctx;
 use super::super::abilities::{BURIED, sentences};
 use super::super::chosen::as_enters_other_than;
-use super::super::replacements::chooses_as_enters;
+use super::super::replacements::choose_together;
 use super::super::unpreventable::unpreventable_under;
 use super::super::words;
 use super::with_flavor_word;
@@ -38,11 +38,11 @@ pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Opti
 }
 
 fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
-    if let Some(text) = either_zone(ctx, before, ability) {
-        return Some(text);
-    }
-    // Ahead of the joins of a rule and a layer, which would name the permanents alone.
-    if let Some(text) = ctx.you_and_permanents_protected(before, ability) {
+    // The last is ahead of the joins of a rule and a layer, which would name the permanents alone.
+    if let Some(text) = either_zone(ctx, before, ability)
+        .or_else(|| super::last_chosen::identity(ctx, before, ability))
+        .or_else(|| ctx.you_and_permanents_protected(before, ability))
+    {
         return Some(text);
     }
     if let Some((kind, amount)) = discounted_and_protected(before, ability) {
@@ -210,7 +210,7 @@ fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
         || same_reveal_first_draw_on_your_turn(before, ability)
         // "When you cast an Equipment spell this way", after the permission it is linked to.
         || (ability.trigger()).is_some_and(|t| matches!(t.event, TriggerEvent::PlaysThisWay))
-        || (chooses_as_enters(before) && chooses_as_enters(ability))
+        || choose_together(before, ability)
 }
 
 /// Two branches of "Reveal the first card you draw on each of your turns." printed as one

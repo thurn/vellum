@@ -3,7 +3,7 @@
 
 mod as_enters;
 mod entering_attached;
-pub(in crate::render) use as_enters::chooses_as_enters;
+pub(in crate::render) use as_enters::choose_together;
 mod others_enter;
 pub(in crate::render) use others_enter::additional;
 mod prevented;
@@ -261,6 +261,9 @@ impl Ctx {
                     self.player_gets_counters(crate::Players::You, kind, crate::Amount::Fixed(n))
                 ),
             ],
+            (Replaced::ThisAttaches(&to), Rewrite::Choose(kind, among)) => {
+                self.as_attached(&this, to, kind, among)
+            }
             (Replaced::ThisAttaches(_), rewrite) | (_, rewrite @ Rewrite::ChooseCard(_)) => {
                 vec![self.chooses_as_attached(&this, replaces, rewrite)]
             }

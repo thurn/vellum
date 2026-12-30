@@ -511,7 +511,7 @@ impl<L: Layout> crate::state::State<L> {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     #[inline]
-    pub(crate) fn exiled_by_abilities_of(&self, source: ObjectRef<L>) -> Bitboard<L::Slot> {
+    pub fn exiled_by_abilities_of(&self, source: ObjectRef<L>) -> Bitboard<L::Slot> {
         let with = self.linked(LinkKind::ExiledWith, source);
         let until = self.linked(LinkKind::ExiledUntil, source);
         if until.is_empty() {

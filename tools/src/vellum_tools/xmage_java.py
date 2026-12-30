@@ -140,6 +140,10 @@ def entering_counters(oracle: str, kind: str) -> int:
         word = COUNTERS[kind].lower().replace("_", " ")
     else:
         return 0
+    # A card may print a keyword that gives it counters without its reminder text ("Vanishing 3").
+    printed = {"time": "Vanishing", "fade": "Fading"}.get(word)
+    if printed and (alone := re.search(rf"^{printed} (\d+)$", oracle, re.MULTILINE)):
+        return int(alone.group(1))
     # Sunburst and bloodthirst give counters only to a permanent that entered from the stack as
     # a resolving spell (CR 702.44b) or after damage this turn, never to one that `addCard` puts
     # onto the battlefield, so their reminder text names no counters it starts with.

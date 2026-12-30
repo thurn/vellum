@@ -59,7 +59,7 @@ pub use self::mana_cost::{
     mana_cost_is,
 };
 pub(crate) use self::names::AllNames;
-pub use self::names::{Names, different_names, same_name};
+pub use self::names::{Names, UNLISTED_NAME, count_different, different_names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::own_abilities::{

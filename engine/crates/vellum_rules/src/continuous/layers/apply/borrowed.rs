@@ -25,16 +25,20 @@ fn lenders<L: Layout>(
     from: LentFrom,
     by: Reader,
 ) -> Bitboard<L::Slot> {
-    let linked = |kind| {
-        by.at.map_or(Bitboard::EMPTY, |at| {
-            s.linked(kind, s.object_ref(s.battlefield()[at]))
-        })
-    };
+    let source = by.at.map(|at| s.object_ref(s.battlefield()[at]));
     let (pool, filter) = match from {
-        LentFrom::ExiledWithThis(filter) => (linked(LinkKind::ExiledWith), filter),
+        LentFrom::ExiledWithThis(filter) => (
+            source.map_or(Bitboard::EMPTY, |source| s.exiled_by_abilities_of(source)),
+            filter,
+        ),
         LentFrom::Graveyards(filter) => (s.in_zone(Zone::Graveyard), filter),
         LentFrom::Exile(filter) => (s.in_zone(Zone::Exile), filter),
-        LentFrom::LastChosen => (linked(LinkKind::LastChosen), Filter::Any),
+        LentFrom::LastChosen => (
+            source.map_or(Bitboard::EMPTY, |source| {
+                s.linked(LinkKind::LastChosen, source)
+            }),
+            Filter::Any,
+        ),
         LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
             unreachable!("only a resolving effect borrows from the battlefield, as it begins")
         }

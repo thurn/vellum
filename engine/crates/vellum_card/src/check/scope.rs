@@ -205,6 +205,8 @@ impl Scope<'_> {
                 super::modifications::names(layer, name)
             } else if let Modification::AllNames(cards) = modification {
                 super::modifications::all_names(layer, cards)
+            } else if modification.names() {
+                super::modifications::last_chosen_name(layer, modification)
             } else if let Modification::CopyEntryChoice = modification {
                 super::modifications::copies_choice(layer)
             } else if let Modification::ReadColorWordsAsChosen = modification {

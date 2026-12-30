@@ -689,7 +689,8 @@ fn legendary<L: Layout>(s: &State<L>, t: &GameTable) -> Legendary<L> {
 
 /// Whether the permanents in `a` and `b` have the same name.
 fn same_name<L: Layout>(s: &State<L>, t: &GameTable, a: L::Slot, b: L::Slot) -> bool {
-    s.permanent_name(t, a) == s.permanent_name(t, b) || s.share_an_added_name(t, a, b)
+    (s.compared_name(t, a)).is_some_and(|name| s.compared_name(t, b) == Some(name))
+        || s.share_an_added_name(t, a, b)
 }
 
 /// Whether two of the permanents `mine` may have the same name. Two equal names have the same
@@ -732,7 +733,8 @@ fn legend_group<L: Layout>(
     // The name of a permanent is its face up's (see CR 712.6c, 712.6d), or the one its copy
     // effect's exception gives it (see CR 707.9b), or the one an effect set (see CR 612.8).
     // Or it is one of those of all cards of a kind that an effect adds (see CR 201.2a).
-    legendary[s.controller(slot).index()].filter(|other| same_name(s, t, other, slot))
+    legendary[s.controller(slot).index()]
+        .filter(|other| other == slot || same_name(s, t, slot, other))
 }
 
 /// The choice for the next legend-rule group in APNAP order (see CR 704.5j).

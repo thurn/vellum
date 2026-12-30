@@ -19317,5 +19317,33 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Paper",
+    "scenario": [
+      "Psychic Paper that enters attached to a creature chooses as it enters"
+    ],
+    "reason": [
+      "Forge attaches a card returned \"attached to\" a creature while the ",
+      "card is still in the graveyard, and only then moves it. The ",
+      "replacement effect of Psychic Paper works only on the battlefield, so ",
+      "its controller never chooses a name and a creature type, and the ",
+      "creature keeps its own."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/ChangeZoneEffect",
+      ".java#changeKnownOriginResolve"
+    ],
+    "cr": [
+      "CR 701.3a (https://yawgatog.com/resources/magic-rules/#R7013a): \"To ",
+      "attach an Aura, Equipment, or Fortification to an object or player ",
+      "means to take it from where it currently is and put it onto that ",
+      "object or player. If something is attached to a permanent on the ",
+      "battlefield, it's customary to place it so that it's physically ",
+      "touching the permanent. An Aura, Equipment, or Fortification can't be ",
+      "attached to an object or player it couldn't enchant, equip, or ",
+      "fortify, respectively.\""
+    ]
   }
 ]

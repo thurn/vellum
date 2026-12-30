@@ -218,10 +218,14 @@ pub enum Replaced {
     /// [CR 701.27i]: https://yawgatog.com/resources/magic-rules/#R70127i
     ThisTransforms,
     /// "As this Equipment becomes attached to a creature": this permanent becomes attached to one
-    /// that the filter accepts ([CR 701.3a]). It is done as part of attaching it, so nothing uses
-    /// the stack and it comes before any ability triggers on the attaching.
-    /// [`Replacement::choose_as_attached`]. Dinosaur Headdress.
+    /// that the filter accepts ([CR 701.3a]), by an effect or as it enters. It is done as part of
+    /// attaching it, so nothing uses the stack and it comes before any ability triggers on the
+    /// attaching. The rules list no such wording, so it works as "As [this permanent] enters" does
+    /// (see [CR 614.1c]). An effect that would attach it to what it is already on does nothing (see
+    /// CR 701.3b). [`Replacement::choose_as_attached`], [`Replacement::choose_value_as_attached`].
+    /// Dinosaur Headdress and Psychic Paper.
     ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
     /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
     ThisAttaches(&'static Filter),
     /// "As this creature is turned face up" ([`Replacement::turned_face_up_with_counters`]).

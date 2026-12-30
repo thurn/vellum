@@ -610,13 +610,11 @@ impl<L: Layout> State<L> {
             let names = permanents.into_iter().map(|slot| self.names_of(t, slot));
             return crate::filter::different_names(names);
         }
-        let mut names: Vec<_> = (permanents.into_iter())
+        let names: Vec<_> = (permanents.into_iter())
             .map(|slot| self.permanent_name(t, slot))
             .filter(|name| !name.is_empty())
             .collect();
-        crate::sorting::sort(&mut names);
-        names.dedup();
-        names.len()
+        crate::filter::count_different(names)
     }
 
     /// The permanents that pass `filter`, read for `you` through `words`, by their layer

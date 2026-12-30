@@ -228,6 +228,15 @@ def test_cards_that_crafted_a_permanent_are_exiled_where_its_class_looks(
     )
 
 
+def test_vanishing_without_its_reminder_text_gives_time_counters() -> None:
+    text = "Vanishing 3\nWhen Idris enters, exile another artifact you control."
+    cards = cast(Cards, SimpleNamespace(oracle={"Idris": text}))
+
+    counters = xmage_start.starting_counters(cards, "Idris", None)
+
+    assert counters == (xmage_java.COUNTERS["Time"], 0)
+
+
 def test_starting_counters_are_worked_out_once_for_each_text(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -5,6 +5,7 @@ mod casting;
 mod chapters;
 mod cleave;
 mod intrinsic;
+mod last_chosen;
 mod merged;
 mod modes;
 mod printed_word;

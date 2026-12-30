@@ -62,13 +62,26 @@ impl<L: Layout> State<L> {
             if self.all_chosen(slot).any(|old| old == value) {
                 return Ok(());
             }
-        } else {
-            let done = self.memos.end(|e| {
-                !(e.slot == slot
-                    && matches!(e.memo, Memo::Chosen(old) if old.kind() == value.kind()))
-            });
-            self.settle_ended(done);
+            self.remember(slot, Memo::Chosen(value))?;
+            self.flags.derived_dirty = true;
+            return Ok(());
         }
+        self.keep_last_chosen(slot, value)
+    }
+
+    /// Has the permanent in `slot` keep `value` in place of the one of its kind it chose before, a
+    /// card name too: "the last chosen name". The layers read it, so their results are stale.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn keep_last_chosen(&mut self, slot: L::Slot, value: ChosenValue<L>) -> Result<(), Full> {
+        let done = self.memos.end(|e| {
+            !(e.slot == slot && matches!(e.memo, Memo::Chosen(old) if old.kind() == value.kind()))
+        });
+        self.settle_ended(done);
         self.remember(slot, Memo::Chosen(value))?;
         self.flags.derived_dirty = true;
         Ok(())

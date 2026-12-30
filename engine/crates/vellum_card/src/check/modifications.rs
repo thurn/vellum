@@ -381,20 +381,6 @@ impl Scope<'_> {
     }
 }
 
-/// Whether a static ability may set the name `name`. The state reads a name through the
-/// permanents themselves ([`Modification::SetName`]), so one ability says it of its own
-/// permanent or of what it is attached to, always.
-pub(super) const fn names(layer: &LayerSpec, name: &str) -> Checked {
-    if matches!(layer.affected, Objects::This | Objects::AttachedTo)
-        && layer.condition.is_none()
-        && !name.is_empty()
-    {
-        Ok(())
-    } else {
-        Err(Malformed::NameOrControl)
-    }
-}
-
 /// Whether a static ability may add the names of all cards that `cards` accepts
 /// ([`Modification::AllNames`]): of what [`names`] lets one name, and by what is printed on a card.
 pub(super) const fn all_names(layer: &LayerSpec, cards: &Filter) -> Checked {
@@ -435,9 +421,11 @@ mod given_costs;
 mod loans;
 mod mana_change;
 mod rules;
+mod set_names;
 mod subjects;
 mod triggers_again;
 mod words;
+pub(super) use set_names::{last_chosen_name, names};
 use subjects::changes_spell;
 pub(super) use subjects::{about_a_permanent, about_the_object, one_keyword_each};
 pub(super) use words::reads_words_as_chosen;

@@ -1,13 +1,14 @@
 //! The name a continuous effect sets for a permanent: one of a static ability, or one of a
-//! resolved spell or ability. And the names of all cards of a kind, which a static ability adds to
-//! those a permanent has.
+//! resolved spell or ability. A static ability sets a printed name or the one its permanent last
+//! chose. And the names of all cards of a kind, which a static ability adds to those a permanent has.
 //!
 //! Implements: CR 612.8
 
-use vellum_card::{LayerSpec, Modification, Objects};
+use vellum_card::{ChosenKind, LayerSpec, Modification, Objects};
 
+use crate::chosen::ChosenValue;
 use crate::effects::{LayerChange, Permanents};
-use crate::filter::AllNames;
+use crate::filter::{AllNames, UNLISTED_NAME};
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -52,7 +53,7 @@ impl<L: Layout> State<L> {
                 || spec.affected == Objects::AttachedTo
                     && self.object(from).attached_to() == Some(slot);
             affects
-                .then(|| spec.modifications.iter().find_map(Modification::sets_name))
+                .then(|| (spec.modifications.iter()).find_map(|m| self.name_given(t, from, m)))
                 .flatten()
         };
         let resolved = self.layer_effects().filter_map(|(effect, on, change)| {
@@ -127,5 +128,29 @@ impl<L: Layout> State<L> {
             cards: t.cards(),
             filter,
         })
+    }
+
+    /// The name that `modification`, of a static ability of the permanent in `from`, gives: the
+    /// printed one, or the last name that permanent chose. A permanent that chose none, such as one
+    /// that became a copy of Psychic Paper while attached, gives none (see [CR 607.2d]): "The second
+    /// ability refers only to a choice made as a result of the first ability."
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    fn name_given(
+        &self,
+        t: &GameTable,
+        from: L::Slot,
+        modification: &Modification,
+    ) -> Option<&'static str> {
+        if let Modification::Chosen {
+            kind: kind @ ChosenKind::CardName,
+            ..
+        } = *modification
+        {
+            let chosen: ChosenValue<L> = self.chosen_of(from, kind)?;
+            Some(chosen.card_name(t).unwrap_or(UNLISTED_NAME))
+        } else {
+            modification.sets_name()
+        }
     }
 }

@@ -97,8 +97,8 @@ fn lends<L: Layout>(
     words: &Words,
 ) -> bool {
     if let Filter::SameNameAs(Objects::This) = filter {
-        let name = s.permanent_name(t, donor);
-        !name.is_empty() && s.has_name(t, lender, name) || s.share_an_added_name(t, donor, lender)
+        (s.compared_name(t, donor)).is_some_and(|name| s.has_name(t, lender, name))
+            || s.share_an_added_name(t, donor, lender)
     } else if let Filter::OneOf(Objects::This) = filter {
         donor == lender
     } else if let Filter::Not(filter) = filter {
@@ -697,7 +697,7 @@ impl<L: Layout> State<L> {
         match from {
             LentFrom::ExiledWithThis(filter) => {
                 let source = self.object_ref(lender);
-                let linked = self.linked(LinkKind::ExiledWith, source);
+                let linked = self.exiled_by_abilities_of(source);
                 let (card, _) = self.definition(lender).record(t);
                 (self.referred_to(t, card, linked), filter)
             }

@@ -1,10 +1,11 @@
 //! What a permanent's own ability does as it becomes attached
 //! ([`Replaced::ThisAttaches`]): "As this Equipment becomes attached to a creature, choose an exiled
-//! creature card used to craft this Equipment."
+//! creature card used to craft this Equipment", or "choose a creature card name and a creature type."
 //!
-//! Implements: none. Asks for the card that the parent module's attaching waits for.
+//! Implements: none. Asks for what the parent module's attaching waits for.
 
 use vellum_card::{Objects, Prompt, Purpose, Replaced, Rewrite};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::query::Copiable;
 
 use crate::bitboard::Bitboard;
@@ -14,6 +15,70 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::Layout;
 use crate::replacement;
+
+/// What a permanent's controller chooses as it becomes attached.
+pub(super) struct Chosen<L: Layout> {
+    /// The copiable values of a card ([`Rewrite::ChooseCard`]).
+    pub(super) card: Option<Copiable<L>>,
+    /// The other values ([`Rewrite::Choose`]), in the order of its abilities.
+    pub(super) values: Vec<ChosenValue<L>>,
+}
+
+impl<L: Layout> Default for Chosen<L> {
+    fn default() -> Self {
+        Chosen {
+            card: None,
+            values: Vec::new(),
+        }
+    }
+}
+
+/// What the controller of the attachment in `attached` chooses as it becomes attached to the
+/// permanent in `host`, whoever attaches it.
+///
+/// Out of line: only a game with a card that says so comes here
+/// ([`crate::table::Capability::ActsAsAttached`]).
+#[cold]
+#[inline(never)]
+pub(super) fn chosen<L: Layout>(
+    game: &mut Game<'_, L>,
+    attached: L::Slot,
+    host: L::Slot,
+) -> Result<Chosen<L>, Full> {
+    Ok(Chosen {
+        card: card(game, attached, host)?,
+        values: values(game, attached, host)?,
+    })
+}
+
+/// The values that abilities of the attachment in `attached` have its controller choose as it
+/// becomes attached to the permanent in `host` ([`Rewrite::Choose`]), asked before it moves.
+fn values<L: Layout>(
+    game: &mut Game<'_, L>,
+    attached: L::Slot,
+    host: L::Slot,
+) -> Result<Vec<ChosenValue<L>>, Full> {
+    let (s, t) = (&*game.state, game.table);
+    let controller = s.controller(attached);
+    let mut values = Vec::new();
+    for (index, ability, (to, asked)) in replacement::statics(s, t, attached, |_, r| {
+        if let (Replaced::ThisAttaches(to), Rewrite::Choose(kind, among)) = (r.replaces, r.rewrite)
+        {
+            Some((to, (kind, among)))
+        } else {
+            None
+        }
+    }) {
+        let words = s.ability_words(t, attached, index);
+        if to.matches(s, t, host, controller, &words) {
+            crate::coverage::hit(ability);
+            values.extend(replacement::choose_value(
+                s, t, game.sink, attached, controller, asked,
+            )?);
+        }
+    }
+    Ok(values)
+}
 
 /// The copiable values of the card that the controller of the attachment in `attached` chooses as
 /// it becomes attached to the permanent in `host`, if an ability of the attachment has them choose
@@ -26,13 +91,8 @@ use crate::replacement;
 /// that put this permanent onto the battlefield." The same card may be chosen again. The values are
 /// what is printed on it.
 ///
-/// Out of line: only a game with a card that says so comes here
-/// ([`crate::table::Capability::ActsAsAttached`]).
-///
 /// [CR 702.167c]: https://yawgatog.com/resources/magic-rules/#R702167c
-#[cold]
-#[inline(never)]
-pub(super) fn chosen<L: Layout>(
+fn card<L: Layout>(
     game: &mut Game<'_, L>,
     attached: L::Slot,
     host: L::Slot,

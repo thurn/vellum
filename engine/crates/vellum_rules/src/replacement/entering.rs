@@ -32,8 +32,8 @@ pub use asked::life_to_enter;
 pub(crate) use asked::{chosen_to_enter, told_to_enter_untapped};
 pub(crate) use attacking::tokens_choose_whom;
 use choose::choose;
-pub(crate) use choose::player as choose_player;
 pub(super) use choose::remember_permanents;
+pub(crate) use choose::{choose_value, player as choose_player};
 pub(super) use control::entering_as;
 pub(crate) use control::takers_may_ask;
 pub(crate) use controlled::{controls_at_least, few_other_lands};
@@ -185,7 +185,10 @@ pub(super) fn entering<L: Layout>(
         let Some(replacement) = ability.replacement() else {
             continue;
         };
-        if replacement.replaces != Replaced::ThisEnters {
+        // One that enters attached to a creature becomes attached to it as it enters.
+        if replacement.replaces != Replaced::ThisEnters
+            && !chooses_as_it_attaches(s, t, replacement, &entry, controller)
+        {
             continue;
         }
         let lost = match lost {
@@ -643,4 +646,24 @@ pub(crate) fn entering_values<L: Layout>(
     copied: Option<Copiable<L>>,
 ) -> Copiable<L> {
     copied.unwrap_or_else(|| s.copiable(slot).turned(t, entry.face))
+}
+
+/// Whether `replacement` has the permanent `entry` puts onto the battlefield, under the control of
+/// `controller`, choose a value as it becomes attached to what it enters attached to.
+fn chooses_as_it_attaches<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    replacement: &Replacement,
+    entry: &Entry<L>,
+    controller: Seat,
+) -> bool {
+    if let (Replaced::ThisAttaches(to), Rewrite::Choose(..)) =
+        (replacement.replaces, replacement.rewrite)
+        && let Some(vellum_kernel::Attachment::Object(host)) = entry.attach
+    {
+        s.object(host).on_battlefield()
+            && to.matches(s, t, host, controller, &vellum_card::Words::NONE)
+    } else {
+        false
+    }
 }

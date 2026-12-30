@@ -2,7 +2,7 @@
 //! ([`super::Rewrite::ForEach`]): devour's sacrifice, amplify's reveal,
 //! Mimeoplasm's exile and Ulamog's Despoiler's processing, and the constructors of the replacements that choose as their permanent enters.
 
-use super::{ChosenKind, Replacement, Rewrite};
+use super::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::characteristics::{Colors, Keywords};
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players};
@@ -104,6 +104,32 @@ pub enum EntryAction {
 }
 
 impl Replacement {
+    /// Whether its permanent's controller is asked something as the permanent enters
+    /// ([`Rewrite::asks_as_enters`]): not by what happens as it transforms.
+    pub const fn asks_as_enters(&self) -> bool {
+        !matches!(
+            self.replaces,
+            Replaced::ThisTransforms | Replaced::ThisAttaches(_)
+        ) && self.rewrite.asks_as_enters()
+    }
+
+    /// "As this becomes attached to a [permanent `to` accepts], choose a [kind]"
+    /// ([`Replaced::ThisAttaches`]): a card name among those of cards `among` accepts, or any
+    /// creature type. The permanent remembers the last value of each kind it chose, in place of
+    /// the one before, also while it is attached to nothing. Its static ability reads them with
+    /// [`crate::Modification::Chosen`]. A permanent that chooses two values has two of these
+    /// abilities, one after the other. Psychic Paper.
+    pub const fn choose_value_as_attached(
+        to: &'static Filter,
+        kind: ChosenKind,
+        among: Option<&'static Filter>,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisAttaches(to),
+            rewrite: Rewrite::Choose(kind, among),
+        }
+    }
+
     /// "As this enters, choose a nonland card name": a card name, offered only among the names
     /// of cards `among` accepts, as Meddling Mage and Nevermore say. The permanent remembers
     /// the name for as long as it stays ([`Replacement::choose_as_enters`]).
@@ -130,11 +156,11 @@ impl Replacement {
     }
 
     /// "As this becomes attached to a [permanent `to` accepts], choose [one of `cards`]"
-    /// ([`super::Replaced::ThisAttaches`], [`Rewrite::ChooseCard`]). Its controller is asked each
+    /// ([`Replaced::ThisAttaches`], [`Rewrite::ChooseCard`]). Its controller is asked each
     /// time it becomes attached, and may choose the same card again. Dinosaur Headdress.
     pub const fn choose_as_attached(to: &'static Filter, cards: Objects) -> Replacement {
         Replacement {
-            replaces: super::Replaced::ThisAttaches(to),
+            replaces: Replaced::ThisAttaches(to),
             rewrite: Rewrite::ChooseCard(cards),
         }
     }

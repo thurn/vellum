@@ -53,12 +53,6 @@ pub struct Replacement {
 }
 
 impl Replacement {
-    /// Whether its permanent's controller is asked something as the permanent enters
-    /// ([`Rewrite::asks_as_enters`]): not by what happens as it transforms.
-    pub const fn asks_as_enters(&self) -> bool {
-        !matches!(self.replaces, Replaced::ThisTransforms) && self.rewrite.asks_as_enters()
-    }
-
     /// No replacement: the ability is of another kind.
     pub const NONE: Replacement = Replacement {
         replaces: Replaced::None,

@@ -136,7 +136,7 @@ fn imprints_one(effect: &Effect) -> bool {
         Effect::Sequence(
             [
                 Effect::Choose { prompt, .. },
-                Effect::ExileLinked(Objects::Those),
+                Effect::ExileLinked(Objects::Those) | Effect::ExileUntilThisLeaves(Objects::Those),
             ],
         ) => prompt.most == 1,
         Effect::Sequence([Effect::May { .. }, Effect::If { then, .. }]) => imprints_one(then),

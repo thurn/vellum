@@ -122,6 +122,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     resolution_effects::BY_CARD,
     top_card_guess::BY_CARD,
     becoming_attached::BY_CARD,
+    chosen_as_attached::BY_CARD,
     put_into_library_and_mill::BY_CARD,
     control_changes::BY_CARD,
     copied_counters::BY_CARD,

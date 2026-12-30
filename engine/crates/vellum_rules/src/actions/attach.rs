@@ -642,7 +642,7 @@ fn attach_one<L: Layout>(
     let chosen = if game.table.can(Capability::ActsAsAttached) {
         as_attached::chosen(game, attached, host)?
     } else {
-        None
+        as_attached::Chosen::default()
     };
     // Moving from another host is becoming unattached from it (see CR 701.3d).
     if game.state.object(attached).attached_to().is_some() {
@@ -652,8 +652,11 @@ fn attach_one<L: Layout>(
     game.state.attach(attachment, target);
     // Before the layers are read again, so that what it is attached to is never a copy of the
     // card chosen before.
-    if let Some(values) = chosen {
-        game.state.keep_entry_choice(attachment, values)?;
+    if let Some(card) = chosen.card {
+        game.state.keep_entry_choice(attachment, card)?;
+    }
+    for value in chosen.values {
+        game.state.keep_last_chosen(attached, value)?;
     }
     if !aura {
         stop_being_a_creature(game.state, game.table, attachment)?;

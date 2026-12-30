@@ -12,6 +12,11 @@ use crate::layout::Layout;
 use crate::state::{State, Zone};
 use crate::table::{Capability, CardTable, GameTable};
 
+/// The name of an object given a chosen name that no card of the game has
+/// ([`crate::chosen::ChosenValue::Name`] of `None`). [`Names`] keeps it, as the object has a name,
+/// but it says nothing of which name that is, so it is the same as no other.
+pub const UNLISTED_NAME: &str = "Another card";
+
 /// The names an object has. A split card off the stack and a Room with both doors unlocked have
 /// two of their own, and a face-down permanent has none.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -70,9 +75,10 @@ impl Names {
         self.all.is_some()
     }
 
-    /// Whether `name` is one of them.
+    /// Whether `name` is one of them, which [`UNLISTED_NAME`] never is.
     pub fn include(self, name: &str) -> bool {
-        self.own().any(|own| own == name) || self.all.is_some_and(|all| all.include(name))
+        name != UNLISTED_NAME
+            && (self.own().any(|own| own == name) || self.all.is_some_and(|all| all.include(name)))
     }
 
     /// These, which effects set or add, with `printed` as the object's own names where no effect sets
@@ -117,14 +123,12 @@ pub fn same_name(one: impl Into<Names>, other: impl Into<Names>) -> bool {
 /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
 pub fn different_names(names: impl Iterator<Item = Names>) -> usize {
     let (all, plain): (Vec<_>, Vec<_>) = names.partition(|names| names.has_all_of_a_kind());
-    let mut own: Vec<_> = (plain.into_iter().flat_map(Names::own))
+    let own: Vec<_> = (plain.into_iter().flat_map(Names::own))
         .filter(|name| !name.is_empty())
         .collect();
-    crate::sorting::sort(&mut own);
-    own.dedup();
     let apart =
         !all.is_empty() && !(all.iter()).any(|names| own.iter().any(|name| names.include(name)));
-    own.len() + usize::from(apart)
+    count_different(own) + usize::from(apart)
 }
 
 impl<L: Layout> State<L> {
@@ -151,6 +155,21 @@ impl<L: Layout> State<L> {
     pub fn share_an_added_name(&self, t: &GameTable, a: L::Slot, b: L::Slot) -> bool {
         t.can(Capability::AddsAllNames) && same_name(self.names_of(t, a), self.names_of(t, b))
     }
+
+    /// The one name of the permanent in `slot` ([`State::permanent_name`]) that is compared with
+    /// others, or `None` for a permanent with no name and for a chosen name that no card of the
+    /// game has ([`UNLISTED_NAME`]).
+    pub fn compared_name(&self, t: &GameTable, slot: L::Slot) -> Option<&'static str> {
+        Some(self.permanent_name(t, slot)).filter(|&name| !name.is_empty() && name != UNLISTED_NAME)
+    }
+}
+
+/// How many different names `names` has. Each chosen name that no card of the game has
+/// ([`UNLISTED_NAME`]) counts as one of its own, as it is the same as no other.
+pub fn count_different(mut names: Vec<&str>) -> usize {
+    crate::sorting::sort(&mut names);
+    names.dedup_by(|a, b| a == b && *a != UNLISTED_NAME);
+    names.len()
 }
 
 /// Whether some permanent other than the one in `slot` that `accepted` accepts, read

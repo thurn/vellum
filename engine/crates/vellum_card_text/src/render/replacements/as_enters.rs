@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::filters::Kind;
 use crate::ability::Ability;
-use crate::continuous::{Replaced, Replacement, Rewrite};
+use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::effect::Players;
 use crate::filter::Filter;
 
@@ -100,6 +100,23 @@ impl Ctx {
         Some(format!("If {condition}, {first} and {more}."))
     }
 
+    /// "As this Equipment becomes attached to a creature, choose a creature card name", or "choose a
+    /// creature type" ([`Replaced::ThisAttaches`]).
+    pub(super) fn as_attached(
+        &mut self,
+        this: &str,
+        to: Filter,
+        kind: ChosenKind,
+        among: Option<&Filter>,
+    ) -> Vec<String> {
+        let to = self.noun(to, Kind::Permanent).indefinite(Kind::Permanent);
+        let what = match among {
+            Some(among) => self.card_name_among(among),
+            None => super::super::chosen::kind(kind),
+        };
+        vec![format!("as {this} becomes attached to {to}, choose {what}")]
+    }
+
     /// "Look at an opponent's hand", of one player of several.
     pub(super) fn look_at_hand(&mut self, players: Players) -> String {
         let whose = if players == Players::EachOpponent {
@@ -155,18 +172,18 @@ impl Ctx {
     /// enters tapped.": a choice as the permanent enters and, in the same paragraph after it, an
     /// "enters tapped unless you pay life" replacement.
     /// "As this artifact enters, choose an opponent and a card name": two values chosen as the
-    /// permanent enters, in one sentence.
+    /// permanent enters, or as it becomes attached to a creature, in one sentence.
     pub(in crate::render) fn chooses_two(
         &mut self,
         before: &Ability,
         ability: &Ability,
     ) -> Option<String> {
-        if !chooses_as_enters(before) || !chooses_as_enters(ability) {
+        if !choose_together(before, ability) {
             return None;
         }
         let first = self.replacement(before).pop()?;
         let second = self.replacement(ability).pop()?;
-        let second = second.strip_prefix(&format!("as {} enters, choose ", self.this))?;
+        let (_, second) = second.split_once(", choose ")?;
         Some(sentences(&[format!("{first} and {second}")]))
     }
     pub(in crate::render) fn chooses_then_may_pay_life(
@@ -219,7 +236,7 @@ impl Ctx {
 }
 
 /// Whether `ability` has its permanent choose a value as it enters ([`Rewrite::Choose`]).
-pub(in crate::render) fn chooses_as_enters(ability: &Ability) -> bool {
+fn chooses_as_enters(ability: &Ability) -> bool {
     matches!(
         ability.replacement(),
         Some(Replacement {
@@ -227,4 +244,20 @@ pub(in crate::render) fn chooses_as_enters(ability: &Ability) -> bool {
             rewrite: Rewrite::Choose(..),
         })
     )
+}
+
+/// Whether two abilities each have their permanent choose a value at one event, as it enters or as
+/// it becomes attached to a creature ([`Rewrite::Choose`]).
+pub(in crate::render) fn choose_together(before: &Ability, ability: &Ability) -> bool {
+    let as_attached = |ability: &Ability| {
+        matches!(
+            ability.replacement(),
+            Some(Replacement {
+                replaces: Replaced::ThisAttaches(_),
+                rewrite: Rewrite::Choose(..),
+            })
+        )
+    };
+    (chooses_as_enters(before) && chooses_as_enters(ability))
+        || (as_attached(before) && as_attached(ability))
 }

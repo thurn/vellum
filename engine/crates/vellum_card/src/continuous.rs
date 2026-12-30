@@ -13,6 +13,7 @@ mod asks;
 mod duration;
 mod lent;
 mod mana_change;
+mod names;
 mod player_rules;
 mod protection;
 mod pt_signs;
@@ -307,6 +308,12 @@ pub enum Modification {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     /// [CR 613.1e]: https://yawgatog.com/resources/magic-rules/#R6131e
+    ///
+    /// "Its name is the last chosen name" is this of a card name, in place of the names the object
+    /// had. It applies in layer 3 ([CR 612.8]), and only a static ability with no condition says it,
+    /// of its own permanent or of the one it is attached to. Psychic Paper.
+    ///
+    /// [CR 612.8]: https://yawgatog.com/resources/magic-rules/#R6128
     Chosen {
         /// Which kind of chosen value this reads.
         kind: ChosenKind,
@@ -640,25 +647,6 @@ pub enum FlashbackCost {
 const _: () = assert!(size_of::<Modification>() == 24);
 
 impl Modification {
-    /// The name it gives the object it affects, if it sets one ([`Modification::SetName`]).
-    pub const fn sets_name(&self) -> Option<&'static str> {
-        if let Modification::SetName(name) = self {
-            Some(name)
-        } else {
-            None
-        }
-    }
-
-    /// The cards whose names it adds to those of the object it affects, if it adds any
-    /// ([`Modification::AllNames`]).
-    pub const fn adds_all_names(&self) -> Option<&'static crate::Filter> {
-        if let Modification::AllNames(cards) = self {
-            Some(cards)
-        } else {
-            None
-        }
-    }
-
     /// The subtypes this modification can give a permanent or name in a keyword.
     pub(crate) fn granted_subtypes(&self) -> Option<Subtypes> {
         // "Islandwalk" asks whether a land the defending player controls is an Island

@@ -9,8 +9,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 
 /// A chosen player and one chosen value of another kind, either or neither, in two bytes: a row
-/// keeps them for every permanent. No card chooses two values that are both no player: a color and
-/// a creature type together are one value.
+/// keeps them for every permanent. A color and a creature type together are one value, and of a card
+/// name and a creature type, which only a static ability of the permanent reads, the row keeps one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct KnownChoices {
     /// In the low four bits one more than the place of the other value's kind in [`KINDS`], and in
@@ -68,10 +68,16 @@ impl KnownChoices {
                 known.number = value.number();
                 continue;
             }
-            // Of several card names only the first is kept: no ability reads the others of a
-            // permanent that has left.
+            // Of several card names only the first is kept, and of a card name and a creature type
+            // only the name, which is chosen first: no ability reads the others of a permanent that has left.
             if known.kind_and_player & 0xf != 0 {
-                debug_assert_eq!(value.kind(), ChosenKind::CardName, "one value of a kind");
+                let first = KINDS.get(usize::from(known.kind_and_player & 0xf) - 1);
+                debug_assert!(
+                    value.kind() == ChosenKind::CardName
+                        || value.kind() == ChosenKind::CreatureType
+                            && first == Some(&ChosenKind::CardName),
+                    "one value of a kind"
+                );
                 continue;
             }
             if let ChosenValue::ColorAndCreatureType {

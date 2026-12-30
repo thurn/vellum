@@ -61,6 +61,10 @@ impl Ctx {
         };
         let kind = Kind::Card(None);
         let from = match lent.from {
+            // "The exiled card", where one at most is exiled with it, as Idris says.
+            crate::LentFrom::ExiledWithThis(Filter::Any) if self.exiles_one_card() => {
+                format!("{which} of the exiled card")
+            }
             crate::LentFrom::ExiledWithThis(filter) => {
                 let cards = self.noun(filter, kind).plural(kind);
                 format!("{which} of all {cards} exiled with {}", self.this)

@@ -10474,16 +10474,11 @@
   },
   "Bludgeon Brawl": {
     "reason": "wording",
-    "note": "Each such artifact is an Equipment that keeps its other types, \"the permanent it's attached to\" is the equipped creature, and X in both granted abilities is the mana value of the artifact that has them.",
-    "missing": [
-      "creature",
-      "equipped"
-    ],
+    "note": "Each such artifact is an Equipment that keeps its other types, and X in both granted abilities is the mana value of the artifact that has them.",
+    "missing": [],
     "extra": [
       "addition",
-      "attached",
       "other",
-      "permanent",
       "type"
     ]
   },

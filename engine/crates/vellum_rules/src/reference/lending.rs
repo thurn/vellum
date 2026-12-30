@@ -217,7 +217,7 @@ fn lent_by_cards<L: Layout>(
     let (pool, filter) = match spec.from {
         LentFrom::ExiledWithThis(f) => {
             let source = s.object_ref(from);
-            let linked = s.linked(LinkKind::ExiledWith, source);
+            let linked = s.exiled_by_abilities_of(source);
             let (card, _) = s.definition(from).record(t);
             (s.referred_to(t, card, linked), f)
         }
@@ -320,8 +320,8 @@ fn lent_by_permanents<L: Layout>(
         }
         let accepted = parts.iter().all(|part| {
             if *part == NOT_ITS_NAME {
-                (s.permanent_name(t, donor).is_empty()
-                    || s.permanent_name(t, donor) != s.permanent_name(t, from))
+                (s.compared_name(t, donor))
+                    .is_none_or(|name| s.compared_name(t, from) != Some(name))
                     && !s.share_an_added_name(t, donor, from)
             } else if *part == OTHER {
                 donor != from

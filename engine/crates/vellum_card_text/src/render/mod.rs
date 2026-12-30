@@ -600,7 +600,10 @@ impl Ctx {
             let noun = enchant.map_or("permanent", |spec| enchanted_noun(spec.filter));
             let card = enchant.is_some_and(|spec| spec.kind == crate::TargetKind::GraveyardCard);
             Attached::Aura { noun, card }
-        } else if subtypes.contains(Subtype::Equipment) {
+        } else if subtypes.contains(Subtype::Equipment)
+            || face.grants.iter().any(crate::Ability::is_equip)
+        {
+            // An ability given to artifacts with equip speaks of what they equip.
             Attached::Equipment
         } else if subtypes.contains(Subtype::Fortification) {
             Attached::Fortification
