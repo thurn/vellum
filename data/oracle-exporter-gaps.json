@@ -14531,5 +14531,17 @@
     "card": "V.A.T.S.",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "Vellum chooses zero targets, and the exporter queues TestPlayer.TARGET_SKIP for V.A.T.S.'s target, which XMage leaves unused, so its test player reports one queued target too many. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sliver Gravemother",
+    "scenario": "granted encore makes a copy for each of three opponents and sacrifices those left",
+    "gap": "The encore that Sliver Gravemother gives is one the engine makes for each card's mana value, so the card descriptions list no such granted ability, and the exporter cannot write the text by which XMage selects it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sliver Gravemother",
+    "scenario": "granted encore makes a copy for each of three opponents and sacrifices those left",
+    "gap": "The card descriptions list no granted ability for the encore that Sliver Gravemother gives. The harness could not play it either: Forge's declaration of attackers never completes once an encore copy must attack."
   }
 ]

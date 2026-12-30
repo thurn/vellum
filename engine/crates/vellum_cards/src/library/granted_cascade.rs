@@ -9,6 +9,7 @@ use crate::names;
 
 mod from_hand;
 mod lands;
+mod twice_from_hand;
 
 const FIRST: &str = names::THE_FIRST_SLIVER;
 /// {1}{G}, so its cascade finds a spell with mana value 1.
@@ -203,4 +204,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FIRST, TWICE),
     (from_hand::WILDSEAR, from_hand::SCENARIOS),
     (lands::AVERNA, lands::SCENARIOS),
+    (twice_from_hand::ZHULODOK, twice_from_hand::SCENARIOS),
 ];

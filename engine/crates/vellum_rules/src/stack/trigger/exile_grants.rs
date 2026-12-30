@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Finds listeners for the matching that the parent module declares.
 
-use vellum_card::{Castings, Governed};
+use vellum_card::{Ability, Castings, Governed};
 
 use super::other_zones::Visit;
 use crate::bitboard::Bitboard;
@@ -17,6 +17,7 @@ use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::state::{AbilityController, AbilityRef, RuleKind, State, TriggeredAbility, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::elsewhere::spell_kind;
 use vellum_kernel::listener::exiled_kind;
 
@@ -117,6 +118,10 @@ pub(super) fn visit<L: Layout>(
         let (spell_card, spell_face) = s.definition(slot).record(t);
         let face = t.def(spell_card).face(spell_face);
         let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
+        // A filter by mana value counts the X announced for the spell (see CR 202.3e).
+        let x = (s.spell(s.object_ref(slot)))
+            .and_then(|spell| s.spell_entry(spell))
+            .map_or(0, |entry| entry.x.to_u64());
         let found: Vec<_> = rule_change::makers(s, t, RuleKind::GrantCastAbility)
             .filter_map(|(maker, id, you)| {
                 let rule = t.rule(id);
@@ -130,7 +135,7 @@ pub(super) fn visit<L: Layout>(
                         spells,
                         face,
                         spelled.as_ref(),
-                        0,
+                        x,
                         &s.words_of(maker),
                     )
                     || !cast_from_its_zone(s, t, player, slot, spells)
@@ -138,7 +143,14 @@ pub(super) fn visit<L: Layout>(
                 {
                     return None;
                 }
-                let (card, granter_face) = s.definition(maker).record(t);
+                // The rule may be that of a card under a merged permanent, whose face has the grant.
+                let (card, granter_face) = std::iter::once(s.definition(maker).record(t))
+                    .chain(s.merged_faces_now(t, maker))
+                    .find(|&(card, face)| {
+                        (t.def(card).face(face).abilities.iter())
+                            .filter_map(Ability::rule)
+                            .any(|made| std::ptr::eq(made, rule))
+                    })?;
                 Some((card, granter_face, grant))
             })
             .collect();

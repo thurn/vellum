@@ -64,6 +64,9 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
                 .to_owned(),
         ]));
     }
+    if let Some(text) = cascade_twice(ctx, before, ability) {
+        return Some(text);
+    }
     if same_reveal_first_draw_on_your_turn(before, ability) {
         let first = ctx.paragraph(before);
         let second = ctx.paragraph(ability);
@@ -167,6 +170,32 @@ pub(super) fn joins(face: &Face, before: &Ability, ability: &Ability) -> bool {
     ability.shares_paragraph()
         || joins_unmarked(before, ability)
         || or_the_chosen_color(face, before, ability)
+        || cascades_twice(face, before, ability)
+}
+
+/// "[spells] have 'Cascade, cascade.'", of two rule changes that [`cascades_twice`] accepts.
+fn cascade_twice(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    (ctx.face).filter(|face| cascades_twice(face, before, ability))?;
+    let once = ctx.paragraph(before);
+    let once = once.strip_suffix(" have cascade.")?;
+    Some(format!("{once} have \"Cascade, cascade.\""))
+}
+
+/// Whether two rule changes give the same spells of the same players cascade as they are cast
+/// ([`Governed::GrantCastAbility`]): "[spells] have 'Cascade, cascade.'"
+fn cascades_twice(face: &Face, before: &Ability, ability: &Ability) -> bool {
+    let given = |ability: &Ability| {
+        let rule = ability.rule().filter(|_| ability.condition().is_none())?;
+        match rule.what {
+            Governed::GrantCastAbility { spells, grant }
+                if face.grants[grant.index()].is_cascade() =>
+            {
+                Some((rule.players, spells))
+            }
+            _ => None,
+        }
+    };
+    given(before).is_some_and(|first| given(ability) == Some(first))
 }
 
 /// Whether two abilities that no definition marks as one paragraph are printed as one.
