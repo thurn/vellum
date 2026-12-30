@@ -448,6 +448,9 @@ pub struct CacheGate {
     pub on_replay_listing: Mutex<VecDeque<Hook>>,
     /// Run during each run of checks on a replay or its base (see [`CacheGate::during_recheck`]).
     pub on_recheck: Mutex<Option<During>>,
+    /// Run after the checks of a replay or its base have finished (see
+    /// [`CacheGate::after_recheck`]).
+    pub on_rechecked: Mutex<Option<During>>,
     /// How many seconds each check takes. One not named takes as long as its whole run.
     pub took: Mutex<Vec<(&'static str, f64)>>,
     /// The fixes the hub recorded, which `fixes` answers for each check by name.
@@ -708,6 +711,9 @@ impl LandGate for CacheGate {
         }
         // A replay runs the change itself, so it says nothing of what `staging` lacks.
         let mut verdicts = self.run_checks(ctx, tree, &named, options);
+        if let Some(after) = self.on_rechecked.lock().unwrap().as_ref() {
+            after();
+        }
         verdicts.retain(|verdict| !verdict.absent);
         verdicts
     }
