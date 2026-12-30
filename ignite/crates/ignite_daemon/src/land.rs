@@ -528,37 +528,31 @@ impl Landing {
                     .map(|r| &r.passed)
                     .or(last_passed.as_ref());
                 pass.turns = Some(&turns);
-                // Previously failed checks can refuse the landing before the full gate runs.
+                let source = watch::Replay::new(&held.path, &rebased.head);
+                // A tip that moves to a copy of the change, or to a change it conflicts with,
+                // ends the gate at once (see `watch`), and the checks run before it too.
                 let gate = || {
                     timeline.start_gate(ctx, &self.records);
-                    if let Some(refused) =
-                        self.recheck_first(ctx, &gate_tree, &rebased.head, &options, &excused)
-                    {
-                        return Ok(Ok(refused));
-                    }
-                    // A tip that moves to a copy of the change, or to a change it conflicts with,
-                    // ends the gate at once (see `watch`).
                     let gated = watch::unless_settled(
                         ctx,
-                        &watch::Replay::new(&held.path, &rebased.head),
+                        &source,
                         &tip,
                         &|| {
                             self.frozen_mid_gate(ctx, held, &session, &ticket, &|| {
                                 crate::emergency::ignite_only(ctx, &held.path, &changed)
                             })
                         },
-                        || self.gate_pass(ctx, &pass, &mut excused, None),
+                        || {
+                            // Previously failed checks can refuse the landing before the gate.
+                            let (commit, tree) = (&rebased.head, &gate_tree);
+                            self.recheck_first(ctx, tree, commit, &options, &excused)
+                                .map_or_else(|| self.gate_pass(ctx, &pass, &mut excused, None), Ok)
+                        },
                     )
-                    .map_err(|(settled, ended)| {
-                        self.note_checked_end(
-                            ctx,
-                            &ticket,
-                            &held.path,
-                            &rebased,
-                            &ended,
-                            oldest_base.clone(),
-                        );
-                        settled.reply(ctx)
+                    .or_else(|(settled, ended)| {
+                        let since = oldest_base.clone();
+                        self.note_checked_end(ctx, &ticket, &held.path, &rebased, &ended, since);
+                        self.ended_gate(ctx, &source, settled, ended)
                     })?;
                     if steps::stop_requested() {
                         return Err(stopped());
@@ -574,7 +568,8 @@ impl Landing {
                     }
                     Some(Ok(gated)) => gated,
                     Some(Err(moved)) => {
-                        "staging advanced during the baseline check".clone_into(&mut last_cause);
+                        last_cause =
+                            format!("{staging} moved to {} {}", short(&moved.tip), moved.cause);
                         last_passed = base::partial_passed(&rebased.head, &changed, *moved.partial)
                             .or(last_passed);
                         excused.clear();

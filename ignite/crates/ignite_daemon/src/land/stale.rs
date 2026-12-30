@@ -87,7 +87,8 @@ pub(super) enum Heeds {
 /// Why a recheck gave no result: `staging` moved.
 pub(super) struct Stale {
     pub tip: Commit,
-    /// A conflict ends the landing instead of starting another pass.
+    /// A conflict ends the landing instead of starting another pass, unless the newest tip no
+    /// longer conflicts (see [`super::Landing::confirmed`]).
     pub conflicts: Option<Vec<String>>,
     /// How long its checks had run, or `None` when the tip had moved before they began.
     pub ran_s: Option<f64>,
@@ -334,6 +335,10 @@ impl ReadPaths {
         .ok()
         .filter(|now| now != onto)?;
         if let Ok(Rebase::Conflict { files }) = source.onto(ctx, &tip) {
+            // `staging` may have moved on since the last fetch.
+            if !fetch {
+                return self.probe(ctx, true);
+            }
             self.stop(staging, tip, false, Some(files));
             return None;
         }

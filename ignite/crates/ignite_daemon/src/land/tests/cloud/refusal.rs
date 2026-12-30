@@ -271,7 +271,9 @@ fn a_push_whose_answer_is_lost_lands_in_the_same_command_without_a_second_push()
 
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
         assert_eq!(std::fs::read_to_string(pushes).unwrap(), "push\n");
-        assert_eq!(container.ctx.git.tip("main").unwrap(), head);
+        // A replay gives the commit a new date, so only its files are the same.
+        let tip = container.ctx.git.tip("main").unwrap();
+        assert_eq!(container.ctx.git.changed(&tip, &head).unwrap(), [""; 0]);
         assert_eq!(container.gate.passes.lock().unwrap().len(), 1);
         assert_eq!(container.hub.hub.landings().len(), 1);
         assert!(container.landing.records.all().unwrap().is_empty());

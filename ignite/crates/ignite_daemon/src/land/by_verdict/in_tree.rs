@@ -9,6 +9,7 @@ use super::super::base::NO_FREE_TREE;
 use super::super::env::{CheckVerdict, GateTree, WaitGuard};
 use super::super::kept_tree::KeptTree;
 use super::super::stale::{self, Heeds, ReadPaths, Stale};
+use super::super::watch::Settled;
 use super::held;
 use super::planned::Recheck;
 use super::recheck::not_run;
@@ -211,10 +212,12 @@ impl Landing {
                 reads,
                 tree,
             }))),
-            Some((Err(stale), tree)) => {
+            Some((Err(mut stale), tree)) => {
                 turns.remember_verdicts(&candidate.onto, &stale.verdicts, 0.0);
-                if let Some(files) = stale.conflicts {
-                    return Err(super::super::replies::conflict(ctx, &stale.tip, &files));
+                if let Some(files) = stale.conflicts.clone() {
+                    let tip = stale.tip;
+                    let settled = Settled::Conflicts { tip, files };
+                    stale.tip = self.confirmed(ctx, recheck.source, settled)?;
                 }
                 turns.kept.set(tree);
                 let staging = &ctx.config.repository.staging;

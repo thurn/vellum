@@ -5770,5 +5770,10 @@
     "label": "A build of the engine's tests no longer compiles eight libraries a second time as test programs that hold no tests (`vellum_card_shared`, `vellum_console`, `vellum_exhaust`, `vellum_messages`, `vellum_messages_build`, `vellum_module`, `vellum_module_testing` and `vellum_scenario_types`). A build of the whole engine side compiles 8 fewer units, 5 of which every change to the card vocabulary had rebuilt. The same tests run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing ends two more kinds of work once `staging` conflicts with it: the comparison with `staging` of a check that failed on a replay, and, in exact-tip mode, the checks that run before the gate because they refused the last landing. A replay onto the new tip that fails is tried again, so its conflict is no longer missed. A conflict that is gone when the gate has ended no longer refuses the landing.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

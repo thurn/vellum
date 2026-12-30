@@ -8,6 +8,8 @@ use super::{Commit, Context, Landing, Stop, error_reply, line, render, unanswere
 pub(super) enum Stage {
     BeforeChecks,
     BeforePush,
+    /// After a tip that conflicts with the change, or holds it, ended the landing's checks.
+    Confirming,
 }
 
 impl Landing {
@@ -19,6 +21,7 @@ impl Landing {
             let when = match stage {
                 Stage::BeforeChecks => "before this pass ran any check",
                 Stage::BeforePush => "after the checks, before the push",
+                Stage::Confirming => "to confirm what ended the checks",
             };
             let stage = format!("reading {staging} {when}");
             if !error.access_refused() {

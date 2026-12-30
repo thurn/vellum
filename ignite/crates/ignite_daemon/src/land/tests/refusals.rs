@@ -148,6 +148,22 @@ fn a_conflict_and_a_tip_that_keeps_moving_name_their_reason() {
     let conflicted = refusals(&world.hub.hub)[0].refusal.clone().unwrap();
     assert_eq!(conflicted.conflicts, ["a.txt"]);
 
+    // The same reason and files when the tip comes to conflict while the gate runs.
+    let (world, handles) = recording();
+    world.git.repo.lock().unwrap().overlaps_conflict = true;
+    let git = world.git.clone();
+    world.queue_hook(move || {
+        git.land_other(&[("a.txt", "theirs")]);
+        let activity = crate::steps::current().expect("the landing's activity");
+        assert!(activity.wait_stop_requested(std::time::Duration::from_secs(120)));
+    });
+    let handle = landing(&handles);
+    let (_, refused) = super::watch::in_activity(|| resumed::run(&world, handle.as_str()));
+    assert_eq!(refused.exit, Exit::Conflict, "{}", refused.text);
+    assert_eq!(sent(&world), [reason("conflict", &[])]);
+    let conflicted = refusals(&world.hub.hub)[0].refusal.clone().unwrap();
+    assert_eq!(conflicted.conflicts, ["a.txt"]);
+
     let (world, handles) = recording();
     for n in 0..super::super::MAX_PASSES {
         let git = world.git.clone();

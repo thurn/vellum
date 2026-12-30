@@ -459,6 +459,12 @@ impl Turns {
         self.unfinished(seconds);
         self.owes.only_first = self.recheck_s.is_none() && !stale.only_listed;
         self.recheck_s = Some(self.recheck_s.unwrap_or(0.0).max(seconds));
+        if stale.conflicts.is_some() {
+            return format!(
+                "{staging} moved from {onto} to {tip} after a conflicting tip had ended the \
+                 recheck after {seconds:.0} s"
+            );
+        }
         format!(
             "{staging} moved from {onto} to {tip} and changed what the recheck reads, so it was \
              ended after {seconds:.0} s"
