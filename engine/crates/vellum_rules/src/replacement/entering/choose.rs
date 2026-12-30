@@ -16,9 +16,7 @@
 //!
 //! Implements: none. Asks the choice the parent module's rule makes.
 
-use vellum_card::{
-    ChosenKind, Colors, Face, Filter, Keywords, Prompt, Purpose, Rewrite, Words,
-};
+use vellum_card::{ChosenKind, Colors, Face, Filter, Keywords, Prompt, Purpose, Rewrite, Words};
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_kernel::memos::{LinkKind, Memo};
 use vellum_kernel::query::Copiable;

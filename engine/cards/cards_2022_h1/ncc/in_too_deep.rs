@@ -39,8 +39,7 @@ pub static CARD: CardDef = Printed::InTooDeep
     ])
     // A Clue's "{2}, Sacrifice this artifact: Draw a card."
     .grants(&[
-        Ability::activated(Cost::of(mana("{2}"), &[CostPart::SACRIFICE]))
-            .effect(&draw(you(), 1)),
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::SACRIFICE])).effect(&draw(you(), 1)),
     ])
     .card();
 
@@ -57,7 +56,13 @@ pub mod scenarios {
             .interaction(&[GIANT])
             .battlefield(
                 P0,
-                &[GIANT, Card::Island, Card::Island, Card::Island, Card::Island],
+                &[
+                    GIANT,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
             )
             .hand(P0, &[DEEP])
             .actions(&[

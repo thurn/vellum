@@ -385,9 +385,9 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::TwoColors => ChosenValue::Color(*Colors::EACH.get(usize::from(n))?),
             // Two questions, of a color and of a creature type, have its candidates. And the number
             // of a word says nothing of who chose it.
-            ChosenKind::ColorAndCreatureType
-            | ChosenKind::WordOfEach
-            | ChosenKind::Keywords => return None,
+            ChosenKind::ColorAndCreatureType | ChosenKind::WordOfEach | ChosenKind::Keywords => {
+                return None;
+            }
             ChosenKind::Word => {
                 TextWord::of_number(n)?;
                 ChosenValue::Word(n)
