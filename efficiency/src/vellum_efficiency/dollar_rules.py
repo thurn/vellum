@@ -259,8 +259,8 @@ def small_reads(c: Context) -> list[Item]:
 
     def close() -> None:
         if len(run) >= SMALL_READ_RUN:
-            spent = sum(r.dollars for r in run)
-            saved = sum(r.read_dollars for r in run[1:])
+            spent = sum((r.dollars for r in run), 0.0)
+            saved = sum((r.read_dollars for r in run[1:]), 0.0)
             bead = run[-1].bead
             rows.append((role_of(c.facts, bead), bead, spent, spent - saved, saved))
         run.clear()
