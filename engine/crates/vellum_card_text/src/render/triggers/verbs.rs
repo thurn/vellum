@@ -1,7 +1,7 @@
 //! The verb phrase of an object's trigger event: "enters", "dies", "attacks", "deals combat
 //! damage to a player".
 
-use super::{Ctx, damage, objects};
+use super::{Ctx, Kind, damage, objects};
 use crate::Duration;
 use crate::effect::Players;
 use crate::render::filters::{self, need_not_be_creature};
