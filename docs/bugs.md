@@ -42,6 +42,7 @@ was not found and fixed in the same session. Newest first.
   creature stayed and nothing was drawn (CR 121.3a). No type ties a choice that
   offers a draw to the draw being possible. Guard: the Decoy Gambit scenario
   "only one opponent can give a card while you may draw one each turn".
+
 - When two players each secretly chose an opponent for permanents entering
   together, a state dealt for the second player's AI while they were asked
   replayed the first player's true choice. The redraw covered what permanents
