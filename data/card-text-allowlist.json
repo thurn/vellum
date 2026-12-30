@@ -2972,16 +2972,13 @@
   },
   "Monument to Perfection": {
     "reason": "wording",
-    "note": "The rendered text spells out the same type, base power and toughness changes one by one, and the same count of differently named basic, Sphere and Locus lands.",
+    "note": "The rendered text counts differently named basic, Sphere and Locus permanents that are lands, saying \"basic permanent, Sphere, or Locuses\" for \"lands ... among the basic, Sphere, and Locus lands\".",
     "missing": [
       "among"
     ],
     "extra": [
-      "addition",
       "locuse",
-      "other",
-      "permanent",
-      "type"
+      "permanent"
     ]
   },
   "In the Trenches": {
