@@ -97,14 +97,9 @@ pub fn repatched(
 /// Replays only the specified patches, in caller order. No other ancestor is included.
 pub fn replay_selected(repo: &Path, tip: &Commit, commits: &[Commit]) -> Result<Rebase> {
     objects::require_merge_tree(repo)?;
-    apply(
-        repo,
-        tip,
-        commits.iter().cloned().map(Ok),
-        0,
-        None,
-        &|_| false,
-    )
+    apply(repo, tip, commits.iter().cloned().map(Ok), 0, None, &|_| {
+        false
+    })
 }
 
 /// A repair may edit a line twice. Replaying its intermediate versions

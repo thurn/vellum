@@ -31,7 +31,12 @@ fn land(additions: bool, compiles: bool, lint: &[&str]) -> (World, Reply) {
     }
     if !compiles {
         let broken = vec![("text/lead.rs", MINE)];
-        world.gate.unbuildable_with.lock().unwrap().push(("unit:text", broken));
+        world
+            .gate
+            .unbuildable_with
+            .lock()
+            .unwrap()
+            .push(("unit:text", broken));
     }
     let reply = world.land_as("tree-01", "local_a");
     (world, reply)
@@ -51,7 +56,13 @@ fn merged_additions_land_after_lint_passes() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(!world.gate.checks_runs.lock().unwrap().is_empty());
     assert_eq!(world.git.pushes().len(), 1);
-    assert!(reply.text.contains("kept both sides' added lines in text/lead.rs"), "{}", reply.text);
+    assert!(
+        reply
+            .text
+            .contains("kept both sides' added lines in text/lead.rs"),
+        "{}",
+        reply.text
+    );
 }
 
 #[test]

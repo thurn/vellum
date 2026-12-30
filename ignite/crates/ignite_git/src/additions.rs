@@ -118,10 +118,7 @@ fn keep_both(conflicted: &[u8], ours: &str, theirs: &str) -> Option<Vec<u8>> {
 
 /// The mode of `file` in `commit`, or `None` when the commit does not hold it.
 fn mode(repo: &Path, commit: &str, file: &str) -> Result<Option<String>> {
-    let entry = cmd::run(
-        repo,
-        ["--literal-pathspecs", "ls-tree", commit, "--", file],
-    )?;
+    let entry = cmd::run(repo, ["--literal-pathspecs", "ls-tree", commit, "--", file])?;
     Ok(entry.split_whitespace().next().map(str::to_owned))
 }
 

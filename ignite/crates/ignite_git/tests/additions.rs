@@ -48,7 +48,10 @@ fn with_arm(arm: &str) -> String {
 fn two_arms_added_at_one_place_are_both_kept_the_landed_one_first() {
     let (c, d) = (with_arm("C => 3"), with_arm("D => 4"));
     let merged = replay("additions-both", &[("list.rs", &c)], &[("list.rs", &d)]);
-    assert_eq!(merged.unwrap().trim_end(), with_arm("C => 3,\n    D => 4").trim_end());
+    assert_eq!(
+        merged.unwrap().trim_end(),
+        with_arm("C => 3,\n    D => 4").trim_end()
+    );
 }
 
 #[test]
@@ -58,7 +61,10 @@ fn a_line_edited_beside_the_other_addition_still_conflicts() {
         ("additions-landed-edit", &edited, &added),
         ("additions-own-edit", &added, &edited),
     ] {
-        assert_eq!(replay(name, &[("list.rs", landed)], &[("list.rs", mine)]), None);
+        assert_eq!(
+            replay(name, &[("list.rs", landed)], &[("list.rs", mine)]),
+            None
+        );
     }
 }
 

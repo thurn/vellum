@@ -3935,6 +3935,7 @@ The steps, in order:
    edits, settle a record an earlier landing of the ticket left, and run the
    formatters of `[format]` on the changed files, committing what they change
    (see [Formatting at landing](#formatting-at-landing)).
+
 2. The base is the merge base of the tree's `HEAD` with the tip. A base
    committed more than `max_base_age_hours` (12) ago is replaced: the ticket
    tree is rebased onto the tip for real, so a verdict never rests on code half
@@ -3944,6 +3945,7 @@ The steps, in order:
    stays put, the next gate can reuse completed families whose inputs have not
    changed. It retries the failed build or listing. If either still fails on the
    tip, the landing is refused.
+
 3. Look up the verdict for the tree's files, the base and the `[gate]` section,
    at the hub and then in the daemon's local table. Without a verdict, try
    replaying the commits onto the current tip in Git's object database if the
@@ -4032,6 +4034,7 @@ The steps, in order:
    built the same product before. Of the 83 times to 2026-12-23 that a machine's
    landing passed the gate again on a newer base, 59 were for changes to the
    engine, and in 22 of those the engine's part of the patch had not changed.
+
 4. Reuse the earlier replay if its ticket head and tip are still current.
    Otherwise rebase the commits onto the tip in Git's object database
    (`Git::replay`). If the ticket and the changes from its gated base to the tip
@@ -4152,23 +4155,23 @@ The steps, in order:
 
    With `[land] merge_additions` set, a replay that conflicts only where both
    sides added lines is merged instead of refused. A conflicting file qualifies
-   when it matches `paths`, the base, the tip and the commit all hold it with one
-   mode, and no conflicting hunk has a line of the base: neither side removed or
-   changed one there. The result keeps the lines of `staging` and then the
-   ticket's. One hunk or file that does not qualify refuses the landing with its
-   conflict. Nobody has compiled the merged text, so the replay runs the checks
-   of the `lint` families whose inputs both sides touch, whatever
+   when it matches `paths`, the base, the tip and the commit all hold it with
+   one mode, and no conflicting hunk has a line of the base: neither side
+   removed or changed one there. The result keeps the lines of `staging` and
+   then the ticket's. One hunk or file that does not qualify refuses the landing
+   with its conflict. Nobody has compiled the merged text, so the replay runs
+   the checks of the `lint` families whose inputs both sides touch, whatever
    `recheck_builds` and `recheck_shared_packages` say. Unless each family has a
    check that runs and every one that runs passes, the landing is refused with
-   the original conflict rather than the lint failure. A lint check that already fails on
-   `staging` does not count as passing. A real rebase, as for an aged base, still
-   stops at the conflict. This repository merges `.rs` files under
+   the original conflict rather than the lint failure. A lint check that already
+   fails on `staging` does not count as passing. A real rebase, as for an aged
+   base, still stops at the conflict. This repository merges `.rs` files under
    `engine/crates/` and lints with Clippy and `rust-format`, because two `mod`
-   lines can each be in order alone and out of order together. Before the rule was added, 859
-   landings of the day to December 30, 2026 gave 539 pairs that edited one file
-   within two hours at adjacent lines. Both sides only added lines in 202 of
-   them (37%), and the merged text of 195 of those compiled or was what
-   `staging` already held.
+   lines can each be in order alone and out of order together. Before the rule
+   was added, 859 landings of the day to December 30, 2026 gave 539 pairs that
+   edited one file within two hours at adjacent lines. Both sides only added
+   lines in 202 of them (37%), and the merged text of 195 of those compiled or
+   was what `staging` already held.
 
 5. Tell the hub, record the commits and the files they touch on the ticket with
    the agent's note, close the ticket, and release the ticket tree parked at its
