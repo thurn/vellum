@@ -10,10 +10,10 @@
 
 use crate::prelude::*;
 
-const EVEN: Filter = stat::mana_value_even();
+const EVEN: Filter = mana_value_even();
 
 const ODD_PERMANENT: Filter =
-    Filter::All(&[Filter::Types(Types::PERMANENT), stat::mana_value_odd()]);
+    Filter::All(&[Filter::Types(Types::PERMANENT), mana_value_odd()]);
 
 pub static CARD: CardDef = Printed::DesecrateReality
     .abilities(&[Ability::spell()
