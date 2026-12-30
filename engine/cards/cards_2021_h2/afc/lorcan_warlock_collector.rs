@@ -40,13 +40,14 @@ pub static CARD: CardDef = Printed::LorcanWarlockCollector
             if_then(if_you_do(), &put_onto_battlefield(&AS_A_WARLOCK)),
         ])),
         Ability::replacing(&Replacement::dies_to(
-            &Filter::All(&[Filter::Subtype(Subtype::Warlock), Filter::Whose(&Players::You)]),
+            &Filter::All(&[
+                Filter::Subtype(Subtype::Warlock),
+                Filter::Whose(&Players::You),
+            ]),
             Zone::Exile,
         )),
     ])
-    .wordings(&[Wording::of(0)
-        .says_put_onto()
-        .refers(&[(1, Reference::It)])])
+    .wordings(&[Wording::of(0).says_put_onto().refers(&[(1, Reference::It)])])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -13,10 +13,11 @@ was not found and fixed in the same session. Newest first.
 
 - Paying a cost with Victory Chimes stopped the game: "A player of your choice
   adds {C}" asked the chosen player for the color of the mana, and offered none,
-  because colorless is no color. A mana ability for a chosen player had only ever
-  made a color. The payment now asks for no color of colorless mana. Guard:
+  because colorless is no color. A mana ability for a chosen player had only
+  ever made a color. The payment now asks for no color of colorless mana. Guard:
   Victory Chimes's scenario "its controller activates it to pay for a spell",
   and the check in `replacement::answer` that a choice has a candidate.
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the

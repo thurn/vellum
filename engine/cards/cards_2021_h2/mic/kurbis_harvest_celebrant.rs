@@ -18,14 +18,14 @@ pub static CARD: CardDef = Printed::KurbisHarvestCelebrant
             &Amount::ManaSpent(Objects::This),
         )),
         Ability::activated(Cost::of_parts(&[CostPart::remove(CounterKind::PlusOne)]))
-        .target(
-            &TargetSpec::one(
-                TargetKind::Permanent,
-                Filter::All(&[creature(), with_counter(CounterKind::PlusOne)]),
+            .target(
+                &TargetSpec::one(
+                    TargetKind::Permanent,
+                    Filter::All(&[creature(), with_counter(CounterKind::PlusOne)]),
+                )
+                .other(),
             )
-            .other(),
-        )
-        .effect(&prevent_all_damage(target())),
+            .effect(&prevent_all_damage(target())),
     ])
     .card();
 
@@ -35,18 +35,19 @@ pub mod scenarios {
 
     const KURBIS: &str = Card::KurbisHarvestCelebrant;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("the commander tax counts as mana spent to cast it")
-            .format(GameFormat::Commander)
-            .command_zone(P0, &[KURBIS])
-            .command_zone(P1, &[Prop::Flier])
-            .commander_casts(P0, 1)
-            .battlefield(P0, &[Card::Forest; 5])
-            .actions(&[
-                ME.casts(KURBIS),
-                ME.x(1),
-                Resolve,
-                ME.counters(KURBIS, CounterKind::PlusOne, 5),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the commander tax counts as mana spent to cast it")
+                .format(GameFormat::Commander)
+                .command_zone(P0, &[KURBIS])
+                .command_zone(P1, &[Prop::Flier])
+                .commander_casts(P0, 1)
+                .battlefield(P0, &[Card::Forest; 5])
+                .actions(&[
+                    ME.casts(KURBIS),
+                    ME.x(1),
+                    Resolve,
+                    ME.counters(KURBIS, CounterKind::PlusOne, 5),
+                ]),
+        ];
 }
