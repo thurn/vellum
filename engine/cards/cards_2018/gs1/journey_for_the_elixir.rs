@@ -40,7 +40,6 @@ pub mod scenarios {
                 .hand(P0, &[JOURNEY])
                 .graveyard(P0, &[Card::Island])
                 .library(P0, &[Card::JiangYanggu, Prop::Instant])
-                .interaction(&[Card::JiangYanggu])
                 .actions(&[
                     ME.casts(JOURNEY),
                     Resolve,
