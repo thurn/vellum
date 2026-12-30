@@ -27,6 +27,10 @@ use crate::table::{Capability, GameTable};
 /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
 pub(super) fn counters_if<L: Layout>(
     s: &State<L>,
     t: &GameTable,
