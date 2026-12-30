@@ -70,7 +70,7 @@ pub mod scenarios {
                     at(THEM),
                     ME.attacks_with(REBEL),
                     at(Player(P2)),
-                ME.done_attacking(),
+                    ME.done_attacking(),
                     Resolve,
                     Resolve,
                     ME.has_cards(Zone::Exile, 2),
