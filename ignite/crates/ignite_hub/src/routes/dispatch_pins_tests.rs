@@ -192,6 +192,38 @@ fn an_epics_machine_pin_applies_to_its_children() {
 }
 
 #[test]
+fn a_cloud_epics_acceptance_verifier_is_offered_to_a_fleet_worker() {
+    let mut conn = super::cloud_tests::hub_with_cloud();
+    let child = file(&mut conn, &[("Part", &["tier:light"], &[])]).remove(0);
+    let epic = tickets::load(&conn, child.as_str())
+        .unwrap()
+        .unwrap()
+        .parent
+        .unwrap();
+    set(&conn, epic.as_str(), "labels", r#"["machine:cloud"]"#);
+    set(&conn, epic.as_str(), "acceptance", "Measure the result.");
+
+    let worker = free("m-2", &["local_fleet"]);
+    let (status, offer) = post(&mut conn, "/next", &worker, start());
+    assert_eq!(status, 200, "{offer}");
+    assert_eq!(offer, Value::Null);
+
+    let request = serde_json::from_value(json!({"ops": [
+        {"op": "close", "id": child, "reason": "Done"}
+    ]}))
+    .unwrap();
+    let batch::BatchOutcome::Applied(reply) =
+        batch::apply(&mut conn, &request, "planner", "m-1", at(1.0)).unwrap()
+    else {
+        panic!("closing conflicted");
+    };
+    let verifier = &reply.results[0].filed[0];
+    let (status, offer) = post(&mut conn, "/next", &worker, at(2.0));
+    assert_eq!(status, 200, "{offer}");
+    assert_eq!(offer["ticket"], verifier.as_str());
+}
+
+#[test]
 fn a_ticket_holding_master_falls_back_when_its_machine_is_silent() {
     let mut conn = two_machines();
     let ids = file(&mut conn, &[("fault on cygnus", &[], &[])]);

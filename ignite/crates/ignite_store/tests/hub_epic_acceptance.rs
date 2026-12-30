@@ -10,6 +10,7 @@ use serde_json::json;
 use common::{Hub, create, create_with};
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::tickets::{OperationResult, Status, TicketType};
+use ignite_store::hub::pins;
 
 fn close(hub: &mut Hub, id: &str) -> OperationResult {
     hub.batch(json!([{"op": "close", "id": id, "reason": "Done"}]))
@@ -74,6 +75,46 @@ fn the_last_child_of_an_epic_with_an_acceptance_files_a_verify_child() {
     assert_eq!(names(&done.closed), [epic.as_str()]);
     assert!(done.filed.is_empty());
     assert_eq!(hub.show(epic).ticket.status, Status::Closed);
+}
+
+#[test]
+fn a_fleet_acceptance_verifier_bypasses_only_its_inherited_cloud_pin() {
+    let mut hub = Hub::new();
+    let ids = hub.ids(json!([
+        create(
+            "Epic",
+            None,
+            json!({
+                "type": "epic",
+                "acceptance": "Measure the result.",
+                "labels": ["machine:cloud", "provider:codex", "no-provider:other"]
+            })
+        ),
+        create("Part", Some("$0"), json!({"labels": ["needs:fleet"]})),
+    ]));
+    let part = &ids[1];
+    let filed = close(&mut hub, part);
+    let verify = filed.filed[0].as_str();
+
+    assert_eq!(
+        pins::of(&hub.conn, part).unwrap().machine.as_deref(),
+        Some("cloud")
+    );
+    let verifier_pins = pins::of(&hub.conn, verify).unwrap();
+    assert_eq!(verifier_pins.machine, None);
+    assert_eq!(verifier_pins.provider.as_deref(), Some("codex"));
+    assert!(verifier_pins.excludes_provider("other"));
+
+    for machine in ["jarvis", "cloud"] {
+        hub.batch(json!([{
+            "op": "update", "id": verify,
+            "set": {"labels": ["needs:fleet", format!("machine:{machine}")]}
+        }]));
+        assert_eq!(
+            pins::of(&hub.conn, verify).unwrap().machine.as_deref(),
+            Some(machine)
+        );
+    }
 }
 
 #[test]
