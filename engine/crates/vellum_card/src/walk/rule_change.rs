@@ -436,6 +436,7 @@ impl crate::RuleChange {
             | Governed::EndedFor(_)
             | Governed::SpendAsAnyColorForAnything
             | Governed::SpendOnlyAs { .. }
+            | Governed::SpendColorAsColor { .. }
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
             | Governed::ProtectTokensFromOwnTriggers

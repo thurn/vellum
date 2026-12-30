@@ -66,6 +66,7 @@ mod sources;
 mod tapped_x;
 mod types;
 pub(crate) use tapped_x::being_paid as tapping_x_for_mana;
+pub(crate) mod question;
 pub(crate) mod toll;
 mod units;
 mod unspent;
@@ -122,8 +123,8 @@ pub(crate) use price::{mana_price_decision, pay_mana_price, pay_price, payer, pr
 pub use printed::{FixedPayment, FixedSource, FixedTap, fixed_payment};
 pub use priority::instant_options;
 pub(crate) use priority::{
-    activate_chosen, begin_instant, costs_a_sacrifice_too, is_instant, is_standalone_activate,
-    prices_as_paid, waterbend_mana_options,
+    activate_chosen, begin_instant, costs_a_sacrifice_too, costs_no_other, is_instant,
+    is_standalone_activate, options_among, prices_as_paid, waterbend_mana_options,
 };
 pub(crate) use production::choose_mana_type;
 pub(crate) use remembered::MarksRead;

@@ -79,6 +79,7 @@ impl Ctx {
             .or_else(|| self.whole_passage(effects))
             .or_else(|| self.return_after_last_counter(effects))
             .or_else(|| chosen_color_life(effects))
+            .or_else(|| self.product_for_each_player(effects))
             .or_else(|| self.optional_cost(effects))
             .or_else(|| self.exile_from_hand_or_battlefield(effects))
             .or_else(|| self.exile_a_card_to_copy(effects))

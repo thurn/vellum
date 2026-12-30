@@ -249,6 +249,20 @@ pub(super) fn life_neighbours(what: Governed) -> Neighbours<Governed> {
         others(color)
             .map(|(name, color)| (name, G::SpendOnlyAs { color }))
             .collect()
+    } else if let G::SpendColorAsColor { from, to } = what {
+        // Mana of another color in either place. Mana spent as its own color is no permission.
+        let paying = (others(from))
+            .filter(|&(_, other)| other != to)
+            .map(|(_, from)| (format!("spend {from:?}"), G::SpendColorAsColor { from, to }));
+        let paid = (others(to))
+            .filter(|&(_, other)| other != from)
+            .map(|(_, to)| {
+                (
+                    format!("spend as {to:?}"),
+                    G::SpendColorAsColor { from, to },
+                )
+            });
+        paying.chain(paid).collect()
     } else if let G::LifeForMana(color) = what {
         (others(color))
             .map(|(name, other)| (name, G::LifeForMana(other)))

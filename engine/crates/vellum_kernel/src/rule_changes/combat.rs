@@ -723,6 +723,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColorForAnything
         | Governed::SpendOnlyAs { .. }
+        | Governed::SpendColorAsColor { .. }
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }

@@ -62,7 +62,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     x: u64,
     paid_life: u16,
 ) -> bool {
-    let cost = by_symbol.by_mana();
+    let cost = by_symbol.by_mana(s, t, player, || mana::Paying::casting(s, t, slot, face));
     let contains_x = mana::contains_x(t, face_ref, costs, free);
     let mut paying = mana::Paying::casting(s, t, slot, face)
         .for_costs(t, face_ref, costs, free)
@@ -256,7 +256,9 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     // `phyrexian_cast_symbols` tries paying some with life.
     let printed = printed.paying_life(0);
     let by_symbol = permitted(s, t, now.player, slot, face_index, from, printed);
-    let cost = by_symbol.by_mana();
+    let cost = by_symbol.by_mana(s, t, now.player, || {
+        mana::Paying::casting(s, t, slot, face_index)
+    });
     (cost != printed || by_symbol.is_noted())
         && (pays_plainly(s, t, funds, cost, face, costs)
             || pays_otherwise(
@@ -319,7 +321,7 @@ fn with_permission<L: Layout>(
     // The permission or a rule change, whichever allows more.
     let ruled = Spends::beginning(s, t, player, slot, face, standing);
     let spends = Spends::permitted(spends).max(ruled);
-    ForObjects::of(cost, spends)
+    ForObjects::of(s, t, player, cost, spends)
 }
 
 /// Checks a cost when a spell forbids mana payments. Delve and Phyrexian life can
@@ -432,7 +434,9 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
             if let Some(funds) = funds {
                 let from = From::Priority;
                 let by_symbol = permitted(s, t, player, slot, face_index, from, cost);
-                let cost = by_symbol.by_mana();
+                let cost = by_symbol.by_mana(s, t, player, || {
+                    mana::Paying::casting(s, t, slot, face_index)
+                });
                 pays_plainly(s, t, funds, cost, face, costs)
                     || pays_otherwise(
                         s,
@@ -601,7 +605,9 @@ fn least_cast_symbols<L: Layout, const TARGETS: bool>(
         let cost = any_mana::left_as_paid(s, t, now.player, slot, face, cost);
         let from = From::Priority;
         let by_symbol = permitted(s, t, now.player, slot, face_index, from, cost);
-        let cost = by_symbol.by_mana();
+        let cost = by_symbol.by_mana(s, t, now.player, || {
+            mana::Paying::casting(s, t, slot, face_index)
+        });
         now.funds(s, t).is_some_and(|funds| {
             pays_plainly(s, t, funds, cost, face, costs)
                 || pays_otherwise(

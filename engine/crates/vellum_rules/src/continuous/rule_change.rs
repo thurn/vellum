@@ -28,6 +28,7 @@ use crate::table::{Capability, GameTable};
 pub(super) mod among;
 mod blocking;
 mod cast_limit;
+pub(crate) mod color_as;
 mod composed;
 mod conditions;
 mod counter;

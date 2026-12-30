@@ -22,6 +22,14 @@
 //! mana as though it were mana of any color, this one still limits all other mana, since an effect
 //! that says something can't be done takes precedence (see CR 101.2). Celestial Dawn.
 //!
+//! # `SpendColorAsColor`
+//!
+//! "You may spend [`from`] mana as though it were [`to`] mana.": for every cost its controller
+//! pays, of spells, abilities and what a resolving effect asks for (see CR 609.4b). Mana of `from`
+//! also pays each symbol that mana of `to` pays, the half of a hybrid symbol among them, and no
+//! other. The mana stays what it is for whatever asks which colors were spent. Made with
+//! [`When::AsUsual`]. Sunglasses of Urza.
+//!
 //! # `PlayMatchingLandsFrom`
 //!
 //! [`Governed::PlayLandsFrom`] for the lands that a filter accepts, as Crystal Skull, Isu

@@ -402,7 +402,8 @@ with_later_purposes! {
     /// permanent as often as it has one ("Remove two +1/+1 counters from among artifacts you
     /// control", see CR 601.2h).
     RemoveCountersAmong = "remove-counters-among" => Pick,
-    /// Which alternative of a cost's "[A] or [B]" to pay; an answer is its index.
+    /// Which alternative of a cost's "[A] or [B]" to pay; an answer is its index. Or which ability of
+    /// one permanent to activate, where their costs differ; an answer is the activation.
     CostChoice = "cost-choice" => Mode,
     /// The creature that becomes the player's Ring-bearer as the Ring tempts them
     /// ([CR 701.54a](https://yawgatog.com/resources/magic-rules/#R70154a)): "Each time the Ring

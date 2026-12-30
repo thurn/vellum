@@ -38,6 +38,7 @@ from typing import cast
 from . import (
     xmage_actions,
     xmage_answer,
+    xmage_tap_each,
     xmage_unasked,
     xmage_arrange,
     xmage_assert,
@@ -521,6 +522,7 @@ class Exporter:
             xmage_division.resolving(self, who, p)
             moved_counters.resolving(self, p)
             xmage_join_mana.resolving(self, p)
+            xmage_tap_each.resolving(self, p)
             self.lines.extend(resolution_skips(self, p))
             skip_absent_pick(self, p)
         elif kind == "PlayLand":

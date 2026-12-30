@@ -3,8 +3,7 @@
 //! Implements: CR 724.5
 
 use crate::bitboard::Bitboard;
-use crate::card::{ChosenKind, Prompt, Purpose};
-use crate::casting::color_for_life::special;
+use crate::card::{Prompt, Purpose};
 use crate::casting::land::face::{self, land_face};
 use crate::casting::land::{
     Asked, choosing_page, copying_decision, paying_decision, permitted_lands, rule_lands,
@@ -22,8 +21,8 @@ use crate::replacement::event::Sink;
 use crate::state::{Pending, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::{
-    casting, combat, continuous::arrival_timestamps, interpret::catalog, mana, objects::face_down,
-    sba, stack::trigger, turn, zones::piles,
+    casting, combat, continuous::arrival_timestamps, mana, objects::face_down, sba, stack::trigger,
+    turn, zones::piles,
 };
 
 use super::collapse;
@@ -172,47 +171,13 @@ fn decision_of<L: Layout>(
             paying_decision(s, t, slot, asked, picked)
         }
         Pending::EnterCopying { slot, face, .. } => copying_decision(s, t, slot, face),
-        // The question is about the permanent whose mana ability is being activated.
-        Pending::ManaColor { slot, ability } => {
-            // Only the colors the ability names: "Add {U} or {B}." asks between those two.
-            // An ability whose colors depend on the game names none, and asks any color.
-            let kinds = s
-                .abilities(t, slot)
-                .find(|&(a, _)| a == ability)
-                .map_or(0, |(_, a)| a.produces().colors);
-            catalog::decision_among(
-                t,
-                s.controller(slot),
-                ChosenKind::Color,
-                Prompt::new(Purpose::ManaColor),
-                Bitboard::single(slot),
-                |n| kinds == 0 || kinds & (1 << n) != 0,
-            )
+        ref asked @ (Pending::ManaColor { .. }
+        | Pending::Outlet { .. }
+        | Pending::ManaType(_)
+        | Pending::ManaPrice { .. }
+        | Pending::ColorForLife(_)) => {
+            mana::question::decision(s, t, sink, asked).expect("a question of a mana ability")
         }
-        Pending::Outlet {
-            slot,
-            ability,
-            paid,
-        } => mana::outlet_decision(s, t, slot, ability, paid),
-        Pending::ManaType(crate::state::ManaType {
-            source,
-            player,
-            kinds,
-            remaining,
-            ..
-        }) => {
-            let slot = source.slot;
-            let most =
-                u16::try_from(vellum_kernel::UnsignedNumber::to_u64(remaining)).unwrap_or(u16::MAX);
-            let prompt = Prompt::new(Purpose::ManaColor).most(most);
-            mana::type_question(t, player, slot, kinds, prompt)
-        }
-        Pending::ManaPrice {
-            slot,
-            ability,
-            remaining,
-            ..
-        } => mana::mana_price_decision(s, t, sink, slot, ability, remaining),
         // The question is about the land entering.
         Pending::EnterChoosing {
             slot,
@@ -265,7 +230,6 @@ fn decision_of<L: Layout>(
         Pending::UnlockingDoor {
             player, remaining, ..
         } => room::payment_decision(s, t, sink, player, remaining),
-        Pending::ColorForLife(paying) => special::decision(s, t, paying),
         Pending::PlottingTop { .. } => plot_top::decision(s, t, sink),
         Pending::ManaAction(ref action) => super::mana_action::decision(s, t, action),
         Pending::Resolving(ref r)

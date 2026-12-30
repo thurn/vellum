@@ -51,6 +51,9 @@ pub(super) fn spending_words(what: Governed) -> String {
             "spending {color:?} mana as though it were mana of any color, and other mana only as \
              though it were colorless mana"
         ),
+        Governed::SpendColorAsColor { from, to } => {
+            format!("spending {from:?} mana as though it were {to:?} mana")
+        }
         Governed::SpendAsAnyColor(_) => {
             "spending mana as though it were mana of any color to activate some abilities"
                 .to_owned()

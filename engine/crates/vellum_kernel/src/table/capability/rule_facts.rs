@@ -274,7 +274,8 @@ fn player_rule_facts(rule: &RuleChange) -> Capabilities {
         Capability::WatchesDraws,
     ) | Capabilities::when(!changes.hexproof_colors().is_empty(), Capability::Hexproof)
         | Capabilities::when(
-            !changes.unspent_mana().is_empty(),
+            !changes.unspent_mana().is_empty()
+                || changes.contains(PlayerRules::UNSPENT_MANA_LOSES_LIFE),
             Capability::KeepsUnspentMana,
         )
 }

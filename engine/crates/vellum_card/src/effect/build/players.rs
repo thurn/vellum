@@ -6,6 +6,7 @@
 //! argument, and [`crate::Effect::Keyword`] holds a reference to one.
 
 use crate::effect::{Effect, KeywordEffect, Players, PlayersEffect};
+use crate::filter::Filter;
 
 /// [`PlayersEffect::ReorderGraveyard`]: "Reorder your graveyard as you choose."
 pub const fn reorder_graveyard(player: Players) -> KeywordEffect {
@@ -40,4 +41,16 @@ pub const fn lose_unspent_mana(players: Players) -> KeywordEffect {
 /// opponents' libraries face down."
 pub const fn exile_opponent_top_face_down(players: Players) -> KeywordEffect {
     KeywordEffect::Players(PlayersEffect::ExileOpponentTopFaceDown(players))
+}
+
+/// [`PlayersEffect::ActivateManaAbilityOfEach`]: "Target player activates a mana ability of each land
+/// they control."
+pub const fn activate_mana_ability_of_each(players: Players, among: Filter) -> KeywordEffect {
+    KeywordEffect::Players(PlayersEffect::ActivateManaAbilityOfEach { players, among })
+}
+
+/// [`PlayersEffect::TakeUnspentMana`]: "that player loses all unspent mana and you add the mana lost
+/// this way."
+pub const fn take_unspent_mana(from: Players) -> KeywordEffect {
+    KeywordEffect::Players(PlayersEffect::TakeUnspentMana(from))
 }

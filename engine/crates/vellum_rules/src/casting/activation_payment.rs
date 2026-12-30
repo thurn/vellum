@@ -10,7 +10,7 @@ use vellum_kernel::layout::PaymentCost;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Chosen, Cost, CostAction, CostPart, ManaCost, Measure, Words};
-use crate::continuous::rule_change::{self, SpendsToActivate};
+use crate::continuous::rule_change::{self, SpendsToActivate, color_as};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -380,6 +380,7 @@ impl<L: Layout> ActivationPayment<L> {
         let mut symbols = [L::Mana::ZERO; 6];
         match spends {
             SpendsToActivate::AsPrinted => return Ok(cost),
+            SpendsToActivate::ColorAs { from, to } => return Ok(cost.with_color_as(from, to)),
             SpendsToActivate::FromColor(color) => return Ok(cost.with_color_as_any(color)),
             SpendsToActivate::OnlyAs(color) => return Ok(cost.paid_only_as(color)),
             SpendsToActivate::AnyColor => symbols[5] = cost.symbols[5],
@@ -415,6 +416,22 @@ impl<L: Layout> ActivationPayment<L> {
     ) -> Result<Plans<L>, Full> {
         let printed = *cost;
         let (spends, matched) = self.matching_cost(s, t, printed)?;
+        let as_printed = |cost: &mut PaymentCost<L>, sink: &mut Sink<L>| {
+            let (paying, exclude) = (self.paying(s, t), self.exclude);
+            mana::plans_matching(s, t, self.player, cost, exclude, paying, |cost| {
+                self.plans_matching(s, t, sink, cost, cost, greedy)
+            })
+        };
+        // Mana is spent as mana of its own color where that pays the cost.
+        if let SpendsToActivate::ColorAs { from, .. } = spends
+            && color_as::own_color_first(s, self.player, from)
+        {
+            let plans = as_printed(cost, sink)?;
+            if !plans.is_empty() {
+                return Ok(plans);
+            }
+            *cost = printed;
+        }
         // The first way is `matched`, and nearly always the only one, so the rollout allocates no
         // list for it.
         let several =
@@ -437,10 +454,7 @@ impl<L: Layout> ActivationPayment<L> {
         }
         // A source that ends the permission might have been assigned an off-color by the
         // relaxed matcher. Give it a chance to produce the printed color.
-        let (paying, exclude) = (self.paying(s, t), self.exclude);
-        mana::plans_matching(s, t, self.player, cost, exclude, paying, |cost| {
-            self.plans_matching(s, t, sink, cost, cost, greedy)
-        })
+        as_printed(cost, sink)
     }
 
     fn plans_matching(

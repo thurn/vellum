@@ -4,6 +4,7 @@
 //!
 //! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 701.70, CR 701.71, CR 702.55, CR 702.65, CR 702.72, CR 702.95, CR 702.99, CR 702.110, CR 702.112, CR 702.116, CR 702.123, CR 702.171
 
+mod activate_each;
 mod ante;
 mod attached;
 mod attack_after_control;
@@ -324,7 +325,13 @@ pub(crate) fn keyword<L: Layout>(
             keep_in_hand::instruction(run, players, most)
         }
         KeywordEffect::Players(PlayersEffect::LoseUnspentMana(players)) => {
-            Ok(lose_mana::instruction(run, players))
+            Ok(lose_mana::instruction(run, players)?)
+        }
+        KeywordEffect::Players(PlayersEffect::TakeUnspentMana(players)) => {
+            Ok(lose_mana::take(run, players)?)
+        }
+        KeywordEffect::Players(PlayersEffect::ActivateManaAbilityOfEach { players, among }) => {
+            activate_each::instruction(run, players, &among)
         }
         KeywordEffect::Players(PlayersEffect::ExileOpponentTopFaceDown(players)) => {
             opponent_top::instruction(run, players)

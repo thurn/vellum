@@ -280,6 +280,14 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
         || matches!(
             (before, after),
             (_, Effect::Amass { .. } | Effect::Shuffle { .. })
+                // "Target player activates a mana ability of each land they control. Then that player
+                // loses all unspent mana and you add the mana lost this way."
+                | (
+                    Effect::Keyword(KeywordEffect::Players(
+                        PlayersEffect::ActivateManaAbilityOfEach { .. },
+                    )),
+                    Effect::Keyword(KeywordEffect::Players(PlayersEffect::TakeUnspentMana(_))),
+                )
                 // "Put a blight counter on it. Then for each blight counter on it, ..."
                 | (Effect::AddCounters { .. }, Effect::LoseLifeUnlessEach { .. })
                 // "Double the number of each kind of counter on it. Then for each nontoken permanent

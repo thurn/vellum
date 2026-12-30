@@ -180,6 +180,18 @@
     "gap": "XMage's class calls chooseTarget for a voter who controls no creature. In a game between people that finds no legal choice and goes on, but the strict test player fails when its target queue is empty. Forge plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Drain Power",
+    "scenario": "The player says which mana their land with two abilities makes",
+    "gap": "Forge has the targeted player choose an ability of the land from a list of mana abilities. The harness has no answer for that question, which Vellum asks as a choice among the mana that the land can make, so Forge plays on without using the answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Drain Power",
+    "scenario": "The player says which mana their land with two abilities makes",
+    "gap": "XMage asks the targeted player which land is next and then, for each mana ability of a land with several, whether to activate it. The exporter names the land that Vellum's answer picks, but not which of its abilities."
+  },
+  {
     "oracle": "xmage",
     "card": "For the Ancestors",
     "scenario": "generated 26: cast with options 1 from the graveyard",

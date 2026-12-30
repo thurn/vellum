@@ -341,6 +341,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColorForAnything
         | Governed::SpendOnlyAs { .. }
+        | Governed::SpendColorAsColor { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)

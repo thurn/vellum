@@ -264,6 +264,13 @@ was not found and fixed in the same session. Newest first.
   that event, up to the cap on asked copies. Guard: the test
   `each_alike_copy_targets_a_player_apart_in_the_large_layout`.
 
+- Mana Short made a player with Kruphix, God of Horizons lose their unspent
+  mana, although "if you would lose unspent mana, that mana becomes colorless
+  instead" says that they lose none. Only the end of a step or phase read the
+  rule changes about unspent mana. Every loss of unspent mana now goes through
+  `turn::unspent`, which reads them. Guard:
+  `mana_that_becomes_another_color_instead_is_not_lost` in `vellum_rules_tests`.
+
 - Kasla missed spells that gained convoke from Wand of the Worldsoul because
   casting removed the temporary keyword before checking cast triggers. The
   engine now checks cast triggers while the grant still applies, then removes

@@ -490,6 +490,7 @@ fn store_bits() {
         (PlayerRules::DRAWS_REVEALED, 37),
         (PlayerRules::CANT_LOSE_LIFE, 38),
         (PlayerRules::NO_LIFE_LOSS_FROM_DAMAGE, 39),
+        (PlayerRules::UNSPENT_MANA_LOSES_LIFE, 40),
     ];
     for (rule, bit) in player_rules {
         assert_eq!(rule.bits(), 1 << bit, "{rule:?}");

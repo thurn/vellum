@@ -6,10 +6,11 @@
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Governed, LentSpending, ManaColor, ManaCost, Objects};
 
-use super::{maker_of, player_rules_of};
+use super::{color_as, maker_of, player_rules_of};
 use crate::filter::{self, Evaluate};
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::mana::Paying;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
@@ -19,6 +20,9 @@ use crate::table::GameTable;
 pub enum SpendsToActivate {
     /// Each symbol asks for its own kind of mana: no rule change says otherwise.
     AsPrinted,
+    /// "You may spend white mana as though it were red mana": mana of the color `from` pays a symbol
+    /// that mana of the color `to` does, too.
+    ColorAs { from: ManaColor, to: ManaColor },
     /// "You may spend blue mana as though it were mana of any color": mana of this color pays any
     /// colored symbol too, and a `{C}` symbol still takes colorless mana (see CR 107.4c).
     FromColor(ManaColor),
@@ -72,6 +76,7 @@ impl SpendsToActivate {
     pub fn matched(self, cost: ManaCost) -> ManaCost {
         match self {
             SpendsToActivate::AsPrinted => cost,
+            SpendsToActivate::ColorAs { from, to } => cost.with_color_as(from, to),
             SpendsToActivate::FromColor(color) => cost.with_color_as_any(color),
             SpendsToActivate::AnyColor => cost.as_any_color(),
             SpendsToActivate::OnlyAs(color) => cost.paid_only_as(color),
@@ -89,18 +94,32 @@ impl SpendsToActivate {
         self,
         matched: ManaCost<N, S>,
     ) -> impl Iterator<Item = ManaCost<N, S>> {
-        let color = match self {
-            // Only beside a hybrid or snow symbol is a symbol left as it was.
-            SpendsToActivate::FromColor(color) if !matched.hybrid.is_empty() => Some(color),
+        // Only beside a hybrid or snow symbol is a symbol left as it was.
+        let several = matches!(
+            self,
+            SpendsToActivate::ColorAs { .. } | SpendsToActivate::FromColor(_)
+        ) && !matched.hybrid.is_empty();
+        let others = (several.then_some(self).into_iter())
+            .flat_map(move |spends| spends.ways_beside(matched));
+        std::iter::once(matched).chain(others)
+    }
+
+    /// The costs of [`SpendsToActivate::ways`] after the first.
+    #[cold]
+    #[inline(never)]
+    fn ways_beside<N: Copy, S: SymbolCount>(self, matched: ManaCost<N, S>) -> Vec<ManaCost<N, S>> {
+        match self {
+            SpendsToActivate::FromColor(color) => {
+                matched.ways_with_color_as_any(color).skip(1).collect()
+            }
+            SpendsToActivate::ColorAs { from, to } => {
+                matched.ways_with_color_as(from, to).skip(1).collect()
+            }
             SpendsToActivate::AsPrinted
-            | SpendsToActivate::FromColor(_)
             | SpendsToActivate::AnyColor
             | SpendsToActivate::OnlyAs(_)
-            | SpendsToActivate::AnyType => None,
-        };
-        let others = (color.into_iter())
-            .flat_map(move |color| matched.ways_with_color_as_any(color).skip(1));
-        std::iter::once(matched).chain(others)
+            | SpendsToActivate::AnyType => Vec::new(),
+        }
     }
 
     /// Whether one mana of `kind` pays a symbol that mana of the kinds in `kinds` pays, a bit each.
@@ -118,6 +137,9 @@ impl SpendsToActivate {
         kinds & (1 << kind) != 0
             || match self {
                 SpendsToActivate::AsPrinted | SpendsToActivate::OnlyAs(_) => false,
+                SpendsToActivate::ColorAs { from, to } => {
+                    from.index() == kind && kinds & (1 << to.index()) != 0
+                }
                 SpendsToActivate::FromColor(color) => color.index() == kind && kinds & COLORS != 0,
                 SpendsToActivate::AnyColor => kinds & COLORS != 0,
                 SpendsToActivate::AnyType => true,
@@ -192,7 +214,9 @@ impl SpendsToActivate {
     pub(crate) fn unpaid(self, printed: ManaCost, matched: ManaCost, left: ManaCost) -> ManaCost {
         if !matches!(
             self,
-            SpendsToActivate::FromColor(_) | SpendsToActivate::OnlyAs(_)
+            SpendsToActivate::ColorAs { .. }
+                | SpendsToActivate::FromColor(_)
+                | SpendsToActivate::OnlyAs(_)
         ) {
             return unpaid(printed, matched, left);
         }
@@ -225,6 +249,8 @@ pub(crate) fn spends_for_anything<L: Layout>(
     let says = |id| {
         if let Governed::SpendOnlyAs { color } = t.rule(id).what {
             SpendsToActivate::OnlyAs(color)
+        } else if let Governed::SpendColorAsColor { from, to } = t.rule(id).what {
+            SpendsToActivate::ColorAs { from, to }
         } else {
             SpendsToActivate::AnyColor
         }
@@ -247,6 +273,17 @@ pub(crate) fn as_paid<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
     match spends_for_anything(s, t, player) {
         SpendsToActivate::AsPrinted => return Ok(cost),
         SpendsToActivate::OnlyAs(color) => return Ok(cost.paid_only_as(color)),
+        SpendsToActivate::ColorAs { from, to } => {
+            return Ok(color_as::way_to_pay(
+                s,
+                t,
+                player,
+                cost,
+                from,
+                to,
+                Paying::NOTHING,
+            ));
+        }
         SpendsToActivate::FromColor(_) | SpendsToActivate::AnyColor | SpendsToActivate::AnyType => {
         }
     }

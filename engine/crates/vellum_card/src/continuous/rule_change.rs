@@ -295,6 +295,11 @@ pub enum Governed {
     /// "You may spend white mana as though it were mana of any color. You may spend other mana only
     /// as though it were colorless mana." [Rules](permission_docs#spendonlyas).
     SpendOnlyAs { color: crate::ManaColor },
+    /// "You may spend white mana as though it were red mana." [Rules](permission_docs#spendcolorascolor).
+    SpendColorAsColor {
+        from: crate::ManaColor,
+        to: crate::ManaColor,
+    },
     /// "All creatures able to block [objects] do so." [Rules](combat_docs#mustblock).
     MustBlock(Objects),
     /// "[Objects] must be blocked if able". [Rules](combat_docs#mustbeblocked).

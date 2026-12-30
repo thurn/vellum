@@ -124,8 +124,9 @@ macro_rules! with_first_capabilities {
             /// An ability counts its own resolutions or activations this turn.
             CountsResolutions = 133,
             /// A rule change keeps or replaces mana a player would lose as a step or phase ends
-            /// ([`vellum_card::PlayerRules::unspent_mana`]), so emptying the mana pools reads the
-            /// rules in force (see CR 500.5).
+            /// ([`vellum_card::PlayerRules::unspent_mana`]), or has the player lose life for it
+            /// ([`vellum_card::PlayerRules::UNSPENT_MANA_LOSES_LIFE`]), so emptying the mana pools
+            /// reads the rules in force (see CR 500.5).
             KeepsUnspentMana = 134,
             /// A card reads the excess damage an instruction dealt ([`Amount::ExcessDamage`]), so an
             /// instruction that deals damage to permanents finds what was lethal to each (see CR

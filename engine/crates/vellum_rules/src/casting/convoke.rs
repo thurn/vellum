@@ -481,7 +481,16 @@ pub(super) fn options<L: Layout>(
     if picks.is_empty() {
         return Ok(out);
     }
-    if !no_mana && mana::payable(s, t, c.player, left_to_pay.by_mana(), spent, paying)? {
+    if !no_mana
+        && mana::payable(
+            s,
+            t,
+            c.player,
+            left_to_pay.by_mana(s, t, c.player, || paying),
+            spent,
+            paying,
+        )?
+    {
         out.push(Opt::Done)?;
     }
     for &o in picks.iter() {

@@ -2,6 +2,7 @@
 //! graveyard, life total or mana pool.
 
 use crate::effect::{Operands, Players};
+use crate::filter::Filter;
 
 /// Instructions that players carry out on their own zones, life or mana, reached through
 /// [`crate::KeywordEffect::Players`].
@@ -35,6 +36,19 @@ pub enum PlayersEffect {
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     ExileOpponentTopFaceDown(Players),
+    /// "Target player activates a mana ability of each land they control." `among` says which of the
+    /// permanents that the player controls. The player chooses the order and which ability of each,
+    /// and passes over a permanent none of whose mana abilities can be activated then. Each is
+    /// activated as at any other time, so its costs are paid and what triggers on a permanent tapped
+    /// for mana does. Drain Power.
+    ActivateManaAbilityOfEach { players: Players, among: Filter },
+    /// "That player loses all unspent mana and you add the mana lost this way." The mana keeps its
+    /// type, and "which permanents, spells, and/or abilities produced that mana are unchanged, as are
+    /// any restrictions or additional effects associated with any of that mana" (see [CR 106.13]).
+    /// Drain Power.
+    ///
+    /// [CR 106.13]: https://yawgatog.com/resources/magic-rules/#R10613
+    TakeUnspentMana(Players),
 }
 
 impl PlayersEffect {
@@ -45,7 +59,9 @@ impl PlayersEffect {
             | PlayersEffect::PayLifeInTurns(players)
             | PlayersEffect::KeepInHandShuffleRest { players, .. }
             | PlayersEffect::LoseUnspentMana(players)
-            | PlayersEffect::ExileOpponentTopFaceDown(players) => players,
+            | PlayersEffect::ExileOpponentTopFaceDown(players)
+            | PlayersEffect::ActivateManaAbilityOfEach { players, .. }
+            | PlayersEffect::TakeUnspentMana(players) => players,
         }
     }
 
@@ -55,15 +71,22 @@ impl PlayersEffect {
             PlayersEffect::ReorderGraveyard(_)
             | PlayersEffect::PayLifeInTurns(_)
             | PlayersEffect::KeepInHandShuffleRest { .. }
-            | PlayersEffect::ExileOpponentTopFaceDown(_) => true,
-            PlayersEffect::LoseUnspentMana(_) => false,
+            | PlayersEffect::ExileOpponentTopFaceDown(_)
+            | PlayersEffect::ActivateManaAbilityOfEach { .. } => true,
+            PlayersEffect::LoseUnspentMana(_) | PlayersEffect::TakeUnspentMana(_) => false,
         }
     }
 
     /// The expressions it holds ([`crate::Effect::operands`]).
     pub(crate) const fn operands(&self) -> Operands<'_> {
+        let filter = if let PlayersEffect::ActivateManaAbilityOfEach { among, .. } = self {
+            Some(among)
+        } else {
+            None
+        };
         Operands {
             players: Some(self.players()),
+            filter,
             ..Operands::NONE
         }
     }

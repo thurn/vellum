@@ -489,6 +489,7 @@ impl Governed {
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::SpendAsAnyColorForAnything
             | Governed::SpendOnlyAs { .. }
+            | Governed::SpendColorAsColor { .. }
             | Governed::SpendAsAnyColor(_) => None,
         }
     }

@@ -33,6 +33,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             "no loss of life from damage",
         ),
         (
+            PlayerRules::UNSPENT_MANA_LOSES_LIFE,
+            "losing life for unspent mana that is lost",
+        ),
+        (
             PlayerRules::PROTECTION_FROM_EVERYTHING,
             "protection from everything",
         ),

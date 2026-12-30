@@ -32,6 +32,8 @@ use crate::table::{Capability, GameTable};
 pub(crate) enum Spends {
     /// The mana each symbol names.
     AsPrinted,
+    /// Mana of the color `from`, too, as though it were mana of the color `to`.
+    ColorAs { from: ManaColor, to: ManaColor },
     /// Colorless mana, too, as though it were mana of any color.
     Colorless,
     /// Mana from snow sources, too, as though it were mana of any color. What made the mana says
@@ -74,6 +76,8 @@ impl Spends {
             Spends::SnowAnyColor
         } else if s.paid_with_colorless(object) {
             Spends::Colorless
+        } else if let Some((from, to)) = s.paid_with_color_as(object) {
+            Spends::ColorAs { from, to }
         } else {
             Spends::AsPrinted
         }
@@ -96,10 +100,12 @@ impl Spends {
         let anything = rule_change::spends_for_anything(s, t, player);
         if let SpendsToActivate::OnlyAs(color) = anything {
             Spends::OnlyAs(color)
-        } else if anything.is_changed()
+        } else if anything == SpendsToActivate::AnyColor
             || says_so(s, t, player, slot, face, RuleKind::SpendAsAnyColorToCast)
         {
             Spends::AnyColor
+        } else if let SpendsToActivate::ColorAs { from, to } = anything {
+            Spends::ColorAs { from, to }
         } else {
             Spends::AsPrinted
         }
@@ -170,6 +176,7 @@ impl Spends {
     ) -> Result<(), Full> {
         let change = match self {
             Spends::AsPrinted => return Ok(()),
+            Spends::ColorAs { from, to } => CostChange::ColorAs { from, to },
             Spends::Colorless => CostChange::ColorlessAnyColor,
             Spends::SnowAnyColor => CostChange::SnowAnyColor,
             Spends::AnyColor => CostChange::AnyColor,
@@ -187,9 +194,11 @@ impl Spends {
     /// So does every cost of a game where life may pay for the symbols of a color
     /// ([`color_for_life`]), until it has ([`left_as_paid`]).
     #[inline]
-    pub(crate) fn on<S: SymbolCount>(
+    pub(crate) fn on<L: Layout, S: SymbolCount>(
         self,
+        s: &State<L>,
         t: &GameTable,
+        player: Seat,
         cost: ManaCost<u64, S>,
     ) -> ManaCost<u64, S> {
         if self == Spends::AsPrinted || cost.phyrexian() != 0 || color_for_life::possible(t) {
@@ -197,6 +206,9 @@ impl Spends {
         }
         match self {
             Spends::AnyType => cost.as_any_type(),
+            Spends::ColorAs { from, to } => {
+                rule_change::color_as::way_to_pay(s, t, player, cost, from, to, Paying::NOTHING)
+            }
             Spends::Colorless => cost.paid_with_colorless(),
             Spends::OnlyAs(color) => cost.paid_only_as(color),
             Spends::AnyColor => {
@@ -217,13 +229,23 @@ impl Spends {
     /// color, which hides them from the
     /// creatures and cards that pay for the spell too ([`super::for_objects`]).
     pub(super) fn hides_symbols(self) -> bool {
-        matches!(self, Spends::AnyColor | Spends::OnlyAs(_) | Spends::AnyType)
+        self.hides_only_colors() || matches!(self, Spends::AnyColor | Spends::AnyType)
+    }
+
+    /// Whether [`Spends::on`] turns colored symbols into symbols of other colors alone, so that the
+    /// cost keeps its colored symbols.
+    pub(super) fn hides_only_colors(self) -> bool {
+        matches!(self, Spends::ColorAs { .. } | Spends::OnlyAs(_))
     }
 
     /// How many symbols of `cost` [`Spends::on`] turns into generic mana.
     pub(super) fn hidden<N, S: SymbolCount>(self, cost: ManaCost<N, S>) -> u64 {
         match self {
-            Spends::AsPrinted | Spends::Colorless | Spends::SnowAnyColor | Spends::OnlyAs(_) => 0,
+            Spends::AsPrinted
+            | Spends::ColorAs { .. }
+            | Spends::Colorless
+            | Spends::SnowAnyColor
+            | Spends::OnlyAs(_) => 0,
             Spends::AnyColor => cost.in_any_color().0,
             // {S} is no type of mana, so it still asks for mana of a snow source.
             Spends::AnyType => {
@@ -233,18 +255,30 @@ impl Spends {
         }
     }
 
-    /// [`Spends::on`] for a cost as it is paid, of the layout's own numbers, Phyrexian symbols
-    /// and all.
+    /// [`Spends::on`] for a cost as `player` pays it, of the layout's own numbers, Phyrexian symbols
+    /// and all. `paying` is the payment, asked for only where several costs would do.
     #[cold]
     #[inline(never)]
     pub(super) fn on_payment<L: Layout>(
         self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
         cost: PaymentCost<L>,
+        paying: impl FnOnce() -> Paying<L>,
     ) -> Result<PaymentCost<L>, Full> {
         let (symbols, left) = match self {
             Spends::AsPrinted | Spends::SnowAnyColor => return Ok(cost),
             // As for a total cost, one whose Phyrexian symbols are not yet chosen keeps them.
-            Spends::Colorless | Spends::OnlyAs(_) if cost.phyrexian() != 0 => return Ok(cost),
+            Spends::ColorAs { .. } | Spends::Colorless | Spends::OnlyAs(_)
+                if cost.phyrexian() != 0 =>
+            {
+                return Ok(cost);
+            }
+            Spends::ColorAs { from, to } => {
+                let way = rule_change::color_as::way_to_pay;
+                return Ok(way(s, t, player, cost, from, to, paying()));
+            }
             Spends::Colorless => return Ok(cost.paid_with_colorless()),
             Spends::OnlyAs(color) => return Ok(cost.paid_only_as(color)),
             Spends::AnyColor => cost.in_any_color(),
@@ -323,7 +357,7 @@ pub(super) fn as_paid<L: Layout>(
     {
         return cost;
     }
-    to_cast(s, t, player, slot, face).on(t, cost)
+    to_cast(s, t, player, slot, face).on(s, t, player, cost)
 }
 
 /// Whether creatures, artifacts or cards in a graveyard may pay for the spell of `face` that
@@ -376,7 +410,7 @@ pub(super) fn left_as_paid<L: Layout>(
         && !objects_pay(s, t, player, slot, face)
     {
         let spends = to_cast(s, t, player, slot, face);
-        spends.on_payment::<L>(cost).unwrap_or(cost)
+        (spends.on_payment(s, t, player, cost, || Paying::NOTHING)).unwrap_or(cost)
     } else {
         cost
     }

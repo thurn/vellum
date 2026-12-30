@@ -477,26 +477,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     #[must_use]
     pub fn with_color_as_any(mut self, color: super::ManaColor) -> Self {
         let own = color as usize;
-        if own >= 5
-            || self.hybrid.snow() > 0
-            || self.hybrid.has_monocolored()
-            || self.hybrid.has_colorless_hybrid()
-        {
-            return self;
-        }
-        for other in (0..5).filter(|&other| other != own) {
-            let count: u64 = self.symbols[other].into();
-            if count == 0 {
-                continue;
-            }
-            let pair = Hybrid::pair(1 << own | 1 << other).expect("two colors make a pair");
-            let had = self.hybrid.count(pair);
-            let moved = count.min(S::Hybrid::MAX_PER_PAIR.saturating_sub(had));
-            if let Some(hybrid) = self.hybrid.try_with_count(pair, had + moved)
-                && let Ok(left) = S::try_from(count - moved)
-            {
-                self.hybrid = hybrid;
-                self.symbols[other] = left;
+        if self.keeps_pairs(own) {
+            for other in (0..COLORS).filter(|&other| other != own) {
+                self.pair_with(own, other);
             }
         }
         self
@@ -514,9 +497,90 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
     where
         N: Copy,
     {
+        let own = color as usize;
         let first = self.with_color_as_any(color);
-        let most: [u64; REPLACEABLE] =
-            std::array::from_fn(|kind| first.replaceable(kind, color as usize));
+        first.ways_replacing(
+            std::array::from_fn(|kind| first.replaceable(kind, own)),
+            own,
+        )
+    }
+
+    /// This cost as a player pays it who may spend mana of `from` as though it were mana of `to`
+    /// ([CR 609.4b]): each symbol of `to` becomes the hybrid symbol of the two colors. The symbols
+    /// that a cost can't write so stay as they are, as they do for [`ManaCost::with_color_as_any`]:
+    /// [`ManaCost::ways_with_color_as`] gives the costs that together say what pays them.
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    #[must_use]
+    pub fn with_color_as(mut self, from: super::ManaColor, to: super::ManaColor) -> Self {
+        if from != to && self.keeps_pairs(from as usize) {
+            self.pair_with(from as usize, to as usize);
+        }
+        self
+    }
+
+    /// The costs that this one can be paid as by a player who may spend mana of `from` as though it
+    /// were mana of `to` ([CR 609.4b]): the cost is paid when one of them is. The first is
+    /// [`ManaCost::with_color_as`], and each other one asks for mana of `from` in place of some of the
+    /// symbols that mana of `to` pays and that the first leaves as they are. Where white mana may be
+    /// spent as red mana, `{R/G}` is `{R/G}` or `{W}`, and `{2/R}` is `{2/R}` or `{2/W}`.
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    pub fn ways_with_color_as(
+        self,
+        from: super::ManaColor,
+        to: super::ManaColor,
+    ) -> impl Iterator<Item = Self>
+    where
+        N: Copy,
+    {
+        let own = from as usize;
+        let first = self.with_color_as(from, to);
+        first.ways_replacing(
+            std::array::from_fn(|kind| {
+                if from != to && pays_kind(kind, to as usize) {
+                    first.replaceable(kind, own)
+                } else {
+                    0
+                }
+            }),
+            own,
+        )
+    }
+
+    /// Whether it can keep two-color symbols that mana of the color at `own` pays: not beside {S},
+    /// monocolored symbols or colorless hybrid ones.
+    fn keeps_pairs(&self, own: usize) -> bool {
+        own < COLORS
+            && self.hybrid.snow() == 0
+            && !self.hybrid.has_monocolored()
+            && !self.hybrid.has_colorless_hybrid()
+    }
+
+    /// Turns the plain symbols of the color at `other` into hybrid symbols of it and the color at
+    /// `own`, as many as a cost counts of one pair.
+    fn pair_with(&mut self, own: usize, other: usize) {
+        let count: u64 = self.symbols[other].into();
+        if count == 0 || other >= COLORS {
+            return;
+        }
+        let pair = Hybrid::pair(1 << own | 1 << other).expect("two colors make a pair");
+        let had = self.hybrid.count(pair);
+        let moved = count.min(S::Hybrid::MAX_PER_PAIR.saturating_sub(had));
+        if let Some(hybrid) = self.hybrid.try_with_count(pair, had + moved)
+            && let Ok(left) = S::try_from(count - moved)
+        {
+            self.hybrid = hybrid;
+            self.symbols[other] = left;
+        }
+    }
+
+    /// This cost, and then each cost that asks for mana of the color at `own` in place of some of its
+    /// symbols, at most `most` of each kind ([`REPLACEABLE`]).
+    fn ways_replacing(self, most: [u64; REPLACEABLE], own: usize) -> impl Iterator<Item = Self>
+    where
+        N: Copy,
+    {
         let none = Some([0u64; REPLACEABLE]);
         std::iter::successors(none, move |taken| {
             // The next of the numbers of each kind to replace, counted up from the first kind.
@@ -529,9 +593,7 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         .filter_map(move |taken| {
             (taken.into_iter().enumerate())
                 .filter(|&(_, n)| n > 0)
-                .try_fold(first, |cost, (kind, n)| {
-                    cost.replacing(kind, n, color as usize)
-                })
+                .try_fold(self, |cost, (kind, n)| cost.replacing(kind, n, own))
         })
     }
 
@@ -594,6 +656,14 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
 /// The number of colors.
 const COLORS: usize = 5;
 
+/// Whether mana of the color at `color` pays a symbol of `kind` ([`REPLACEABLE`]).
+fn pays_kind(kind: usize, color: usize) -> bool {
+    match kind.checked_sub(2 * COLORS) {
+        Some(pair) => Hybrid::PAIRS[pair] >> color & 1 != 0,
+        None => kind % COLORS == color,
+    }
+}
+
 /// The kinds of symbol that mana of another color could pay in their place: each color's, each
 /// color's monocolored one, and each hybrid pair's.
 const REPLACEABLE: usize = 2 * COLORS + Hybrid::PAIRS.len();
@@ -640,5 +710,21 @@ mod tests {
         assert_eq!(many.ways_with_color_as_any(ManaColor::Blue).count(), 3);
         let colorless = mana("{R/W}").ways_with_color_as_any(ManaColor::Colorless);
         assert_eq!(colorless.collect::<Vec<_>>(), [mana("{R/W}")]);
+    }
+
+    /// White mana spent as red mana.
+    #[test]
+    fn one_color_as_another_pays_the_symbols_of_that_color() {
+        let ways = |cost: &str| -> Vec<ManaCost> {
+            mana(cost)
+                .ways_with_color_as(ManaColor::White, ManaColor::Red)
+                .collect()
+        };
+        assert_eq!(ways("{1}{R}{R}{G}"), [mana("{1}{R/W}{R/W}{G}")]);
+        assert_eq!(ways("{R/G}"), [mana("{R/G}"), mana("{W}")]);
+        assert_eq!(ways("{2/R}"), [mana("{2/R}"), mana("{2/W}")]);
+        for unchanged in ["{0}", "{W}", "{B/G}", "{2/G}", "{C}"] {
+            assert_eq!(ways(unchanged), [mana(unchanged)], "{unchanged}");
+        }
     }
 }

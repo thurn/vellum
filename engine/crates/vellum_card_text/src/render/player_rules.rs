@@ -65,6 +65,18 @@ impl Ctx {
             let whom = self.whom_it_rules(players);
             clauses.push(format!("damage doesn't cause {whom} to lose life"));
         }
+        if changes.contains(PlayerRules::UNSPENT_MANA_LOSES_LIFE) {
+            // "A player losing unspent mana causes that player to lose that much life."
+            let (who, whom) = if players == Players::EachPlayer {
+                ("a player".to_owned(), "that player".to_owned())
+            } else {
+                let who = self.player(players);
+                (who.clone(), who)
+            };
+            clauses.push(format!(
+                "{who} losing unspent mana causes {whom} to lose that much life"
+            ));
+        }
         let lose = changes.contains(PlayerRules::CANT_LOSE_GAME);
         let win = changes.contains(PlayerRules::CANT_WIN_GAME);
         if let Some(action) = match (lose, win) {

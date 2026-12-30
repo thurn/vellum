@@ -16,7 +16,7 @@ pub(crate) use end::{end_the_combat_phase, end_the_turn};
 pub mod paused_step;
 pub(crate) mod second_main;
 pub(crate) mod stops;
-mod unspent;
+pub(crate) mod unspent;
 mod untap;
 pub(crate) mod untap_choice;
 pub(crate) use untap::lacks_counters_to_untap;

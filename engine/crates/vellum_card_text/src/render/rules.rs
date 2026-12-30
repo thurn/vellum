@@ -685,6 +685,10 @@ impl Ctx {
                      spend other mana only as though it were colorless mana"
                 );
             }
+            Governed::SpendColorAsColor { from, to } => {
+                let [from, to] = [from, to].map(crate::render::words::mana_color);
+                return format!("{who} may spend {from} mana as though it were {to} mana");
+            }
             // "You may spend mana as though it were mana of any color to cast Case spells."
             Governed::SpendAsAnyColorToCast(filter) => {
                 return self.spends_as_any_color(&who, filter);

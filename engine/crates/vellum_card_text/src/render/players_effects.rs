@@ -1,10 +1,28 @@
 //! One template per [`PlayersEffect`]: what each of some players does with their own hand,
 //! graveyard, life or mana.
 
+use super::filters::Kind;
 use super::{Ctx, words};
-use crate::effect::{Players, PlayersEffect};
+use crate::effect::{Effect, ManaGain, Players, PlayersEffect};
 
 impl Ctx {
+    /// "Each player adds {B}{R}{G}": a mana ability says its activator's mana as an instruction of its
+    /// own, which a payment plans with, and the opponents' as the next.
+    pub(super) fn product_for_each_player(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        matches!(
+            effects,
+            [
+                Effect::Mana(ManaGain::Product {
+                    player: Players::You
+                }),
+                Effect::Mana(ManaGain::Product {
+                    player: Players::EachOpponent
+                }),
+            ]
+        )
+        .then(|| self.add_product(Players::EachPlayer))
+    }
+
     /// The clauses a [`PlayersEffect`] says.
     pub(super) fn players_effect(&mut self, effect: PlayersEffect) -> Vec<String> {
         match effect {
@@ -54,6 +72,25 @@ impl Ctx {
                     };
                     format!("the top card of one of {their} opponents' libraries face down")
                 })]
+            }
+            PlayersEffect::ActivateManaAbilityOfEach { players, among } => {
+                vec![self.clause(players, ("activate", "activates"), |c| {
+                    let they = if players == Players::You {
+                        "you"
+                    } else {
+                        "they"
+                    };
+                    format!(
+                        "a mana ability of each {} {they} control",
+                        c.noun(among, Kind::Permanent).singular(Kind::Permanent)
+                    )
+                })]
+            }
+            PlayersEffect::TakeUnspentMana(players) => {
+                let who = self.player(players);
+                vec![format!(
+                    "{who} loses all unspent mana and you add the mana lost this way"
+                )]
             }
         }
     }

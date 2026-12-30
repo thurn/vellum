@@ -115,6 +115,13 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
             Governed::Player(PlayerRules::LIFE_CANT_CHANGE),
         )
     });
+    // The mana is kept, so nothing is lost for it.
+    let burns = (changes == PlayerRules::UNSPENT_MANA_LOSES_LIFE).then(|| {
+        (
+            "keep Red".to_owned(),
+            Governed::Player(PlayerRules::keeps_unspent_mana(ManaColor::Red)),
+        )
+    });
     let unspent = [ManaColor::Black, ManaColor::Red]
         .into_iter()
         .flat_map(|color| {
@@ -195,6 +202,7 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
             )
         })
         .chain(unspent)
+        .chain(burns)
         .chain(exhausts)
         .chain(foretells)
         .chain(looks)

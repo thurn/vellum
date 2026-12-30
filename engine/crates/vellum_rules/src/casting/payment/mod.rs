@@ -19,7 +19,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use crate::actions::discard;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, ManaCost, Part, Players, Prompt, Purpose, Stop};
-use crate::continuous::rule_change::as_paid;
+use crate::continuous::rule_change::{as_paid, color_as};
 use crate::decision::{OPTIONS, Opt};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -274,12 +274,18 @@ fn pay_owing<L: Layout>(
     let greedy = game.state.profile().payment == Payment::Greedy;
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     let printed = cost;
-    let cost = as_paid(s, t, player, cost)?;
-    let mut cost: PaymentCost<L> =
-        (cost.map_generic(L::Mana::from).try_map_symbols()).expect("printed symbols fit");
-    let plans = mana::plans_matching(s, t, player, &mut cost, none, paying, |cost| {
-        mana::plans(s, t, sink, player, cost, none, greedy, paying)
-    })?;
+    let as_payment = |cost: ManaCost| -> PaymentCost<L> {
+        (cost.map_generic(L::Mana::from).try_map_symbols()).expect("printed symbols fit")
+    };
+    let mut cost = as_payment(printed);
+    let mut find =
+        |cost: PaymentCost<L>| mana::plans(s, t, sink, player, cost, none, greedy, paying);
+    let plans = if let Some(plans) = color_as::plans(s, t, player, &mut cost, paying, &mut find) {
+        plans?
+    } else {
+        cost = as_payment(as_paid(s, t, player, printed)?);
+        mana::plans_matching(s, t, player, &mut cost, none, paying, find)?
+    };
     let mut opts: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for i in 0..plans.len() {
         opts.push(Opt::Plan(index::<L>(i)))?;

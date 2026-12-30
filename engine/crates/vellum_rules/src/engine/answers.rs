@@ -3,7 +3,6 @@
 //!
 //! Implements: none. The modules that ask each question declare their rules.
 
-use crate::casting::color_for_life::special;
 use crate::casting::land::{
     Asked, answer_paying, choosing_page, enter_answered, enter_as, enter_chosen, enter_or_choose,
 };
@@ -153,13 +152,6 @@ pub(super) fn perform_machine<L: Layout>(
             x.events.leave();
             done
         }
-        Pending::ColorForLife(paying) => {
-            let option = d.candidates.option(c).expect("a number");
-            act(s, &mut x.events, d.player, None);
-            let done = special::perform(s, t, &mut x.events, paying, option);
-            x.events.leave();
-            done
-        }
         Pending::PayingToBlock { remaining, done } => {
             let option = d.candidates.option(c).expect("a payment");
             act(s, &mut x.events, d.player, None);
@@ -304,56 +296,16 @@ pub(super) fn perform_machine<L: Layout>(
             x.events.leave();
             done
         }
-        Pending::ManaColor { slot, ability } => {
-            s.settle_question();
+        ref asked @ (Pending::ManaColor { .. }
+        | Pending::ManaPrice { .. }
+        | Pending::Outlet { .. }
+        | Pending::ManaType(_)
+        | Pending::ColorForLife(_)) => {
+            let asked = asked.clone();
             act(s, &mut x.events, d.player, None);
-            let source = s.permanent_at(slot).expect("the mana source asked about");
-            let done =
-                mana::activate_chosen(s, t, &mut x.events, source, ability, d.candidates.option(c));
+            let done = mana::question::answer(s, t, &mut x.events, &asked, d, c);
             x.events.leave();
-            done
-        }
-        Pending::ManaPrice {
-            slot,
-            ability,
-            remaining,
-            x: announced,
-        } => {
-            let option = d.candidates.option(c).expect("a payment");
-            act(s, &mut x.events, d.player, None);
-            let left = (remaining, announced);
-            let done = mana::pay_mana_price(s, t, &mut x.events, slot, ability, left, option);
-            x.events.leave();
-            done
-        }
-        Pending::Outlet {
-            slot,
-            ability,
-            paid,
-        } => {
-            s.settle_question();
-            act(s, &mut x.events, d.player, None);
-            let source = s.permanent_at(slot).expect("the outlet asked about");
-            let done = mana::answer_outlet(
-                s,
-                t,
-                &mut x.events,
-                source,
-                ability,
-                paid,
-                d.candidates.option(c),
-                d.candidates.object(c),
-            );
-            x.events.leave();
-            done
-        }
-        Pending::ManaType(choice) => {
-            s.settle_question();
-            act(s, &mut x.events, d.player, None);
-            let chosen =
-                mana::choose_mana_type(s, t, &mut x.events, choice, d.candidates.option(c));
-            x.events.leave();
-            chosen
+            done.expect("a question of a mana ability")
         }
         Pending::EnterChoosing {
             slot,

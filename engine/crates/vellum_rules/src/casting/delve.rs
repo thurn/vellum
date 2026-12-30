@@ -232,7 +232,9 @@ pub(super) fn after_delve_pays<L: Layout>(
             None => convoke::objects_pay(s, player, part, cost.cost),
         };
     }
-    funds.is_some_and(|funds| funds.pays_for(s, t, cost.by_mana(), kept, paying))
+    funds.is_some_and(|funds| {
+        funds.pays_for(s, t, cost.by_mana(s, t, player, || paying), kept, paying)
+    })
 }
 
 /// The cards in `player`'s graveyard that delve could exile for the spell whose card is in

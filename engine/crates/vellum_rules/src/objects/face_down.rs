@@ -23,7 +23,7 @@ use crate::card::{
 use crate::casting::color_for_life::{self, special};
 use crate::casting::{affordable_x_options, parts};
 use crate::continuous::layers;
-use crate::continuous::rule_change::{as_paid, cant_turn_face_up};
+use crate::continuous::rule_change::{as_paid, cant_turn_face_up, color_as};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -659,10 +659,12 @@ pub(crate) fn plans<L: Layout, N: UnsignedNumber>(
     paying: mana::Paying<L>,
 ) -> Result<mana::Plans<L>, Full> {
     let none = Bitboard::EMPTY;
+    let mut find = |cost: ManaCost<N>| mana::plans(s, t, sink, player, cost, none, greedy, paying);
+    if let Some(plans) = color_as::plans(s, t, player, remaining, paying, &mut find) {
+        return plans;
+    }
     *remaining = as_paid(s, t, player, *remaining)?;
-    mana::plans_matching(s, t, player, remaining, none, paying, |cost| {
-        mana::plans(s, t, sink, player, cost, none, greedy, paying)
-    })
+    mana::plans_matching(s, t, player, remaining, none, paying, find)
 }
 
 pub(crate) fn pay_plan<L: Layout, N: UnsignedNumber>(

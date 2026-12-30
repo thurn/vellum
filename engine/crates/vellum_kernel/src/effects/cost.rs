@@ -66,6 +66,10 @@ pub enum CostChange {
     /// ([`CastTerms::with_affinity`](vellum_card::CastTerms::with_affinity)), which the card that
     /// gave the permission names. A copy of the spell has none.
     Affinity,
+    /// "You may spend white mana as though it were red mana.", of a spell its caster cast so: mana of
+    /// the color `from` pays the symbols of its cost that mana of the color `to` does
+    /// ([`vellum_card::ManaCost::ways_with_color_as`]).
+    ColorAs { from: ManaColor, to: ManaColor },
 }
 
 impl<L: Layout> State<L> {
@@ -186,6 +190,22 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn paid_with_any_color(&self, object: ObjectRef<L>) -> bool {
         self.has_cost_change(object, CostChange::AnyColor)
+    }
+
+    /// The color whose mana pays for the spell `object` as though it were mana of another color, and
+    /// that other ([`CostChange::ColorAs`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn paid_with_color_as(&self, object: ObjectRef<L>) -> Option<(ManaColor, ManaColor)> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(|e| e.affected == affected)
+            .find_map(|e| {
+                if let Payload::Cost(CostChange::ColorAs { from, to }) = e.payload {
+                    Some((from, to))
+                } else {
+                    None
+                }
+            })
     }
 
     /// The color whose mana alone pays the colored symbols of the spell `object`

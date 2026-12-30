@@ -204,13 +204,14 @@ fn fit_generic<L: Layout>(cost: &ManaCost<u64, impl SymbolCount>) -> Result<L::M
     Ok(generic)
 }
 
-/// `cost`, the total cost of the spell `object`, with its symbols paid by the mana that may be
-/// spent on it ([`Spends`]). A cost whose Phyrexian symbols are not yet chosen keeps them, to be
+/// `cost`, the total cost of the spell `object` that `c` casts, with its symbols paid by the mana that
+/// may be spent on it ([`Spends`]). A cost whose Phyrexian symbols are not yet chosen keeps them, to be
 /// paid with life or with mana.
 #[inline]
 pub(super) fn with_any_mana<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    c: &Casting<L>,
     object: ObjectRef<L>,
     cost: PaymentCost<L>,
 ) -> Result<PaymentCost<L>, Full> {
@@ -218,7 +219,9 @@ pub(super) fn with_any_mana<L: Layout>(
     if spends == Spends::AsPrinted || cost.phyrexian() != 0 {
         Ok(cost)
     } else {
-        spends.on_payment::<L>(cost)
+        spends.on_payment(s, t, c.player, cost, || {
+            crate::mana::Paying::of_cast(s, t, top(s), c)
+        })
     }
 }
 
@@ -363,7 +366,7 @@ pub(super) fn as_mana_pays<L: Layout>(
     if super::color_for_life::undecided(s, t, c) {
         Ok(cost)
     } else {
-        with_any_mana(s, t, object, cost)
+        with_any_mana(s, t, c, object, cost)
     }
 }
 

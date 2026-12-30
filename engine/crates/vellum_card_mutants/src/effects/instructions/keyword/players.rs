@@ -19,6 +19,10 @@ pub(super) fn neighbours(effect: PlayersEffect, add: &mut impl FnMut(Kind, Strin
         PlayersEffect::ExileOpponentTopFaceDown(_) => {
             PlayersEffect::ExileOpponentTopFaceDown(players)
         }
+        PlayersEffect::ActivateManaAbilityOfEach { among, .. } => {
+            PlayersEffect::ActivateManaAbilityOfEach { players, among }
+        }
+        PlayersEffect::TakeUnspentMana(_) => PlayersEffect::TakeUnspentMana(players),
     };
     for (name, players) in players(*effect.players()) {
         add(Kind::EffectPlayers, name, changed(of(players)));
@@ -28,6 +32,10 @@ pub(super) fn neighbours(effect: PlayersEffect, add: &mut impl FnMut(Kind, Strin
             let kept = PlayersEffect::KeepInHandShuffleRest { players, most };
             add(Kind::Keyword, format!("keep up to {most}"), changed(kept));
         }
+    }
+    if let PlayersEffect::TakeUnspentMana(players) = effect {
+        let lost = changed(PlayersEffect::LoseUnspentMana(players));
+        add(Kind::Keyword, "the mana is lost".to_owned(), lost);
     }
     add(Kind::Keyword, "no instruction".to_owned(), Effect::NOTHING);
 }

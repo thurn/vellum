@@ -278,7 +278,7 @@ impl<L: Layout> Funds<L> {
     }
 
     #[inline]
-    pub(super) fn player(&self) -> Seat {
+    pub(crate) fn player(&self) -> Seat {
         self.player
     }
 

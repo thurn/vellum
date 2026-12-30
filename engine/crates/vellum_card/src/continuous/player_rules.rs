@@ -15,8 +15,8 @@ use super::Governed;
 /// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures,
 /// bit 31 is not losing for having no life, bit 32 is foretelling on any player's turn,
 /// bit 33 is being dealt damage as though its source had infect, bit 34 is playing with your hand
-/// revealed, bit 35 is being unable to draw cards, bit 38 is being unable to lose life, and bit 39 is
-/// damage not causing loss of life.
+/// revealed, bit 35 is being unable to draw cards, bit 38 is being unable to lose life, bit 39 is
+/// damage not causing loss of life, and bit 40 is losing life for unspent mana that is lost.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u64);
 
@@ -36,6 +36,16 @@ pub struct UnspentMana {
 }
 
 impl UnspentMana {
+    /// What the rules do with mana lost to an effect, when no step or phase ends: those that replace the
+    /// loss alone, "if you would lose unspent mana, that mana becomes colorless instead".
+    #[must_use]
+    pub const fn replaced(self) -> UnspentMana {
+        UnspentMana {
+            kept: 0,
+            becomes: self.becomes,
+        }
+    }
+
     /// Whether every kind of mana empties as usual.
     pub const fn is_empty(self) -> bool {
         self.kept == 0 && self.becomes == 0
@@ -260,6 +270,15 @@ impl PlayerRules {
     ///
     /// [CR 120.3a]: https://yawgatog.com/resources/magic-rules/#R1203a
     pub const NO_LIFE_LOSS_FROM_DAMAGE: PlayerRules = PlayerRules(1 << 39);
+
+    /// "A player losing unspent mana causes that player to lose that much life", whether a step or
+    /// phase ends ([CR 106.4]) or an effect has them lose it. The life is lost at the same time as the
+    /// mana, and it isn't damage. Mana that stays, or becomes another color instead, isn't lost.
+    /// Several such rules make no difference: the player loses the life once. Yurlok of Scorch
+    /// Thrash.
+    ///
+    /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
+    pub const UNSPENT_MANA_LOSES_LIFE: PlayerRules = PlayerRules(1 << 40);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

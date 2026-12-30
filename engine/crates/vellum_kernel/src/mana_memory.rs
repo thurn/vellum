@@ -18,7 +18,10 @@
 //! Implements: none. Stores mana with the restrictions and source data the rules use.
 
 pub mod marks;
+mod taken;
 mod this_turn;
+
+pub use taken::TakenMana;
 
 use std::sync::{Mutex, PoisonError};
 

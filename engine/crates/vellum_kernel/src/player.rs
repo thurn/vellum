@@ -186,6 +186,53 @@ impl<L: Layout> Player<L> {
         &all[..crate::mana_memory::restricted_len(all)]
     }
 
+    /// Empties the player's pool as `rules` say ([`State::empty_mana_pools_under`]).
+    fn empty_mana_pool_under(&mut self, keeps: Keeps, rules: UnspentMana) -> Result<(), Full> {
+        let p = self;
+        let mut held = p.mana;
+        let mut after = ManaPool::<L>::default();
+        // The markers of kept mana last only as long as they say, and say nothing about
+        // mana another effect keeps.
+        for m in p.remembered.as_mut_slice() {
+            if m.restriction.lasts(keeps) {
+                let color = m.color;
+                after[color] += m.take_marked(&mut held[color]);
+            }
+        }
+        p.remembered.retain(|m| {
+            !m.restriction.kept()
+                || m.restriction == RestrictionId::MARKED
+                || m.restriction.lasts(keeps) && m.chosen_type > 0
+        });
+        if !p.marked_mana().is_empty() {
+            p.mark_after_step(held, |color| rules.after(color))?;
+        }
+        for color in ManaColor::ALL {
+            if let Some(becomes) = rules.after(color) {
+                after[becomes] = after[becomes]
+                    .checked_add(held[color])
+                    .ok_or(Full::here())?;
+            }
+        }
+        p.remembered.retain(|m| {
+            m.restriction.kept() || m.restriction.stays(keeps) || rules.after(m.color).is_some()
+        });
+        for m in p.remembered.as_mut_slice() {
+            if !m.restriction.kept()
+                && !m.restriction.stays(keeps)
+                && let Some(becomes) = rules.after(m.color)
+            {
+                m.color = becomes;
+                // "Until end of turn" may have ended, and only the rule keeps it now.
+                if !keeps.turn {
+                    m.restriction = m.restriction.unkept();
+                }
+            }
+        }
+        p.mana = after;
+        Ok(())
+    }
+
     /// How much unspent mana the player has, of every kind, whatever restricts it (see CR
     /// 106.4): "it can stay in the player's mana pool as unspent mana."
     pub fn unspent_mana(&self) -> i64 {
@@ -439,50 +486,28 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         self.unspent_mana_changed();
         for (seat, p) in Seat::ALL.into_iter().zip(self.players.as_mut_slice()) {
-            let rules = rules(seat);
-            let mut held = p.mana;
-            let mut after = ManaPool::<L>::default();
-            // The markers of kept mana last only as long as they say, and say nothing about
-            // mana another effect keeps.
-            for m in p.remembered.as_mut_slice() {
-                if m.restriction.lasts(keeps) {
-                    let color = m.color;
-                    after[color] += m.take_marked(&mut held[color]);
-                }
-            }
-            p.remembered.retain(|m| {
-                !m.restriction.kept()
-                    || m.restriction == RestrictionId::MARKED
-                    || m.restriction.lasts(keeps) && m.chosen_type > 0
-            });
-            if !p.marked_mana().is_empty() {
-                p.mark_after_step(held, |color| rules.after(color))?;
-            }
-            for color in ManaColor::ALL {
-                if let Some(becomes) = rules.after(color) {
-                    after[becomes] = after[becomes]
-                        .checked_add(held[color])
-                        .ok_or(Full::here())?;
-                }
-            }
-            p.remembered.retain(|m| {
-                m.restriction.kept() || m.restriction.stays(keeps) || rules.after(m.color).is_some()
-            });
-            for m in p.remembered.as_mut_slice() {
-                if !m.restriction.kept()
-                    && !m.restriction.stays(keeps)
-                    && let Some(becomes) = rules.after(m.color)
-                {
-                    m.color = becomes;
-                    // "Until end of turn" may have ended, and only the rule keeps it now.
-                    if !keeps.turn {
-                        m.restriction = m.restriction.unkept();
-                    }
-                }
-            }
-            p.mana = after;
+            p.empty_mana_pool_under(keeps, rules(seat))?;
         }
         Ok(())
+    }
+
+    /// [`State::empty_mana_pools_under`] for `player` alone, as an effect says that they lose their
+    /// unspent mana.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] when the pool's amount for a kind that mana becomes would overflow
+    /// [`Layout::Mana`].
+    #[cold]
+    #[inline(never)]
+    pub fn lose_unspent_mana_under(
+        &mut self,
+        player: Seat,
+        rules: UnspentMana,
+    ) -> Result<(), Full> {
+        self.unspent_mana_changed();
+        self.player_mut(player)
+            .empty_mana_pool_under(Keeps::default(), rules)
     }
 
     /// `player` loses all their unspent mana to an effect that says so, as they do when their pool

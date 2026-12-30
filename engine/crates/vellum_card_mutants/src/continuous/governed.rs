@@ -326,6 +326,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             keyed::first_cast_keyword_neighbours(spells, keyword)
         }
         G::SpendOnlyAs { .. }
+        | G::SpendColorAsColor { .. }
         | G::LifeForMana(_)
         | G::PayLifeForMana { .. }
         | G::LifeForLess { .. }

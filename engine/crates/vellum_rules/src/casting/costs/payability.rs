@@ -161,7 +161,7 @@ impl<L: Layout> Payability<L> {
         for life in 0..=mana::life_symbols(s, t, c.player, cost.phyrexian()) {
             let mut paid = cost.paying_life(life);
             if let Some(spell) = entry.spell() {
-                paid = super::with_any_mana(s, t, spell, paid)?;
+                paid = super::with_any_mana(s, t, c, spell, paid)?;
             }
             let chosen = if life > 0 {
                 c.with_phyrexian_life(life)
@@ -213,7 +213,7 @@ impl<L: Layout> Payability<L> {
                 let chosen = chosen.with_life_for(color, n);
                 let mut paid = left.paying_life_of(color, n);
                 if let Some(spell) = entry.spell() {
-                    paid = super::with_any_mana(s, t, spell, paid)?;
+                    paid = super::with_any_mana(s, t, c, spell, paid)?;
                 }
                 if self.covers_by(s, t, &chosen, entry, paid, symbols)? {
                     return Ok(true);

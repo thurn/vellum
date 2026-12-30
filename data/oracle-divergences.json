@@ -22188,5 +22188,27 @@
       "trigger and don't have any effect, because the permanent has already ",
       "entered the battlefield.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Drain Power",
+    "scenario": "A player who loses mana to another loses life for it",
+    "reason": [
+      "XMage has a player lose life for unspent mana only as a step or phase ",
+      "ends. Drain Power makes the player lose their mana too, but XMage's ",
+      "Drain Power empties the pool by itself, so Yurlok of Scorch Thrash ",
+      "costs that player no life."
+    ],
+    "code": "Mage/src/main/java/mage/game/GameImpl.java#emptyManaPools",
+    "cr": [
+      "CR 106.13 (https://yawgatog.com/resources/magic-rules/#R10613): \"One ",
+      "card (Drain Power) causes one player to lose unspent mana and another ",
+      "to add 'the mana lost this way.' (Note that these may be the same ",
+      "player.) This empties the former player's mana pool and causes the ",
+      "mana emptied this way to be put into the latter player's mana pool. ",
+      "Which permanents, spells, and/or abilities produced that mana are ",
+      "unchanged, as are any restrictions or additional effects associated ",
+      "with any of that mana.\""
+    ]
   }
 ]

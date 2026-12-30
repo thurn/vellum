@@ -493,6 +493,8 @@ fn combat_payment<L: Layout>(
             .filter_map(|rule| {
                 let spends = if let Governed::SpendOnlyAs { color } = rule.what {
                     SpendsToActivate::OnlyAs(color)
+                } else if let Governed::SpendColorAsColor { from, to } = rule.what {
+                    SpendsToActivate::ColorAs { from, to }
                 } else if matches!(rule.what, Governed::SpendAsAnyColorForAnything) {
                     SpendsToActivate::AnyColor
                 } else {

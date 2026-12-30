@@ -83,19 +83,14 @@ fn plain_symbols<L: Layout>(
         let Ok(cost) = activation_mana_at(s, t, player, slot, a, x, life) else {
             return false;
         };
-        mana::payable(
-            s,
-            t,
-            player,
-            crate::continuous::rule_change::spends_for_anything(s, t, player).matched(cost),
-            spent,
-            spare_moved(mana::Paying::NOTHING, t, slot, a, None)
-                .owing_all(owed::of_cost(t, a.cost(), x).and_life(2 * u16::from(life)))
-                .activating_ability(a)
-                .beginning(s, t, slot)
-                .snowy(t, a),
-        )
-        .unwrap_or(false)
+        let paying = spare_moved(mana::Paying::NOTHING, t, slot, a, None)
+            .owing_all(owed::of_cost(t, a.cost(), x).and_life(2 * u16::from(life)))
+            .activating_ability(a)
+            .beginning(s, t, slot)
+            .snowy(t, a);
+        let spends = crate::continuous::rule_change::spends_for_anything(s, t, player);
+        (spends.ways(spends.matched(cost)))
+            .any(|way| mana::payable(s, t, player, way, spent, paying).unwrap_or(false))
     })
 }
 

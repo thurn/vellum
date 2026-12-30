@@ -4,13 +4,16 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, Cost, CostPart, Face, FaceIx, Prompt, Purpose};
+use crate::continuous::rule_change::color_as;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::{self, Funds, Paying, Plans};
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, OutletPayment, StackEntry, StackItem, State, Zone};
+use crate::state::{
+    CastStep, Casting, OutletPayment, RuleKind, StackEntry, StackItem, State, Zone,
+};
 use crate::table::{Capability, GameTable, is_unlimited};
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
@@ -482,10 +485,12 @@ pub(super) fn whole_cost_payable<L: Layout>(
         ));
     let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana);
     let paying = mana.paying(t, paying);
-    Ok(other.payable(s, t, mana.by_mana(), exclude, paying)?
-        || t.can(Capability::PaysWithObjects)
-            && (other.payable_with_objects(s, t, face_index, mana, exclude, paying)?
-                || counters > 0 && other.keeps_counters_beside_objects(s, t)?))
+    Ok(
+        other.payable(s, t, mana.by_mana(s, t, player, || paying), exclude, paying)?
+            || t.can(Capability::PaysWithObjects)
+                && (other.payable_with_objects(s, t, face_index, mana, exclude, paying)?
+                    || counters > 0 && other.keeps_counters_beside_objects(s, t)?),
+    )
 }
 
 /// Finds plans for the spell or ability `c` casts, on top of the stack, that leave the other
@@ -494,6 +499,72 @@ pub(super) fn whole_cost_payable<L: Layout>(
 /// used for these plans.
 #[inline]
 pub(super) fn plans<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    cost: &mut PaymentCost<L>,
+    greedy: bool,
+) -> Result<Plans<L>, Full> {
+    if t.rules_of(RuleKind::SpendAsAnyColorForAnything).is_empty() {
+        return plans_as(s, t, sink, c, cost, greedy);
+    }
+    plans_with_color_as(s, t, sink, c, cost, greedy)
+}
+
+/// The two colors where the player who casts the spell or activates the ability `entry` may spend mana
+/// of the one on a spell as though it were mana of the other. An ability's own payment reads its
+/// permission ([`ActivationPayment`]).
+#[inline]
+fn color_as<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> Option<(vellum_card::ManaColor, vellum_card::ManaColor)> {
+    if t.rules_of(RuleKind::SpendAsAnyColorForAnything).is_empty() {
+        return None;
+    }
+    entry.spell().and_then(|spell| s.paid_with_color_as(spell))
+}
+
+/// [`plans`] in a game where a rule change may let a player spend mana of one color on a spell as
+/// though it were mana of another. Mana is spent as mana of its own color where that pays the cost
+/// ([`color_as::own_color_first`]). Otherwise it is the
+/// way to pay the cost that uses the least ([`vellum_card::ManaCost::ways_with_color_as`]).
+#[cold]
+#[inline(never)]
+fn plans_with_color_as<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    cost: &mut PaymentCost<L>,
+    greedy: bool,
+) -> Result<Plans<L>, Full> {
+    let entry = top(s);
+    let Some((from, to)) = color_as(s, t, entry).filter(|_| cost.phyrexian() == 0) else {
+        return plans_as(s, t, sink, c, cost, greedy);
+    };
+    let mut printed = ForObjects::of_entry(s, t, entry, c, *cost, None)?.cost;
+    if color_as::own_color_first(s, c.player, from) {
+        let plans = plans_as(s, t, sink, c, &mut printed, greedy)?;
+        if !plans.is_empty() {
+            *cost = printed;
+            return Ok(plans);
+        }
+    }
+    let ways: Vec<_> = printed.ways_with_color_as(from, to).collect();
+    let (player, exclude) = (c.player, spent_by_entry(s, t, entry));
+    let paying = owed::paying(s, t, c);
+    mana::plans_among(s, t, player, cost, &ways, exclude, paying, &mut |way| {
+        let mut way = way;
+        plans_as(s, t, sink, c, &mut way, greedy)
+    })
+}
+
+/// [`plans`] for the symbols of `cost` as they are.
+#[inline]
+fn plans_as<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -613,6 +684,15 @@ pub(super) fn perform_manual<L: Layout>(
     let paying = owed::paying(s, t, &c);
     // What the option pays, and what it leaves of the cost beside.
     let (mut asked, mut beside) = (remaining, None);
+    if let Some((from, to)) = color_as(s, t, entry) {
+        let opt = Opt::from(option);
+        for way in remaining.ways_with_color_as(from, to) {
+            if (options_as(s, t, entry, &c, way)?.iter()).any(|&offered| offered == opt) {
+                asked = way;
+                break;
+            }
+        }
+    }
     if activation_payment::needs_planner(t) {
         let printed = total_cost(s, t, entry, &c)?;
         if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed, &c) {
@@ -638,9 +718,32 @@ pub(super) fn perform_manual<L: Layout>(
     advance(s, t, sink, c)
 }
 
+/// The options of a manual payment of `remaining` ([`options_as`]), whichever way to pay it they
+/// begin where mana of one color may be spent as though it were mana of another.
+pub(super) fn options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    remaining: PaymentCost<L>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let Some((from, to)) = color_as(s, t, entry) else {
+        return options_as(s, t, entry, c, remaining);
+    };
+    let mut all: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for way in remaining.ways_with_color_as(from, to) {
+        for &option in options_as(s, t, entry, c, way)?.iter() {
+            if !all.iter().any(|&offered| offered == option) {
+                all.push(option)?;
+            }
+        }
+    }
+    Ok(all)
+}
+
 /// A manual payment for the casting `c` may activate a mana ability only if the rest can
 /// still be paid, with the alternative of a choice of costs that `c` chose.
-pub(super) fn options<L: Layout>(
+fn options_as<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,

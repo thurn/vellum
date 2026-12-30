@@ -598,6 +598,7 @@ mod spell_card_types;
 mod spell_costs;
 mod spell_shield;
 mod spells_cast_numbers;
+mod spend_color_as;
 mod spend_only_as;
 mod spent_on_anything_else;
 mod splice;

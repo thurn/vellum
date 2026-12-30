@@ -52,31 +52,36 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
 ) -> bool {
     let pays_as_is = |cost: ForObjects<L>| {
         let paying = cost.paying(t, paying);
-        funds.pays_for(s, t, cost.by_mana(), kept, paying)
-            || (t.can(Capability::PaysWithObjects)
-                && (super::super::payment_keywords::of(s, t, now.player, slot, face)
-                    .intersects(OBJECT_PAYMENT_KEYWORDS)
-                    || face.waterbends())
-                && ((delve::delves(s, t, now.player, slot, face)
-                    && delve::delve_pays(
-                        s,
-                        t,
-                        funds,
-                        now.player,
-                        slot,
-                        face_index,
-                        costs,
-                        cost,
-                        paying,
-                        Bitboard::EMPTY,
-                    ))
-                    || convoke::part_of(s, t, now.player, slot, face).is_some_and(|index| {
-                        convoke::convoke_pays(s, t, funds, now.player, index, cost, paying, tapped)
-                    })
-                    || super::super::waterbend::card_pays(
-                        s, t, funds, now.player, slot, face_index, face, costs, 0, cost, x, kept,
-                        paying,
-                    )))
+        funds.pays_for(
+            s,
+            t,
+            cost.by_mana(s, t, now.player, || paying),
+            kept,
+            paying,
+        ) || (t.can(Capability::PaysWithObjects)
+            && (super::super::payment_keywords::of(s, t, now.player, slot, face)
+                .intersects(OBJECT_PAYMENT_KEYWORDS)
+                || face.waterbends())
+            && ((delve::delves(s, t, now.player, slot, face)
+                && delve::delve_pays(
+                    s,
+                    t,
+                    funds,
+                    now.player,
+                    slot,
+                    face_index,
+                    costs,
+                    cost,
+                    paying,
+                    Bitboard::EMPTY,
+                ))
+                || convoke::part_of(s, t, now.player, slot, face).is_some_and(|index| {
+                    convoke::convoke_pays(s, t, funds, now.player, index, cost, paying, tapped)
+                })
+                || super::super::waterbend::card_pays(
+                    s, t, funds, now.player, slot, face_index, face, costs, 0, cost, x, kept,
+                    paying,
+                )))
     };
     // The permission the card is cast under may say which mana pays the cost.
     let pays_cost = |cost: PaymentCost<L>| {
@@ -84,7 +89,8 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
             || (t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) && {
                 let own = cost.paying_life(0);
                 let permitted = permitted(s, t, now.player, slot, face_index, From::Priority, own);
-                (permitted.by_mana() != own || permitted.is_noted()) && pays_as_is(permitted)
+                (permitted.by_mana(s, t, now.player, || paying) != own || permitted.is_noted())
+                    && pays_as_is(permitted)
             })
     };
     if pays_cost(cost) {

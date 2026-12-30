@@ -290,12 +290,28 @@ pub(super) fn standalone_options<L: Layout>(
     player: Seat,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) {
+    let sources = crate::engine::collapse(s, standalone_sources(s, t, player));
+    add_activations::<L, true>(s, t, player, out, sources);
+    if t.can(Capability::HandMana) {
+        super::hand::options(s, t, player, out);
+    }
+    if t.can(Capability::GraveyardMana) {
+        super::graveyard::options(s, t, player, out);
+    }
+    if super::paid_life::possible(t) {
+        super::paid_life::options(s, t, player, out);
+    }
+}
+
+/// The permanents with a mana ability that `player` could activate now, whether or not they have
+/// priority, but for outlets ([`is_outlet_mana`]).
+fn standalone_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
     let mana_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
     let priced = t.can(Capability::PricedMana);
     let rich = priced || t.can(Capability::ManaChanges);
     let funds = std::cell::OnceCell::new();
     let alternatives = t.can(Capability::SacrificeAlternative);
-    let sources = unlocked(s, t, player, |slot, d| {
+    unlocked(s, t, player, |slot, d| {
         source(s, t, player, slot, d).is_some()
             || (mana_changes && super::changes::standalone_kinds(s, t, player, slot, d) != 0)
             || (alternatives && sacrifice_without_tap(s, t, player, slot).is_some())
@@ -307,18 +323,36 @@ pub(super) fn standalone_options<L: Layout>(
                     is_counter_mana_now(s, t, player, slot, ability, a)
                         || is_toll_mana_now(s, t, player, slot, ability, a)
                 }))
-    });
+    })
+}
+
+/// The activations of mana abilities of the permanents `among` that an instruction can have `player`
+/// carry out ([`vellum_card::PlayersEffect::ActivateManaAbilityOfEach`]). The player has no priority
+/// then, so an ability activated "only as an instant" is none of them.
+#[cold]
+#[inline(never)]
+pub(crate) fn options_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    among: Bitboard<L::Slot>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    // One whose only mana is restricted makes it here too: whoever adds the mana may spend it.
+    let restricted = if t.can(Capability::RemembersMana) {
+        unlocked(s, t, player, |slot, d| {
+            among.contains(slot) && super::remembered::restricted_kinds(s, t, player, slot, d) != 0
+        })
+    } else {
+        Bitboard::EMPTY
+    };
+    let sources = (standalone_sources(s, t, player) & among) | restricted;
     let sources = crate::engine::collapse(s, sources);
-    add_activations::<L, true>(s, t, player, out, sources);
-    if t.can(Capability::HandMana) {
-        super::hand::options(s, t, player, out);
+    add_activations::<L, true>(s, t, player, &mut out, sources);
+    if t.can(Capability::ManaOutlet) {
+        list_instant_options(s, t, player, &mut out, false, Some(among))?;
     }
-    if t.can(Capability::GraveyardMana) {
-        super::graveyard::options(s, t, player, out);
-    }
-    if super::paid_life::possible(t) {
-        super::paid_life::options(s, t, player, out);
-    }
+    Ok(out)
 }
 
 /// The mana abilities `player` may activate only while they have priority
@@ -338,10 +372,11 @@ pub fn instant_options<L: Layout>(
     if !t.can_either(Capability::InstantMana, Capability::ManaOutlet) {
         return Ok(());
     }
-    list_instant_options(s, t, player, out)
+    list_instant_options(s, t, player, out, t.can(Capability::InstantMana), None)
 }
 
-/// [`instant_options`] in a game whose cards have an instant-only mana ability or an outlet.
+/// [`instant_options`] in a game whose cards have an instant-only mana ability or an outlet, with the
+/// former if `has_instant`, and of the permanents `among` alone where it names some.
 /// Out of line.
 #[cold]
 #[inline(never)]
@@ -350,8 +385,9 @@ fn list_instant_options<L: Layout>(
     t: &GameTable,
     player: Seat,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
+    has_instant: bool,
+    among: Option<Bitboard<L::Slot>>,
 ) -> Result<(), Full> {
-    let has_instant = t.can(Capability::InstantMana);
     let has_outlet = t.can(Capability::ManaOutlet);
     let funds = std::cell::OnceCell::new();
     let funds = &funds;
@@ -373,7 +409,9 @@ fn list_instant_options<L: Layout>(
     // The loops are written out: through `filter`, whether the compiler inlined the iterator
     // changed with unrelated code, and cost the champion benchmark 0.3% of its instructions.
     let objects = unlocked(s, t, player, |slot, _| {
-        if !super::sources::has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap) {
+        if among.is_some_and(|among| !among.contains(slot))
+            || !super::sources::has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap)
+        {
             return false;
         }
         for (ability, a) in abilities(slot) {
@@ -416,6 +454,18 @@ fn can_activate_listed<L: Layout>(
         && !super::limits::used_up(s, t, slot, ability, a)
         && (is_instant || super::outlet::can_pay(s, t, player, slot, ability, a))
         && super::tapped_x::can_pay(s, t, player, slot, (ability, a))
+}
+
+/// Whether the cost of the mana ability `ability` of the permanent in `slot` takes no mana and no other
+/// object, so that activating it leaves the other permanents' abilities as they are.
+pub(crate) fn costs_no_other<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+) -> bool {
+    let a = priced_ability(s, t, slot, ability);
+    a.cost().mana.is_zero() && !is_outlet_mana(a) && !is_raised(s, t, s.controller(slot), slot, a)
 }
 
 /// Activates `ability` of `permanent` on its own at priority. An instant-only ability

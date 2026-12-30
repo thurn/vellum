@@ -275,7 +275,13 @@ pub(super) fn entry_pays<L: Layout>(
         ..
     } = entry.item
     else {
-        return ability_pays(s, t, c.player, entry, cost.by_mana());
+        return ability_pays(
+            s,
+            t,
+            c.player,
+            entry,
+            cost.by_mana(s, t, c.player, || Paying::NOTHING),
+        );
     };
     let most = most(s, t, entry);
     if most == 0 {

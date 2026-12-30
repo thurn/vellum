@@ -373,8 +373,18 @@ impl<L: Layout> State<L> {
         amount: L::Mana,
         source: ObjectRef<L>,
     ) -> Result<(), Full> {
-        let made_by = maker(marks, source);
-        let mut left = amount.to_u64();
+        self.add_marker(player, color, marks, amount.to_u64(), maker(marks, source))
+    }
+
+    /// [`State::mark_mana`] of `left` mana that remembers `made_by` as its maker.
+    pub(super) fn add_marker(
+        &mut self,
+        player: Seat,
+        color: ManaColor,
+        marks: u8,
+        mut left: u64,
+        made_by: Option<ObjectRef<L>>,
+    ) -> Result<(), Full> {
         let pool = &mut self.player_mut(player).remembered;
         for marker in pool.as_mut_slice() {
             if marker.restriction == RestrictionId::MARKED

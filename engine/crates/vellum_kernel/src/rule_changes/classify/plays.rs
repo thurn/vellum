@@ -48,9 +48,12 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         (Governed::SpendAnyTypeToCast(spells), When::AsUsual) => {
             of_spells(spells, for_controller(RuleKind::SpendAnyTypeToCast))
         }
-        (Governed::SpendAsAnyColorForAnything | Governed::SpendOnlyAs { .. }, When::AsUsual) => {
-            for_players(RuleKind::SpendAsAnyColorForAnything)
-        }
+        (
+            Governed::SpendAsAnyColorForAnything
+            | Governed::SpendOnlyAs { .. }
+            | Governed::SpendColorAsColor { .. },
+            When::AsUsual,
+        ) => for_players(RuleKind::SpendAsAnyColorForAnything),
         (Governed::SpendAsAnyColorToCast(spells), When::AsUsual) => {
             // "To cast spells you don't own": who owns the spell is read of the card that is cast.
             if of_owner_and_characteristics(spells) {

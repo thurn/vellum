@@ -24,6 +24,7 @@ use super::parts::payable_with_substitutes;
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::{self, Funds, Paying};
 use crate::state::{Casting, StackEntry, State};
@@ -50,11 +51,19 @@ impl<L: Layout> ForObjects<L> {
     /// `cost`, by its own symbols, on which its payer may spend the mana that `spends` says.
     /// Colorless mana that pays colored symbols leaves the symbols in the cost, so objects read
     /// them there.
-    pub(super) fn of(cost: PaymentCost<L>, spends: Spends) -> Self {
+    pub(super) fn of(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        cost: PaymentCost<L>,
+        spends: Spends,
+    ) -> Self {
         if spends == Spends::SnowAnyColor || (cost.phyrexian() == 0 && spends.hides_symbols()) {
             ForObjects { cost, spends }
         } else {
-            ForObjects::as_printed(spends.on_payment::<L>(cost).unwrap_or(cost))
+            ForObjects::as_printed(
+                (spends.on_payment(s, t, player, cost, || Paying::NOTHING)).unwrap_or(cost),
+            )
         }
     }
 
@@ -73,7 +82,7 @@ impl<L: Layout> ForObjects<L> {
             .spell()
             .map_or(Spends::AsPrinted, |spell| Spends::of_spell(s, t, spell));
         // A cost that still has colored symbols is one whose payment with life is not chosen yet.
-        let chosen = if let Spends::OnlyAs(_) = spends {
+        let chosen = if spends.hides_only_colors() {
             cost.phyrexian() == 0
         } else {
             !cost.has_colored_symbols()
@@ -88,7 +97,8 @@ impl<L: Layout> ForObjects<L> {
         .paying_life(0);
         let generic = (cost.generic.to_u64()).saturating_sub(spends.hidden(symbols));
         let generic = L::Mana::try_from_u64(generic).ok_or(Full::here())?;
-        Ok(ForObjects::of(symbols.map_generic(|_| generic), spends))
+        let symbols = symbols.map_generic(|_| generic);
+        Ok(ForObjects::of(s, t, c.player, symbols, spends))
     }
 
     /// The same payment with `cost` left to pay, by its own symbols.
@@ -96,10 +106,36 @@ impl<L: Layout> ForObjects<L> {
         ForObjects { cost, ..self }
     }
 
-    /// What is left, as mana pays it.
-    pub(super) fn by_mana(self) -> PaymentCost<L> {
+    /// What is left, as the mana of `player` pays it in `paying`, which is asked for only where
+    /// several costs would do.
+    #[inline]
+    pub(super) fn by_mana(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        paying: impl FnOnce() -> Paying<L>,
+    ) -> PaymentCost<L> {
+        if self.spends == Spends::AsPrinted {
+            return self.cost;
+        }
         // A cost too large for the layout as generic mana is too large to pay in it.
-        (self.spends.on_payment::<L>(self.cost)).unwrap_or(self.cost)
+        (self.spends.on_payment(s, t, player, self.cost, paying)).unwrap_or(self.cost)
+    }
+
+    /// The costs that mana can pay what is left as, any of which will do.
+    fn ways_by_mana(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        paying: Paying<L>,
+    ) -> Vec<PaymentCost<L>> {
+        if let Spends::ColorAs { from, to } = self.spends {
+            self.cost.ways_with_color_as(from, to).collect()
+        } else {
+            vec![self.by_mana(s, t, player, || paying)]
+        }
     }
 
     /// Whether mana may pay symbols that objects can't.
@@ -132,7 +168,7 @@ impl<L: Layout> ForObjects<L> {
         if !self.differs() {
             return funds.pays_with_objects(s, t, self.cost, exclude, paying, objects, kinds);
         }
-        if let Spends::OnlyAs(_) = self.spends {
+        if self.spends.hides_only_colors() {
             return self.pays_apart(s, t, funds, exclude, paying, objects, kinds);
         }
         // Any mana pays what is left, so only how many objects pay matters. Those that make no
@@ -140,10 +176,12 @@ impl<L: Layout> ForObjects<L> {
         let sources = (funds.sources_for(s, t, paying)).unwrap_or(Bitboard::EMPTY);
         let objects = objects & !exclude;
         let payers = mana::payers(self.cost, [objects & !sources, objects & sources], kinds);
-        funds.pays_with_objects(s, t, self.by_mana(), exclude, paying, payers, &|_| 0)
+        let by_mana = self.by_mana(s, t, funds.player(), || paying);
+        funds.pays_with_objects(s, t, by_mana, exclude, paying, payers, &|_| 0)
     }
 
-    /// [`ForObjects::pays_with_objects`] where mana of one color alone pays the colored symbols, and
+    /// [`ForObjects::pays_with_objects`] where mana of one color alone pays the colored symbols, or pays
+    /// those of another color too, and
     /// an object still pays only symbols of its own colors: "you may tap an untapped creature of
     /// that color you control rather than pay that mana" (see CR 702.51a). So the objects pay some
     /// of the colored symbols as printed, each number of them is tried, and the rest is a cost that
@@ -169,8 +207,11 @@ impl<L: Layout> ForObjects<L> {
         while let Some(&(cost, paid)) = left.get(next) {
             next += 1;
             let rest = objects & !paid;
-            let by_mana = self.left(cost).by_mana();
-            if funds.pays_with_objects(s, t, by_mana, exclude | paid, paying, rest, &|_| 0) {
+            let ways = self.left(cost).ways_by_mana(s, t, funds.player(), paying);
+            if ways
+                .into_iter()
+                .any(|way| funds.pays_with_objects(s, t, way, exclude | paid, paying, rest, &|_| 0))
+            {
                 return true;
             }
             for color in 0..crate::mana::KINDS - 1 {
@@ -217,7 +258,12 @@ impl<L: Layout> ForObjects<L> {
         } else {
             most
         };
-        let cost = self.by_mana();
+        if let Spends::ColorAs { .. } = self.spends {
+            return (self.ways_by_mana(s, t, funds.player(), paying).into_iter()).any(|cost| {
+                payable_with_substitutes(s, t, funds, cost, most, objects, exclude, paying)
+            });
+        }
+        let cost = self.by_mana(s, t, funds.player(), || paying);
         payable_with_substitutes(s, t, funds, cost, most, objects, exclude, paying)
     }
 }

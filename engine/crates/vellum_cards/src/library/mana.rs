@@ -14,8 +14,10 @@ mod next_main;
 mod outlets;
 mod snow;
 mod unspent;
+mod white_as_red;
 pub use outlets::{ONCE_EACH_TURN, OUTLET_MANA};
-pub use unspent::{BECOMES_ANOTHER_COLOR, COUNTED, KEPT};
+pub use unspent::{BECOMES_ANOTHER_COLOR, COUNTED, KEPT, LOST_FOR_LIFE, TAKEN};
+pub use white_as_red::WHITE_AS_RED;
 
 /// Each hybrid symbol can be paid with either of its colors independently (see CR 107.4e).
 const fn citizen(name: &'static str, lands: &'static [&'static str]) -> Scenario {
@@ -785,6 +787,9 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::OZAI_THE_PHOENIX_KING, BECOMES_ANOTHER_COLOR),
     (names::OZAI_THE_PHOENIX_KING, COUNTED),
     (names::THE_LAST_AGNI_KAI, KEPT),
+    (names::YURLOK_OF_SCORCH_THRASH, LOST_FOR_LIFE),
+    (names::DRAIN_POWER, TAKEN),
+    (names::SUNGLASSES_OF_URZA, WHITE_AS_RED),
     (names::JASMINE_DRAGON_TEA_SHOP, ABILITIES_OF_SOURCES),
     (names::HIGH_TIDE, HIGH_TIDE),
     (names::MANA_FLARE, MANA_FLARE),
