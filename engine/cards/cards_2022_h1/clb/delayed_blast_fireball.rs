@@ -8,6 +8,7 @@
 //! Foretell {4}{R}{R} (During your turn, you may pay {2} and exile this card from your hand face
 //! down. Cast it on a later turn for its foretell cost.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! choice. If the player can't, you create a 3/3 black, red, and green Cat Dragon creature token
 //! with flying.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

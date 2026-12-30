@@ -71,6 +71,7 @@ const DIED_BLOCKING: &[Scenario] = &[
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(BEARS),
+            ME.passes(),
             THEM.chooses(DecisionKind::Blocker, PROWLER),
             ME.casts(RAY),
             Resolve,
@@ -84,7 +85,7 @@ const DIED_BLOCKING: &[Scenario] = &[
 ];
 
 /// An Adventure spell's mana value is its own, and "any target that isn't a commander" leaves
-/// out a commander while keeping both players. The Adventure returns a legendary land.
+/// out each player's commander while keeping both players. The Adventure returns a legendary land.
 const NOT_A_COMMANDER: &[Scenario] = &[Scenario::new(
     "Lozhan can't target a commander when Rob the Hoard returns a legendary land",
 )
@@ -92,6 +93,7 @@ const NOT_A_COMMANDER: &[Scenario] = &[Scenario::new(
 .format(GameFormat::Commander)
 .command_zone(P0, &[])
 .command_zone(P1, &[])
+.commander(P0, LOZHAN)
 .commander(P1, ARCANIS)
 .battlefield(P0, &[LOZHAN, PLAINS, PLAINS])
 .battlefield(P1, &[ARCANIS, BEARS])
@@ -101,7 +103,7 @@ const NOT_A_COMMANDER: &[Scenario] = &[Scenario::new(
 .library(P1, &[PLAINS; 3])
 .actions(&[
     ME.casts_face(CRYSTAL, FaceIx::BACK),
-    ME.deciding(DecisionKind::Target, 4),
+    ME.deciding(DecisionKind::Target, 3),
     ME.targets_player(THEM),
     Resolve,
     THEM.life(38),
@@ -161,6 +163,7 @@ const NOTHING_LEFT: &[Scenario] = &[
         .library(P1, &[PLAINS; 4])
         .library(P2, &[PLAINS; 4])
         .actions(&[
+            ME.done_attacking(),
             advance_to(4, TurnStep::Upkeep),
             ME.life(17),
             THEM.life(17),
@@ -177,6 +180,7 @@ const NOTHING_LEFT: &[Scenario] = &[
             ME.casts(BOLT),
             ME.targets(BEARS),
             Resolve,
+            ME.done_attacking(),
             advance_to(2, TurnStep::Upkeep),
             ME.life(20),
             THEM.life(20),

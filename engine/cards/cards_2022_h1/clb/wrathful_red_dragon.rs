@@ -6,6 +6,7 @@
 //! Whenever a Dragon you control is dealt damage, it deals that much damage to any target that
 //! isn't a Dragon.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{SpecIx, Subject, TargetKind};

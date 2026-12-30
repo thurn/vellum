@@ -315,7 +315,7 @@ impl<L: Layout> LastKnown<L> {
         self.damaged_and_bearer.ring_bearer()
     }
 
-    /// Whether it was a blocking creature as it left (see CR 509.1g, CR 608.2h).
+    /// Whether it was a blocking creature as it left (see CR 509.1g and see CR 608.2h).
     #[inline]
     pub fn was_blocking(&self) -> bool {
         self.damaged_and_bearer.blocking()
