@@ -158,25 +158,21 @@ fn tokens_of_a_stack_are_the_several_blockers_an_attacker_asks_for() {
         for attacker in attackers {
             g.pick(DecisionKind::Attacker, Opt::attack(attacker));
         }
-        let d = loop {
-            let Step::Decide(d) = g.step() else {
-                panic!("the game ended");
-            };
-            assert!(
-                g.s.turn().step() <= TurnStep::DeclareBlockers,
-                "{}",
-                first.name
-            );
-            if matches!(d.kind, DecisionKind::Blocker | DecisionKind::BlockTarget) {
-                break d;
+        let mut asked = false;
+        while let Step::Decide(d) = g.step() {
+            if g.s.turn().step() >= TurnStep::PostcombatMain {
+                break;
+            }
+            if d.kind == DecisionKind::Blocker {
+                asked = true;
+                let options = LargeGame::options(&d);
+                assert_eq!(options, [Opt::Done, Opt::Block(guards)]);
             }
             apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
-        };
-        // Where a block is forced, the engine may ask at once what the creature blocks, or not ask.
-        if d.kind == DecisionKind::Blocker {
-            let options = LargeGame::options(&d);
-            assert!(options.contains(&Opt::Block(guards)), "{options:?}");
-            assert_eq!(options.contains(&Opt::Done), !forced, "{options:?}");
         }
+        // Both have to block the first attacker, which leaves nothing to ask, or neither blocks.
+        assert_eq!(asked, !forced, "{}", first.name);
+        let through = if forced { 1 } else { 2 };
+        assert_eq!(g.s.player(g.defender()).life(), 20 - through);
     }
 }

@@ -114,7 +114,7 @@ fn blocked(g: &mut Pod, attacks: &[(Slot, AttackTarget<Large>, &[Slot])]) {
 fn asked(g: &mut Pod) -> Option<Decision<Large>> {
     loop {
         let d = g.decide();
-        if g.s.turn().step() > TurnStep::CombatDamage {
+        if g.s.turn().step() > TurnStep::CombatDamage || g.s.turn().number() > 1 {
             return None;
         }
         match d.kind {

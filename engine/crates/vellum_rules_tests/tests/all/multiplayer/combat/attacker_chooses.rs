@@ -30,11 +30,19 @@ static TOLL: CardDef = vellum_card::card(
         .types(Types::ENCHANTMENT)
         .abilities(&[Ability::rule_change(&ONE_EACH)])],
 );
-static TABLE: CardTable =
-    CardTable::new(&[&LAND, &BEAR, &HUMAN, &PLANS, &TOLL, &super::chooser::CHIEF]);
+static TABLE: CardTable = CardTable::new(&[
+    &LAND,
+    &BEAR,
+    &RAIDER,
+    &HUMAN,
+    &PLANS,
+    &TOLL,
+    &super::chooser::CHIEF,
+]);
 const HELD: &Decklist = &[
     (20, "Test Land"),
     (4, "Test Bear"),
+    (1, "Test Raider"),
     (2, "Test Plans"),
     (1, "Test Block Toll"),
     (1, "Test Chief"),
@@ -46,7 +54,7 @@ fn declared(g: &mut Pod) -> Vec<(Seat, Seat)> {
     let mut asked = Vec::new();
     loop {
         let d = g.decide();
-        if g.s.turn().step() > TurnStep::DeclareBlockers {
+        if g.s.turn().step() > TurnStep::DeclareBlockers || g.s.turn().number() > 1 {
             return asked;
         }
         match d.kind {
@@ -105,7 +113,7 @@ fn the_later_of_two_that_say_who_chooses_is_obeyed() {
             g.put(Seat::P1, "Test Plans");
         }
         let first = g.put(Seat::P0, "Test Bear");
-        let second = g.put(Seat::P0, "Test Bear");
+        let second = g.put(Seat::P0, "Test Raider");
         g.put(Seat::P1, "Test Bear");
         g.attack(&[(first, Seat::P1), (second, Seat::P1)]);
         let d = loop {
@@ -127,7 +135,7 @@ fn the_later_of_two_that_say_who_chooses_is_obeyed() {
 /// The creature's controller, not the attacking player, pays to block and may refuse.
 #[test]
 fn the_blocking_creatures_controller_pays_for_the_block() {
-    let mut g = pod_of(&TABLE, HELD, 2, Seat::P0);
+    let mut g = pod_of(&TABLE, HELD, 3, Seat::P0);
     g.put(Seat::P0, "Test Plans");
     g.put(Seat::P0, "Test Block Toll");
     let attacker = g.put(Seat::P0, "Test Bear");

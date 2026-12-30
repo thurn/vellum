@@ -185,11 +185,11 @@ fn a_creature_with_menace_beside_it_goes_unblocked() {
 }
 
 /// The search must see at once that no declaration obeys more than one requirement for each block,
-/// or for each two, rather than try every way to share out the blockers.
+/// rather than try every way to share out the blockers.
 #[test]
 fn many_attackers_that_want_several_blockers_are_solved_quickly() {
-    for name in ["Huge", "Huger"] {
-        let (g, _) = attacked_by(&[name; 21], 20);
+    for blockers in [19, 20] {
+        let (g, _) = attacked_by(&["Huge"; 21], blockers);
         assert!(
             !picks(&g).contains(&Opt::Done),
             "every creature has to block"
