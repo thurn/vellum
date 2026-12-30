@@ -12,6 +12,10 @@ pub(super) fn lie_in_sight<L: Layout>(
     purpose: Purpose,
     offered: &[ObjectId],
 ) -> bool {
+    // One browser keeps attachments from all eligible zones together.
+    if purpose == Purpose::ChooseAttachment {
+        return false;
+    }
     if super::materials::asked(table) {
         return super::materials::lie_in_sight(table, offered);
     }

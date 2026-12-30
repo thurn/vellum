@@ -1,12 +1,44 @@
 //! The prompts of the card chooser: a spell's modes, and choices of instructions, rooms,
 //! counters and other alternatives.
 
+use vellum_card::{Effect, KeywordEffect, Modal, Objects};
+use vellum_engine::{
+    SlotId as _, Zone,
+    state::{StackEntry, StackItem},
+};
+
 use super::{
     Choice, Decision, GameTable, Holes, Layout, ModeIx, ModeOption, ModePicks, ModeSelection, Msg,
     ObjectId, Observation, Opt, PromptView, Purpose, ShapeBody, budget_words, counters_or_tokens,
     mana_text, mode_subtitle, offers_pass, range_words, spree_words, tiered_words,
     token_record_key,
 };
+
+// An attachment created by every mode goes on the triggering permanent. Its border shows
+// where the token will go without turning it into a target or another decision.
+fn attachment_host<L: Layout>(
+    entry: &StackEntry<L>,
+    modal: &Modal,
+    obs: Observation<'_, L>,
+) -> Option<ObjectId> {
+    let StackItem::Triggered { info, .. } = entry.item else {
+        return None;
+    };
+    let host = info.object?;
+    let creates_on_host = |mode: &vellum_card::Mode| {
+        matches!(
+            mode.effect,
+            Effect::Keyword(KeywordEffect::CreateAttached {
+                to: Objects::TriggeredOn,
+                ..
+            })
+        )
+    };
+    (obs.shown().is_current(host)
+        && obs.object(host.slot).zone() == Zone::Battlefield
+        && modal.modes.iter().all(creates_on_host))
+    .then(|| ObjectId(host.slot.num()))
+}
 
 /// Unavailable modes keep their rules text, but have no decision index to answer with.
 pub(super) fn show_modes<L: Layout>(
@@ -17,9 +49,15 @@ pub(super) fn show_modes<L: Layout>(
     holes: &Holes<'_>,
 ) {
     use crate::protocol::rules_text::{choosing_modes, mode_label};
-    let Some((_, modal, picks)) = choosing_modes(t, obs) else {
+    let Some((entry, modal, picks)) = choosing_modes(t, obs) else {
         return;
     };
+    if let Some(slot) = attachment_host(entry, modal, obs) {
+        view.marks.push(crate::prompt::Marked {
+            on: crate::script::Subject::Object { slot },
+            mark: crate::script::Mark::Selected,
+        });
+    }
     let mut candidates = [None; ModePicks::MAX_MODES];
     for i in 0..d.len() {
         let index = u16::try_from(i).expect("a spell has at most eight modes");

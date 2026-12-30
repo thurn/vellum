@@ -50,6 +50,20 @@
   },
   "fixtures": [
     {
+      "name": "role-for-entrant",
+      "board": "role-for-entrant",
+      "until": "first mode decision for seat 0",
+      "where": ["prompt modes"],
+      "clicks": ["press option 0"]
+    },
+    {
+      "name": "auras-for-new-tokens",
+      "board": "auras-for-new-tokens",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["prompt choose-attachment"],
+      "clicks": ["Pacifism", "press confirm", "press confirm", "Rancor", "press confirm"]
+    },
+    {
       "name": "divide-damage-player",
       "board": "divide-damage-player",
       "until": "first chooseObject decision for seat 0",

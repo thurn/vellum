@@ -3,11 +3,12 @@
 use vellum_card_names::names::{
     ACT_OF_TREASON, AUGUR_OF_AUTUMN, COUNTERSPELL, DAMN, DARK_MATTER_MANIPULATOR, DARK_RITUAL,
     DARKSTEEL_COLOSSUS, DAUTHI_VOIDWALKER, DEMONIC_TUTOR, DOOMSDAY, DURESS, FLUX_CHANNELER, FOREST,
-    GET_LOST, GRIZZLY_BEARS, HILL_GIANT, INVADE_THE_CITY, ISLAND, KABIRA_OUTRIDER, LLANOWAR_ELVES,
-    MANA_DRAIN, MIND_TWIST, MISHRAS_BAUBLE, MOTHER_OF_RUNES, MOUNTAIN, NARSET_PARTER_OF_VEILS,
-    NIGHTSHADE_ASSASSIN, OUST, PHYREXIAN_DREADNOUGHT, PLAINS, RAISE_THE_ALARM, REPRIEVE,
-    SEASON_OF_LOSS, SEASON_OF_THE_BURROW, SNAPCASTER_MAGE, STAR_WHALE, STOCK_UP, SWAMP,
-    THOUGHTSEIZE, THUNDERTRAP_TRAINER, WIBBLY_WOBBLY_TIMEY_WIMEY, YOKED_OX,
+    GET_LOST, GRIZZLY_BEARS, GYLWAIN_CASTING_DIRECTOR, HILL_GIANT, INVADE_THE_CITY, ISLAND,
+    KABIRA_OUTRIDER, LIBERATED_LIVESTOCK, LLANOWAR_ELVES, MANA_DRAIN, MIND_TWIST, MISHRAS_BAUBLE,
+    MOTHER_OF_RUNES, MOUNTAIN, MURDER, NARSET_PARTER_OF_VEILS, NIGHTSHADE_ASSASSIN, OUST, PACIFISM,
+    PHYREXIAN_DREADNOUGHT, PLAINS, RAISE_THE_ALARM, RANCOR, REPRIEVE, SEASON_OF_LOSS,
+    SEASON_OF_THE_BURROW, SNAPCASTER_MAGE, STAR_WHALE, STOCK_UP, SWAMP, THOUGHTSEIZE,
+    THUNDERTRAP_TRAINER, WIBBLY_WOBBLY_TIMEY_WIMEY, WILD_GROWTH, YOKED_OX,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -33,6 +34,30 @@ const fn revealed_hand(
 
 /// Boards for choosing counters, modes and cards across zones.
 pub(super) const PICKS: &[Scenario] = &[
+    // The creature that caused the trigger is on the battlefield while its controller picks.
+    Scenario::new("role-for-entrant")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[GRIZZLY_BEARS])
+        .battlefield(P0, &[GYLWAIN_CASTING_DIRECTOR, FOREST, FOREST])
+        .battlefield(P1, &[HILL_GIANT])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, GRIZZLY_BEARS), Action::Resolve]),
+    // The browser mixes two zones, skips a recipient and leaves the land-only Aura in hand.
+    Scenario::new("auras-for-new-tokens")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[MURDER, PACIFISM, WILD_GROWTH])
+        .graveyard(P0, &[RANCOR])
+        .battlefield(P0, &[LIBERATED_LIVESTOCK, SWAMP, SWAMP, SWAMP])
+        .battlefield(P1, &[HILL_GIANT])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, MURDER),
+            super::shorthand::choose(P0, DecisionKind::Target, LIBERATED_LIVESTOCK),
+            Action::Resolve,
+            Action::Resolve,
+        ]),
     Scenario::new("reveal-from-hand")
         .at(3, P0, TurnStep::PrecombatMain)
         .hand(P0, &[NIGHTSHADE_ASSASSIN, DARK_RITUAL, DURESS, ISLAND])

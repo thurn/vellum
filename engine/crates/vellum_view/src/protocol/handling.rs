@@ -49,6 +49,10 @@ pub(super) fn card_handling<L: Layout>(
     {
         return None;
     }
+    // Which zones contain a legal attachment belongs to the player making the choice.
+    if d.prompt.purpose == Purpose::ChooseAttachment {
+        return None;
+    }
     let card = obs.object(shown(obs, d)?);
     // A shared library is no player's: the side named is the player who looks.
     let player = card.owner().unwrap_or(d.decider);

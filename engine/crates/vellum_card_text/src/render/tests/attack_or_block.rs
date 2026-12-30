@@ -33,6 +33,30 @@ fn an_aura_bans_the_creature_it_enchants_from_attacking_and_blocking() {
     );
 }
 
+#[test]
+fn an_aura_grants_an_attack_trigger_to_the_enchanted_creature() {
+    static AURA: CardDef = one_face(
+        "Test Aura",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .subtypes(Subtypes::of(&[Subtype::Aura]))
+            .abilities(&[
+                Ability::spell().target(&TargetSpec::creature()),
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::AttachedTo,
+                    condition: None,
+                    modifications: &[Modification::ModifyPt(1, 1), Modification::grant(0)],
+                }),
+            ])
+            .grants(&[whenever_attacks(&scry(Players::You, 1))])],
+    );
+    let said = render(&AURA);
+    assert!(
+        said.contains("Whenever this creature attacks, scry 1."),
+        "{said}"
+    );
+}
+
 /// Blind-Spot Giant's "This creature can't attack or block unless you control another
 /// Giant.": the ban holds while the negated condition does.
 #[test]
