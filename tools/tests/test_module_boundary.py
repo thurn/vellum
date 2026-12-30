@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import git_changes
+from vellum_tools import git_changes, paths
 from vellum_tools.ignite import modules
-from vellum_tools.modules import boundary, sync
+from vellum_tools.modules import boundary, commands, sync
 
 
 def git(root: Path, *args: str) -> str:
@@ -172,6 +172,89 @@ def test_core_registration_changes(trees: Trees, change: str) -> None:
     )
     commit(root, f"Adapts-Modules: {', '.join(ids)}: update the registered modes")
     compare(trees, boundary.Classification("core", tuple(ids)))
+
+
+@pytest.mark.parametrize("adapted", ["other", "demo"])
+def test_gate_checks_new_registration(
+    trees: Trees,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    adapted: str,
+) -> None:
+    root, old = trees
+    put(root, "modules/clippy.toml", "")
+    module_policy(root, main_menu=["commander"])
+    update_base(trees)
+    base = git(old, "rev-parse", "HEAD")
+    monkeypatch.setenv("IGNITE_BASE", base)
+    monkeypatch.setattr(paths, "REPO", root)
+    monkeypatch.setattr(paths, "ENGINE", root / "engine")
+
+    sync.scaffold(root / "modules", "other", ("rules",))
+    register(root, "other")
+    module_policy(root, main_menu=["commander", "other"])
+    package = "vellum_module_other_rules"
+    lock = root / "Cargo.lock"
+    lock.write_text(
+        lock.read_text() + f'[[package]]\nname = "{package}"\nversion = "0.1.0"\n'
+        'dependencies = ["vellum_module"]\n'
+    )
+    commit(root, f"Adapts-Modules: {adapted}: register a new mode")
+
+    calls: list[list[str]] = []
+
+    def spy(
+        args: list[str], cwd: Path, env: dict[str, str]
+    ) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        output = "test result: ok. 1 passed;"
+        if "--all-targets" in args:
+            module_id = args[-1].split("_")[2]
+            artifact = root / f"modules/{module_id}/rules/Cargo.toml"
+            output = (
+                json.dumps(
+                    {"reason": "compiler-artifact", "manifest_path": str(artifact)}
+                )
+                + '\n{"reason":"build-finished","success":true}'
+            )
+        return subprocess.CompletedProcess(args, 0, output, "")
+
+    check = commands.check
+
+    def record(root: Path, module_id: str, *, role_only: str, run_tests: bool) -> None:
+        check(root, module_id, spy, role_only=role_only, run_tests=run_tests)
+
+    monkeypatch.setattr(commands, "check", record)
+    status = modules.main(["list", "module", "gate"])
+    listing = capsys.readouterr()
+    if adapted == "demo":
+        assert status == 2
+        assert listing.out == ""
+        assert listing.err == (
+            "module boundary: Adapts-Modules must name exactly the edited modules: other\n"
+        )
+        assert calls == []
+        return
+
+    assert status == 0
+    assert listing.err == ""
+    compare(trees, boundary.Classification("core", ("other",)))
+    entries = [json.loads(line) for line in listing.out.splitlines()]
+    assert [(entry["check"], entry.get("package")) for entry in entries] == [
+        ("module:boundary", None),
+        ("module:demo:rules:lint", "vellum_module_demo_rules"),
+        ("module:other:rules:test", package),
+    ]
+    for entry in entries:
+        result = modules.run(root, entry["check"])
+        assert result.outcome == "pass", result.message
+    assert [args[-1] for args in calls if "--all-targets" in args] == [
+        "vellum_module_demo_rules",
+        package,
+    ]
+    assert [args[-1] for args in calls if args[1] == "test"] == [package]
+    assert len(calls) == 3
+    assert all({"--locked", "--all-features"} <= set(args) for args in calls)
 
 
 @pytest.mark.parametrize(
