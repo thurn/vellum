@@ -336,6 +336,13 @@ impl Ctx {
         if chosen != of || duration != Duration::EndOfTurn {
             return None;
         }
+        // "That creature" needs one already named: a target nothing has said yet is named
+        // here, by the general wording.
+        if let Objects::Target(n) = of
+            && self.mentioned.get(n.index()) != Some(&true)
+        {
+            return None;
+        }
         let noun = self
             .noun(Filter::All(rest), Kind::Permanent)
             .singular(Kind::Permanent);
