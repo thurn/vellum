@@ -19,10 +19,18 @@ import sys
 import time
 import tomllib
 from contextlib import ExitStack
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import bench, calibration, champion_counts, paths, system, vm_host
+from . import (
+    bench,
+    calibration,
+    champion_counts,
+    count_publish,
+    paths,
+    system,
+    vm_host,
+)
 from .deps import CANNOT_RUN
 from .progress import MARK
 from .vm_lock import COUNT_DAYS, progress, read_local_count
@@ -495,6 +503,8 @@ def measure(
         return code, out, False
 
     key = count_key(commit, setup)
+    tools = count_publish.shared_runtime(setup.runtime)
+    shared = count_key(commit, replace(setup, runtime=tools))
     folder = paths.cache_root() / "champion-counts"
     folder.mkdir(exist_ok=True)
     result = folder / f"{key}.out"
@@ -529,6 +539,7 @@ def measure(
             out = ""
         if out:
             bench.log(f"collected count for the same benchmark inputs ({key})")
+            count_publish.publish(setup.profile, shared, out)
             return 0, out, True
 
         # The native guest's cached output is available before we archive the checkout.
@@ -538,6 +549,13 @@ def measure(
             if not base and measured_commit(paths.REPO) != commit:
                 return 0, stored, False
             out = stored
+        elif (
+            base
+            and (published := count_publish.fetch(setup.profile, shared))
+            and champion_total(published)
+        ):
+            bench.log(f"downloaded the count of base commit {commit[:12]} ({shared})")
+            out = published
         else:
             root: Path | vm_host.Commit = paths.REPO
             if base:
@@ -563,6 +581,7 @@ def measure(
                     old.unlink()
             except FileNotFoundError:
                 pass
+        count_publish.publish(setup.profile, shared, out)
         return 0, out, True
 
 

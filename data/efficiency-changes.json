@@ -6135,5 +6135,10 @@
     "label": "A landing whose replay conflicts only where both sides added lines in an engine source file keeps both, and lands when Clippy and the format check pass. On December 30, 2026, 251 landings were refused for a conflict; of 539 replayed pairs of landings that met at adjacent lines, 202 were additions on both sides.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A `just count-gate` run in a cloud container that is over the count bar or near it downloads the base commit's count, which the calibrated verifier publishes, instead of building and counting the base itself: 870 of 1,880 CPU-seconds in one measured run.",
+    "metric": "repeated-command agent-hours a week for just count-gate",
+    "expect": "down"
   }
 ]

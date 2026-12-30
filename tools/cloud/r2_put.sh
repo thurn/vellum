@@ -21,6 +21,9 @@ MIRROR_URL=https://cache.playvellum.com
 file=$1
 name=$2
 
+# Containers download the small published instruction counts from the hub itself.
+[[ "$name" == count-* ]] && exit 0
+
 # The hub's service may not have Homebrew on its PATH.
 npx=$(command -v npx || true)
 [ -n "$npx" ] || { [ -x /opt/homebrew/bin/npx ] && npx=/opt/homebrew/bin/npx; }
