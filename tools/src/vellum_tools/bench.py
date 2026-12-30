@@ -36,7 +36,7 @@ from pathlib import Path
 
 from . import paths, system, vm_host
 from .progress import run as relayed
-from .vm_lock import locked, progress, reusing, stored_count
+from .vm_lock import VM_COUNTS, locked, progress, reusing, stored_count
 
 # Compilers and the like, named in the load report: their bursts come and go faster than one
 # CPU sample.
@@ -483,6 +483,12 @@ def vm_shell(script: str, vm: str = VM, workdir: str | None = None) -> int:
 
 def read_stored(key: str) -> str | None:
     """The stored output of the count `key`, or `None` if there is none."""
+    if vm_host.NATIVE and (home := os.environ.get("HOME")):
+        folder = Path(VM_COUNTS.replace("$HOME", home))
+        try:
+            return (folder / key).read_text(encoding="utf-8") or None
+        except (OSError, UnicodeError):
+            return None
     found = subprocess.run(
         vm_command(f"cat {stored_count(key)}", workdir="/"),
         cwd=vm_host.shell_host_cwd(),
