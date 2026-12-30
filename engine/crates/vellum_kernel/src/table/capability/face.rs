@@ -286,6 +286,12 @@ impl Capability {
                     | Capability::ManaSpentOnAnySpell.bit()
                     | Capability::EntersReadingManaSpent.bit();
             }
+            // What was spent on the spell is asked as it, or a copy of it, enters.
+            if a.replaces_unpaid_entry() {
+                found |= Capability::ManaSpent.bit()
+                    | Capability::ManaSpentOnAnySpell.bit()
+                    | Capability::EntersUnlessPaid.bit();
+            }
             if a.kind() == AbilityKind::Activated && a.cost().moves_chosen() {
                 found |= Capability::ActivationSacrifice.bit();
             }

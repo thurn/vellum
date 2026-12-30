@@ -251,6 +251,7 @@ pub(super) fn with_objects(
             | Replaced::ControllerDiscardsByOpponent
             | Replaced::ControllerDiscardsByEffect
             | Replaced::ThisPutInto(_)
+            | Replaced::ThisEntersUnpaid
             | Replaced::ThisDies
             | Replaced::ThisLeaves
             | Replaced::Learn

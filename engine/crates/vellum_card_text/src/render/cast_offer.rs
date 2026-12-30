@@ -76,6 +76,17 @@ impl Ctx {
                 Some(Amount::Fixed(below)) if below > 0 => {
                     format!("{cast} if that spell's mana value is {} or less", below - 1)
                 }
+                // Tetsuo, Imperial Champion: "with mana value less than or equal to the greatest
+                // mana value among Equipment attached to Tetsuo".
+                Some(Amount::Plus(1, &most @ Amount::Greatest(..)))
+                    if cast.contains(" without paying its mana cost") =>
+                {
+                    let most = c.amount(most);
+                    let said = format!(
+                        " with mana value less than or equal to {most} without paying its mana cost"
+                    );
+                    cast.replacen(" without paying its mana cost", &said, 1)
+                }
                 // "You may cast a permanent spell with equal or lesser mana value from your
                 // hand": no more than the spell the trigger saw.
                 Some(Amount::Plus(1, &Amount::ManaValue(Objects::TriggeredOn)))
@@ -283,6 +294,17 @@ impl Ctx {
             } else {
                 c.objects(cards)
             };
+            // "Any number of spells with total mana value 10 or less from among them".
+            if most.spells == CastBudget::ANY_NUMBER {
+                let among = if cards == Objects::Those {
+                    "among them".to_owned()
+                } else {
+                    from
+                };
+                return format!(
+                    "any number of {spells} with total mana value {total} or less from {among}{free}"
+                );
+            }
             format!(
                 "up to {number} {spells} with total mana value {total} or less from {from}{free}"
             )

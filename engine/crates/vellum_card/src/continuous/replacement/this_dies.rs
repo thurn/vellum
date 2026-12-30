@@ -124,6 +124,17 @@ impl Replacement {
         }
     }
 
+    /// "If [this creature] would enter and it wasn't cast or no mana was spent to cast it,
+    /// [put it into `instead`] instead" ([`Replaced::ThisEntersUnpaid`]). A copy of the card
+    /// with this ability that was not cast for mana goes there too, and a token that would be
+    /// such a copy is never on the battlefield. Primeval Spawn.
+    pub const fn this_instead_if_unpaid(instead: Zone) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisEntersUnpaid,
+            rewrite: Rewrite::ToZone(instead),
+        }
+    }
+
     /// "If [a permanent the filter accepts] would die, instead exile it and [do something]", with
     /// what is done the ability's effect: `Ability::replacing(&Replacement::exiles_dying(..))
     /// .effect(..)` ([`Rewrite::ExileLinked`]).

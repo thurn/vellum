@@ -531,6 +531,10 @@ impl Ctx {
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary) => {
                 vec![shuffled_instead(&this, zone)]
             }
+            (Replaced::ThisEntersUnpaid, Rewrite::ToZone(Zone::Exile)) => vec![format!(
+                "if {this} would enter and it wasn't cast or no mana was spent to cast it, \
+                 exile it instead"
+            )],
             (Replaced::DiscardedByOpponent, Rewrite::ToZone(Zone::Battlefield)) => vec![format!(
                 "if a spell or ability an opponent controls causes you to discard {this}, put \
                  it onto the battlefield instead of putting it into your graveyard"
@@ -609,6 +613,7 @@ impl Ctx {
                 | Replaced::ControllerDiscardsByOpponent
                 | Replaced::ControllerDiscardsByEffect
                 | Replaced::ThisPutInto(_)
+                | Replaced::ThisEntersUnpaid
                 | Replaced::ThisDies
                 | Replaced::ThisLeaves
                 | Replaced::Learn

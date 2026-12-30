@@ -390,7 +390,9 @@ fn kinds(
             )
             | (Replaced::PutInto(_, Zone::Graveyard), Rewrite::RevealAndPutOnBottom)
             // Its reflexive ability triggers once the batch has moved.
-            | (Replaced::Dies(_), Rewrite::ExileThenTrigger(_)) => {
+            | (Replaced::Dies(_), Rewrite::ExileThenTrigger(_))
+            // The card's own entry, read from its face or the face it enters as a copy of.
+            | (Replaced::ThisEntersUnpaid, Rewrite::ToZone(_)) => {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
             (

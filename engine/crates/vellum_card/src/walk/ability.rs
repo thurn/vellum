@@ -292,6 +292,7 @@ impl Ability {
                 | Replaced::ControllerDiscardsByOpponent
                 | Replaced::ControllerDiscardsByEffect
                 | Replaced::ThisPutInto(_)
+                | Replaced::ThisEntersUnpaid
                 | Replaced::ThisDies
                 | Replaced::ThisLeaves
                 | Replaced::CounteredByYou,

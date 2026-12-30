@@ -183,6 +183,7 @@ pub(crate) fn moving<L: Layout>(
             .is_some()
         || crate::zones::command::replaces(s, proposal.slot, proposal.to)
         || own_move::may_replace(s, t, &proposal)
+        || own_move::may_enter_unpaid(t, proposal.to)
         || finality::exiles(s, t, proposal.slot, proposal.from, proposal.to)
         || lasting::may_redirect(s, t, &proposal)
     {
@@ -309,6 +310,10 @@ type Destinations<S> = Fixed<Option<(Source<S>, Destination<S>)>, MOST>;
 /// [CR 616.1c]: https://yawgatog.com/resources/magic-rules/#R6161c
 /// [CR 616.1e]: https://yawgatog.com/resources/magic-rules/#R6161e
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one step for each source of a replacement of a move, collected again after each"
+)]
 fn moving_with_replacements<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -373,6 +378,13 @@ fn moving_with_replacements<L: Layout>(
                 entering_destinations(s, t, &proposal, values, |source, zone| {
                     add(source, zone.into())
                 })?;
+            }
+        }
+        if own_move::may_enter_unpaid(t, to) {
+            let values = (copied.map(|(values, _)| values)).or_else(|| selected_copy(sink, slot));
+            if let Some((ability, instead)) = own_move::unpaid_destination(s, t, &proposal, values)?
+            {
+                add(Source::Own(ability), instead.into())?;
             }
         }
         if finality::exiles(s, t, slot, proposal.from, to) {

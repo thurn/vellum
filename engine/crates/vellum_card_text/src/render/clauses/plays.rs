@@ -64,6 +64,11 @@ impl Ctx {
         // "Until end of turn, whenever you play a land or cast a spell this way": a card that the
         // effect before let the player play.
         if let crate::Subject::Carried(filter) = trigger.subject {
+            // "When you cast a spell this way": the permission also plays lands, which this
+            // leaves out.
+            if trigger.until.is_some() && filter != crate::Filter::Any {
+                return format!("when {cast} a spell this way");
+            }
             // Of a card that can only be cast: "When you cast it this turn".
             if trigger.until.is_none() && filter != crate::Filter::Any {
                 return format!("when {cast} it this turn");
