@@ -3207,6 +3207,15 @@
       "among"
     ]
   },
+  "Capricopian": {
+    "reason": "wording",
+    "note": "\"Only the player it is attacking may activate this ability\" is the renderer's \"any player may activate it, only if it's attacking you\": the one condition admits just that player.",
+    "missing": [],
+    "extra": [
+      "any"
+    ],
+    "order": "activate -> activate, activate"
+  },
   "Capricious Hellraiser": {
     "reason": "wording",
     "note": "Exiling one card at random from your graveyard three times removes the same uniformly random three cards as exiling three at random, then choosing a noncreature, nonland card among them and optionally casting a copy for free.",
