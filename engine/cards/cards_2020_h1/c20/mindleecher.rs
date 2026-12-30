@@ -53,25 +53,33 @@ pub mod scenarios {
         costs: Castings::only(0),
     };
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Mindleecher exiles a card from each opponent and lets you play it",
-    )
-    .seats(3)
-    .battlefield(
-        P0,
-        &[BEARS, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp],
-    )
-    .hand(P0, &[LEECHER])
-    .library(P1, &[Card::Mountain, Card::Island])
-    .library(P2, &[Card::Forest, Card::Island])
-    .actions(&[
-        MUTATE,
-        Resolve,
-        ME.no(),
-        Resolve,
-        Player(P1).has(Zone::Exile, Card::Mountain, 1),
-        Player(P2).has(Zone::Exile, Card::Forest, 1),
-        ME.plays(Card::Forest),
-        ME.controls(Card::Forest, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Mindleecher exiles a card from each opponent and lets you play it")
+                .seats(3)
+                .battlefield(
+                    P0,
+                    &[
+                        BEARS,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .hand(P0, &[LEECHER])
+                .library(P1, &[Card::Mountain, Card::Island])
+                .library(P2, &[Card::Forest, Card::Island])
+                .actions(&[
+                    MUTATE,
+                    Resolve,
+                    ME.no(),
+                    Resolve,
+                    Player(P1).has(Zone::Exile, Card::Mountain, 1),
+                    Player(P2).has(Zone::Exile, Card::Forest, 1),
+                    ME.plays(Card::Forest),
+                    ME.controls(Card::Forest, 1),
+                ]),
+        ];
 }
