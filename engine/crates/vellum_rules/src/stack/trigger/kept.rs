@@ -85,9 +85,39 @@ pub(super) fn keep<L: Layout>(
     if t.can_any(MARKED_SOURCES) {
         keep_marked_sources(s, t, leaving.clone())?;
     }
-    // Last, so that the rows the others made say it too.
+    // These two come last, so that the rows the others made say it too.
+    if t.can(Capability::ReadsBlockingAtDeath) {
+        keep_blocking(s, leaving.clone())?;
+    }
     if t.can(Capability::ReadsModified) {
         keep_modified(s, t, leaving)?;
+    }
+    Ok(())
+}
+
+/// Says in the row of each departing blocking creature that it was blocking, and makes that row
+/// for one that is the source of an ability waiting or on the stack (see CR 608.2h): "the effect
+/// uses the object's last known information." Its combat role is still there to read.
+#[cold]
+#[inline(never)]
+fn keep_blocking<L: Layout>(
+    s: &mut State<L>,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, _) in leaving {
+        let Some(permanent) = s.permanent_at(slot) else {
+            continue;
+        };
+        if !s.object(slot).is_blocking() {
+            continue;
+        }
+        let source = Some(permanent.into());
+        if s.stack().iter().any(|entry| entry.source() == source)
+            || (s.triggers().iter()).any(|pending| pending.of.source == source)
+        {
+            s.record_last_known(permanent)?;
+        }
+        s.note_blocking(permanent.into());
     }
     Ok(())
 }

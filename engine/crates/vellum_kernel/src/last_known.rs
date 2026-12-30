@@ -315,7 +315,8 @@ impl<L: Layout> LastKnown<L> {
         self.damaged_and_bearer.ring_bearer()
     }
 
-    /// Whether it was a blocking creature as it left (see CR 509.1g and see CR 608.2h).
+    /// Whether it was a blocking creature as it left (see CR 509.1g and see CR 608.2h). Kept in a
+    /// game with a card that asks ([`crate::table::Capability::ReadsBlockingAtDeath`]).
     #[inline]
     pub fn was_blocking(&self) -> bool {
         self.damaged_and_bearer.blocking()
@@ -476,7 +477,7 @@ impl<L: Layout> State<L> {
                 self.combat_damaged(slot),
                 self.players_damaged_this_game(slot),
                 self.ring_bearer(self.controller(slot)) == Some(slot),
-                o.is_blocking(),
+                false,
             ),
             combat_history: self.combat_history(slot),
             modes_chosen: 0,

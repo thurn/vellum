@@ -90,6 +90,11 @@ impl<L: Layout> DamagedAndBearer<L> {
         self.0.to_u64() & Self::RING_BEARER != 0
     }
 
+    /// The same, of a permanent that was blocking.
+    pub(crate) fn with_blocking(self) -> Self {
+        Self::new(self.combat(), self.game(), self.ring_bearer(), true)
+    }
+
     pub(crate) fn blocking(self) -> bool {
         self.0.to_u64() & Self::BLOCKING != 0
     }
