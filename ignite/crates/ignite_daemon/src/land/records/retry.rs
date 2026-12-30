@@ -98,6 +98,25 @@ impl Records {
         self
     }
 
+    /// A successful command or a different checkout starts a new landing. If
+    /// the handles are unavailable, the progress file can still supply a refusal.
+    pub(in crate::land) fn can_retry(&self, prior: &Handle, next: &Handle) -> bool {
+        let Some(records) = &self.retry else {
+            return true;
+        };
+        let conn = records.cache.conn();
+        let Ok(Some(prior)) = handles::get(&conn, prior.as_str()) else {
+            return true;
+        };
+        if prior.exit == Some(Exit::Success as i64) {
+            return false;
+        }
+        let Ok(Some(next)) = handles::get(&conn, next.as_str()) else {
+            return true;
+        };
+        same_checkout(&prior, &next)
+    }
+
     pub(crate) fn retry_gap(
         &self,
         machine: &MachineId,
@@ -136,7 +155,7 @@ impl RetryRecords {
             || retry.verb != "land"
             || refused.state == "running"
             || refused.exit == Some(Exit::Success as i64)
-            || (refused.session, refused.tree) != (retry.session.clone(), retry.tree.clone())
+            || !same_checkout(&refused, &retry)
         {
             return Ok(None);
         }
@@ -225,6 +244,13 @@ impl RetryRecords {
         }
         Ok(Some(gap))
     }
+}
+
+fn same_checkout(
+    prior: &ignite_store::local::rows::Handle,
+    next: &ignite_store::local::rows::Handle,
+) -> bool {
+    prior.session == next.session && prior.tree == next.tree
 }
 
 struct RetryContext<'a> {

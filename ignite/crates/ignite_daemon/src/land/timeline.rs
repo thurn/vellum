@@ -19,6 +19,7 @@ use ignite_core::ids::TicketId;
 use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::TrainId;
 use serde_json::{Value, json};
 
 use super::env::LandGate;
@@ -80,6 +81,7 @@ pub(super) enum Mode {
     /// The change is judged once on its base, and each pass replays it onto the tip and
     /// rechecks only the replay (`Landing::land_by_verdict`).
     ByVerdict,
+    TrainRepair(TrainId),
 }
 
 impl Mode {
@@ -87,6 +89,7 @@ impl Mode {
         match self {
             Mode::ExactTip => "gated on the exact tip",
             Mode::ByVerdict => "by verdict",
+            Mode::TrainRepair(_) => "gated on the train head",
         }
     }
 }
@@ -125,9 +128,13 @@ impl Timeline {
             .and_then(|handle| gate.began(handle))
             .filter(|began| *began <= now)
             .unwrap_or(now);
+        let train = match mode {
+            Mode::TrainRepair(train) => Some(train),
+            Mode::ExactTip | Mode::ByVerdict => None,
+        };
         let (earlier, previous, first_gate) = handle
             .as_ref()
-            .map_or_default(|handle| records.begin_run(ticket, handle, now));
+            .map_or_default(|handle| records.begin_run(ticket, handle, now, train));
         let first = earlier.as_ref().map_or(now, |run| run.began);
         let retry_gap = previous
             .as_ref()
@@ -259,7 +266,7 @@ impl Timeline {
     /// was cut off at that limit and its checks have not been timed since.
     pub(super) fn forgoes_turn(&mut self, seconds: Option<f64>, limit_s: f64) {
         let last = match self.mode {
-            Mode::ExactTip => "the last pass over the same families",
+            Mode::ExactTip | Mode::TrainRepair(_) => "the last pass over the same families",
             Mode::ByVerdict => "the checks it still has to run last",
         };
         let why = seconds.map_or_else(
@@ -390,7 +397,7 @@ impl Timeline {
             self.ended.len() + 1,
             (last - gate_s).max(0.0),
             match self.mode {
-                Mode::ExactTip => "",
+                Mode::ExactTip | Mode::TrainRepair(_) => "",
                 Mode::ByVerdict => "rechecking the replay, ",
             }
         ));
@@ -409,6 +416,12 @@ impl Timeline {
     pub(super) fn json(&self, now: Timestamp) -> Value {
         let mut waits = steps::current().map_or_default(|activity| activity.wait_intervals());
         json!({
+            "started_at": self.began,
+            "at": now,
+            "train": match self.mode {
+                Mode::TrainRepair(train) => Some(train),
+                Mode::ExactTip | Mode::ByVerdict => None,
+            },
             "took_s": now.seconds_since(self.began).max(0.0),
             "release_queue_s": self.queued_s,
             "cut_off_s": self.cut_off_s.unwrap_or(0.0),
@@ -416,6 +429,7 @@ impl Timeline {
             "core_waits": waits.remove("cores").unwrap_or_default(),
             "shared_build_waits": waits.remove("shared-build").unwrap_or_default(),
             "step_times": waits.remove(STEP).unwrap_or_default(),
+            "interruptions": waits.remove(steps::uncovered::INTERRUPTED).unwrap_or_default(),
             "first_gate_at": self.first_gate,
             "retry": self.retry.as_ref().map(|(prior, restarted)| json!({
                 "refusal": prior,
@@ -448,6 +462,9 @@ impl Timeline {
             .min()
             .unwrap_or(reply.text.len());
         reply.text.insert_str(at, &added);
+        if matches!(self.mode, Mode::TrainRepair(_)) && reply.json.is_none() {
+            reply.json = Some(json!({}));
+        }
         if let Some(Value::Object(fields)) = reply.json.as_mut() {
             fields.insert("landing".to_owned(), self.json(now));
         }
