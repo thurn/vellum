@@ -99,6 +99,8 @@ impl Ctx {
             .or_else(|| self.draws_as_many(effects))
             .or_else(|| self.returns_linked_then_bottoms(effects))
             .or_else(|| self.secret_selections_sacrificed(effects))
+            .or_else(|| self.no_stronger_kept(effects))
+            .or_else(|| self.milled_for_that_player(effects))
     }
 
     /// "Look at the top five cards of your library. For each card, put that card into your
@@ -762,6 +764,7 @@ impl Ctx {
     pub(super) fn one_of_instructions(&mut self, options: &'static [Effect]) -> Vec<String> {
         self.counter_and_one_of_counters(options)
             .or_else(|| self.chosen_direction(options))
+            .or_else(|| self.rotated_either_way(options))
             .unwrap_or_else(|| self.either_instruction(options))
     }
 

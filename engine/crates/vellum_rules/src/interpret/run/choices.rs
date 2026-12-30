@@ -22,7 +22,9 @@ mod combat_and_winnow;
 mod copy_lands;
 mod copy_left;
 mod counter_rest;
+mod counters_on_own;
 mod destroyed;
+mod distinct_players;
 mod divided;
 mod draft_exiled;
 mod each_of;
@@ -42,6 +44,7 @@ mod misc;
 mod most_life;
 mod multi_player;
 mod named_hand;
+mod no_stronger;
 mod own;
 mod piles;
 mod random_opponent;
@@ -150,6 +153,7 @@ pub(super) fn instruction<L: Layout>(
             left_right::label_attackers(run, attackers)
         }
         ChoiceEffect::AddManaCostOf(of) => crate::mana::add_mana_cost_of(run, of),
+        ChoiceEffect::RotateNonlands(left) => Ok(crate::continuous::rotate_nonlands(run, left)?),
         ChoiceEffect::ControlAtRandom(of) => Ok(crate::continuous::control_at_random(run, of)?),
         ChoiceEffect::DistributeControlToOpponents(of) => {
             crate::continuous::control_to_opponents(run, of)
@@ -336,7 +340,7 @@ pub(super) fn instruction<L: Layout>(
             among,
             kind,
         }) => counter_rest::instruction(run, players, among, kind),
-        ChoiceEffect::BalanceToFewest => balance::balance_to_fewest(run),
+        ChoiceEffect::BalanceToFewest => balance::balance_to_fewest(run, false),
         ChoiceEffect::KeepAmountSacrificeRest {
             players,
             among,

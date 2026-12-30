@@ -250,6 +250,10 @@ pub enum Players {
     /// "The player to your right": the player still in the game whose turn comes last in turn order
     /// counted from you (see CR 101.4). With two players it is the other one. Hithlain Rope.
     RightOfController,
+    /// "The opponent to your left": the next player still in the game to the left of each of these
+    /// players (`true`), whose turn comes next in turn order, or to their right (see CR 101.4). With
+    /// two players both are the other one. Barroom Brawl.
+    NextSeated(&'static Players, bool),
     /// "The player with the most life or tied for most life" ([CR 702.105a]): every player in
     /// the game whose life total is equal to the greatest life total among players. Dethrone and
     /// Preacher of the Schism read it.

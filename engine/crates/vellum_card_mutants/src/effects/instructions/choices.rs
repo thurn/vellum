@@ -543,6 +543,10 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectObjects, name, random(objects));
             }
         }
+        ChoiceEffect::RotateNonlands(left) => {
+            let changed = Effect::Choice(ChoiceEffect::RotateNonlands(!left));
+            add(Kind::EffectPlayers, "the other direction".to_owned(), changed);
+        }
         ChoiceEffect::DistributeControlToOpponents(permanents) => {
             let given =
                 |objects| Effect::Choice(ChoiceEffect::DistributeControlToOpponents(objects));

@@ -138,6 +138,12 @@ pub const fn goad_those_for_the_game() -> Effect {
     change_rule(&GOADED, Duration::Indefinite)
 }
 
+/// [`ChoiceEffect::RotateNonlands`]: "each player gains control of all nonland permanents other than
+/// [this] controlled by the next player" to the left, or to the right where `left` is false.
+pub const fn rotate_nonlands(left: bool) -> Effect {
+    Effect::Choice(ChoiceEffect::RotateNonlands(left))
+}
+
 /// [`ChoiceEffect::DistributeControlToOpponents`]: "for each of [permanents], choose a different
 /// opponent. Each opponent gains control of the permanent for which they were chosen".
 pub const fn distribute_control_to_opponents(permanents: Objects) -> Effect {

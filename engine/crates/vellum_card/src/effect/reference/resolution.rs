@@ -135,6 +135,8 @@ impl Players {
             | Players::AttackedByThisTurn(_)
             | Players::DefendingPlayer
             | Players::GiftRecipient => true,
+            // The kernel finds the seat beside any player it can name itself.
+            Players::NextSeated(of, _) => of.needs_a_resolution(),
             Players::ControllerOf(objects)
             | Players::OpponentsOfController(objects)
             | Players::OwnerOf(objects) => objects.needs_a_resolution(),

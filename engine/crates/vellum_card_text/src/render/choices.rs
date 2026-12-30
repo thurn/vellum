@@ -270,6 +270,9 @@ impl Ctx {
                     self.objects_possessive(objects)
                 )
             }
+            &ChoiceEffect::RotateNonlands(left) => {
+                self.rotated_nonlands(if left { "to the left" } else { "to the right" })
+            }
             &ChoiceEffect::ControlAtRandom(objects) => {
                 let each = self.each_of(objects);
                 self.plural = true;
@@ -580,11 +583,9 @@ impl Ctx {
                 self.objects(model)
             ),
             &ChoiceEffect::AlternateExileFromHand { player } => self.exiles_in_turns(player),
-            ChoiceEffect::BalanceToFewest => "each player chooses a number of lands they control \
-                equal to the number of lands controlled by the player who controls the fewest, \
-                then sacrifices the rest. players sacrifice creatures and discard cards the same \
-                way"
-            .to_owned(),
+            ChoiceEffect::BalanceToFewest => {
+                balanced("players sacrifice creatures and discard cards")
+            }
             &ChoiceEffect::Counters(CounterChoice::PutOrRemoveCounter { on, kind }) => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));
@@ -818,4 +819,14 @@ impl Ctx {
             format!("each player sacrifices all {permanents} they control not chosen this way"),
         ])
     }
+}
+
+/// "Each player chooses a number of lands they control equal to ... Players [do the rest] the same
+/// way."
+pub(super) fn balanced(rest: &str) -> String {
+    format!(
+        "each player chooses a number of lands they control equal to the number of lands \
+         controlled by the player who controls the fewest, then sacrifices the rest. {rest} the \
+         same way"
+    )
 }

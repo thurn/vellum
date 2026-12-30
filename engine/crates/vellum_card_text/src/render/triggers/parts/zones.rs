@@ -149,6 +149,7 @@ impl Ctx {
                     | Players::SubgameNonwinners
                     | Players::ClashOpponent
                     | Players::RightOfController
+                    | Players::NextSeated(..)
                     | Players::OneOfChosen
                     | Players::OtherChosen
                     | Players::ChosenForCost
@@ -286,6 +287,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::ClashOpponent
             | Players::RightOfController
+            | Players::NextSeated(..)
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::ChosenForCost

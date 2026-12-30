@@ -112,6 +112,7 @@ impl Scope<'_> {
                 Players::EachPlayer,
                 crate::Condition::DamageHistory(crate::PlayerDamage::ControlledLastSpell(spells)),
             ) => self.filter(spells),
+            Players::NextSeated(of, _) => self.players(of),
             Players::Who(of, c) => both(self.players(of), self.condition(c)),
             Players::DealtCombatDamageByThisThisTurn => Err(Malformed::NotYet(
                 "the players dealt combat damage by this other than as whose permanents",

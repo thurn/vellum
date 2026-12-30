@@ -12,8 +12,8 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::SkophosWarleader
     .abilities(&[Ability::activated(Cost::of(
         mana("{R}"),
-        &[CostPart::sacrifice_another(Filter::AnyOf(&[
-            Filter::Types(Types::CREATURE),
+        &[CostPart::sacrifice(Filter::AnyOf(&[
+            Filter::All(&[Filter::Types(Types::CREATURE), Filter::ANOTHER]),
             Filter::Types(Types::ENCHANTMENT),
         ]))],
     ))

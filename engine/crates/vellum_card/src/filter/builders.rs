@@ -8,6 +8,16 @@ use crate::words::{ColorWords, SubtypeWord};
 use crate::{CastNumber, Players};
 
 impl Filter {
+    /// "Another": everything but the object the text is on.
+    pub const ANOTHER: Filter = Filter::Not(&Filter::OneOf(&crate::Objects::This));
+
+    /// Whether this is "another [permanent]": [`Filter::ANOTHER`], alone or as one part of
+    /// [`Filter::All`].
+    pub fn is_another(&self) -> bool {
+        *self == Filter::ANOTHER
+            || matches!(self, Filter::All(parts) if parts.contains(&Filter::ANOTHER))
+    }
+
     /// "Your commander" designates a card you own, regardless of its zone or controller.
     pub const YOUR_COMMANDER_CARD: Self = Self::All(&[Self::Commander, Self::Owned(&Players::You)]);
 

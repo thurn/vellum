@@ -1,6 +1,8 @@
 //! The words of a choice several players make before anything happens
 //! ([`JointChoice`]).
 
+mod seated;
+
 use super::Ctx;
 use super::filters::Kind;
 use super::words;
@@ -9,8 +11,10 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::prompt::Place;
+pub(super) use seated::side;
 
 impl Ctx {
+    #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn joint(&mut self, choice: &JointChoice) -> String {
         match *choice {
             JointChoice::OfferEach {
@@ -103,6 +107,19 @@ impl Ctx {
                 among,
                 then,
             } => self.tapped_for_each_text(players, among, then),
+            JointChoice::DistinctPlayers(effects) => self.distinct_players(effects),
+            JointChoice::NoStrongerThanYours(among) => self.no_stronger(among),
+            JointChoice::CountersOnOwn {
+                players,
+                among,
+                kind,
+                count,
+            } => self.clause(players, ("put", "puts"), |c| {
+                c.counters_on_own(among, kind, count)
+            }),
+            JointChoice::BalanceDiscardingFirst => {
+                super::choices::balanced("players discard cards and sacrifice creatures")
+            }
             JointChoice::ShuffleSearchers => {
                 "then each player who searched a library this way shuffles".to_owned()
             }
@@ -142,7 +159,7 @@ impl Ctx {
 }
 
 /// What "that player" does, said as what each of them may do: "draw a card and create a token".
-fn as_each(clauses: &[String]) -> String {
+pub(super) fn as_each(clauses: &[String]) -> String {
     let said: Vec<String> = (clauses.iter())
         .map(|clause| {
             let clause = clause.strip_prefix("that player ").unwrap_or(clause);

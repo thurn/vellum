@@ -18,22 +18,36 @@ use crate::state::{Zone, ZoneKey};
 /// the player who controls the fewest, then sacrifices the rest. Players sacrifice creatures and
 /// discard cards the same way."
 ///
+/// With `discarding_first`, "Players discard cards and sacrifice creatures the same way"
+/// ([`vellum_card::JointChoice::BalanceDiscardingFirst`]): the hands come before the creatures.
+///
 /// Each step follows turn order (see CR 101.4): in APNAP order each player makes their choices, then all unchosen
-/// permanents are sacrificed (or all chosen cards are discarded) at the same time. Layers are
-/// refreshed between steps so continuous effects from sacrificed lands or creatures no longer
-/// apply to the next step.
+/// permanents are sacrificed (or all chosen cards are discarded) at the same time. The fewest are
+/// counted anew for each step, and layers are refreshed between steps so continuous effects from
+/// sacrificed lands or creatures no longer apply to the next step.
 #[cold]
 #[inline(never)]
-pub(super) fn balance_to_fewest<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
-    let mut result = Outcome::NOTHING;
-    for card_type in [Types::LAND, Types::CREATURE] {
-        let outcome = balance_permanents(run, card_type)?;
-        result = result.with(outcome)?;
-        let game = run.game();
-        layers::refresh(game.state, game.table, game.sink)?;
+pub(super) fn balance_to_fewest<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    discarding_first: bool,
+) -> Result<Outcome<L>, Stop> {
+    let mut result = balance_permanents(run, Types::LAND)?;
+    refresh(run)?;
+    if discarding_first {
+        result = result.with(balance_hands(run)?)?;
+        refresh(run)?;
     }
-    let discarded = balance_hands(run)?;
-    Ok(result.with(discarded)?)
+    result = result.with(balance_permanents(run, Types::CREATURE)?)?;
+    refresh(run)?;
+    if !discarding_first {
+        result = result.with(balance_hands(run)?)?;
+    }
+    Ok(result)
+}
+
+fn refresh<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<(), Stop> {
+    let game = run.game();
+    Ok(layers::refresh(game.state, game.table, game.sink)?)
 }
 
 fn balance_permanents<L: Layout>(

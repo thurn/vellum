@@ -7631,8 +7631,37 @@ public final class VellumForgeHarness {
                 Card chosen = (Card) run.resolvePick(run.sacrificePayment.poll(), List.copyOf(valid));
                 return new CardCollection(chosen);
             }
+            if (sa.getApi() == ApiType.Balance) {
+                CardCollection given = allButKept(valid, min);
+                if (given != null) {
+                    return given;
+                }
+            }
             List<Card> picked = pickMany(List.copyOf(valid), min, max, "sacrifice");
             return picked != null ? new CardCollection(picked) : super.choosePermanentsToSacrifice(sa, min, max, valid, message);
+        }
+
+        /**
+         * The permanents or cards of `valid` that Balance's effect has the player sacrifice or discard.
+         * Forge asks which `given` to give up, and Vellum asks which to keep, one at a time (its
+         * purpose "keep-exactly"). Null where the script has no such answer.
+         */
+        private CardCollection allButKept(CardCollectionView valid, int given) {
+            JsonObject pick = run.takeFor(player, "keep-exactly");
+            if (pick == null) {
+                return null;
+            }
+            CardCollection left = new CardCollection(valid);
+            int keep = valid.size() - given;
+            while (pick != null) {
+                left.remove((Card) run.resolvePick(pick, List.copyOf(left)));
+                keep--;
+                pick = keep > 0 ? run.takeFollowingFor(player, "keep-exactly") : null;
+            }
+            if (keep > 0 && !alike(List.copyOf(left))) {
+                throw new StepFailed("missing " + keep + " picks to keep among " + left);
+            }
+            return new CardCollection(left.subList(keep, left.size()));
         }
 
         @Override
@@ -7669,6 +7698,12 @@ public final class VellumForgeHarness {
 
         @Override
         public CardCollection chooseCardsToDiscardFrom(Player p, SpellAbility sa, CardCollection valid, int min, int max, CardCollectionView visible) {
+            if (sa != null && sa.getApi() == ApiType.Balance) {
+                CardCollection given = allButKept(valid, min);
+                if (given != null) {
+                    return given;
+                }
+            }
             List<Card> picked = pickMany(List.copyOf(valid), min, max, "discard");
             return picked != null ? new CardCollection(picked) : super.chooseCardsToDiscardFrom(p, sa, valid, min, max, visible);
         }

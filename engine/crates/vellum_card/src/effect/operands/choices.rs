@@ -56,6 +56,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
         | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
         | ChoiceEffect::BalanceToFewest
+        | ChoiceEffect::RotateNonlands(_)
         | ChoiceEffect::KeepAmountSacrificeRest { .. }
         | ChoiceEffect::KeepInHandDiscardRest { .. }
         | ChoiceEffect::ExchangeChosenControl { .. }
@@ -212,10 +213,17 @@ const fn joint_held(joint: &JointChoice) -> Operands<'_> {
             Operands::of_players(players).amount(&DRAWN)
         }
         JointChoice::CollectEach { first, among, .. } => Operands::of_players(first).objects(among),
-        JointChoice::TapOneForEach { players, among, .. } => {
+        JointChoice::TapOneForEach { players, among, .. }
+        | JointChoice::CountersOnOwn { players, among, .. } => {
             Operands::of_players(players).filter(Some(among))
         }
-        JointChoice::ShuffleSearchers | JointChoice::KeepColorByController => Operands::NONE,
+        JointChoice::NoStrongerThanYours(among) => {
+            Operands::of_players(&Players::EachOpponent).filter(Some(among))
+        }
+        JointChoice::BalanceDiscardingFirst => Operands::of_players(&Players::EachPlayer),
+        JointChoice::ShuffleSearchers
+        | JointChoice::KeepColorByController
+        | JointChoice::DistinctPlayers(_) => Operands::NONE,
     }
 }
 

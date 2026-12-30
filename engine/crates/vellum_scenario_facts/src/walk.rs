@@ -101,6 +101,12 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(effect, shape, out);
             }
         }
+        Effect::Choice(ChoiceEffect::Joint(vellum_card::JointChoice::DistinctPlayers(effects))) => {
+            out.push(instruction("DistinctPlayers", shape));
+            for effect in effects {
+                walk(effect, shape, out);
+            }
+        }
         Effect::Choice(ChoiceEffect::JoinMana { then }) => {
             out.push(instruction("JoinMana", shape));
             walk(then, shape, out);

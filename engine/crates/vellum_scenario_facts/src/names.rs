@@ -51,6 +51,10 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::WhoChose(place) => format!("WhoChose {place}"),
         Players::ChosenForCost => "ChosenForCost".to_owned(),
         Players::RightOfController => "RightOfController".to_owned(),
+        Players::NextSeated(players, left) => {
+            let side = if left { "Left" } else { "Right" };
+            format!("NextSeated{side} {}", players_name(players, shape))
+        }
         Players::MostLife => "MostLife".to_owned(),
         Players::LeastLife => "LeastLife".to_owned(),
         Players::Who(players, _) => format!("Who {}", players_name(players, shape)),

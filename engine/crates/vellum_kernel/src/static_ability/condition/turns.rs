@@ -33,6 +33,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::SubgameNonwinners
         | Players::ClashOpponent
         | Players::RightOfController
+        | Players::NextSeated(..)
         | Players::OneOfChosen
         | Players::OtherChosen
         | Players::WhoChose(_)

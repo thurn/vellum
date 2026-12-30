@@ -343,7 +343,8 @@ impl<L: Layout> Scene<'_, L> {
             Players::WhoChose(place) => (self.source()).map_or(PlayerSet::NOBODY, |by| {
                 self.s.who_chose(self.t, by.slot, place)
             }),
-            Players::RightOfController => self.right_of_you(),
+            Players::RightOfController => self.beside(PlayerSet::only(self.you()), false),
+            Players::NextSeated(of, left) => self.beside(self.players(*of), left),
             // See CR 702.105a: "the player with the most life or tied for most life".
             Players::MostLife => self.with_life(self.s.players(), i64::max),
             Players::LeastLife => self.with_life(self.s.players(), i64::min),
@@ -501,18 +502,18 @@ impl<L: Layout> Scene<'_, L> {
         (self.s.players()).filter(|player| recorded & (1 << player.index()) != 0)
     }
 
-    /// The player to your right: players sit in turn order clockwise, so it is the last of the
-    /// others counted from you (see CR 103.8). A player who has left the game has no seat. Nobody
-    /// where no other player is left.
+    /// The next player still in the game from the seat of each of `of`, to the left or to the right
+    /// ([`State::seated_beside`](crate::state::State::seated_beside)).
     #[cold]
     #[inline(never)]
-    fn right_of_you(&self) -> PlayerSet {
-        let you = self.you();
-        (self
-            .s
-            .players_in_turn_order_from(you, self.s.players().without(you)))
-        .last()
-        .map_or(PlayerSet::NOBODY, PlayerSet::only)
+    fn beside(&self, of: PlayerSet, left: bool) -> PlayerSet {
+        let mut beside = PlayerSet::NOBODY;
+        for player in of.in_seat_order() {
+            if let Some(next) = self.s.seated_beside(player, left) {
+                beside.insert(next);
+            }
+        }
+        beside
     }
 
     /// Read the current attachment until the Aura leaves (see CR 608.2h): "if it’s no longer

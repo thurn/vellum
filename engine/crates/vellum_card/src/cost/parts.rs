@@ -701,7 +701,8 @@ impl CostPart {
         )
     }
 
-    /// "Sacrifice another [filter]".
+    /// "Sacrifice another [filter]". "Another creature or an artifact" says it of the creature
+    /// alone: [`CostPart::sacrifice`] with [`Filter::ANOTHER`] in that alternative.
     pub const fn sacrifice_another(filter: Filter) -> CostPart {
         CostPart::Chosen(
             CostAction::Sacrifice,

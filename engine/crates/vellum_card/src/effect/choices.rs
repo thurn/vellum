@@ -217,6 +217,11 @@ pub enum ChoiceEffect {
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     ChooseWithMostLife(Players),
+    /// "Each player gains control of all nonland permanents other than [this] controlled by the next
+    /// player in the chosen direction": to the left if `true`, else to the right. Who controls each
+    /// permanent is read before any of them moves, and the changes last indefinitely. The outcome
+    /// is the permanents that changed control. Aminatou, the Fateshifter.
+    RotateNonlands(bool),
     /// "For each of those permanents, choose a different opponent. Each opponent gains control of
     /// the permanent for which they were chosen." The controller of the effect chooses an opponent
     /// for each permanent in turn, never one chosen before, and then the control changes happen

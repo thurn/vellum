@@ -1,5 +1,6 @@
 //! Builders for what each player does apart: what each loses to a destroy or sacrifices.
 
+use crate::CounterKind;
 use crate::effect::{ChoiceEffect, Effect, JointChoice, Objects, Players};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
@@ -15,6 +16,41 @@ pub const fn offer_each(
         players,
         action,
         per_acceptance,
+    }))
+}
+
+/// [`JointChoice::DistinctPlayers`]: "choose a player. [They do the first]. Choose a second player to
+/// [do the second]", where each instruction calls its player [`Players::ThatPlayer`].
+pub const fn distinct_players(effects: &'static [Effect]) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::DistinctPlayers(effects)))
+}
+
+/// [`JointChoice::NoStrongerThanYours`]: "choose a [permanent] you control, then each opponent
+/// chooses a [permanent] they control with equal or lesser power".
+pub const fn choose_no_stronger(among: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::NoStrongerThanYours(among)))
+}
+
+/// [`JointChoice::BalanceDiscardingFirst`]: "each player chooses a number of lands they control
+/// equal to the number of lands controlled by the player who controls the fewest, then sacrifices
+/// the rest. Players discard cards and sacrifice creatures the same way".
+pub const fn balance_discarding_first() -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::BalanceDiscardingFirst))
+}
+
+/// [`JointChoice::CountersOnOwn`]: "[players] put [count] [kind] counters on a [permanent] they
+/// control". Each of them puts their own.
+pub const fn puts_counters_on_own(
+    players: Players,
+    among: Filter,
+    kind: CounterKind,
+    count: u8,
+) -> Effect {
+    Effect::Choice(ChoiceEffect::Joint(JointChoice::CountersOnOwn {
+        players,
+        among,
+        kind,
+        count,
     }))
 }
 

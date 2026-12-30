@@ -90,6 +90,51 @@ pub(super) fn is_for_x(players: &Players, player: Seat, you: Seat, x: u32) -> bo
     }
 }
 
+/// Whether the permanent or spell in `slot` is controlled by the player seated beside one of the
+/// players `of` names ([`Players::NextSeated`]). Who sits there is read anew each time, so a target
+/// chosen by it is checked against the players still in the game as its spell resolves (see
+/// CR 608.2b). A card in another zone has no controller.
+#[cold]
+#[inline(never)]
+pub(super) fn is_seated_beside<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    (of, left): (&Players, bool),
+    you: Seat,
+    x: u32,
+) -> bool {
+    let o = s.object(slot);
+    if !o.on_battlefield() && o.zone != Zone::Stack {
+        return false;
+    }
+    let controller = s.controller(slot);
+    (s.players().in_seat_order())
+        .any(|p| is_for_x(of, p, you, x) && s.seated_beside(p, left) == Some(controller))
+}
+
+/// How many filters of the targets of `def` name the permanents of a player seated beside another
+/// ([`Players::NextSeated`]). Only the target of a permanent reads them, through
+/// [`Filter::Whose`].
+pub(super) fn seated_beside_in_targets(def: &CardDef) -> usize {
+    let mut found = 0;
+    let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
+    for ability in abilities {
+        let modes = (ability.modes().into_iter()).flat_map(|modal| modal.modes.iter());
+        for spec in (ability.targets().iter()).chain(modes.flat_map(|mode| mode.targets.iter())) {
+            if spec.kind != vellum_card::TargetKind::Permanent {
+                continue;
+            }
+            spec.filter.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    Node::Filter(Filter::Whose(Players::NextSeated(of, _))) if reads(of)
+                ));
+            });
+        }
+    }
+    found
+}
+
 /// The value of X by which a filter's reader names the player the Aura in `slot` enchants, for
 /// [`Players::Enchanted`]: that player's seat plus one, or zero, which names nobody, for an object
 /// attached to no player (see [CR 303.4b]): "The object or player an Aura is attached to is called
@@ -159,6 +204,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::SubgameNonwinners
         | Players::ClashOpponent
         | Players::RightOfController
+        | Players::NextSeated(..)
         | Players::OneOfChosen
         | Players::OtherChosen
         | Players::WhoChose(_)

@@ -465,6 +465,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::SubgameNonwinners
         | Players::ClashOpponent
         | Players::RightOfController
+        | Players::NextSeated(..)
         | Players::OneOfChosen
         | Players::OtherChosen
         | Players::WhoChose(_)

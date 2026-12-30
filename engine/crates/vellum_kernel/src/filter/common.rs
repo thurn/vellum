@@ -6,7 +6,7 @@
 use vellum_card::phrases::{ACTIVE_PLAYER, DEFENDING_PLAYERS};
 use vellum_card::{Players, Types};
 
-use super::players::{is_for_x, owned_by_all};
+use super::players::{is_for_x, is_seated_beside, owned_by_all};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Derived, State};
@@ -52,6 +52,9 @@ pub(super) fn controlled_by<L: Layout>(
 ) -> bool {
     if let Players::Who(..) = players {
         return player_by_condition_controls(s, slot, players, you);
+    }
+    if let Players::NextSeated(of, left) = *players {
+        return is_seated_beside(s, slot, (of, left), you, x);
     }
     match derived_of(s, slot) {
         Some(d) => is_for_x(players, d.controller, you, x),

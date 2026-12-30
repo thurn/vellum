@@ -90,6 +90,7 @@ impl Ctx {
             Players::EachOpponent => ("an opponent".to_owned(), true),
             Players::EachPlayer => ("a player".to_owned(), true),
             Players::DefendingPlayer if self.defender_named => ("that player".to_owned(), true),
+            Players::NextSeated(&of, left) => (self.seat_beside(of, left), true),
             other @ (Players::Target(_)
             | Players::YouAndTarget(_)
             | Players::ControllerOf(_)
@@ -167,6 +168,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::ClashOpponent
             | Players::RightOfController
+            | Players::NextSeated(..)
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::WhoChose(_)

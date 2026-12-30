@@ -47,6 +47,10 @@ pub(super) fn neighbours(choice: JointChoice, add: &mut impl FnMut(Kind, String,
         | JointChoice::CollectEach { .. }
         | JointChoice::ShuffleSearchers
         | JointChoice::KeepColorByController
+        | JointChoice::DistinctPlayers(_)
+        | JointChoice::NoStrongerThanYours(_)
+        | JointChoice::BalanceDiscardingFirst
+        | JointChoice::CountersOnOwn { .. }
         | JointChoice::DrawThenGain { .. }
         | JointChoice::DrawThenOffer { .. } => {}
     }

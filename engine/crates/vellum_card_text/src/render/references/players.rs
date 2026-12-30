@@ -129,6 +129,7 @@ impl Ctx {
             }
             Players::ChosenForCost => "an opponent".to_owned(),
             Players::RightOfController => "the player to your right".to_owned(),
+            Players::NextSeated(of, left) => self.seated_beside(*of, left),
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
             Players::LeastLife => "the player with the lowest life total".to_owned(),
             // Beside "that opponent", the player attacked: only the active player attacks.
@@ -223,6 +224,7 @@ impl Ctx {
                 | Players::SubgameNonwinners
                 | Players::ClashOpponent
                 | Players::RightOfController
+                | Players::NextSeated(..)
                 | Players::OneOfChosen
                 | Players::OtherChosen
                 | Players::WhoChose(_)
@@ -421,6 +423,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::ClashOpponent
             | Players::RightOfController
+            | Players::NextSeated(..)
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::WhoChose(_)

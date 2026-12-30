@@ -126,6 +126,29 @@ pub(crate) fn outside_casting<L: Layout>(
     eligible::<L, false>(s, t, player, itself, action, chosen, s.words_of(itself))
 }
 
+/// Whether `filter` accepts `itself`, the object a cost is on, only as something other than itself:
+/// "another creature or an artifact" says "another" of the creature alone, so an artifact creature
+/// may pay its own cost. A filter outside a resolution can't read [`vellum_card::Objects::This`]
+/// for itself.
+#[cold]
+#[inline(never)]
+fn leaves_out<L: Layout>(
+    filter: &Filter,
+    s: &State<L>,
+    t: &GameTable,
+    itself: L::Slot,
+    player: Seat,
+) -> bool {
+    let words = s.words_of(itself);
+    if let Filter::AnyOf(parts) = filter
+        && parts.iter().any(Filter::is_another)
+    {
+        return !(parts.iter())
+            .any(|part| !part.is_another() && part.matches(s, t, itself, player, &words));
+    }
+    filter.is_another()
+}
+
 fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -154,7 +177,7 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             .iter()
             .copied()
             .filter(|&slot| {
-                !(chosen.other && slot == itself)
+                (slot != itself || !chosen.other && !leaves_out(&chosen.filter, s, t, itself, player))
                     && s.controller(slot) == player
                     && if host_only {
                         s.object(itself).attached_to() == Some(slot)

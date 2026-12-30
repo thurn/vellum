@@ -8,7 +8,7 @@
 //! {2}, Sacrifice another creature or a Blood token: Each opponent loses 2 life and you gain 2
 //! life.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::BLOOD;
@@ -26,8 +26,8 @@ pub static CARD: CardDef = Printed::AnjeMaidOfDishonor
             .effect(&create_tokens(you(), &BLOOD, 1)),
         Ability::activated(Cost::of(
             mana("{2}"),
-            &[CostPart::sacrifice_another(Filter::AnyOf(&[
-                Filter::Types(Types::CREATURE),
+            &[CostPart::sacrifice(Filter::AnyOf(&[
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::ANOTHER]),
                 Filter::All(&[Filter::Subtype(Subtype::Blood), Filter::Token]),
             ]))],
         ))

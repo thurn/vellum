@@ -458,6 +458,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut extreme_life = 0;
     let mut active_opponent = 0;
     let mut targeted = 0;
+    let mut seated_beside = 0;
     def.filters(&mut |filter| {
         // The walk visits this comparison before its amount. The supported count
         // contains one controller filter, which the casting rule reads for the caster.
@@ -493,6 +494,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             active_opponent += 1;
         } else if let Filter::Whose(Players::LeastLife | Players::MostLife) = filter {
             extreme_life += 1;
+        } else if let Filter::Whose(Players::NextSeated(..)) = filter {
+            seated_beside += 1;
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
@@ -526,6 +529,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         && (who_chose == 0 || who_chose == players::who_chose_in_statics(def))
         && (targeted == 0 || targeted == players::targeted_in_protections(def))
         && (active_opponent == 0 || active_opponent == players::active_opponent_targets(def))
+        && (seated_beside == 0 || seated_beside == players::seated_beside_in_targets(def))
         && (extreme_life == 0 || extreme_life == players::extreme_life_choices(def))
 }
 

@@ -22,8 +22,8 @@ pub static CARD: CardDef = Printed::SlaughterPriestOfMogis
         )),
         Ability::activated(Cost::of(
             mana("{2}"),
-            &[CostPart::sacrifice_another(Filter::AnyOf(&[
-                Filter::Types(Types::CREATURE),
+            &[CostPart::sacrifice(Filter::AnyOf(&[
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::ANOTHER]),
                 Filter::Types(Types::ENCHANTMENT),
             ]))],
         ))

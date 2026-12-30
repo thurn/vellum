@@ -48,6 +48,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::SubgameNonwinners
         | Players::ClashOpponent
         | Players::RightOfController
+        | Players::NextSeated(..)
         | Players::OneOfChosen
         | Players::OtherChosen
         | Players::WhoChose(_)

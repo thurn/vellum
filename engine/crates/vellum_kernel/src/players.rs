@@ -121,6 +121,16 @@ impl<L: Layout> State<L> {
             .expect("a player still in the game")
     }
 
+    /// The next player still in the game from `player`'s seat, to the left or to the right, or `None`
+    /// where no other player is left. The next player in turn order sits to a player's left (see
+    /// CR 101.4).
+    #[cold]
+    #[inline(never)]
+    pub fn seated_beside(&self, player: Seat, left: bool) -> Option<Seat> {
+        let mut others = self.players_in_turn_order_from(player, self.players().without(player));
+        if left { others.next() } else { others.last() }
+    }
+
     /// `players` in the order they act when several do (see [CR 101.4]): "If multiple players would
     /// make choices and/or take actions at the same time, the active player ... makes any choices
     /// required, then the next player in turn order ... makes any choices required, followed by the

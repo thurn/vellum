@@ -44,7 +44,9 @@ impl Players {
             Players::ControllerWhenBlockedBy { attacker, blocker } => {
                 attacker.names_paid() || blocker.names_paid()
             }
-            Players::EachOther(players) | Players::YouAnd(players) => players.names_paid(),
+            Players::EachOther(players)
+            | Players::YouAnd(players)
+            | Players::NextSeated(players, _) => players.names_paid(),
             Players::Who(players, condition) => players.names_paid() || condition.names_paid(),
             Players::You
             | Players::EachOpponent

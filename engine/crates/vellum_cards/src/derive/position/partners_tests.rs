@@ -102,6 +102,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::SubgameNonwinners
             | Players::ClashOpponent
             | Players::RightOfController
+            | Players::NextSeated(..)
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::WhoChose(_)

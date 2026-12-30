@@ -406,6 +406,21 @@ impl Scope<'_> {
             return Err(malformed);
         }
         match effect.branches() {
+            // Each instruction names the player chosen for it as "that player".
+            Branches::Sequence(effects)
+                if matches!(
+                    effect,
+                    Effect::Choice(crate::ChoiceEffect::Joint(
+                        crate::JointChoice::DistinctPlayers(_)
+                    ))
+                ) =>
+            {
+                Scope {
+                    for_a_player: true,
+                    ..self
+                }
+                .effects(effects)
+            }
             Branches::Sequence(effects) => self.effects(effects),
             Branches::OneOf(effects) => self.one_of(effects),
             Branches::If {

@@ -229,6 +229,9 @@ pub fn render_instruction(
     {
         return super::abilities::sentences(&[direction.word().to_owned()]);
     }
+    if let Effect::Choice(crate::ChoiceEffect::RotateNonlands(left)) = *effect {
+        return super::abilities::sentences(&[super::joint::side(left).to_owned()]);
+    }
     // The card names what is skipped alone: "chooses draw step, main phase, or combat phase".
     if let Effect::ChangeRule { rule, .. } = *effect
         && let Some(part) = skipped_this_turn(effect, rule.players)

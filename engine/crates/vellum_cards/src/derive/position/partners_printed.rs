@@ -25,6 +25,7 @@ pub(crate) fn matches(
             | Players::SubgameNonwinners
             | Players::ClashOpponent
             | Players::RightOfController
+            | Players::NextSeated(..)
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::WhoChose(_)

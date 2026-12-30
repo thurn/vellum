@@ -45,6 +45,10 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
             .into_iter()
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
+        Players::NextSeated(of, left) => [Players::NextSeated(of, !left), Players::You]
+            .into_iter()
+            .map(|p| (format!("Players::{p:?}"), p))
+            .collect(),
         Players::YouAnd(others) => [*others, Players::You]
             .into_iter()
             .map(|p| (format!("Players::{p:?}"), p))

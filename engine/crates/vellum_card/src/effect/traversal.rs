@@ -18,12 +18,13 @@ impl Effect {
     )]
     pub(crate) const fn branches(&self) -> Branches<'_> {
         match self {
-            Effect::Sequence(effects) => Branches::Sequence(effects),
             Effect::Throw(throw) => Branches::Sequence(throw.hit),
             // Each option may be carried out, one after another.
-            Effect::Choice(super::ChoiceEffect::CollectOptions { effects, .. }) => {
-                Branches::Sequence(effects)
-            }
+            Effect::Sequence(effects)
+            | Effect::Choice(
+                super::ChoiceEffect::CollectOptions { effects, .. }
+                | super::ChoiceEffect::Joint(super::JointChoice::DistinctPlayers(effects)),
+            ) => Branches::Sequence(effects),
             Effect::Choice(super::ChoiceEffect::RollGroup(super::GroupRoll { then, .. })) => {
                 Branches::Sequence(then)
             }

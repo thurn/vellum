@@ -109,6 +109,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ControlAtRandom(_)
         | ChoiceEffect::LeftRight(_)
         | ChoiceEffect::DistributeControlToOpponents(_)
+        | ChoiceEffect::RotateNonlands(_)
         | ChoiceEffect::AddManaCostOf(_)
         | ChoiceEffect::CopyLandsOfChosenType { .. }
         | ChoiceEffect::SeparatePermanents { .. }

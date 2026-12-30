@@ -8,6 +8,7 @@
 //! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 
 use super::{ChoiceEffect, Effect, Objects, Players};
+use crate::CounterKind;
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 use crate::prompt::Prompt;
@@ -87,6 +88,37 @@ pub enum JointChoice {
         players: Players,
         among: Filter,
         then: AbilityIx,
+    },
+    /// "Choose a player. [They do something.] Choose a second player to [do something]. Then choose
+    /// a third player to [do something]": the controller chooses a player for each instruction as
+    /// it is reached ([CR 608.2d]), never one chosen before, and that player is
+    /// [`Players::ThatPlayer`] in it. The instructions left once nobody is left to choose are not
+    /// carried out. Gluntch, the Bestower.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    DistinctPlayers(&'static [Effect]),
+    /// "Choose a [creature] you control, then each opponent chooses a [creature] they control with
+    /// equal or lesser power": the controller must choose one of `among` if they control one, and
+    /// then each opponent in turn order who controls one with no more power chooses one. The
+    /// outcome is every permanent chosen, and nothing where the controller chose none. Sculpted
+    /// Sunburst.
+    NoStrongerThanYours(Filter),
+    /// [`ChoiceEffect::BalanceToFewest`] with the last two steps the other way round: lands, then
+    /// cards in hand, then creatures. "Players discard cards and sacrifice creatures the same way."
+    /// Magus of the Balance.
+    BalanceDiscardingFirst,
+    /// "[Player] puts [count] [kind] counters on a [creature] they control": each of `players` in
+    /// turn order chooses one of `among` that they control ([CR 608.2d]), and then the counters are
+    /// put. That player puts them, not the controller, which matters to an effect such as Vorinclex,
+    /// Monstrous Raider's. A player who controls none puts none. The outcome is the permanents
+    /// chosen. Gluntch, the Bestower.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    CountersOnOwn {
+        players: Players,
+        among: Filter,
+        kind: CounterKind,
+        count: u8,
     },
 }
 

@@ -244,6 +244,17 @@ was not found and fixed in the same session. Newest first.
   color chosen. The offer counted intrinsic mana and the classification did not.
   Both do now. Guard: the scenario of `Abundant Countryside` under Yavimaya.
 
+- Elite Headhunter could not be sacrificed to its own ability while an effect
+  made it an artifact. "Sacrifice another creature or an artifact" says
+  "another" of the creature alone, but the cost left out the ability's source
+  whatever it was. Skophos Warleader, Slaughter Priest of Mogis, Skullport
+  Merchant and Anje, Maid of Dishonor had the same fault. A cost's filter now
+  reads `Filter::ANOTHER` in one alternative (`leaves_out` in
+  `casting/parts/eligibility.rs`). Review of Sivriss, Nightmare Speaker found
+  it. Guard: the scenario "Sivriss can be sacrificed to its own ability while it
+  is an artifact" in `vellum_cards::library::around_the_table`. Nothing yet
+  refuses a card that writes the old form for such a text.
+
 - Synthesis Pod counted the X of the spell exiled to pay for it as 0, so Blaze
   with an X of 2 found a card with mana value 2 rather than 4. The last-known
   row of a card that a cost took keeps no X. A spell that such a cost takes from

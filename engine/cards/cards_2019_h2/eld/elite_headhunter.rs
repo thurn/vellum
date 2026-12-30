@@ -14,8 +14,8 @@ pub static CARD: CardDef = Printed::EliteHeadhunter
     .keywords(Keywords::MENACE)
     .abilities(&[Ability::activated(Cost::of(
         mana("{B/R}{B/R}{B/R}"),
-        &[CostPart::sacrifice_another(Filter::AnyOf(&[
-            creature(),
+        &[CostPart::sacrifice(Filter::AnyOf(&[
+            Filter::All(&[creature(), Filter::ANOTHER]),
             Filter::Types(Types::ARTIFACT),
         ]))],
     ))

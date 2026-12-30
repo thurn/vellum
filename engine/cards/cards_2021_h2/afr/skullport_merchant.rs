@@ -16,8 +16,8 @@ pub static CARD: CardDef = Printed::SkullportMerchant
         when_enters(&create_tokens(you(), &TREASURE, 1)),
         Ability::activated(Cost::of(
             mana("{1}{B}"),
-            &[CostPart::sacrifice_another(Filter::AnyOf(&[
-                Filter::Types(Types::CREATURE),
+            &[CostPart::sacrifice(Filter::AnyOf(&[
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::ANOTHER]),
                 Filter::Subtype(Subtype::Treasure),
             ]))],
         ))

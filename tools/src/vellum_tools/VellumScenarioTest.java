@@ -1217,8 +1217,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         .max(java.util.Comparator.comparingInt(Integer::parseInt)).get());
                 return true;
             }
-            // "+1/-1 or -1/+1" (Shorecrasher Elemental), named in the order the card says them.
-            if (message.equals("Select how to boost") && queuedStartsWith(BRANCH)) {
+            // "Choose left or right" (Aminatou, the Fateshifter), and "+1/-1 or -1/+1" (Shorecrasher
+            // Elemental), named in the order the card says them.
+            if ((message.equals("Choose left or right") || message.equals("Select how to boost"))
+                    && queuedStartsWith(BRANCH)) {
                 choice.setChoice(List.copyOf(choice.getChoices()).get(takeBranch()));
                 return true;
             }

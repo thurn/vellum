@@ -269,6 +269,16 @@ pub(super) fn effect_neighbours(
                 child(answer, format!("{at}, answer {i}"), rebuild);
             }
         }
+        Effect::Choice(ChoiceEffect::Joint(JointChoice::DistinctPlayers(effects))) => {
+            for (i, one) in effects.iter().enumerate() {
+                let rebuild = Rc::new(move |changed: &'static Effect| {
+                    let mut each = effects.to_vec();
+                    each[i] = *changed;
+                    vellum_card::prelude::distinct_players(leak_slice(each))
+                });
+                child(one, format!("{at}, player {i}"), rebuild);
+            }
+        }
         Effect::Choice(ChoiceEffect::JoinMana { then }) => {
             child(
                 then,
@@ -665,7 +675,8 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
                 villainous: true,
                 ..
             }
-            | ChoiceEffect::CollectOptions { effects, .. },
+            | ChoiceEffect::CollectOptions { effects, .. }
+            | ChoiceEffect::Joint(JointChoice::DistinctPlayers(effects)),
         ) => effects.iter().collect(),
         Effect::Throw(throw) => throw.hit.iter().collect(),
         Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll { then, .. })) => {

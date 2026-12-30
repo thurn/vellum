@@ -376,7 +376,9 @@ impl Players {
                 attacker.walk(visit);
                 blocker.walk(visit);
             }
-            Players::EachOther(players) | Players::YouAnd(players) => players.walk(visit),
+            Players::EachOther(players)
+            | Players::YouAnd(players)
+            | Players::NextSeated(players, _) => players.walk(visit),
             Players::Who(players, condition) => {
                 players.walk(visit);
                 condition.walk(visit);
