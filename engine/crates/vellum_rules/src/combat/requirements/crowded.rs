@@ -30,7 +30,7 @@
 use super::hosts::{self, attacked, obeyed_at};
 use super::solitary::{company_to_attack, may_join, only_attacks_alone};
 use super::together::{self, Scene};
-use super::{Also, attack_limit, needs_greater_power_to_attack, one_attacker, toll};
+use super::{Also, attack_limit, if_this, needs_greater_power_to_attack, one_attacker, toll};
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost;
 use crate::combat::unattackable::declared_targets;
@@ -288,7 +288,13 @@ impl<L: Layout> Field<L> {
             return Ok(self.goal());
         };
         let empty = Bitboard::EMPTY;
-        let initial = Field::of(start, t, empty, empty, &scene.at_the_start())?;
+        let initial = Field::of(
+            start,
+            t,
+            empty,
+            empty,
+            &scene.at_the_start(if_this::count(s, t)),
+        )?;
         let hosts = |field: &Field<L>| field.hosts.iter().copied().map(i128::from).sum::<i128>();
         let mut obeyed = hosts(&initial) - hosts(self);
         for &slot in s.battlefield() {
