@@ -61,7 +61,7 @@ mod walking;
 
 use instructions::local;
 pub(crate) use walking::instead_of_loss;
-use walking::{branches, visit_child, roll_die_children, row_children, coin_flip_children, recorded, own_nodes, children, record};
+use walking::{branches, visit_child, roll_die_children, row_children, coin_flip_children, recorded};
 pub(super) use instructions::mana_products;
 
 /// Each neighbour of each node of `effect`, at `at`: the node, the neighbour and the whole

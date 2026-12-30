@@ -124,10 +124,10 @@ pub(super) fn recorded(effect: &'static Effect, at: &str) -> Vec<(Kind, String, 
 /// [`effect_neighbours`] descends into: the nodes of the instruction itself.
 pub(super) fn own_nodes(effect: &'static Effect) -> Vec<String> {
     let mut nodes = Vec::new();
-    effect.walk(&mut |node| nodes.push(super::node_what(node)));
+    effect.walk(&mut |node| nodes.push(crate::node_what(node)));
     for child in children(effect) {
         child.walk(&mut |node| {
-            let what = super::node_what(node);
+            let what = crate::node_what(node);
             if let Some(i) = nodes.iter().position(|w| *w == what) {
                 nodes.swap_remove(i);
             }
