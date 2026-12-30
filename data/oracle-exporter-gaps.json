@@ -16069,6 +16069,12 @@
   {
     "oracle": "xmage",
     "card": "Word of Command",
+    "scenario": "Two copies of Word of Command each control a player as a spell resolves",
+    "gap": "XMage does not play this scenario the same way twice: on identical input it passes on some runs and on others stops with the original Word of Command still on the stack. The copy's effect looks itself up on the stack by its source, which may find the original, but this was not confirmed. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Word of Command",
     "scenario": "Word of Command can make the opponent cast Word of Command",
     "gap": "XMage's class asks the player who commanded the second Word of Command which card to take, and the script gives that answer to the commanded player, as every other choice they make is asked of them. Forge plays the scenario."
   },
