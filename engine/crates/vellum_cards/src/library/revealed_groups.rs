@@ -17,6 +17,7 @@ const YENNETT: &str = names::YENNETT_CRYPTIC_SOVEREIGN;
 const GILRAEN: &str = names::GILRAEN_DUNEDAIN_PROTECTOR;
 const DARETTI: &str = names::DARETTI_SCRAP_SAVANT;
 const WAKE: &str = names::WAKE_THE_DEAD;
+const GAZE: &str = names::LIDLESS_GAZE;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const SWAMP: &str = names::SWAMP;
 const ISLAND: &str = names::ISLAND;
@@ -318,6 +319,28 @@ const WAKE_SCENARIOS: &[Scenario] =
             ]),
     ];
 
+const GAZE_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Lidless Gaze lets its caster play both exiled cards with mana of any type")
+            .interaction(&[])
+            .battlefield(
+                P0,
+                &[SWAMP, SWAMP, SWAMP, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+            )
+            .hand(P0, &[GAZE])
+            .library(P0, &[ISLAND, SWAMP])
+            .library(P1, &[BEARS, SWAMP])
+            .actions(&[
+                ME.casts(GAZE),
+                Resolve,
+                ME.casts(BEARS),
+                Resolve,
+                ME.plays(ISLAND),
+                ME.controls(BEARS, 1),
+                ME.controls(ISLAND, 1),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (MACE, MACE_SCENARIOS),
     (GERALF, GERALF_SCENARIOS),
@@ -327,4 +350,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (GILRAEN, GILRAEN_SCENARIOS),
     (DARETTI, DARETTI_SCENARIOS),
     (WAKE, WAKE_SCENARIOS),
+    (GAZE, GAZE_SCENARIOS),
 ];

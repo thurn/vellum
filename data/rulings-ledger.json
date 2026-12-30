@@ -10360,6 +10360,20 @@
       ]
     }
   ],
+  "Lidless Gaze": [
+    {
+      "published_at": "2023-06-16",
+      "hash": "135abfd9005a",
+      "untestable": "ManaCost cannot represent a snow mana cost."
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "684db6a8e685",
+      "scenario": [
+        "Lidless Gaze lets its caster play both exiled cards with mana of any type"
+      ]
+    }
+  ],
   "Life from the Loam": [
     {
       "published_at": "2024-01-12",

@@ -113,6 +113,17 @@ impl Motion<'_> {
 
     /// Where the object in `slot` rests before the step being played and after it, while a
     /// step is played; `None` outside one.
+    /// Whether the card in `subject` comes to rest in view where the card in `slot` rests out
+    /// of view after the step being played.
+    pub(super) fn replaced_by(&self, slot: usize, subject: Option<usize>) -> bool {
+        let after = |slot: usize| self.fresh.rests.get(slot).and_then(Option::as_ref);
+        let under = after(slot).filter(|rest| !rest.visible);
+        let over = subject.and_then(after).filter(|rest| rest.visible);
+        under.zip(over).is_some_and(|(under, over)| {
+            under.place == over.place && under.pose.position == over.pose.position
+        })
+    }
+
     fn step_rests(&self, slot: usize) -> Option<(Option<&Rest>, Option<&Rest>)> {
         let (dirty, _) = self.playing.as_ref()?;
         let before = self.rests.rests.get(slot).and_then(Option::as_ref);

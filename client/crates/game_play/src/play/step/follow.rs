@@ -18,7 +18,7 @@ impl Motion<'_> {
         &mut self,
         table: &Table,
         slot: usize,
-        number: usize,
+        (number, subject): (usize, Option<usize>),
         own: Interval,
         (room, regroup): (Interval, Option<Interval>),
         still: bool,
@@ -42,10 +42,19 @@ impl Motion<'_> {
         // the card that slides into its place. A `set` moves the cards around it with no slide
         // as it begins, so the card changes then too: hidden only at the step's end, a land that
         // a split pile pushed out of a crowded row covered the land moved into its place.
+        // The step's own card slides into no place: it is drawn where it comes to rest as the
+        // step ends, over a card that rests out of view there. On the phone layout, a graveyard
+        // card that a resolving spell brought into the hand row lay under the exiled card it
+        // pushed out of the row, and took no press until the slides ended.
         let changes_at = if still && regroup.is_none() {
             own.from
         } else {
-            self.slide_room(slot, own, regroup.unwrap_or(room)).to
+            let slid = self.slide_room(slot, own, regroup.unwrap_or(room)).to;
+            if self.replaced_by(slot, subject) {
+                slid.min(own.to)
+            } else {
+                slid
+            }
         };
         if self.show_or_hide(slot, number, changes_at) {
             self.record_follower_place(slot, own.to, number, place_changed);

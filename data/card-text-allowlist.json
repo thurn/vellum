@@ -22236,5 +22236,13 @@
       "chosen",
       "player"
     ]
+  },
+  "Lidless Gaze": {
+    "reason": "wording",
+    "note": "The renderer says each player exiles the top card of their library, which exiles the same cards, and says \"this way\" for the spells cast from among them.",
+    "missing": [],
+    "extra": [
+      "spell"
+    ]
   }
 }

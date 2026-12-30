@@ -5,7 +5,7 @@
 use game_play::play::Show;
 use game_probe::agent::steps::{no_jumps, rest_equals_placement};
 use game_table::table::{Place, Scroller, Table};
-use kit_frame::frame::{Frame, Resolved, Role, StateBits};
+use kit_frame::frame::{ElementId, Frame, Resolved, Role, StateBits};
 use kit_probe::agent::checks::reachable;
 use vellum_protocol::GameUpdate;
 use vellum_protocol::protocol::{
@@ -737,4 +737,63 @@ fn scrolling_a_row_into_a_vanish_keeps_the_extended_end() {
         assert_eq!(no_jumps(record), Vec::new());
         assert_eq!(rest_equals_placement(record), Vec::new());
     }
+}
+
+/// A spell that resolves into the graveyard and may be cast from there is drawn in the hand row
+/// as its vanish ends, where the exiled card it pushes out of the row lay. The exiled card
+/// stayed drawn there until the step's slides ended, so a press could not reach one of the two.
+#[test]
+fn a_card_a_resolved_spell_pushes_out_of_the_hand_row_is_hidden_as_the_spell_arrives() {
+    let mut view = ViewBuilder::new();
+    for name in ["Plains", "Wetland Sambar", "Oust", "Opt"] {
+        view.card(ZoneName::Hand, Side::YOU, name);
+    }
+    let exiled = view.card(ZoneName::Exile, Side::YOU, "Island");
+    exiled.castable_from_exile = true;
+    let exiled = exiled.slot;
+    let spell = view.card(ZoneName::Stack, Side::YOU, "Lidless Gaze").slot;
+    view.script(ScriptBuilder::reset().build());
+    let before = view.update();
+    let mut buried = before.view.objects[usize::from(spell.0)].clone();
+    buried.zone = ZoneName::Graveyard;
+    buried.castable_from_graveyard = true;
+    let resolve = Act::Vanish {
+        subject: Subject::Object { slot: spell },
+        from: ZoneName::Stack,
+        why: Why::Resolve,
+        object: Some(buried.clone()),
+        at: None,
+    };
+    let after = scripted(&before, vec![resolve], |view| {
+        view.stack.clear();
+        view.players.you_mut().graveyard.push(spell);
+        view.objects[usize::from(spell.0)] = buried;
+    });
+
+    let window = compact_window(375.0, 647.0);
+    let mut show = Show::new(Table::new(crate::test_data::data(), window));
+    let mut scratch = empty_frame();
+    show.push(Box::new(before.clone()), Vec::new());
+    frame(&mut show, &mut scratch, 0);
+    let script = after.view.script.as_ref().expect("a script");
+    let timings = time_script(script, &Played::of(&before.view));
+    show.push(Box::new(after), timings);
+    for at in (10..3000).step_by(10) {
+        let drawn = frame(&mut show, &mut scratch, at * MS);
+        assert_eq!(
+            card_faults(&drawn, window, reachable),
+            Vec::<String>::new(),
+            "at {at} ms"
+        );
+    }
+    let last = frame(&mut show, &mut scratch, 3000 * MS);
+    let shown = |slot: ObjectId| {
+        (last.resolved.iter())
+            .any(|element| element.id == ElementId(u32::from(slot.0)) && element.opacity > 0.0)
+    };
+    assert!(shown(spell), "the spell is offered");
+    assert!(
+        !shown(exiled),
+        "the hand row is too full to show the exiled card"
+    );
 }

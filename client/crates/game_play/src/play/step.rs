@@ -520,7 +520,7 @@ impl<'a> Motion<'a> {
                     Cause::Change(number),
                 );
             } else {
-                self.follow(table, slot, number, own, (room, regroup), still);
+                self.follow(table, slot, (number, subject), own, (room, regroup), still);
             }
         }
         if !played {
