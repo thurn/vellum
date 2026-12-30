@@ -327,6 +327,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
+        | Amount::CountersPutThisWay
         | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)
         | Amount::SacrificedMatching(_)

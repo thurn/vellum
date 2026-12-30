@@ -254,6 +254,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
+            | Amount::CountersPutThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)
             | Amount::SacrificedMatching(_)

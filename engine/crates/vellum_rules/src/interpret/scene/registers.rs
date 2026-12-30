@@ -156,6 +156,9 @@ pub(crate) struct Registers<L: Layout> {
     /// How many permanents the destroy instructions of this resolution destroyed, each token of a
     /// stack counted ([`vellum_card::Amount::DestroyedThisWay`]). Zero unless `ReadsDestroyed`.
     pub(crate) destroyed_count: i64,
+    /// The counters this resolution has put on permanents
+    /// ([`vellum_card::Amount::CountersPutThisWay`]).
+    pub(crate) counters_put_this_way: i64,
     /// For each permanent the destroy instructions of this resolution destroyed, the player who
     /// controlled it as it left and how many it stood for, read by
     /// [`vellum_card::ChoiceEffect::RevealForDestroyed`]. Empty unless `ReadsDestroyed`.
@@ -287,6 +290,7 @@ impl<L: Layout> Default for Registers<L> {
             destroyed: Bitboard::EMPTY,
             destroyed_refs: Vec::new(),
             destroyed_count: 0,
+            counters_put_this_way: 0,
             destroyed_by: Vec::new(),
             countered_sources: Bitboard::EMPTY,
             sources_to_counter: Bitboard::EMPTY,
@@ -401,6 +405,14 @@ impl<L: Layout> Registers<L> {
                 self.destroyed_count = self.destroyed_count.saturating_add(tokens);
             }
         }
+    }
+}
+
+impl<L: Layout> crate::interpret::run::Run<'_, '_, L> {
+    /// Adds to the counters this resolution has put on permanents.
+    pub(crate) fn add_counters_this_way(&mut self, put: u64) {
+        let so_far = &mut self.registers.counters_put_this_way;
+        *so_far = so_far.saturating_add(i64::try_from(put).unwrap_or(i64::MAX));
     }
 }
 

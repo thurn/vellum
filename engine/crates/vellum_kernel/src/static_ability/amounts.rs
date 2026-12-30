@@ -234,6 +234,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
+        | Amount::CountersPutThisWay
         | Amount::GreatestMovedManaValue
         | Amount::DestroyedMatching(_)
         | Amount::SacrificedMatching(_)

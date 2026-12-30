@@ -605,6 +605,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
+        | Amount::CountersPutThisWay
         | Amount::GreatestMovedManaValue
         | Amount::Votes(_)
         | Amount::VotesReceived

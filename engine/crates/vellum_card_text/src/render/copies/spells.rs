@@ -78,6 +78,7 @@ impl Ctx {
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
+            | Amount::CountersPutThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)
             | Amount::SacrificedMatching(_)

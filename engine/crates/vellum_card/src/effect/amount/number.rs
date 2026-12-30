@@ -648,6 +648,11 @@ pub enum Amount {
     /// read from the permanent as it left (CR 608.2h). A merged permanent counts once if its
     /// top component is a card (CR 731.2d).
     NontokensExiledThisWay,
+    /// "For each counter put on a creature this way": the counters that this resolution's
+    /// instructions to put a kind of counter on permanents have put so far, after replacement
+    /// effects (see CR 122.1, CR 614.1). A permanent that can't get counters adds none.
+    /// Kathril, Aspect Warper.
+    CountersPutThisWay,
     /// "Highest mana value among cards moved together in the triggering batch": "the greatest
     /// mana value among those cards", of a "one or more cards leave your graveyard" trigger.
     /// Each mana value is read as the card was in the graveyard (CR 603.10a) and the greatest

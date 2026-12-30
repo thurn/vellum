@@ -78,6 +78,7 @@ impl Ctx {
         if let Some(clauses) = self
             .proliferated(effects)
             .or_else(|| self.lose_and_discard_alike(effects))
+            .or_else(|| self.keyword_counter_process(effects))
             .or_else(|| self.whole_shape(effects))
             .or_else(|| self.whole_passage(effects))
             .or_else(|| self.return_after_last_counter(effects))

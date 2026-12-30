@@ -115,6 +115,7 @@ mod instead_of_cost;
 mod joins;
 mod kept_counters;
 mod kept_from_others;
+mod keyword_counter_process;
 mod keyword_effects;
 mod lent;
 mod lingering;

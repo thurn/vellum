@@ -46,16 +46,28 @@ macro_rules! vocabulary {
 
 counter_kinds!(vocabulary);
 
-// The catalog stays alphabetical for lookups and oracle exports. Hash the kinds in their
-// original order, with ember last, so adding ember does not change the position hash of
-// games with energy, ice or stun counters.
+// The catalog stays alphabetical for lookups and oracle exports. A position hash numbers the
+// kinds as they were before ember and the "hexproof from" kinds joined, then ember, then
+// those, so adding them changed no hash of a game with energy, ice or stun counters.
 impl std::hash::Hash for CounterKind {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        const FIRST: u8 = CounterKind::HexproofFromActivatedAndTriggeredAbilities as u8;
+        const LAST: u8 = CounterKind::HexproofFromWhite as u8;
+        const HEXPROOF_FROM: u8 = LAST - FIRST + 1;
+        // Ember's number: the last of the kinds that are not "hexproof from".
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "`repr(u8)` numbers every kind, so the last place fits"
+        )]
+        const EMBER: u8 = (CounterKind::ALL.len() - 1) as u8 - HEXPROOF_FROM;
         let index = *self as u8;
         let number = if *self == Self::Ember {
-            Self::ALL[Self::ALL.len() - 1] as u8
+            EMBER
+        } else if (FIRST..=LAST).contains(&index) {
+            EMBER + 1 + (index - FIRST)
         } else {
-            index - u8::from(index > Self::Ember as u8)
+            let skipped = if index > LAST { HEXPROOF_FROM } else { 0 };
+            index - skipped - u8::from(index > Self::Ember as u8)
         };
         state.write_u8(number);
     }
@@ -103,6 +115,19 @@ impl CounterKind {
             CounterKind::Flying => Keywords::FLYING,
             CounterKind::Haste => Keywords::HASTE,
             CounterKind::Hexproof => Keywords::HEXPROOF,
+            // Each is a hexproof ability of its own (see CR 702.11d).
+            CounterKind::HexproofFromActivatedAndTriggeredAbilities => {
+                Keywords::HEXPROOF_FROM_ABILITIES
+            }
+            CounterKind::HexproofFromBlack => Keywords::HEXPROOF_FROM_BLACK,
+            CounterKind::HexproofFromBlue => Keywords::HEXPROOF_FROM_BLUE,
+            CounterKind::HexproofFromGreen => Keywords::HEXPROOF_FROM_GREEN,
+            CounterKind::HexproofFromInstants => Keywords::HEXPROOF_FROM_INSTANTS,
+            CounterKind::HexproofFromMonocolored => Keywords::HEXPROOF_FROM_MONOCOLORED,
+            CounterKind::HexproofFromMulticolored => Keywords::HEXPROOF_FROM_MULTICOLORED,
+            CounterKind::HexproofFromPlaneswalkers => Keywords::HEXPROOF_FROM_PLANESWALKERS,
+            CounterKind::HexproofFromRed => Keywords::HEXPROOF_FROM_RED,
+            CounterKind::HexproofFromWhite => Keywords::HEXPROOF_FROM_WHITE,
             CounterKind::Indestructible => Keywords::INDESTRUCTIBLE,
             CounterKind::Lifelink => Keywords::LIFELINK,
             CounterKind::Menace => Keywords::MENACE,

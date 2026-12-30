@@ -78,6 +78,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
+            | Amount::CountersPutThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)
             | Amount::SacrificedMatching(_)

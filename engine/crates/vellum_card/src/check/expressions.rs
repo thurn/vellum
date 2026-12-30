@@ -106,6 +106,7 @@ impl Scope<'_> {
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
+            | Amount::CountersPutThisWay
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
             | Amount::Devoured(Objects::This)

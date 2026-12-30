@@ -201,6 +201,10 @@ impl Ctx {
                     super::super::words::with_article(singular)
                 )
             }
+            Amount::CountersPutThisWay => format!(
+                "{} for each counter put on a creature this way",
+                super::super::words::with_article(singular)
+            ),
             Amount::Times(n, Amount::DestroyedThisWay) => {
                 let kind = self.destroyed_kind();
                 format!(

@@ -23509,5 +23509,24 @@
       "linked. The second ability refers only to a choice made as a result of ",
       "the first ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kathril, Aspect Warper",
+    "scenario": "counters are counted, not abilities",
+    "reason": [
+      "adds one +1/+1 counter for each keyword rather than for each counter ",
+      "put, so two flying counters under Doubling Season count once"
+    ],
+    "code": "Mage.Sets/src/mage/cards/k/KathrilAspectWarper.java#apply",
+    "cr": [
+      "CR 614.1 (https://yawgatog.com/resources/magic-rules/#R6141): \"Some ",
+      "continuous effects are replacement effects. Like prevention effects ",
+      "(see rule 615), replacement effects apply continuously as events ",
+      "happen--they aren't locked in ahead of time. Such effects watch for a ",
+      "particular event that would happen and completely or partially replace ",
+      "that event with a different event. They act like 'shields' around ",
+      "whatever they're affecting.\""
+    ]
   }
 ]

@@ -590,6 +590,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
             | Amount::NontokensExiledThisWay
+            | Amount::CountersPutThisWay
             | Amount::GreatestMovedManaValue
             | Amount::DestroyedMatching(_)
             | Amount::PowerExiledMatching(_),

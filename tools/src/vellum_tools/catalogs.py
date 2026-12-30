@@ -82,8 +82,17 @@ POOL_RULE = "A subtype on a pool type line that no catalog lists joins the catal
 COUNTER_RULE = (
     "counter_kinds: from the pool's Oracle text, the word before 'counter' or 'counters' after "
     "a quantity ('a', 'three', 'that many'), two words for a keyword ability ('first strike'), "
-    "or a '+1/+1'-style kind, and ticket for {TK} (tools/src/vellum_tools/catalogs.py)."
+    "or a '+1/+1'-style kind, ticket for {TK}, and the 'hexproof from' counters no text names "
+    "(tools/src/vellum_tools/catalogs.py)."
 )
+
+# The "hexproof from [quality]" counters (CR 122.1b, CR 702.11d) of the qualities the engine
+# has. No Oracle text names them: an effect puts "a counter of each variant" a card has.
+HEXPROOF_QUALITIES: tuple[str, ...] = (
+    *"white blue black red green monocolored multicolored instants planeswalkers".split(),
+    "activated and triggered abilities",
+)
+UNNAMED_KINDS: tuple[str, ...] = tuple(f"hexproof from {q}" for q in HEXPROOF_QUALITIES)
 
 Json = dict[str, object]
 
@@ -151,7 +160,9 @@ def write(
     data = {
         "rule": f"Scryfall's catalogs ({CATALOG}<name>), sorted. {POOL_RULE} {COUNTER_RULE}",
         "catalogs": with_pool_subtypes(catalogs, type_lines),
-        "counter_kinds": counter_kinds(texts, catalogs["keyword-abilities"]),
+        "counter_kinds": sorted(
+            {*counter_kinds(texts, catalogs["keyword-abilities"]), *UNNAMED_KINDS}
+        ),
     }
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     if not path.exists() or path.read_text() != text:
