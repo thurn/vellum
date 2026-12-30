@@ -589,6 +589,122 @@ def cloud_profile(monkeypatch: pytest.MonkeyPatch) -> calibration.Profile:
     return calibration.registered(gate["profile"], gate["fixture"])
 
 
+@pytest.mark.parametrize(
+    ("available", "status"),
+    [(True, "installed"), (False, "installed"), (False, "config-files")],
+    ids=["available", "unavailable", "removed"],
+)
+def test_claude_setup_requires_the_calibrated_valgrind_package(
+    tmp_path: Path,
+    native: None,
+    cloud_profile: calibration.Profile,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    available: bool,
+    status: str,
+) -> None:
+    repo = bench.paths.REPO
+    setup_path: str = "tools/cloud/setup.sh"
+    for relative in (setup_path, count_gate.GATE_FILE):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((repo / relative).read_bytes())
+    runner = cloud_profile.runtime["gungraun"].split()[-1]
+    (tmp_path / "Cargo.lock").write_text(f'name = "gungraun"\nversion = "{runner}"\n')
+    (tmp_path / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "stable"\n')
+    assert cloud_profile.packages is not None
+    required = cloud_profile.packages["valgrind"]
+    observed = required + ".1" if status == "installed" else "missing"
+    (tmp_path / "installed").write_text(required if observed == "missing" else observed)
+    bin_dir: Path = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "python3").symlink_to(sys.executable)
+
+    def shim(name: str, body: str) -> None:
+        executable = bin_dir / name
+        executable.write_text(f"#!/bin/sh\n{body}\n")
+        executable.chmod(0o755)
+
+    for tool in ("cargo", "cargo-nextest", "dpkg", "just", "uv"):
+        shim(tool, "exit 0")
+    shim("timeout", 'shift; exec "$@"')
+    shim("uname", "echo x86_64")
+    for tool, key in (
+        ("valgrind", "valgrind"),
+        ("rustc", "rustc"),
+        ("gungraun-runner", "gungraun"),
+    ):
+        shim(tool, f'echo "{cloud_profile.runtime[key]}"')
+    shim(
+        "dpkg-query",
+        r"""version=$(cat "$HOME/installed")
+case "$2" in
+    '-f=${db:Status-Status} dpkg:${Package}=${Version}\n') echo "$FIXTURE_DPKG_STATUS dpkg:valgrind=$version" ;;
+    '-f=${db:Status-Status} ${Version}') echo "$FIXTURE_DPKG_STATUS $version" ;;
+    '-f=${db:Status-Status}\n') echo "$FIXTURE_DPKG_STATUS" ;;
+    *) exit 1 ;;
+esac""",
+    )
+    install = (
+        f"install -y -qq --no-install-recommends --allow-downgrades valgrind={required}"
+    )
+    result = f'printf %s {required} > "$HOME/installed"' if available else "exit 1"
+    shim(
+        "apt-get",
+        f"""echo "$*" >> "$HOME/apt-calls"
+if [ "$1" = update ]; then
+    touch "$HOME/refreshed"
+    exit 0
+fi
+[ -e "$HOME/refreshed" ] && [ "$*" = '{install}' ] || exit 1
+{result}""",
+    )
+    monkeypatch.setenv("PATH", str(bin_dir), prepend=os.pathsep)
+    monkeypatch.setenv("FIXTURE_DPKG_STATUS", status)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("CARGO_HOME", str(tmp_path / "cargo"))
+    monkeypatch.setenv("SETUP_BIN", str(bin_dir))
+    monkeypatch.setenv("SETUP_RECORD", str(tmp_path / "setup.json"))
+    monkeypatch.delenv("VELLUM_CODEX_HOME", raising=False)
+    monkeypatch.setattr(bench, "provision_script", lambda *_: "true")
+    monkeypatch.setattr(
+        bench,
+        "vm_command",
+        lambda script, **_: [
+            "bash",
+            "-c",
+            script.replace(". /etc/os-release", "ID=ubuntu; VERSION_ID=24.04"),
+        ],
+    )
+    incomplete = rest.list_counts(tmp_path)
+    assert "digest" not in incomplete[0]
+    diagnostic = f"dpkg:valgrind (required {required}, observed {observed})"
+    assert diagnostic in capsys.readouterr().err
+
+    def run_setup() -> dict[str, object]:
+        subprocess.run(["bash", str(tmp_path / setup_path)], check=True, timeout=15)
+        steps = json.loads((tmp_path / "setup.json").read_text())["steps"]
+        return next(step for step in steps if step["name"] == "calibrated Valgrind")
+
+    step = run_setup()
+    apt_calls = tmp_path / "apt-calls"
+    assert apt_calls.read_text().splitlines() == [install, "update -qq", install]
+    if available:
+        assert step["outcome"] == "ok"
+        assert rest.list_counts(tmp_path) == [
+            {**incomplete[0], "digest": cloud_profile.digest}
+        ]
+        assert run_setup()["outcome"] == "ok"
+        assert apt_calls.read_text().splitlines() == [install, "update -qq", install]
+    else:
+        assert step["outcome"] == "failed"
+        assert step["detail"] == (
+            f"valgrind requires {required}, found {observed} after APT install"
+        )
+        assert rest.list_counts(tmp_path) == incomplete
+        assert diagnostic in capsys.readouterr().err
+
+
 def test_codex_refuses_an_unsupported_image_before_reading_packages(
     tmp_path: Path, cloud_profile: calibration.Profile, monkeypatch: pytest.MonkeyPatch
 ) -> None:

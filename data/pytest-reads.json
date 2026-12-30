@@ -367,6 +367,7 @@
       "Cargo.lock",
       "Cargo.toml",
       "engine/crates",
+      "engine/crates/vellum_bench/count-gate.toml",
       "ignite.toml",
       "ignite/Cargo.toml",
       "ignite/checks",
@@ -417,7 +418,8 @@
       "tools/src/vellum_tools/video_source.py"
     ],
     "tools/tests/test_count_gate_native.py": [
-      "engine/crates/vellum_bench/count-gate.toml"
+      "engine/crates/vellum_bench/count-gate.toml",
+      "tools/cloud/setup.sh"
     ],
     "tools/tests/test_count_relative_build.py": [
       "rust-toolchain.toml"

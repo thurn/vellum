@@ -225,22 +225,58 @@ build_ignite() {
 }
 # The engine's dependency `openssl-sys` needs the OpenSSL headers and `pkg-config`. The oracle
 # checks need JDK 21 and Maven (`tools/src/vellum_tools/oracles.py` finds them under
-# /usr/lib/jvm and on the PATH), `zstd` unpacks the prebuilt oracles, and the count gate
-# (`just count-gate`) runs its benchmarks under Valgrind. The client's Linux check
+# /usr/lib/jvm and on the PATH), and `zstd` unpacks the prebuilt oracles. The client's Linux check
 # families build `vellum_client`, whose `rodio` playback goes through `cpal` to `alsa-sys`, which
 # finds the ALSA headers through `pkg-config`; and `just client png`, `film`, `spec`, `check`
 # and `test` render through Vulkan, which a container without a GPU gets from Mesa's llvmpipe
 # driver in `mesa-vulkan-drivers`, loaded through `libvulkan1`.
 PACKAGES=(pkg-config libssl-dev libasound2-dev mesa-vulkan-drivers libvulkan1
-  openjdk-21-jdk-headless maven zstd valgrind)
+  openjdk-21-jdk-headless maven zstd)
 apt_install() {
   DEBIAN_FRONTEND=noninteractive bounded 150 apt-get install -y -qq --no-install-recommends \
-    "${PACKAGES[@]}" > /dev/null 2>&1
+    "$@" > /dev/null 2>&1
+}
+install_from_apt() {
+  apt_install "$@" || { bounded 60 apt-get update -qq > /dev/null 2>&1 && apt_install "$@"; }
 }
 install_packages() {
   command -v apt-get > /dev/null 2>&1 || return 0
   dpkg -s "${PACKAGES[@]}" > /dev/null 2>&1 && return 0
-  apt_install || { bounded 60 apt-get update -qq > /dev/null 2>&1 && apt_install; }
+  install_from_apt "${PACKAGES[@]}"
+}
+
+installed_valgrind_version() {
+  local record
+  record=$(dpkg-query -W -f='${db:Status-Status} ${Version}' valgrind 2> /dev/null) || return 1
+  [ "${record%% *}" = installed ] && printf '%s\n' "${record#* }"
+}
+
+# The count probe uses the package revision as well as `valgrind --version`. A newer package
+# already installed by the image can report the same tool version and still fail calibration.
+# Use the Ubuntu cloud sharer's pin from the gate and let the image's APT sources verify it.
+install_calibrated_valgrind() {
+  local required observed
+  if ! required=$(python3 -I - "$REPO/engine/crates/vellum_bench/count-gate.toml" <<'PY'
+import sys
+import tomllib
+
+with open(sys.argv[1], "rb") as file:
+    profiles = tomllib.load(file)["profile"]
+(cloud,) = [p["sharers"]["cloud"] for p in profiles.values() if "cloud" in p.get("sharers", {})]
+print(cloud["valgrind"])
+PY
+  ) || [ -z "$required" ]; then
+    STEP_DETAIL="cannot read the calibrated Valgrind package from count-gate.toml"
+    return 1
+  fi
+  observed=$(installed_valgrind_version || true)
+  [ "$observed" = "$required" ] && return 0
+  install_from_apt --allow-downgrades "valgrind=$required" || true
+  observed=$(installed_valgrind_version || true)
+  [ "$observed" = "$required" ] && return 0
+  STEP_DETAIL="valgrind requires $required, found ${observed:-missing} after APT install"
+  log "$STEP_DETAIL"
+  return 1
 }
 # The address the hub's public listener serves artifacts at. Every hub route is under
 # `/<project>/api`, so an artifact is `<public_url>/<project>/api/artifacts/<name>`, with both
@@ -517,6 +553,7 @@ step "uv" 10 install_uv
 step "cargo-nextest" 10 install_nextest
 step "ignite" 60 build_ignite
 step "system packages" 30 install_packages
+step "calibrated Valgrind" 10 install_calibrated_valgrind
 step "oracles" 15 fetch_oracles
 step "gungraun-runner" 10 install_gungraun
 step "fonts" 15 fetch_fonts

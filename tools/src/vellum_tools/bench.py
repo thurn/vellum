@@ -412,11 +412,15 @@ def provision_script(channel: str, runner: str | None) -> str:
     `rustup` on its `PATH` keeps it."""
     channel = shlex.quote(channel)
     script = f"""set -euo pipefail
-if ! command -v valgrind >/dev/null || ! command -v cc >/dev/null; then
+missing=()
+command -v valgrind >/dev/null || missing+=(valgrind)
+command -v cc >/dev/null || missing+=(build-essential)
+# Installing a compiler must not upgrade the Valgrind package pinned by cloud setup.
+if [ -n "${{missing[0]:-}}" ]; then
   sudo=sudo
   if [ "$(id -u)" = 0 ]; then sudo=; fi
   $sudo apt-get update -qq
-  $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq valgrind build-essential
+  $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${{missing[@]}}"
 fi
 if [ ! -x "$HOME/.cargo/bin/rustup" ] && ! command -v rustup >/dev/null; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \\

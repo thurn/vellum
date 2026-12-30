@@ -274,7 +274,8 @@ printf 'arch=%s\\n' "$(uname -m)"
 printf 'valgrind=%s\\n' "$(valgrind --version)"
 printf 'rustc=%s\\n' "$({rustc} --version)"
 printf 'gungraun=%s\\n' "$(gungraun-runner --version)"
-dpkg-query -W -f='{calibration.PACKAGE_PREFIX}${{Package}}=${{Version}}\\n' {packages} 2>/dev/null || true
+dpkg-query -W -f='${{db:Status-Status}} {calibration.PACKAGE_PREFIX}${{Package}}=${{Version}}\\n' {packages} 2>/dev/null \\
+  | sed -n 's/^installed //p' || true
 if ! dpkg-query -W -f='${{db:Status-Status}}\\n' valgrind 2>/dev/null | grep -qx installed \\
    && [ -n "${{VELLUM_CODEX_HOME:-}}" ] \\
    && [ -f "$VELLUM_CODEX_HOME/valgrind/version" ]; then

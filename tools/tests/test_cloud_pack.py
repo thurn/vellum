@@ -1618,6 +1618,15 @@ class Container:
         git(origin, "config", "user.name", "x")
         for name in ("setup.sh", "session_start.sh"):
             shutil.copy(REPO / "tools/cloud" / name, origin / "tools/cloud" / name)
+        gate = Path("engine/crates/vellum_bench/count-gate.toml")
+        (origin / gate.parent).mkdir(parents=True)
+        shutil.copy(REPO / gate, origin / gate)
+        profiles = tomllib.loads((origin / gate).read_text())["profile"]
+        (valgrind,) = [
+            profile["sharers"]["cloud"]["valgrind"]
+            for profile in profiles.values()
+            if "cloud" in profile.get("sharers", {})
+        ]
         (origin / "tools/pyproject.toml").write_text('name = "vellum-tools"\n')
         (origin / "ignite").mkdir()
         (origin / "ignite/Cargo.toml").write_text("")
@@ -1645,10 +1654,12 @@ class Container:
         self.cargo_calls.write_text("")
         self.extra_env: dict[str, str] = {}
         self.fake("timeout", 'shift\nexec "$@"')
+        self.fake("python3", f'exec {shlex.quote(sys.executable)} "$@"')
         self.fake("zstd", "cat")
         # The simulated image has its packages unless a test models a missing
         # one. Never query or install packages on the host running the tests.
         self.fake("dpkg", 'test "$1" = -s')
+        self.fake("dpkg-query", f"echo installed {valgrind}")
         self.fake("apt-get", "exit 1")
         for tool in ("just", "uv", "cargo-nextest"):
             self.fake(tool, "exit 0")

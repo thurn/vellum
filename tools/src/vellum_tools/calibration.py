@@ -193,7 +193,11 @@ def require_runtime(profile: Profile, live: dict[str, str]) -> None:
         tools |= {k: v for k, v in live.items() if k in expected}
     if expected != tools:
         changed = ", ".join(
-            k
+            (
+                f"{k} (required {expected[k]}, observed {tools.get(k, 'missing')})"
+                if k.startswith(PACKAGE_PREFIX)
+                else k
+            )
             for k in sorted(expected.keys() | tools.keys())
             if expected.get(k) != tools.get(k)
         )
