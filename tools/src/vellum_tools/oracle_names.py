@@ -12,6 +12,9 @@ def xmage_spelling(text: str) -> str:
     """`text` as XMage spells it: accents dropped and Æ written Ae, so `Dandân` is `Dandan`
     (XMage's set files and card classes are ASCII), and the saltillo (꞉) left out, so
     `Ratonhnhaké꞉ton` is `Ratonhnhaketon`. Other characters stay."""
+    # An export spells hundreds of thousands of names, nearly all ASCII already.
+    if text.isascii():
+        return text
     spelled = text.replace("Æ", "Ae").replace("æ", "ae").replace("\ua789", "")
     folded = unicodedata.normalize("NFKD", spelled)
     return "".join(c for c in folded if not unicodedata.combining(c))
