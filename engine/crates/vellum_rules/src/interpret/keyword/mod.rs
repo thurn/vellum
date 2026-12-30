@@ -21,6 +21,7 @@ mod detain;
 mod dig_and_fight;
 mod empower_jace;
 mod endure;
+mod exchange_blockers;
 mod exploit;
 mod fabricate;
 mod fight_paired;
@@ -201,6 +202,9 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::MoveBlocker { blocker } => move_blocker::instruction(run, blocker),
+        KeywordEffect::ExchangeBlockers(attackers) => {
+            Ok(exchange_blockers::instruction(run, attackers)?)
+        }
         KeywordEffect::RemoveFromCombatUnblocking(objects) => {
             Ok(move_blocker::remove_unblocking(run, objects)?)
         }

@@ -6496,8 +6496,25 @@ public final class VellumForgeHarness {
                     .orElseThrow(() -> new StepFailed("door " + door + " among " + states));
         }
 
+        /**
+         * How many times {1} the player pays for the price just chosen
+         * ({@link #chooseSingleSpellForEffect}), none to decline it.
+         */
+        private Integer repeatedPayment;
+
         @Override
         public SpellAbility chooseSingleSpellForEffect(List<SpellAbility> options, SpellAbility sa, String title, Map<String, Object> params) {
+            // "Its controller may pay {1} or {2}": Forge has the player choose between the two
+            // prices, and then asks whether to pay the one chosen. Vellum asks once how many times
+            // {1} is paid.
+            JsonObject payUpTo = run.takeFor(player, "pay-up-to");
+            if (payUpTo != null) {
+                int times = payUpTo.get("n").getAsInt();
+                repeatedPayment = times;
+                return times == 0 ? options.get(0) : options.stream()
+                        .filter(option -> option.getDescription().contains("pay {" + times + "}")).findFirst()
+                        .orElseThrow(() -> new StepFailed("a payment of {" + times + "} among " + options));
+            }
             // "Choose artifact or enchantment" is a choice of two effects, each described by the
             // card type it reads (Vellum's purpose "card-type").
             JsonObject type = run.takeFollowingFor(player, "card-type");
@@ -6684,6 +6701,11 @@ public final class VellumForgeHarness {
                 JsonObject pick = payingUnless;
                 payingUnless = null;
                 return payUnless(cost, sa, pick);
+            }
+            if (repeatedPayment != null) {
+                boolean pays = repeatedPayment > 0;
+                repeatedPayment = null;
+                return pays && new CostPayment(cost, sa).payComputerCosts(new AiCostDecision(player, sa, true));
             }
             boolean chosenWay = payingChosenWay;
             payingChosenWay = false;

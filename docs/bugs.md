@@ -13,6 +13,12 @@ was not found and fixed in the same session. Newest first.
   at random already did. Review found it while The Nipton Lottery was written.
   Guard: the test `a_random_pick_counts_each_token_of_a_stack` in
   `vellum_kernel`.
+- Disharmony could not be cast in a turn's second combat phase, though it may be
+  cast "during combat before blockers are declared" in each. Its definition
+  joined "during combat" to `TurnPoint::BeforeStep`, which is over for the turn
+  once its first declare blockers step begins. `TurnPoint::InPhaseBefore` now
+  says it of the current phase. Guard: the scenario "Melee is cast in a second
+  combat and lasts for one", for the same words.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

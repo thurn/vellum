@@ -2,6 +2,7 @@
 //! damage to a player".
 
 use super::{Ctx, damage, objects};
+use crate::Duration;
 use crate::effect::Players;
 use crate::render::filters::{self, need_not_be_creature};
 use crate::render::words::number;
@@ -125,7 +126,9 @@ impl Ctx {
             TriggerEvent::AttacksWithAtLeast(n, filter) => {
                 self.attacks_with_at_least_verb(n, filter)
             }
-            TriggerEvent::AttacksAndIsntBlocked => Self::unblocked_verb(trigger),
+            TriggerEvent::AttacksAndIsntBlocked => {
+                format!("{}{}", Self::unblocked_verb(trigger), this_combat(trigger))
+            }
             TriggerEvent::Blocks { what: Some(what) } => self.blocks_what(what),
             TriggerEvent::Blocks { what: None } if trigger.batched => "block".to_owned(),
             TriggerEvent::Blocks { what: None } => "blocks".to_owned(),
@@ -137,7 +140,8 @@ impl Ctx {
                 format!("becomes blocked by {} or more creatures", number(n))
             }
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
-                self.blocked_by("blocks or becomes blocked", by)
+                let blocked = self.blocked_by("blocks or becomes blocked", by);
+                format!("{blocked}{}", this_combat(trigger))
             }
             TriggerEvent::BlocksOrBecomesBlockedOnce => {
                 "blocks or becomes blocked by one or more creatures".to_owned()
@@ -275,5 +279,14 @@ impl Ctx {
             | TriggerEvent::PermanentState { .. }
             | TriggerEvent::State(_) => String::new(),
         }
+    }
+}
+
+/// " this combat", after the event of a trigger that lasts until the end of the combat phase.
+fn this_combat(trigger: &Trigger) -> &'static str {
+    if trigger.until == Some(Duration::EndOfCombat) {
+        " this combat"
+    } else {
+        ""
     }
 }

@@ -85,6 +85,11 @@ impl Ctx {
         let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
         let mut clauses = self.delayed(delayed);
         self.carried_tokens_plural = saved;
+        if let Some(target) = &target
+            && super::watched::when_unblocked(delayed, target, &mut clauses)
+        {
+            return clauses;
+        }
         if let Some(target) = target {
             // "Choose up to two target creatures. Until your next turn, whenever either of those
             // creatures deals combat damage, ...".
@@ -239,6 +244,11 @@ impl Ctx {
                 | TriggerEvent::Copies
                 | TriggerEvent::PlayerAttacks(_)
                 | TriggerEvent::DealsDamage { .. },
+            )
+            // And these "this combat".
+            | (
+                Some(Duration::EndOfCombat),
+                TriggerEvent::AttacksAndIsntBlocked | TriggerEvent::BlocksOrBecomesBlocked { .. },
             )
             | (Some(Duration::Indefinite) | None, _) => return clauses,
             (Some(Duration::EndOfTurn), _) => "until end of turn".to_owned(),

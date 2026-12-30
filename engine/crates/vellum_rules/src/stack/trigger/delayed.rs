@@ -392,6 +392,17 @@ fn watching<L: Layout>(
             ..*trigger
         });
     }
+    // "Whenever this creature blocks or becomes blocked by a creature this combat": the matcher finds
+    // the source by slot, where a creature that left and returned is a new object (see CR 400.7).
+    if matches!(trigger.subject, Subject::This)
+        && matches!(
+            e,
+            MatchedEvent::Blocked { .. } | MatchedEvent::Unblocked { .. }
+        )
+        && !(waiting.of.source).is_some_and(|source| s.is_current(source))
+    {
+        return None;
+    }
     if !matches!(trigger.subject, Subject::Carried(_)) {
         return Some(*trigger);
     }
@@ -403,6 +414,9 @@ fn watching<L: Layout>(
     } else if let MatchedEvent::DealtDamage { to, .. } = *e {
         // See CR 603.7c. A new object in the same slot isn't the one the ability watches.
         matches!(to, Recipient::Permanent(object) if is_among(object))
+    } else if let MatchedEvent::Unblocked { attacker } = *e {
+        // "This turn, when target creature attacks and isn't blocked", in each combat of the turn.
+        is_among(attacker)
     } else if let MatchedEvent::Played { .. } = *e {
         // [`of_another`] has compared the card with those the ability carries.
         true

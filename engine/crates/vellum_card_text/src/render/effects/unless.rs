@@ -238,6 +238,11 @@ impl Ctx {
         };
         let unless = self.unless(player, &who, cost);
         match clauses.first_mut() {
+            // "Unless you pay {R}, whenever this creature blocks or becomes blocked by a creature
+            // this combat, ...".
+            Some(first) if matches!(effect, Effect::GrantTrigger { .. }) => {
+                *first = format!("unless {unless}, {}", words::uncapitalized(first));
+            }
             Some(first) => {
                 first.push_str(" unless ");
                 first.push_str(&unless);

@@ -18475,5 +18475,62 @@
       "determine the controller of a delayed triggered ability, see rules ",
       "603.7d-g.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "General Jarkeld",
+    "scenario": [
+      "General Jarkeld moves no blocker if one of them could not block"
+    ],
+    "reason": [
+      "XMage exchanges the blockers without asking whether each of them could ",
+      "block the other attacker, so a creature without flying comes to block ",
+      "one with flying."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/g/GeneralJarkeld.java",
+      "#GeneralJarkeldSwitchBlockersEffect.apply"
+    ],
+    "cr": [
+      "CR 509.1b (https://yawgatog.com/resources/magic-rules/#R5091b): \"The ",
+      "defending player checks each creature they control to see whether it's ",
+      "affected by any restrictions (effects that say a creature can't block, ",
+      "or that it can't block unless some condition is met). If any ",
+      "restrictions are being disobeyed, the declaration of blockers is ",
+      "illegal. A restriction may be created by an evasion ability (a static ",
+      "ability an attacking creature has that restricts what can block it). ",
+      "If an attacking creature gains or loses an evasion ability after a ",
+      "legal block has been declared, it doesn't affect that block. Different ",
+      "evasion abilities are cumulative.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "General Jarkeld",
+    "scenario": [
+      "a blocker that may not block the other attacker stops the exchange of ",
+      "blockers"
+    ],
+    "reason": [
+      "XMage exchanges the blockers without asking whether each of them could ",
+      "block the other attacker, so Brassclaw Orcs come to block a creature ",
+      "with power 2."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/g/GeneralJarkeld.java",
+      "#GeneralJarkeldSwitchBlockersEffect.apply"
+    ],
+    "cr": [
+      "CR 509.1b (https://yawgatog.com/resources/magic-rules/#R5091b): \"The ",
+      "defending player checks each creature they control to see whether it's ",
+      "affected by any restrictions (effects that say a creature can't block, ",
+      "or that it can't block unless some condition is met). If any ",
+      "restrictions are being disobeyed, the declaration of blockers is ",
+      "illegal. A restriction may be created by an evasion ability (a static ",
+      "ability an attacking creature has that restricts what can block it). ",
+      "If an attacking creature gains or loses an evasion ability after a ",
+      "legal block has been declared, it doesn't affect that block. Different ",
+      "evasion abilities are cumulative.\""
+    ]
   }
 ]

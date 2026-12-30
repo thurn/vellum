@@ -138,6 +138,7 @@ pub(super) fn during<L: Layout>(
             TurnPoint::BeforeStep(step) => {
                 s.compare_named_step(now.number(), step) == std::cmp::Ordering::Less
             }
+            TurnPoint::InPhaseBefore(step) => now.step().is_in_phase_before(step),
             TurnPoint::AfterStep(step) => {
                 s.compare_named_step(now.number(), step) == std::cmp::Ordering::Greater
             }

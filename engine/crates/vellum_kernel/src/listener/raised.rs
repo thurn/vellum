@@ -22,8 +22,18 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
             | TriggerEvent::OpponentsHitTogether
     ) {
         Some(EventKind::CombatDamageBatch)
-    } else if matches!(event, TriggerEvent::Blocks { .. }) {
+    } else if matches!(event, TriggerEvent::Blocks { what: None }) {
         Some(EventKind::Block)
+    } else if matches!(
+        event,
+        TriggerEvent::Blocks { what: Some(_) }
+            | TriggerEvent::BecomesBlocked { .. }
+            | TriggerEvent::BecomesBlockedByAtLeast(_)
+            | TriggerEvent::BlocksOrBecomesBlocked { .. }
+            | TriggerEvent::BlocksOrBecomesBlockedOnce
+            | TriggerEvent::AttacksAndIsntBlocked
+    ) {
+        Some(EventKind::Blocked)
     } else if matches!(event, TriggerEvent::DiscardedByOpponent) {
         Some(if trigger.batched {
             EventKind::DiscardBatch

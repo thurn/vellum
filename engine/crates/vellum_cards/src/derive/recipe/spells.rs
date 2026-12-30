@@ -289,7 +289,8 @@ pub(super) fn cast_during_combat(condition: &vellum_card::Condition) -> Option<s
             c,
             Condition::During {
                 point: TurnPoint::Phase(TurnPhase::Combat)
-                    | TurnPoint::BeforeStep(TurnStep::DeclareBlockers),
+                    | TurnPoint::BeforeStep(TurnStep::DeclareBlockers)
+                    | TurnPoint::InPhaseBefore(TurnStep::DeclareBlockers),
                 ..
             }
         )

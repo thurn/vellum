@@ -50,6 +50,18 @@ pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<Event
         // "Until your next turn, whenever either of those creatures deals combat damage": offered
         // what each source dealt in all, once the damage is dealt.
         EventKind::DealtTotal if !once && carried => Ok(None),
+        // "Whenever a creature attacks and isn't blocked this combat", "whenever this creature
+        // blocks or becomes blocked by a creature this combat", and "this turn, when [that
+        // creature] attacks and isn't blocked": offered each blocking pair and each unblocked
+        // attacker. The delayed-trigger store compares the source and the carried object.
+        EventKind::Blocked
+            if !once
+                && !trigger.batched
+                && (matches!(trigger.subject, Subject::This | Subject::A(_))
+                    || watches_one_unblocked(trigger)) =>
+        {
+            Ok(None)
+        }
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
         EventKind::Enters
@@ -146,4 +158,11 @@ pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<Event
         | EventKind::ExiledToCraft
         | EventKind::PlayerCounters => Err(Unmatched::Delayed),
     }
+}
+
+/// Whether `trigger` is "when [that creature] attacks and isn't blocked", of the creature a delayed
+/// ability carries.
+pub(super) const fn watches_one_unblocked(trigger: &Trigger) -> bool {
+    matches!(trigger.event, TriggerEvent::AttacksAndIsntBlocked)
+        && matches!(trigger.subject, Subject::Carried(_))
 }

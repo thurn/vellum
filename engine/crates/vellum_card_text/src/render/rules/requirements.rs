@@ -79,7 +79,10 @@ impl Ctx {
     /// and how those creatures block", of every player's creatures. `None` for any other rule, and
     /// for a choice of only some players' blocks, which goes with what makes those creatures block
     /// ([`Self::blocks_as_chosen`]).
-    fn chosen_combat_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
+    pub(in crate::render) fn chosen_combat_this_turn(
+        &mut self,
+        rule: &RuleChange,
+    ) -> Option<String> {
         match rule.what {
             Governed::ChooseAttackers(chooser) => Some(format!(
                 "{} this turn",

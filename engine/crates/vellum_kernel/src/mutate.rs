@@ -662,7 +662,7 @@ impl<L: Layout> State<L> {
     /// Marks the layer results stale while a static ability on the battlefield asks which
     /// creatures block which, or which attackers are unblocked ([`Inputs::BLOCKS`]).
     #[inline]
-    fn blocks_changed(&mut self) {
+    pub(crate) fn blocks_changed(&mut self) {
         if self.layer_inputs.contains(Inputs::BLOCKS) {
             self.flags.derived_dirty = true;
         }

@@ -550,6 +550,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(blocker))),
             );
         }
+        KeywordEffect::ExchangeBlockers(_) => add(
+            Kind::SequenceStep,
+            "omit the exchange of blockers".to_owned(),
+            Effect::NOTHING,
+        ),
         KeywordEffect::Populate { player } => {
             other_players(player, |player| KeywordEffect::Populate { player }, add);
         }

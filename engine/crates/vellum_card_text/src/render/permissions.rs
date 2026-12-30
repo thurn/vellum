@@ -312,6 +312,12 @@ impl Ctx {
         if let Some(clause) = self.attacks_player_this_combat(rule, duration) {
             return Some(clause);
         }
+        // "You choose which creatures block this combat and how those creatures block."
+        if duration == Duration::EndOfCombat
+            && let Some(chosen) = self.chosen_combat_this_turn(rule)
+        {
+            return Some(chosen.replacen("this turn", "this combat", 1));
+        }
         if duration != Duration::EndOfTurn {
             return self.block_ban_this_combat(rule, duration);
         }

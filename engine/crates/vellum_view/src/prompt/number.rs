@@ -205,6 +205,34 @@ impl Number {
         }
     }
 
+    /// The cards to mark while `value` is set: those its payment would tap, or what combat damage is
+    /// assigned to. "For each of those creatures, its controller may pay {1} or {2}" marks the
+    /// creature that this payment is for, among those the spell targets.
+    fn marks(&self, value: &Value, about: &[ObjectId]) -> Vec<Marked> {
+        let suggested = if self.purpose == Purpose::CombatDamage {
+            about
+        } else {
+            &value.taps
+        };
+        let selected = if self.purpose == Purpose::PayUpTo {
+            about
+        } else {
+            &[]
+        };
+        let each = |slots: &[ObjectId], mark: Mark| -> Vec<Marked> {
+            let on = |&slot| Marked {
+                on: Subject::Object { slot },
+                mark,
+            };
+            slots.iter().map(on).collect()
+        };
+        [
+            each(suggested, Mark::Suggested),
+            each(selected, Mark::Selected),
+        ]
+        .concat()
+    }
+
     pub fn show(&self, view: &mut PromptView) {
         let range_value;
         let value = if let Some((n, _)) = self.range {
@@ -218,17 +246,7 @@ impl Number {
         } else {
             &self.values[self.at]
         };
-        let marked = if self.purpose == Purpose::CombatDamage {
-            &view.about
-        } else {
-            &value.taps
-        };
-        view.marks = (marked.iter())
-            .map(|&slot| Marked {
-                on: Subject::Object { slot },
-                mark: Mark::Suggested,
-            })
-            .collect();
+        view.marks = self.marks(value, &view.about);
         let count = i64::try_from(value.n).unwrap_or(i64::MAX);
         // Replicate and counter payments say the amount on the button. Phyrexian
         // payment shows it through its symbols. Other number prompts have a caption, which

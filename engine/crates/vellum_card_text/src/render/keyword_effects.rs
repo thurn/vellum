@@ -184,6 +184,13 @@ impl Ctx {
                     self.objects(blocker)
                 )]
             }
+            KeywordEffect::ExchangeBlockers(attackers) => vec![
+                format!("choose {}", self.objects(attackers)),
+                "if each of those creatures could be blocked by all creatures that the other is \
+                 blocked by, each creature that's blocking exactly one of those attacking \
+                 creatures stops blocking it and is blocking the other attacking creature"
+                    .to_owned(),
+            ],
             KeywordEffect::Ante(ante) => vec![self.ante_effect(ante)],
             KeywordEffect::Players(effect) => self.players_effect(effect),
             KeywordEffect::ReflectPrevented => self.reflects_prevented(),

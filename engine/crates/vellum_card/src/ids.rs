@@ -323,6 +323,12 @@ impl TurnStep {
         self as usize
     }
 
+    /// Whether this step is of the same phase as `step` and comes before it in the phase (see
+    /// CR 500.1).
+    pub fn is_in_phase_before(self, step: TurnStep) -> bool {
+        self < step && crate::TurnPhase::of(self) == crate::TurnPhase::of(step)
+    }
+
     /// Every step, in turn order.
     pub const ALL: [TurnStep; 13] = [
         TurnStep::Untap,

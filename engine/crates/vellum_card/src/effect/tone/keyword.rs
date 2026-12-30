@@ -71,6 +71,8 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Recruit { .. }
         | KeywordEffect::Learn(_)
         | KeywordEffect::EndCombatPhase
+        // It helps whichever attacker gets the weaker blockers.
+        | KeywordEffect::ExchangeBlockers(_)
         | KeywordEffect::Clash { .. }
         | KeywordEffect::Fabricate { .. }
         | KeywordEffect::Exploit

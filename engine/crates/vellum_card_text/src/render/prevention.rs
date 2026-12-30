@@ -438,6 +438,10 @@ impl Ctx {
         {
             return clause;
         }
+        // "Prevent all combat damage that would be dealt this combat by it".
+        if side == PreventSide::By && source.is_none() && prevention == Prevention::AllThisCombat {
+            return format!("prevent all {damage} that would be dealt this combat by {subject}");
+        }
         // "Prevent all damage a source of your choice would deal this turn", to anything.
         if everything
             && prevention == Prevention::All

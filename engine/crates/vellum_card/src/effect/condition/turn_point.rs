@@ -20,6 +20,10 @@ pub enum TurnPoint {
     /// activated only before the declare attackers step of the first one (its 2013-09-20
     /// ruling).
     BeforeStep(TurnStep),
+    /// "During combat before blockers are declared": the current step is of the same phase as this
+    /// one and comes before it. A turn with several combat phases has such a time in each of them,
+    /// which [`TurnPoint::BeforeStep`] has only in the first. Melee (its 2013-09-20 ruling).
+    InPhaseBefore(TurnStep),
     /// "After their upkeep step": the first such step of the turn has already ended. Reset uses it
     /// ("Cast this spell only during an opponent's turn after their upkeep step.").
     AfterStep(TurnStep),

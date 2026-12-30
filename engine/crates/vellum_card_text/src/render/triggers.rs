@@ -619,7 +619,8 @@ impl Ctx {
             // "When this creature becomes the target of a spell or ability, sacrifice it."
             // So too "... attacks and isn't blocked, it gets +2/+0 until end of combat."
             TriggerEvent::BecomesTarget | TriggerEvent::AttacksAndIsntBlocked
-                if matches!(trigger.subject, Subject::This) =>
+                if matches!(trigger.subject, Subject::This)
+                    || trigger.delayed && trigger.event == TriggerEvent::AttacksAndIsntBlocked =>
             {
                 "it"
             }

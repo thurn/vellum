@@ -3428,5 +3428,25 @@
       "An activated ability's analog to a spell's mana cost (as referenced in ",
       "rule 601.2f) is its activation cost.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Flotilla",
+    "scenario": [
+      "an ability of one combat forgets its source once it has left and ",
+      "returned"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge's ability of this combat still triggers for the Goblin Flotilla ",
+      "that returned, which is a new object. Which part of Forge finds the ",
+      "new object was not traced."
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

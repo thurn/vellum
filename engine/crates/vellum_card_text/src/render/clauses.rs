@@ -492,6 +492,11 @@ impl Ctx {
                     ..
                 },
             ) if token.name == *name => self.reflexive(Some(Condition::Did), *ability),
+            (Some(&Effect::MayPayUpTo { cost, most: 2, .. }), then @ Effect::If { .. })
+                if let Some(clauses) = self.paid_once_or_not(cost, then) =>
+            {
+                clauses
+            }
             (
                 Some(Effect::MayPayUpTo { .. } | Effect::MayPayAnyTimes { .. }),
                 Effect::Reflexive {

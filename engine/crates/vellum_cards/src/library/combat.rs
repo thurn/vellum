@@ -4,6 +4,7 @@
 //! [CR 511]: https://yawgatog.com/resources/magic-rules/#R511
 
 mod blocking;
+mod exchanges;
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
@@ -791,4 +792,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GIVE_NO_GROUND, blocking::EXTRA),
     (names::SLAYERS_CLEAVER, blocking::REQUIRED),
     (names::RIDE_DOWN, blocking::EARLIER),
+    (names::GENERAL_JARKELD, exchanges::BLOCKERS),
+    (names::GOBLIN_FLOTILLA, exchanges::RETURNED),
 ];

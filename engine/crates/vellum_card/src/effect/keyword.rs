@@ -376,6 +376,18 @@ pub enum KeywordEffect {
     /// Remove a blocking creature from combat, unblocking attackers no other creature blocked
     /// this combat, then have it block an attacking creature of your choice (see CR 509.1h, 509.3c).
     MoveBlocker { blocker: Objects },
+    /// Of two blocked attacking creatures: "If each of those creatures could be blocked by all
+    /// creatures that the other is blocked by, each creature that's blocking exactly one of those
+    /// attacking creatures stops blocking it and is blocking the other attacking creature." The
+    /// restrictions that a declaration checks ([CR 509.1b]) say what could be blocked, and if any
+    /// of them forbids one of the new blocks nothing moves. Both creatures stay blocked, even one
+    /// that nothing blocks any more ([CR 509.1h]), and nothing "blocks" or "becomes blocked" again.
+    /// Without two such creatures, as when a target has become illegal, it does nothing. General
+    /// Jarkeld.
+    ///
+    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    ExchangeBlockers(Objects),
     /// "End the combat phase" ([CR 725.2]): exile every spell and ability on the stack, this one
     /// too, remove all creatures from combat and go straight to the next phase, so nothing after
     /// it happens and no "at end of combat" ability triggers. Outside a combat phase it does
