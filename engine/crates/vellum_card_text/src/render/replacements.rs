@@ -127,25 +127,7 @@ impl Ctx {
                     per,
                     filter,
                 },
-            ) => match action {
-                crate::EntryAction::Sacrifice => self.devour_clauses(&this, per, filter),
-                crate::EntryAction::RevealFromHand => {
-                    self.reveal_from_hand_clauses(&this, per, filter)
-                }
-                crate::EntryAction::ExileFromGraveyard
-                | crate::EntryAction::ExileOneFromAnyGraveyard
-                | crate::EntryAction::ExileOneFromYourGraveyard
-                | crate::EntryAction::ExileAnyFromYourGraveyard => {
-                    self.exiled_as_it_enters(&this, action, per, *filter)
-                }
-                crate::EntryAction::ReturnToHand => self.returns_as_it_enters(&this, per, *filter),
-                crate::EntryAction::RemoveAllCounters => {
-                    self.removes_counters_as_it_enters(&this, per, filter)
-                }
-                crate::EntryAction::Process(n) => {
-                    super::abilities::processes_as_it_enters(&this, n, per)
-                }
-            },
+            ) => self.for_each_as_it_enters(&this, action, per, filter),
             (_, Rewrite::Tribute(n)) => {
                 self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Tribute, n)
             }
@@ -222,10 +204,16 @@ impl Ctx {
                 let kw = super::words::list(&super::words::keywords(keywords), "and");
                 vec![format!("{counters} and with {kw}")]
             }
-            // The definition check refuses these outside their expected replacement event.
-            (_, Rewrite::EntersWithCountersAs(..) | Rewrite::EntersWithCountersAnd(..)) => {
-                Vec::new()
+            (Replaced::Enters { objects, .. }, Rewrite::WithEachCounterKindOn(source)) => {
+                vec![self.others_enter_with_each_kind_on(*objects, source)]
             }
+            // The definition check refuses these outside their expected replacement event.
+            (
+                _,
+                Rewrite::EntersWithCountersAs(..)
+                | Rewrite::EntersWithCountersAnd(..)
+                | Rewrite::WithEachCounterKindOn(_),
+            ) => Vec::new(),
             (_, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.enters_with_counters(&this, kind, *n)]
             }

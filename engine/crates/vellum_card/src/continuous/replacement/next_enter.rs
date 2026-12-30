@@ -171,6 +171,30 @@ impl Replacement {
         }
     }
 
+    /// "For each kind of counter on [`source`], each other [objects] enters with a counter of that
+    /// kind on it" ([`Rewrite::WithEachCounterKindOn`]): one counter of each kind, however many the
+    /// source has (see [CR 122.1]). The filter is read as for
+    /// [`Replacement::others_enter_with_counters`], and the kinds as the other permanent enters. The
+    /// source gives itself none, and gives none to what enters at the same time (see
+    /// [CR 614.12]). The definition check takes [`Objects::This`] as the source and refuses any
+    /// other. Blue, Loyal Raptor.
+    ///
+    /// [`source`]: Rewrite::WithEachCounterKindOn
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    pub const fn others_enter_with_each_counter_kind_on(
+        source: Objects,
+        objects: &'static Filter,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::WithEachCounterKindOn(source),
+        }
+    }
+
     /// [`Replacement::others_enter_with_counters`], and each is a `subtype` in addition to its
     /// other types ([`Rewrite::EntersWithCountersAs`]). The amount is [`Amount::Power`] of
     /// [`Objects::This`], read as the other permanent enters.

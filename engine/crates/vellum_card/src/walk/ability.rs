@@ -317,9 +317,20 @@ impl Ability {
                 }
                 Rewrite::MayCreateCopiesOf(of)
                 | Rewrite::BecomeCopyOf { of, .. }
+                | Rewrite::WithEachCounterKindOn(of)
                 | Rewrite::EnterAsCopyOf(of) => of.walk(visit),
                 Rewrite::RevealOrControlCounter { filter, kind, .. } => {
                     visit(Node::PlacedCounter(*kind));
+                    filter.walk(visit);
+                }
+                Rewrite::ForEach {
+                    action: crate::EntryAction::DiscardForCounters(kinds),
+                    filter,
+                    ..
+                } => {
+                    for &kind in *kinds {
+                        visit(Node::PlacedCounter(kind));
+                    }
                     filter.walk(visit);
                 }
                 Rewrite::ForEach { filter, .. } => {

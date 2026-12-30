@@ -95,7 +95,11 @@ pub(super) fn give_types<L: Layout>(
 #[derive(Clone, Copy)]
 enum Given {
     Counters(CounterKind, &'static Amount),
-    Tapped { attacking: bool },
+    /// One of each kind on the permanent with the ability ([`Rewrite::WithEachCounterKindOn`]).
+    EachKind,
+    Tapped {
+        attacking: bool,
+    },
 }
 
 /// `entry` with the tapped status and counters that permanents on the battlefield give
@@ -117,6 +121,7 @@ enum Given {
 fn others_entering<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     slot: L::Slot,
     mut entry: Entry<L>,
     copied: Option<Copiable<L>>,
@@ -186,6 +191,14 @@ fn others_entering<L: Layout>(
                     objects,
                     not_cast: false,
                 },
+            rewrite: Rewrite::WithEachCounterKindOn(Objects::This),
+        } if permanent_has(a) => Some((objects, Given::EachKind)),
+        Replacement {
+            replaces:
+                Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
             rewrite: rewrite @ (Rewrite::EntersTapped | Rewrite::EntersTappedAndAttacking),
         } if permanent_has(a) => Some((
             objects,
@@ -231,6 +244,8 @@ fn others_entering<L: Layout>(
             if !n.is_zero() {
                 entry.enters_with(kind, n)?;
             }
+        } else if let Given::EachKind = given {
+            super::copied_counters::give_one_of_each(s, sink, slot, &mut entry, p)?;
         } else if let Given::Tapped { attacking } = given {
             attacks |= attacking;
             // See CR 614.1d: "Continuous effects that read ‘[This permanent] enters . . .’
@@ -378,7 +393,7 @@ pub(super) fn given_entering<L: Layout>(
     controller: Seat,
 ) -> Result<Entry<L>, Full> {
     let attacks;
-    (entry, attacks) = others_entering(s, t, slot, entry, copied, controller)?;
+    (entry, attacks) = others_entering(s, t, sink, slot, entry, copied, controller)?;
     if attacks && entry.attacking.is_none() {
         entry.attacking = super::attacking::whom(s, sink, slot, controller)?;
     }

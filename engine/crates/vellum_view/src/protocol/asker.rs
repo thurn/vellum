@@ -279,6 +279,9 @@ pub(super) fn any_number_what<L: Layout>(
     if let Some((given, words)) = vellum_engine::giving_up_any_number(obs.shown(), t) {
         return vellum_card_text::render_given_up(given, &words);
     }
+    if d.prompt.discards_any_number() {
+        return entering_discard(t, obs, d);
+    }
     // The entering permanent's own words say what loses its counters.
     if d.prompt.removes_all_counters() {
         let slot = d.about.sole()?;
@@ -292,6 +295,22 @@ pub(super) fn any_number_what<L: Layout>(
         );
     let entry = resolving.filter(|_| any_number)?;
     vellum_card_text::render_any_number(entry.ability_in(t)?, &obs.shown().entry_words(entry))
+}
+
+/// The cards that the permanent `d` is about discards any number of as it enters, "creature cards"
+/// ([`vellum_card::EntryAction::DiscardForCounters`]). `None` for another question, and for a permanent that
+/// enters as a copy, whose own face doesn't say.
+fn entering_discard<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> Option<String> {
+    if !d.prompt.discards_any_number() {
+        return None;
+    }
+    let slot = d.about.sole()?;
+    let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
+    vellum_card_text::render_discarded_as_enters(face)
 }
 
 /// What champion's question names, "a Goblin or Shaman". It pays no cost, so no cost being paid

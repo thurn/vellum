@@ -61,6 +61,14 @@ impl Ctx {
             let each = self.for_each_counter(on, kind);
             return format!("{} {each}", super::super::words::with_article(singular));
         }
+        // "Draw a card for each counter on it".
+        if let Amount::AllCounters(on @ Objects::This) = amount
+            && singular == "card"
+        {
+            let on = self.each_of(*on);
+            let card = super::super::words::with_article(singular);
+            return format!("{card} for each counter on {on}");
+        }
         match amount {
             Amount::Fixed(n)
             | Amount::Divided {

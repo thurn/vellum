@@ -77,6 +77,7 @@ impl Count {
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EntersWithCountersAs(..)
+            | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn

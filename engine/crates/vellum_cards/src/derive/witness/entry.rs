@@ -72,6 +72,29 @@ const TWO_TO_REVEAL: Witness = Witness {
     prelude: &[],
 };
 
+/// "As this enters, discard any number of creature cards" for keyword counters
+/// ([`EntryAction::DiscardForCounters`]): cards that have every such keyword between them, two of
+/// them flying, so that each kind of counter and one of a kind are told apart, and a card with none.
+const KEYWORDS_TO_DISCARD: Witness = Witness {
+    words: "with creature cards of every keyword in hand",
+    mine: &[],
+    theirs: &[],
+    hand: &[
+        names::ZETALPA_PRIMAL_DAWN,
+        names::AERIAL_RESPONDER,
+        names::BASSARA_TOWER_ARCHER,
+        names::BOGGART_BRUTE,
+        names::TYPHOID_RATS,
+        names::YOUTHFUL_KNIGHT,
+        names::RAGING_GOBLIN,
+        props::VANILLA.card,
+    ],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// The witnesses of `def`'s entering choices: a devour or amplify replacement or an exploit
 /// instruction on any face. The starting positions already give the card no other creature
 /// (none to sacrifice), no card in hand to reveal and, for exploit, the card itself as the
@@ -91,6 +114,20 @@ pub(super) fn entry_witnesses(def: &CardDef) -> &'static [&'static Witness] {
     });
     if reveals {
         return &[&TWO_TO_REVEAL];
+    }
+    let discards = abilities().any(|ability| {
+        ability.replacement().is_some_and(|r| {
+            matches!(
+                r.rewrite,
+                Rewrite::ForEach {
+                    action: EntryAction::DiscardForCounters(_),
+                    ..
+                }
+            )
+        })
+    });
+    if discards {
+        return &[&KEYWORDS_TO_DISCARD];
     }
     let uncounters = abilities().any(|ability| {
         ability.replacement().is_some_and(|r| {

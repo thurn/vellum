@@ -89,6 +89,18 @@ pub enum EntryAction {
     ///
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     RemoveAllCounters,
+    /// Discard any number of matching cards and add `per` counters of each of these kinds whose
+    /// keyword a discarded card has: "As Indominus Rex enters, discard any number of creature cards.
+    /// It enters with a flying counter on it if a card discarded this way has flying. The same is
+    /// true for first strike, ..." The kinds are the printed list, in its order, and no other
+    /// ability counts. Several cards with one keyword give no more counters than one does. The cards
+    /// are discarded together before the permanent enters (see [CR 614.12a]), and each is read where
+    /// the discard put it. One put into a hidden zone without being revealed has no keyword to read
+    /// (see [CR 701.9c]).
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    /// [CR 701.9c]: https://yawgatog.com/resources/magic-rules/#R7019c
+    DiscardForCounters(&'static [CounterKind]),
 }
 
 impl Replacement {
@@ -289,6 +301,20 @@ impl Replacement {
         Replacement::this_enters(Rewrite::ForEach {
             action: EntryAction::RemoveAllCounters,
             per,
+            filter,
+        })
+    }
+
+    /// "As this enters, discard any number of [cards `filter` accepts]. It enters with a [kind]
+    /// counter on it if a card discarded this way has [the keyword of the kind]. The same is true
+    /// for [the other `kinds`]" ([`EntryAction::DiscardForCounters`]). Indominus Rex, Alpha.
+    pub const fn discard_as_enters_for_keyword_counters(
+        filter: &'static Filter,
+        kinds: &'static [CounterKind],
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::DiscardForCounters(kinds),
+            per: 1,
             filter,
         })
     }

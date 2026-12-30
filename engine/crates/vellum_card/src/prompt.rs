@@ -430,6 +430,17 @@ impl Prompt {
         Self::new(Purpose::RemoveCounterEach).count(u16::MAX)
     }
 
+    /// A pick of any number of cards to discard as a permanent enters
+    /// ([`crate::EntryAction::DiscardForCounters`]): the count is no number a discard has.
+    pub const fn discard_any_number() -> Prompt {
+        Self::new(Purpose::Discard).count(u16::MAX)
+    }
+
+    /// Whether this is [`Prompt::discard_any_number`].
+    pub fn discards_any_number(self) -> bool {
+        self.purpose == Purpose::Discard && self.count == u16::MAX
+    }
+
     /// Whether this is [`Prompt::remove_all_counters_each`].
     pub fn removes_all_counters(self) -> bool {
         self.purpose == Purpose::RemoveCounterEach && self.count == u16::MAX

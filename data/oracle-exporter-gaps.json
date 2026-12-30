@@ -14471,5 +14471,11 @@
     "card": "Inventory Management",
     "scenario": "Inventory Management offers an Aura no creature that it can't enchant",
     "gap": "XMage first asks which of all the Auras and Equipment to attach, and only then for a creature for each. Vellum asks for a creature, or none, for one of them after another, and the exporter doesn't put those answers in XMage's order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Indominus Rex, Alpha",
+    "scenario": "Indominus Rex enters with Blue's counters and those for its discard",
+    "gap": "XMage calls chooseReplacementEffect to order Indominus Rex's discard and Blue, Loyal Raptor's counters, which both apply to its entering. The order changes nothing, so Vellum asks nothing, and the exporter does not supply that choice. Forge plays the scenario."
   }
 ]

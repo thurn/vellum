@@ -342,6 +342,11 @@ impl RolloutPolicy {
             {
                 p.reducing_sacrifice(d, pick)
             }
+            DecisionKind::ChooseUpTo
+                if let Some(kinds) = policy::entry::kinds_for_discards(t, obs, d) =>
+            {
+                policy::entry::discard_for_counters(t, obs, d, p.me, kinds, pick)
+            }
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::SacrificeOrDiscard => {
                 p.sacrifice_or_discard(d, pick)
             }

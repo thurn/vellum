@@ -27,6 +27,7 @@ mod next_enter;
 mod numbers;
 mod of_ability;
 mod put_into;
+mod redirected;
 mod replaced;
 mod searched;
 mod this_dies;
@@ -38,6 +39,7 @@ pub use damage_match::DamageMatch;
 pub use draws::Draws;
 pub use entry_choice::EntryAction;
 pub use numbers::AddedToken;
+pub use redirected::RedirectedAmount;
 pub use replaced::Replaced;
 
 /// A replacement effect of a static ability
@@ -847,12 +849,7 @@ pub enum Rewrite {
     /// [`Rewrite::PreventAndRemoveUpTo`], and the controller of the permanent creates that many of
     /// this token, however few counters there were ([`Replacement::prevents_damage_for_removal_and_tokens`]).
     PreventRemoveAndCreateTokens(CounterKind, AddedToken),
-}
-
-/// How much damage a [`Rewrite::RedirectNext`] redirects.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum RedirectedAmount {
-    Fixed(u8),
-    /// "The next X damage": the amount as the spell or ability resolves (see CR 608.2h).
-    Of(&'static Amount),
+    /// Enter with one of each counter kind present on the specified source
+    /// ([`Replacement::others_enter_with_each_counter_kind_on`]).
+    WithEachCounterKindOn(Objects),
 }

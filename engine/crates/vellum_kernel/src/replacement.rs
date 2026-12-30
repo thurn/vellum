@@ -410,6 +410,13 @@ fn kinds(
                     mask = mask | ReplacementKind::Entry;
                 }
             }
+            // The kinds of counter on this permanent are read as each other one enters.
+            (
+                Replaced::Enters {
+                    not_cast: false, ..
+                },
+                Rewrite::WithEachCounterKindOn(Objects::This),
+            ) => mask = mask | ReplacementKind::Counters | ReplacementKind::Entry,
             // What one permanent copies is read as it enters, so like abilities that put permanents
             // onto the battlefield resolve one after another.
             (

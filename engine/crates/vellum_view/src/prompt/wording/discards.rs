@@ -22,6 +22,12 @@ impl Holes<'_> {
         let what = self.what;
         match to {
             Place::Top => Said::picks(Msg::prompt_put_on_top_title()),
+            // The discard a permanent makes as it enters, ended by Submit 0.
+            _ if prompt.discards_any_number() => Said::picks(named(
+                what,
+                |what| Msg::prompt_any_number_discard(what),
+                Msg::prompt_any_number_discard_unnamed(),
+            )),
             _ if count != 0 => Said::picks(Msg::prompt_discard_up_to_title(most)).declining(),
             // Fold the yes-or-no question into a hand pick with Decline and Submit 0.
             // A discard with no filter reads "Discard a card?" (3sEoP_s4DQE 35:54.2,

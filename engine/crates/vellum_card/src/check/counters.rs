@@ -203,6 +203,18 @@ pub(super) const fn listed_kinds(face: &Face, kinds: &[CounterKind]) -> Checked 
     Ok(())
 }
 
+/// [`listed_kinds`] that are keyword counters (see CR 122.1b): each is given for its keyword.
+pub(super) const fn keyword_kinds(face: &Face, kinds: &[CounterKind]) -> Checked {
+    let mut index = 0;
+    while index < kinds.len() {
+        if kinds[index].keywords().is_empty() {
+            return Err(Malformed::NoCounters);
+        }
+        index += 1;
+    }
+    listed_kinds(face, kinds)
+}
+
 /// Whether `face` grants the ability that a counter of `kind` gives, if it gives one.
 const fn placed(face: &Face, kind: CounterKind) -> Checked {
     if !kind.grants_ability() {

@@ -18360,5 +18360,32 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Indominus Rex, Alpha",
+    "scenario": "A copy of Indominus Rex discards for its own counters",
+    "reason": [
+      "The effect calls game.processAction() after the discard, while the ",
+      "copy is still entering. That applies every continuous effect, and ",
+      "CopyEffect.apply discards itself because its permanent is not on the ",
+      "battlefield yet. So a Clone that copies Indominus Rex arrives as a 0/0 ",
+      "with no counters and is put into its owner's graveyard."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/IndominusRexAlpha.java",
+      "#IndominusRexAlphaCountersEffect.apply"
+    ],
+    "cr": [
+      "CR 707.5 (https://yawgatog.com/resources/magic-rules/#R7075): \"An ",
+      "object that enters the battlefield 'as a copy' or 'that's a copy' of ",
+      "another object becomes a copy as it enters the battlefield. It doesn't ",
+      "enter the battlefield, and then become a copy of that permanent. If ",
+      "the text that's being copied includes any abilities that replace the ",
+      "enters-the-battlefield event (such as 'enters with' or 'as [this] ",
+      "enters' abilities), those abilities will take effect. Also, any ",
+      "enters-the-battlefield triggered abilities of the copy will have a ",
+      "chance to trigger.\""
+    ]
   }
 ]

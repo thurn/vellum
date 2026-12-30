@@ -1,11 +1,13 @@
-//! The counters that a permanent enters with because the permanent it copies has them
-//! ([`Rewrite::EnterAsCopyWithCopiedCounters`](vellum_card::Rewrite::EnterAsCopyWithCopiedCounters)).
-//! A permanent may have counters of any number of kinds, more than an [`Entry`] has places for, so
-//! those of the first kinds are in the entry and the rest wait in [`Sink::copied_counters`].
+//! The counters of any number of kinds that a permanent enters with: those of the permanent it copies
+//! ([`Rewrite::EnterAsCopyWithCopiedCounters`](vellum_card::Rewrite::EnterAsCopyWithCopiedCounters)),
+//! one of each kind on another permanent
+//! ([`Rewrite::WithEachCounterKindOn`](vellum_card::Rewrite::WithEachCounterKindOn)), and those for the
+//! keywords of cards it discards
+//! ([`EntryAction::DiscardForCounters`](vellum_card::EntryAction::DiscardForCounters)). They may be of
+//! more kinds than an [`Entry`] has places for, so those of the first kinds are in the entry and the
+//! rest wait in [`Sink::copied_counters`].
 //!
 //! Implements: none. Keeps the counters of a replacement whose rules the parent module applies.
-
-use vellum_kernel::reference::Permanent;
 
 use super::super::Move;
 use crate::fixed::Full;
@@ -13,7 +15,7 @@ use crate::layout::{Layout, Number as _};
 use crate::replacement::event::{Entry, Sink};
 use crate::state::{CounterKind, ObjectRef, State};
 
-/// The most kinds of copied counters an entry holds. The other places are for the counters that
+/// The most kinds of these counters an entry holds. The other places are for the counters that
 /// other effects give and for the permanent's own.
 const IN_ENTRY: usize = 2;
 
@@ -31,20 +33,69 @@ pub(super) fn give<L: Layout>(
 ) -> Result<(), Full> {
     let slot = proposal.slot;
     sink.copied_counters.retain(|&(copier, ..)| copier != slot);
-    let mut in_entry = 0;
-    let plus_one = |kind| kind == CounterKind::PlusOne;
-    let counters = s.counters(copied);
-    let first = counters.iter().filter(|&(kind, _)| plus_one(kind));
-    let rest = counters.iter().filter(|&(kind, _)| !plus_one(kind));
-    for (kind, n) in first.chain(rest) {
-        if in_entry < IN_ENTRY && kind != CounterKind::Lore {
-            in_entry += 1;
-            proposal.entry.enters_with(kind, n)?;
-        } else {
-            sink.copied_counters.push((slot, kind, n));
-        }
+    for (kind, n) in in_order(s, copied) {
+        add(sink, slot, &mut proposal.entry, kind, n)?;
     }
     Ok(())
+}
+
+/// The counters on the permanent in `slot`, +1/+1 counters first.
+fn in_order<L: Layout>(s: &State<L>, slot: L::Slot) -> Vec<(CounterKind, L::Count)> {
+    let mut counters: Vec<_> = s.counters(slot).iter().collect();
+    counters.sort_by_key(|&(kind, _)| kind != CounterKind::PlusOne);
+    counters
+}
+
+/// Has the object in `slot` enter with one more counter of each kind now on the permanent in `source`,
+/// however many of a kind that has (see [CR 122.1]): "Counters with the same name or description are
+/// interchangeable."
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+#[cold]
+#[inline(never)]
+pub(super) fn give_one_of_each<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    entry: &mut Entry<L>,
+    source: L::Slot,
+) -> Result<(), Full> {
+    for (kind, _) in in_order(s, source) {
+        add(sink, slot, entry, kind, L::Count::ONE)?;
+    }
+    Ok(())
+}
+
+/// Adds `n` counters of `kind` to what the object in `slot` enters with: in `entry` where it has the
+/// kind or has room for it, and otherwise in the sink, with those of the kind that wait there, so that
+/// a kind is one sum.
+pub(in crate::replacement) fn add<L: Layout>(
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    entry: &mut Entry<L>,
+    kind: CounterKind,
+    n: L::Count,
+) -> Result<(), Full> {
+    let mut waiting = sink.copied_counters.iter_mut();
+    if let Some((.., have)) = waiting.find(|(by, other, _)| *by == slot && *other == kind) {
+        *have = have.checked_add(n).ok_or_else(Full::here)?;
+        return Ok(());
+    }
+    let mut held = 0;
+    let mut has = false;
+    for &(other, _) in std::iter::once(&entry.counters)
+        .chain(&entry.additional)
+        .flatten()
+    {
+        held += 1;
+        has |= other == kind;
+    }
+    if has || held < IN_ENTRY && kind != CounterKind::Lore {
+        entry.enters_with(kind, n)
+    } else {
+        sink.copied_counters.push((slot, kind, n));
+        Ok(())
+    }
 }
 
 /// Takes the counters waiting for the object in `slot` out of the sink. Those of a kind that
@@ -77,18 +128,19 @@ pub(super) fn merge<L: Layout>(
     Ok(others)
 }
 
-/// Puts the counters waiting for `permanent`, which just arrived as a copy, on it.
+/// Puts the waiting counters on the permanents of the batch that just arrived, before anything
+/// triggers on them.
 #[cold]
 #[inline(never)]
 pub(in crate::replacement) fn put_waiting<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
-    permanent: Permanent<L>,
 ) -> Result<(), Full> {
-    let slot = permanent.slot();
-    for (_, kind, n) in (sink.copied_counters).extract_if(.., |&mut (copier, ..)| copier == slot) {
-        let object = s.current(ObjectRef::from(permanent)).expect("just arrived");
-        let _ = s.add_counters(object, kind, n, false)?;
+    for (slot, kind, n) in std::mem::take(&mut sink.copied_counters) {
+        if let Some(permanent) = s.permanent_at(slot) {
+            let object = s.current(ObjectRef::from(permanent)).expect("just arrived");
+            let _ = s.add_counters(object, kind, n, false)?;
+        }
     }
     Ok(())
 }

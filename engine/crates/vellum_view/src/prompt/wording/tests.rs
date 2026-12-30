@@ -455,6 +455,22 @@ fn cost_picks_name_what_they_take() {
     assert_eq!(title(&sacrifice, emerge), "Select a creature to sacrifice.");
     for (what, words) in [
         (
+            Some("creature cards"),
+            "Discard any number of creature cards.",
+        ),
+        (None, "Discard any number of cards."),
+    ] {
+        let holes = Holes {
+            optional: true,
+            count: u16::MAX,
+            most: 3,
+            what,
+            ..Holes::default()
+        };
+        assert_eq!(title(&Prompt::discard_any_number().most(3), holes), words);
+    }
+    for (what, words) in [
+        (
             "an artifact, enchantment, or token",
             "Sacrifice an artifact, enchantment, or token.",
         ),
