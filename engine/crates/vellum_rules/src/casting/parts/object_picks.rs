@@ -162,10 +162,14 @@ pub(super) fn pay_with_object<L: Layout>(
                             && (top(s).ability_in(t))
                                 .is_some_and(vellum_card::Ability::reads_each_paid)));
                 if keeps && chosen.measure == Measure::ExactlyX {
-                    // X has done its work: the total takes its place, as the powers do of
-                    // creatures sacrificed ([`pay_at_least`]).
-                    let total = discarded_mana_value(s, t, paying.chosen);
-                    s.announce_x(L::Count::try_from_u64(total).ok_or(Full::here())?);
+                    // X has done its work for cards discarded: their total mana value takes its
+                    // place, as the powers do of creatures sacrificed ([`pay_at_least`]). Other
+                    // costs leave X for the effect, as "return X Swamps" does: a spell keeps what
+                    // it returned even where nothing reads it.
+                    if action == CostAction::Discard {
+                        let total = discarded_mana_value(s, t, paying.chosen);
+                        s.announce_x(L::Count::try_from_u64(total).ok_or(Full::here())?);
+                    }
                 } else if keeps
                     && !recorded_in_exile
                     // Recorded once a pick of a face-down pile is a card of it (`process`).
