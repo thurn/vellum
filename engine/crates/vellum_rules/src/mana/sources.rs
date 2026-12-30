@@ -33,9 +33,9 @@ pub(crate) use supply::colors_available;
 pub(super) use untap::{can_untap, has_untap_ability};
 
 use crate::bitboard::Bitboard;
-use crate::card::Types;
 #[cfg(doc)]
 use crate::card::ManaColor;
+use crate::card::Types;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, Table};
