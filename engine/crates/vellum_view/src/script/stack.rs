@@ -271,9 +271,14 @@ impl Builder<'_> {
 
     /// Puts the ability `id` on the stack, in a beat of its own.
     pub(super) fn lift(&mut self, id: u32, item: StackItem, cause: Option<Subject>) {
-        self.held.retain(|held| held.id != id);
         let mut item = self.announced(id, item);
         self.raised_to(id, &mut item);
+        self.emerge(id, item, cause);
+    }
+
+    /// Puts the supplied stack item on screen without replacing it with an event's record.
+    pub(super) fn emerge(&mut self, id: u32, item: StackItem, cause: Option<Subject>) {
+        self.held.retain(|held| held.id != id);
         self.open = false;
         self.emit(Act::Emerge { id, item, at: None }, cause);
         self.open = false;
