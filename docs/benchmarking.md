@@ -104,17 +104,18 @@ just bench -p vellum_bench --bench example_timing
   `$HOME/targets/count-gate` when that target fits. Cargo rebuilds units whose
   inputs differ. The calibrated gate counts the checkout once and looks up or
   counts its base only when needed. A `--relative` run builds and counts the
-  checkout, and its base unless that count is stored. When Cygnus's runtime changes, count at its new revision on each
-  cloud runtime before keeping that sharer's entry.
+  checkout, and its base unless that count is stored. When Cygnus's runtime
+  changes, count at its new revision on each cloud runtime before keeping that
+  sharer's entry.
 
 - `just count-gate --relative [<base>]` counts the base commit and this checkout
   on the same host, then prints the `decide` count before and after and the
   change in percent. With no base it counts the commit the work started from:
   where the branch meets `origin/staging`, or `origin/master` when there is no
   staging. It fails when the count rises past the file's `tolerance_percent`. It
-  runs only on a Linux host, which counts on itself instead of in a VM. It
-  reads the base from git's objects and builds both sides from one folder, so
-  the second build compiles only the crates that differ and those that depend on
+  runs only on a Linux host, which counts on itself instead of in a VM. It reads
+  the base from git's objects and builds both sides from one folder, so the
+  second build compiles only the crates that differ and those that depend on
   them. It stores the count of a commit for 30 days, under its sources, the
   host's tools and the counting command, so a retry from the same base counts
   only the checkout. It needs no calibration. A plain `just count-gate` on a
