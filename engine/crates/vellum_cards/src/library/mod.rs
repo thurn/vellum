@@ -388,6 +388,7 @@ mod radiation;
 mod random_and_saved_counts;
 mod random_returns;
 mod read_as_it_applies;
+pub mod read_before_the_next_instruction;
 pub mod redirected_tokens_and_capped_damage;
 pub mod references;
 pub mod reflexive_payments;

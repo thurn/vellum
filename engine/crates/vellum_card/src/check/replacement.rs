@@ -463,7 +463,8 @@ impl Scope<'_> {
                         ..
                     }
                     | Amount::Power(Objects::This)
-                    | Amount::Toughness(Objects::This),
+                    | Amount::Toughness(Objects::This)
+                    | Amount::Counters(Objects::This, _),
                 ) if matches!(
                     replacement.replaces,
                     Replaced::Enters {

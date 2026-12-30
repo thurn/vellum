@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Narci, Fable Singer` drained for 0 when the Saga left before its final chapter
+  ability resolved. No card in the game said that a departed source's values are
+  read, so the engine kept no last-known information for the Saga. A trigger on a
+  final chapter resolving now says so. Guard: the scenario "Narci reads the mana
+  value of a Saga that left before its final chapter resolved".
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference
   named what an instruction put counters on, so both cards asked what had a

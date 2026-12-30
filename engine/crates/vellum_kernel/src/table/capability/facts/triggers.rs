@@ -105,6 +105,12 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             matches!(event, TriggerEvent::EntersCounting(_)),
             Capability::ReadsSourceStats,
         )
+        // A Saga that left while its final chapter ability was on the stack is read as it last
+        // existed: "that Saga's mana value".
+        | Capabilities::when(
+            matches!(event, TriggerEvent::FinalSagaChapterResolves),
+            Capability::ReadsSourceStats,
+        )
         | Capabilities::when(
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesMana)),
             Capability::WatchesManaActivations,

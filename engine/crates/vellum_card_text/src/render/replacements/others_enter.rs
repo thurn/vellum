@@ -257,6 +257,15 @@ impl Ctx {
                  to {amount}"
             );
         }
+        // "Each other creature you control enters with an additional X +1/+1 counters on it,
+        // where X is the number of +1/+1 counters on this creature."
+        if let Amount::Counters(Objects::This, _) = n {
+            let amount = self.amount(n);
+            return format!(
+                "each other {what} enters with an additional X {name} counters on it, where X is \
+                 {amount}"
+            );
+        }
         let counters = if let Amount::Fixed(k) = n {
             additional(k, kind)
         } else {
