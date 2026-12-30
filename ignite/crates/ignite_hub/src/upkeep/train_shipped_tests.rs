@@ -24,7 +24,13 @@ const BRANCH: &str = "refs/tickets/saved";
 /// Linux reports a verdict for `check`, which the worker repairs, and passes `rust:b`.
 /// Without a verdict for `check`, the generation does not require it. A listing has no verdict
 /// of its own: the evidence names it when it failed.
-fn report(conn: &mut Connection, pin: &Pin, check: &str, repaired: Option<bool>, clock: &FakeClock) {
+fn report(
+    conn: &mut Connection,
+    pin: &Pin,
+    check: &str,
+    repaired: Option<bool>,
+    clock: &FakeClock,
+) {
     let key = |name: &str| ResultKey {
         check: name.parse().unwrap(),
         hash: format!("{:064x}", pin.generation).parse().unwrap(),
