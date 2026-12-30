@@ -78,6 +78,32 @@ pub mod scenarios {
                 ME.life(20),
                 ME.creature(LICID, false),
             ]),
+        SETUP
+            .titled("Two Licids enchant the same opposing creature")
+            .interaction(&[Card::ConvulsingLicid])
+            .hand(P0, &[Card::Plains])
+            .battlefield(
+                P0,
+                &[
+                    LICID,
+                    Card::ConvulsingLicid,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .actions(&[
+                ME.activates(LICID, 0),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.activates(Card::ConvulsingLicid, 0),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.has_subtype(LICID, Subtype::Aura, true),
+                ME.has_subtype(Card::ConvulsingLicid, Subtype::Aura, true),
+                stack(0),
+            ]),
         // The Licid is no enchantment as the spell resolves, so its target is illegal.
         SETUP
             .titled("Demystify on the Aura does nothing once the effect is ended")

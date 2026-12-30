@@ -6112,7 +6112,7 @@
     {
       "kind": "not-seen",
       "name": "Paying to end an effect",
-      "rule": "While a player may pay to end an effect (Calming Licid, once it is an Aura), a button over the pass button at each of their priorities says the cost and the card, as \"Pay {W}: end Calming Licid\". Pressing it taps the mana sources and puts nothing on the stack, and the permanent is at once what it was before. Two such effects have a button each, which name what each Aura enchants."
+      "rule": "When a player has priority and can pay to end an effect, the affected permanent lights up even on an opposing creature. Only that player sees the highlight and a button above Pass for each effect, such as \"{W} End this effect (Calming Licid)\". Copies on different creatures name their hosts. Clicking the permanent or pressing the button pays the cost. Both players see the Aura return to its creature row immediately. Nothing goes on the stack. The option alone never interrupts automatic passing."
     },
     {
       "kind": "not-seen",
