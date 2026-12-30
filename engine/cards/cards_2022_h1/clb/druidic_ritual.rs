@@ -30,5 +30,40 @@ pub static CARD: CardDef = Printed::DruidicRitual
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const RITUAL: &str = Card::DruidicRitual;
+
+    const fn cast(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .battlefield(P0, &[Card::Forest; 3])
+            .hand(P0, &[RITUAL])
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        cast("mill three and return the milled creature and land")
+            .library(
+                P0,
+                &[Prop::Vanilla, Card::Island, Prop::Sorcery, Card::Swamp],
+            )
+            .actions(&[
+                ME.casts(RITUAL),
+                Resolve,
+                ME.yes(),
+                ME.picks(Prop::Vanilla),
+                ME.picks(Card::Island),
+                ME.has(Zone::Hand, Prop::Vanilla, 1),
+                ME.has(Zone::Hand, Card::Island, 1),
+                ME.has_cards(Zone::Library, 1),
+            ]),
+        cast("declining to mill still returns up to one of each from the graveyard")
+            .graveyard(P0, &[Prop::Vanilla, Card::Island])
+            .library(P0, &[Card::Swamp; 3])
+            .actions(&[
+                ME.casts(RITUAL),
+                Resolve,
+                ME.no(),
+                ME.no(),
+                ME.has_cards(Zone::Hand, 0),
+                ME.has_cards(Zone::Library, 3),
+            ]),
+    ];
 }

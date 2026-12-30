@@ -43,5 +43,27 @@ pub static CARD: CardDef = Printed::JaheirasRespite
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const RESPITE: &str = Card::JaheirasRespite;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("two attackers find two basic lands and deal no combat damage")
+                .battlefield(P0, &[Card::Forest; 5])
+                .hand(P0, &[RESPITE])
+                .library(P0, &[Card::Island, Card::Swamp, Card::Plains])
+                .battlefield(P1, &[Prop::Vanilla; 2])
+                .actions(&[
+                    advance_to(2, TurnStep::DeclareAttackers),
+                    THEM.attacks_with(Prop::Vanilla),
+                    THEM.attacks_with(Prop::Vanilla),
+                    ME.casts(RESPITE),
+                    Resolve,
+                    ME.picks_up_to(Card::Island),
+                    ME.picks_up_to(Card::Swamp),
+                    ME.tapped(Card::Island, 1),
+                    ME.tapped(Card::Swamp, 1),
+                    advance_to(2, TurnStep::PostcombatMain),
+                    ME.life(20),
+                ]),
+        ];
 }

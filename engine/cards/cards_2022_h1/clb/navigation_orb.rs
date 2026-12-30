@@ -35,5 +35,32 @@ pub static CARD: CardDef = Printed::NavigationOrb
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const ORB: &str = Card::NavigationOrb;
+    const GATE: &str = Card::AzoriusGuildgate;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Navigation Orb finds a Gate and a basic land and divides them")
+            .interaction(&[GATE])
+            .battlefield(P0, &[ORB, Card::Plains, Card::Plains])
+            .library(P0, &[Card::Island, GATE, Prop::NonbasicLand])
+            .actions(&[
+                ME.activates(ORB, 0),
+                Resolve,
+                ME.picks_up_to(Card::Island),
+                ME.picks_up_to(GATE),
+                ME.picks(GATE),
+                ME.controls(GATE, 1),
+                ME.tapped(GATE, 1),
+                ME.has(Zone::Hand, Card::Island, 1),
+            ]),
+        Scenario::new("Navigation Orb with no card to find only shuffles")
+            .battlefield(P0, &[ORB, Card::Plains, Card::Plains])
+            .library(P0, &[Prop::NonbasicLand])
+            .actions(&[
+                ME.activates(ORB, 0),
+                Resolve,
+                ME.has_cards(Zone::Hand, 0),
+                ME.has_cards(Zone::Library, 1),
+            ]),
+    ];
 }

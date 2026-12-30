@@ -49,5 +49,44 @@ pub static CARD: CardDef = Printed::OwlbearCub
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const CUB: &str = Card::OwlbearCub;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("a creature enters tapped and attacking a player with eight lands")
+            .battlefield(P0, &[CUB])
+            .battlefield(P1, &[Card::Island; 8])
+            .library(P0, &[Prop::Vanilla, Card::Swamp])
+            .actions(&[
+                ME.attacks_with(CUB),
+                stack(1),
+                Resolve,
+                ME.picks(Prop::Vanilla),
+                ME.controls(Prop::Vanilla, 1),
+                ME.tapped(Prop::Vanilla, 1),
+                ME.has_cards(Zone::Library, 1),
+            ]),
+        Scenario::new("a player with seven lands does not wake the Cub")
+            .battlefield(P0, &[CUB])
+            .battlefield(P1, &[Card::Island; 7])
+            .library(P0, &[Prop::Vanilla, Card::Swamp])
+            .actions(&[
+                ME.attacks_with(CUB),
+                stack(0),
+                ME.library_top(&[Prop::Vanilla, Card::Swamp]),
+            ]),
+        Scenario::new("only the attacked player's lands count and the creature attacks them")
+            .seats(3)
+            .battlefield(P0, &[CUB])
+            .battlefield(P1, &[Card::Island; 2])
+            .battlefield(P2, &[Card::Island; 8])
+            .library(P0, &[Prop::Vanilla, Card::Swamp])
+            .actions(&[
+                ME.attacks_with(CUB),
+                ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+                stack(1),
+                Resolve,
+                ME.picks(Prop::Vanilla),
+                ME.tapped(Prop::Vanilla, 1),
+            ]),
+    ];
 }

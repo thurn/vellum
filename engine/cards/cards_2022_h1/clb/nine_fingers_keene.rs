@@ -47,5 +47,53 @@ pub static CARD: CardDef = Printed::NineFingersKeene
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const KEENE: &str = Card::NineFingersKeene;
+    const GATE: &str = Card::AzoriusGuildgate;
+
+    const fn hits(name: &'static str, gates: &'static [&'static str]) -> Scenario {
+        Scenario::new(name)
+            .interaction(&[GATE])
+            .battlefield(P0, &[KEENE])
+            .permanents(P0, &[])
+            .battlefield(P0, gates)
+            .library(P0, &[GATE, Card::Island, Card::Swamp])
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        hits("the ninth Gate sends the rest to hand", &[GATE; 8]).actions(&[
+            ME.attacks_with(KEENE),
+            stack(1),
+            Resolve,
+            ME.picks(GATE),
+            ME.controls(GATE, 9),
+            ME.has_cards(Zone::Hand, 2),
+            ME.has_cards(Zone::Library, 0),
+        ]),
+        hits(
+            "with eight Gates afterwards the rest stay in the library",
+            &[GATE; 7],
+        )
+        .actions(&[
+            ME.attacks_with(KEENE),
+            stack(1),
+            Resolve,
+            ME.picks(GATE),
+            ME.controls(GATE, 8),
+            ME.has_cards(Zone::Hand, 0),
+            ME.has_cards(Zone::Library, 2),
+        ]),
+        hits(
+            "declining a Gate with nine already takes all nine",
+            &[GATE; 9],
+        )
+        .actions(&[
+            ME.attacks_with(KEENE),
+            stack(1),
+            Resolve,
+            ME.no(),
+            ME.controls(GATE, 9),
+            ME.has_cards(Zone::Hand, 3),
+            ME.has_cards(Zone::Library, 0),
+        ]),
+    ];
 }

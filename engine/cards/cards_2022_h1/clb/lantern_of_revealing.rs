@@ -41,5 +41,73 @@ pub static CARD: CardDef = Printed::LanternOfRevealing
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const LANTERN: &str = Card::LanternOfRevealing;
+
+    const fn look(name: &'static str, library: &'static [&'static str]) -> Scenario {
+        Scenario::new(name)
+            .battlefield(
+                P0,
+                &[
+                    LANTERN,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .library(P0, library)
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        look(
+            "a land looked at may enter tapped",
+            &[Card::Island, Card::Swamp],
+        )
+        .actions(&[
+            ME.activates(LANTERN, 1),
+            Resolve,
+            ME.yes(),
+            ME.controls(Card::Island, 1),
+            ME.tapped(Card::Island, 1),
+            ME.has_cards(Zone::Library, 1),
+        ]),
+        look(
+            "a land declined may go to the bottom",
+            &[Card::Island, Card::Swamp],
+        )
+        .actions(&[
+            ME.activates(LANTERN, 1),
+            Resolve,
+            ME.no(),
+            ME.yes(),
+            ME.controls(Card::Island, 0),
+            ME.library_top(&[Card::Swamp, Card::Island]),
+        ]),
+        look(
+            "a land declined twice stays on top",
+            &[Card::Island, Card::Swamp],
+        )
+        .actions(&[
+            ME.activates(LANTERN, 1),
+            Resolve,
+            ME.no(),
+            ME.no(),
+            ME.library_top(&[Card::Island, Card::Swamp]),
+        ]),
+        look(
+            "a nonland card may go to the bottom",
+            &[Prop::Sorcery, Card::Swamp],
+        )
+        .actions(&[
+            ME.activates(LANTERN, 1),
+            Resolve,
+            ME.yes(),
+            ME.library_top(&[Card::Swamp, Prop::Sorcery]),
+        ]),
+        look("an empty library gives the lantern nothing to look at", &[]).actions(&[
+            ME.activates(LANTERN, 1),
+            Resolve,
+            ME.has_cards(Zone::Library, 0),
+        ]),
+    ];
 }
