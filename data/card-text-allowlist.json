@@ -24850,5 +24850,35 @@
     "extra": [
       "many"
     ]
+  },
+  "Ether Well": {
+    "reason": "wording",
+    "note": "The renderer says the optional bottom placement as a choice of top or bottom for a red creature, which its caster makes on resolution, the same as \"you may put it on the bottom instead\".",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": []
+  },
+  "Kaervek's Hex": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"an additional\", and the two parts that name one green nonblack creature are summed into 2 damage from one source.",
+    "missing": [
+      "additional"
+    ],
+    "extra": []
+  },
+  "Sealed Fate": {
+    "reason": "wording",
+    "note": "The renderer says \"your library\" after the first sentence and names the opponent as the one who puts the rest back. The card looks at the target opponent's library, and its caster picks the card to exile and orders the rest.",
+    "missing": [
+      "among",
+      "back",
+      "player"
+    ],
+    "extra": [
+      "1",
+      "your"
+    ]
   }
 }

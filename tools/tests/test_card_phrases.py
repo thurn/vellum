@@ -236,3 +236,9 @@ class Phrases(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_a_land_ban_for_this_turn_lasts_until_end_of_turn() -> None:
+    assert card_words.spoken("Target player can't play lands this turn.") == (
+        card_words.spoken("Target player can't play lands until end of turn.")
+    )

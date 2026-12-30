@@ -283,6 +283,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Ether Well",
+    "scenario": "generated 4: cast from hand with filter partners",
+    "gap": "XMage asks whether to put a red creature on the bottom with a yes-or-no chooseUse, and the exporter answers Vellum's choice between top and bottom as a numbered branch, which XMage leaves unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ether Well",
+    "scenario": "generated 8: cast from hand with filter partners",
+    "gap": "XMage asks whether to put a red creature on the bottom with a yes-or-no chooseUse, and the exporter answers Vellum's choice between top and bottom as a numbered branch, which XMage leaves unused."
+  },
+  {
+    "oracle": "xmage",
     "card": "Fade Away",
     "scenario": "each player pays for some creatures and all sacrifices wait for both",
     "gap": "XMage asks how many creatures to pay for with getAmount and then takes the mana in a payOrRollback, and the exporter has no answer for that amount. XMage also sacrifices for each player before the next one pays."

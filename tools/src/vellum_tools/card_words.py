@@ -63,6 +63,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"revealed into (?:your graveyard\b|their owners' graveyards)",
         r"\1put all other cards revealed this way into your graveyard",
     ),
+    # A ban on playing lands for "this turn" ends at cleanup, as "until end of turn" does.
+    (r"\b(can't play lands) this turn\b", r"\1 until end of turn"),
     # "If you do" after "you may reveal cards until you reveal a creature card" means "if you
     # chose to reveal", which the rest of the instruction already depends on.
     (
