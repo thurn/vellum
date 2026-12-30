@@ -141,7 +141,14 @@ fn update(
         sort(&mut queue);
         if active || !caller(&queue[0]) {
             let joins = index.is_none() || waiters.len() != current.waiters.len();
-            return wait(conn, current, queue, &asking, (!no_queue).then_some(joins), now);
+            return wait(
+                conn,
+                current,
+                queue,
+                &asking,
+                (!no_queue).then_some(joins),
+                now,
+            );
         }
     }
 

@@ -442,7 +442,10 @@ fn expecting(holder: &str, lost: u32, recheck_s: f64) -> LeaseOp {
 }
 
 /// A lease held by `owner`'s turn, and where each asker lands in its queue.
-fn queue_behind_a_turn() -> (Connection, impl Fn(&mut Connection, &LeaseOp) -> Option<u32>) {
+fn queue_behind_a_turn() -> (
+    Connection,
+    impl Fn(&mut Connection, &LeaseOp) -> Option<u32>,
+) {
     let mut conn = open_in_memory().unwrap();
     held(apply(&mut conn, "staging", &landing("owner", 2), "m-1", START).unwrap());
     let place = |conn: &mut Connection, op: &LeaseOp| {
@@ -484,14 +487,32 @@ fn a_landing_that_short_turns_passed_three_times_goes_ahead_of_the_next() {
         let short = format!("short-{turn}");
         assert_eq!(place(&mut conn, &expecting(&short, 2, 5.0)), Some(1));
         held(apply(&mut conn, "staging", &release(&holder), machine, START).unwrap());
-        held(apply(&mut conn, "staging", &expecting(&short, 2, 5.0), "m-2", START).unwrap());
+        held(
+            apply(
+                &mut conn,
+                "staging",
+                &expecting(&short, 2, 5.0),
+                "m-2",
+                START,
+            )
+            .unwrap(),
+        );
         (holder, machine) = (short, "m-2");
         // It asks again while it waits, which keeps what has passed it.
         assert_eq!(place(&mut conn, &landing("long", 2)), Some(1));
     }
     assert_eq!(place(&mut conn, &expecting("short-4", 9, 5.0)), Some(2));
     held(apply(&mut conn, "staging", &release(&holder), machine, START).unwrap());
-    busy(apply(&mut conn, "staging", &expecting("short-4", 9, 5.0), "m-2", START).unwrap());
+    busy(
+        apply(
+            &mut conn,
+            "staging",
+            &expecting("short-4", 9, 5.0),
+            "m-2",
+            START,
+        )
+        .unwrap(),
+    );
     held(apply(&mut conn, "staging", &landing("long", 2), "m-2", START).unwrap());
 }
 
@@ -500,7 +521,11 @@ fn a_landing_that_short_turns_passed_three_times_goes_ahead_of_the_next() {
 #[test]
 fn a_push_keeps_the_lease_for_no_turn_that_a_short_one_goes_ahead_of() {
     for (own, waiter, kept) in [
-        (expecting("push", 2, 100.0), expecting("waiter", 2, 10.0), false),
+        (
+            expecting("push", 2, 100.0),
+            expecting("waiter", 2, 10.0),
+            false,
+        ),
         (expecting("push", 2, 10.0), landing("waiter", 7), true),
     ] {
         let mut conn = open_in_memory().unwrap();
