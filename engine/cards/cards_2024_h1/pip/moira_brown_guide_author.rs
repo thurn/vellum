@@ -7,7 +7,7 @@
 //! control" and equip {1}.
 //! Whenever you attack, put a quest counter on target nonland permanent you control.
 // End of the generated card header.
-// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
