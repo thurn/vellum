@@ -58,6 +58,8 @@ pub mod scenarios {
                     Card::Island,
                 ],
             )
+            .library(P0, &[Card::Island, Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island, Card::Island])
             .actions(&[
                 ME.casts(Card::CourtOfVantress),
                 Resolve,
@@ -74,6 +76,8 @@ pub mod scenarios {
             .interaction(&[Card::SolRing, Card::GloriousAnthem])
             .battlefield(P0, &[Card::CourtOfVantress])
             .battlefield(P1, &[Card::SolRing, Card::GloriousAnthem])
+            .library(P0, &[Card::Island, Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island, Card::Island])
             .actions(&[
                 advance_to(2, TurnStep::End),
                 THEM.passes(),
@@ -97,6 +101,8 @@ pub mod scenarios {
             .hand(P0, &[Card::Disenchant])
             .battlefield(P0, &[Card::CourtOfVantress, Card::Plains, Card::Plains])
             .battlefield(P1, &[Card::SolRing])
+            .library(P0, &[Card::Island, Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island, Card::Island])
             .actions(&[
                 advance_to(2, TurnStep::End),
                 THEM.passes(),
