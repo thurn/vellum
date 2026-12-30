@@ -3,9 +3,7 @@
 //!
 //! Implements: none. Dispatches each effect instruction to its module.
 
-use vellum_card::ManaGain;
-use vellum_card::{Amount, Arrival, Effect, Objects};
-use vellum_kernel::memos::AbilityKey;
+use vellum_card::{Effect, Objects};
 
 use crate::actions::{
     airbend, amass, assimilate, attach, choose_cards, coins, counter, destroy, dice, discard,
@@ -16,14 +14,14 @@ use crate::casting::{payment, start};
 use crate::combat::damage;
 use crate::game::{designations, ending, life, linked_life, restart, subgame};
 use crate::interpret::{
-    Outcome, bring, choose, fight, may, named, repeat,
+    Outcome, choose, fight, may, named, repeat,
     run::{Run, exchanged},
 };
 use crate::objects::{copy, linked, one_shot, phasing};
 use crate::stack::delayed_triggers::{self, reflexive};
-use crate::zones::{self, counters, drawing, emblems, library, proliferate, tokens};
+use crate::zones::{self, counters, drawing, emblems, library};
 use crate::{
-    card::Stop, continuous, fixed::Full, keywords::flashback, layout::Layout, mana, replacement,
+    card::Stop, continuous, fixed::Full, keywords::flashback, layout::Layout, replacement,
     state::Zone,
 };
 

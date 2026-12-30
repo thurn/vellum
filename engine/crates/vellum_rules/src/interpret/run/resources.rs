@@ -6,7 +6,6 @@ use vellum_card::{Amount, Arrival, Effect, ManaGain, Objects, Players};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{discard, sacrifice};
-use crate::casting::payment;
 use crate::interpret::{Outcome, bring, may, run::Run};
 use crate::zones::{self, counters, proliferate, tokens};
 use crate::{card::Stop, continuous, fixed::Full, layout::Layout, mana, replacement};
@@ -239,7 +238,7 @@ impl<L: Layout> Run<'_, '_, L> {
     /// A declined action and an instruction adding zero mana have an empty outcome.
     #[cold]
     #[inline(never)]
-    fn mark_ability_used(&mut self) -> Result<Outcome<L>, Full> {
+    pub(super) fn mark_ability_used(&mut self) -> Result<Outcome<L>, Full> {
         let scene = self.scene();
         let outcome = scene.registers.outcome;
         if outcome.did
