@@ -8,7 +8,8 @@
 //! Implements: CR 101.4, CR 608.2c
 
 mod after_mana;
-pub(crate) use after_mana::{after_added_mana, after_mana, run_effect_mana};
+use after_mana::{add_choice, chosen_mana};
+pub(crate) use after_mana::{after_added_mana, after_mana, mana_is_stopped, run_effect_mana};
 mod apart;
 pub(crate) mod bring;
 pub(crate) mod catalog;
@@ -155,18 +156,8 @@ pub(crate) fn mana_ability<L: Layout>(
     words: Option<Words>,
 ) -> Result<(), Full> {
     crate::coverage::hit(ability);
-    if let Behavior::Data(&Effect::Mana(ManaGain::Choice {
-        player: Players::You,
-        mana,
-    })) = ability.body()
-    {
-        debug_assert!(mana.includes(color));
-        let activation = activation();
-        let (player, source) = (activation.of.controller.seat(), activation.of.source);
-        let added = s.add_mana(player, source, color, L::Mana::from(mana.amount))?;
-        sink.note_from(source, added);
-        crate::mana::mark(s, t, player, source, color, L::Mana::from(mana.amount))?;
-        return layers::refresh(s, t, sink);
+    if let Some(mana) = chosen_mana(ability) {
+        return add_choice(s, t, sink, &activation(), mana, color);
     }
     // A mana ability has no targets (see CR 605.1a). Its body may ask a choice.
     resolve_mana(
@@ -276,11 +267,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
     use vellum_kernel::{Number as _, UnsignedNumber as _};
 
     crate::coverage::hit(ability);
-    if let Behavior::Data(&Effect::Mana(ManaGain::Choice {
-        player: Players::You,
-        mana,
-    })) = ability.body()
-    {
+    if let Some(mana) = chosen_mana(ability) {
         debug_assert!(mana.includes(color));
         let amount = u64::from(mana.amount)
             .checked_mul(multiplier)

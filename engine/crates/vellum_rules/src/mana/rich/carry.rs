@@ -543,7 +543,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     if ability.is_none() {
         // Keep the intrinsic ability's production before its triggered additions.
         let term = act.terms()[0];
-        let color = ManaColor::ALL[term.kinds.trailing_zeros() as usize];
+        let color = ManaColor::ALL[act.intrinsic_kind(made)];
         let added = s.add_mana(player, Some(source), color, term.amount)?;
         sink.note_from(Some(source), added);
         remembered::mark(s, t, player, Some(source), color, term.amount)?;

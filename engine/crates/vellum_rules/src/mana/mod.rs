@@ -56,6 +56,7 @@ pub(crate) use reveal::asks as asks_as_it_runs;
 pub use vellum_kernel::memos::chosen_color;
 mod rich;
 mod scan;
+mod shared;
 mod snow;
 mod solver;
 mod sources;
@@ -113,7 +114,6 @@ pub(crate) use pool::{
 pub(crate) use price::{mana_price_decision, pay_mana_price, pay_price, payer, price_terms};
 pub use printed::{FixedPayment, FixedSource, FixedTap, fixed_payment};
 pub use priority::instant_options;
-pub use priority::standalone_options;
 pub(crate) use priority::{
     activate_chosen, begin_instant, is_instant, is_standalone_activate, prices_as_paid,
     waterbend_mana_options,
@@ -125,6 +125,7 @@ pub(crate) use remembered::{RESTRICTED, Restricted, limits_mana, restricted_sour
 pub(crate) use rich::{Outlet, outlets, outlets_for};
 pub use scan::plans;
 pub(crate) use scan::{Scan, plans_accepting};
+pub use shared::standalone_options;
 pub(crate) use snow::Floating;
 pub use solver::PlanRef;
 pub(crate) use solver::Plans;

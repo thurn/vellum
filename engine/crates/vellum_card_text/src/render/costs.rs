@@ -182,10 +182,23 @@ impl Ctx {
                 let _ = write!(text, " Activate only during your turn{limit}.");
             }
             Some(&condition) => {
-                let condition = self.condition(condition);
-                let _ = write!(text, " Activate only if {condition}.");
+                let when = self.turn_point(condition);
+                if let Some(when) = when.filter(|_| ability.is_for_any_player()) {
+                    // "Any player may activate this ability but only during their turn before the
+                    // end step."
+                    let when = when.replace("your turn, ", "your turn ");
+                    let when = when.replace("your turn", "their turn");
+                    let _ = write!(
+                        text,
+                        " Any player may activate this ability but only {when}."
+                    );
+                } else {
+                    let condition = self.condition(condition);
+                    text.push_str(&super::paid::who_may_activate(ability, &self.this));
+                    let _ = write!(text, " Activate only if {condition}.");
+                }
             }
-            None => {}
+            None => text.push_str(&super::paid::who_may_activate(ability, &self.this)),
         }
         if once {
             text.push_str(" Activate only once each turn.");

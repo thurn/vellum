@@ -95,8 +95,11 @@ fn collect_permanents<L: Layout>(
     player: Seat,
     paying: Paying<L>,
 ) -> Option<Board<L>> {
-    // It reads no card that makes mana in a graveyard, which an outlet may take too.
-    if super::sequences::graveyard::has_source(s, t, player) {
+    // It reads no card that makes mana in a graveyard, which an outlet may take too, nor the
+    // permanents of other players.
+    if super::sequences::graveyard::has_source(s, t, player)
+        || super::sequences::shared::has_source(s, t, player)
+    {
         return None;
     }
     let mut permanents: Vec<Permanent<L>> = Vec::new();

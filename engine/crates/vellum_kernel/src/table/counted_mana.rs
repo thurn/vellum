@@ -8,7 +8,8 @@ use vellum_card::{Ability, AbilityKind, Amount, CostAction, CounterKind, Kinds, 
 /// The kind of the counters that `a` removes where it is a mana ability whose cost is removing X
 /// or any number of counters from its source, with or without {T} and a mana price without {X}
 /// ("{1}, Remove X storage counters from this land"), and whose mana counts them ("Add X mana in
-/// any combination of {B} and/or {R}", "Add {W} for each storage counter removed this way").
+/// any combination of {B} and/or {R}", "Add {W} for each storage counter removed this way", "Add an
+/// amount of {C} equal to X plus one").
 ///
 /// The mana solver plans one activation for each number of counters and prefers the plan that
 /// removes the fewest. At priority its controller says how many. Without {T} it can be activated
@@ -27,7 +28,12 @@ fn removing(a: &Ability) -> Option<CounterKind> {
     let kind = a.cost().removes_x()?;
     let parts = a.cost().parts().len();
     let alone = parts == 1 || (parts == 2 && a.cost().does(CostAction::Tap));
-    let counts = |term: &Term| matches!(term.amount, Amount::X | Amount::CountersPaid);
+    let counts = |term: &Term| {
+        matches!(
+            term.amount,
+            Amount::X | Amount::CountersPaid | Amount::Plus(_, Amount::X)
+        )
+    };
     // Only the last term may ask for the kinds of its mana: the number of counters is not kept
     // while the player chooses them.
     let asks_last = a.product().split_last().is_some_and(|(_, before)| {
@@ -49,13 +55,22 @@ fn removing(a: &Ability) -> Option<CounterKind> {
 pub fn counted_term(amount: Amount, removed: u64) -> u64 {
     if let Amount::Fixed(n) = amount {
         u64::from(n)
+    } else if let Amount::Plus(n, _) = amount {
+        removed.saturating_add(n.into())
     } else {
         removed
     }
 }
 
 /// The least number of counters for which such an ability makes mana: 0 where it makes some for
-/// none, as "Add {B}, then add an additional {B} for each charge counter removed this way" does.
+/// none, as "Add {B}, then add an additional {B} for each charge counter removed this way" and "Add
+/// an amount of {C} equal to X plus one" do.
 pub fn least_removed(a: &Ability) -> u8 {
-    u8::from(!(a.product().iter()).any(|term| matches!(term.amount, Amount::Fixed(1..))))
+    let for_none = |term: &Term| {
+        matches!(
+            term.amount,
+            Amount::Fixed(1..) | Amount::Plus(1.., Amount::X)
+        )
+    };
+    u8::from(!a.product().iter().any(for_none))
 }

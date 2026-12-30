@@ -217,7 +217,10 @@ pub(in crate::mana) fn additions<L: Layout>(
                     Added::ChosenColor,
                     Some(crate::mana::chosen_color(s, source)?),
                 ),
-                ManaChange::Multiplies { .. } | ManaChange::ReplaceIfAtLeast { .. } => return None,
+                ManaChange::Multiplies { .. }
+                | ManaChange::ReplaceIfAtLeast { .. }
+                | ManaChange::ReplaceWithChosen { .. }
+                | ManaChange::ReplaceTypeColorless { .. } => return None,
             };
             let amount = match added {
                 Added::Of(mana) => u64::from(mana.amount),

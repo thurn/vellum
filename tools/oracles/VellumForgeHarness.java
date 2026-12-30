@@ -3130,9 +3130,13 @@ public final class VellumForgeHarness {
         /**
          * Whether Forge's description `text` of a mana ability matches `selector`. Forge can
          * list cost parts in another order than Oracle text (for example "{T}, Tap ..., Pay 2
-         * life:" for "{T}, Pay 2 life, Tap").
+         * life:" for "{T}, Pay 2 life, Tap"). It says "Remove any number of charge counters" where
+         * Oracle text says "Remove X charge counters" and the rest of the ability counts X.
          */
         private static boolean matchesManaSelector(String text, String selector) {
+            if (selector.contains("Remove X ") && text.contains("Remove any number of ")) {
+                return matchesManaSelector(text.replace("Remove any number of ", "Remove X "), selector);
+            }
             if (text.contains(selector)) {
                 return true;
             }

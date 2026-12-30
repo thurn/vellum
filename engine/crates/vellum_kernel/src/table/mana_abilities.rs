@@ -546,6 +546,10 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
     let supported_replacement = |change: ManaChange| {
         matches!(change, ManaChange::ReplaceIfAtLeast { min_amount, replacement, .. }
             if min_amount >= 1 && supported_added(Added::Of(replacement)))
+            || matches!(
+                change,
+                ManaChange::ReplaceWithChosen { .. } | ManaChange::ReplaceTypeColorless { .. }
+            )
     };
     for face in def.faces {
         for ability in face.abilities.iter().chain(face.grants) {

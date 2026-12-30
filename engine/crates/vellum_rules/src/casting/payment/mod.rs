@@ -572,6 +572,20 @@ fn unless_any<L: Layout>(
     players: Players,
     cost: Cost,
 ) -> Flow {
+    let paid = offer_any(run, effect, players, cost)?;
+    run.carry_out_or_nothing((!paid).then_some(effect))?;
+    run.paid_instead(paid);
+    Ok(())
+}
+
+/// Offers each of `players` in turn order the cost that keeps `effect` from happening, as "that
+/// player", until one pays, and returns whether one did.
+fn offer_any<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    players: Players,
+    cost: Cost,
+) -> Result<bool, Stop> {
     let outer = run.as_that_player(None);
     let mut paid = false;
     for player in run.in_turn_order(players) {
@@ -582,9 +596,24 @@ fn unless_any<L: Layout>(
         }
     }
     run.as_that_player(outer);
-    run.carry_out_or_nothing((!paid).then_some(effect))?;
-    run.paid_instead(paid);
-    Ok(())
+    Ok(paid)
+}
+
+/// Whether a player pays to keep `ability`, a mana ability, from adding its mana
+/// ([`vellum_card::Ability::mana_unless`]).
+pub(crate) fn any_pays<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ability: &'static vellum_card::Ability,
+) -> Result<bool, Stop> {
+    let crate::card::Behavior::Data(&Effect::UnlessAny {
+        effect,
+        players,
+        cost,
+    }) = ability.body()
+    else {
+        return Ok(false);
+    };
+    offer_any(run, effect, players, cost)
 }
 
 /// The objects an [`Effect::Unless`] question for mana or counters is about: the permanents that

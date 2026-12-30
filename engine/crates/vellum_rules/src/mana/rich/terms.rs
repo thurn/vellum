@@ -809,9 +809,7 @@ fn record_activation<M: UnsignedNumber, S>(
     product: Product,
     activations: &mut Vec<RichActivation<M>>,
 ) -> Result<(), Full> {
-    let replacement = product
-        .mana
-        .map(|mana| [(mana.colors, u64::from(mana.amount), false)]);
+    let replacement = product.mana.map(|mana| [(mana.colors, mana.amount, false)]);
     let terms = replacement.as_ref().map_or(terms, |term| &term[..]);
     let multiplier = product.multiplier;
     let mut count = 0;

@@ -29,6 +29,7 @@ use super::units::fixed_units;
 mod by_source;
 pub(super) mod printed;
 mod restricted;
+pub(super) use printed::Which;
 use printed::{granted_mana, lent_mana, makes_now, merged_mana};
 use restricted::spend_restricted;
 pub(super) use restricted::{activate_for, activate_restricted};
@@ -247,7 +248,7 @@ fn pay_units<L: Layout, const MEMORY: bool, const SOURCE: bool>(
                     permanent,
                     color,
                     false,
-                    Some(amount),
+                    Which::Makes(amount),
                     Some(&paying),
                 )?;
                 spend_unit(s, &mut paying, color, unit.n)?;
@@ -616,23 +617,12 @@ pub(crate) fn activate_consuming<L: Layout>(
     color: ManaColor,
     consume: bool,
 ) -> Result<(), Full> {
-    activate_as::<L, false>(s, t, sink, permanent, color, consume, None, None)
-}
-
-/// How much mana one activation of the mana ability `a` makes: one for an ability whose kind
-/// of mana depends on the game, which says no fixed amount.
-fn makes_amount(a: &crate::card::Ability) -> u8 {
-    let produced = a.produces();
-    if produced == crate::card::ManaSet::NONE && crate::table::has_dynamic_kinds(a) {
-        1
-    } else {
-        produced.amount
-    }
+    activate_as::<L, false>(s, t, sink, permanent, color, consume, Which::Planned, None)
 }
 
 /// [`activate_consuming`], for the source's restricted mana ability if `RESTRICTED`, and with
-/// `amount`, for one of its mana abilities that makes that much mana: a source whose mana
-/// abilities make two amounts is planned as two classes, one per amount.
+/// `which`, for one of its mana abilities that makes so much mana, as a source whose mana abilities
+/// make two amounts is planned as two classes, or for the one that its controller named.
 #[allow(clippy::too_many_lines, clippy::too_many_arguments)]
 pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
     s: &mut State<L>,
@@ -641,7 +631,7 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
     permanent: Permanent<L>,
     color: ManaColor,
     consume: bool,
-    amount: Option<u8>,
+    which: Which,
     paying: Option<&Paying<L>>,
 ) -> Result<(), Full> {
     settle_unspent(s, t, sink)?;
@@ -653,10 +643,10 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
     // CR 702.140e), or a plain mana ability granted or lent to it in layer 6 (see CR 613.1f).
     let find = |preferred: bool, can_tap: bool| {
         s.abilities(t, slot)
-            .filter(move |&(_, a)| {
+            .filter(move |&(ability, a)| {
                 (can_tap || !a.cost().does(CostAction::Tap))
                     && (!preferred || is_consumed(a) == consume)
-                    && amount.is_none_or(|n| makes_amount(a) == n)
+                    && which.is(ability, a)
             })
             .find_map(|(ability, a)| {
                 let entry = match ability {
@@ -686,7 +676,7 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
         !alternatives || super::sources::can_tap(s, t, s.controller(slot), slot, s.derived(slot));
     let intrinsic = || {
         can_tap
-            && amount.is_none_or(|n| n == 1)
+            && matches!(which, Which::Planned | Which::Makes(1))
             && s.intrinsic_mana(t, slot) & (1 << color.index()) != 0
     };
     // A source can have only a sacrifice ability, so fall back to it for a regular
@@ -716,12 +706,10 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
         let base_amount = u64::from(ability.produces().amount);
         let (color, amount, extra, any_color) = if has_changes {
             let changes = super::changes::matching(s, t, slot)?;
-            let product = printed::choose_product(s, sink, controller, ability, &changes)?;
+            let product =
+                printed::choose_product(s, t, sink, (controller, slot), ability, &changes)?;
             let (color, base) = product.mana.map_or((color, base_amount), |mana| {
-                (
-                    ManaColor::ALL[lowest_kind(mana.colors)],
-                    u64::from(mana.amount),
-                )
+                (ManaColor::ALL[lowest_kind(mana.colors)], mana.amount)
             });
             let amount = base.checked_mul(product.multiplier).ok_or(Full::here())?;
             (
@@ -780,14 +768,7 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
         .filter(|ability| s.changes_text() || matches!(ability, ObjectAbility::Granted(_)))
         .map(|ability| s.ability_words(t, slot, ability));
     let tapped = ability.cost().does(CostAction::Tap);
-    let has_changes = printed::cost_has_changes(s, t, slot, ability, tapped);
-    let changed = if has_changes {
-        let changes = super::changes::of_cost(s, t, slot, tapped)?;
-        let product = printed::choose_product(s, sink, controller, ability, &changes)?;
-        Some((changes, product))
-    } else {
-        None
-    };
+    let changed = printed::changes_to(s, t, sink, (controller, slot), ability, tapped)?;
     let mut watched = resolved::begin(s, t, controller, slot, tapped)?;
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
@@ -809,21 +790,23 @@ pub(super) fn activate_as<L: Layout, const RESTRICTED: bool>(
         },
         ..PendingTrigger::default()
     };
-    if let Some((changes, product)) = changed {
-        printed::resolve_changed(
-            s,
-            t,
-            sink,
-            activation,
-            ability,
-            color,
-            words,
-            &changes,
-            product,
-            watched.as_deref_mut(),
-        )?;
-    } else {
-        crate::interpret::mana_ability(s, t, sink, activation, ability, color, words)?;
+    let resolved = printed::resolve(
+        s,
+        t,
+        sink,
+        activation,
+        (ability, slot),
+        color,
+        words,
+        changed,
+        watched.as_deref_mut(),
+    )?;
+    if !resolved {
+        // Someone paid to stop the mana, so nothing triggers on it (see CR 106.12a).
+        return match watched {
+            Some(watched) => watched.finish_with_total(s, t, sink, source, 0, 0),
+            None => Ok(()),
+        };
     }
     if let Some(watched) = watched {
         watched.finish(s, t, sink, source)?;

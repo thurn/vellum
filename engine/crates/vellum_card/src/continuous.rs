@@ -21,7 +21,7 @@ mod rule_change;
 pub use ability_cost::{AbilityCost, CostedAbilities, names_maker};
 pub use duration::{Duration, SourceBound};
 pub use lent::{Lends, Lent, LentFrom};
-pub use mana_change::{Added, ManaChange, Tapped};
+pub use mana_change::{Added, ChosenManaAmount, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
 pub use protection::{Protection, SparedAuras};
 pub use pt_signs::PtSigns;

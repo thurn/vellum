@@ -47,8 +47,9 @@ pub(super) fn allowed<L: Layout>(
     restrictions_met(s, t, slot, a, player, words())
 }
 
-/// Whether the "Activate only if" clauses of `a` that [`allowed`] reads hold. Apart from it, so
-/// that this is compiled once for each layout and not for every caller's `words`.
+/// Whether the "Activate only if" clauses of `a` that [`allowed`] reads hold. "You" is the player who
+/// would activate it (see CR 602.2a), who may be another than the permanent's controller. Apart
+/// from it, so that this is compiled once for each layout and not for every caller's `words`.
 #[inline(never)]
 fn restrictions_met<L: Layout>(
     s: &State<L>,
@@ -62,9 +63,9 @@ fn restrictions_met<L: Layout>(
         s.battlefield()
             .iter()
             .any(|&other| s.controller(other) == player && f.matches(s, t, other, player, &words))
-    }) && a
-        .condition()
-        .is_none_or(|condition| crate::interpret::holds_for_source(s, t, slot, condition, words))
+    }) && a.condition().is_none_or(|condition| {
+        crate::interpret::holds_for_activator(s, t, slot, player, condition, words)
+    })
 }
 
 /// Whether `a`, the ability `ability` of the permanent in `slot`, has an activation limit it has

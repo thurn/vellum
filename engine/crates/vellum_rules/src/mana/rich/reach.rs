@@ -77,6 +77,12 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
             return false;
         }
     }
+    if super::super::shared::possible(t) {
+        most = most.saturating_add(super::repeats::shared::most_made(s, t, player));
+        if most >= need {
+            return false;
+        }
+    }
     if t.can(Capability::LifeOrUnlimitedMana) && super::super::paid_life::possible(t) {
         most = most.saturating_add(super::super::paid_life::most_made(s, t, player, paying));
         if most >= need {

@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Counts the activations that `mana::rich` plans.
 
+pub(in crate::mana) mod shared;
+
 use vellum_card::CounterKind;
 use vellum_kernel::UnsignedNumber;
 

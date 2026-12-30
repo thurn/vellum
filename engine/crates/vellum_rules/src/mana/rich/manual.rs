@@ -13,7 +13,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Table};
 use crate::replacement::event::Sink;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 use super::super::manual::ManualOption;
 
@@ -192,8 +192,28 @@ pub(in crate::mana) fn manual_can_spend_after<
     keeps(rest)
 }
 
+/// Whether an effect may replace the mana of `color` that the ability of a basic land type of the
+/// permanent in `slot` makes (see CR 305.6), so that the planner of priced abilities taps it for that.
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn replaces_intrinsic<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    color: ManaColor,
+) -> Result<bool, Full> {
+    Ok(t.can(Capability::ManaReplacementOrder)
+        && s.has_mana_changes()
+        && s.object(slot).on_battlefield()
+        && s.intrinsic_mana(t, slot) & (1 << color.index()) != 0
+        && super::super::changes::matches_any(s, t, slot)
+        && super::super::changes::matching(s, t, slot)?.can_replace())
+}
+
 /// Performs an offered `Opt::Activate` of a priced or multi-term mana ability: pays its price
-/// from the pool in a way that leaves `remaining` payable, taps its source and adds its mana.
+/// from the pool in a way that leaves `remaining` payable, taps its source and adds its mana. Or the
+/// `Opt::Mana` of a basic land type's kind (`Err`) where an effect may replace what it makes
+/// ([`replaces_intrinsic`]).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -208,10 +228,15 @@ pub(in crate::mana) fn manual_pay_extra<
     player: Seat,
     remaining: ManaCost<N, S>,
     slot: L::Slot,
-    ability: ObjectAbility,
+    tapped_for: Result<ObjectAbility, ManaColor>,
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<(ManaCost<N, S>, Option<ManaColor>), Full> {
+    let ability = tapped_for.ok();
+    let is_it = |act: &RichActivation<L::Mana>| match tapped_for {
+        Ok(ability) => act.ability == Some(ability),
+        Err(color) => act.ability.is_none() && act.intrinsic == 1 << color.index(),
+    };
     let sources = Sources::of(s, t, player, exclude, paying)?;
     let pool = sources.pool(s, player);
     let (ei, extra) = sources
@@ -220,16 +245,13 @@ pub(in crate::mana) fn manual_pay_extra<
         .enumerate()
         .find(|(_, extra)| {
             extra.members.contains(slot)
-                && (extra.activations.iter())
-                    .any(|a| a.ability == Some(ability) && sources.firsts.allows(a.first))
+                && (extra.activations.iter()).any(|a| is_it(a) && sources.firsts.allows(a.first))
         })
         .expect("an offered extra mana source");
     // One price may be planned as several, for each way that mana of one color pays it, and the pool
     // need not pay each.
     let of_ability = (extra.activations.iter()).filter(|a| {
-        a.ability == Some(ability)
-            && sources.firsts.allows(a.first)
-            && super::super::amounts_pay(pool, a.price)
+        is_it(a) && sources.firsts.allows(a.first) && super::super::amounts_pay(pool, a.price)
     });
     let extra_used = one_of::<L>(ei);
     let payment = |s: &State<L>, act: &super::RichActivation<L::Mana>| {
@@ -241,7 +263,9 @@ pub(in crate::mana) fn manual_pay_extra<
     // The player picks the cards an activation reveals, or says how many counters it removes, at
     // least as many as leave the rest payable.
     let mut number = 0;
-    if of_ability.clone().any(|a| a.number > 0) {
+    if let Some(ability) = ability
+        && of_ability.clone().any(|a| a.number > 0)
+    {
         let mut least = None;
         for act in of_ability.clone() {
             if least.is_none_or(|n| act.number < n) && payment(s, act)?.0 {
@@ -270,7 +294,7 @@ pub(in crate::mana) fn manual_pay_extra<
     // A devotion term is planned once for each color, so its player says which (see CR 106.4).
     let color = if s
         .abilities(t, slot)
-        .any(|(id, a)| id == ability && super::super::devotion::is_one_color(a))
+        .any(|(id, a)| Some(id) == ability && super::super::devotion::is_one_color(a))
     {
         let (mut all, mut paying) = (0, 0);
         for act in of_ability.clone() {
@@ -289,7 +313,7 @@ pub(in crate::mana) fn manual_pay_extra<
     // A term of different colors is planned once for each set of them, so its player says them
     // one at a time.
     let colors = if s.abilities(t, slot).any(|(id, a)| {
-        id == ability
+        Some(id) == ability
             && (a.product().iter()).any(|term| term.kinds == vellum_card::Kinds::DifferentColors)
     }) {
         let (mut all, mut paying) = (Vec::new(), Vec::new());
@@ -338,6 +362,30 @@ pub(in crate::mana) fn manual_pay_extra<
         }
         let changes = super::super::changes::matching(s, t, slot)?;
         let product = changes.choose_from(s, sink, player, base, &allowed)?;
+        if product
+            .mana
+            .is_some_and(|mana| !mana.colors.is_power_of_two())
+        {
+            let ways = choices.iter().filter(|&&(_, result, ..)| result == product);
+            // The player chooses the color of the replaced mana, among those that leave the rest
+            // payable. Each is an activation that makes only that one.
+            let mut of_colors = Vec::new();
+            for &(act, ..) in ways {
+                for k in (0..KINDS).filter(|k| act.terms[0].kinds & (1 << k) != 0) {
+                    let mut of_color = *act;
+                    of_color.terms[0].kinds = 1 << k;
+                    let (payable, plan) = payment(s, &of_color)?;
+                    of_colors.push((of_color, payable, plan));
+                }
+            }
+            let any_pays = of_colors.iter().any(|&(_, payable, _)| payable);
+            of_colors.retain(|&(_, payable, _)| payable || !any_pays);
+            let offered = (of_colors.iter()).fold(0, |all, (act, ..)| all | act.terms[0].kinds);
+            let color = super::super::devotion::ask(s, t, sink, player, slot, offered)?;
+            of_colors.retain(|(act, ..)| act.terms[0].kinds == color);
+            let &(act, _, plan) = of_colors.first().expect("a color offered");
+            return pay_planned(s, t, sink, (player, slot), &act, plan).map(|()| (remaining, None));
+        }
         // One product may be planned in several ways, by what the player's kinds of mana add.
         let planned = |only_payable: bool| {
             (choices.iter())
@@ -364,8 +412,22 @@ pub(in crate::mana) fn manual_pay_extra<
         }
         chosen
     };
+    let plan = (price_spend, made, restricted_made);
+    pay_planned(s, t, sink, (player, slot), act, plan)?;
+    Ok((remaining, None))
+}
+
+/// Carries out `act` of the permanent in `slot` as `plan` says.
+fn pay_planned<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    (player, slot): (Seat, L::Slot),
+    act: &RichActivation<L::Mana>,
+    (price_spend, made, restricted_made): ActivationPayment<L::Mana>,
+) -> Result<(), Full> {
     // The cards are revealed already.
-    let act = &super::RichActivation { number: 0, ..*act };
+    let act = &RichActivation { number: 0, ..*act };
     sink.together();
     let activated = activate_extra_step(
         s,
@@ -379,8 +441,7 @@ pub(in crate::mana) fn manual_pay_extra<
         restricted_made,
     );
     sink.apart();
-    activated?;
-    Ok((remaining, None))
+    activated
 }
 
 /// One activation of the extra source at `extra`.

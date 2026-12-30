@@ -409,6 +409,16 @@ impl<L: Layout> Sources<L> {
         } else {
             Lock::NONE.excluding(exclude)
         };
+        if scan.rich_mana && super::shared::possible(t) {
+            super::rich::repeats::shared::collect_shared(
+                s,
+                t,
+                player,
+                &exclude,
+                paying,
+                &mut out.extras,
+            )?;
+        }
         let (apart, watched) = paying.set_apart(s, t, player);
         let classes = &mut out.classes;
         for (slot, d) in controlled(s, player) {

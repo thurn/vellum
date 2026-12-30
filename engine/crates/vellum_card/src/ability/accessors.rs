@@ -203,11 +203,15 @@ impl Ability {
     /// specifically says otherwise." The player who does pays its cost and controls the ability.
     /// Nullhide Ferox.
     ///
+    /// A mana ability says it too, and its mana goes to the player who activates it. A payment by
+    /// another player than the permanent's controller plans one whose whole cost is removing
+    /// counters from its source: the card table refuses any other. Mana Cache.
+    ///
     /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
     #[must_use]
     pub const fn any_player(self) -> Ability {
         assert!(
-            matches!(self.kind, AbilityKind::Activated),
+            matches!(self.kind, AbilityKind::Activated | AbilityKind::Mana),
             "only an activated ability says who may activate it"
         );
         self.flagged(ANY_PLAYER, true)

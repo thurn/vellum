@@ -159,7 +159,7 @@ fn of_one_kind<L: Layout>(
         let (colors, amount) = match product.mana {
             Some(mana) => (
                 mana.colors,
-                u64::from(mana.amount)
+                mana.amount
                     .checked_mul(product.multiplier)
                     .ok_or(Full::here())?,
             ),
@@ -282,7 +282,7 @@ fn of_units<L: Layout>(
     for product in products {
         // Each way to choose a kind for every unit, with how much of it is made.
         let ways: Vec<Vec<(usize, u64)>> = if let Some(mana) = product.mana {
-            let amount = u64::from(mana.amount).saturating_mul(product.multiplier);
+            let amount = mana.amount.saturating_mul(product.multiplier);
             each_kind(mana.colors).map(|k| vec![(k, amount)]).collect()
         } else {
             units.iter().fold(vec![Vec::new()], |ways, &(kinds, n)| {

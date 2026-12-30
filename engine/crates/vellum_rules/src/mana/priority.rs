@@ -3,9 +3,7 @@
 //! Implements: none. Offers the activations of CR 605.3, which `mana::pay` implements.
 
 use crate::bitboard::Bitboard;
-use crate::card::{
-    Ability, AbilityKind, ChosenKind, CostAction, ManaColor, ManaCost, ManaSet, ObjectAbility,
-};
+use crate::card::{Ability, ChosenKind, CostAction, ManaColor, ManaCost, ManaSet, ObjectAbility};
 use crate::continuous::ability_cost::{Begins, is_raised, mana_life_added};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
@@ -23,19 +21,17 @@ use crate::table::{
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
 
-use super::KINDS;
-use super::pay::activate_consuming;
 use super::pool::{Funds, FundsCell};
 use super::production::activate_product;
 use super::raised::{
     can_activate, is_counter_mana_now, is_raised_mana, is_toll_mana_now, outlet_has_price,
 };
-use super::remembered::{self, Paying};
+use super::remembered::Paying;
 use super::solver::lowest_kind;
-use super::sources::{
-    allowed, alternative_ability, can_tap, controlled, is_alternative, sacrifice_without_tap,
-    source,
-};
+use super::sources::{allowed, can_tap, controlled, is_alternative, sacrifice_without_tap, source};
+
+mod activations;
+use activations::{add_activations, tapped_sacrifice};
 
 /// A source with an ability planned in sequence ([`is_planned`]: one with a price, a condition
 /// or a limit, for example), a dynamic choice of kinds or restricted mana of several terms
@@ -287,7 +283,7 @@ fn has_mana_priced<L: Layout>(
 /// (§7.2), not of each class of sources: a player taps the permanent they mean, an Island
 /// rather than the Mox Sapphire that makes the same mana. A list these would fill takes as
 /// many as fit: tapping ahead is never needed, as a payment taps for itself.
-pub fn standalone_options<L: Layout>(
+pub(super) fn standalone_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -512,12 +508,15 @@ fn activate_unpriced<L: Layout>(
     let (kinds, consume) = (printed.produces().colors, is_consumed(printed));
     if kinds.is_power_of_two() {
         let color = ManaColor::ALL[lowest_kind(kinds)];
+        let which = super::pay::Which::Named(ability);
         if printed.spend().is_some() {
             return super::pay::activate_as::<L, true>(
-                s, t, sink, permanent, color, consume, None, None,
+                s, t, sink, permanent, color, consume, which, None,
             );
         }
-        return activate_consuming(s, t, sink, permanent, color, consume);
+        return super::pay::activate_as::<L, false>(
+            s, t, sink, permanent, color, consume, which, None,
+        );
     }
     s.ask(Pending::ManaColor { slot, ability });
     Ok(())
@@ -544,12 +543,13 @@ pub(crate) fn activate_chosen<L: Layout>(
         .map_or((false, false), |(_, p)| {
             (is_consumed(p), p.spend().is_some())
         });
+    let which = super::pay::Which::Named(ability);
     if restricted {
         return super::pay::activate_as::<L, true>(
-            s, t, sink, permanent, color, consume, None, None,
+            s, t, sink, permanent, color, consume, which, None,
         );
     }
-    activate_consuming(s, t, sink, permanent, color, consume)
+    super::pay::activate_as::<L, false>(s, t, sink, permanent, color, consume, which, None)
 }
 
 /// Whether `ability` of the permanent in `slot` is a standalone mana ability offered as
@@ -674,186 +674,4 @@ fn unlocked<L: Layout>(
         .filter(|&(slot, d)| accepts(slot, d))
         .map(|(slot, _)| slot)
         .collect()
-}
-
-/// Whether the untapped source `player` controls in `slot` makes mana for {T} alone and also
-/// has a mana ability that sacrifices it ([`alternative_ability`]): a Treasure, whose one mana
-/// ability sacrifices it, has none beside it.
-fn is_alternative_source<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-) -> bool {
-    source(s, t, player, slot, s.derived(slot)).is_some_and(|(.., consumed)| {
-        !consumed || remembered::restricted_beside_sacrifice(s, t, slot)
-    }) && alternative_ability(s, t, slot).is_some()
-}
-
-/// The mana ability of the untapped permanent in `slot` that taps and sacrifices it, as a Treasure's
-/// does, for one that [`source`] finds nothing for because another of its abilities is planned in
-/// sequence ([`needs_ability_options`]), as in a creature that is a Treasure and was given "{T}: Add one
-/// mana of any of this creature's colors. Activate only if ...", or because an effect changes what a
-/// tap of it makes, as "whenever a player taps a land for mana" does.
-#[cold]
-#[inline(never)]
-fn tapped_sacrifice<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-) -> Option<ObjectAbility> {
-    if !can_tap(s, t, player, slot, s.derived(slot)) {
-        return None;
-    }
-    s.abilities(t, slot).find_map(|(ability, a)| {
-        (is_consumed(a)
-            && a.cost().does(CostAction::Tap)
-            && !a.timing().needs_priority()
-            && a.produces().colors != 0
-            && !is_raised(s, t, player, slot, a)
-            && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability)))
-        .then_some(ability)
-    })
-}
-
-#[allow(clippy::too_many_lines)] // One pass over the ways a source is offered.
-fn add_activations<L: Layout, const AT_PRIORITY: bool>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    out: &mut L::Queue<Opt<L>, OPTIONS>,
-    sources: Bitboard<L::Slot>,
-) {
-    let remembers = t.can(Capability::RemembersMana);
-    let alternatives = t.can(Capability::SacrificeAlternative);
-    let mana_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
-    let priced = t.can(Capability::PricedMana);
-    let rich = priced || t.can(Capability::ManaChanges);
-    let kept_restricted = |slot| remembered::restricted_beside_sacrifice(s, t, slot);
-    let funds = std::cell::OnceCell::new();
-    // Tapping ahead is optional, so a full list keeps the options it already holds.
-    let _full = Candidates::<L>::extend_options(out, sources, |out, slot| {
-        let d = s.derived(slot);
-        // Its restricted mana too: the mana remembers what it may be spent on.
-        let restricted = || remembered::restricted_kinds(s, t, player, slot, d);
-        let more = if remembers { restricted() } else { 0 };
-        let individual = AT_PRIORITY && rich && needs_ability_options(s, t, slot);
-        let plain = source(s, t, player, slot, d);
-        // A Treasure that also taps for restricted mana is sacrificed by an option of its own, below.
-        let named = plain.filter(|&(.., consumed)| !consumed || !kept_restricted(slot));
-        let plain_kinds = named.map_or(0, |(kinds, ..)| kinds);
-        // Offer a restricted tap ability by index when an unrestricted one shares its color.
-        let overlap = if AT_PRIORITY && remembers {
-            plain_kinds & more
-        } else {
-            0
-        };
-        let kinds = if individual {
-            intrinsic_now(s, t, player, slot, d)
-                | named
-                    .filter(|&(.., consumed)| consumed)
-                    .map_or(0, |(kinds, ..)| kinds)
-        } else {
-            named.map_or_else(
-                || {
-                    if mana_changes {
-                        super::changes::standalone_kinds(s, t, player, slot, d)
-                    } else {
-                        0
-                    }
-                },
-                |(kinds, ..)| kinds,
-            )
-        } | more;
-        if kinds != 0 {
-            for kind in (0..KINDS).filter(|&k| kinds & (1 << k) != 0) {
-                let option = Opt::Mana {
-                    slot,
-                    color: ManaColor::ALL[kind],
-                };
-                out.push(option)?;
-            }
-        }
-        if t.can(Capability::ActivationTax) {
-            super::raised::options(s, t, player, slot, &funds, out)?;
-        }
-        if (rich || overlap != 0) && can_tap(s, t, player, slot, d) {
-            for (ability, a) in s.abilities(t, slot) {
-                if a.kind() != AbilityKind::Mana {
-                    continue;
-                }
-                let words = s.ability_words(t, slot, ability);
-                let raised = is_raised(s, t, player, slot, a);
-                let tap_product = (is_tap_product(a, individual)
-                    || (overlap != 0 && is_restricted_tap(a, overlap)))
-                    && !raised
-                    && super::toll::can_pay_added(s, t, player, slot)
-                    && allowed(s, t, slot, a, player, || words)
-                    && !super::limits::used_up(s, t, slot, ability, a)
-                    && (AT_PRIORITY
-                        || !has_dynamic_kinds(a)
-                        || super::changes::dynamic_kinds(s, t, slot, a, &words) == 0);
-                if tap_product
-                    || (priced
-                        && !raised
-                        && is_tap_with_mana_price(a)
-                        && !super::limits::used_up(s, t, slot, ability, a)
-                        && is_mana_priced_now(s, t, player, slot, ability, a, &words, &funds))
-                {
-                    out.push(Opt::Activate { slot, ability })?;
-                }
-            }
-        }
-        // A mana ability whose cost takes life or energy, removes a counter, untaps its source or is mana
-        // with no {T}, which need not tap its source.
-        if priced {
-            let untap = super::sources::can_untap(s, t, player, slot, d);
-            for (ability, a) in s.abilities(t, slot) {
-                if is_raised(s, t, player, slot, a) {
-                    continue;
-                }
-                if is_counter_mana_now(s, t, player, slot, ability, a)
-                    || is_toll_mana_now(s, t, player, slot, ability, a)
-                    || (((untap && is_untap_with_mana_price(a)) || prices_untapped(a))
-                        && !super::limits::used_up(s, t, slot, ability, a)
-                        && is_mana_priced_now(
-                            s,
-                            t,
-                            player,
-                            slot,
-                            ability,
-                            a,
-                            &s.ability_words(t, slot, ability),
-                            &funds,
-                        ))
-                {
-                    out.push(Opt::Activate { slot, ability })?;
-                }
-            }
-        }
-        // A fixed sacrifice ability is still available when mana changes or another
-        // ability route this source away from the plain solver.
-        if alternatives
-            && plain.is_none()
-            && let Some((ability, _)) = sacrifice_without_tap(s, t, player, slot)
-        {
-            out.push(Opt::Activate { slot, ability })?;
-        }
-        if alternatives
-            && plain.is_none()
-            && (mana_changes || needs_ability_options(s, t, slot))
-            && let Some(ability) = tapped_sacrifice(s, t, player, slot)
-        {
-            out.push(Opt::Activate { slot, ability })?;
-        }
-        // A source's mana ability that sacrifices it, beside the ones above
-        // ([`sacrifice_alternative`]): an option of its own, as each kind above activates
-        // another.
-        if alternatives && is_alternative_source(s, t, player, slot) {
-            let ability = alternative_ability(s, t, slot).expect("a source's alternative");
-            out.push(Opt::Activate { slot, ability })?;
-        }
-        Ok(())
-    });
 }

@@ -58,6 +58,28 @@ pub enum ManaChange {
         min_amount: u8,
         replacement: ManaSet,
     },
+    /// "If you tap a matching permanent for mana, it produces one mana of a color of your choice
+    /// instead of any other type and amount." It changes only the taps of the player who controls
+    /// the change, who chooses the color for each tap. A tap that would make no mana makes none
+    /// ([CR 106.12b]): the effect modifies "the mana production event while such an ability is
+    /// resolving and producing mana". Harvest Mage.
+    ///
+    /// [CR 106.12b]: https://yawgatog.com/resources/magic-rules/#R10612b
+    ReplaceWithChosen {
+        tapped: Filter,
+        amount: ChosenManaAmount,
+    },
+    /// "If a player taps a matching permanent for mana, it produces colorless mana instead of any
+    /// other type." The amount stays as it was, and so does a restriction on what the mana may be
+    /// spent on. Mana that a triggered mana ability adds is not changed. Pale Moon.
+    ReplaceTypeColorless { tapped: Filter },
+}
+
+/// How much mana a [`ManaChange::ReplaceWithChosen`] has a permanent produce.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ChosenManaAmount {
+    /// "One mana of a color of your choice instead of any other type and amount."
+    One,
 }
 
 impl ManaChange {
@@ -101,6 +123,8 @@ impl ManaChange {
             }
             | ManaChange::Multiplies { tapped: filter, .. }
             | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
+            | ManaChange::ReplaceWithChosen { tapped: filter, .. }
+            | ManaChange::ReplaceTypeColorless { tapped: filter }
             | ManaChange::AddsChosenColor { source: filter }
             | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => Some(filter),
             ManaChange::Adds {
@@ -121,7 +145,9 @@ impl ManaChange {
             | ManaChange::AddsChosenColor { .. }
             | ManaChange::AddsWhenTappedForChosenColor { .. }
             | ManaChange::Multiplies { .. }
-            | ManaChange::ReplaceIfAtLeast { .. } => None,
+            | ManaChange::ReplaceIfAtLeast { .. }
+            | ManaChange::ReplaceWithChosen { .. }
+            | ManaChange::ReplaceTypeColorless { .. } => None,
         }
     }
 
@@ -136,7 +162,9 @@ impl ManaChange {
             | ManaChange::AddsChosenColor { .. }
             | ManaChange::AddsWhenTappedForChosenColor { .. }
             | ManaChange::Multiplies { .. }
-            | ManaChange::ReplaceIfAtLeast { .. } => None,
+            | ManaChange::ReplaceIfAtLeast { .. }
+            | ManaChange::ReplaceWithChosen { .. }
+            | ManaChange::ReplaceTypeColorless { .. } => None,
         }
     }
 
@@ -160,7 +188,9 @@ impl ManaChange {
             | ManaChange::AddsChosenColor { .. }
             | ManaChange::AddsWhenTappedForChosenColor { .. }
             | ManaChange::Multiplies { .. }
-            | ManaChange::ReplaceIfAtLeast { .. } => true,
+            | ManaChange::ReplaceIfAtLeast { .. }
+            | ManaChange::ReplaceWithChosen { .. }
+            | ManaChange::ReplaceTypeColorless { .. } => true,
         }
     }
 }

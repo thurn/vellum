@@ -447,6 +447,14 @@ fn is_paid_by_the_solver(a: &Ability) -> bool {
         || put_counter(a).is_some()
 }
 
+/// Whether the mana ability `a` is one that a payment would get wrong: one of others that takes more
+/// than counters from its source, or one that a player can stop which a payment may count on.
+fn is_refused_mana(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana
+        && ((a.is_for_others() && (removed_counter(a).is_none() || a.cost().does(CostAction::Tap)))
+            || (a.mana_unless().is_some() && !is_instant_mana(a)))
+}
+
 /// Whether the engine pays the cost of this ability. A mana ability is paid by the mana
 /// solver, which taps its source, sacrifices or exiles it with optional {T}, pays a mana price
 /// and taps it, optionally sacrificing it too, with an {X} only where it says how much mana the
@@ -459,13 +467,16 @@ fn is_paid_by_the_solver(a: &Ability) -> bool {
 /// ([`crate::table::reveal_mana`]), or exiles its card from its owner's hand
 /// ([`is_hand_mana`]), or from its owner's graveyard for a mana price
 /// ([`crate::table::is_graveyard_mana`]). It may also be activated at priority as an instant-only mana
-/// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
+/// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]). One that any player may activate
+/// ([`Ability::any_player`]) only removes counters from its source, without {T}, and one that a
+/// player may pay to stop ([`Ability::mana_unless`]) is instant-only.
 pub fn ability(a: &Ability) -> Result<(), Unpayable> {
+    let refused = is_refused_mana(a);
     // A splice cost is paid as part of the spell spliced onto, and [`check`] reads it so.
-    if is_paid_apart(a) || is_outlet_mana(a) || a.splice().is_some() {
+    if !refused && (is_paid_apart(a) || is_outlet_mana(a) || a.splice().is_some()) {
         return Ok(());
     }
-    if a.kind() == AbilityKind::Mana && !is_paid_by_the_solver(a) {
+    if refused || (a.kind() == AbilityKind::Mana && !is_paid_by_the_solver(a)) {
         return Err(Unpayable::ManaAbility);
     }
     if paid_power::loses_unattached_from(a) {

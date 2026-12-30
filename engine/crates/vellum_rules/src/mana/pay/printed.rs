@@ -69,6 +69,40 @@ pub(super) fn lent_mana<L: Layout>(
     makes_now(s, t, slot, ability, a, color).then_some((card, face, TriggeredAbility::of(i), a))
 }
 
+/// Which mana ability of a source an activation takes, of those that make the color asked for.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::mana) enum Which {
+    /// Any that a payment may activate: never one activated only as an instant (see CR 602.5),
+    /// which the payment did not plan.
+    Planned,
+    /// Such an ability that makes this much mana.
+    Makes(u8),
+    /// The one that its controller activates at priority.
+    Named(ObjectAbility),
+}
+
+impl Which {
+    /// Whether it may be `ability`, which is `a`.
+    pub(super) fn is(self, ability: ObjectAbility, a: &Ability) -> bool {
+        match self {
+            Which::Planned => !a.timing().needs_priority(),
+            Which::Makes(n) => !a.timing().needs_priority() && makes_amount(a) == n,
+            Which::Named(named) => ability == named,
+        }
+    }
+}
+
+/// How much mana one activation of the mana ability `a` makes: one for an ability whose kind
+/// of mana depends on the game, which says no fixed amount.
+fn makes_amount(a: &Ability) -> u8 {
+    let produced = a.produces();
+    if produced == crate::card::ManaSet::NONE && crate::table::has_dynamic_kinds(a) {
+        1
+    } else {
+        produced.amount
+    }
+}
+
 /// Whether `a`, an unrestricted mana ability of the permanent in `slot`, makes `color` and its
 /// controller may activate it now ([`allowed`]).
 pub(super) fn makes_now<L: Layout>(
@@ -140,7 +174,8 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
     let (source, player) = (activation.of.source, activation.of.controller.seat());
     let color = if let Some(mana) = product.mana {
         let color = ManaColor::ALL[super::super::solver::lowest_kind(mana.colors)];
-        let amount = u64::from(mana.amount)
+        let amount = mana
+            .amount
             .checked_mul(product.multiplier)
             .ok_or(Full::here())?;
         let amount = L::Mana::try_from_u64(amount).ok_or(Full::here())?;
@@ -185,11 +220,73 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
 /// by the activation. An ability with dynamic kinds on this path produces exactly one mana.
 pub(in crate::mana) fn choose_product<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
-    player: Seat,
+    (player, slot): (Seat, L::Slot),
     ability: &Ability,
     changes: &changes::MatchingChanges<L::Slot>,
 ) -> Result<changes::Product, Full> {
     let amount = u64::from(ability.produces().amount.max(1));
-    changes.choose(s, sink, player, amount)
+    changes.choose(s, t, sink, (player, slot), amount)
+}
+
+/// What live effects change of the mana that the permanent in `slot` makes for `ability`, whose
+/// cost has {T} only if `tapped`, and the product that `player` chose among their orders: `None`
+/// for an ability that a player may pay to stop, whose product is chosen once nobody has.
+#[allow(clippy::type_complexity)]
+pub(super) fn changes_to<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    (player, slot): (Seat, L::Slot),
+    ability: &Ability,
+    tapped: bool,
+) -> Result<Option<(changes::MatchingChanges<L::Slot>, Option<changes::Product>)>, Full> {
+    if !cost_has_changes(s, t, slot, ability, tapped) {
+        return Ok(None);
+    }
+    let changes = changes::of_cost(s, t, slot, tapped)?;
+    let product = if ability.mana_unless().is_some() {
+        None
+    } else {
+        let to = (player, slot);
+        Some(choose_product(s, t, sink, to, ability, &changes)?)
+    };
+    Ok(Some((changes, product)))
+}
+
+/// Adds the mana of `ability` of the permanent in `slot`, whose cost is paid, of the kind `color` or
+/// as `changed` says ([`changes_to`]). False where a player paid to stop it, and it added none
+/// ([`Ability::mana_unless`]).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn resolve<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    activation: impl Fn() -> crate::state::PendingTrigger<L>,
+    (ability, slot): (&'static Ability, L::Slot),
+    color: ManaColor,
+    words: Option<crate::card::Words>,
+    changed: Option<(changes::MatchingChanges<L::Slot>, Option<changes::Product>)>,
+    watched: Option<&mut Resolving<L>>,
+) -> Result<bool, Full> {
+    if ability.mana_unless().is_some()
+        && crate::interpret::mana_is_stopped(s, t, sink, activation(), ability, words)?
+    {
+        return Ok(false);
+    }
+    let Some((live, product)) = changed else {
+        crate::interpret::mana_ability(s, t, sink, activation, ability, color, words)?;
+        return Ok(true);
+    };
+    let product = if let Some(product) = product {
+        product
+    } else {
+        let to = (activation().of.controller.seat(), slot);
+        choose_product(s, t, sink, to, ability, &live)?
+    };
+    resolve_changed(
+        s, t, sink, activation, ability, color, words, &live, product, watched,
+    )?;
+    Ok(true)
 }

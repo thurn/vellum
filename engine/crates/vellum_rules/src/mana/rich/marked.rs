@@ -50,6 +50,26 @@ impl<M: UnsignedNumber> RichActivation<M> {
         }
         made
     }
+
+    /// The kind of `made` that the ability of a basic land type made, which `made` counts with what
+    /// other effects added: its own kind, or the one that was chosen where an effect lets the player
+    /// choose the color ([`vellum_card::ManaChange::ReplaceWithChosen`]).
+    pub(super) fn intrinsic_kind(&self, made: [M; KINDS]) -> usize {
+        let term = self.terms()[0];
+        let own = |k: &usize| {
+            let added = (self.extra_terms().iter())
+                .filter(|t| t.kinds == 1 << k)
+                .fold(0, |n: u64, t| n.saturating_add(t.amount.to_u64()));
+            term.kinds & (1 << k) != 0
+                && made[*k].to_u64() >= added.saturating_add(term.amount.to_u64())
+        };
+        let lowest = term.kinds.trailing_zeros() as usize;
+        if term.kinds.is_power_of_two() {
+            lowest
+        } else {
+            (0..KINDS).find(own).unwrap_or(lowest)
+        }
+    }
 }
 
 /// How much of the mana of each kind that `plan` of `sources` spends on the cost by its sequence
