@@ -197,9 +197,12 @@ pub(super) fn sources<L: Layout>(
 /// ability says, or their starting life total.
 fn life_after<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> i64 {
     let fixed = replacement::replacements(s, t, ReplacementKind::LosingGame, |p, _, r| {
-        match r.rewrite {
-            Rewrite::ExileSourceAndSetLife(&Amount::Fixed(n)) if p == slot => Some(i64::from(n)),
-            _ => None,
+        if let Rewrite::ExileSourceAndSetLife(&Amount::Fixed(n)) = r.rewrite
+            && p == slot
+        {
+            Some(i64::from(n))
+        } else {
+            None
         }
     })
     .next();

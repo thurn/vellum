@@ -51,14 +51,15 @@ pub(crate) fn spell_least_x(face: &Face, costs: Castings) -> u8 {
     face.spell_ability_with(costs).map_or(0, Ability::least_x)
 }
 
-/// The least X of a suspend cost that an effect lets the caster pay: 1 where the card says "Suspend
-/// X—[cost]. X can't be 0.", which is about that X whoever pays it, and otherwise 0.
-fn suspend_least_x(face: &Face, costs: Castings, grants: &KeyedGrants) -> u8 {
+/// The least X of a cost that an effect lets the caster pay. For a suspend cost, 1 where the card says
+/// "Suspend X—[cost]. X can't be 0.", which is about that X whoever pays it. For a blitz that is given
+/// to spells with some mana value or greater, the X that reaches it. Otherwise 0.
+fn given_least_x(face: &Face, costs: Castings, grants: &KeyedGrants) -> u8 {
     let grant = (costs.granted_keyed()).and_then(|number| grants.get(number));
     if grant == Some(KeyedGrant::SUSPEND) {
         face.suspend_least_x()
     } else {
-        0
+        grant.map_or(0, |grant| grant.least_x(face.cost))
     }
 }
 
@@ -168,7 +169,7 @@ fn x_range_with_costs(
     if in_mana_cost {
         min = Some(min.unwrap_or(0));
     }
-    min.map(|min| min.max(suspend_least_x(face, costs, grants)))
+    min.map(|min| min.max(given_least_x(face, costs, grants)))
 }
 
 /// Whether `player` may announce `x` for the spell of the card in `slot`, cast as `face`, under

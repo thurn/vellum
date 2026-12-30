@@ -26,6 +26,11 @@ def checkout() -> Path:
     return paths.cache_root() / "oracles" / "xmage"
 
 
+def java_escaped(name: str) -> str:
+    """`name` as a Java string literal writes it, whose quotation marks have a backslash."""
+    return name.replace('"', '\\"')
+
+
 def card_source(card: str, root: Path) -> Path | None:
     """The source of a card's class in the XMage checkout at `root`: by its name, else by its
     first face's, else as a set file lists it (`new SetCardInfo("Name", ..., mage.cards.x.Class
@@ -36,7 +41,9 @@ def card_source(card: str, root: Path) -> Path | None:
         if found and (path := cards / found[0].lower() / f"{found}.java").is_file():
             return path
     listed = re.compile(
-        r'new SetCardInfo\("' + re.escape(card.split(" // ")[0]) + r'"[^;]*?'
+        r'new SetCardInfo\("'
+        + re.escape(java_escaped(card.split(" // ")[0]))
+        + r'"[^;]*?'
         r"mage\.cards\.(\w)\.(\w+)\.class"
     )
     for sets in sorted((root / "Mage.Sets" / "src" / "mage" / "sets").glob("*.java")):
@@ -317,7 +324,8 @@ def xmage_cards(checkout: Path) -> set[str]:
         for m in pattern.finditer(text):
             name = m.group(1)
             if name not in excluded:
-                names.add(name)
+                # Java escapes the quotation marks of Henzie "Toolbox" Torre.
+                names.add(name.replace('\\"', '"'))
     return names
 
 

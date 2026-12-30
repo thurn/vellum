@@ -385,6 +385,18 @@ impl super::Ctx {
         format!("each {spell} {who} cast has emerge. The emerge cost is equal to its mana cost")
     }
 
+    /// "each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to
+    /// its mana cost" ([`crate::Governed::GrantBlitzAtManaCost`]).
+    pub(super) fn granted_blitz(&mut self, spells: Filter) -> String {
+        let kind = super::filters::Kind::Spell;
+        let spell = self.noun(spells, kind).singular(kind);
+        let (spell, value) = match spell.split_once(" with mana value ") {
+            Some((spell, value)) => (spell, format!(" with mana value {value}")),
+            None => (spell.as_str(), String::new()),
+        };
+        format!("each {spell} you cast{value} has blitz. The blitz cost is equal to its mana cost")
+    }
+
     /// "each Vampire creature card you own that isn't on the battlefield has madness. The madness
     /// cost is equal to its mana cost" ([`crate::Governed::GrantMadness`]).
     pub(super) fn granted_madness(&mut self, cards: Filter) -> String {

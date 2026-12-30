@@ -755,6 +755,10 @@ fn warp_trigger_text<L: Layout>(
         // The words of myriad's reminder text. The card that has it may print none.
         return Some("Exile the tokens at end of combat.".to_owned());
     }
+    if of.ability.is_given_blitz() {
+        // The words of blitz's reminder text, since the card's own text has no blitz.
+        return Some("Sacrifice this at the beginning of the next end step.".to_owned());
+    }
     if of.ability.is_mobilize_sacrifice() {
         return Some("Sacrifice them at the beginning of the next end step.".to_owned());
     }

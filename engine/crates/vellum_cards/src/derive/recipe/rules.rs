@@ -63,7 +63,7 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                             out.extend(second_spell_opening(def, place, spells, change));
                         }
                     }
-                    Governed::KeyedCost { spells, .. } => {
+                    Governed::KeyedCost { spells, .. } | Governed::GrantBlitzAtManaCost(spells) => {
                         out.extend(keyed_openings(def, place, spells, 0));
                     }
                     Governed::AlternativeCost {

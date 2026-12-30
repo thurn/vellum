@@ -20,6 +20,13 @@ pub enum GrantedKeyword {
     Warp,
     /// Evoke, which [`crate::Governed::GrantEvoke`] gives some permanent spells.
     Evoke,
+    /// Blitz, its cost the mana cost of the face cast, which
+    /// [`crate::Governed::GrantBlitzAtManaCost`] gives some creature spells.
+    Blitz {
+        /// The least mana value of the spells it is given, which the X that the caster announces
+        /// has to reach.
+        least_mana_value: u8,
+    },
     /// No keyword: the cost some spells may be cast for rather than their mana cost, from
     /// whatever zone ([`crate::Governed::AlternativeCost`]), as "{W}{U}{B}{R}{G}".
     Cost,
@@ -168,6 +175,39 @@ impl KeyedGrant {
         }
     }
 
+    /// A blitz for the mana cost of the face cast ([`GrantedKeyword::Blitz`]), given to spells with
+    /// at least this mana value.
+    pub const fn blitz(least_mana_value: u8) -> KeyedGrant {
+        KeyedGrant {
+            keyword: GrantedKeyword::Blitz { least_mana_value },
+            cost: ManaCost::NONE,
+            parts: &[],
+        }
+    }
+
+    /// The least X that may be announced for a spell with the mana cost `printed` cast for this
+    /// cost: the one that gives it the least mana value of the spells that have the keyword (see
+    /// [CR 202.3e]): "X is treated as the number chosen for it while the object is on the stack."
+    ///
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    pub fn least_x(self, printed: ManaCost) -> u8 {
+        if let GrantedKeyword::Blitz { least_mana_value } = self.keyword
+            && printed.x > 0
+        {
+            let printed_value = printed.mana_value();
+            least_mana_value
+                .saturating_sub(printed_value)
+                .div_ceil(printed.x)
+        } else {
+            0
+        }
+    }
+
+    /// Whether it is a blitz, whose cost is the mana cost of the face cast.
+    pub const fn is_blitz(self) -> bool {
+        matches!(self.keyword, GrantedKeyword::Blitz { .. })
+    }
+
     /// Generic mana equal to the mana value ([`GrantedKeyword::ManaValue`]), read of the face
     /// cast.
     pub const MANA_VALUE: KeyedGrant = KeyedGrant {
@@ -224,6 +264,10 @@ impl KeyedGrant {
                 cost: self.cost,
                 parts: self.parts,
             },
+            GrantedKeyword::Blitz { .. } => CastingOption::Blitz {
+                cost: printed,
+                parts: self.parts,
+            },
             GrantedKeyword::Cost
             | GrantedKeyword::Suspend
             | GrantedKeyword::CostFrom(_)
@@ -246,6 +290,7 @@ impl KeyedGrant {
             GrantedKeyword::Flashback => Some(CastingKind::Flashback),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
             GrantedKeyword::Evoke => Some(CastingKind::Evoke),
+            GrantedKeyword::Blitz { .. } => Some(CastingKind::Blitz),
             GrantedKeyword::Foretell => Some(CastingKind::Foretell),
             GrantedKeyword::Madness => Some(CastingKind::Madness),
             GrantedKeyword::Miracle | GrantedKeyword::MiracleReduced(_) => {
@@ -269,6 +314,7 @@ impl KeyedGrant {
             GrantedKeyword::Warp
             | GrantedKeyword::Suspend
             | GrantedKeyword::Evoke
+            | GrantedKeyword::Blitz { .. }
             | GrantedKeyword::Foretell
             | GrantedKeyword::Madness
             | GrantedKeyword::Miracle
@@ -299,8 +345,10 @@ impl KeyedGrant {
     /// Whether a spell may be cast for it from a graveyard (see CR 702.81a).
     pub const fn from_graveyard(self) -> bool {
         use GrantedKeyword as K;
-        matches!(self.keyword, K::Keyed(_) | K::Cost | K::ManaValue)
-            || matches!(self.keyword, K::LifeForManaValueFrom(z) if z.contains(crate::ids::Zone::Graveyard))
+        matches!(
+            self.keyword,
+            K::Keyed(_) | K::Cost | K::ManaValue | K::Blitz { .. }
+        ) || matches!(self.keyword, K::LifeForManaValueFrom(z) if z.contains(crate::ids::Zone::Graveyard))
     }
 
     /// The places it may have among a game's grants ([`KeyedGrants`]), the first that is free
@@ -309,7 +357,7 @@ impl KeyedGrant {
     /// ([`Castings::retraces_with`]), and any other cost leaves those places free for one.
     const fn places(self) -> [usize; KeyedGrants::MOST] {
         match self.keyword {
-            GrantedKeyword::Keyed(_) => [0, 2, 3, 1],
+            GrantedKeyword::Keyed(_) | GrantedKeyword::Blitz { .. } => [0, 2, 3, 1],
             GrantedKeyword::Cost => [2, 0, 3, 1],
             GrantedKeyword::Warp => [1, 3, 2, 0],
             GrantedKeyword::CostFrom(_)

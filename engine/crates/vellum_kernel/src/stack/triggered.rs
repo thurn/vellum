@@ -19,7 +19,8 @@ use crate::layout::Small;
 /// ones, the return of a spell exiled as it resolved
 /// ([`TriggeredAbility::exiled_spell_return`]), a rebound's that an effect gave the spell
 /// ([`TriggeredAbility::given_rebound`]), a warp's that a rule change gave the card
-/// ([`TriggeredAbility::given_warp`]), the exile of myriad's tokens
+/// ([`TriggeredAbility::given_warp`]), a blitz's that a rule change gave the spell
+/// ([`TriggeredAbility::given_blitz`]), the exile of myriad's tokens
 /// ([`TriggeredAbility::myriad_exile`]) and the one earthbend creates
 /// ([`TriggeredAbility::earthbend`]).
 /// Two bytes in each record would cost a [`Small`] state 312 bytes.
@@ -28,7 +29,7 @@ pub struct TriggeredAbility(u8);
 
 const _: () = assert!(
     (TriggeredAbility::CASTING_START as usize) + Castings::MOST
-        <= TriggeredAbility::GIVEN_MIRACLE as usize
+        <= TriggeredAbility::GIVEN_BLITZ as usize
 );
 
 /// An activated ability is named as a triggered one is, by the number its face gives it, where a
@@ -55,6 +56,7 @@ impl TriggeredAbility {
     const GIVEN_MIRACLE: u8 = 119;
     const MOBILIZE_SACRIFICE: u8 = 118;
     const GIVEN_CASCADE: u8 = 117;
+    const GIVEN_BLITZ: u8 = 116;
 
     /// The delayed triggered ability that returns the card of a spell an effect exiled as it
     /// resolved (see CR 603.7). It is [`vellum_card::Ability::exiled_spell_return`], whatever the
@@ -86,6 +88,18 @@ impl TriggeredAbility {
     #[inline]
     pub const fn is_given_warp(self) -> bool {
         self.0 == Self::GIVEN_WARP
+    }
+
+    /// The delayed triggered ability of a spell cast for a blitz cost that a rule change gave it
+    /// (see CR 702.152a). It is [`vellum_card::Ability::BLITZ_SACRIFICE`], whatever the card.
+    pub const fn given_blitz() -> TriggeredAbility {
+        TriggeredAbility(Self::GIVEN_BLITZ)
+    }
+
+    /// Whether this is [`TriggeredAbility::given_blitz`].
+    #[inline]
+    pub const fn is_given_blitz(self) -> bool {
+        self.0 == Self::GIVEN_BLITZ
     }
 
     /// The delayed triggered ability of a spell to which an effect gave rebound (see
@@ -234,6 +248,9 @@ impl TriggeredAbility {
         }
         if self.is_given_warp() {
             return const { &vellum_card::Ability::warp() };
+        }
+        if self.is_given_blitz() {
+            return const { &vellum_card::Ability::BLITZ_SACRIFICE };
         }
         if self.is_given_madness() {
             return &vellum_card::GIVEN_MADNESS_CAST;

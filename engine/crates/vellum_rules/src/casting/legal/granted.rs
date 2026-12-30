@@ -34,7 +34,8 @@ use vellum_kernel::memos::AbilityKey;
 /// to a card in its owner's hand, so the card must have it there too: a card whose other face the
 /// filter accepts does not (see CR 712.6a). A cost of spells cast from a named zone is for a card
 /// there, and one offered once each turn is given while a permanent that says it has not been used
-/// this turn. A free cast "once during each of your turns" is given on that player's turn alone.
+/// this turn. A blitz costs the mana cost of the face, so a face with none has no blitz cost that can
+/// be paid (see CR 118.6). A free cast "once during each of your turns" is given on that player's turn alone.
 fn numbers<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -86,6 +87,7 @@ fn numbers<L: Layout, const TARGETS: bool>(
         let holds = |condition| crate::interpret::holds_for(s, t, slot, now.player, condition);
         (given
             && grant.condition().is_none_or(holds)
+            && (!grant.is_blitz() || face.has_mana_cost)
             && (grant.keyword != GrantedKeyword::Warp || s.is_given_warp(t, slot)))
         .then_some(number)
     })
@@ -124,13 +126,16 @@ fn accepts<L: Layout>(
     | Governed::CastFreeOnceEachTurn { spells, .. }
     | Governed::LifeForManaValueOnce { spells, .. }
     | Governed::CollectEvidenceInstead { spells, .. }
+    | Governed::GrantBlitzAtManaCost(spells)
     | Governed::PayManaValueInstead(spells)
     | Governed::AlternativeCost { spells, .. }) = what
     else {
         unreachable!("a rule of kind KeyedCost")
     };
+    // The spell may have it for some X, which the caster then has to announce (see CR 601.2b).
+    let x = (what.keyed_grant()).map_or(0, |grant| u64::from(grant.least_x(face.cost)));
     rule_change::any_accepts(s, t, player, Rules::NONE.with(id), &|_, words| {
-        rule_change::accepts_through(spells, face, spelled, 0, words)
+        rule_change::accepts_through(spells, face, spelled, x, words)
     })
 }
 

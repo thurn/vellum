@@ -205,6 +205,13 @@ impl Ctx {
                 let less = self.less_by(*amount, "cast");
                 format!("{plural} cost {less}")
             }
+            // "Blitz costs you pay cost {1} less for each time you've cast your commander".
+            SpellCost::LessByForKind(kind, amount)
+                if players == Players::You && spells == Filter::Any =>
+            {
+                let less = self.less_by(*amount, "cast").replacen(" to cast", "", 1);
+                format!("{} costs you pay cost {less}", cost_name(kind))
+            }
             SpellCost::LessByForKind(kind, amount) => {
                 let paying = format!("cast if you pay their {} costs", cost_name(kind));
                 let less = self.less_by(*amount, &paying);

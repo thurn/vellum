@@ -18,6 +18,9 @@ impl Malformed {
             Malformed::GivenEvoke => {
                 "a rule that gives spells evoke gives the permanents they become the trigger too: list `Ability::evoke()` in the face's `.grants(...)`, for \"you\", from a hand, a library or exile, at a cost with no {X}"
             }
+            Malformed::GivenBlitz => {
+                "a rule that gives spells blitz gives the permanents they become the trigger too: list `Ability::GIVEN_BLITZ_DRAW` in the face's `.grants(...)`, for \"you\""
+            }
             Malformed::DecayedCounter => {
                 "a decayed counter gives its creature the whole keyword: list `Ability::decayed(n)` in the face's `.grants(...)`, where `n` is the index of an `Ability::decayed_sacrifice()` in its `.abilities(...)`"
             }

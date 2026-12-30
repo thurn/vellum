@@ -21386,5 +21386,65 @@
       "reveals that choice as they put their commander into the command zone ",
       "before the game begins. See rules 103.2c and 607.2p.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Henzie \"Toolbox\" Torre",
+    "scenario": [
+      "a creature cast for the blitz it is given attacks, is sacrificed and ",
+      "draws"
+    ],
+    "reason": [
+      "Of the keywords that a static ability gives a permanent spell, Forge ",
+      "keeps only offspring as the spell becomes a permanent, so the creature ",
+      "loses the blitz it was given: it has no haste and draws no card as it ",
+      "dies."
+    ],
+    "code": "forge-game/src/main/java/forge/game/GameAction.java#changeZone",
+    "cr": [
+      "CR 400.7b (https://yawgatog.com/resources/magic-rules/#R4007b): ",
+      "\"Effects from static abilities that grant an ability to a permanent ",
+      "spell that functions on the battlefield continue to apply to the ",
+      "permanent that spell becomes (see rule 611.3d).\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Henzie \"Toolbox\" Torre",
+    "scenario": [
+      "a creature with a given blitz that dies early draws, and nothing is ",
+      "sacrificed"
+    ],
+    "reason": [
+      "Of the keywords that a static ability gives a permanent spell, Forge ",
+      "keeps only offspring as the spell becomes a permanent, so the creature ",
+      "loses the blitz it was given: it has no haste and draws no card as it ",
+      "dies."
+    ],
+    "code": "forge-game/src/main/java/forge/game/GameAction.java#changeZone",
+    "cr": [
+      "CR 400.7b (https://yawgatog.com/resources/magic-rules/#R4007b): ",
+      "\"Effects from static abilities that grant an ability to a permanent ",
+      "spell that functions on the battlefield continue to apply to the ",
+      "permanent that spell becomes (see rule 611.3d).\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Henzie \"Toolbox\" Torre",
+    "scenario": "blitz costs less for the casts of both of two commanders",
+    "reason": [
+      "Of the keywords that a static ability gives a permanent spell, Forge ",
+      "keeps only offspring as the spell becomes a permanent, so the creature ",
+      "loses the blitz it was given: it has no haste and draws no card as it ",
+      "dies."
+    ],
+    "code": "forge-game/src/main/java/forge/game/GameAction.java#changeZone",
+    "cr": [
+      "CR 400.7b (https://yawgatog.com/resources/magic-rules/#R4007b): ",
+      "\"Effects from static abilities that grant an ability to a permanent ",
+      "spell that functions on the battlefield continue to apply to the ",
+      "permanent that spell becomes (see rule 611.3d).\""
+    ]
   }
 ]

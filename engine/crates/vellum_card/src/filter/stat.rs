@@ -437,6 +437,27 @@ impl Filter {
         }
     }
 
+    /// The least mana value that a spell needs for this filter to accept it, as "creature spell with
+    /// mana value 4 or greater" asks for 4: of a filter that names one number or lists one among
+    /// others that must all accept the spell. 0 for any other filter.
+    pub const fn least_mana_value(&self) -> u8 {
+        if let Some((Comparison::AtLeast, n)) = self.stat_number(Stat::ManaValue) {
+            return if n > 0 { n.unsigned_abs() } else { 0 };
+        }
+        let mut least = 0;
+        if let Filter::All(filters) = *self {
+            let mut i = 0;
+            while i < filters.len() {
+                let one = filters[i].least_mana_value();
+                if one > least {
+                    least = one;
+                }
+                i += 1;
+            }
+        }
+        least
+    }
+
     /// Whether this is [`mana_value_of_that_spell`], whose number a rule change keeps from the
     /// time its effect began.
     pub const fn is_mana_value_of_that_spell(&self) -> bool {

@@ -147,6 +147,8 @@ impl Governed {
                 cost,
                 parts: &[],
             })
+        } else if let Governed::GrantBlitzAtManaCost(spells) = *self {
+            Some(KeyedGrant::blitz(spells.least_mana_value()))
         } else if let Governed::PayManaValueInstead(_) = *self {
             Some(KeyedGrant::MANA_VALUE)
         } else if let Governed::GrantMadness(_) = *self {
@@ -551,6 +553,18 @@ impl RuleChange {
         RuleChange {
             players: Players::You,
             what: Governed::GrantEvoke { filter, from, cost },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Each [creature spell] you cast has blitz. The blitz cost is equal to its mana cost."
+    /// ([`Governed::GrantBlitzAtManaCost`]). The face lists
+    /// [`Ability::GIVEN_BLITZ_DRAW`](crate::Ability::GIVEN_BLITZ_DRAW) in its
+    /// [`Face::grants`](crate::Face::grants) too.
+    pub const fn spells_have_blitz(spells: Filter) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantBlitzAtManaCost(spells),
             when: When::AsUsual,
         }
     }

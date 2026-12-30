@@ -584,6 +584,7 @@ impl Ctx {
             Governed::GrantOffspring { spells, cost } => {
                 return self.granted_offspring(spells, cost);
             }
+            Governed::GrantBlitzAtManaCost(spells) => return self.granted_blitz(spells),
             Governed::CastFreeOnceEachTurn { spells, from } => {
                 return self.free_once_each_turn(spells, from);
             }

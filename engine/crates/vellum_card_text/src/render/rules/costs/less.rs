@@ -58,6 +58,10 @@ impl Ctx {
                 n,
                 Amount::Tally(Players::EachPlayer, crate::Tally::SpellsCast, crate::Span::ThisTurn),
             ) => format!("{{{n}}} less to {action} for each other spell cast this turn"),
+            Amount::CommanderCasts(Players::You) => format!(
+                "{{1}} less to {action} for each time you've cast your commander from the command \
+                 zone this game"
+            ),
             Amount::Count(objects) if let Some(cards) = self.types_or_adventures(*objects) => {
                 format!("{{X}} less to {action}, where X is the number of {cards}")
             }

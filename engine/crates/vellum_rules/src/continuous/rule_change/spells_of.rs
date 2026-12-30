@@ -91,6 +91,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlockThoughTapped(_)
         | Governed::GrantWarp { .. }
         | Governed::GrantEvoke { .. }
+        | Governed::GrantBlitzAtManaCost(_)
         | Governed::GrantOffspring { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::LifeForManaValueOnce { .. }

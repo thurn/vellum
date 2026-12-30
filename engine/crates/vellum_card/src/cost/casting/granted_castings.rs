@@ -119,6 +119,15 @@ impl Castings {
             .is_some_and(|grant| grant.keyword == GrantedKeyword::Warp)
     }
 
+    /// Whether the cast pays the blitz cost a rule change gives
+    /// ([`crate::Governed::GrantBlitzAtManaCost`]), one of `grants`, the game's.
+    #[inline]
+    pub fn pays_granted_blitz(self, grants: &KeyedGrants) -> bool {
+        self.granted_keyed()
+            .and_then(|number| grants.get(number))
+            .is_some_and(KeyedGrant::is_blitz)
+    }
+
     /// Whether the cast pays the jump-start an effect grants ([`crate::Modification::GrantJumpStart`]),
     /// one of `grants`, the game's.
     #[inline]

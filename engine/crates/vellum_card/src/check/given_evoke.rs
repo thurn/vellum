@@ -1,4 +1,5 @@
-//! A rule change that gives permanent spells evoke ([`Governed::GrantEvoke`]): its cost, its zone
+//! A rule change that gives permanent spells evoke ([`Governed::GrantEvoke`]), offspring
+//! ([`Governed::GrantOffspring`]) or blitz ([`Governed::GrantBlitzAtManaCost`]): its cost, its zone
 //! and the triggered ability its face lists for the permanents those spells become.
 
 use super::{Checked, Malformed};
@@ -25,6 +26,18 @@ const fn lists_offspring(abilities: &[Ability]) -> bool {
     let mut i = 0;
     while i < abilities.len() {
         if abilities[i].is_offspring() {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Whether one of `abilities` is [`Ability::GIVEN_BLITZ_DRAW`].
+const fn lists_given_blitz_draw(abilities: &[Ability]) -> bool {
+    let mut i = 0;
+    while i < abilities.len() {
+        if abilities[i].is_given_blitz_draw() {
             return true;
         }
         i += 1;
@@ -63,7 +76,9 @@ pub(super) const fn gives_offspring(face: &Face) -> bool {
 /// Each such rule change of `face` is for "you", from a zone where cards are offered for a cost of
 /// their own, with a cost that has no {X}, and `face` grants [`Ability::evoke`]
 /// ([`Malformed::GivenEvoke`]). A rule that gives spells offspring is checked here too: it is for
-/// "you", with no {X}, and `face` grants [`Ability::offspring`] with a 1/1 copy exception first.
+/// "you", with no {X}, and `face` grants [`Ability::offspring`] with a 1/1 copy exception first. So
+/// is one that gives creature spells blitz, whose `face` grants [`Ability::GIVEN_BLITZ_DRAW`]
+/// ([`Malformed::GivenBlitz`]).
 pub(super) const fn face(face: &Face) -> Checked {
     let mut i = 0;
     while i < face.abilities.len() {
@@ -85,6 +100,13 @@ pub(super) const fn face(face: &Face) -> Checked {
                     && !face.excepts.is_empty())
             {
                 return Err(Malformed::GivenEvoke);
+            }
+            if let Governed::GrantBlitzAtManaCost(_) = rule.what
+                && !(matches!(rule.when, When::AsUsual)
+                    && matches!(rule.players, Players::You)
+                    && lists_given_blitz_draw(face.grants))
+            {
+                return Err(Malformed::GivenBlitz);
             }
         }
         i += 1;

@@ -75,6 +75,11 @@ pub(super) fn settle<L: Layout>(
         if entry.costs().pays_granted_warp(t.keyed_grants()) {
             delay(TriggeredAbility::given_warp())?;
         }
+        // See CR 702.152a: so is the blitz a rule change gave the spell. A copy that no player cast
+        // has no such blitz, as it is no copiable value of the spell (see CR 707.2).
+        if entry.costs().pays_granted_blitz(t.keyed_grants()) && !copied {
+            delay(TriggeredAbility::given_blitz())?;
+        }
     }
     Ok(())
 }

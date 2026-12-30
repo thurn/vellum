@@ -5,7 +5,8 @@ use crate::filter::Filter;
 
 use super::Governed;
 
-/// Casting spells to which `what` gives a keyword with a cost: emerge, replicate, warp or evoke.
+/// Casting spells to which `what` gives a keyword with a cost: emerge, replicate, warp, evoke or
+/// blitz.
 ///
 /// # Panics
 ///
@@ -19,6 +20,8 @@ pub(super) fn keyword_words(what: Governed) -> String {
         (filter, "replicate")
     } else if let Governed::GrantEvoke { filter, .. } = what {
         (filter, "evoke")
+    } else if let Governed::GrantBlitzAtManaCost(filter) = what {
+        (filter, "blitz")
     } else if let Governed::GrantOffspring { spells: filter, .. } = what {
         (filter, "offspring")
     } else if let Governed::GrantWarp { cards, .. } = what {

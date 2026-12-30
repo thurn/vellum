@@ -391,6 +391,7 @@ impl RuleChange {
                 | Governed::GrantReplicateCost { .. }
                 | Governed::GrantWarp { .. }
                 | Governed::GrantEvoke { .. }
+                | Governed::GrantBlitzAtManaCost(_)
                 | Governed::GrantOffspring { .. }),
                 _,
             ) => keyword_words(what),

@@ -1,23 +1,30 @@
 //! Ways of casting that a card gives other cards, on test-only cards: delve, convoke and
 //! improvise for a player's spells, harmonize and suspend for one card, a next spell that can't be
-//! countered, and the copy a cast trigger makes of a spell countered in response.
+//! countered, the copy a cast trigger makes of a spell countered in response, and blitz for a creature
+//! spell's mana cost ([CR 702.152a]).
+//!
+//! [CR 702.152a]: https://yawgatog.com/resources/magic-rules/#R702152a
 
 use vellum_card::effect::build::{
-    add_counters, copy_spell_keeping_targets, counter, exile, gain_harmonize, lose_life, sequence,
-    target, those,
+    add_counters, copy_spell, copy_spell_keeping_targets, counter, exile, gain_harmonize,
+    lose_life, sequence, target, those,
 };
-use vellum_card::{Effect, Governed, KeywordEffect, Players, RuleChange, When, mana};
+use vellum_card::prelude::mana_value_at_least;
+use vellum_card::{Effect, Governed, KeywordEffect, Players, Replacement, RuleChange, When, mana};
 use vellum_kernel::memos::ObjectMarks;
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
+use super::events::with_game;
 use crate::facade::card::{
-    Ability, CardDef, Castings, Face, FaceIx, Keywords, ManaCost, Objects, TargetKind, TargetSpec,
-    Trigger, Types,
+    Ability, CardDef, CastingOption, Castings, Face, FaceIx, Keywords, ManaCost, Objects,
+    TargetKind, TargetSpec, Trigger, Types,
 };
+use crate::facade::continuous;
 use crate::facade::filter::Filter;
 use crate::facade::ids::{Seat, Slot};
-use crate::facade::state::{CounterKind, TurnStep, Zone};
+use crate::facade::replacement::event::{self, Reason};
+use crate::facade::state::{CounterKind, Duration, TurnStep, Zone};
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 const FREE_INSTANT: Face = Face {
@@ -393,4 +400,348 @@ fn a_card_that_prints_suspend_gains_no_second_one() {
         let left = g.s.counters_of(exiled, CounterKind::Time);
         assert_eq!(vellum_kernel::Number::to_i64(left), 1);
     }
+}
+
+const fn creature(cost: ManaCost) -> Face {
+    Face {
+        cost,
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+}
+
+/// "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to
+/// its mana cost."
+static BLITZ_GIVER: CardDef = vellum_card::card(
+    "Grants Blitz",
+    &[Face {
+        abilities: &[Ability::rule_change(&RuleChange::spells_have_blitz(
+            Filter::All(&[Filter::Types(Types::CREATURE), mana_value_at_least(4)]),
+        ))],
+        grants: &[Ability::GIVEN_BLITZ_DRAW],
+        ..ENCHANTMENT
+    }],
+);
+/// The same of every creature spell.
+static BLITZES_ALL: CardDef = vellum_card::card(
+    "Grants All Blitz",
+    &[Face {
+        abilities: &[Ability::rule_change(&RuleChange::spells_have_blitz(
+            Filter::Types(Types::CREATURE),
+        ))],
+        grants: &[Ability::GIVEN_BLITZ_DRAW],
+        ..ENCHANTMENT
+    }],
+);
+static FOUR: CardDef = vellum_card::card("Grants Four", &[creature(mana("{4}"))]);
+static THREE: CardDef = vellum_card::card("Grants Three", &[creature(mana("{3}"))]);
+static WITH_X: CardDef = vellum_card::card("Grants X", &[creature(mana("{X}{1}"))]);
+static ZERO: CardDef = vellum_card::card("Grants Zero", &[creature(mana("{0}"))]);
+static NO_COST: CardDef = vellum_card::card(
+    "Grants No Cost",
+    &[Face {
+        has_mana_cost: false,
+        ..creature(ManaCost::NONE)
+    }],
+);
+/// A {4} creature with "Blitz {5}".
+static PRINTED_BLITZ: CardDef = vellum_card::card(
+    "Grants Printed Blitz",
+    &[Face {
+        abilities: &[Ability::blitz(), Ability::BLITZ_DRAW],
+        casting: &[CastingOption::Blitz {
+            cost: mana("{5}"),
+            parts: &[],
+        }],
+        ..creature(mana("{4}"))
+    }],
+);
+/// "Copy target creature spell."
+static SPELL_COPIER: CardDef = vellum_card::card(
+    "Grants Spell Copier",
+    &[Face {
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::spell())
+            .effect(&copy_spell(target()))],
+        ..FREE_INSTANT
+    }],
+);
+
+/// "You may have this creature enter as a copy of any creature on the battlefield." A {4} 0/0,
+/// which dies unless it does.
+static CLONE: CardDef = vellum_card::card(
+    "Grants Clone",
+    &[Face {
+        abilities: &[Ability::replacing(&Replacement::enter_as_copy(
+            &Filter::Types(Types::CREATURE),
+            None,
+        ))],
+        power: Some(0),
+        toughness: Some(0),
+        ..creature(mana("{4}"))
+    }],
+);
+
+static BLITZ_CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &BLITZ_GIVER,
+    &FOUR,
+    &THREE,
+    &WITH_X,
+    &PRINTED_BLITZ,
+    &SPELL_COPIER,
+    &CLONE,
+]);
+const BLITZ_DECK: &Decklist = &[
+    (30, "Test Land"),
+    (1, "Grants Blitz"),
+    (4, "Grants Four"),
+    (1, "Grants Three"),
+    (1, "Grants X"),
+    (1, "Grants Printed Blitz"),
+    (1, "Grants Spell Copier"),
+    (1, "Grants Clone"),
+];
+static ALL_BLITZ_CARDS: CardTable = CardTable::new(&[&LAND, &BLITZES_ALL, &ZERO, &NO_COST]);
+const ALL_BLITZ_DECK: &Decklist = &[
+    (30, "Test Land"),
+    (1, "Grants All Blitz"),
+    (1, "Grants Zero"),
+    (1, "Grants No Cost"),
+];
+
+/// A cast for the blitz that a rule change gives.
+const GIVEN_BLITZ: Castings = Castings::NONE.with_keyed(0);
+
+fn cast_for(slot: Slot, costs: Castings) -> Opt {
+    Opt::Cast {
+        slot,
+        face: FaceIx::FRONT,
+        costs,
+    }
+}
+
+/// A game in which its first player controls the permanent that gives blitz and `lands` lands.
+fn blitz_game(lands: usize) -> Game {
+    let mut g = Game::with(&BLITZ_CARDS, BLITZ_DECK, Profile::EXACT);
+    g.give(g.me, BLITZ_GIVER.name, Zone::Battlefield);
+    for _ in 0..lands {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    // A legal land play gives each player a decision in their own main phase.
+    g.give(g.me, LAND.name, Zone::Hand);
+    g.give(g.them, LAND.name, Zone::Hand);
+    g
+}
+
+fn blitz_offered(g: &mut Game, slot: Slot) -> bool {
+    index_of(&g.current(), cast_for(slot, GIVEN_BLITZ)).is_some()
+}
+
+/// Passes until every entry of the stack has resolved.
+fn resolve_all(g: &mut Game) {
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+}
+
+fn is_hasty(g: &Game, slot: Slot) -> bool {
+    g.s.keywords(&g.t, slot).contains(Keywords::HASTE)
+}
+
+/// Plays on until the active player changes.
+fn to_next_turn(g: &mut Game) {
+    let active = g.s.turn().active();
+    while g.s.turn().active() == active {
+        g.decide();
+        if g.s.turn().active() == active {
+            g.choose(Choice(0));
+        }
+    }
+}
+
+#[test]
+fn a_given_blitz_is_for_spells_with_the_mana_value_beside_their_mana_cost() {
+    let mut g = blitz_game(6);
+    let four = g.give(g.me, FOUR.name, Zone::Hand);
+    let three = g.give(g.me, THREE.name, Zone::Hand);
+    assert!(blitz_offered(&mut g, four));
+    assert!(index_of(&g.current(), cast(four)).is_some());
+    assert!(!blitz_offered(&mut g, three));
+    assert!(index_of(&g.current(), cast(three)).is_some());
+}
+
+/// CR 702.152a: haste, the card drawn as it dies, and the sacrifice at the next end step.
+#[test]
+fn a_creature_cast_for_a_given_blitz_is_sacrificed_and_draws_one_card() {
+    for card in [&FOUR, &PRINTED_BLITZ] {
+        let mut g = blitz_game(4);
+        let slot = g.give(g.me, card.name, Zone::Hand);
+        g.pick(cast_for(slot, GIVEN_BLITZ));
+        resolve_all(&mut g);
+        assert!(is_hasty(&g, slot), "{}", card.name);
+        assert_eq!(g.s.delayed().len(), 1, "{}", card.name);
+        let before = g.s.hand_size(g.me);
+        to_next_turn(&mut g);
+        assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+        assert_eq!(g.s.hand_size(g.me), before + 1, "{}", card.name);
+    }
+}
+
+#[test]
+fn a_creature_cast_for_its_mana_cost_beside_a_given_blitz_stays() {
+    let mut g = blitz_game(4);
+    let slot = g.give(g.me, FOUR.name, Zone::Hand);
+    g.pick(cast(slot));
+    resolve_all(&mut g);
+    assert!(!is_hasty(&g, slot));
+    to_next_turn(&mut g);
+    assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
+}
+
+/// CR 202.3e: the spell on the stack has the mana value that its X gives it, so {X}{1} has blitz
+/// with an X of 3 or more.
+#[test]
+fn the_x_of_a_given_blitz_reaches_the_least_mana_value() {
+    let mut g = blitz_game(3);
+    let slot = g.give(g.me, WITH_X.name, Zone::Hand);
+    assert!(!blitz_offered(&mut g, slot));
+    assert!(index_of(&g.current(), cast(slot)).is_some());
+
+    let mut g = blitz_game(5);
+    let slot = g.give(g.me, WITH_X.name, Zone::Hand);
+    g.pick(cast_for(slot, GIVEN_BLITZ));
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::X);
+    let xs: Vec<_> = (0..u16::try_from(d.len()).unwrap())
+        .filter_map(|c| match d.candidates.option(Choice(c)) {
+            Some(Opt::Number(x)) => Some(x),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(xs, [3, 4]);
+}
+
+/// CR 118.6: a face with no mana cost gives its blitz a cost that can't be paid, and {0} can be.
+#[test]
+fn a_given_blitz_costs_nothing_for_zero_and_is_unpayable_without_a_mana_cost() {
+    let mut g = Game::with(&ALL_BLITZ_CARDS, ALL_BLITZ_DECK, Profile::EXACT);
+    g.give(g.me, BLITZES_ALL.name, Zone::Battlefield);
+    let zero = g.give(g.me, ZERO.name, Zone::Hand);
+    let none = g.give(g.me, NO_COST.name, Zone::Hand);
+    assert!(blitz_offered(&mut g, zero));
+    assert!(!blitz_offered(&mut g, none));
+}
+
+/// CR 707.2: what a rule change gave the spell is no copiable value of it, and CR 702.152b: a blitz
+/// that the copy prints was not the one paid for.
+#[test]
+fn a_copy_of_a_spell_cast_for_a_given_blitz_has_no_blitz() {
+    for card in [&FOUR, &PRINTED_BLITZ] {
+        let mut g = blitz_game(4);
+        let slot = g.give(g.me, card.name, Zone::Hand);
+        let copier = g.give(g.me, SPELL_COPIER.name, Zone::Hand);
+        g.pick(cast_for(slot, GIVEN_BLITZ));
+        cast_at(&mut g, copier, slot);
+        resolve_all(&mut g);
+        let token = (g.s.battlefield().iter().copied())
+            .find(|&other| g.s.object(other).is_token())
+            .expect("the copy resolved into a token");
+        assert!(is_hasty(&g, slot) && !is_hasty(&g, token), "{}", card.name);
+        assert_eq!(g.s.delayed().len(), 1, "{}", card.name);
+        to_next_turn(&mut g);
+        assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+        assert_eq!(g.s.object(token).zone(), Zone::Battlefield);
+    }
+}
+
+/// CR 702.152b: a creature cast for a given blitz that enters as a copy of another keeps the blitz it
+/// was given, and one that the copied creature prints was not paid for, so it draws one card.
+#[test]
+fn a_clone_cast_for_a_given_blitz_keeps_that_blitz_alone() {
+    for copied in [&THREE, &PRINTED_BLITZ] {
+        let mut g = blitz_game(4);
+        let original = g.give(g.me, copied.name, Zone::Battlefield);
+        let slot = g.give(g.me, CLONE.name, Zone::Hand);
+        g.pick(cast_for(slot, GIVEN_BLITZ));
+        g.pass_both();
+        while g.current().kind != DecisionKind::Priority {
+            if index_of(&g.current(), Opt::Yes).is_some() {
+                g.pick(Opt::Yes);
+            } else {
+                g.pick(Opt::Object(original));
+            }
+        }
+        assert!(is_hasty(&g, slot), "{}", copied.name);
+        let before = g.s.hand_size(g.me);
+        to_next_turn(&mut g);
+        assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+        assert_eq!(g.s.hand_size(g.me), before + 1, "{}", copied.name);
+    }
+}
+
+/// The opponent gains control of the permanent in `slot`.
+fn steal(g: &mut Game, slot: Slot) {
+    let thief = g.give(g.them, LAND.name, Zone::Battlefield);
+    let stolen = g.s.object_ref(slot);
+    // The new permanent changes what the layers find.
+    g.current();
+    with_game(&g.t, &mut g.s, &mut g.x, thief, |game, resolution| {
+        let stolen = game.state().permanent(stolen).unwrap();
+        continuous::gain_control(game, resolution, stolen, Duration::Indefinite).unwrap();
+    });
+}
+
+/// CR 611.3d: the abilities last although the permanent that gave them left before the spell
+/// resolved, and with them the sacrifice, as CR 400.7g keeps an ability that lets a card be cast.
+#[test]
+fn a_spell_keeps_the_blitz_it_was_cast_for_when_its_giver_leaves() {
+    let mut g = blitz_game(4);
+    let giver = g.s.battlefield()[0];
+    let slot = g.give(g.me, FOUR.name, Zone::Hand);
+    g.pick(cast_for(slot, GIVEN_BLITZ));
+    let events = &mut g.x.events;
+    event::move_one(
+        &mut g.s,
+        &g.t,
+        events,
+        giver,
+        Zone::Graveyard,
+        Reason::Effect,
+    )
+    .unwrap();
+    resolve_all(&mut g);
+    assert!(is_hasty(&g, slot));
+    let before = g.s.hand_size(g.me);
+    to_next_turn(&mut g);
+    assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+    assert_eq!(g.s.hand_size(g.me), before + 1);
+}
+
+/// "Creature spells you cast": those of the player who controls the permanent now.
+#[test]
+fn a_stolen_blitz_giver_gives_its_first_controller_nothing() {
+    let mut g = blitz_game(4);
+    let giver = g.s.battlefield()[0];
+    let slot = g.give(g.me, FOUR.name, Zone::Hand);
+    assert!(blitz_offered(&mut g, slot));
+    steal(&mut g, giver);
+    assert!(!blitz_offered(&mut g, slot));
+}
+
+/// CR 701.21a: "A player can't sacrifice something that isn't a permanent, or something that's a
+/// permanent they don't control." The delayed ability is its caster's.
+#[test]
+fn a_stolen_creature_with_a_given_blitz_is_not_sacrificed() {
+    let mut g = blitz_game(4);
+    let slot = g.give(g.me, FOUR.name, Zone::Hand);
+    g.pick(cast_for(slot, GIVEN_BLITZ));
+    resolve_all(&mut g);
+    steal(&mut g, slot);
+    to_next_turn(&mut g);
+    assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
+    assert!(is_hasty(&g, slot));
 }
