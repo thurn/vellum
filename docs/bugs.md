@@ -34,6 +34,7 @@ was not found and fixed in the same session. Newest first.
   and dropped it for `Objects::Those`, the spell just cast. Guard: the scenario
   of Alaundo the Seer in `exiled_groups` of the rules library, in which the
   creature attacks at once.
+
 - "You may play lands and cast spells from among cards exiled with this
   creature" offered none of the cards that the creature had exiled "until this
   creature leaves the battlefield". `casting::exiled` read only the links of
