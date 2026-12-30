@@ -137,7 +137,7 @@ pub(super) fn from_target<L: Layout>(
 /// [`kept_value`] reads: the colors as a set, or the seat of the player it targeted above the bits
 /// of the colors. None if it targeted a player who is not there.
 pub(super) fn kept_number<L: Layout>(run: &mut Run<'_, '_, L>, from: Protection) -> Option<u32> {
-    if let Some(&target) = from.targeted_player() {
+    if let Some(&target) = from.settled_player() {
         return run
             .one(target)
             .map(|player| (u32::from(player.get()) + 1) << 8);

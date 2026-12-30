@@ -69,6 +69,21 @@ pub(super) fn attach(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
             }
             return;
         }
+        Effect::PutOntoAttachedToPlayer { cards, player } => {
+            objects_of(
+                cards,
+                |cards| Effect::PutOntoAttachedToPlayer { cards, player },
+                add,
+            );
+            for (name, player) in recipients(player) {
+                add(
+                    Kind::EffectPlayers,
+                    name,
+                    Effect::PutOntoAttachedToPlayer { cards, player },
+                );
+            }
+            return;
+        }
         _ => unreachable!("an instruction that attaches"),
     };
     objects_of(which, |objects| Effect::Attach { objects, to }, add);

@@ -134,6 +134,7 @@ impl Effect {
             })
             // What the card is attached to is chosen as it is put there.
             | Effect::PutOntoAttached { .. }
+            | Effect::PutOntoAttachedToPlayer { .. }
             // Which of the instructions, and which door, is chosen as it resolves.
             | Effect::OneOf(_)
             | Effect::Doors { .. }
@@ -593,6 +594,7 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
+            | Effect::PutOntoAttachedToPlayer { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)
             | Effect::ReturnFlipped(_)

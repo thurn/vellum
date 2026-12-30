@@ -180,6 +180,7 @@ impl Ctx {
                 Effect::ReturnToBattlefield(_)
                     | Effect::PutOntoBattlefield(_)
                     | Effect::PutOntoAttached { .. }
+                    | Effect::PutOntoAttachedToPlayer { .. }
             )
         ) || !matches!(
             filter,

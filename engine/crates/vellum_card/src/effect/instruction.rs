@@ -209,6 +209,9 @@ pub enum Effect {
         put: &'static PutOnto,
         host: &'static Filter,
     },
+    /// "Return [cards] to the battlefield attached to [a player]":
+    /// [`super::build::put_onto_attached_to_player`].
+    PutOntoAttachedToPlayer { cards: Objects, player: Players },
     /// "Return [cards] to the battlefield transformed": [`super::build::return_transformed`].
     ReturnTransformed {
         cards: Objects,

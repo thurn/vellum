@@ -288,6 +288,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::DealDamageByEach { .. }
         | Effect::Attach { .. }
         | Effect::AttachToPlayer { .. }
+        | Effect::PutOntoAttachedToPlayer { .. }
         | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }

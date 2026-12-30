@@ -225,6 +225,7 @@ impl Effect {
             | Effect::PutIntoLibrary { .. }
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
+            | Effect::PutOntoAttachedToPlayer { .. }
             | Effect::Reflexive { .. }
             | Effect::Regenerate(_)
             | Effect::RegenerateThen { .. }

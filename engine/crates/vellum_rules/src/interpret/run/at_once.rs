@@ -45,6 +45,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::PutOntoBattlefield(_)
             | Effect::Assimilate(_)
             | Effect::PutOntoAttached { .. }
+            | Effect::PutOntoAttachedToPlayer { .. }
             | Effect::PutIntoLibrary { .. }
             | Effect::Shuffle { .. }
             | Effect::ShuffleInto { .. }

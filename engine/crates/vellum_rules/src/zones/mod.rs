@@ -506,6 +506,30 @@ pub(crate) fn put_onto_battlefield_attached_to_source<L: Layout>(
     put_onto_battlefield_attached(game, player, cards, Attachment::Object(source.slot))
 }
 
+/// [`Effect::PutOntoAttachedToPlayer`](vellum_card::Effect::PutOntoAttachedToPlayer): "return
+/// [cards] to the battlefield attached to [player]", with no target (see
+/// [CR 303.4f](https://yawgatog.com/resources/magic-rules/#R3034f)): "If an Aura is entering the
+/// battlefield under a player's control by any means other than by resolving as an Aura spell,
+/// and the effect putting it onto the battlefield doesn't specify the object or player the Aura
+/// will enchant, that player chooses what it will enchant as the Aura enters the battlefield."
+/// This effect specifies the player. A player who is not there gets nothing, and the outcome is
+/// the permanents they are.
+#[cold]
+#[inline(never)]
+pub(crate) fn put_onto_attached_to_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Objects,
+    player: Players,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let Some(host) = run.scene().players(player).in_seat_order().next() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let cards = run.scene().objects(cards);
+    put_onto_battlefield_attached(run.game(), you, cards, Attachment::Player(host))?;
+    Ok(Outcome::acted_on(run.state(), cards))
+}
+
 /// `player` puts each of `cards` onto the battlefield attached to `host`, under its owner's
 /// control. An Aura that can't enchant `host` stays where it is (see CR 303.4i).
 #[cold]

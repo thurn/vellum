@@ -756,6 +756,7 @@ impl Scope<'_> {
             | Effect::DealDamageByEach { .. }
             | Effect::Attach { .. }
             | Effect::AttachToPlayer { .. }
+            | Effect::PutOntoAttachedToPlayer { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
