@@ -17,7 +17,7 @@ use vellum_card_names::names::{
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Permanent, Pick, Player, Scenario};
 
 use super::shorthand::{AJANI_NACATL_AVENGER, ISLAND_, LANDS, MAP_TOKEN, PLAINS_};
 
@@ -34,6 +34,43 @@ const CURATED: &[&str] = &[
 
 /// Boards that put a choice to the human.
 pub(super) const CHOICES: &[Scenario] = &[
+    // Another player's Virtus's Maneuver over six players, watched by the human, who is named
+    // last and is a foe with two creatures to choose from.
+    Scenario::new("choice-friend-or-foe-watched")
+        .seats(6)
+        .at(4, P1, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(GRIZZLY_BEARS),
+                Permanent::new(LLANOWAR_ELVES),
+            ],
+        )
+        .library(P0, LANDS)
+        .permanents(
+            P1,
+            &[Permanent::new(SWAMP), Permanent::new(SWAMP), PLAINS_],
+        )
+        .hand(P1, &[VIRTUSS_MANEUVER])
+        .graveyard(P1, &[GRIZZLY_BEARS])
+        .library(P1, LANDS)
+        .permanents(P2, &[Permanent::new(GRIZZLY_BEARS)])
+        .library(P2, LANDS)
+        .permanents(P3, &[Permanent::new(GRIZZLY_BEARS)])
+        .library(P3, LANDS)
+        .permanents(P4, &[Permanent::new(LLANOWAR_ELVES)])
+        .library(P4, LANDS)
+        .permanents(P5, &[Permanent::new(GRIZZLY_BEARS)])
+        .library(P5, LANDS)
+        .actions(&[
+            Action::cast(P1, VIRTUSS_MANEUVER),
+            Player(P1).chooses_number(0),
+            Player(P1).chooses_number(1),
+            Player(P1).chooses_number(1),
+            Player(P1).chooses_number(0),
+            Player(P1).chooses_number(1),
+            Player(P1).chooses_number(1),
+        ]),
     // Virtus's Maneuver over the most players a game seats: the human names each of the six a
     // friend or a foe. Each foe has one creature, so none of them is asked anything.
     Scenario::new("choice-friend-or-foe")

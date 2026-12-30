@@ -3136,6 +3136,11 @@
       ]
     },
     {
+      "name": "choice-friend-or-foe-watched",
+      "board": "choice-friend-or-foe-watched",
+      "until": "first chooseObject decision for seat 0"
+    },
+    {
       "name": "commander-pod-3",
       "board": "commander-pod-3",
       "until": "first priority decision for seat 0 from turn 7",
