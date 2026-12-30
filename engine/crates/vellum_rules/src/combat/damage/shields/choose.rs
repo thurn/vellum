@@ -13,7 +13,7 @@ use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::interpret::choices;
 use crate::layout::{Layout, Queue};
-use crate::replacement::damage::accepts_source;
+use crate::replacement::damage::{accepts_source, colorless};
 use crate::state::{ObjectRef, Zone, ZoneKey};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -41,7 +41,14 @@ pub(crate) fn choose_source<L: Layout>(
     current |= s.zone(ZoneKey::Stack);
     current |=
         (s.command_zone() | s.emblem_slots()).filter(|slot| !s.object(slot).face().is_face_down());
-    let current = filter.select(s, game.table(), current, you, &words);
+    let current = if colorless::some_may_be(game.table()) {
+        // "A red source of your choice" is none that something makes a colorless source.
+        let is_one =
+            |slot| accepts_source(s, game.table(), *filter, s.object_ref(slot), you, &words);
+        current.filter(is_one)
+    } else {
+        filter.select(s, game.table(), current, you, &words)
+    };
     let prompt = Prompt::damage_source(*filter, &words);
     if departed.is_empty() {
         if current.is_empty() {

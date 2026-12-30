@@ -146,6 +146,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
+        | Governed::DamageSourceIsColorless(_)
         | Governed::TakeStep(_)
         | Governed::TakePhase(_)
         | Governed::Player(_)

@@ -82,6 +82,10 @@ was not found and fixed in the same session. Newest first.
   a time. The choices and the counters are now one instruction
   (`CountersOnChosen`). Guard: the three-player scenario of Eye of Doom. No type
   stops another card from writing the same steps.
+- The game stopped with a panic when Traveler's Cloak left the battlefield in a
+  game that keeps what departed permanents were. That record lists each kind of
+  value that a permanent can choose, and the list lacked a land type. Guard:
+  `a_land_type_that_only_a_static_ability_reads_is_not_kept` in `vellum_kernel`.
 
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every

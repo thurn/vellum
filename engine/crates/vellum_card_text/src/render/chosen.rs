@@ -421,6 +421,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         ChosenKind::BasicLandType => "a basic land type".to_owned(),
         ChosenKind::NonbasicLandType => "a nonbasic land type".to_owned(),
         ChosenKind::LandType => "a land type".to_owned(),
+        ChosenKind::SecondBasicLandType => "two basic land types".to_owned(),
         ChosenKind::CardType => "a card type".to_owned(),
         ChosenKind::Parity => "odd or even".to_owned(),
         ChosenKind::Direction => "left or right".to_owned(),
@@ -458,6 +459,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         | ChosenKind::NonbasicLandType
         | ChosenKind::LandType
         | ChosenKind::CardType => "of the chosen type",
+        ChosenKind::SecondBasicLandType => "of the second chosen type",
         ChosenKind::CardName => "with that name",
         // `check` refuses a filter of these: a chosen player is `Filter::Whose`.
         ChosenKind::Player | ChosenKind::Opponent | ChosenKind::TwoPlayers => {
@@ -497,6 +499,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         | ChosenKind::BasicLandType
         | ChosenKind::NonbasicLandType
         | ChosenKind::LandType
+        | ChosenKind::SecondBasicLandType
         | ChosenKind::CardType => ("type", "types"),
         ChosenKind::CardName => ("name", "names"),
         ChosenKind::Word | ChosenKind::Anchor | ChosenKind::WordOfEach => ("word", "words"),
@@ -506,11 +509,17 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         ChosenKind::Number { .. } => ("number", "numbers"),
         ChosenKind::Keywords => ("ability", "abilities"),
     };
+    // "Basic lands of the first chosen type are the second chosen type."
+    let which = if kind == ChosenKind::SecondBasicLandType {
+        "second chosen"
+    } else {
+        "chosen"
+    };
     if set {
-        format!("{verb} the chosen {noun}")
+        format!("{verb} the {which} {noun}")
     } else {
         let its = if plural { "their" } else { "its" };
-        format!("{verb} the chosen {noun} in addition to {its} other {others}")
+        format!("{verb} the {which} {noun} in addition to {its} other {others}")
     }
 }
 

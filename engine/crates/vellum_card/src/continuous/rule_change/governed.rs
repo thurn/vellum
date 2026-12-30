@@ -72,6 +72,7 @@ pub enum Governed {
         combat_only: bool,
         source: Filter,
     },
+    DamageSourceIsColorless(Filter),
     SpellCosts {
         spells: Filter,
         change: SpellCost,

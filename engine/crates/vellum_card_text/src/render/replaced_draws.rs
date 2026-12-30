@@ -227,6 +227,18 @@ impl Ctx {
     /// "The next time they would draw a card this turn, instead they exile the top card of their
     /// library" ([`Effect::ReplaceNextDraw`]), then what follows it.
     pub(super) fn next_draw(&mut self, player: Players, instead: &Effect) -> Vec<String> {
+        // "The next time you would draw a card this turn, instead look at the top X cards of your
+        // library, put all but one of them on the bottom ..., then draw a card."
+        if player == Players::You
+            && let Effect::Sequence([Effect::Dig { .. }, Effect::Draw { .. }]) = instead
+        {
+            let clauses = self.effect(instead);
+            let (last, first) = clauses.split_last().expect("a sequence says something");
+            return vec![format!(
+                "the next time you would draw a card this turn, instead {}, then {last}",
+                first.join(", ")
+            )];
+        }
         let who = match player {
             // The player whose step the ability triggered on, named by the trigger.
             Players::ThatPlayer => "they".to_owned(),

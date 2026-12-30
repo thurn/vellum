@@ -131,7 +131,11 @@ impl<L: Layout> Qualities<L> {
                 types: row.types,
                 supertypes: row.supertypes,
                 subtypes: row.subtypes,
-                colors: row.colors,
+                colors: if source.colorless {
+                    Colors::NONE
+                } else {
+                    row.colors
+                },
                 // As it last was: a copy has the mana value of what it copied, whatever its card.
                 mana_value: u64::try_from(known_mana_value(t, known)).unwrap_or(0),
                 player: source.player.or(Some(row.controller)),
@@ -144,7 +148,7 @@ impl<L: Layout> Qualities<L> {
             types: s.types(t, slot),
             supertypes: s.supertypes(t, slot),
             subtypes: s.subtypes_now(t, slot),
-            colors: s.colors(t, slot),
+            colors: source.colors(s, t),
             mana_value: s.mana_value(t, slot),
             player: source.player.or_else(|| s.controller_or_owner(slot)),
             is_spell,

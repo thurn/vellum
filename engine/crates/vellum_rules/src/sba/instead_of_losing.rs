@@ -23,7 +23,9 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{ReplacementKind, Sink};
 use crate::replacement::{self, ability_card};
-use crate::state::{AbilityRef, Continuous, NextDraw, NextDrawAt, State, TriggeredAbility};
+use crate::state::{
+    AbilityRef, Continuous, NextDraw, NextDrawAt, NextDrawReads, State, TriggeredAbility,
+};
 use crate::table::GameTable;
 
 use super::losses::{choose, reasons, sources};
@@ -146,7 +148,7 @@ pub(crate) fn next_instruction<L: Layout>(
     instead: &'static Effect,
 ) -> Result<Outcome<L>, Full> {
     let entry = &run.resolution().entry;
-    let (by, you) = (entry.object(), entry.controller());
+    let (by, you, x) = (entry.object(), entry.controller(), entry.x);
     let (card, face, ability) = run.resolution().text();
     let part = replacement::ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.next_loss_part(instead))
@@ -158,7 +160,7 @@ pub(crate) fn next_instruction<L: Layout>(
         ability,
         part,
         each_draw: false,
-        target: None,
+        reads: NextDrawReads::X(x),
     };
     let duration = crate::continuous::lasting(vellum_card::Duration::EndOfTurn, you);
     let (game, resolution) = run.resolving();

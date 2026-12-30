@@ -11,7 +11,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::MustTarget as usize + 1;
+    pub(super) const COUNT: usize = Self::DamageSourceIsColorless as usize + 1;
 
     /// The kind of a rule that gives a keyword or additional payment to the spells or cards a
     /// filter accepts, which asks only for their characteristics: rebound, split second, conspire,
@@ -105,6 +105,7 @@ impl RuleKind {
                 | RuleKind::Player
                 | RuleKind::CantPreventDamage
                 | RuleKind::PreventDamageBy
+                | RuleKind::DamageSourceIsColorless
                 | RuleKind::SkipStep
                 | RuleKind::SpendAsAnyColor
                 | RuleKind::SpendAnyTypeToCast

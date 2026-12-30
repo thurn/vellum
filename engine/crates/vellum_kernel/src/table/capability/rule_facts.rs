@@ -267,6 +267,10 @@ fn lock_and_hand_facts(rule: &RuleChange) -> Capabilities {
     ) | Capabilities::when(
         matches!(rule.what, Governed::PlayExiledWithThisForLess(_)),
         Capability::CastsExiled,
+    ) | Capabilities::when(
+        // The colors of a source that has left are those it had (see CR 608.2h).
+        matches!(rule.what, Governed::DamageSourceIsColorless(_)),
+        Capability::ShieldsReadSource,
     )
 }
 

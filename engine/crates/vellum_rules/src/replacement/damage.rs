@@ -26,6 +26,7 @@ mod alike;
 mod by_maker;
 mod changes;
 mod chosen_pair;
+pub(crate) mod colorless;
 mod destroy_next;
 mod divided;
 mod heals_prior;
@@ -48,7 +49,7 @@ pub(crate) use shields::but_one;
 
 use changes::{Applied, Candidate, Candidates, Change, Follows, Key, Taken};
 pub(crate) use may_take::is_offered as may_take_damage;
-pub(crate) use modifiers::{accepts_source, redirects};
+pub(crate) use modifiers::{accepts_object, accepts_source, redirects};
 pub(crate) use per_source::{
     most_prevented as most_prevented_of_source, prevents as prevents_of_source,
 };

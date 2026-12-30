@@ -431,6 +431,7 @@ fn number_for(
                 || matches!(
                     rule.what,
                     Governed::PreventDamageBy { .. }
+                        | Governed::DamageSourceIsColorless(_)
                         | Governed::SpellCosts {
                             spells: Filter::Chosen(_),
                             ..
@@ -539,7 +540,12 @@ fn number_for(
             Err(Unchecked::Rule)
         }
         (true, true) => {
-            if kind.costs_in_combat() || matches!(rule.what, Governed::PreventDamageBy { .. }) {
+            if kind.costs_in_combat()
+                || matches!(
+                    rule.what,
+                    Governed::PreventDamageBy { .. } | Governed::DamageSourceIsColorless(_)
+                )
+            {
                 rules.keep_condition(id, ability.condition(), first);
             }
             Ok(Replaces::PLAYER_RULE_CHANGE)

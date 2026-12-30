@@ -1,8 +1,9 @@
 //! What a permanent does instead of untapping in its controller's untap step
-//! ([`Replaced::ThisUntapsInUntapStep`]).
+//! ([`Replaced::ThisUntapsInUntapStep`], [`Replaced::UntapsInUntapStep`]).
 
 use super::{Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
+use crate::filter::Filter;
 
 impl Replacement {
     /// "If this would untap during your untap step, remove a [kind] counter from it instead. If
@@ -18,6 +19,25 @@ impl Replacement {
         Replacement {
             replaces: Replaced::ThisUntapsInUntapStep,
             rewrite: Rewrite::RemoveCounterToUntap(kind),
+        }
+    }
+
+    /// "If a permanent [`permanents` accepts] would untap during its controller's untap step, remove
+    /// all [kind] counters from it instead." ([CR 614.6]): "If an event is replaced, it never
+    /// happens." It stays tapped, and untaps in the next untap step unless `permanents` accepts it
+    /// again. Which permanents would untap is settled first ([CR 502.3]): "the active player
+    /// determines which permanents they control will untap." So one that stays tapped for another
+    /// reason keeps its counters. An untap by an effect is not replaced. Freyalise's Winds.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+    pub const fn loses_counters_instead_of_untapping(
+        permanents: &'static Filter,
+        kind: CounterKind,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::UntapsInUntapStep(permanents),
+            rewrite: Rewrite::RemoveAllCountersInsteadOfUntapping(kind),
         }
     }
 }

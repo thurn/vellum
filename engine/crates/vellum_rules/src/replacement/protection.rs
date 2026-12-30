@@ -45,6 +45,7 @@ use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::damage::colorless;
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::chosen::ChosenValue;
@@ -103,7 +104,7 @@ pub(crate) fn protected_from_damage<L: Layout>(
     slot: L::Slot,
     source: ObjectRef<L>,
 ) -> bool {
-    s.may_protect() && protected_cold(s, t, slot, Source::known(source))
+    s.may_protect() && protected_cold(s, t, slot, Source::damaging(s, t, source))
 }
 
 /// What a player's protection is asked about. Each part of the ability names its source in its
@@ -145,6 +146,9 @@ struct Source<L: Layout> {
     player: Option<Seat>,
     /// Whether it is an Aura that is asked whether it stays attached ([`removes`]).
     stays: bool,
+    /// Whether it is asked about as a source of damage that a static ability makes colorless
+    /// ([`colorless::is_colorless`]).
+    colorless: bool,
 }
 
 impl<L: Layout> Source<L> {
@@ -156,6 +160,7 @@ impl<L: Layout> Source<L> {
             face: None,
             player: None,
             stays: false,
+            colorless: false,
         }
     }
 
@@ -186,6 +191,16 @@ impl<L: Layout> Source<L> {
         Self {
             object: Some(object),
             ..Self::object(object.slot)
+        }
+    }
+
+    /// The source of damage, for what protection prevents of it (see [CR 702.16e]).
+    ///
+    /// [CR 702.16e]: https://yawgatog.com/resources/magic-rules/#R70216e
+    fn damaging(s: &State<L>, t: &GameTable, object: ObjectRef<L>) -> Self {
+        Self {
+            colorless: colorless::is_colorless(s, t, object),
+            ..Self::known(object)
         }
     }
 
@@ -251,6 +266,7 @@ impl<L: Layout> Source<L> {
 
     fn colors(self, s: &State<L>, t: &GameTable) -> Colors {
         match self.face {
+            _ if self.colorless => Colors::NONE,
             Some(face) => s.spell_characteristics(t, self.slot, face).colors,
             None => s.colors(t, self.slot),
         }
@@ -487,7 +503,7 @@ pub(crate) fn player_protection_giver<L: Layout>(
     // Who controls a spell or ability that has no object to read a quality from.
     let mut chooser = None;
     let source = match threat {
-        Threat::Damage(object) => Some(Source::known(object)),
+        Threat::Damage(object) => Some(Source::damaging(s, t, object)),
         Threat::Aura(slot) => Some(Source::object(slot)),
         Threat::Choosing {
             source,

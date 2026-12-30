@@ -147,7 +147,16 @@ fn kinds(
                 ) => {}
             // A land being played asks what it chooses as a catalog, before it moves
             // (`Pending::EnterChoosing`), which an anchor word and a word of each player are not.
-            (Replaced::ThisEnters, Rewrite::Choose(ChosenKind::Anchor | ChosenKind::WordOfEach, _))
+            // Neither are two basic land types, which are two questions.
+            (
+                Replaced::ThisEnters,
+                Rewrite::Choose(
+                    ChosenKind::Anchor
+                    | ChosenKind::WordOfEach
+                    | ChosenKind::SecondBasicLandType,
+                    _,
+                ),
+            )
                 if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
             {
                 return Err(Unreplaced::Rewrite);

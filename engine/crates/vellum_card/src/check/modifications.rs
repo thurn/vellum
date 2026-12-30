@@ -75,7 +75,8 @@ impl Scope<'_> {
                     kind:
                         crate::ChosenKind::Color
                         | crate::ChosenKind::CreatureType
-                        | crate::ChosenKind::BasicLandType,
+                        | crate::ChosenKind::BasicLandType
+                        | crate::ChosenKind::SecondBasicLandType,
                     ..
                 }
                 | Modification::HexproofFromChosenColor => Ok(()),
@@ -379,6 +380,7 @@ impl Scope<'_> {
                 kind:
                     crate::ChosenKind::Color
                     | crate::ChosenKind::BasicLandType
+                    | crate::ChosenKind::SecondBasicLandType
                     | crate::ChosenKind::CreatureType
                     | crate::ChosenKind::Keywords,
                 ..

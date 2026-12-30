@@ -221,6 +221,9 @@ pub enum ChosenValue<L: Layout = Small> {
     LandType(u8),
     /// Left (0) or right (1).
     Direction(u8),
+    /// The second basic land type chosen ([`ChosenKind::SecondBasicLandType`]), by its place in
+    /// [`BASIC_LAND_TYPES`].
+    SecondBasicLandType(u8),
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -261,11 +264,14 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::WordOfEach
         | ChosenKind::Keywords
         | ChosenKind::LandType
+        | ChosenKind::SecondBasicLandType
         | ChosenKind::Number { .. } => None,
     };
     let words = match kind {
         ChosenKind::Word => Some(0..TextWord::COUNT),
-        ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPE_COUNT),
+        ChosenKind::BasicLandType | ChosenKind::SecondBasicLandType => {
+            Some(0..BASIC_LAND_TYPE_COUNT)
+        }
         ChosenKind::NonbasicLandType => Some(0..NONBASIC_LAND_TYPE_COUNT),
         ChosenKind::LandType => Some(0..LAND_TYPE_COUNT),
         ChosenKind::CardType => Some(0..CARD_TYPE_COUNT),
@@ -358,6 +364,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::BasicLandType(_) => ChosenKind::BasicLandType,
             ChosenValue::NonbasicLandType(_) => ChosenKind::NonbasicLandType,
             ChosenValue::LandType(_) => ChosenKind::LandType,
+            ChosenValue::SecondBasicLandType(_) => ChosenKind::SecondBasicLandType,
             ChosenValue::CardType(_) => ChosenKind::CardType,
             ChosenValue::Parity(_) => ChosenKind::Parity,
             ChosenValue::Direction(_) => ChosenKind::Direction,
@@ -399,6 +406,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::BasicLandType
             | ChosenKind::NonbasicLandType
             | ChosenKind::LandType
+            | ChosenKind::SecondBasicLandType
             | ChosenKind::CardType
             | ChosenKind::Direction
             | ChosenKind::Parity
@@ -454,6 +462,10 @@ impl<L: Layout> ChosenValue<L> {
                 BASIC_LAND_TYPES.get(usize::from(n))?;
                 ChosenValue::BasicLandType(n)
             }
+            ChosenKind::SecondBasicLandType => {
+                BASIC_LAND_TYPES.get(usize::from(n))?;
+                ChosenValue::SecondBasicLandType(n)
+            }
             ChosenKind::NonbasicLandType => {
                 nonbasic_land_type(n)?;
                 ChosenValue::NonbasicLandType(n)
@@ -500,6 +512,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::BasicLandType(n)
             | ChosenValue::NonbasicLandType(n)
             | ChosenValue::LandType(n)
+            | ChosenValue::SecondBasicLandType(n)
             | ChosenValue::CardType(n)
             | ChosenValue::Direction(n)
             | ChosenValue::Parity(n)
@@ -563,7 +576,9 @@ impl<L: Layout> ChosenValue<L> {
                     .collect();
                 names.join(" and ")
             }
-            ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)].to_owned(),
+            ChosenValue::BasicLandType(n) | ChosenValue::SecondBasicLandType(n) => {
+                BASIC_LAND_TYPES[usize::from(n)].to_owned()
+            }
             ChosenValue::NonbasicLandType(n) => nonbasic_land_type(n)
                 .map_or("Nonbasic land type", vellum_card::Subtype::name)
                 .to_owned(),
@@ -634,7 +649,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Artifacts => types.intersects(Types::ARTIFACT),
             ChosenValue::CreatureType(n) => subtypes.has_creature_type(n.unwrap_or(ANOTHER)),
             ChosenValue::PlaneswalkerType(n) => n.is_some_and(|n| subtypes.has_numbered(n)),
-            ChosenValue::BasicLandType(n) => {
+            ChosenValue::BasicLandType(n) | ChosenValue::SecondBasicLandType(n) => {
                 let (_, subtype) = vellum_card::BasicLandTypes::SUBTYPES[usize::from(n)];
                 subtypes.contains(t.subtypes(), subtype)
             }
@@ -702,6 +717,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::BasicLandType(_)
             | ChosenValue::NonbasicLandType(_)
             | ChosenValue::LandType(_)
+            | ChosenValue::SecondBasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Direction(_)
             | ChosenValue::Parity(_)
@@ -728,6 +744,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::BasicLandType(_)
             | ChosenValue::NonbasicLandType(_)
             | ChosenValue::LandType(_)
+            | ChosenValue::SecondBasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Direction(_)
             | ChosenValue::Parity(_)
@@ -764,6 +781,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::BasicLandType(_)
             | ChosenValue::NonbasicLandType(_)
             | ChosenValue::LandType(_)
+            | ChosenValue::SecondBasicLandType(_)
             | ChosenValue::CardType(_)
             | ChosenValue::Direction(_)
             | ChosenValue::Parity(_)
@@ -796,6 +814,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::BasicLandType(n) => ChosenValue::BasicLandType(n),
             ChosenValue::NonbasicLandType(n) => ChosenValue::NonbasicLandType(n),
             ChosenValue::LandType(n) => ChosenValue::LandType(n),
+            ChosenValue::SecondBasicLandType(n) => ChosenValue::SecondBasicLandType(n),
             ChosenValue::CardType(n) => ChosenValue::CardType(n),
             ChosenValue::Parity(n) => ChosenValue::Parity(n),
             ChosenValue::Direction(n) => ChosenValue::Direction(n),

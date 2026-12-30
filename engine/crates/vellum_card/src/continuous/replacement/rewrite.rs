@@ -100,6 +100,8 @@ pub enum Rewrite {
     /// Remove a counter of the kind from the permanent, and untap it if one was removed
     /// ([`Replacement::untaps_by_removing`]).
     RemoveCounterToUntap(CounterKind),
+    /// [`Replacement::loses_counters_instead_of_untapping`].
+    RemoveAllCountersInsteadOfUntapping(CounterKind),
     /// [Rules](damage_docs#instead).
     Instead,
     /// [`Rewrite::Instead`] of a draw that the player who would draw may decline: "you may

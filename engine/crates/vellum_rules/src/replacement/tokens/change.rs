@@ -171,6 +171,7 @@ impl Change {
             | Rewrite::DrawFromBottom
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
+            | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
             | Rewrite::Instead
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom

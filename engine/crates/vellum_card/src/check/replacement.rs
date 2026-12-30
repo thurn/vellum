@@ -272,6 +272,7 @@ impl Scope<'_> {
                 | Rewrite::DrawFromBottom
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
+                | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::OneThenChangeRule
@@ -813,6 +814,7 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
         | Replaced::Connive(filter)
         | Replaced::AllLoyaltyFromDamage(filter)
         | Replaced::DestroyedMatching(filter)
+        | Replaced::UntapsInUntapStep(filter)
         | Replaced::NextEnter(filter) => (filter, false),
         _ => return Ok(()),
     };

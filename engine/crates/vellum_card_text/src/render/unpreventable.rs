@@ -94,6 +94,17 @@ impl Ctx {
         };
         self.noun(source, kind).plural(kind)
     }
+
+    /// "Black and/or red permanents and spells are colorless sources of damage"
+    /// ([`Governed::DamageSourceIsColorless`]).
+    pub(super) fn colorless_sources_of_damage(&mut self, sources: Filter) -> String {
+        let kind = Kind::Permanent;
+        let which = self
+            .noun(sources, kind)
+            .plural(kind)
+            .replace(" or ", " and/or ");
+        format!("{which} and spells are colorless sources of damage")
+    }
 }
 
 /// Whether `effect`, or the first instruction of its sequence, deals the same damage either way,

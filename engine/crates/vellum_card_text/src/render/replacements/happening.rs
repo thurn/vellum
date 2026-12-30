@@ -12,6 +12,23 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// "If a permanent with a wind counter on it would untap during its controller's untap step,
+    /// remove all wind counters from it instead"
+    /// ([`crate::Replacement::loses_counters_instead_of_untapping`]).
+    pub(super) fn loses_counters_instead_of_untapping(
+        &mut self,
+        permanents: Filter,
+        counters: crate::CounterKind,
+    ) -> String {
+        let kind = Kind::Permanent;
+        let which = self.noun(permanents, kind).indefinite(kind);
+        format!(
+            "if {which} would untap during its controller's untap step, remove all {} counters \
+             from it instead",
+            counters.name()
+        )
+    }
+
     /// "If an opponent would mill one or more cards, they mill that many cards plus four
     /// instead", "if you would gain life, you gain twice that much life instead", "if an opponent
     /// would

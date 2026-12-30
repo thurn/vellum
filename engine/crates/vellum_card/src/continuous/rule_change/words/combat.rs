@@ -247,6 +247,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::IgnoreOpponentHexproofFor(_)
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
+        | Governed::DamageSourceIsColorless(_)
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }

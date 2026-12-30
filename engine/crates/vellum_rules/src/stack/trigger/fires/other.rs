@@ -13,7 +13,7 @@ use crate::filter::{Evaluate as _, is_for};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::damage::accepts_source;
+use crate::replacement::damage::accepts_object;
 use crate::replacement::event::MatchedEvent;
 use crate::state::{AbilityRef, Count, ObjectRef, State, TriggerInfo, TriggeredAbility};
 use crate::table::GameTable;
@@ -356,7 +356,7 @@ pub(super) fn fires_other<L: Layout>(
                 if let Subject::A(filter) = trigger.subject
                     && !s.is_current(object)
                 {
-                    accepts_source(s, t, filter, object, you, &words())
+                    accepts_object(s, t, filter, object, you, &words(), 0)
                 } else {
                     subject.matches(object, words)
                 }

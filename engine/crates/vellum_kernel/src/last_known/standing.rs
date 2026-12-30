@@ -36,6 +36,9 @@ impl Standing {
     pub const SUSPECTED: Standing = Standing(1 << 3);
     /// It was tapped (see CR 608.2h: "the effect uses the object's last known information").
     pub const TAPPED: Standing = Standing(1 << 4);
+    /// It was a spell on the stack: a flag only of a row of an object off the battlefield, which has
+    /// none of the others.
+    const SPELL: Standing = Standing(1 << 3);
 
     /// `flag` if `on`, else none.
     #[inline]
@@ -161,6 +164,11 @@ impl<L: Layout> LastKnown<L> {
         Seat::ALL.get(usize::from(code).checked_sub(1)?).copied()
     }
 
+    /// Whether it was a spell on the stack.
+    pub fn was_spell(&self) -> bool {
+        self.standing.is_elsewhere() && self.standing.0 & Standing::SPELL.0 != 0
+    }
+
     /// Whether it was a permanent, not a card or a spell in another zone.
     #[inline]
     pub fn was_permanent(&self) -> bool {
@@ -194,7 +202,9 @@ impl<L: Layout> State<L> {
     #[inline]
     pub(super) fn standing(&self, slot: L::Slot) -> Standing {
         if self.object(slot).zone() != Zone::Battlefield {
-            return Standing::elsewhere(self.cast_from_own(slot));
+            let spell = self.object(slot).zone() == Zone::Stack;
+            return Standing::elsewhere(self.cast_from_own(slot))
+                .union(Standing::when(spell, Standing::SPELL));
         }
         let marks = self.marks(slot);
         let attacked = marks.contains(ObjectMarks::ATTACKED_THIS_COMBAT);

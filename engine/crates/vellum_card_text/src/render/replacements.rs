@@ -597,6 +597,10 @@ impl Ctx {
                      instead. If you do, untap it"
                 )]
             }
+            (
+                Replaced::UntapsInUntapStep(&permanents),
+                Rewrite::RemoveAllCountersInsteadOfUntapping(kind),
+            ) => vec![self.loses_counters_instead_of_untapping(permanents, kind)],
             (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => vec![format!(
                 "if you would begin your turn while {this} is tapped, you may skip that turn instead. If you do, untap {this}"
             )],
@@ -660,6 +664,7 @@ impl Ctx {
                 | Replaced::BeginTurn
                 | Replaced::BeginExtraTurn(_)
                 | Replaced::ThisUntapsInUntapStep
+                | Replaced::UntapsInUntapStep(_)
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
@@ -702,6 +707,7 @@ impl Ctx {
                 | Rewrite::DrawFromBottom
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
+                | Rewrite::RemoveAllCountersInsteadOfUntapping(_)
                 | Rewrite::Instead
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom

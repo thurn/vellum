@@ -5,6 +5,7 @@
 //! record with the view before ([`ObjectView`]), so what follows (the table a script starts
 //! from, the comparison of two tables) passes over it without reading it.
 
+use vellum_engine::event::ReplacementKind;
 use vellum_engine::state::RuleKind;
 use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId, State, Zone};
@@ -130,7 +131,9 @@ impl<'a, L: Layout> Drawing<'a, L> {
                         .into_iter()
                         .any(|kind| !t.rules_of(kind).is_empty())
                     // `doesnt_untap`: the condition of a rule that keeps it tapped.
-                    || object.is_tapped() && !t.rules_of(RuleKind::StaysTapped).is_empty()
+                    || object.is_tapped()
+                        && (!t.rules_of(RuleKind::StaysTapped).is_empty()
+                            || t.replaces_any().replaces(ReplacementKind::Untap))
             }
             // `cost`: life for a spell cast from the top.
             Zone::Library => known && t.can(Capability::LibraryTop),

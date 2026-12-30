@@ -88,7 +88,7 @@ use kinds::Kinds;
 pub use lingering::{Lingering, LingeringEffect};
 pub use mana::ManaEffect;
 pub use moves::{CastReplacement, MoveReplacement};
-pub use next_draw::{NextDraw, NextDrawAt};
+pub use next_draw::{NextDraw, NextDrawAt, Reads as NextDrawReads};
 pub use on::EffectsOn;
 pub use one_time::{OneTime, Skip};
 pub use permission::{FacesPermitted, Free, Instead, Permission, Permitted, Plays, SpendAs};

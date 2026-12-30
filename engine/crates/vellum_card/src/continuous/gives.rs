@@ -20,7 +20,7 @@ impl Modification {
                     .fold(Subtypes::NONE, Subtypes::with),
             ),
             Modification::Chosen {
-                kind: ChosenKind::BasicLandType,
+                kind: ChosenKind::BasicLandType | ChosenKind::SecondBasicLandType,
                 ..
             }
             | Modification::AddEveryBasicLandType
