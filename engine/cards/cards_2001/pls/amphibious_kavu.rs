@@ -26,5 +26,20 @@ pub static CARD: CardDef = Printed::AmphibiousKavu
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Two blue blockers give +3/+3 once")
+            .interaction(&[Card::MerfolkOfThePearlTrident])
+            .battlefield(P0, &[Card::AmphibiousKavu])
+            .battlefield(
+                P1,
+                &[Card::MerfolkOfThePearlTrident, Card::MerfolkOfThePearlTrident],
+            )
+            .actions(&[
+                ME.attacks_with(Card::AmphibiousKavu),
+                THEM.chooses(DecisionKind::Blocker, Card::MerfolkOfThePearlTrident),
+                THEM.chooses(DecisionKind::Blocker, Card::MerfolkOfThePearlTrident),
+                Resolve,
+                ME.pt(Card::AmphibiousKavu, 5, 5),
+            ]),
+    ];
 }

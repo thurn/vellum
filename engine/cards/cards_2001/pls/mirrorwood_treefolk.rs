@@ -18,5 +18,29 @@ pub static CARD: CardDef = Printed::MirrorwoodTreefolk
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The next damage to it is dealt to the target instead")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(
+                P0,
+                &[
+                    Card::MirrorwoodTreefolk,
+                    Card::Mountain,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.activates(Card::MirrorwoodTreefolk, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Card::MirrorwoodTreefolk),
+                Resolve,
+                THEM.life(17),
+            ]),
+    ];
 }

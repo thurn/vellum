@@ -20,5 +20,22 @@ pub static CARD: CardDef = Printed::SamiteMinistration
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("A red source's prevented damage is gained as life")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[Card::Plains, Card::Plains])
+            .hand(P0, &[Card::SamiteMinistration])
+            .battlefield(P1, &[Card::Mountain])
+            .hand(P1, &[Card::LightningBolt])
+            .actions(&[
+                ME.passes(),
+                THEM.casts(Card::LightningBolt),
+                THEM.targets_player(ME),
+                ME.casts(Card::SamiteMinistration),
+                Resolve,
+                ME.picks(Card::LightningBolt),
+                Resolve,
+                ME.life(23),
+            ]),
+    ];
 }

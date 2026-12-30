@@ -29,5 +29,19 @@ pub static CARD: CardDef = Printed::ZombieBoa
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("A blocker of the chosen color is destroyed")
+            .interaction(&[Card::MerfolkOfThePearlTrident])
+            .battlefield(P0, &[Card::ZombieBoa, Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[Card::MerfolkOfThePearlTrident])
+            .actions(&[
+                ME.activates(Card::ZombieBoa, 0),
+                Resolve,
+                ME.chooses_color(Colors::BLUE),
+                ME.attacks_with(Card::ZombieBoa),
+                THEM.chooses(DecisionKind::Blocker, Card::MerfolkOfThePearlTrident),
+                Resolve,
+                THEM.has(Zone::Graveyard, Card::MerfolkOfThePearlTrident, 1),
+            ]),
+    ];
 }
