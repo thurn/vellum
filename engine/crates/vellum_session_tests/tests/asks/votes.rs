@@ -249,3 +249,70 @@ fn a_delegated_vote_names_the_voter_from_both_seats() {
     visit_with_layout(&CARDS, &SCENARIO, &mut votes).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(votes.0, 1);
 }
+
+/// The caster reads the name of each player they answer about, over "Friend" and "Foe", and that
+/// player's portrait is the one lit. Nothing is said or lit for the other seats.
+#[derive(Default)]
+struct FriendOrFoe(Vec<Side>);
+
+impl DecisionVisitor for FriendOrFoe {
+    fn decision<L: Layout>(&mut self, t: &GameTable, s: &State<L>, d: &Decision<L>) {
+        if d.prompt.purpose != Purpose::OneOf {
+            return;
+        }
+        let id = DecisionId {
+            session: SessionId(1),
+            seq: 1,
+        };
+        let mut scratch = Scratch::new();
+        let caster = player_view(
+            t,
+            observe(s, t, &mut scratch, d.decider),
+            Moment::Deciding(id, d, s.stack().last()),
+            StopsSetting::SMART,
+            &[],
+        );
+        let held = Held::opening(&caster, s, t, Some(d)).unwrap();
+        let about = held.view().about_player.unwrap();
+        assert_eq!(caster.vote_for, Some(about));
+        assert_eq!(english(&held.view().title), "Choose One");
+        assert_eq!(english(&held.view().subtitle), about.label());
+        assert_eq!(held.view().count, None);
+        assert_eq!(held.view().buttons.len(), 0);
+
+        let other = player_view(
+            t,
+            observe(s, t, &mut scratch, s.next_player(d.decider)),
+            Moment::WaitingForHuman {
+                decision: Some(d),
+                resolving: s.stack().last(),
+            },
+            StopsSetting::SMART,
+            &[],
+        );
+        assert_eq!(other.vote_for, None);
+        self.0.push(about);
+    }
+}
+
+#[test]
+fn friend_or_foe_names_each_player_to_the_caster_alone() {
+    const SCENARIO: Scenario = Scenario::new("Friend or foe is asked about each player in turn")
+        .interaction(&[names::VIRTUSS_MANEUVER])
+        .hand(P0, &[names::VIRTUSS_MANEUVER])
+        .library(P0, &[names::ISLAND])
+        .battlefield(P0, &[names::SWAMP; 3])
+        .library(P1, &[names::ISLAND])
+        .library(P2, &[names::ISLAND])
+        .actions(&[
+            Player(P0).casts(names::VIRTUSS_MANEUVER),
+            Resolve,
+            Player(P0).chooses_number(0),
+            Player(P0).chooses_number(1),
+            Player(P0).chooses_number(0),
+        ]);
+    let mut asked = FriendOrFoe::default();
+    visit_with_layout(&CARDS, &SCENARIO, &mut asked).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(asked.0.len(), 3);
+    assert_eq!(asked.0[0], Side::YOU);
+}

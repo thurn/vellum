@@ -279,7 +279,16 @@ pub fn player_view_after<L: Layout>(
     }
 }
 
-/// Whose vote the open decision asks a different player to choose.
+/// The seat of the player that one player answers about
+/// ([`vellum_card::ChoiceEffect::CollectOptions`]): the prompt's count is one more than it.
+fn answered_for<L: Layout>(decision: &Decision<L>) -> Option<u8> {
+    let prompt = decision.prompt;
+    let count = (prompt.purpose == Purpose::OneOf).then_some(prompt.count)?;
+    u8::try_from(count.checked_sub(1)?).ok()
+}
+
+/// Whose vote the open decision asks a different player to choose. To the player deciding, it is
+/// also the player whom "for each player, choose friend or foe" asks about.
 fn voter_in_view<L: Layout>(
     obs: Observation<'_, L>,
     moment: Moment<'_, L>,
@@ -289,8 +298,13 @@ fn voter_in_view<L: Layout>(
         Moment::Deciding(_, decision, _) => Some(decision),
         _ => waiting,
     };
+    let answered = match moment {
+        Moment::Deciding(_, decision, _) => answered_for(decision),
+        _ => None,
+    };
     decision
         .and_then(|decision| decision.prompt.votes_for())
+        .or(answered)
         .map(|seat| side(obs, Seat::new(seat)))
 }
 
