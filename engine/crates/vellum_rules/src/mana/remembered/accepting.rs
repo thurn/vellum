@@ -285,9 +285,6 @@ impl<L: Layout> Paying<L> {
 
 /// Whether `filter` accepts only spells with no abilities.
 fn asks_for_no_abilities(filter: Filter) -> bool {
-    match filter {
-        Filter::NoAbilities => true,
-        Filter::All(parts) => parts.contains(&Filter::NoAbilities),
-        _ => false,
-    }
+    filter == Filter::NoAbilities
+        || matches!(filter, Filter::All(parts) if parts.contains(&Filter::NoAbilities))
 }
