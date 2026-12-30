@@ -42,5 +42,19 @@ pub static CARD: CardDef = Printed::TheFlux
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const FLUX: &str = Card::TheFlux;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the card a later chapter exiles may be played that turn")
+                .at(1, P0, TurnStep::Upkeep)
+                .permanents(P0, &[Permanent::new(FLUX).counters(CounterKind::Lore, 1)])
+                .library(P0, &[Card::Mountain; 3])
+                .actions(&[
+                    advance_to(1, TurnStep::PrecombatMain),
+                    Resolve,
+                    ME.plays(Card::Mountain),
+                    ME.controls(Card::Mountain, 1),
+                ]),
+        ];
 }

@@ -59,5 +59,70 @@ pub static CARD: CardDef = Printed::KateStewart
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const KATE: &str = Card::KateStewart;
+    const BOMB: &str = Card::TimeBomb;
+    const OVERLORD: &str = Card::OverlordOfTheMistmoors;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("only time counters you put on your permanents make a Soldier")
+            .interaction(&[BOMB])
+            .battlefield(P0, &[KATE, BOMB])
+            .battlefield(P1, &[BOMB])
+            .library(P0, &[Card::Plains; 4])
+            .library(P1, &[Card::Plains; 4])
+            .actions(&[
+                advance_to(2, TurnStep::PrecombatMain),
+                ME.controls(Token::SoldierToken, 0),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.controls(Token::SoldierToken, 1),
+            ]),
+        Scenario::new("four time counters put at once make one Soldier")
+            .interaction(&[OVERLORD])
+            .hand(P0, &[OVERLORD])
+            .battlefield(
+                P0,
+                &[KATE, Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+            )
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: OVERLORD,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                Resolve,
+                Resolve,
+                Resolve,
+                ME.controls(Token::SoldierToken, 1),
+            ]),
+        // A ruling: the last ability counts only time counters on permanents you control.
+        Scenario::new("attackers grow by the time counters among your permanents alone")
+            .interaction(&[BOMB])
+            .permanents(P0, &[Permanent::new(BOMB).counters(CounterKind::Time, 2)])
+            .permanents(P1, &[Permanent::new(BOMB).counters(CounterKind::Time, 3)])
+            .battlefield(
+                P0,
+                &[
+                    KATE,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(KATE),
+                ME.done_attacking(),
+                Resolve,
+                ME.yes(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(15),
+            ]),
+    ];
 }
