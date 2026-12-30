@@ -485,7 +485,10 @@ pub fn start_commander(
     opponent: &str,
     seed: u64,
 ) -> Result<StartGame, SessionError> {
-    let commander_decks = decks::COMMANDER_DECKS;
+    let commander_decks: Vec<&'static str> = (vellum_protocol::DECKS.iter())
+        .filter(|choice| choice.format == Some(vellum_protocol::COMMANDER_FORMAT))
+        .map(|choice| choice.key)
+        .collect();
     if !commander_decks.contains(&deck) {
         return Err(unknown_deck(deck, false));
     }
@@ -493,8 +496,7 @@ pub fn start_commander(
     check_seats(Format::COMMANDER, seats)?;
     let mut start = StartGame::table(Format::COMMANDER, seed, seats, vec![Seat::P0], opponent);
     let others = commander_decks
-        .iter()
-        .copied()
+        .into_iter()
         .filter(|&key| key != deck)
         .cycle();
     for (index, key) in std::iter::once(deck)
