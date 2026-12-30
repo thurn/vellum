@@ -396,6 +396,18 @@
     "gap": "Forge repeats a Sacrifice with an unless cost for each creature in turn and never asks how many to pay for, so the harness cannot answer the number that Vellum asked."
   },
   {
+    "oracle": "xmage",
+    "card": "Festering Wound",
+    "scenario": "generated 107: reach a step while attached from hand",
+    "gap": "Both of the card's upkeep triggers wait at once on its own creature's controller, and the exporter names the damage trigger by its text cut off before \"this Aura\", which matches neither text that XMage lists, so the order cannot be answered."
+  },
+  {
+    "oracle": "forge",
+    "card": "Festering Wound",
+    "scenario": "generated 107: reach a step while attached from hand",
+    "gap": "Both of the card's upkeep triggers wait at once on its own creature's controller, and the exporter names the damage trigger by its text cut off before \"this Aura\", which matches neither text that Forge lists, so the order cannot be answered."
+  },
+  {
     "oracle": "forge",
     "card": "Fiery Justice",
     "scenario": "generated 67: cast from hand with no targets",

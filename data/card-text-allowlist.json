@@ -25331,5 +25331,41 @@
     "extra": [
       "long"
     ]
+  },
+  "All Hallow's Eve": {
+    "reason": "wording",
+    "note": "Exiling the card and then putting the scream counters on it is how the card is exiled with them, and its owner is the player whose upkeep it is, so \"your graveyard\" is that owner's graveyard.",
+    "missing": [
+      "more"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Venomous Fangs": {
+    "reason": "wording",
+    "note": "\"It\" is the creature that was dealt damage, which is \"the other creature\".",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
+  "Discordant Dirge": {
+    "reason": "wording",
+    "note": "Choosing up to X from among that player's hand is choosing up to X cards from it, and their owners, who are that player, discard them.",
+    "missing": [
+      "card"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Festering Wound": {
+    "reason": "wording",
+    "note": "Dealing damage equal to the number of infection counters on it to that player is dealing X damage to that player, where X is that number.",
+    "diff": [
+      "Festering Wound: at the beginning of the upkeep of enchanted creature's controller , ~ deals [-X-] damage {+equal+} to [-that player , where X is-] the number of infection counters on [-~-] {+it to that player+} ."
+    ]
   }
 }

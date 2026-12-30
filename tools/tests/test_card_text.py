@@ -1419,3 +1419,9 @@ def test_damage_a_player_may_take_to_stop_an_instruction() -> None:
 )
 def test_departures_and_optional_exiles(oracle: str, rendered: str, same: bool) -> None:
     assert (card_words.spoken(oracle) == card_words.spoken(rendered)) is same
+
+
+def test_when_a_count_of_counters_is_taken_is_phrasing() -> None:
+    assert card_words.spoken(
+        "where x is the number of verse counters on it as you activate this ability ."
+    ) == card_words.spoken("where x is the number of verse counters on ~ .")
