@@ -6,6 +6,7 @@
 //! may return a creature card from their graveyard to the battlefield. For each opponent who does,
 //! return a creature card from your graveyard to the battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

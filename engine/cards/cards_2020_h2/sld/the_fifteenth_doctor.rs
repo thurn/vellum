@@ -7,6 +7,7 @@
 //! The first nonartifact spell you cast each turn has improvise. (Your artifacts can help cast that
 //! spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

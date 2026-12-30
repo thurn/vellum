@@ -7,6 +7,7 @@
 //! That player discards a card, or you may put a Construct, Robot, or Vehicle card from your hand
 //! onto the battlefield.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

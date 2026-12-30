@@ -7,6 +7,7 @@
 //! attacking that opponent.
 //! Partner—Survivors (You can have two commanders if both have this ability.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Attacking;

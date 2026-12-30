@@ -9,6 +9,7 @@
 //! battlefield, then do the same for Aura cards.
 //! Estrid, the Masked can be your commander.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;
