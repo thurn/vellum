@@ -345,7 +345,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             Err(Malformed::Dig)
         }
         // Only a look's optional selection puts revealed matches back on top while the rest go
-        // on the bottom in any order (CR 401.4, CR 701.20a).
+        // on the bottom, in the order printed (CR 401.4, CR 701.20a).
         (
             Taken::Choose(Choose {
                 to: PutTo::RevealOnTop,
@@ -353,7 +353,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
                 ..
             }),
             rest,
-        ) if !*up_to || *top > 0 || !matches!(rest, LibraryRest::Bottom(LibraryOrder::Any)) => {
+        ) if !*up_to || *top > 0 || !matches!(rest, LibraryRest::Bottom(_)) => {
             Err(Malformed::Dig)
         }
         // The cards are revealed as they are chosen, and wait for the rest to leave.
