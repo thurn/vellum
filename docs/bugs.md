@@ -60,6 +60,7 @@ was not found and fixed in the same session. Newest first.
   source to the filter, on the battlefield or as it last was. Guard: the
   scenarios of Evil Twin and Callidus Assassin, and `Filter::reads_source_name`,
   which the definition check uses to refuse the comparison beside a number.
+
 - With Magnetic Web and a one-attacker limit, the declaration omitted creatures
   with magnet counters even when attacking with one obeyed as many requirements
   as the other legal choice. The search now measures each set of matching
