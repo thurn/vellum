@@ -97,6 +97,9 @@ impl Ctx {
                 "the number of {}s destroyed this way",
                 self.destroyed_kind()
             ),
+            Amount::CountersPutThisWay => {
+                "the number of counters put on creatures this way".to_owned()
+            }
             Amount::ManaValueDestroyed => {
                 "the total mana value of permanents destroyed this way".to_owned()
             }

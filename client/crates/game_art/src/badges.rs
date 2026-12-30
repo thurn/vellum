@@ -468,7 +468,17 @@ impl Mark {
             Counter::FirstStrike => Self::Keyword(MarkedAbility::FirstStrike),
             Counter::Flying => Self::Keyword(MarkedAbility::Flying),
             Counter::Haste => Self::Keyword(MarkedAbility::Haste),
-            Counter::Hexproof => Self::Keyword(MarkedAbility::Hexproof),
+            Counter::Hexproof
+            | Counter::HexproofFromActivatedAndTriggeredAbilities
+            | Counter::HexproofFromBlack
+            | Counter::HexproofFromBlue
+            | Counter::HexproofFromGreen
+            | Counter::HexproofFromInstants
+            | Counter::HexproofFromMonocolored
+            | Counter::HexproofFromMulticolored
+            | Counter::HexproofFromPlaneswalkers
+            | Counter::HexproofFromRed
+            | Counter::HexproofFromWhite => Self::Keyword(MarkedAbility::Hexproof),
             Counter::Indestructible => Self::Keyword(MarkedAbility::Indestructible),
             Counter::Lifelink => Self::Keyword(MarkedAbility::Lifelink),
             Counter::Menace => Self::Keyword(MarkedAbility::Menace),

@@ -102,6 +102,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ThatMany => self.registers.outcome.number.to_i64(),
             Amount::Paid(PaidAmount::CountersPaid) => self.registers.counters_paid.to_i64(),
             Amount::DestroyedThisWay => self.registers.destroyed_count,
+            Amount::CountersPutThisWay => self.registers.counters_put_this_way,
             Amount::DestroyedMatching(_)
             | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)

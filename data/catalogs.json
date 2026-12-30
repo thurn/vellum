@@ -1,5 +1,5 @@
 {
-  "rule": "Scryfall's catalogs (https://api.scryfall.com/catalog/<name>), sorted. A subtype on a pool type line that no catalog lists joins the catalog of its card type. counter_kinds: from the pool's Oracle text, the word before 'counter' or 'counters' after a quantity ('a', 'three', 'that many'), two words for a keyword ability ('first strike'), or a '+1/+1'-style kind, and ticket for {TK} (tools/src/vellum_tools/catalogs.py).",
+  "rule": "Scryfall's catalogs (https://api.scryfall.com/catalog/<name>), sorted. A subtype on a pool type line that no catalog lists joins the catalog of its card type. counter_kinds: from the pool's Oracle text, the word before 'counter' or 'counters' after a quantity ('a', 'three', 'that many'), two words for a keyword ability ('first strike'), or a '+1/+1'-style kind, ticket for {TK}, and the 'hexproof from' counters no text names (tools/src/vellum_tools/catalogs.py).",
   "catalogs": {
     "supertypes": [
       "Basic",
@@ -1080,6 +1080,16 @@
     "hatchling",
     "healing",
     "hexproof",
+    "hexproof from activated and triggered abilities",
+    "hexproof from black",
+    "hexproof from blue",
+    "hexproof from green",
+    "hexproof from instants",
+    "hexproof from monocolored",
+    "hexproof from multicolored",
+    "hexproof from planeswalkers",
+    "hexproof from red",
+    "hexproof from white",
     "hit",
     "hone",
     "hoofprint",

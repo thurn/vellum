@@ -681,6 +681,9 @@ fn change<L: Layout>(
         put_with::removed(run, kind, lost);
     }
     let after = counters_on(run, permanents, Some(kind));
+    if !got.is_empty() {
+        run.add_counters_this_way(after.saturating_sub(before));
+    }
     let mut outcome = Outcome::of_count(
         permanents.slots(),
         L::Count::try_from_u64(after.abs_diff(before)).ok_or(Full::here())?,

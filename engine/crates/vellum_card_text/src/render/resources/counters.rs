@@ -106,7 +106,7 @@ impl Ctx {
         // your control this turn."
         let rest = match counters.split_once(" for each ") {
             Some((one, each))
-                if matches!(count, Amount::Tally(..) | Amount::DestroyedThisWay)
+                if matches!(count, Amount::Tally(..) | Amount::DestroyedThisWay | Amount::CountersPutThisWay)
                     || on
                         && matches!(
                             count,
