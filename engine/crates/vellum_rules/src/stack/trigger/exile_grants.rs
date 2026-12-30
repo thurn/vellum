@@ -205,30 +205,29 @@ fn accepts<L: Layout>(
     filter: Filter,
     spell: &Cast<'_>,
 ) -> Result<bool, Full> {
-    match filter {
-        Filter::All(filters) => {
-            for &filter in filters {
-                if !accepts(s, t, maker, you, filter, spell)? {
-                    return Ok(false);
-                }
+    if let Filter::All(filters) = filter {
+        for &filter in filters {
+            if !accepts(s, t, maker, you, filter, spell)? {
+                return Ok(false);
             }
-            Ok(true)
         }
-        Filter::Stat {
-            stat: Stat::ManaValue,
-            cmp: Comparison::AtMost,
-            value: StatValue::Amount(amount),
-        } => {
-            let limit = interpret::amount_for(s, t, maker, you, *amount)?;
-            Ok(spell.face.cost.mana_value_with_x(spell.x) <= u64::from(limit))
-        }
-        filter => Ok(rule_change::accepts_through(
+        Ok(true)
+    } else if let Filter::Stat {
+        stat: Stat::ManaValue,
+        cmp: Comparison::AtMost,
+        value: StatValue::Amount(amount),
+    } = filter
+    {
+        let limit = interpret::amount_for(s, t, maker, you, *amount)?;
+        Ok(spell.face.cost.mana_value_with_x(spell.x) <= u64::from(limit))
+    } else {
+        Ok(rule_change::accepts_through(
             filter,
             spell.face,
             spell.spelled,
             spell.x,
             spell.words,
-        )),
+        ))
     }
 }
 

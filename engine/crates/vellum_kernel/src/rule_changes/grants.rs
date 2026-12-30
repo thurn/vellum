@@ -42,16 +42,19 @@ pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
 /// amount of life your opponents have lost this turn" does. The amount is counted as the spell
 /// becomes cast, which only the reader of a granted cast ability does.
 fn of_a_spell_up_to_an_amount(spells: Filter) -> bool {
-    match spells {
-        Filter::All(filters) => filters
+    if let Filter::All(filters) = spells {
+        filters
             .iter()
-            .all(|&filter| of_a_spell_up_to_an_amount(filter)),
-        Filter::Stat {
-            stat: Stat::ManaValue,
-            cmp: Comparison::AtMost,
-            value: StatValue::Amount(_),
-        } => true,
-        filter => of_a_spells_characteristics(filter) || of_cast_zone_and_characteristics(filter),
+            .all(|&filter| of_a_spell_up_to_an_amount(filter))
+    } else if let Filter::Stat {
+        stat: Stat::ManaValue,
+        cmp: Comparison::AtMost,
+        value: StatValue::Amount(_),
+    } = spells
+    {
+        true
+    } else {
+        of_a_spells_characteristics(spells) || of_cast_zone_and_characteristics(spells)
     }
 }
 
