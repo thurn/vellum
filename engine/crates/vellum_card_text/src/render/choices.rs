@@ -509,6 +509,7 @@ impl Ctx {
             }) => self.roll_group(players, (count, sides, highest_only), bonus, then),
             &ChoiceEffect::ResultTable(results) => self.result_rows(results),
             &ChoiceEffect::AssignPair { first, other } => self.assign_pair(first, other),
+            ChoiceEffect::FlipForOpponents { won, lost } => self.flip_for_opponents(won, lost),
             ChoiceEffect::FlipPair {
                 both_heads,
                 both_tails,
@@ -703,6 +704,9 @@ impl Ctx {
         if let Some(clauses) = self.others_sacrificed(effects) {
             return Some(clauses);
         }
+        if let Some(clauses) = self.one_chosen_destroyed_at_random(effects) {
+            return Some(clauses);
+        }
         if let Some(clauses) = self.copy_of_one_chosen(effects) {
             return Some(clauses);
         }
@@ -792,6 +796,30 @@ impl Ctx {
 }
 
 impl Ctx {
+    /// "For each opponent, choose a nonland permanent that player controls. Destroy one of them
+    /// chosen at random." An indestructible permanent is never the one picked, by the card's
+    /// ruling, which its text does not say.
+    fn one_chosen_destroyed_at_random(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(choice @ ChoiceEffect::ChooseOneForEachPlayer { .. }),
+            Effect::ChooseAtRandom(Objects::Matching(
+                &Objects::Those,
+                Filter::Not(&Filter::Keywords(Keywords::INDESTRUCTIBLE)),
+            )),
+            Effect::Destroy {
+                objects: Objects::Those,
+                regeneration: Regeneration::Allowed,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        Some(vec![
+            self.choice(&choice),
+            "destroy one of them chosen at random".to_owned(),
+        ])
+    }
+
     /// "For each player, choose a creature that player controls. Each player sacrifices all creatures
     /// they control not chosen this way."
     fn others_sacrificed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

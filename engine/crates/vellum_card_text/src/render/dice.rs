@@ -149,6 +149,23 @@ impl Ctx {
         )
     }
 
+    /// "Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip
+    /// you lose, this creature deals 3 damage to that player."
+    pub(super) fn flip_for_opponents(&mut self, won: &Effect, lost: &Effect) -> String {
+        let won = self.for_each_flip(won);
+        let lost = match *lost {
+            Effect::DealDamage {
+                to: Recipients::Players(Players::Unpaid),
+                amount: Amount::Fixed(n),
+            } => format!("{} deals {n} damage to that player", self.this),
+            _ => self.for_each_flip(lost),
+        };
+        format!(
+            "flip a coin for each opponent you have. For each flip you win, {won}. For each flip \
+             you lose, {lost}"
+        )
+    }
+
     /// What is done for each flip won or lost, or each result of a tally, said of one.
     fn for_each_flip(&mut self, effect: &Effect) -> String {
         let one = match *effect {

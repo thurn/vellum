@@ -433,6 +433,12 @@ pub(super) fn effect_neighbours(
             let tails: Rebuild = Rc::new(move |tails| Effect::flip_pair(both_heads, tails));
             visit_child(both_tails, &format!("{at}, both tails"), &tails, out);
         }
+        Effect::Choice(ChoiceEffect::FlipForOpponents { won, lost }) => {
+            let wins: Rebuild = Rc::new(move |wins| Effect::flip_for_opponents(wins, lost));
+            visit_child(won, &format!("{at}, the flips won"), &wins, out);
+            let losses: Rebuild = Rc::new(move |losses| Effect::flip_for_opponents(won, losses));
+            visit_child(lost, &format!("{at}, the flips lost"), &losses, out);
+        }
         Effect::Choice(ChoiceEffect::AssignPair { first, other }) => {
             let chosen: Rebuild = Rc::new(move |chosen| Effect::assign_pair(chosen, other));
             visit_child(first, &format!("{at}, the chosen result"), &chosen, out);
@@ -742,6 +748,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             both_tails,
         }) => vec![both_heads, both_tails],
         Effect::Choice(ChoiceEffect::AssignPair { first, other }) => vec![first, other],
+        Effect::Choice(ChoiceEffect::FlipForOpponents { won, lost }) => vec![won, lost],
         Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => rewards.to_vec(),
         Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => outcomes.to_vec(),
         Effect::Choice(ChoiceEffect::Joint(JointChoice::OfferEach {

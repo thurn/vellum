@@ -379,6 +379,14 @@ pub enum ChoiceEffect {
     /// the rest of the effect, as in "each player whose coin comes up tails sacrifices a
     /// creature of their choice". Goblin Assassin.
     FlipCoinEachPlayer { players: Players },
+    /// "Flip a coin for each opponent you have. For each flip you win, ... For each flip you lose,
+    /// ... that player": every coin is flipped before anything is done. Then `won` runs once with
+    /// the number of flips won as [`Amount::ThatMany`](super::Amount::ThatMany), and `lost` once,
+    /// where the opponents whose flips were lost are [`Players::Unpaid`]. Mutalith Vortex Beast.
+    FlipForOpponents {
+        won: &'static super::Effect,
+        lost: &'static super::Effect,
+    },
     /// Roll as one group for each player and run the continuation. [Rules](super::dice#rollgroup).
     RollGroup(super::GroupRoll),
     /// The results table of the last such roll of the resolution. [Rules](super::dice#resulttable).
