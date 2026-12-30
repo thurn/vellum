@@ -74,9 +74,13 @@ impl Segment {
     /// changes how high the object lies above the table. A card of a row lies one layer above
     /// the card before it, so when a card leaves the row every card after it drops one layer at
     /// once, and a card resting undrawn off the row's end would otherwise count as moved by that
-    /// and be drawn there for the rest of the script.
+    /// and be drawn there for the rest of the script. A segment that takes no time and ends
+    /// where it starts changes nothing, whatever its shape.
     #[must_use]
     pub fn shifts(&self) -> bool {
+        if self.duration == 0 && self.from == self.to {
+            return false;
+        }
         let restacked = Pose {
             position: self.from.position.with_z(self.to.position.z),
             ..self.from
