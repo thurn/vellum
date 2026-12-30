@@ -7,6 +7,7 @@
 //! battlefield tapped. If you don't put the card onto the battlefield, you may put it on the bottom
 //! of your library.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
