@@ -643,6 +643,11 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
         }
         // "Roll a d20", then the instructions of `zero_or_less` and every row of its results table.
         Effect::RollDie(roll) => walk_roll(roll, shape, out),
+        // "Each player rolls a d20", then what is done about the results.
+        Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll { then, .. })) => {
+            out.push(instruction("RollDie", shape));
+            walk(&Effect::Sequence(then), shape, out);
+        }
         // "Flip that many coins", then what is done about them.
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => {
             out.push(instruction("FlipCoins", shape));

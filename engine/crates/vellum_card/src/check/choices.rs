@@ -278,6 +278,13 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
+        ChoiceEffect::RollGroup(crate::GroupRoll {
+            players,
+            count,
+            sides,
+            highest_only,
+            ..
+        }) => super::dice::group(players, (count, *sides, *highest_only)),
         // With no coin to flip, or more flips to win than coins, a clause could never happen.
         ChoiceEffect::FlipCoinsRange(flips) => match flips.if_all_won {
             _ if flips.min == 0 || flips.min > flips.max => Err(Malformed::Chosen),

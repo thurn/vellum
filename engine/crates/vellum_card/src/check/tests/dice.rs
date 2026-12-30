@@ -6,7 +6,7 @@ use crate::check::Malformed;
 use crate::cost::Cost;
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{draw, may, sequence, you};
-use crate::effect::{DieResult, Effect, row, row_up};
+use crate::effect::{Amount, ChoiceEffect, DieResult, Effect, Players, row, row_up};
 
 fn check(sides: u8, results: &[DieResult]) -> Result<(), Malformed> {
     let results: &'static [DieResult] = Box::leak(results.to_vec().into_boxed_slice());
@@ -65,4 +65,37 @@ fn roll_again_is_in_a_row_of_the_roll_it_repeats() {
     assert_eq!(check(20, &[row(1, 14, DRAW), row(15, 20, AGAIN)]), Ok(()));
     assert_eq!(check_effect(Effect::RollAgain), Err(Malformed::RollAgain));
     assert_eq!(check_effect(sequence(AGAIN)), Err(Malformed::RollAgain));
+}
+
+/// Several players each keep one die, and one player keeps several of a die the kernel counts.
+#[test]
+fn a_group_of_dice_that_cannot_be_kept_is_refused() {
+    let group = |players, count, sides, highest_only| {
+        check_effect(Effect::Choice(ChoiceEffect::RollGroup(
+            crate::effect::GroupRoll {
+                players,
+                count: Amount::Fixed(count),
+                sides,
+                bonus: Amount::Fixed(0),
+                highest_only,
+                then: DRAW,
+            },
+        )))
+    };
+    for (players, count, sides, highest_only) in [
+        (Players::EachPlayer, 1, 100, false),
+        (Players::EachPlayer, 3, 20, true),
+        (Players::You, 3, 20, false),
+    ] {
+        assert_eq!(group(players, count, sides, highest_only), Ok(()));
+    }
+    for (count, sides) in [(1, 0), (2, 100)] {
+        let refused = group(Players::You, count, sides, false);
+        assert_eq!(refused, Err(Malformed::DieTable), "{count} d{sides}");
+    }
+    let refused = group(Players::EachPlayer, 2, 6, false);
+    assert!(matches!(refused, Err(Malformed::NotYet(_))), "{refused:?}");
+    // "Roll again" is for a results table alone.
+    let again = Effect::each_rolls_d(Players::EachPlayer, 20, &[Effect::RollAgain]);
+    assert_eq!(check_effect(again), Err(Malformed::RollAgain));
 }

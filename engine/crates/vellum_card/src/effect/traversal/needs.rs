@@ -1,18 +1,13 @@
 //! What an instruction needs before it does anything: something to choose, or mana to pay.
 
-use super::Branches;
-use crate::effect::{ChoiceEffect, Condition, Effect, Objects};
+use crate::effect::{Condition, Effect, Objects};
 
 impl Effect {
     /// The objects its player must choose one of before it does anything else
     /// ([`Effect::Choose`], not optional): with none of them it does nothing at all, which a
     /// player about to pay for it can be told ([`crate::Ability::needs`]).
     pub const fn needs(&self) -> Option<Objects> {
-        // Which options of a choice for each player are done depends on the answers.
-        if let Effect::Choice(ChoiceEffect::CollectOptions { .. }) = self {
-            return None;
-        }
-        if let Branches::Sequence([first, ..]) = self.branches() {
+        if let Effect::Sequence([first, ..]) = self {
             return first.needs();
         }
         match self.choice() {
@@ -26,10 +21,7 @@ impl Effect {
     /// then only [`Effect::If`] on [`Condition::Did`] with no otherwise). A controller who
     /// can't pay is not asked, and the rest does nothing ([`crate::Ability::rests_on`]).
     pub const fn rests_on(&self) -> Option<crate::ManaCost> {
-        if let Effect::Choice(ChoiceEffect::CollectOptions { .. }) = self {
-            return None;
-        }
-        let Branches::Sequence([first, rest @ ..]) = self.branches() else {
+        let Effect::Sequence([first, rest @ ..]) = self else {
             return None;
         };
         let Effect::MayPay {

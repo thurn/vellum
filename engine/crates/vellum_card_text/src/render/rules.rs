@@ -165,6 +165,9 @@ impl Ctx {
                 }
                 return self.attack_you_restriction(attackers, (&who, theirs), rule.when);
             }
+            Governed::AttackPlayersOrPlaneswalkers(attackers, attacked) => {
+                return self.cant_attack_players(attackers, attacked);
+            }
             Governed::AttackYou(attackers) => {
                 let creatures = self.banned_creatures(attackers);
                 // Of the player whom a resolved effect has named: "creatures they control".

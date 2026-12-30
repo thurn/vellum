@@ -329,6 +329,8 @@ pub enum ChoiceEffect {
     /// the rest of the effect, as in "each player whose coin comes up tails sacrifices a
     /// creature of their choice". Goblin Assassin.
     FlipCoinEachPlayer { players: Players },
+    /// Roll as one group for each player and run the continuation. [Rules](super::dice#rollgroup).
+    RollGroup(super::GroupRoll),
     /// "Flip two coins. If both coins come up heads, [do this]. If both coins come up tails, [do
     /// that]", with no winner of either flip (see CR 705.2), so nothing triggers on one. Nothing
     /// is done when the coins differ. Two-Headed Giant.

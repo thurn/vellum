@@ -553,6 +553,10 @@ pub enum Players {
     /// before one. Wheel of Misfortune. And "each opponent who chose silence"
     /// ([`super::ChoiceEffect::SecretBinary`]). Prisoner's Dilemma.
     WithNumber(super::NumberRank),
+    /// "If one or more opponents had the highest result": all seats tied for the highest result
+    /// retained in the last [`super::ChoiceEffect::RollGroup`] of the resolution, the controller
+    /// among them. Nobody before one. Chaos Dragon.
+    HighestRollers,
     /// "Each opponent who didn't discard a [filter] card this way": the opponents of the
     /// effect's controller who own none of the cards that the last instruction to discard
     /// discarded and that pass the filter, because they had no card or discarded something

@@ -444,6 +444,10 @@ impl RuleKind {
                     Objects::Target(_) | Objects::Those | Objects::AttachedTo,
                 )
                 | Governed::AttackYouOrYourPermanents(Objects::Target(_) | Objects::Those)
+                | Governed::AttackPlayersOrPlaneswalkers(
+                    Objects::This | Objects::Target(_) | Objects::Those,
+                    _,
+                )
                 | Governed::AttackItsOwner(Objects::This)
                 | Governed::AttackItsOwnerOrPlaneswalkers(Objects::This)
                 | Governed::CannotRepeatDefender
@@ -699,6 +703,7 @@ impl RuleKind {
                 | Governed::AttackOrBlock(_)
                 | Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::AttackYouOrYourPermanents(_)
+                | Governed::AttackPlayersOrPlaneswalkers(..)
                 | Governed::AttackYou(_)
                 | Governed::AttackItsOwner(_)
                 | Governed::AttackItsOwnerOrPlaneswalkers(_)

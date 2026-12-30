@@ -128,6 +128,10 @@ fn started<L: Layout>(
                 combat_rules::must_attack_named_player(run, rule, permanent, duration)?;
                 continue;
             }
+            if let Governed::AttackPlayersOrPlaneswalkers(_, attacked) = rule.what {
+                combat_rules::cant_attack_named_players(run, rule, attacked, permanent, duration)?;
+                continue;
+            }
             let (game, resolution) = run.resolving();
             change_rule_about(game, resolution, rule, permanent, duration)?;
         }

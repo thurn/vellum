@@ -277,6 +277,34 @@ impl Ctx {
         text
     }
 
+    /// "Each player rolls a d20." or "roll two d20s and ignore all but the highest roll and add
+    /// [bonus]", then what follows from the results
+    /// ([`ChoiceEffect::RollGroup`](crate::effect::ChoiceEffect::RollGroup)).
+    pub(super) fn roll_group(
+        &mut self,
+        players: Players,
+        (count, sides, highest_only): (Amount, u8, bool),
+        bonus: Amount,
+        then: &'static [Effect],
+    ) -> String {
+        let rolled = self.count_of(count, &format!("d{sides}"), &format!("d{sides}s"));
+        let mut text = self.clause(players, ("roll", "rolls"), |_| rolled);
+        if highest_only {
+            text.push_str(" and ignore all but the highest roll");
+        }
+        if bonus != Amount::Fixed(0) {
+            text.push_str(" and add ");
+            text.push_str(&self.amount(bonus));
+        }
+        if !then.is_empty() {
+            text.push_str(". ");
+            // Whatever holds the instruction ends its last sentence.
+            let then = super::abilities::sentences(&self.effect(&Effect::Sequence(then)));
+            text.push_str(then.trim_end_matches('.'));
+        }
+        text
+    }
+
     /// "Create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead
     /// create that token and a Treasure token.", of a trigger on one die.
     pub(super) fn rolled_tokens_instead(

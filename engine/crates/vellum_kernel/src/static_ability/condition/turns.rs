@@ -49,6 +49,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::YouAnd(_)
         | Players::DamagedThisWay
         | Players::Unpaid
+        | Players::HighestRollers
         | Players::WithNumber(_)
         | Players::DidntDiscard(_)
         | Players::DidntDiscardCount { .. }

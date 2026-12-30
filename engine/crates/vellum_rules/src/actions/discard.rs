@@ -356,6 +356,7 @@ fn move_cards<L: Layout>(
             | Players::YouAnd(_)
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::HighestRollers
             | Players::WithNumber(_)
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }

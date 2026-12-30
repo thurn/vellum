@@ -19,7 +19,7 @@ use super::{
     activation, assigns, combat, exiled, filters, graveyard, keyed, library_top, protections,
     small, spells,
 };
-use vellum_card::{Duration, Filter, Governed, Objects, RuleChange, When, Zone};
+use vellum_card::{Duration, Filter, Governed, Objects, Players, RuleChange, When, Zone};
 
 pub(in super::super) fn rules(rule: &RuleChange) -> Vec<(Kind, String, RuleChange)> {
     rules_in(rule, false)
@@ -102,6 +102,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             ));
             out
         }
+        // Another set of players the effect names, and any of them.
+        G::AttackPlayersOrPlaneswalkers(o, _) => vec![(
+            "attack each opponent".to_owned(),
+            G::AttackPlayersOrPlaneswalkers(o, Players::EachOpponent),
+        )],
         G::AttackYou(o) => vec![(
             "attack you or planeswalkers".to_owned(),
             G::AttackYouOrYourPlaneswalkers(o),

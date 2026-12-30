@@ -159,6 +159,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackYouOrYourPermanents(_)
+        | Governed::AttackPlayersOrPlaneswalkers(..)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::AttackItsOwnerOrPlaneswalkers(_)

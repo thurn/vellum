@@ -116,6 +116,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::YouAnd(_)
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::HighestRollers
             | Players::WithNumber(_)
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }

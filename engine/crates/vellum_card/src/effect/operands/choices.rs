@@ -101,6 +101,15 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
                 crate::RevealSelection::AllMatches | crate::RevealSelection::AnyMatches => base,
             }
         }
+        ChoiceEffect::RollGroup(crate::GroupRoll {
+            players,
+            count,
+            bonus,
+            ..
+        }) => Operands {
+            size: Some(bonus),
+            ..Operands::of_players(players).amount(count)
+        },
         ChoiceEffect::FlipUntilAllHeads { with, .. } => Operands::of_players(with),
         ChoiceEffect::Vote { .. }
         | ChoiceEffect::SecretVote { .. }

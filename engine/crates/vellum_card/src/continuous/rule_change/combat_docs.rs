@@ -104,6 +104,16 @@
 //! another player controls is one it can. Made as that rule is: Immortal Obligation, Willie
 //! Lumpkin, Postman.
 //!
+//! # `AttackPlayersOrPlaneswalkers`
+//!
+//! Attacking some players or a planeswalker they control with these creatures: "If one or more
+//! opponents had the highest result, this creature can't attack those players or planeswalkers they
+//! control this combat." Only a resolved effect says it, with [`When::Never`]. Who the players are
+//! is settled as it resolves, and only the opponents of its controller among them are barred, so a
+//! player tied with them for the highest result bars nobody by being its controller. As with
+//! [`Governed::AttackYouOrYourPlaneswalkers`], a battle that a barred player protects can still be
+//! attacked. Chaos Dragon.
+//!
 //! # `MustBlock`
 //!
 //! "All creatures able to block [objects] do so.": each creature able to block one of

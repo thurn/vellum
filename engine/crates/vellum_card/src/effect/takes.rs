@@ -40,6 +40,9 @@ impl Effect {
                 spells: objects, ..
             } => matches!(how, Takes::Counter) && is_target(objects, target),
             Effect::Throw(throw) => Effect::Sequence(throw.hit).takes(target, how),
+            Effect::Choice(super::ChoiceEffect::RollGroup(super::GroupRoll { then, .. })) => {
+                Effect::Sequence(then).takes(target, how)
+            }
             Effect::Sequence(effects) | Effect::OneOf(effects) => {
                 let mut i = 0;
                 while i < effects.len() {

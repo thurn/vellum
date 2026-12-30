@@ -73,6 +73,13 @@
   },
   {
     "oracle": "xmage",
+    "card": "Chaos Dragon",
+    "scenario": "only the planeswalker of the barred player is out of Chaos Dragon's reach",
+    "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
+    "gap": "Chaos Dragon must attack, so XMage asks whether it attacks the third player or their planeswalker before it takes the scripted attack, and the script queues no target for that question."
+  },
+  {
+    "oracle": "xmage",
     "card": "Lim-Dûl's Vault",
     "scenario": "paying once bottoms a short library and looks at it again",
     "gap": "The script does not pass Vellum's picks of the order of the cards put back by this effect to the oracle, which keeps its own order."

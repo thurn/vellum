@@ -106,7 +106,9 @@ pub use condition::{Comparison, Condition, TurnPoint, during};
 pub use control_span::ControlSpan;
 pub use counter_choices::CounterChoice;
 pub use departure::Departure;
-pub use dice::{DieResult, Parity, Roll, each_even, each_odd, rolled_exactly, row, row_up};
+pub use dice::{
+    DieResult, GroupRoll, Parity, Roll, each_even, each_odd, rolled_exactly, row, row_up,
+};
 pub use doors::DoorChange;
 pub use draws::Drawers;
 pub use enters_as_aura::enters_as_aura;

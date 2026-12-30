@@ -29,6 +29,7 @@ pub(super) fn other_players(player: Players) -> Neighbours<Players> {
         | Players::DamagedOpponents
         | Players::DamagedThisWay
         | Players::Unpaid
+        | Players::HighestRollers
         | Players::WithNumber(_)
         | Players::DidntDiscard(_)
         | Players::DidntDiscardCount { .. } => SIMPLE

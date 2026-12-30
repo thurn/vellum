@@ -64,6 +64,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::YouAnd(_)
         | Players::DamagedThisWay
         | Players::Unpaid
+        | Players::HighestRollers
         | Players::WithNumber(_)
         | Players::DidntDiscard(_)
         | Players::DidntDiscardCount { .. }

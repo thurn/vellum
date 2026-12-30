@@ -174,7 +174,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 /// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), how the players vote
 /// ([`Governed::ChooseVotes`]), the player whose creatures can't
 /// attack some planeswalkers ([`Governed::CantAttackMatchingPlaneswalkers`]), the player whom others can't
-/// attack ([`Governed::AttackPlayer`]), the permanents a player can't sacrifice, a lower cost for the next spell a player casts
+/// attack ([`Governed::AttackPlayer`]) or that some creatures can't
+/// ([`Governed::AttackPlayersOrPlaneswalkers`]), the permanents a player can't sacrifice, a lower cost for the next spell a player casts
 /// ([`SpellCost::is_of_the_next_spell`]), or hexproof ignored for the permanents a filter accepts
 /// ([`Governed::IgnoreOpponentHexproofFor`]), which the rules read without a permanent that says it.
 const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
@@ -193,6 +194,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::ChooseVotes
             | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::AttackPlayer(_)
+            | Governed::AttackPlayersOrPlaneswalkers(..)
             | Governed::BeSacrificed(Objects::Those)
             | Governed::CantBeTargetedByOpponents(Objects::Target(_))
             | Governed::SpellCosts {
@@ -513,6 +515,7 @@ fn number_for(
             if matches!(
                 rule.what,
                 Governed::AttackPlayer(_)
+                    | Governed::AttackPlayersOrPlaneswalkers(..)
                     | Governed::AttackNearest(_)
                     | Governed::AttackYouOrYourPermanents(_)
             ) || matches!(rule.what, Governed::AttackYouOrYourPlaneswalkers(objects)

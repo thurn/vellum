@@ -57,6 +57,32 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::SearchFilter, name, build(players, changed));
             }
         }
+        // Who rolls. What follows the rolls is mutated as the effects it is.
+        ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+            players,
+            count,
+            sides,
+            bonus,
+            highest_only,
+            then,
+        }) => {
+            let (name, others) = if players == Players::EachPlayer {
+                ("each opponent rolls", Players::EachOpponent)
+            } else {
+                ("each player rolls", Players::EachPlayer)
+            };
+            let changed = Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+                players: others,
+                count,
+                sides,
+                bonus,
+                highest_only,
+                then,
+            }));
+            if accepted(changed) {
+                add(Kind::EffectPlayers, name.to_owned(), changed);
+            }
+        }
         // It has no field to change.
         ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
