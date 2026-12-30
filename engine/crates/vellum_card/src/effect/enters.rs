@@ -246,6 +246,7 @@ impl Effect {
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
+            | Effect::OwnersPut(_)
             | Effect::ForEachObject { .. }
             | Effect::ForEachTarget { .. }
             | Effect::ForEachColor(_)

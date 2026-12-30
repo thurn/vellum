@@ -50,7 +50,7 @@ impl Ctx {
             | Effect::LinkPlayer(_)
             | Effect::LinkChosen
             | Effect::NoteLifeLost => Vec::new(),
-            Effect::ForLinkedPlayer(inner) => self.effect_clauses(inner),
+            Effect::ForLinkedPlayer(inner) | Effect::OwnersPut(inner) => self.effect_clauses(inner),
             Effect::GainLinkedLife => {
                 vec!["you gain life equal to the life you lost when it entered".to_owned()]
             }

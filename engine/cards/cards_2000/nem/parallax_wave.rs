@@ -14,10 +14,10 @@ use crate::prelude::*;
 /// "Each player returns to the battlefield all cards they own exiled with it": the cards owned
 /// by any player among those exiled with this enchantment, each of which returns under its
 /// owner's control.
-static RETURN_OWN: Effect = return_to_battlefield(Objects::Matching(
+static RETURN_OWN: Effect = Effect::OwnersPut(&return_to_battlefield(Objects::Matching(
     &Objects::ExiledWithThis,
     Filter::Owned(&Players::EachPlayer),
-));
+)));
 
 pub static CARD: CardDef = Printed::ParallaxWave
     .abilities(&[

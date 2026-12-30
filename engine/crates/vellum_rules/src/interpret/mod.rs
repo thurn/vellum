@@ -63,10 +63,10 @@ pub(crate) use outside_resolution::{
 pub(crate) use own_amount::{amount_for_entry, amount_for_x, amount_of_source, without_a_scene};
 pub use run::Run;
 pub(crate) use run::no_primitive;
-pub(crate) use scene::Outcome;
 pub(crate) use scene::Scene;
 pub(crate) use scene::distinct;
 pub(crate) use scene::static_players_against;
+pub(crate) use scene::{Outcome, Putter};
 pub(crate) use scene::{known_mana_value, returned_mana_value};
 pub(crate) use widths::{counted_amount_through, mana_product_amount};
 

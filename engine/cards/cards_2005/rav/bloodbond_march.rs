@@ -14,9 +14,9 @@ pub static CARD: CardDef = Printed::BloodbondMarch
         Players::EachPlayer,
         Filter::Types(Types::CREATURE),
     ))
-    .effect(&return_to_battlefield(cards_in(
+    .effect(&Effect::OwnersPut(&return_to_battlefield(cards_in(
         Zone::Graveyard,
         &each_player(),
         Filter::SameNameAs(&Objects::TriggeredOn),
-    )))])
+    ))))])
     .card();

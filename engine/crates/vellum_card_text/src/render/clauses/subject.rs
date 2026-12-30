@@ -114,7 +114,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::RingTempts(player)
         | Effect::LoseGame(player)
         | Effect::ExtraTurn(player, _) => Some(player),
-        Effect::ForLinkedPlayer(inner) => subject_of(inner),
+        Effect::ForLinkedPlayer(inner) | Effect::OwnersPut(inner) => subject_of(inner),
         Effect::MarkAbilityUsed
         | Effect::LinkPlayer(_)
         | Effect::LinkChosen

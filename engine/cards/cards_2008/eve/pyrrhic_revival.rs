@@ -10,11 +10,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PyrrhicRevival
-    .abilities(&[Ability::spell().effect(&put_onto_battlefield(&PutOnto {
-        counters: &[(CounterKind::MinusOne, Amount::Fixed(1))],
-        ..onto_battlefield(Objects::All {
-            zone: Zone::Graveyard,
-            filter: creature(),
-        })
-    }))])
+    .abilities(&[
+        Ability::spell().effect(&Effect::OwnersPut(&put_onto_battlefield(&PutOnto {
+            counters: &[(CounterKind::MinusOne, Amount::Fixed(1))],
+            ..onto_battlefield(Objects::All {
+                zone: Zone::Graveyard,
+                filter: creature(),
+            })
+        }))),
+    ])
     .card();

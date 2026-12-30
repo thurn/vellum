@@ -143,6 +143,7 @@ impl Effect {
             | Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
             | Effect::ForLinkedPlayer(_)
+            | Effect::OwnersPut(_)
             | Effect::LinkChosen | Effect::NoteLifeLost
             | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }

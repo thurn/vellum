@@ -9,11 +9,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RoarOfReclamation
-    .abilities(&[Ability::spell().effect(&return_to_battlefield(cards_in(
-        Zone::Graveyard,
-        &each_player(),
-        Filter::Types(Types::ARTIFACT),
-    )))])
+    .abilities(&[
+        Ability::spell().effect(&Effect::OwnersPut(&return_to_battlefield(cards_in(
+            Zone::Graveyard,
+            &each_player(),
+            Filter::Types(Types::ARTIFACT),
+        )))),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

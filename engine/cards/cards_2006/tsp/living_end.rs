@@ -23,10 +23,9 @@ pub static CARD: CardDef = Printed::LivingEnd
                 each_player(),
                 &sacrifice(permanents_controlled_by(&that_player(), creature())),
             ),
-            // Each exiled card was exiled from its owner's graveyard, so putting them all onto
-            // the battlefield under their owners' control is the same as each player putting
-            // the ones they exiled.
-            put_onto_battlefield(&PutOnto {
+            // Each exiled card was exiled from its owner's graveyard, so each player puts the
+            // ones they exiled onto the battlefield.
+            Effect::OwnersPut(&put_onto_battlefield(&PutOnto {
                 objects: exiled_with_this(),
                 under: None,
                 tapped: false,
@@ -36,7 +35,7 @@ pub static CARD: CardDef = Printed::LivingEnd
                 changed: &[],
                 attacking_if: None,
                 counters_if: None,
-            }),
+            })),
         ])),
     ])
     .card();

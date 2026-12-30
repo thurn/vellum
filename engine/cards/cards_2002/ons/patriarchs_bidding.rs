@@ -12,7 +12,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::PatriarchsBidding
     .abilities(&[Ability::spell().effect(&sequence(&[
         Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among: creature() }),
-        return_to_battlefield(those()),
+        Effect::OwnersPut(&return_to_battlefield(those())),
     ]))])
     .card();
 

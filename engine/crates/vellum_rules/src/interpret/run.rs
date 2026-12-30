@@ -19,7 +19,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::may;
-use crate::interpret::scene::{Known, Outcome, Registers, Scene};
+use crate::interpret::scene::{Known, Outcome, Putter, Registers, Scene};
 use crate::layout::{Layout, Queue, Table, TargetRow};
 use crate::resolution::Resolution;
 use crate::state::{
@@ -115,6 +115,21 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     pub(crate) fn for_player(mut self, player: Seat) -> Self {
         self.registers.that_player = Some(player);
         self
+    }
+
+    /// Carries out `effect` with each owner putting their own cards
+    /// ([`Effect::OwnersPut`](vellum_card::Effect::OwnersPut)).
+    pub(crate) fn by_owners(&mut self, effect: &'static Effect) -> Result<Outcome<L>, Stop> {
+        let outer = core::mem::replace(&mut self.registers.putter, Putter::Owners);
+        let done = self.carry_out(effect);
+        self.registers.putter = outer;
+        done?;
+        Ok(self.registers.outcome)
+    }
+
+    /// Who puts the cards that enter the battlefield.
+    pub(crate) fn putter(&self) -> Putter {
+        self.registers.putter
     }
 
     /// The count `amount` says for `player`, who is "that player" in it: "each player sacrifices

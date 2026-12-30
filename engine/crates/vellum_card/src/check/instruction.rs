@@ -579,6 +579,7 @@ impl Scope<'_> {
             | Effect::UnlessAny { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
+            | Effect::OwnersPut(_)
             | Effect::ReplaceNextDraw { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachTarget { .. }

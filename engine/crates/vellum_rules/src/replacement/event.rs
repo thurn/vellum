@@ -41,6 +41,7 @@ mod shuffled;
 mod tapping;
 
 pub use shared::move_batch_by;
+pub(crate) use shared::move_batch_by_owners;
 pub(crate) use shared::move_batch_to_by;
 pub use shared::move_one_by;
 use shared::{assert_none_taken, claim_taken, disown_unmoved, match_shared, putters};

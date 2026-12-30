@@ -18,10 +18,10 @@ pub static CARD: CardDef = Printed::PyxisOfPandemonium
         Ability::activated(Cost::of(mana("{7}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
             &sequence(&[
                 turn_face_up(exiled_with_this()),
-                put_onto_battlefield(&onto_battlefield(matching(
+                Effect::OwnersPut(&put_onto_battlefield(&onto_battlefield(matching(
                     &exiled_with_this(),
                     Filter::Types(Types::PERMANENT),
-                ))),
+                )))),
             ]),
         ),
     ])

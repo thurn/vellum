@@ -56,6 +56,7 @@ pub(super) const fn hidden_choice(objects: Objects, optional: bool) -> bool {
 #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction that moves nothing.
 pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
     match effect {
+        Effect::OwnersPut(effect) => moved_by(effect),
         Effect::Counter(objects)
         | Effect::OnStack(
             crate::StackEffect::CounterThenMayCopy { spell: objects, .. }

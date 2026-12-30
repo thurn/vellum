@@ -63,7 +63,9 @@ impl Effect {
                 per_acceptance,
                 ..
             })) => Branches::FirstWilling(action, per_acceptance),
-            Effect::Choice(super::ChoiceEffect::ExilePiles { then: effect, .. }) => {
+            Effect::OwnersPut(effect)
+            | Effect::ForEachTarget { effect, .. }
+            | Effect::Choice(super::ChoiceEffect::ExilePiles { then: effect, .. }) => {
                 Branches::Within(effect)
             }
             Effect::FirstWilling(_, accept, decline)
@@ -73,7 +75,6 @@ impl Effect {
                 ..
             } => Branches::FirstWilling(accept, decline),
             Effect::ForEachObject { effect, .. } => Branches::ForEachObject(effect),
-            Effect::ForEachTarget { effect, .. } => Branches::Within(effect),
             Effect::Repeat { body, stop, .. } => Branches::Repeat {
                 body,
                 condition: stop.condition(),
@@ -529,6 +530,7 @@ impl Effect {
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
+            | Effect::OwnersPut(_)
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }

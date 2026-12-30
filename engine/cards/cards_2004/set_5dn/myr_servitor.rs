@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::MyrServitor
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
             .only_if(&ON_BATTLEFIELD)
-            .effect(&return_to_battlefield(cards_in(
+            .effect(&Effect::OwnersPut(&return_to_battlefield(cards_in(
                 Zone::Graveyard,
                 &each_player(),
                 Filter::Named("Myr Servitor"),
-            ))),
+            )))),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::Name)])])
     .card();

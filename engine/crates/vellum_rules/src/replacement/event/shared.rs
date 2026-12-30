@@ -84,6 +84,35 @@ pub(crate) fn move_batch_to_by<L: Layout>(
     move_batch_to(s, t, sink, objects, to, place, reason, entry)
 }
 
+/// Moves `objects` to `to` with each owner putting their own cards, so nobody is named as the
+/// one who puts them ([`Sink::taker`]): each permanent counts for its owner. A card in a shared
+/// library or graveyard has no owner, and `player` takes it first.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn move_batch_by_owners<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    objects: Bitboard<L::Slot>,
+    to: Zone,
+    reason: Reason,
+    entry: Entry<L>,
+) -> Result<(), Full> {
+    if !s.shares_zones() {
+        return super::move_batch(s, t, sink, objects, to, reason, entry);
+    }
+    for &slot in s.in_game_order(t, objects)?.iter() {
+        if !s.has_owner(slot) {
+            s.claim(slot, entry.controller.unwrap_or(player));
+        }
+    }
+    let reasons = MoveReasons {
+        ordinary: reason,
+        special: None,
+    };
+    untaken(s, t, sink, objects, to, Place::Top, reasons, entry)
+}
+
 /// Moves `objects` in a game whose players share a library and a graveyard, with `player` as
 /// the taker of those that leave a shared zone ([`Sink::taker`]) for the length of the batch.
 /// The shared-deck format gives such a card to the player who takes it: "The 'owner' of a card

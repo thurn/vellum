@@ -21,14 +21,14 @@ pub static CARD: CardDef = Printed::BalthorTheDefiled
             modifications: &[Modification::ModifyPt(1, 1)],
         }),
         Ability::activated(Cost::of(mana("{B}{B}{B}"), &[CostPart::EXILE])).effect(
-            &return_to_battlefield(cards_in(
+            &Effect::OwnersPut(&return_to_battlefield(cards_in(
                 Zone::Graveyard,
                 &each_player(),
                 Filter::All(&[
                     Filter::Types(Types::CREATURE),
                     Filter::AnyOf(&[Filter::Colors(Colors::BLACK), Filter::Colors(Colors::RED)]),
                 ]),
-            )),
+            ))),
         ),
     ])
     .card();

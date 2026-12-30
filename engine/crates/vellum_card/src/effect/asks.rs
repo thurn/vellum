@@ -235,6 +235,7 @@ impl Effect {
             }
             Effect::ForEachPlayer { effect, .. }
             | Effect::ForLinkedPlayer(effect)
+            | Effect::OwnersPut(effect)
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect)
             | Effect::ForEachTarget { effect, .. } => effect.asks(),
@@ -500,6 +501,7 @@ impl Effect {
             | Effect::MayPay { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
+            | Effect::OwnersPut(_)
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }

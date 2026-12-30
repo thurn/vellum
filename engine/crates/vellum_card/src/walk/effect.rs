@@ -75,6 +75,7 @@ impl Effect {
                 | Effect::EachMayPay { .. }
                 | Effect::ForEachPlayer { .. }
                 | Effect::ForLinkedPlayer(_)
+                | Effect::OwnersPut(_)
                 | Effect::FirstWilling(..)
                 | Effect::FirstToPay { .. }
                 | Effect::ForEachObject { .. }
@@ -380,6 +381,7 @@ impl Effect {
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
+            | Effect::OwnersPut(_)
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }

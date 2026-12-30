@@ -63,6 +63,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.carry_out_or_nothing(branch)?;
                 self.registers.outcome
             }
+            Effect::OwnersPut(effect) => self.by_owners(effect)?,
             // See CR 608.2d: "the player announces these while applying the effect."
             Effect::May { player, effect } => {
                 if self.optional_action_taken_already() {

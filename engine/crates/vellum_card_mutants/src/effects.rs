@@ -169,6 +169,13 @@ pub(super) fn effect_neighbours(
                 Rc::new(Effect::ForLinkedPlayer),
             );
         }
+        Effect::OwnersPut(effect) => {
+            child(
+                effect,
+                format!("{at}, by their owners"),
+                Rc::new(Effect::OwnersPut),
+            );
+        }
         Effect::FirstWilling(players, accept, decline) => {
             child(
                 accept,
@@ -678,6 +685,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         }
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForLinkedPlayer(effect)
+        | Effect::OwnersPut(effect)
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachTarget { effect, .. }
         | Effect::ForEachColor(effect)

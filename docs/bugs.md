@@ -20,6 +20,15 @@ was not found and fixed in the same session. Newest first.
   and remembers the block. Guard:
   `a_creature_an_effect_has_block_blocks_and_obeys_menace` in
   `vellum_rules_tests`' `reassigned` tests.
+- With Arboria on the battlefield, a player could not be attacked although they
+  had put a creature onto the battlefield during their last turn through another
+  player's "each player returns ... from their graveyard" (Exhume, Living
+  Death). The definitions moved every card in one instruction, so each permanent
+  counted for the player resolving it. `Effect::OwnersPut` says that each owner
+  puts their own cards. Found in review of the count of permanents put. Guard:
+  `each_player_returning_their_own_counts_for_each_of_them` in
+  `vellum_rules_tests`; no check can tell an "each player" instruction from one
+  player's from the definition alone.
 
 - In a game of three or more, once a player left during their own turn, a
   creature that became tapped after that was not remembered as having become

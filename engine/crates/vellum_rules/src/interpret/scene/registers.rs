@@ -16,6 +16,15 @@ use crate::state::{ObjectRef, TARGETS, TargetPlace, TargetPlaces};
 /// The cards that each player's search found.
 pub(crate) type Finds<L> = Vec<(Seat, Bitboard<<L as Layout>::Slot>)>;
 
+/// Who puts the cards that an instruction moves onto the battlefield.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Putter {
+    /// The player performing the instruction.
+    Performer,
+    /// Each card's owner ([`vellum_card::Effect::OwnersPut`]).
+    Owners,
+}
+
 /// What a resolution keeps between its instructions.
 #[derive(Clone, Debug)]
 pub(crate) struct Registers<L: Layout> {
@@ -52,6 +61,8 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) each: Option<L::Slot>,
     /// Whether that object is read as one token where it is a stack of them ([`vellum_card::Amount::OfEach`]).
     pub(crate) each_is_one: bool,
+    /// Who puts the cards that enter the battlefield.
+    pub(crate) putter: Putter,
     /// The objects the last instruction to move any set out to move, by the player who
     /// controlled each as it did ([`vellum_card::Amount::ThoseOf`], [`vellum_card::Players::ControllerOf`] of
     /// [`vellum_card::Objects::Those`], CR 608.2h). Under an [`vellum_card::Effect::ForEachPlayer`], what
@@ -211,6 +222,7 @@ impl<L: Layout> Default for Registers<L> {
             looked: Vec::new(),
             each: None,
             each_is_one: false,
+            putter: Putter::Performer,
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
             number: None,

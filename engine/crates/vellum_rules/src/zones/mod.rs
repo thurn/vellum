@@ -32,7 +32,7 @@ use crate::card::{FaceIx, Stop};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Putter, Run};
 use crate::layout::{Layout, Queue};
 use crate::objects::linked;
 use crate::replacement::event::{self, CountersIf, Entry, EntryChange, Reason, Wanted};
@@ -425,6 +425,7 @@ fn cards_onto_battlefield<L: Layout>(
     // "Under its owner's control" of a card in a shared zone, which has no owner, is under the
     // control of the player who performs the instruction.
     let taker = run.taker();
+    let putter = run.putter();
     let table = run.game().table;
     let objects = objects.filter(|slot| !is_instant_or_sorcery(run.state(), table, slot));
     if objects.is_empty() {
@@ -459,7 +460,11 @@ fn cards_onto_battlefield<L: Layout>(
         }
     }
     let outer = core::mem::replace(&mut sink.put_by, put_by);
-    event::move_batch_by(s, t, sink, taker, objects, to, reason, entry)?;
+    if putter == Putter::Owners {
+        event::move_batch_by_owners(s, t, sink, taker, objects, to, reason, entry)?;
+    } else {
+        event::move_batch_by(s, t, sink, taker, objects, to, reason, entry)?;
+    }
     sink.put_by = outer;
     Ok(run.now_in(objects, Zone::Battlefield))
 }

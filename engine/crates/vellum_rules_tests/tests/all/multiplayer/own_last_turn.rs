@@ -4,7 +4,8 @@
 
 use vellum_card::effect::build::{
     cards_in, counter, create_attacking_tokens, create_tokens, each_opponent, extra_turn,
-    for_each_player, gain_life, put_onto_battlefield, target_player, that_player, you,
+    for_each_player, gain_life, put_onto_battlefield, return_to_battlefield, target_player,
+    that_player, you,
 };
 use vellum_card::{
     Ability, Amount, CardDef, Comparison, Condition, Cost, Effect, Face, FaceIx, Filter, Governed,
@@ -97,9 +98,18 @@ static AGAIN: Effect = extra_turn(you());
 static COUNTERED: Effect = counter(Objects::Target(SpecIx::new(0)));
 static RETURNED: Effect = put_onto_battlefield(&TO_ITS_OWNER);
 static FOUND: Effect = put_onto_battlefield(&FROM_LIBRARY);
+const DEAD_CREATURES: Objects = cards_in(
+    Zone::Graveyard,
+    &Players::EachPlayer,
+    Filter::Types(Types::CREATURE),
+);
+/// "Return all creature cards from all graveyards to the battlefield under their owners' control."
+static ALL_RETURNED: Effect = return_to_battlefield(DEAD_CREATURES);
+/// "Each player returns all creature cards from their graveyard to the battlefield."
+static EACH_RETURNS: Effect = Effect::OwnersPut(&ALL_RETURNED);
 
 /// One free ability of each kind the tests need.
-static TOOLS: [Ability; 5] = [
+static TOOLS: [Ability; 7] = [
     Ability::activated(Cost::NONE).effect(&A_BEAR),
     Ability::activated(Cost::NONE).effect(&AGAIN),
     Ability::activated(Cost::NONE)
@@ -111,6 +121,8 @@ static TOOLS: [Ability; 5] = [
     Ability::activated(Cost::NONE)
         .targeting(&A_PLAYER)
         .effect(&FOUND),
+    Ability::activated(Cost::NONE).effect(&EACH_RETURNS),
+    Ability::activated(Cost::NONE).effect(&ALL_RETURNED),
 ];
 static TOOLBOX: CardDef = CardDef {
     name: "Test Toolbox",
@@ -127,6 +139,8 @@ const EXTRA_TURN: u8 = 1;
 const COUNTER: u8 = 2;
 const RETURN: u8 = 3;
 const FIND: u8 = 4;
+const EACH_RETURN: u8 = 5;
+const ALL_RETURN: u8 = 6;
 
 const BEAR_AT_THEM: Effect = create_attacking_tokens(you(), &BEAR, 1, that_player());
 const BEAR_AT_EACH: Effect = for_each_player(each_opponent(), &BEAR_AT_THEM);
@@ -413,6 +427,27 @@ fn a_card_from_a_library_counts_for_its_owner() {
         .expect("P1 can be targeted");
     g.pick(&d, at_p1);
     assert_eq!(g.attackable(Seat::P2), [P1]);
+}
+
+/// P1 has creature cards return, and the next player attacks. Where each player returns their own,
+/// P0 did something in P0's turn; where P1 returns everyone's, only P1 did, in whichever turn.
+#[test]
+fn each_player_returning_their_own_counts_for_each_of_them() {
+    for (active, ability, attacker, expected) in [
+        (Seat::P0, EACH_RETURN, Seat::P1, &[P0] as &[Opt<Large>]),
+        (Seat::P0, ALL_RETURN, Seat::P1, &[]),
+        (Seat::P1, ALL_RETURN, Seat::P2, &[P1]),
+    ] {
+        let mut g = Table::at(active);
+        let toolbox = g.put(Seat::P1, "Test Toolbox", Zone::Battlefield);
+        let bears = [Seat::P0, Seat::P1].map(|seat| g.put(seat, "Test Bear", Zone::Graveyard));
+        g.activate_in(active, Seat::P1, toolbox, ability);
+        let attackable = g.attackable(attacker);
+        assert_eq!(attackable, expected, "ability {ability} in {active:?}'s turn");
+        for bear in bears {
+            assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
+        }
+    }
 }
 
 /// A permanent a player begins the game with was put there in no turn, so nobody can attack them for

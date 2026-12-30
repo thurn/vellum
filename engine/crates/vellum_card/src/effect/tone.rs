@@ -422,6 +422,7 @@ impl Effect {
             }
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForLinkedPlayer(effect)
+            | Effect::OwnersPut(effect)
             | Effect::ForEachObject { effect, .. }
             | Effect::ForEachTarget { effect, .. }
             | Effect::ForEachColor(effect)

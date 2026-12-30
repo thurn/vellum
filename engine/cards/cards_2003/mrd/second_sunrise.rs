@@ -10,19 +10,21 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SecondSunrise
-    .abilities(&[Ability::spell().effect(&return_to_battlefield(cards_in(
-        Zone::Graveyard,
-        &each_player(),
-        Filter::All(&[
-            Filter::Types(
-                Types::ARTIFACT
-                    .union(Types::CREATURE)
-                    .union(Types::ENCHANTMENT)
-                    .union(Types::LAND),
-            ),
-            Filter::PutIntoGraveyardThisTurn {
-                from: Some(Zone::Battlefield),
-            },
-        ]),
-    )))])
+    .abilities(&[
+        Ability::spell().effect(&Effect::OwnersPut(&return_to_battlefield(cards_in(
+            Zone::Graveyard,
+            &each_player(),
+            Filter::All(&[
+                Filter::Types(
+                    Types::ARTIFACT
+                        .union(Types::CREATURE)
+                        .union(Types::ENCHANTMENT)
+                        .union(Types::LAND),
+                ),
+                Filter::PutIntoGraveyardThisTurn {
+                    from: Some(Zone::Battlefield),
+                },
+            ]),
+        )))),
+    ])
     .card();

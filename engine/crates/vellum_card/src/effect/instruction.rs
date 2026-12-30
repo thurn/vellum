@@ -406,6 +406,12 @@ pub enum Effect {
     LinkChosen,
     /// Run the inner effect with `Players::ThatPlayer` bound to the source's linked player.
     ForLinkedPlayer(&'static Effect),
+    /// "Each player returns [their own cards]": carries out the inner effect with each owner
+    /// putting their own cards onto the battlefield, so none is counted as put there by the
+    /// player whose spell or ability this is. The cards still move as the inner effect says, at
+    /// once. Without it, one player performs the instruction for everyone ("return all creature
+    /// cards from all graveyards to the battlefield under their owners' control").
+    OwnersPut(&'static Effect),
     /// Record the life lost in this event on the source for [`Effect::GainLinkedLife`].
     NoteLifeLost,
     /// Controller gains life equal to the life loss noted on the source.

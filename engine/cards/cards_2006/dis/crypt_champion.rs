@@ -27,7 +27,7 @@ const RETURN: Effect = sequence(&[
             prompt: Prompt::new(Purpose::Choose).places(Place::Battlefield, Place::None),
         },
     ),
-    return_to_battlefield(those()),
+    Effect::OwnersPut(&return_to_battlefield(those())),
 ]);
 
 pub static CARD: CardDef = Printed::CryptChampion

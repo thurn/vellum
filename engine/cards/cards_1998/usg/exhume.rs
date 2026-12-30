@@ -15,6 +15,6 @@ pub static CARD: CardDef = Printed::Exhume
             &cards_in(Zone::Graveyard, &Players::ThatPlayer, creature()),
             Prompt::new(Purpose::Choose).places(Place::Battlefield, Place::None),
         ),
-        return_to_battlefield(those()),
+        Effect::OwnersPut(&return_to_battlefield(those())),
     ]))])
     .card();

@@ -18,10 +18,10 @@ pub static CARD: CardDef = Printed::BringerOfTheLastGift
             zone: Zone::Battlefield,
             filter: creature(),
         })),
-        return_to_battlefield(except_those(&Objects::All {
+        Effect::OwnersPut(&return_to_battlefield(except_those(&Objects::All {
             zone: Zone::Graveyard,
             filter: creature(),
-        })),
+        }))),
     ]))
     .only_if(&Condition::Cast(Objects::This))])
     .card();

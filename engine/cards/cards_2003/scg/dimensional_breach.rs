@@ -18,10 +18,12 @@ pub static CARD: CardDef = Printed::DimensionalBreach
             exile(permanents(Filter::Any)),
             delay_with(1, those()),
         ])),
-        Ability::triggered(&EACH_UPKEEP).effect(&Effect::Choice(ChoiceEffect::ReturnOneOf {
-            player: Players::ThatPlayer,
-            among: Objects::Carried,
-        })),
+        Ability::triggered(&EACH_UPKEEP).effect(&Effect::OwnersPut(&Effect::Choice(
+            ChoiceEffect::ReturnOneOf {
+                player: Players::ThatPlayer,
+                among: Objects::Carried,
+            },
+        ))),
     ])
     .card();
 

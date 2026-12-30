@@ -49,6 +49,17 @@ impl Ctx {
     /// text puts them in one sentence.
     #[allow(clippy::too_many_lines)] // One chain of joins, then one loop over them.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
+        // [`Effect::OwnersPut`] has no words of its own, and the sentences below read the steps
+        // beside one another, so they read the instruction inside it.
+        if effects.iter().any(|e| matches!(e, Effect::OwnersPut(_))) {
+            let steps: Vec<Effect> = (effects.iter())
+                .map(|effect| match *effect {
+                    Effect::OwnersPut(inner) => *inner,
+                    other => other,
+                })
+                .collect();
+            return self.sequence(&steps);
+        }
         // The casting line prints the entire awaken instruction, including its target.
         if let [
             ordinary @ ..,

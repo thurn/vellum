@@ -13,8 +13,8 @@ pub static CARD: CardDef = Printed::LivingDeath
     .abilities(&[Ability::spell().effect(&sequence(&[
         exile(cards_in(Zone::Graveyard, &each_player(), creature())),
         sacrifice(permanents(creature())),
-        // Each exiled card came from its owner's graveyard, so returning under owner's control
-        // puts each player's exiled cards onto the battlefield under their control.
-        return_to_battlefield(Objects::ExiledThisWay),
+        // Each exiled card came from its owner's graveyard, so each player puts the ones they
+        // exiled onto the battlefield.
+        Effect::OwnersPut(&return_to_battlefield(Objects::ExiledThisWay)),
     ]))])
     .card();
