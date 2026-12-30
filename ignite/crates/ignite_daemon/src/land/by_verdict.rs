@@ -225,8 +225,6 @@ impl Landing {
             landed_since: 0,
         };
         let mut formatted = self.format_changes(ctx, held, &mut at, &mut changed)?;
-        // Lints are fixed by machine once a landing.
-        let mut fixed_lints = false;
         let (reverted, repairs) = super::recovery::repairs(ctx, &ticket)?;
         let committed = ctx.git.committed_at(&held.path, &at.onto).map_err(io)?;
         let age_h = ctx.clock.now().seconds_since(committed) / 3600.0;
@@ -469,16 +467,10 @@ impl Landing {
             // Only the gate record precedes the checkpoint. Repairs and verdict storage follow it.
             if !resumed {
                 self.observe_gate(&options, &gated, &excused);
-                if !fixed_lints
-                    && let Some(commit) =
-                        self.fix_lints(ctx, held, &mut at, &mut changed, &gated)?
-                {
-                    fixed_lints = true;
-                    formatted.get_or_insert_default().fixed = Some(commit);
+                if self.fix_lints(ctx, held, &mut at, &mut changed, &gated, &mut formatted)? {
                     gate_cause = "the lints the checks reported were fixed".to_owned();
-                    // The next pass runs only the checks whose inputs the fix changed, and the
-                    // ones that failed.
-                    last_passed = partial_passed(&built, &changed, gated).or(last_passed);
+                    last_passed = partial_passed(&built, &changed, gated);
+                    excused.clear();
                     continue;
                 }
                 if let Some(failed) = self.gate_refusal(ctx, &ticket, &at, &gated, &held.path) {

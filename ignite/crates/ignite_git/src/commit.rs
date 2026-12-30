@@ -21,16 +21,27 @@ pub fn tracked_changes(tree: &Path, message: &str) -> Result<Option<Commit>> {
     cmd::commit(&cmd::run(tree, ["rev-parse", "--verify", "HEAD^{commit}"])?).map(Some)
 }
 
-/// Puts back every tracked file of `tree` that differs from its `HEAD` and is not in `keep`,
-/// whose paths are relative to the checkout's root, where `tree` is.
-pub fn restore_all_but(tree: &Path, keep: &[String]) -> Result<()> {
-    let changed = cmd::run(
+/// The tracked files of `tree` that differ from its `HEAD`, relative to the checkout's root.
+pub fn uncommitted(tree: &Path) -> Result<Vec<String>> {
+    let out = cmd::run(
         tree,
         ["diff", "--name-only", "--no-renames", "-z", "HEAD"],
     )?;
-    let others: Vec<&str> = changed
+    Ok(out
         .split('\0')
-        .filter(|path| !path.is_empty() && !keep.iter().any(|k| k == path))
+        .filter(|path| !path.is_empty())
+        .map(str::to_owned)
+        .collect())
+}
+
+/// Puts back every tracked file of `tree` that differs from its `HEAD` and is not in `keep`,
+/// whose paths are relative to the checkout's root, where `tree` is.
+pub fn restore_all_but(tree: &Path, keep: &[String]) -> Result<()> {
+    let changed = uncommitted(tree)?;
+    let others: Vec<&str> = changed
+        .iter()
+        .map(String::as_str)
+        .filter(|path| !keep.iter().any(|k| k == path))
         .collect();
     if others.is_empty() {
         return Ok(());

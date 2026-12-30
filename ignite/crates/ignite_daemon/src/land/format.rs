@@ -197,6 +197,22 @@ impl Formatter for MachineFormat {
 
     fn fix_lints(&self, tree: &Path, failed: &[String], changed: &[String]) -> Formatted {
         let mut done = Formatted::default();
+        // The gate ran for minutes: an edit made meanwhile is the worker's, and undoing what
+        // the fix wrote outside the change would undo it too.
+        match ignite_git::commit::uncommitted(tree) {
+            Ok(edited) if edited.is_empty() => {}
+            Ok(edited) => {
+                done.failed.push((
+                    "fixing lints".to_owned(),
+                    format!("the tree has uncommitted edits: {}", edited.join(", ")),
+                ));
+                return done;
+            }
+            Err(error) => {
+                done.failed.push(("fixing lints".to_owned(), error.to_string()));
+                return done;
+            }
+        }
         for fix in &self.fixes {
             let Some(words) = fix.words(failed) else {
                 continue;
@@ -289,9 +305,9 @@ impl Landing {
 }
 
 impl Landing {
-    /// Fixes by machine the lints among `gated`'s failures, once the gate refused the change for
-    /// its own failures. `Some` holds the commit that did, and moves `rebased.head` and
-    /// `changed` to it, so that the caller gates again; `None` means nothing was fixed.
+    /// Fixes by machine the lints among `gated`'s failures, once a landing, when the gate refused
+    /// the change for its own failures. `true` when it committed a fix, to which `rebased.head`
+    /// and `changed` have moved, so that the caller gates again.
     pub(super) fn fix_lints(
         &self,
         ctx: &Context,
@@ -299,12 +315,14 @@ impl Landing {
         rebased: &mut Rebased,
         changed: &mut Vec<String>,
         gated: &GateRun,
-    ) -> Result<Option<Commit>, Stop> {
+        formatted: &mut Option<Formatted>,
+    ) -> Result<bool, Stop> {
         let Some(formatters) = &self.format else {
-            return Ok(None);
+            return Ok(false);
         };
-        if gated.run.passed() || !failure_is_yours(gated) {
-            return Ok(None);
+        let tried = formatted.as_ref().is_some_and(|done| done.fixed.is_some());
+        if tried || gated.run.passed() || !failure_is_yours(gated) {
+            return Ok(false);
         }
         let failed: Vec<String> = gated
             .run
@@ -325,7 +343,11 @@ impl Landing {
                 .changed(&rebased.onto, &rebased.head)
                 .map_err(|e| Box::new(error_reply(&e)))?;
         }
-        Ok(done.fixed)
+        let fixed = done.fixed.is_some();
+        if fixed {
+            formatted.get_or_insert_default().fixed = done.fixed;
+        }
+        Ok(fixed)
     }
 }
 
@@ -505,6 +527,13 @@ mod tests {
         let changed = ["tool/src/lib.rs".to_owned()];
         let other = format.fix_lints(&repo, &["test:a".to_owned()], &changed);
         assert!(other.ran.is_empty(), "{other:?}");
+
+        // An edit made while the gate ran is neither undone nor committed.
+        fs::write(repo.join("notes.md"), "mine\n").unwrap();
+        let busy = format.fix_lints(&repo, &["lint:tool".to_owned()], &changed);
+        assert_eq!(busy.fixed, None, "{busy:?}");
+        assert_eq!(fs::read_to_string(repo.join("notes.md")).unwrap(), "mine\n");
+        git(&repo, &["checkout", "--quiet", "notes.md"]);
 
         let done = format.fix_lints(&repo, &["lint:tool".to_owned()], &changed);
 
