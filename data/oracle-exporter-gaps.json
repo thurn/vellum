@@ -16942,5 +16942,35 @@
     "card": "Keldon Firebombers",
     "scenario": "generated 15: cast from hand with names apart",
     "gap": "XMage asks each player which lands to sacrifice, while Vellum asks which three to keep, and the exporter does not turn one answer into the other, so a choice is missing."
+  },
+  {
+    "oracle": "forge",
+    "card": "Argothian Wurm",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "Forge asks the first player to pay \"Sacrifice a land\" as a cost that the exporter does not script, so Forge's AI answers it and that player's scripted sacrifice never happens."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wei Assassins",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage has the opponent choose their creature through a target definition, and the exporter queues Vellum's choice as something else, so the test player stops with a missing TARGET."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wei Assassins",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "The exporter does not drive the opponent's choice of a creature in Forge: the game runs on without asking the scripted question and ends before that step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wei Assassins",
+    "scenario": "generated 3: cast from hand with regeneration shields",
+    "gap": "XMage has the opponent choose their creature through a target definition, and the exporter queues Vellum's choice as something else, so the test player stops with a missing TARGET."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wei Assassins",
+    "scenario": "generated 3: cast from hand with regeneration shields",
+    "gap": "The exporter does not drive the opponent's choice of a creature in Forge: the game runs on without asking the scripted question and ends before that step."
   }
 ]

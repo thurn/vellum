@@ -25194,5 +25194,27 @@
       "2",
       "x/x"
     ]
+  },
+  "Wei Assassins": {
+    "reason": "wording",
+    "note": "The opponent chooses one card from among the creatures they control, which is choosing a creature they control, and that creature is destroyed.",
+    "missing": [],
+    "extra": [
+      "among",
+      "card",
+      "player"
+    ]
+  },
+  "Wu Spy": {
+    "reason": "wording",
+    "note": "Looking at the top two cards, choosing one of them and putting it into its owner's graveyard is putting one of them into that player's graveyard.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "2",
+      "among",
+      "owner"
+    ]
   }
 }
