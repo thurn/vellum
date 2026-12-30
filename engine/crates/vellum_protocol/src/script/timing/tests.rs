@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use super::conventions::DATA;
-use super::{case_of, effects_of, time_script, timing_of};
+use super::{BLOCKER_CHANGES_ATTACKER, case_of, effects_of, time_script, timing_of};
 use crate::protocol::{
     CardHandling, Counter, CounterAction, Mana, ObjectId, ObjectRecord, ObjectView, PaidCost, Side,
     StackItem, Step as TurnStep, TargetRef, Why, ZoneName,
@@ -410,6 +410,30 @@ fn station_steps(found: &mut BTreeSet<String>) {
     record_sequence(found, &table, [("station", filled)]);
 }
 
+/// Two blockers exchange the attackers they were blocking.
+pub(super) fn reassigned_blockers() -> (Table, Act, Act) {
+    use crate::protocol::Combat;
+
+    let blocking = |slot: u16, target| {
+        let mut object = card(slot, ZoneName::Battlefield, Side::YOU);
+        object.combat = Some(Combat::Blocking {
+            attacker: Some(ObjectId(target)),
+            additional: Vec::new(),
+        });
+        object
+    };
+    let mut table = Table::empty(20);
+    for blocker in [blocking(1, 3), blocking(2, 4)] {
+        table.objects.insert(blocker.slot, blocker);
+    }
+    let set = |object| Act::Set {
+        fact: Fact::Object { object },
+    };
+    let first = set(blocking(1, 4));
+    let second = set(blocking(2, 3));
+    (table, first, second)
+}
+
 fn record_sequence<const N: usize>(
     found: &mut BTreeSet<String>,
     table: &Table,
@@ -442,6 +466,8 @@ fn each_case_of_the_data_is_found_on_one_act() {
     waterbend_resolution(&mut found);
     station_steps(&mut found);
     earthbend(&mut found);
+    let (table, first, _) = reassigned_blockers();
+    record_sequence(&mut found, &table, [(BLOCKER_CHANGES_ATTACKER, first)]);
     let wanted: BTreeSet<String> = data_cases()
         .into_iter()
         .filter(|case| case != "lift/tray" && case != "lift/sort")

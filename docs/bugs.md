@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Diseased Vermin dealt no upkeep damage if it left the battlefield in
+  response. The target check forgot which players the creature had damaged.
+  The source's last known information now includes those players. The
+  generated scenarios compare resolution with and without the source.
+  [`95d16dc5ad`](https://github.com/thurn/vellum/commit/95d16dc5adff6283191e82f2543f9bb9abfb2e04)
+- Absorb Identity skipped the choice to copy the creature it had just
+  returned to hand. The check for a missing copy target now looks for
+  copiable values saved when the target moved. The card's scenarios check
+  both accepting and declining that choice.
+  [`95d16dc5ad`](https://github.com/thurn/vellum/commit/95d16dc5adff6283191e82f2543f9bb9abfb2e04)
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either
   answer did nothing. The may step now looks for the copied object before it

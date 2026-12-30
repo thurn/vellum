@@ -650,10 +650,6 @@ with_later_purposes! {
     /// ([`crate::ChoiceEffect::SeparatePermanents`]). Three piles take two such questions, the
     /// second about what the first left out ([`crate::ChoiceEffect::SeparatePermanentsRandom`]).
     SeparateRevealed = "separate-revealed" => Split,
-    /// Which creatures go into the next pile that chance assigns to an attacking creature
-    /// ([`crate::Governed::BlocksByRandomPiles`]), answered as [`Purpose::SeparateRevealed`] is. One
-    /// question for each pile, and an empty pile is the last. Those not picked are left out of it.
-    BlockerPile = "blocker-pile" => Split,
     /// Which of two face-up piles, answered as [`Purpose::ChoosePile`] is: 0 is the first pile,
     /// whose cards the question is about, and 1 the second, the other cards of the prompt's count
     /// at the top of the library, or the player's other permanents that were separated
