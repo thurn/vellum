@@ -525,4 +525,8 @@ with_first_capabilities! {
     /// ([`vellum_card::PermanentRule::LethalDamageFromOneSource`]), so damage marked on a creature
     /// records [`crate::effects::damage_sources::TurnFact::MarkedBy`].
     MarksDamageBySource = 399,
+    /// An effect gives an object the abilities of other cards ([`vellum_card::Modification::Lend`]),
+    /// so each card an ability exiles remembers which card's ability did so
+    /// ([`crate::Memo::ExiledByAbilityOf`]).
+    LendsAbilities = 400,
 }

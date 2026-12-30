@@ -14,7 +14,6 @@
 
 use vellum_card::{AbilityIx, Node, ObjectAbility, Objects, Rewrite};
 use vellum_kernel::event::ExiledBy;
-use vellum_kernel::memos::LinkKind;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -118,7 +117,7 @@ pub(super) fn finish<L: Layout>(
         }
         let mut game = Game::new(&mut *s, t, &mut *sink);
         let exiled: Bitboard<L::Slot> = std::iter::once(by.exiled.slot).collect();
-        crate::objects::linked::link(&mut game, exiled, by.source, LinkKind::ExiledWith)?;
+        crate::objects::linked::link_by(&mut game, exiled, by.source, by.card)?;
         let of = AbilityRef {
             source: Some(by.source),
             card: by.card,

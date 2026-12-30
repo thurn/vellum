@@ -18,7 +18,7 @@ use crate::layout::{Layout, Queue};
 use crate::objects::linked;
 use crate::replacement::event::Reason;
 use crate::resolution::Resolution;
-use crate::state::{LinkKind, Zone};
+use crate::state::Zone;
 use crate::zones;
 
 /// [`Found::TappedSharingLandType`]: adds cards of `found` to `first` until `n` are chosen or
@@ -218,7 +218,7 @@ fn link_exiled<L: Layout>(
 ) -> Result<(), Stop> {
     if let Some(source) = resolution.source() {
         let exiled = cards & game.state.in_zone(Zone::Exile);
-        linked::link(game, exiled, source, LinkKind::ExiledWith)?;
+        linked::link_by(game, exiled, source, resolution.text().0)?;
     }
     Ok(())
 }

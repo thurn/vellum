@@ -5,7 +5,8 @@
 
 use super::{Kinds, Memo};
 use crate::bitboard::Bitboard;
-use crate::layout::Layout;
+use crate::fixed::Full;
+use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -18,6 +19,62 @@ impl<L: Layout> State<L> {
         let names = self.names_of(t, slot);
         self.exiled_with(t, self.object_ref(source))
             .any(|card| crate::filter::same_name(names, self.names_of(t, card)))
+    }
+
+    /// Has each of `cards`, cards in exile that an ability of `card` has just exiled, remember
+    /// `card` ([`Memo::ExiledByAbilityOf`]), so that the abilities that the exiling object has from
+    /// other cards do not refer to it ([`State::referred_to`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_exiling_card(
+        &mut self,
+        t: &GameTable,
+        cards: Bitboard<L::Slot>,
+        card: L::Card,
+    ) -> Result<(), Full> {
+        let by = Memo::ExiledByAbilityOf(card);
+        let noted = (self.memos).remembering(Kinds::EXILED_WITH, by);
+        for &slot in self.in_game_order(t, cards & !noted)?.iter() {
+            self.remember(slot, by)?;
+        }
+        Ok(())
+    }
+
+    /// Those of `linked`, cards exiled with an object, that no other card's ability exiled. A card
+    /// that does not say which ability exiled it is one of them.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn exiled_by_card(
+        &self,
+        card: L::Card,
+        linked: Bitboard<L::Slot>,
+    ) -> Bitboard<L::Slot> {
+        let (mut own, mut others) = (Bitboard::EMPTY, Bitboard::EMPTY);
+        for e in self.memos.of(Kinds::EXILED_WITH) {
+            if let Memo::ExiledByAbilityOf(by) = e.memo {
+                if by == card {
+                    own.insert(e.slot);
+                } else {
+                    others.insert(e.slot);
+                }
+            }
+        }
+        linked & (own | !others)
+    }
+
+    /// The cards whose abilities exiled the card in `slot` ([`Memo::ExiledByAbilityOf`]).
+    pub fn exiling_cards(&self, slot: L::Slot) -> impl Iterator<Item = L::Card> + '_ {
+        (self.memos.of(Kinds::EXILED_WITH).iter()).filter_map(move |e| {
+            if let Memo::ExiledByAbilityOf(card) = e.memo {
+                (e.slot == slot).then_some(card)
+            } else {
+                None
+            }
+        })
     }
 
     /// The one of `cards`, cards in exile, that was linked to the object that exiled it last.

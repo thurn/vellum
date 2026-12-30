@@ -7,7 +7,6 @@
 //! Implements: CR 700.3, CR 700.3a, CR 700.3d
 
 use vellum_card::{LibraryRest, Players, prompt};
-use vellum_kernel::memos::LinkKind;
 
 use super::revealed;
 use crate::bitboard::Bitboard;
@@ -253,7 +252,7 @@ pub(super) fn instruction_exiled<L: Layout>(
         }
         let (game, resolution) = run.resolving();
         if let Some(source) = resolution.needed_source() {
-            linked::link(game, cards, source, LinkKind::ExiledWith)?;
+            linked::link_by(game, cards, source, resolution.text().0)?;
         }
         crate::interpret::note_guess_or_pile(run)?;
         let (game, resolution) = run.resolving();
@@ -325,7 +324,7 @@ pub(super) fn instruction_exiled_face_down<L: Layout>(
         let (game, resolution) = run.resolving();
         let source = resolution.needed_source();
         if let Some(source) = source {
-            linked::link(game, down | up, source, LinkKind::ExiledWith)?;
+            linked::link_by(game, down | up, source, resolution.text().0)?;
         }
         // A static ability may count the cards in exile, and what follows reads permanents.
         crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
@@ -488,7 +487,7 @@ pub(crate) fn instruction_exile_piles<L: Layout>(
     crate::interpret::note_guess_or_pile(run)?;
     let (game, resolution) = run.resolving();
     if let Some(source) = resolution.needed_source() {
-        linked::link(game, cards, source, LinkKind::ExiledWith)?;
+        linked::link_by(game, cards, source, resolution.text().0)?;
     }
     crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
     let Some(chooser) = choices::choose_a_player(run, player, Players::EachOpponent)? else {

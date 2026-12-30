@@ -17,7 +17,6 @@ use crate::replacement::event::Reason;
 use crate::resolution::{Resolution, picked};
 use crate::state::{ObjectRef, Zone};
 use crate::zones;
-use vellum_kernel::memos::LinkKind;
 
 /// Reveals the full set before asking whether to take one card (see CR 701.20a).
 #[cold]
@@ -203,7 +202,7 @@ pub(super) fn take_by_type<L: Layout>(
     };
     zones::move_all_by(game, player, taken, Zone::Exile, Reason::Effect)?;
     let exiled = taken & game.state.in_zone(Zone::Exile);
-    crate::objects::linked::link(game, exiled, source, LinkKind::ExiledWith)?;
+    crate::objects::linked::link_by(game, exiled, source, resolution.text().0)?;
     Ok(exiled)
 }
 

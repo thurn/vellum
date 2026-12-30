@@ -263,6 +263,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PairedUnder(_)
             | Memo::Manifested
             | Memo::CraftMaterial
+            | Memo::ExiledByAbilityOf(_)
             | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
@@ -574,8 +575,11 @@ impl<L: Layout> crate::state::State<L> {
     /// cards in exile that were exiled to pay the activation cost of the craft ability that put
     /// this permanent onto the battlefield." So a card the object exiled by an ability that
     /// another card gave it is not one. The abilities another card gave it are linked to each
-    /// other (see CR 607.5), and refer to what they exiled, never to the materials. With no
-    /// card linked, one test.
+    /// other (see CR 607.5), and refer to what they exiled, never to the materials.
+    ///
+    /// Where a permanent can have the abilities of other cards, each card's abilities refer only to
+    /// what that card's own abilities exiled ([`State::note_exiling_card`]). With no card linked,
+    /// one test.
     #[inline]
     pub fn referred_to(
         &self,
@@ -602,10 +606,15 @@ impl<L: Layout> crate::state::State<L> {
         let crafts = (t.def(card).faces.iter())
             .any(|face| face.abilities.iter().any(vellum_card::Ability::is_craft));
         let materials = (self.memos).remembering(Kinds::EXILED_WITH, Memo::CraftMaterial);
-        if crafts {
+        let linked = if crafts {
             linked & materials
         } else {
             linked & !materials
+        };
+        if t.can(Capability::LendsAbilities) {
+            self.exiled_by_card(card, linked)
+        } else {
+            linked
         }
     }
 

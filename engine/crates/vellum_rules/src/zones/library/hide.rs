@@ -14,7 +14,6 @@ use crate::replacement::event::Reason;
 use crate::resolution::Resolution;
 use crate::state::Zone;
 use crate::zones;
-use vellum_kernel::memos::LinkKind;
 
 /// [`vellum_card::Taken::FaceDown`]: `player` chooses `n` of the cards `looked` at, or all of them if there
 /// are fewer (see CR 609.3), and exiles them face down together, linked to the source of what
@@ -56,7 +55,7 @@ pub(super) fn hide<L: Layout>(
         .allow_exile_look(cards, vellum_kernel::PlayerSet::only(player))?;
     let exiled = cards & game.state.in_zone(Zone::Exile);
     if let Some(source) = resolution.source() {
-        crate::objects::linked::link(game, exiled, source, LinkKind::ExiledWith)?;
+        crate::objects::linked::link_by(game, exiled, source, resolution.text().0)?;
     }
     Ok(exiled)
 }

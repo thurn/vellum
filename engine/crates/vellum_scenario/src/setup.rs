@@ -652,6 +652,12 @@ fn place_permanent<L: Layout>(
         s.board().place(card, Zone::Exile).map_err(full)?;
         let with = Memo::linked(LinkKind::ExiledWith, s.object_ref(slot));
         s.board().remember(card, with).map_err(full)?;
+        // Its own ability exiled the card, not one it has from another card (see CR 607.5).
+        if !crafts && t.can(Capability::LendsAbilities) {
+            let (by, _) = s.definition(slot).record(t);
+            s.note_exiling_card(t, vellum_engine::Bitboard::single(card), by)
+                .map_err(full)?;
+        }
         // A card with craft refers to the cards used to craft it (see CR 702.167c).
         if crafts {
             s.board()

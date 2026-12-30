@@ -19,6 +19,15 @@ const IDRIS: &str = names::IDRIS_SOUL_OF_THE_TARDIS;
 /// "{U}, Sacrifice this artifact: Draw a card." and "When this artifact is put into a graveyard from
 /// the battlefield, draw a card." Its mana value is 3.
 const IMPLEMENT: &str = names::IMPLEMENT_OF_EXAMINATION;
+/// "{1}, {T}: Draw a card, then exile a card from your hand. If cards with five or more different
+/// mana values are exiled with Azor's Gateway, you gain 5 life, untap Azor's Gateway, and transform
+/// it." Its mana value is 2.
+const GATEWAY: &str = names::AZORS_GATEWAY;
+/// "Creatures you control have haste."
+const FERVOR: &str = names::FERVOR;
+/// "When this creature dies, create a 1/1 white Spirit creature token with flying." Its mana value
+/// is 1.
+const TRAVELER: &str = names::DOOMED_TRAVELER;
 const JASMINE: &str = names::JASMINE_BOREAL;
 const JEDIT: &str = names::JEDIT_OJANEN;
 const TREASON: &str = names::ACT_OF_TREASON;
@@ -240,6 +249,44 @@ const BORROWED: &[Scenario] = &[
         ]),
 ];
 
+/// The cards that Idris exiles with an ability she borrowed are linked to that ability, not to her
+/// own ([CR 607.5]): "If an object acquires a pair of linked abilities as part of the same effect,
+/// the abilities will be similarly linked to one another on that object even though they weren't
+/// printed on that object. They can't be linked to any other ability, regardless of what other
+/// abilities the object may currently have or may have had in the past."
+///
+/// [CR 607.5]: https://yawgatog.com/resources/magic-rules/#R6075
+const BORROWED_EXILE: &[Scenario] = &[
+    Scenario::new("A card Idris exiles with a borrowed ability lends her nothing")
+        .interaction(&[GATEWAY, FERVOR, TRAVELER, BLADE])
+        .battlefield(P0, &[GATEWAY, FERVOR, ISLAND, ISLAND, ISLAND, MOUNTAIN])
+        .hand(P0, &[IDRIS, TRAVELER])
+        .library(P0, &[ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[SWAMP, SWAMP])
+        .hand(P1, &[BLADE])
+        .actions(&[
+            ME.casts(IDRIS),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Exile, GATEWAY, 1),
+            ME.pt(IDRIS, 5, 5),
+            ME.activates_lent(IDRIS, 0, 0),
+            Resolve,
+            ME.picks(TRAVELER),
+            ME.has(Zone::Exile, TRAVELER, 1),
+            ME.pt(IDRIS, 5, 5),
+            ME.passes(),
+            THEM.casts(BLADE),
+            // Idris did not have Doomed Traveler's triggered ability as she died.
+            stack(0),
+            ME.controls(GATEWAY, 1),
+            ME.has(Zone::Exile, TRAVELER, 1),
+        ]),
+    // That the borrowed ability does not count the Gateway itself is a test in
+    // `tests/borrowed_links.rs`, since XMage and Forge both count it.
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(PAPER, NAMED), (IDRIS, BORROWED)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(PAPER, NAMED), (IDRIS, BORROWED), (IDRIS, BORROWED_EXILE)];

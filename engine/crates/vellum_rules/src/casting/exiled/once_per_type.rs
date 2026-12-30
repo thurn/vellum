@@ -81,7 +81,7 @@ pub(crate) fn start<L: Layout>(
     };
     let (game, resolution) = run.resolving();
     if !cards.is_empty() {
-        crate::objects::linked::link(game, cards, source, LinkKind::ExiledWith)?;
+        crate::objects::linked::link_by(game, cards, source, resolution.text().0)?;
     }
     for player in game.state.players_in_turn_order(players) {
         let change = Continuous::CastOncePerType(player, source);

@@ -127,7 +127,7 @@ pub(super) fn finish<L: Layout>(
     let slot = Bitboard::single(spell.slot());
     leave_stack(s, t, sink, entry, Zone::Exile, Reason::Resolve)?;
     match exiler.0 {
-        Some(exiler) => linked::link_exiled(&mut Game::new(s, t, sink), slot, exiler),
+        Some(exiler) => linked::link_exiled(&mut Game::new(s, t, sink), slot, exiler, None),
         None => Ok(()),
     }
 }

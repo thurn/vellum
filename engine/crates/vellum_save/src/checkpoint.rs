@@ -128,6 +128,11 @@ pub struct Exiled {
     /// ([CR 702.167c](https://yawgatog.com/resources/magic-rules/#R702167c)).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub material: bool,
+    /// The cards whose abilities exiled it, in a game where a permanent can have the abilities of
+    /// other cards: "the exiled card" of each card's abilities is another one
+    /// ([CR 607.5](https://yawgatog.com/resources/magic-rules/#R6075)).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by_abilities_of: Vec<String>,
     /// The tokens created for it as it was exiled, each of which returns it as it leaves
     /// ([CR 607.5](https://yawgatog.com/resources/magic-rules/#R6075)).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -508,6 +513,10 @@ impl Checkpoint {
                 if x.material {
                     (s.board().remember(slot, Memo::CraftMaterial)).map_err(full)?;
                 }
+                for by in &x.by_abilities_of {
+                    let by = Memo::ExiledByAbilityOf(game_index_for(t, by)?);
+                    s.board().remember(slot, by).map_err(full)?;
+                }
                 for &i in &x.tokens {
                     let token = Memo::linked(LinkKind::ExiledFor, s.object_ref(permanent(i)?));
                     s.board().remember(slot, token).map_err(full)?;
@@ -685,6 +694,9 @@ fn side<L: Layout>(
             card: name(t, s, slot),
             with: memos.exiled_with().and_then(place),
             material: memos.iter().any(|m| matches!(m, Memo::CraftMaterial)),
+            by_abilities_of: (s.exiling_cards(slot))
+                .map(|card| nameless::saved_name(t, card).to_owned())
+                .collect(),
             tokens: memos.exiled_for().filter_map(place).collect(),
             encoded: memos.encoded_on().and_then(place),
             haunts: memos.haunts().and_then(place),

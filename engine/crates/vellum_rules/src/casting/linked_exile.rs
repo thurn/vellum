@@ -81,7 +81,12 @@ pub(super) fn exiled<L: Layout>(
         return Ok(false);
     };
     leave_stack(s, t, sink, entry, Zone::Exile, Reason::Resolve)?;
-    linked::link_exiled(&mut Game::new(s, t, sink), Bitboard::single(slot), source)?;
+    linked::link_exiled(
+        &mut Game::new(s, t, sink),
+        Bitboard::single(slot),
+        source,
+        None,
+    )?;
     Ok(true)
 }
 

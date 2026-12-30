@@ -271,10 +271,6 @@ pub(in crate::casting) fn link_activation<L: Layout>(
         return Ok(());
     }
     let exiled = cards & s.in_zone(Zone::Exile);
-    linked::link(
-        &mut Game::new(s, t, sink),
-        exiled,
-        source,
-        LinkKind::ExiledWith,
-    )
+    let by = entry.card();
+    linked::link_by(&mut Game::new(s, t, sink), exiled, source, by)
 }

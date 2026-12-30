@@ -219,6 +219,7 @@ fn protection_capabilities(protection: Protection) -> Capabilities {
 fn loan_capabilities(lent: &Lent) -> Capabilities {
     Capability::Grants.bit()
         | Capability::GrantsMana.bit()
+        | Capability::LendsAbilities.bit()
         | Capabilities::when(lent.which.triggered(), Capability::LendsTriggers)
         | Capabilities::when(lent.which.any_color(), Capability::LentAnyColor)
         | Capabilities::when(

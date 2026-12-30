@@ -755,4 +755,9 @@ pub enum Memo<L: Layout = Small> {
     /// A spell or ability this player controlled exiled the card. Written only with
     /// [`crate::Capability::ReadsWhoExiled`]. [`Memo::ExiledBy`] is for abilities alone.
     MadeExiledBy(Seat),
+    /// This card in exile was exiled by an ability of this card, beside the [`Memo::ExiledWith`] or
+    /// [`Memo::ExiledUntil`] that names the permanent. The two cards differ where the permanent had
+    /// the ability from another card, and "the exiled card" of each card's abilities is then
+    /// another one (see CR 607.5). Written only with [`crate::Capability::LendsAbilities`].
+    ExiledByAbilityOf(L::Card),
 }

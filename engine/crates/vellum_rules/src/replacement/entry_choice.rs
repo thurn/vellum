@@ -50,7 +50,6 @@ use moves::{return_to_hand, sacrifice};
 pub(super) use processing::agrees;
 use vellum_card::{ChosenKind, EntryAction, Filter};
 use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::memos::LinkKind;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Whether tribute was paid for an arriving permanent
@@ -584,7 +583,9 @@ pub(super) fn link_exiled<L: Layout>(
         let source = s.object_ref(permanent);
         let cards = Bitboard::single(card);
         let game = &mut Game::new(s, t, sink);
-        crate::objects::linked::link(game, cards, source, LinkKind::ExiledWith)?;
+        // The ability is one of the card the permanent is as it enters.
+        let (by, _) = game.state.definition(permanent).record(t);
+        crate::objects::linked::link_by(game, cards, source, by)?;
     }
     Ok(())
 }

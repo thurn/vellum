@@ -338,6 +338,7 @@ fn numbers() {
         (Memo::ConvokerLeft(link), 141),
         (Memo::EntryLifePaid(crate::memos::PackedLife(1)), 142),
         (Memo::MadeExiledBy(Seat::P0), 146),
+        (Memo::ExiledByAbilityOf(crate::ids::CardIx::default()), 147),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

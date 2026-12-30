@@ -107,6 +107,9 @@ fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     start.board().remember(cards[2], encoded).unwrap();
     let haunts = Memo::linked(LinkKind::Haunts, start.object_ref(cards[1]));
     start.board().remember(cards[2], haunts).unwrap();
+    let by = start.definition(cards[0]).record(&table).0;
+    let by_ability = Memo::ExiledByAbilityOf(by);
+    start.board().remember(cards[2], by_ability).unwrap();
     let saved = Checkpoint::of(&table, &start);
     let (_, mut restored) = counter_game();
     saved.arrange(&table, &mut restored, 5).unwrap();
@@ -114,4 +117,5 @@ fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     assert_eq!(restored.memos(exiled[0]).exiled_for().count(), 2);
     assert!(restored.memos(exiled[0]).encoded_on().is_some());
     assert!(restored.memos(exiled[0]).haunts().is_some());
+    assert_eq!(restored.exiling_cards(exiled[0]).collect::<Vec<_>>(), [by]);
 }

@@ -517,7 +517,11 @@ impl<L: Layout> State<L> {
             self.flags.derived_dirty = true;
         } else if matches!(
             memo,
-            Memo::ExiledWith(_) | Memo::ExiledUntil(_) | Memo::LastChosenBy(_) | Memo::ExiledFor(_)
+            Memo::ExiledWith(_)
+                | Memo::ExiledUntil(_)
+                | Memo::ExiledByAbilityOf(_)
+                | Memo::LastChosenBy(_)
+                | Memo::ExiledFor(_)
         ) && self.layers_read_linked()
         {
             self.flags.derived_dirty = true;

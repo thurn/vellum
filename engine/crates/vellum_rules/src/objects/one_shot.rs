@@ -14,6 +14,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::objects::linked;
 use crate::replacement::event::Reason;
 use crate::state::{Link, LinkKind, Memo, ObjectMarks, ObjectRef, Zone};
+use crate::table::Capability;
 use crate::zones;
 
 /// Exiles a permanent until `until`, another permanent, leaves the battlefield
@@ -115,7 +116,13 @@ pub(crate) fn exile_until_this_leaves_instruction<L: Layout>(
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
-    exile_each_until_leaves(run, objects, source)
+    let outcome = exile_each_until_leaves(run, objects, source)?;
+    if run.game().table.can(Capability::LendsAbilities) {
+        let exiled = outcome.objects & run.state().linked(LinkKind::ExiledUntil, source);
+        let by = run.resolution().text().0;
+        linked::note_exiling_card(run.game(), exiled, by)?;
+    }
+    Ok(outcome)
 }
 
 /// [`Bring::ExileUntilLeaves`](vellum_card::Bring::ExileUntilLeaves): "Exile [objects] until
@@ -142,7 +149,8 @@ pub(crate) fn exile_until_leaves_instruction<L: Layout>(
     let until: ObjectRef<L> = until.into();
     let outcome = exile_each_until_leaves(run, objects, until)?;
     let exiled = outcome.objects & run.state().linked(LinkKind::ExiledUntil, until);
-    linked::link(run.game(), exiled, source, LinkKind::ExiledWith)?;
+    let by = run.resolution().text().0;
+    linked::link_by(run.game(), exiled, source, by)?;
     Ok(outcome)
 }
 

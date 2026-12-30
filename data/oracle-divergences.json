@@ -21149,5 +21149,28 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Idris, Soul of the TARDIS",
+    "scenario": "A card Idris exiles with a borrowed ability lends her nothing",
+    "reason": [
+      "XMage keeps every card that Idris exiled in one exile zone, whichever ",
+      "ability exiled it. Her static ability reads that whole zone, so a card ",
+      "exiled with the ability she borrowed from Azor's Gateway raises her ",
+      "power too."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/IdrisSoulOfTheTARDIS.java",
+      "#IdrisSoulOfTheTARDISGainEffect.apply"
+    ],
+    "cr": [
+      "CR 607.5 (https://yawgatog.com/resources/magic-rules/#R6075): \"If an ",
+      "object acquires a pair of linked abilities as part of the same effect, ",
+      "the abilities will be similarly linked to one another on that object ",
+      "even though they weren't printed on that object. They can't be linked ",
+      "to any other ability, regardless of what other abilities the object ",
+      "may currently have or may have had in the past.\""
+    ]
   }
 ]

@@ -22,7 +22,8 @@ impl<L: Layout> Memo<L> {
             | Memo::EncodedOn(_)
             | Memo::ExiledCombatCast(_)
             | Memo::Haunts(_)
-            | Memo::CraftMaterial => Kinds::EXILED_WITH,
+            | Memo::CraftMaterial
+            | Memo::ExiledByAbilityOf(_) => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) | Memo::PhasesInTapped => {
                 Kinds::EXILED_UNTIL
             }

@@ -72,7 +72,6 @@ pub(crate) use next_spell::{
 pub(super) use pair::with_soulbond;
 pub(super) use suspect::changing as changing_suspicion;
 use vellum_card::{FaceDownWay, KeywordEffect, Objects, Players, PlayersEffect};
-use vellum_kernel::memos::LinkKind;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -459,7 +458,8 @@ fn exile_face_down_linked<L: Layout>(
     let source = run.resolution().source();
     let outcome = exile_face_down(run, objects)?;
     if let Some(source) = source {
-        linked::link(run.game(), outcome.objects, source, LinkKind::ExiledWith)?;
+        let by = run.resolution().text().0;
+        linked::link_by(run.game(), outcome.objects, source, by)?;
     }
     Ok(outcome)
 }

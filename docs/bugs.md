@@ -14320,3 +14320,15 @@ was not found and fixed in the same session. Newest first.
   the picks return. Guard:
   `some_tokens_of_a_stack_get_another_counter_each_and_the_rest_do_not` in
   `vellum_rules_tests`.
+
+- Idris, Soul of the TARDIS exiled Azor's Gateway, used its borrowed "{1}, {T}:
+  Draw a card, then exile a card from your hand", and got the exiled card's mana
+  value and abilities as well as the Gateway's. The memo of an exiled card named
+  the permanent that exiled it, but not the card whose ability did so, so every
+  ability of the permanent referred to every card it had exiled. In a game where
+  a permanent can have another card's abilities, an exiled card now remembers
+  that card (`Memo::ExiledByAbilityOf`), and `State::referred_to` returns only
+  the cards that the asking card's own abilities exiled. Guard: the scenario of
+  a borrowed Azor's Gateway in
+  `engine/crates/vellum_cards/src/library/chosen_as_attached.rs`, and
+  `a_borrowed_ability_does_not_count_the_card_that_lends_it` in `vellum_cards`.

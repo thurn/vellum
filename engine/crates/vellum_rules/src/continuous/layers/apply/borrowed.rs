@@ -28,7 +28,10 @@ fn lenders<L: Layout>(
     let source = by.at.map(|at| s.object_ref(s.battlefield()[at]));
     let (pool, filter) = match from {
         LentFrom::ExiledWithThis(filter) => (
-            source.map_or(Bitboard::EMPTY, |source| s.exiled_by_abilities_of(source)),
+            source.map_or(Bitboard::EMPTY, |source| {
+                let (card, _) = s.definition(source.slot).record(t);
+                s.referred_to(t, card, s.exiled_by_abilities_of(source))
+            }),
             filter,
         ),
         LentFrom::Graveyards(filter) => (s.in_zone(Zone::Graveyard), filter),

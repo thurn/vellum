@@ -1,7 +1,7 @@
 //! Linked abilities (see [CR 607](https://yawgatog.com/resources/magic-rules/#R607)): the cards
 //! one ability of an object exiles, which another of its abilities refers to.
 //!
-//! Implements: CR 106.5, CR 607.2a, CR 607.3
+//! Implements: CR 106.5, CR 607.2a, CR 607.3, CR 607.5
 
 use vellum_card::{AlsoPays, Objects, Types};
 
@@ -51,14 +51,16 @@ pub fn exile_linked<L: Layout>(
     };
     let object = Bitboard::single(object.reference().slot);
     exile::exile(game, player, object)?;
-    link_exiled(game, object, source)
+    link_exiled(game, object, source, None)
 }
 
-/// Links those of `objects`, which an ability of `source` has just exiled, that are in exile.
+/// Links those of `objects`, which an ability of `source` has just exiled, that are in exile. `by`
+/// is the card whose ability it is, if the caller knows it ([`link_by`]).
 pub(crate) fn link_exiled<L: Layout>(
     game: &mut Game<'_, L>,
     objects: Bitboard<L::Slot>,
     source: ObjectRef<L>,
+    by: Option<L::Card>,
 ) -> Result<(), Full> {
     let exiled = objects & game.state.in_zone(Zone::Exile);
     if game.table.can(Capability::LorePutBy) {
@@ -68,6 +70,9 @@ pub(crate) fn link_exiled<L: Layout>(
         game.state.learn_attacks(exiled, source)?;
     }
     link(game, exiled, source, LinkKind::ExiledWith)?;
+    if let Some(by) = by {
+        note_exiling_card(game, exiled, by)?;
+    }
     if game.table.can(Capability::RemembersMana) && pays_for_last_exiled(game, source) {
         for &card in game.state.in_game_order(game.table, exiled)?.iter() {
             game.state.note_last_exiled(card, source)?;
@@ -138,6 +143,39 @@ pub fn link<L: Layout>(
     Ok(())
 }
 
+/// [`link`] for cards that an ability of the card `by` exiled with `source`, which may have that
+/// ability from another card. See [CR 607.5]: "If an object acquires a pair of linked abilities as
+/// part of the same effect, the abilities will be similarly linked to one another on that object
+/// even though they weren't printed on that object. They can't be linked to any other ability,
+/// regardless of what other abilities the object may currently have or may have had in the past."
+///
+/// [CR 607.5]: https://yawgatog.com/resources/magic-rules/#R6075
+pub(crate) fn link_by<L: Layout>(
+    game: &mut Game<'_, L>,
+    exiled: Bitboard<L::Slot>,
+    source: ObjectRef<L>,
+    by: L::Card,
+) -> Result<(), Full> {
+    link(game, exiled, source, LinkKind::ExiledWith)?;
+    note_exiling_card(game, exiled, by)
+}
+
+/// Has the cards of `exiled` remember that an ability of the card `by` exiled them, where a
+/// permanent can have the abilities of other cards ([`State::note_exiling_card`]).
+#[inline]
+pub(crate) fn note_exiling_card<L: Layout>(
+    game: &mut Game<'_, L>,
+    exiled: Bitboard<L::Slot>,
+    by: L::Card,
+) -> Result<(), Full> {
+    if !game.table.can(Capability::LendsAbilities) {
+        return Ok(());
+    }
+    let together = game.state.all_exiled_together(exiled) & game.state.in_zone(Zone::Exile);
+    let cards = game.state.only_cards(together);
+    game.state.note_exiling_card(game.table, cards, by)
+}
+
 /// [`Effect::ExileLinked`](vellum_card::Effect::ExileLinked): "Exile [cards]", linked to the
 /// object the ability is on (CR 607.2a). The outcome is the cards that are in exile.
 ///
@@ -166,7 +204,8 @@ pub(crate) fn exile_objects<L: Layout>(
     let taker = run.taker();
     let permanents = run.permanents_to_exile(cards)?;
     exile::exile(run.game(), taker, cards)?;
-    link_exiled(run.game(), found, source)?;
+    let by = run.resolution().text().0;
+    link_exiled(run.game(), found, source, Some(by))?;
     // "Cards they exiled with this artifact this turn".
     if run.game().table.can(Capability::ReadsExiledThisTurn) {
         run.game().state.note_exiled_this_turn(found, taker)?;

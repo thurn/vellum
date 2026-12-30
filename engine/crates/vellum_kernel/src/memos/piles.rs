@@ -195,6 +195,7 @@ impl<L: Layout> State<L> {
                 | Memo::Protector(_)
                 | Memo::Manifested
                 | Memo::CraftMaterial
+                | Memo::ExiledByAbilityOf(_)
                 | Memo::TurnedFaceDown
                 | Memo::CastFrom(_)
                 | Memo::EnteredFrom(_)

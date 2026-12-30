@@ -14,14 +14,13 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::{self, Funds};
-use crate::objects::linked::link;
+use crate::objects::linked::link_by;
 use crate::replacement::event::Sink;
 use crate::state::{Casting, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::Types;
 use vellum_card::mana::HybridCounts as _;
 use vellum_kernel::layout::PaymentCost;
-use vellum_kernel::memos::LinkKind;
 
 use super::convoke;
 use super::for_objects::ForObjects;
@@ -385,12 +384,8 @@ pub(super) fn link_exiled<L: Layout>(
         return Ok(());
     }
     let exiled = cards & s.in_zone(Zone::Exile);
-    link(
-        &mut Game::new(s, t, sink),
-        exiled,
-        spell,
-        LinkKind::ExiledWith,
-    )
+    let by = entry.card();
+    link_by(&mut Game::new(s, t, sink), exiled, spell, by)
 }
 
 /// Links `cards`, which delve has just exiled for the spell on top of the stack, to that spell

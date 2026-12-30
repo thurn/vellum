@@ -5,7 +5,6 @@
 
 use vellum_card::Players;
 use vellum_kernel::PlayerSet;
-use vellum_kernel::memos::LinkKind;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -52,7 +51,8 @@ pub(super) fn instruction<L: Layout>(
         let exiled = run.now_exiled(top)?.objects;
         run.keep_exiled(exiled);
         if let Some(source) = source {
-            linked::link(run.game(), exiled, source, LinkKind::ExiledWith)?;
+            let by = run.resolution().text().0;
+            linked::link_by(run.game(), exiled, source, by)?;
         }
         let game = run.game();
         (game.state).allow_exile_look(exiled, PlayerSet::only(player))?;
