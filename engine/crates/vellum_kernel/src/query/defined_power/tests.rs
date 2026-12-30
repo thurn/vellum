@@ -149,6 +149,18 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         ),
         (Amount::Distinct(Quality::Name, &PERMANENTS), Some(0)),
         (Amount::Life(Players::You), Some(20)),
+        (
+            Amount::PlayerCounters(Players::You, CounterKind::Experience),
+            Some(2),
+        ),
+        (
+            Amount::PlayerCounters(Players::EachOpponent, CounterKind::Experience),
+            Some(3),
+        ),
+        (
+            Amount::PlayerCounters(Players::EachPlayer, CounterKind::Experience),
+            None,
+        ),
         // A card off the battlefield has exiled none.
         (Amount::Count(&Objects::ExiledWithThis), Some(0)),
         (Amount::ManaValue(Objects::ExiledWithThis), Some(0)),
@@ -195,6 +207,10 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
             let card = s.library(seat)[0];
             s.board().place(card, Zone::Hand).unwrap();
         }
+    }
+    for (seat, count) in [(Seat::P0, 2), (Seat::P1, 3)] {
+        s.add_player_counters(seat, CounterKind::Experience, count)
+            .unwrap();
     }
     let slot = s.library(Seat::P0)[0];
     for (amount, expected) in amounts {

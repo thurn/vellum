@@ -373,9 +373,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also read
 /// where the card is no permanent (`crate::query::defined_power`). The counters on the permanent
 /// itself or on its host, its own mana value, what a host is, its controller's speed and unspent
-/// mana, the dungeons its controller has completed, the counters that players have, the number of
-/// its controller's opponents and the number of
-/// graveyards of some size are read only by the layers. The test `every_amount_the_table_admits_is_read_off_the_battlefield` holds the
+/// mana, the dungeons its controller has completed, the number of its controller's opponents and the
+/// number of graveyards of some size are read only by the layers. The test `every_amount_the_table_admits_is_read_off_the_battlefield` holds the
 /// two lists together.
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
@@ -397,7 +396,6 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
                     | Amount::HighestNotedInDraft
                     | Amount::CommanderCasts(_)
                     | Amount::GreatestCommanderManaValue(_)
-                    | Amount::PlayerCounters(..)
                     | Amount::PlayerCount(_)
                     | Amount::PlayersWho(..)
             )

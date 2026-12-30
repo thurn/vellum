@@ -144,7 +144,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         } => {
             let other = match regeneration {
                 Regeneration::Allowed => Regeneration::Forbidden,
-                Regeneration::Forbidden => Regeneration::Allowed,
+                Regeneration::Forbidden | Regeneration::ForbiddenToCreatures => {
+                    Regeneration::Allowed
+                }
             };
             add(
                 Kind::Regeneration,

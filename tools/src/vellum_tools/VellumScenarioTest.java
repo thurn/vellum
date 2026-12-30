@@ -1461,6 +1461,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 if (message.equals("Give +1/-1 or -1/+1?")) {
                     return takeBranch() == 0;
                 }
+                // "All lands or all creatures" (Catastrophe), yes for the first.
+                if (message.equals("Destroy all lands? (otherwise all creatures are destroyed)")) {
+                    return takeBranch() == 0;
+                }
                 // "Face up or face down" (Deathmist Raptor), yes for the second.
                 if (message.endsWith(" face down to battlefield (otherwise face up)?")) {
                     return takeBranch() == 1;

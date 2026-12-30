@@ -208,13 +208,16 @@ pub(super) const fn graveyard_kinds_printed(ability: &crate::Ability) -> bool {
 impl TargetSpec {
     /// Whether a printed total of `n` can be divided among these targets: at most `n` targets
     /// (each must get at least one), or X of them, where X is then no more than `n`
-    /// (see CR 601.2d).
+    /// (see CR 601.2d). A text that names fewer, "4 damage divided as you choose among one, two, or
+    /// three target creatures" (Forked Lightning), requires one target and allows two or three.
     pub(super) const fn shares_fixed(self, n: u8) -> bool {
         !self.up_to_x
             && (self.exactly_x
                 || self.count == n
-                || (matches!(self.kind, TargetKind::PermanentOrPlayer)
-                    && self.required() == 1
+                || (matches!(
+                    self.kind,
+                    TargetKind::PermanentOrPlayer | TargetKind::Permanent
+                ) && self.required() == 1
                     && matches!(self.count, 2 | 3)
                     && self.count < n))
     }

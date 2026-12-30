@@ -684,6 +684,36 @@ fn divided_damage_says_a_shared_controller_once() {
     );
 }
 
+/// Forked Lightning divides 4 damage among fewer targets than that, which it counts out.
+#[test]
+fn a_division_among_fewer_targets_than_the_total_counts_them() {
+    let say = |most, total| {
+        render_divided_recipients(
+            TargetSpec::creature().range(1, most),
+            total,
+            &crate::Words::default(),
+            true,
+        )
+    };
+    assert_eq!(say(3, 4), "one, two, or three target creatures");
+    assert_eq!(say(2, 4), "one or two target creatures");
+    assert_eq!(say(4, 4), "any number of target creatures");
+}
+
+/// Catastrophe says "destroy" once, and forbids regeneration only to the creatures destroyed.
+#[test]
+fn a_choice_of_what_to_destroy_says_the_verb_once() {
+    use crate::effect::build::{destroy_without_regenerating_creatures, one_of, permanents};
+    static LANDS_OR_CREATURES: Ability = Ability::spell().effect(&one_of(&[
+        destroy_without_regenerating_creatures(permanents(Filter::Types(Types::LAND))),
+        destroy_without_regenerating_creatures(permanents(Filter::Types(Types::CREATURE))),
+    ]));
+    assert_eq!(
+        render_ability(&LANDS_OR_CREATURES),
+        "Destroy all lands or all creatures. Creatures destroyed this way can't be regenerated."
+    );
+}
+
 /// Ultimate Price's one color is "monocolored". Two colors are counted.
 #[test]
 fn one_color_is_monocolored() {

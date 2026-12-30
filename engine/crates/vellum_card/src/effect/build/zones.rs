@@ -151,6 +151,15 @@ pub const fn destroy_without_regeneration(objects: Objects) -> Effect {
     }
 }
 
+/// [`Effect::Destroy`] with [`Regeneration::ForbiddenToCreatures`]: "destroy [permanents].
+/// Creatures destroyed this way can't be regenerated."
+pub const fn destroy_without_regenerating_creatures(objects: Objects) -> Effect {
+    Effect::Destroy {
+        objects,
+        regeneration: Regeneration::ForbiddenToCreatures,
+    }
+}
+
 /// [`Effect::Exile`]: "exile [objects]"
 /// ([CR 701.13a](https://yawgatog.com/resources/magic-rules/#R70113a)): "To exile an object, move
 /// it to the exile zone from wherever it is."
