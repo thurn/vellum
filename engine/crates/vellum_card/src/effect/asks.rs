@@ -41,7 +41,7 @@ impl Effect {
     /// change nothing about those put on the next, and the delayed triggers set up beside them
     /// are ordered as they trigger.
     pub const fn is_alike_in_any_order(&self) -> bool {
-        let Effect::Sequence(mut steps) = self else {
+        let &Effect::Sequence(mut steps) = self else {
             return matches!(self, Effect::AddCounters { .. } | Effect::Delay { .. });
         };
         while let [step, rest @ ..] = steps {

@@ -46,33 +46,57 @@ pub static CARD: CardDef = Printed::BountyOfTheHunt
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("Bounty of the Hunt's counters come off at the cleanup step")
-                .battlefield(
-                    P0,
-                    &[
-                        Card::Forest,
-                        Card::Forest,
-                        Card::Forest,
-                        Card::Forest,
-                        Card::Forest,
-                        Prop::Vanilla,
-                        Prop::Flier,
-                    ],
-                )
-                .hand(P0, &[Card::BountyOfTheHunt])
-                .library(P1, &[Card::Island, Card::Island])
-                .actions(&[
-                    ME.casts(Card::BountyOfTheHunt),
-                    ME.target_count(1),
-                    ME.targets(Prop::Vanilla),
-                    Resolve,
-                    ME.counters(Prop::Vanilla, CounterKind::PlusOne, 3),
-                    ME.passes(),
-                    ME.done_attacking(),
-                    advance_to(2, TurnStep::Upkeep),
-                    ME.counters(Prop::Vanilla, CounterKind::PlusOne, 0),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Bounty of the Hunt's counters come off at the cleanup step")
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Prop::Vanilla,
+                    Prop::Flier,
+                ],
+            )
+            .hand(P0, &[Card::BountyOfTheHunt])
+            .library(P1, &[Card::Island, Card::Island])
+            .actions(&[
+                ME.casts(Card::BountyOfTheHunt),
+                ME.target_count(1),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.counters(Prop::Vanilla, CounterKind::PlusOne, 3),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(2, TurnStep::Upkeep),
+                ME.counters(Prop::Vanilla, CounterKind::PlusOne, 0),
+            ]),
+        // Two targets: the caster divides the counters as it casts, and is asked nothing
+        // about an order as it resolves.
+        Scenario::new("Bounty of the Hunt divides its counters between two creatures")
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Prop::Vanilla,
+                    Prop::Flier,
+                ],
+            )
+            .hand(P0, &[Card::BountyOfTheHunt])
+            .actions(&[
+                ME.casts(Card::BountyOfTheHunt),
+                ME.target_count(2),
+                ME.targets(Prop::Vanilla),
+                ME.chooses_number(1),
+                Resolve,
+                ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
+                ME.counters(Prop::Flier, CounterKind::PlusOne, 2),
+            ]),
+    ];
 }
