@@ -11,6 +11,7 @@ impl Amount {
             Amount::Fixed(_)
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
+            | Amount::NotedOnSpell(_)
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::PermanentAndSpellColorsThisTurn

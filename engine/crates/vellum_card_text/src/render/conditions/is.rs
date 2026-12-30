@@ -564,7 +564,7 @@ impl Ctx {
         // "If it was a permanent card": the card the instruction before moved is no longer
         // where it was, so its condition is said in the past.
         let moved = self.asked_as_it_was
-            || matches!(objects, Objects::Paid(_))
+            || self.was_taken(objects)
             || objects == Objects::Those && permanent.is_none() && self.done_this_way.is_some();
         let verb = if moved {
             was(&what, self.is_plural(objects))
@@ -572,6 +572,15 @@ impl Ctx {
             be(&what, self.is_plural(objects), true)
         };
         format!("{verb} {noun}")
+    }
+
+    /// Whether `objects` is what a cost took, said in the past: "if the sacrificed permanent was a
+    /// Vehicle". A card that the cost exiled from the top of a library was no object that a player
+    /// chose, and is said as it is in exile: "if the exiled card is a snow land".
+    fn was_taken(&self, objects: Objects) -> bool {
+        let from_library = objects == Objects::Paid(CostAction::Exile)
+            && (self.ability).is_some_and(|ability| ability.cost().exiles_top().is_some());
+        matches!(objects, Objects::Paid(_)) && !from_library
     }
 
     /// That an object has a counter on it. It is `None` for several objects,
@@ -694,7 +703,7 @@ impl Ctx {
         let noun = self.noun(filter, kind);
         let noun = (noun.adjectives_only()).unwrap_or_else(|| noun.indefinite(kind));
         // "If the discarded card wasn't a land card": what a cost took is said in the past.
-        if matches!(objects, Objects::Paid(_)) {
+        if self.was_taken(objects) {
             return format!("{what} wasn't {noun}");
         }
         format!("{} {noun}", be(&what, self.is_plural(objects), false))

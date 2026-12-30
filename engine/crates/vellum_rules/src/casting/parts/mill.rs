@@ -46,9 +46,19 @@ pub(super) fn pay_last<L: Layout>(
     };
     let player = entry.controller();
     if let Some(n) = ability.cost().exiles_top() {
+        let reads_exiled = n == 1 && ability.names_paid();
         let cards = library::top(s, player, n.into());
         let game = &mut Game::new(s, t, sink);
-        return move_all_by(game, player, cards, Zone::Exile, Reason::Exile);
+        move_all_by(game, player, cards, Zone::Exile, Reason::Exile)?;
+        // "The exiled card" (see CR 608.2k): the ability keeps the card it became in exile.
+        if reads_exiled
+            && let Some(&slot) = cards.sorted(|card| card).first()
+            && s.object(slot).zone() == Zone::Exile
+        {
+            let card = s.object_ref(slot);
+            s.record_paid_object(card);
+        }
+        return Ok(());
     }
     let Some(n) = ability.cost().mills() else {
         return Ok(());

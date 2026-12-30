@@ -279,13 +279,13 @@ pub(super) fn entering<L: Layout>(
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
                 entry.enters_with(kind, as_enters::multiple::<L>(amount, kicks)?)?;
             }
-            // "Two +1/+1 counters on it for each creature sacrificed this way": what the spell still
-            // in this slot remembers ([`State::sacrificed_for`]).
+            // "For each creature sacrificed this way", "the total mana value of all cards revealed this
+            // way": what the spell still in this slot remembers ([`State::number_for_spell`]).
             Rewrite::EntersWithCounters(
                 kind,
-                &amount @ (Amount::SacrificedForSpell | Amount::Times(_, Amount::SacrificedForSpell)),
+                &amount @ (Amount::SacrificedForSpell | Amount::NotedOnSpell(_) | Amount::Times(_, Amount::SacrificedForSpell)),
             ) => {
-                entry.enters_with(kind, as_enters::multiple::<L>(amount, s.sacrificed_for(slot))?)?;
+                entry.enters_with(kind, as_enters::multiple::<L>(amount, s.number_for_spell(slot))?)?;
             }
             Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
                 entry.enters_with(kind, entry.returned)?;

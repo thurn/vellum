@@ -14284,12 +14284,6 @@
     "gap": "XMage asks for the creature of the opponent who controls only one before it asks about the opponent who controls two, and Vellum asks nothing about the sole creature. The exporter queues the answers in Vellum's order, so one stays unused in XMage. Forge plays the scenario successfully, and XMage confirms the totals of two opponents in the scenario with a power below zero."
   },
   {
-    "oracle": "xmage",
-    "card": "Gluttonous Hellkite",
-    "scenario": "A copy of Gluttonous Hellkite's ability adds what it sacrifices to the same spell",
-    "gap": "The exporter's target for Strionic Resonator, the triggered ability on the stack, is left unused by XMage, which fails with actions still queued. Forge plays the scenario successfully."
-  },
-  {
     "oracle": "forge",
     "card": "Sahir, Visitor in Darkness",
     "scenario": "life paid for a spell cast by an ability doesn't trigger Sahir",

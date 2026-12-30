@@ -388,6 +388,7 @@ impl Amount {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
+            | Amount::NotedOnSpell(_)
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent

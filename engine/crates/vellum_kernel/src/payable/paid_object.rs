@@ -70,6 +70,27 @@ pub(super) fn names_only(a: &Ability, action: CostAction) -> bool {
     named
 }
 
+/// Whether the cost of `a` exiles the top card of its payer's library and chooses no other object,
+/// so that its stack entry keeps that card, and `a` reads nothing else of what the cost took: "If
+/// the exiled card is a snow land".
+pub(super) fn keeps_exiled_top(a: &Ability) -> bool {
+    let chooses = |part: &CostPart| {
+        matches!(
+            part,
+            CostPart::Chosen(..)
+                | CostPart::Materials(_)
+                | CostPart::Choose(_)
+                | CostPart::DiscardAtRandom(_)
+                | CostPart::DiscardAtRandomX
+                | CostPart::UnattachFromSource(_)
+        )
+    };
+    a.cost().exiles_top() == Some(1)
+        && !a.cost().parts().iter().any(chooses)
+        && names_only(a, CostAction::Exile)
+        && counts_paid(a) == 0
+}
+
 /// Whether every reference of `a` to what a cost took is to how many `action` was done to.
 pub(super) fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
     let mut references = 0;
@@ -79,4 +100,41 @@ pub(super) fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
         }
     });
     names_only(a, action) && references == counts_paid(a)
+}
+
+#[cfg(test)]
+mod tests {
+    use vellum_card::{Amount, Cost, Effect, Filter, Objects, Players, Types};
+
+    use super::*;
+    use crate::payable::{Unpayable, ability};
+
+    const fn gains(amount: Amount) -> Effect {
+        Effect::GainLife {
+            player: Players::You,
+            amount,
+        }
+    }
+
+    /// "If the exiled card is a snow land": the one card a cost exiles from the top of a library is
+    /// kept, unless the cost takes more of them or chooses an object too.
+    #[test]
+    fn an_ability_reads_the_one_card_its_cost_exiled_from_a_library() {
+        const EXILED: Objects = Objects::Paid(CostAction::Exile);
+        const SACRIFICE: CostPart = CostPart::sacrifice(Filter::Types(Types::CREATURE));
+        static VALUE: Effect = gains(Amount::ManaValue(EXILED));
+        static OF_SACRIFICED: Effect =
+            gains(Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)));
+        static COUNTS: Effect = gains(Amount::Count(&EXILED));
+        static ONE: &[CostPart] = &[CostPart::ExileTop(1)];
+        static TWO: &[CostPart] = &[CostPart::ExileTop(2)];
+        static WITH_CREATURE: &[CostPart] = &[CostPart::ExileTop(1), SACRIFICE];
+        let of = |parts, effect| ability(&Ability::activated(Cost::of_parts(parts)).effect(effect));
+        assert_eq!(of(ONE, &VALUE), Ok(()));
+        assert_eq!(of(ONE, &OF_SACRIFICED), Err(Unpayable::Named));
+        assert_eq!(of(ONE, &COUNTS), Err(Unpayable::Named));
+        assert_eq!(of(TWO, &VALUE), Err(Unpayable::Named));
+        assert_eq!(of(WITH_CREATURE, &VALUE), Err(Unpayable::Named));
+        assert_eq!(of(WITH_CREATURE, &OF_SACRIFICED), Ok(()));
+    }
 }

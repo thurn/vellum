@@ -182,6 +182,10 @@ impl KeywordEffect {
                 objects: Some(&Objects::Sacrificed),
                 ..Operands::NONE
             },
+            KeywordEffect::NoteNumberOnSpell(amount) => Operands {
+                amount: Some(amount),
+                ..Operands::NONE
+            },
             KeywordEffect::ChooseSector => Operands {
                 players: Some(&Players::You),
                 ..Operands::NONE

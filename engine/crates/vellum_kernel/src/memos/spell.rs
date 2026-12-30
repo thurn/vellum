@@ -639,11 +639,12 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// How many permanents abilities of the spell in `slot` have sacrificed for it
-    /// ([`Memo::SacrificedFor`]), 0 for a copy of the spell and for an object that is no spell.
-    pub fn sacrificed_for(&self, slot: L::Slot) -> L::Count {
+    /// The number that abilities of the spell in `slot` have kept for it, as how many permanents
+    /// they sacrificed or what the cards they revealed add up to
+    /// ([`Memo::NumberForSpell`]), 0 for a copy of the spell and for an object that is no spell.
+    pub fn number_for_spell(&self, slot: L::Slot) -> L::Count {
         let count = |memo| {
-            if let Memo::SacrificedFor(count) = memo {
+            if let Memo::NumberForSpell(count) = memo {
                 Some(count)
             } else {
                 None
@@ -652,25 +653,25 @@ impl<L: Layout> State<L> {
         (self.memos.find(Kinds::MANA_SPENT, slot, count)).unwrap_or(L::Count::ZERO)
     }
 
-    /// Counts `more` permanents sacrificed for the spell in `slot` ([`Memo::SacrificedFor`]).
+    /// Adds `more` to the number kept for the spell in `slot` ([`Memo::NumberForSpell`]).
     ///
     /// # Errors
     ///
     /// If the memo store has no room, or the sum exceeds `L::Count`.
     #[cold]
     #[inline(never)]
-    pub fn count_sacrificed_for(&mut self, slot: L::Slot, more: L::Count) -> Result<(), Full> {
+    pub fn add_number_for_spell(&mut self, slot: L::Slot, more: L::Count) -> Result<(), Full> {
         if more.is_zero() {
             return Ok(());
         }
-        let had = self.sacrificed_for(slot);
+        let had = self.number_for_spell(slot);
         let sum = had.checked_add(more).ok_or(Full::here())?;
         if had.is_zero() {
-            return self.remember(slot, Memo::SacrificedFor(sum));
+            return self.remember(slot, Memo::NumberForSpell(sum));
         }
         for e in self.memos.entries.as_mut_slice() {
-            if e.slot == slot && matches!(e.memo, Memo::SacrificedFor(_)) {
-                e.memo = Memo::SacrificedFor(sum);
+            if e.slot == slot && matches!(e.memo, Memo::NumberForSpell(_)) {
+                e.memo = Memo::NumberForSpell(sum);
             }
         }
         Ok(())

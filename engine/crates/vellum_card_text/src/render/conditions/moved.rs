@@ -33,6 +33,9 @@ impl Ctx {
         {
             return Some("you have the most life or are tied for most life".to_owned());
         }
+        if let Some(said) = self.defender_controls_the_most(left, comparison, right) {
+            return Some(said);
+        }
         let tally = self.tally_condition(left, comparison, right);
         tally
             .or_else(|| self.put_on_this_way(left, comparison, right))

@@ -493,6 +493,7 @@ impl Ctx {
             | Amount::CastsOfCommander(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
+            | Amount::NotedOnSpell(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
             | Amount::UnspentMana(_)

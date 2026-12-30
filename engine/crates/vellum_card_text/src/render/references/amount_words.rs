@@ -37,7 +37,8 @@ impl Ctx {
                 total: crate::DividedTotal::Of(amount),
                 ..
             }
-            | Amount::OfEach(amount) => self.amount(*amount),
+            | Amount::OfEach(amount)
+            | Amount::NotedOnSpell(amount) => self.amount(*amount),
             Amount::ThatMany => self
                 .paid_this_way
                 .clone()
@@ -130,6 +131,9 @@ impl Ctx {
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
             Amount::TimesKickedOf(_) => "the number of times that spell was kicked".to_owned(),
             Amount::SacrificedForSpell => "the number of creatures sacrificed this way".to_owned(),
+            Amount::ManaValue(Objects::RevealedBy(Players::EachPlayer)) => {
+                "the total mana value of all cards revealed this way".to_owned()
+            }
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),
             Amount::ActivationColorsSpent => {
                 "the number of colors of mana spent to activate this ability".into()

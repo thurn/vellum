@@ -602,7 +602,8 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// part's action. The casting steps record that object on the ability's stack entry. It keeps a
 /// card discarded from a hand too, where the effect only asks what kind of card it was, "If the
 /// discarded card was a Zombie card", or its mana value, and so for a permanent returned to its
-/// owner's hand.
+/// owner's hand. It keeps the one card a cost exiles from the top of a library too
+/// ([`CostPart::ExileTop`]), where the cost has no chosen part.
 ///
 /// Of a part that sacrifices any number of permanents, or exiles any number of cards from a
 /// graveyard ([`Measure::AtLeast`]), it keeps only how many, with the source where the cost
@@ -660,7 +661,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::BeholdMany { .. } => None,
     });
     let (Some(Some((action, many))), None) = (chosen.next(), chosen.next()) else {
-        return false;
+        return paid_object::keeps_exiled_top(a);
     };
     if many {
         return !a.cost().announces_x() && names_only_how_many(a, action);

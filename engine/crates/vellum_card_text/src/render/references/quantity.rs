@@ -159,6 +159,7 @@ impl Ctx {
             | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
+            | Amount::NotedOnSpell(_)
             | Amount::BasePower(_)
             | Amount::OfEach(_)
             | Amount::PlayerCounters(..)

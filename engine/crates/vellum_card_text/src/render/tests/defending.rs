@@ -64,6 +64,29 @@ fn a_creatures_own_attack_asks_what_the_defending_player_controls() {
     }
 }
 
+/// "Defending player controls the most creatures or is tied for the most": as many as the most that
+/// any one player controls. A count against another kind is no such comparison.
+#[test]
+fn the_defending_player_controls_the_most_of_a_kind() {
+    const THEIRS: Amount = Amount::Count(&permanents_controlled_by(
+        &Players::DefendingPlayer,
+        Filter::Types(Types::CREATURE),
+    ));
+    const EACH: Amount = Amount::Count(&permanents_controlled_by(
+        &Players::You,
+        Filter::Types(Types::CREATURE),
+    ));
+    static MOST: Ability = Ability::rule_change(&UNBLOCKABLE).only_if(&Condition::Compare(
+        THEIRS,
+        Comparison::AtLeast,
+        Amount::Most(Players::EachPlayer, &EACH),
+    ));
+    assert_eq!(
+        render_ability(&MOST),
+        "As long as defending player controls the most creatures or is tied for the most, this permanent can't be blocked."
+    );
+}
+
 #[test]
 fn a_creature_attacks_alone_and_attacks_a_player_unblocked() {
     static ONLY_ALONE: RuleChange = RuleChange {

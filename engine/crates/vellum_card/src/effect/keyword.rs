@@ -682,6 +682,11 @@ pub enum KeywordEffect {
     /// [`Amount::SacrificedForSpell`]. A spell that has left the stack keeps none, and a copy of the
     /// spell has none of its own. Gluttonous Hellkite.
     RememberSacrificedOnSpell,
+    /// Note this number for the source: the spell whose "when you cast this spell" ability says it
+    /// keeps the number while it is on the stack, for [`Amount::NotedOnSpell`]. A second such
+    /// ability of the same spell, as a copy of the first is, adds its number. A spell that has left
+    /// the stack keeps none, and a copy of the spell has none of its own. Naya Soulbeast.
+    NoteNumberOnSpell(&'static Amount),
     /// "Look at the top `n` cards of your library. As many times as you choose, you may pay
     /// `life` life, put those cards on the bottom of your library in any order, then look at the
     /// top `n` cards of your library. Then shuffle and put the last cards you looked at this way

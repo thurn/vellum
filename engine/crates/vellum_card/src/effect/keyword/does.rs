@@ -34,6 +34,7 @@ impl KeywordEffect {
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::RememberSacrificedOnSpell
+            | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
@@ -134,6 +135,7 @@ impl KeywordEffect {
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::RememberSacrificedOnSpell
+            | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }

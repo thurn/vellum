@@ -172,6 +172,7 @@ impl Ctx {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::SacrificedForSpell
+            | Amount::NotedOnSpell(_)
             | Amount::TwoToTheX
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)

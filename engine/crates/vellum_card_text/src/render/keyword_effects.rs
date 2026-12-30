@@ -287,10 +287,10 @@ impl Ctx {
                 }
             }
             // The Oracle text leaves the first to the rules of linked abilities, and the ability of the
-            // counters its permanent enters with says the second: "sacrificed this way".
-            KeywordEffect::LinkExiled { .. } | KeywordEffect::RememberSacrificedOnSpell => {
-                Vec::new()
-            }
+            // counters its permanent enters with says the others: "sacrificed this way", "revealed this way".
+            KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::RememberSacrificedOnSpell
+            | KeywordEffect::NoteNumberOnSpell(_) => Vec::new(),
             KeywordEffect::DigBothAndFight {
                 opponent,
                 look,

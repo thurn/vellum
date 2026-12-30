@@ -687,10 +687,11 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::ChoiceEffect::RememberOpponentSecretly`]): as [`Memo::SecretChoice`], for a
     /// player ([`State::secret_opponent`]).
     SecretOpponent { chosen: Seat, by: Seat },
-    /// How many permanents abilities of this spell have sacrificed for it
-    /// ([`vellum_card::KeywordEffect::RememberSacrificedOnSpell`]). Never 0. The spell alone has it:
+    /// The number that abilities of this spell have kept for it: how many permanents they
+    /// sacrificed ([`vellum_card::KeywordEffect::RememberSacrificedOnSpell`]) or an amount they
+    /// noted ([`vellum_card::KeywordEffect::NoteNumberOnSpell`]). Never 0. The spell alone has it:
     /// a copy of the spell and the permanent it becomes have none.
-    SacrificedFor(L::Count),
+    NumberForSpell(L::Count),
     /// An object whose ability lets a player exile this spell as it resolves, linked to that
     /// object (`vellum_card`'s `StackEffect::MayExileLinkedAsResolves`), one memo for each. Ends when
     /// the spell leaves the stack.
@@ -831,7 +832,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
-            | Memo::SacrificedFor(_)
+            | Memo::NumberForSpell(_)
             | Memo::ConvokedBy(_)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)

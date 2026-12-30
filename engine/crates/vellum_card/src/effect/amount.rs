@@ -418,6 +418,11 @@ pub enum Amount {
     /// permanents its spell's own ability sacrificed ([`crate::KeywordEffect::RememberSacrificedOnSpell`]).
     /// It is 0 for a permanent that was not cast, a copy of the spell among them.
     SacrificedForSpell,
+    /// "X +1/+1 counters on it, where X is [amount]", of a permanent whose spell's own ability
+    /// found the amount as it resolved ([`crate::KeywordEffect::NoteNumberOnSpell`]). It reads the
+    /// number noted, and the amount in it only says in words what that was. It is 0 for a
+    /// permanent that was not cast, a copy of the spell among them. Naya Soulbeast.
+    NotedOnSpell(&'static Amount),
     /// "[For] each creature that crewed it this turn": how many creatures were tapped this turn
     /// to pay the cost of this Vehicle's crew ability ([CR 702.122b]): "A creature 'crews a
     /// Vehicle' when it's tapped to pay the cost to activate a Vehicle's crew ability." A

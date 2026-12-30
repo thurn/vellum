@@ -32,13 +32,19 @@ def ability_target(
     `VellumTestPlayer` matches; otherwise it names the object. So does a spell with several such
     targets ("counter up to four target spells and/or abilities"), whose single one would go in
     the cast command (`Cards.targets_abilities`)."""
-    aims_at_abilities = source is not None and any(
-        cast(str, target["kind"]).endswith("Ability")
-        and (ability["kind"] != "Spell" or cast(int, target["count"]) > 1)
-        for ability in exporter.cards.abilities(source)
+    kinds = {
+        cast(str, target["kind"])
+        for ability in (exporter.cards.abilities(source) if source is not None else [])
         for target in cast(list[Json], ability.get("targets", []))
-    )
-    if not aims_at_abilities or any(i["spell"] and i["name"] == card for i in p.stack):
+        if ability["kind"] != "Spell" or cast(int, target["count"]) > 1
+    }
+    if not any(kind.endswith("Ability") for kind in kinds):
+        return p.object_name(card)
+    # A card's own spell is still on the stack under its "when you cast this spell" ability.
+    # Only an instruction that could also target the spell may mean the spell.
+    if "SpellOrAbility" in kinds and any(
+        i["spell"] and i["name"] == card for i in p.stack
+    ):
         return p.object_name(card)
     abilities = sum(1 for i in p.stack if not i["spell"] and i["name"] == card)
     if not abilities:

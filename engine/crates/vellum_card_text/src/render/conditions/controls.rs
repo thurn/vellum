@@ -1,8 +1,8 @@
 //! Wording for conditions about who controls a permanent.
 
 use crate::{
-    ChoiceEffect, Comparison, Condition, Effect, Filter, Modification, Objects, Players, SpecIx,
-    Zone,
+    Amount, ChoiceEffect, Comparison, Condition, Effect, Filter, Modification, Objects, Players,
+    SpecIx, Zone,
 };
 
 use super::super::filters::Kind;
@@ -307,6 +307,42 @@ impl Ctx {
         let who = self.player(*players);
         let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
         Some(format!("{who} controls no other {noun}"))
+    }
+
+    /// "Defending player controls the most creatures or is tied for the most": as many permanents
+    /// of a kind as the most that any one player controls (see CR 508.5).
+    pub(super) fn defender_controls_the_most(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (
+            Amount::Count(&Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players: &Players::DefendingPlayer,
+                filter: theirs,
+            }),
+            Comparison::AtLeast,
+            Amount::Most(
+                Players::EachPlayer,
+                &Amount::Count(&Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    players: &Players::You,
+                    filter: anyones,
+                }),
+            ),
+        ) = (left, comparison, right)
+        else {
+            return None;
+        };
+        if theirs != anyones {
+            return None;
+        }
+        let things = self.noun(theirs, Kind::Permanent).plural(Kind::Permanent);
+        Some(format!(
+            "defending player controls the most {things} or is tied for the most"
+        ))
     }
 
     /// "Defending player controls an artifact", "defending player controls no Walls", "defending

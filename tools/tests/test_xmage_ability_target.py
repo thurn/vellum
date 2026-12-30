@@ -37,6 +37,14 @@ def test_a_targeted_ability_is_named_by_its_source_and_prefix() -> None:
     assert named("Permanent", stack, SORCERER) == SORCERER
 
 
+def test_a_cast_trigger_is_named_while_its_own_spell_is_on_the_stack() -> None:
+    # Strionic Resonator, "Copy target triggered ability you control", aimed at the "when you
+    # cast this spell" ability of a creature spell that waits below it.
+    stack = [{"name": SORCERER, "spell": True}, {"name": SORCERER, "spell": False}]
+    assert named("Ability", stack, SORCERER) == f"{SORCERER}\tstack ability ("
+    assert named("SpellOrAbility", stack, SORCERER) == SORCERER
+
+
 def test_a_spell_with_several_targets_names_spells_abilities_and_permanents() -> None:
     # Katara's Reversal: "Counter up to four target spells and/or abilities. Untap up to four
     # target artifacts and/or creatures."

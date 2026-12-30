@@ -92,6 +92,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Blight { player, count } => blight::instruction(run, player, count),
         KeywordEffect::ChooseSector => choose_sector::instruction(run),
         KeywordEffect::RememberSacrificedOnSpell => Ok(remember_sacrificed::instruction(run)?),
+        KeywordEffect::NoteNumberOnSpell(amount) => Ok(remember_sacrificed::note(run, *amount)?),
         KeywordEffect::EmpowerJace(count) => empower_jace::instruction(run, count),
         KeywordEffect::Populate { player } => populate::instruction(run, player),
         KeywordEffect::Incubate {

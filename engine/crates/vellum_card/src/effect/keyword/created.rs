@@ -24,6 +24,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::RememberSacrificedOnSpell
+            | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }

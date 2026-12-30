@@ -31,6 +31,7 @@ impl KeywordEffect {
             | KeywordEffect::AuraSwap
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::RememberSacrificedOnSpell
+            | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }

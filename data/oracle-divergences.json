@@ -18620,5 +18620,52 @@
       "or both effects are from characteristic-defining abilities. Otherwise, ",
       "the effect is considered to be independent of the other effect.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Naya Soulbeast",
+    "scenario": [
+      "A copy of Naya Soulbeast's ability adds what it reveals to the same ",
+      "spell"
+    ],
+    "reason": [
+      "Forge's script remembers the revealed cards themselves, so when the ",
+      "trigger and its copy reveal the same card twice it counts that card ",
+      "once. Each of the two abilities makes Naya Soulbeast enter with ",
+      "counters for the cards that ability revealed. XMage gives the counters ",
+      "of both."
+    ],
+    "code": "forge-gui/res/cardsfolder/n/naya_soulbeast.txt#TrigReveal",
+    "cr": [
+      "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): ",
+      "\"Effects that read '[This permanent] enters with . . . ,' 'As [this ",
+      "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
+      "replacement effects.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gluttonous Hellkite",
+    "scenario": [
+      "A copy of Gluttonous Hellkite's ability adds what it sacrifices to the ",
+      "same spell"
+    ],
+    "reason": [
+      "XMage keeps one list of sacrificed permanents for the spell, and the ",
+      "ability that resolves second overwrites the list of its copy. Each of ",
+      "the two abilities makes Gluttonous Hellkite enter with counters for ",
+      "the creatures sacrificed to that ability. Forge gives the counters of ",
+      "both."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/SacrificeAllEffect",
+      ".java#apply"
+    ],
+    "cr": [
+      "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): ",
+      "\"Effects that read '[This permanent] enters with . . . ,' 'As [this ",
+      "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
+      "replacement effects.\""
+    ]
   }
 ]

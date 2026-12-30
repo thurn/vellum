@@ -84,7 +84,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
-            | Memo::SacrificedFor(_)
+            | Memo::NumberForSpell(_)
             | Memo::ConvokedBy(_)
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)

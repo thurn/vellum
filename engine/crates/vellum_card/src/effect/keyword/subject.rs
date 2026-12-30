@@ -38,6 +38,7 @@ impl KeywordEffect {
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::RememberSacrificedOnSpell
+            | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }

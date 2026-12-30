@@ -48,6 +48,12 @@ impl Ctx {
                 "{this} enters with {counters} on it for each creature sacrificed this way"
             );
         }
+        // Naya Soulbeast's "X +1/+1 counters on it, where X is the total mana value of all cards
+        // revealed this way".
+        if let Amount::NotedOnSpell(noted) = n {
+            let noted = self.amount(*noted);
+            return format!("{this} enters with X {singular}s on it, where X is {noted}");
+        }
         // Glinting Creeper's "two +1/+1 counters on it for each color of mana spent to cast it".
         if let Amount::ColorsSpent | Amount::Times(_, &Amount::ColorsSpent) = n {
             let times = if let Amount::Times(times, _) = n {

@@ -1,7 +1,8 @@
 //! Values that an object takes with it as it is copied or enters: the summed power and toughness of
 //! a chosen group as a token's copiable values ([`vellum_card::CopyChange::GroupPowerToughness`],
 //! [CR 707.9b]), what a spell's own ability sacrificed as the counters it enters with
-//! ([`vellum_card::KeywordEffect::RememberSacrificedOnSpell`], [CR 400.7]), and a copy of one of two
+//! ([`vellum_card::KeywordEffect::RememberSacrificedOnSpell`], [CR 400.7]) or an amount it noted
+//! ([`vellum_card::KeywordEffect::NoteNumberOnSpell`]), and a copy of one of two
 //! exiled cards with counters for the other ([`vellum_card::Rewrite::CopyOneExilePair`],
 //! [CR 614.12a], [CR 614.13a]).
 //!
@@ -18,6 +19,7 @@ use crate::{names, props};
 
 const ANOMALY: &str = names::BENTHIC_ANOMALY;
 const HELLKITE: &str = names::GLUTTONOUS_HELLKITE;
+const SOULBEAST: &str = names::NAYA_SOULBEAST;
 const MIMEOPLASM: &str = names::THE_MIMEOPLASM;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const GIANT: &str = names::HILL_GIANT;
@@ -268,6 +270,112 @@ const SACRIFICED: &[Scenario] = &[
         ]),
 ];
 
+/// Naya Soulbeast in hand with the mana for it.
+const SOULBEAST_READY: Scenario = Scenario::setup()
+    .hand(P0, &[SOULBEAST])
+    .battlefield(P0, &[FOREST; 8]);
+
+const REVEALED: &[Scenario] = &[
+    // The spell on top of the third library has {X}{X}{B}{R}{G}, and its X is 0 there.
+    SOULBEAST_READY
+        .titled("Naya Soulbeast adds the mana values of every player's top card")
+        .interaction(&[DREADMAW, HELLKITE])
+        .seats(3)
+        .library(P0, &[BEARS, ISLAND, ISLAND])
+        .library(P1, &[DREADMAW, ISLAND, ISLAND])
+        .library(P2, &[HELLKITE, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(SOULBEAST),
+            ME.controls(SOULBEAST, 0),
+            Resolve,
+            ME.library_top(&[BEARS]),
+            Resolve,
+            ME.counters(SOULBEAST, PLUS, 11),
+            ME.pt(SOULBEAST, 11, 11),
+        ]),
+    SOULBEAST_READY
+        .titled("Naya Soulbeast dies when only a land and an empty library are there to reveal")
+        .library(P0, &[ISLAND, DREADMAW])
+        .library(P1, &[])
+        .actions(&[
+            ME.casts(SOULBEAST),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Graveyard, SOULBEAST, 1),
+        ]),
+    SOULBEAST_READY
+        .titled("Naya Soulbeast enters with no counters when its ability is countered")
+        .interaction(&[STIFLE])
+        .library(P0, &[BEARS, ISLAND])
+        .library(P1, &[BEARS, ISLAND])
+        .battlefield(P1, &[ISLAND])
+        .hand(P1, &[STIFLE])
+        .actions(&[
+            ME.casts(SOULBEAST),
+            THEM.casts(STIFLE),
+            Resolve,
+            ME.has(Zone::Graveyard, SOULBEAST, 1),
+        ]),
+    Scenario::new("Naya Soulbeast put onto the battlefield from a graveyard was not cast")
+        .interaction(&[REANIMATE])
+        .hand(P0, &[REANIMATE])
+        .battlefield(P0, &[SWAMP])
+        .graveyard(P0, &[SOULBEAST])
+        .library(P0, &[BEARS, ISLAND])
+        .library(P1, &[BEARS, ISLAND])
+        .actions(&[
+            ME.casts(REANIMATE),
+            Resolve,
+            ME.life(12),
+            ME.has(Zone::Graveyard, SOULBEAST, 1),
+        ]),
+    // The copy was not cast, so nothing was noted for it, and the number is the first spell's alone.
+    SOULBEAST_READY
+        .titled("A copy of Naya Soulbeast enters with no counters")
+        .interaction(&[DOUBLE_MAJOR])
+        .battlefield(
+            P0,
+            &[
+                FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, ISLAND,
+            ],
+        )
+        .hand(P0, &[SOULBEAST, DOUBLE_MAJOR])
+        .library(P0, &[BEARS, ISLAND])
+        .library(P1, &[BEARS, ISLAND])
+        .actions(&[
+            ME.casts(SOULBEAST),
+            Resolve,
+            ME.casts(DOUBLE_MAJOR),
+            Resolve,
+            Resolve,
+            ME.controls(SOULBEAST, 0),
+            Resolve,
+            ME.controls(SOULBEAST, 1),
+            ME.pt(SOULBEAST, 4, 4),
+        ]),
+    SOULBEAST_READY
+        .titled("A copy of Naya Soulbeast's ability adds what it reveals to the same spell")
+        .interaction(&[RESONATOR])
+        .battlefield(
+            P0,
+            &[
+                FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+                RESONATOR,
+            ],
+        )
+        .library(P0, &[BEARS, ISLAND])
+        .library(P1, &[BEARS, ISLAND])
+        .actions(&[
+            ME.casts(SOULBEAST),
+            ME.activates(RESONATOR, 0),
+            Resolve,
+            Resolve,
+            Resolve,
+            Resolve,
+            ME.counters(SOULBEAST, PLUS, 8),
+        ]),
+];
+
 /// The Mimeoplasm in hand with the mana for it.
 const MIMEOPLASM_READY: Scenario = Scenario::setup()
     .hand(P0, &[MIMEOPLASM])
@@ -448,5 +556,6 @@ const PAIRS: &[Scenario] = &[
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ANOMALY, GROUPS),
     (HELLKITE, SACRIFICED),
+    (SOULBEAST, REVEALED),
     (MIMEOPLASM, PAIRS),
 ];

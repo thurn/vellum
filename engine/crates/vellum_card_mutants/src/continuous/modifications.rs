@@ -318,7 +318,10 @@ pub(super) fn counter_rewrites(
                         .collect(),
                 ),
                 // An entry replacement accepts a fixed count but no arithmetic expression.
-                Amount::TimesKicked | Amount::SacrificedForSpell | Amount::ManaValue(_) => here(
+                Amount::TimesKicked
+                | Amount::SacrificedForSpell
+                | Amount::NotedOnSpell(_)
+                | Amount::ManaValue(_) => here(
                     "Amount",
                     n,
                     vec![("one counter".to_owned(), Amount::Fixed(1))],

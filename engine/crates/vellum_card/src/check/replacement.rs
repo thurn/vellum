@@ -388,10 +388,13 @@ impl Scope<'_> {
                     self.amount(amount)
                 }
                 // "Two +1/+1 counters on it for each time it was kicked".
-                // "Two +1/+1 counters on it for each creature sacrificed this way".
+                // "Two +1/+1 counters on it for each creature sacrificed this way", and "X +1/+1
+                // counters on it, where X is the total mana value of all cards revealed this way".
                 Rewrite::EntersWithCounters(
                     _,
-                    Amount::SacrificedForSpell | Amount::Times(_, Amount::SacrificedForSpell),
+                    Amount::SacrificedForSpell
+                    | Amount::Times(_, Amount::SacrificedForSpell)
+                    | Amount::NotedOnSpell(_),
                 ) if matches!(replacement.replaces, Replaced::ThisEnters) => Ok(()),
                 Rewrite::EntersWithCounters(
                     _,

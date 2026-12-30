@@ -123,6 +123,10 @@ impl Ctx {
             }) => vec![self.clause(*players, ("reveal", "reveals"), |c| {
                 format!("{} hand", c.possessive(*players))
             })],
+            Effect::Reveal(Objects::LibraryTop {
+                players: Players::EachPlayer,
+                count: Amount::Fixed(1),
+            }) => vec!["each player reveals the top card of their library".to_owned()],
             Effect::Reveal(objects) => {
                 self.revealed_yours |= matches!(
                     objects,
