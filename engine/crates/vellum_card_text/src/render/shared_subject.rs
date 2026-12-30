@@ -55,7 +55,10 @@ fn shared_subject<'a>(before: &Effect, after: &Effect, clause: &'a str) -> Optio
         (before, after),
         (
             Effect::Modify {
-                modifications: [Modification::ModifyPt(..), ..],
+                modifications: [
+                    Modification::ModifyPt(..) | Modification::AddKeywords(..),
+                    ..
+                ],
                 duration: Duration::EndOfTurn,
                 ..
             },

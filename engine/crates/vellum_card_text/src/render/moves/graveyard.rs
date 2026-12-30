@@ -3,6 +3,7 @@
 use super::super::words::with_article;
 use super::super::zones::owners;
 use super::Ctx;
+use crate::characteristics::Types;
 use crate::effect::{Amount, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -98,5 +99,27 @@ impl Ctx {
             owners(self.is_plural(objects), "graveyard")
         };
         vec![self.acts(("put", "puts"), objects, &format!(" into {to}"))]
+    }
+}
+
+impl Ctx {
+    /// "Choose any number of target creatures with equal toughness. Destroy the chosen
+    /// creatures.": targets that are compared with each other are named before the verb.
+    pub(in crate::render) fn destroy_compared(&mut self, objects: Objects) -> Option<Vec<String>> {
+        let Objects::Target(index) = objects else {
+            return None;
+        };
+        let spec = *self.targets.get(index.index())?;
+        spec.same_value?;
+        let chosen = self.objects(objects);
+        let noun = if spec.filter == Filter::Types(Types::CREATURE) {
+            "creatures"
+        } else {
+            "permanents"
+        };
+        Some(vec![
+            format!("choose {chosen}"),
+            format!("destroy the chosen {noun}"),
+        ])
     }
 }

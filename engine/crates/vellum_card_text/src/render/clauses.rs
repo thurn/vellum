@@ -298,7 +298,7 @@ impl Ctx {
                         added = rest.to_owned();
                     }
                     if join == Some(Join::AndShared)
-                        && let Some(rest) = ["it", &self.this]
+                        && let Some(rest) = ["it", "them", &self.this]
                             .iter()
                             .find_map(|subject| after_subject(&added, subject))
                         && ["can ", "can't ", "must "]

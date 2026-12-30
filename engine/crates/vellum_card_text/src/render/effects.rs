@@ -250,7 +250,9 @@ impl Ctx {
                 objects,
                 regeneration,
             } => {
-                let clauses = self.destroy(objects, regeneration);
+                let clauses = self
+                    .destroy_compared(objects)
+                    .unwrap_or_else(|| self.destroy(objects, regeneration));
                 self.note_destroyed(objects);
                 clauses
             }

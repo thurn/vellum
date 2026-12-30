@@ -14525,5 +14525,11 @@
     "card": "Indominus Rex, Alpha",
     "scenario": "Indominus Rex enters with Blue's counters and those for its discard",
     "gap": "XMage calls chooseReplacementEffect to order Indominus Rex's discard and Blue, Loyal Raptor's counters, which both apply to its entering. The order changes nothing, so Vellum asks nothing, and the exporter does not supply that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "V.A.T.S.",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "Vellum chooses zero targets, and the exporter queues TestPlayer.TARGET_SKIP for V.A.T.S.'s target, which XMage leaves unused, so its test player reports one queued target too many. Forge plays the scenario."
   }
 ]
