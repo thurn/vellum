@@ -1,0 +1,35 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Journey for the Elixir {2}{G}
+//! Sorcery
+//!
+//! Search your library and graveyard for a basic land card and a card named Jiang Yanggu, reveal
+//! them, put them into your hand, then shuffle.
+// End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::JourneyForTheElixir
+    .abilities(&[Ability::spell().effect(&Effect::SearchZones {
+        searcher: Players::You,
+        owner: &Players::You,
+        zones: &[Zone::Library, Zone::Graveyard],
+        filter: Filter::AnyOf(&[
+            Filter::All(&[
+                Filter::Types(Types::LAND),
+                Filter::Supertypes(Supertypes::BASIC),
+            ]),
+            Filter::Named("Jiang Yanggu"),
+        ]),
+        count: Amount::Fixed(2),
+        found: Found::OneOfEach(PutTo::Hand { reveal: true }),
+        either: false,
+    })])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}

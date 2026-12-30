@@ -3234,6 +3234,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Journey for the Elixir",
+    "scenario": "generated 2: cast from hand",
+    "gap": "XMage asks the caster to choose the basic land card and Jiang Yanggu together with choose(TargetCard) over the library and graveyard, and the exporter does not supply that choice, so the test player finds no answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Echoes of Eternity",
     "scenario": "two of them each have the other trigger an additional time",
     "gap": "The two enchantments have the same name and the same ability, so when their triggers are put in order the script's text matches the triggers of both and the harness refuses to choose between them. The scenario has no way to name one of two permanents with the same name."
