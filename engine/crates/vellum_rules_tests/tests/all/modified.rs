@@ -244,7 +244,7 @@ fn add_counter(g: &mut Game, slot: Slot, kind: CounterKind) {
 fn remove_counter(g: &mut Game, slot: Slot, kind: CounterKind) {
     let permanent = g.s.permanent(g.s.object_ref(slot)).unwrap();
     let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    counters::remove(&mut game, permanent, kind, 1).unwrap();
+    counters::remove(&mut game, permanent, kind, 1, None).unwrap();
     refresh(g);
 }
 
