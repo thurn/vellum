@@ -62,6 +62,17 @@ static ALONE: RuleChange = RuleChange {
     when: When::AsUsual,
 };
 
+/// "Enchanted player can't cast more than one spell each turn", whose players only the permanent's
+/// attachment names.
+static ENCHANTED_CAP: RuleChange = RuleChange {
+    players: Players::Enchanted,
+    what: Governed::SpellCap {
+        spells: Filter::Any,
+        limit: 1,
+    },
+    when: When::Never,
+};
+
 /// Blue mana, which the lands and the mana creatures make.
 const BLUE: ManaSet = ManaSet {
     colors: 1 << 1,
@@ -123,6 +134,14 @@ card!(
     None,
     Keywords::NONE,
     &[Ability::rule_change(&WALKER_COST)]
+);
+card!(
+    HEX,
+    "Hex",
+    Types::ENCHANTMENT,
+    None,
+    Keywords::NONE,
+    &[Ability::rule_change(&ENCHANTED_CAP)]
 );
 card!(
     ISLE,
@@ -262,5 +281,5 @@ card!(BAUBLE, "Bauble", Types::ARTIFACT, None, Keywords::NONE, &[]);
 
 pub(super) static CARDS: CardTable = CardTable::new(&[
     &TOLL, &ISLE, &PEAK, &PLAIN, &DORK, &WATCHER, &RECKLESS, &SHY, &WALKER, &FORGE, &BAUBLE,
-    &BANDER, &DRIVEN, &MOAT, &PACT, &GATE, &RECLUSE, &THORN,
+    &BANDER, &DRIVEN, &MOAT, &PACT, &GATE, &RECLUSE, &THORN, &HEX,
 ]);

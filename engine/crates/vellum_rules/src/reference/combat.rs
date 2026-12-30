@@ -488,14 +488,17 @@ fn combat_payment<L: Layout>(
     let says = |slot| {
         let controller = s.controller(slot);
         (s.abilities(t, slot).filter_map(|(_, a)| a.rule()))
-            .filter(|rule| crate::filter::is_for(&rule.players, player, controller))
+            // Only the rules about spending mana are asked who they are for: the players of
+            // another rule may be ones that only a resolution can name.
             .filter_map(|rule| {
-                if let Governed::SpendOnlyAs { color } = rule.what {
-                    Some(SpendsToActivate::OnlyAs(color))
+                let spends = if let Governed::SpendOnlyAs { color } = rule.what {
+                    SpendsToActivate::OnlyAs(color)
+                } else if matches!(rule.what, Governed::SpendAsAnyColorForAnything) {
+                    SpendsToActivate::AnyColor
                 } else {
-                    matches!(rule.what, Governed::SpendAsAnyColorForAnything)
-                        .then_some(SpendsToActivate::AnyColor)
-                }
+                    return None;
+                };
+                crate::filter::is_for(&rule.players, player, controller).then_some(spends)
             })
             .max()
     };
