@@ -2,7 +2,7 @@
 //! permanent", or the bare noun after "Enchant".
 
 use super::super::Ctx;
-use super::super::words::{colors, number, types as type_names};
+use super::super::words::{colors, types as type_names};
 use super::super::zone_moves::put_there;
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
 use crate::effect::{Amount, Players, Quality};
@@ -551,7 +551,7 @@ pub(super) fn how_many(spec: TargetSpec) -> String {
 
 /// "Target opponent, creature an opponent controls, or planeswalker an opponent controls": an
 /// opponent or a permanent of one of two or more types that an opponent controls.
-fn opponent_or_theirs(filter: Filter) -> Option<String> {
+pub(super) fn opponent_or_theirs(filter: Filter) -> Option<String> {
     let Filter::All(&[Filter::Types(types), Filter::Whose(&Players::EachOpponent)]) = filter else {
         return None;
     };
