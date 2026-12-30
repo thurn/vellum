@@ -23876,5 +23876,51 @@
       "control"
     ],
     "extra": []
+  },
+  "Animate Wall": {
+    "reason": "wording",
+    "note": "The renderer names the enchanted object \"permanent\"; the Aura can only be attached to a Wall, so it is the enchanted Wall.",
+    "missing": [
+      "wall"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Kormus Bell": {
+    "reason": "wording",
+    "note": "Setting base power and toughness 1/1, black, and adding the creature type to what each Swamp already is makes every Swamp a 1/1 black creature that is still a land.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Simulacrum": {
+    "reason": "wording",
+    "note": "\"The amount of damage you was dealt this turn\" is the same number as \"the damage dealt to you this turn\", for the life gained and the damage dealt.",
+    "missing": [],
+    "extra": [
+      "amount",
+      "was"
+    ]
+  },
+  "Volcanic Eruption": {
+    "reason": "wording",
+    "note": "The renderer says \"the cards among them\" for those destroyed Mountains that are in a graveyard, which is the number of Mountains put into a graveyard this way.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "among",
+      "card"
+    ]
   }
 }
