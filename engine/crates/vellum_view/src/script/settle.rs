@@ -472,7 +472,8 @@ impl Builder<'_> {
                 }
                 (_, StackItem::Ability { .. }, Some(id)) => {
                     let cause = self.lifter(id, &item);
-                    self.lift(id, item, cause);
+                    // A batch may have shrunk since it was announced. Use the view's item.
+                    self.emerge(id, item, cause);
                 }
                 (_, StackItem::Ability { .. }, None) => {}
                 (_, &StackItem::Spell { slot, .. }, _) => {

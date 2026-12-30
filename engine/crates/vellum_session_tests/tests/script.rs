@@ -462,6 +462,52 @@ fn a_trigger_that_already_resolved_still_emerges_before_its_source_leaves() {
     assert!(enters < leaves);
 }
 
+#[test]
+fn restoring_a_trigger_uses_its_remaining_batch() {
+    use vellum_session::protocol::{GameEvent, PlayerState, PlayerView};
+    use vellum_session::script::{Cause, Heard, Screen};
+
+    let mut before = PlayerView::neutral(PlayerState::neutral(20), PlayerState::neutral(20));
+    let single = trigger(None, "Goblin Token", Vec::new());
+    let batch = Subject::Ability { id: 1 };
+    before.stack.push(single.clone());
+
+    let mut after = before.clone();
+    after
+        .stack
+        .insert(0, trigger(None, "Other trigger", Vec::new()));
+    let mut announced = single;
+    if let StackItem::Ability { count, .. } = &mut announced {
+        *count = 3;
+    }
+    after.events.push(GameEvent::Ability {
+        item: announced,
+        loyalty: None,
+    });
+
+    let mut screen = Screen::default();
+    screen.script(
+        &before,
+        &Heard {
+            stack: vec![batch],
+            ..Heard::default()
+        },
+    );
+    let script = screen.script(
+        &after,
+        &Heard {
+            causes: vec![Cause::Player {
+                player: Side::OPPONENT,
+                entry: Some(batch),
+            }],
+            together: vec![false],
+            stack: vec![Subject::Ability { id: 2 }, batch],
+            ..Heard::default()
+        },
+    );
+    assert!(script.reset.is_none());
+}
+
 /// A streak of ordinary red mana.
 const RED_MANA: Stream = Stream::Mana {
     color: Mana::Red,
