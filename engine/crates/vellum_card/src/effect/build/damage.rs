@@ -524,6 +524,23 @@ pub const fn redirect_next_event_from_chosen_source(to: Recipients) -> Effect {
     )
 }
 
+/// "The next time a source of your choice would deal damage to target creature this turn, that
+/// source deals that damage to you instead" ([`Rewrite::RedirectNextEvent`]): the creature is the
+/// ability's first target, and the source is chosen as the ability resolves ([CR 609.7a]): "The
+/// source is chosen when the effect is created." The same source deals the damage, and combat
+/// damage stays combat damage ([CR 614.9]). Nothing happens if the creature left. Jade Monolith.
+///
+/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+/// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+pub const fn redirect_next_event_from_chosen_source_to_target(to: Recipients) -> Effect {
+    const TO_TARGET: &DamageMatch = &DamageMatch {
+        source: Filter::Any,
+        to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(0)))),
+        combat: None,
+    };
+    redirect_next_event(TO_TARGET, to, true)
+}
+
 /// "The next time damage would be dealt to this creature and/or you this turn, that damage is dealt
 /// to any target instead" ([`Rewrite::RedirectNextEvent`]), as Glarecaster says, with
 /// [`crate::TargetSpec::any_target`]. All the damage dealt at that time to either is dealt to the

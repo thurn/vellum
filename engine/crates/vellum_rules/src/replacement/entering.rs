@@ -557,6 +557,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::DealAndClearPriorDamage
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
+| Rewrite::PreventOnePerCounterRemoved(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
             | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)

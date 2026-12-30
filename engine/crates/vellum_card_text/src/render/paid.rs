@@ -756,6 +756,8 @@ pub(super) fn who_may_activate(ability: &crate::Ability, this: &str) -> Cow<'sta
     }
     Cow::Borrowed(if ability.is_for_any_player() {
         " Any player may activate this ability."
+    } else if ability.is_for_owner() {
+        return Cow::Owned(format!(" Only {this}'s owner may activate this ability."));
     } else if !ability.is_for_opponents() {
         ""
     } else if ability.timing() == crate::Timing::Sorcery {

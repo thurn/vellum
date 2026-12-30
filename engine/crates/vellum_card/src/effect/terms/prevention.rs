@@ -14,6 +14,17 @@ pub enum Prevention {
     /// "The next time [a source] would deal damage ..., prevent that damage": all the damage
     /// of the next event, after which the shield is used up.
     NextTime,
+    /// "The next time it would deal damage, prevent all but this much": [`Prevention::NextTime`]
+    /// of which the last so many damage of that event are dealt all the same. The shield is used
+    /// up by the event it prevents part of. Forcefield.
+    NextTimeAllBut(u8),
+    /// "This deals N damage. Prevent X of that damage": a shield on the damage that the source of
+    /// the resolving ability deals next, which prevents up to the amount as it is now and is then
+    /// used up, so none of it is left for other damage ([CR 615.1a]). It comes before the
+    /// instruction that deals the damage. Power Leak.
+    ///
+    /// [CR 615.1a]: https://yawgatog.com/resources/magic-rules/#R6151a
+    OfThisDamage(&'static Amount),
     /// As [`Prevention::NextTime`] of a source that the spell's controller chooses, and "if damage is
     /// prevented this way, [this spell] deals that much damage to that source's controller": right
     /// after the prevention and with no use of the stack (see CR 615.5)
@@ -105,7 +116,9 @@ impl Prevention {
     /// or source objects.
     pub(in crate::effect) const fn operands<'a>(&'a self, to: &'a Recipients) -> Operands<'a> {
         match self {
-            Prevention::NextAmount(amount) => to.operands().amount(amount),
+            Prevention::NextAmount(amount) | Prevention::OfThisDamage(amount) => {
+                to.operands().amount(amount)
+            }
             Prevention::NextTimeDealtBackIf(source) => Operands {
                 also: Some(source),
                 ..to.operands()
@@ -116,6 +129,7 @@ impl Prevention {
             },
             Prevention::All
             | Prevention::NextTime
+            | Prevention::NextTimeAllBut(_)
             | Prevention::NextTimeDealtBack
             | Prevention::NextTimeThisCombat
             | Prevention::AllThisCombat

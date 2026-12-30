@@ -519,6 +519,7 @@ impl Ability {
                 | Rewrite::EffectDiscardToTop
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
+| Rewrite::PreventOnePerCounterRemoved(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::RevealAndPutOnBottom

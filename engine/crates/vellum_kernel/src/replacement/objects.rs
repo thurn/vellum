@@ -92,6 +92,7 @@ pub(super) fn with_objects(
             | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
+| Rewrite::PreventOnePerCounterRemoved(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
             | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)
@@ -404,6 +405,7 @@ pub(super) fn with_objects(
             | Rewrite::DealAndClearPriorDamage
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
+| Rewrite::PreventOnePerCounterRemoved(_)
             | Rewrite::PreventRemoveAndCreateTokens(..)
             | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)

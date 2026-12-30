@@ -10,29 +10,28 @@ use vellum_card::{
     SpecIx, Zone,
 };
 
-use crate::Resolution;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::damage::but_one;
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
     ChosenSource, Continuous, Duration, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider,
     Shield, ShieldFilter, ShieldFollow, ShieldLimit, ShieldRider, ShieldScope, SourcePlayerRider,
     SourceRider, Subject,
 };
-use crate::table::GameTable;
 use crate::{continuous, interpret::choices};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
 mod choose;
+mod linked;
 mod reflects;
 mod shared_color;
 
 pub(crate) use choose::choose_source;
+
+use linked::{all_but_one, durations, from_to_shield, linked_shield, this_damage_shield};
 
 use shared_color::{source_of_spent_color, source_sharing_color};
 
@@ -94,6 +93,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
     }
     if let Prevention::NextAmount(&vellum_card::Amount::Divided { spec, total }) = prevention {
         return divided_shields(run, spec, total, side, combat_only);
+    }
+    if let Prevention::OfThisDamage(_) = prevention {
+        return this_damage_shield(run, to, prevention);
     }
     if let Some(outcome) = all_but_one(run, to, side, combat_only)? {
         return Ok(outcome);
@@ -522,34 +524,6 @@ fn shield_you<L: Layout>(run: &mut Run<'_, '_, L>, shield: Shield<L>) -> Result<
     Ok(Outcome::NOTHING)
 }
 
-/// How long a shield of `prevention` that `controller` makes lasts, on a permanent and on a
-/// player. A shield on a player ends with the turn, unless it says how long it lasts.
-fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
-    match prevention {
-        Prevention::NextTimeThisCombat => (Duration::EndOfCombat, Duration::EndOfTurn),
-        Prevention::AllThisCombat => (Duration::EndOfCombat, Duration::EndOfCombat),
-        Prevention::AllUntilYourNextTurn => {
-            let until = Duration::until_your_next_turn(controller);
-            (until, until)
-        }
-        Prevention::AllWhileSourceRemains => (Duration::WhileSourceHere, Duration::WhileSourceHere),
-        Prevention::All
-        | Prevention::AllFrom(_)
-        | Prevention::NextFrom(..)
-        | Prevention::AllFromSources
-        | Prevention::AllFromAnySource
-        | Prevention::AllFromOthersToYouAndYours
-        | Prevention::AllThen(_)
-        | Prevention::NextTime
-        | Prevention::NextTimeDealtBack
-        | Prevention::NextTimeDealtBackIf(_)
-        | Prevention::NextTimeFromSources
-        | Prevention::Next(_)
-        | Prevention::NextAndGainLife(_)
-        | Prevention::NextAmount(_) => (Duration::EndOfTurn, Duration::EndOfTurn),
-    }
-}
-
 /// Starts one shield for all damage to or by the permanents `objects` names by a filter, which is
 /// read as damage would be dealt (see CR 611.2c). None if `objects` names no such group: a shield
 /// that is used up, or that has a source chosen for it, is one for each permanent.
@@ -596,52 +570,6 @@ fn cover_permanents<L: Layout>(
     )))
 }
 
-/// "Prevent all combat damage that would be dealt by creatures other than target creature": one
-/// shield on the controller, which covers every permanent the filter of `base` accepts as it
-/// would deal damage, one that arrives later too (see CR 611.2c), but never the object in
-/// `excluded` now. The same creature after it has left and come back is a new object, which is
-/// covered (see CR 400.7).
-#[cold]
-#[inline(never)]
-fn all_but_one<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    to: Recipients,
-    side: PreventSide,
-    combat_only: bool,
-) -> Result<Option<Outcome<L>>, Stop> {
-    let Some((base, excluded)) = but_one(to).filter(|_| side == PreventSide::By) else {
-        return Ok(None);
-    };
-    let Some(excluded) = run.scene().objects(excluded).sole() else {
-        return Ok(None);
-    };
-    let every = Objects::All {
-        zone: Zone::Battlefield,
-        filter: *base,
-    };
-    let mut covered = run.permanents(every).slots();
-    covered.remove(excluded);
-    let (game, resolution) = run.resolving();
-    let entry = &resolution.entry;
-    let (Some(by), Some(ability)) = (entry.object(), resolving_index(game.table, resolution))
-    else {
-        return Ok(None);
-    };
-    let shield = Shield {
-        limit: ShieldLimit::All,
-        scope: ShieldScope::new(side, combat_only),
-        filter: ShieldFilter::Linked(crate::state::LinkedRider::new(
-            by,
-            game.state().object_ref(excluded),
-            resolution.text().1,
-            ability,
-        )),
-    };
-    let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
-    continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
-    Ok(Some(Outcome::acted_on(run.state(), covered)))
-}
-
 /// Whether `then` is an `IF_PREVENTED` rider handled by [`ShieldFilter::SourceDealsToPlayer`]
 /// (`gains_or_exiles_prevented` or `deals_prevented`), rather than a reflexive trigger that waits via
 /// [`wait_for_prevention`].
@@ -654,19 +582,6 @@ fn is_inline_player_rider<L: Layout>(run: &mut Run<'_, '_, L>, then: Option<Abil
     let def = game.table.def(card);
     let key = (face, ability);
     def.gains_or_exiles_prevented() == Some(key) || def.deals_prevented() == Some(key)
-}
-
-/// Where the ability that is resolving is among its face's own abilities: a spell's too, which
-/// its stack entry doesn't name.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face that is resolving"
-)]
-fn resolving_index<L: Layout>(t: &GameTable, resolution: &Resolution<'_, L>) -> Option<AbilityIx> {
-    let (card, face, _) = resolution.text();
-    let face = t.def(card).face(face);
-    let index = (face.abilities.iter()).position(|a| std::ptr::eq(a, resolution.ability))?;
-    u8::try_from(index).ok().map(AbilityIx::new)
 }
 
 /// "Prevent the next X damage that would be dealt to you and/or permanents you control this turn", or
@@ -766,66 +681,8 @@ fn limit_of<L: Layout>(
         | Prevention::NextTimeFromSources
         | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) | Prevention::NextAndGainLife(n) => ShieldLimit::Next(n.into()),
+        Prevention::NextTimeAllBut(n) => ShieldLimit::NextTimeAllBut(n.into()),
+        Prevention::OfThisDamage(amount) => ShieldLimit::NextTimeUpTo(run.scene().amount(*amount)?),
         Prevention::NextAmount(amount) => ShieldLimit::Next(run.scene().amount(*amount)?),
     })
-}
-
-/// One spell protects its controller and that player's permanents until cleanup.
-fn linked_shield<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    ability: AbilityIx,
-) -> Result<Outcome<L>, Stop> {
-    // See CR 608.2b. Read the legal target now. Nothing that happens to it later
-    // changes which damage the shield prevents (see CR 615.4).
-    let Some(slot) = run.scene().objects(vellum_card::prelude::target()).sole() else {
-        return Ok(Outcome::NOTHING);
-    };
-    let (game, resolution) = run.resolving();
-    let Some(spell) = resolution.entry.spell() else {
-        return Ok(Outcome::NOTHING);
-    };
-    let shield = Shield {
-        limit: ShieldLimit::All,
-        scope: ShieldScope::To,
-        filter: ShieldFilter::Linked(crate::state::LinkedRider::new(
-            spell,
-            game.state().object_ref(slot),
-            resolution.text().1,
-            ability,
-        )),
-    };
-    let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
-    continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
-    Ok(Outcome::NOTHING)
-}
-
-/// Captures both source and recipient object identities at resolution and starts one prevention
-/// shield per pair on the recipient permanent until end of turn (see CR 615.1a).
-fn from_to_shield<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    sources: Bitboard<L::Slot>,
-    limit: ShieldLimit<L>,
-    to: Recipients,
-) -> Result<Outcome<L>, Stop> {
-    let Recipients::Permanents(recipient) = to else {
-        return Ok(Outcome::NOTHING);
-    };
-    let recipients = run.permanents(recipient);
-    if sources.is_empty() || recipients.is_empty() {
-        return Ok(Outcome::NOTHING);
-    }
-    for src in sources.sorted(|slot| slot) {
-        let shield = Shield {
-            limit,
-            scope: ShieldScope::To,
-            filter: ShieldFilter::FromObject(run.state().object_ref(src)),
-        };
-        let mut left = recipients;
-        while let Some(permanent) = run.state().next_permanent(&mut left) {
-            let (game, resolution) = run.resolving();
-            let effect = Continuous::Prevent(Subject::Object(permanent.into()), shield);
-            continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
-        }
-    }
-    Ok(Outcome::acted_on(run.state(), recipients.slots()))
 }

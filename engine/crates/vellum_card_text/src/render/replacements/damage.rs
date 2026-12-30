@@ -124,6 +124,13 @@ impl Ctx {
             (Replaced::DamageToThis, Rewrite::PreventAndRemoveUpTo(kind)) => {
                 vec![self.prevented_to_remove(kind, None)]
             }
+            (Replaced::DamageToThis, Rewrite::PreventOnePerCounterRemoved(kind)) => {
+                let name = kind.name();
+                vec![format!(
+                    "for each 1 damage that would be dealt to {this}, if it has a {name} counter \
+                     on it, remove a {name} counter from it and prevent that 1 damage"
+                )]
+            }
             (Replaced::DamageToThis, Rewrite::PreventRemoveAndCreateTokens(kind, token)) => {
                 vec![self.prevented_to_remove(kind, Some(token.0))]
             }

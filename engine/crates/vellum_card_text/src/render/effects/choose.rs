@@ -5,7 +5,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, number, types as type_words, with_article};
-use crate::Cost;
+use crate::{CounterKind, Cost};
 use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players, Recipients};
 use crate::effect::{ChoiceEffect, Regeneration};
@@ -465,10 +465,63 @@ impl Ctx {
         vec![clause]
     }
 
+    /// "[This] deals X damage to any target. You gain life equal to the damage dealt, but not more
+    /// life than the player's life total before the damage was dealt, the planeswalker's loyalty
+    /// before the damage was dealt, or the creature's toughness": what the one target had is saved
+    /// before the damage, and the life gained is the lesser of that and the damage dealt. Drain
+    /// Life.
+    fn drained(&mut self, count: Amount, body: &Effect) -> Option<String> {
+        let Amount::Sum(
+            &Amount::Life(Players::Target(player)),
+            &Amount::Sum(
+                &Amount::Toughness(Objects::Target(creature)),
+                &Amount::Sum(
+                    &Amount::Counters(Objects::Target(walker), CounterKind::Loyalty),
+                    // A battle, which the words leave uncapped.
+                    &Amount::Times(
+                        _,
+                        &Amount::Counters(Objects::Target(_), CounterKind::Defense),
+                    ),
+                ),
+            ),
+        ) = count
+        else {
+            return None;
+        };
+        let Effect::Sequence(
+            &[
+                dealt @ Effect::DealDamage { .. },
+                Effect::GainLife {
+                    player: Players::You,
+                    amount:
+                        Amount::Difference(
+                            &Amount::ThatMany,
+                            &Amount::Difference(&Amount::ThatMany, &Amount::Carried),
+                        ),
+                },
+            ],
+        ) = *body
+        else {
+            return None;
+        };
+        if player != creature || player != walker {
+            return None;
+        }
+        let dealt = self.effect_clauses(&dealt).join(" ");
+        Some(format!(
+            "{dealt}. you gain life equal to the damage dealt, but not more life than the \
+             player's life total before the damage was dealt, the planeswalker's loyalty before \
+             the damage was dealt, or the creature's toughness"
+        ))
+    }
+
     /// "Discard two cards, then draw two cards. For each nonland card discarded this way,
     /// create a token": the number is kept across the draw. Elsewhere the body says "that
     /// many" of the number itself.
     pub(super) fn with_saved_count(&mut self, count: Amount, body: &Effect) -> Vec<String> {
+        if let Some(clause) = self.drained(count, body) {
+            return vec![clause];
+        }
         if let Amount::Count(&Objects::Matching(&Objects::Discarded, filter)) = count
             && let Effect::Sequence(
                 [

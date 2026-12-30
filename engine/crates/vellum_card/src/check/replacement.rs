@@ -405,6 +405,7 @@ impl Scope<'_> {
                 }
                 Rewrite::PreventAndRemoveCounters(_, None)
                 | Rewrite::PreventAndRemoveUpTo(_)
+| Rewrite::PreventOnePerCounterRemoved(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)
                 | Rewrite::PreventRemoveAndDistribute { .. } => {
                     if matches!(replacement.replaces, Replaced::DamageToThis) {

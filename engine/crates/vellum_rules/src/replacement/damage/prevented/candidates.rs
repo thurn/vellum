@@ -33,6 +33,7 @@ pub(super) fn of<'a, L: Layout>(
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
+                | Rewrite::PreventOnePerCounterRemoved(_)
                 | Rewrite::PreventRemoveAndCreateTokens(..)
                 | Rewrite::PreventRemoveAndDistribute { .. }
                 | Rewrite::PreventAndTrigger(_)
@@ -47,7 +48,8 @@ pub(super) fn of<'a, L: Layout>(
             // dealt at the same time has been prevented, so every source finds them.
             let applies = if let Rewrite::PreventAndRemoveCounters(kind, _)
             | Rewrite::PreventRemoveAndDistribute { remove: kind, .. }
-            | Rewrite::PreventAndRemoveOneCounter(kind) = rewrite
+            | Rewrite::PreventAndRemoveOneCounter(kind)
+            | Rewrite::PreventOnePerCounterRemoved(kind) = rewrite
             {
                 !s.counters_of(slot, kind).is_zero()
             } else {
@@ -90,6 +92,11 @@ pub(in super::super) fn candidates<L: Layout>(
         } else if let Rewrite::PreventAndRemoveUpTo(kind) = rewrite {
             Change::PreventForRemoval {
                 removes: (kind, Removal::ThatMany(None)),
+                prevents,
+            }
+        } else if let Rewrite::PreventOnePerCounterRemoved(kind) = rewrite {
+            Change::PreventForRemoval {
+                removes: (kind, Removal::EachPrevented),
                 prevents,
             }
         } else if let Rewrite::PreventRemoveAndCreateTokens(kind, token) = rewrite {

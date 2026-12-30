@@ -440,6 +440,18 @@ impl Ctx {
         format!(", where X is {}", self.amount(amount))
     }
 
+    /// "Prevent X of that damage" ([`crate::Prevention::OfThisDamage`]).
+    fn of_this_damage(&mut self, amount: crate::effect::Amount) -> String {
+        // The X a player chose as they paid, the instruction before.
+        if amount == crate::effect::Amount::X {
+            return "prevent X of that damage, where X is the amount of mana that player paid this \
+                    way"
+                .to_owned();
+        }
+        let x = self.where_x_is(amount);
+        format!("prevent X of that damage{x}")
+    }
+
     /// The clause of an [`crate::Effect::PreventDamage`].
     pub(super) fn prevention(
         &mut self,
@@ -499,7 +511,8 @@ impl Ctx {
             if let Filter::OneOf(Objects::Those) = filter {
                 return "it".to_owned();
             }
-            let noun = self.noun(*filter, Kind::Source).indefinite(Kind::Source);
+            let kind = chosen_kind(prevention);
+            let noun = self.noun(*filter, kind).indefinite(kind);
             format!("{noun} of your choice")
         });
         // Damage to everything is damage prevented whoever it would be dealt to, which Oracle
@@ -627,6 +640,14 @@ impl Ctx {
                     "the next time {subject} would deal {damage} this turn, prevent that damage"
                 )
             }
+            Prevention::NextTimeAllBut(n) => {
+                let source = source.unwrap_or("a source");
+                format!(
+                    "the next time {source} would deal {damage}{whom} this turn, prevent all but \
+                     {n} of that damage"
+                )
+            }
+            Prevention::OfThisDamage(amount) => self.of_this_damage(*amount),
             Prevention::NextTime
             | Prevention::NextTimeDealtBack
             | Prevention::NextTimeDealtBackIf(_)
@@ -634,5 +655,15 @@ impl Ctx {
                 format!("the next time {damage} {event} this turn, prevent that damage")
             }
         }
+    }
+}
+
+/// What a chosen source is named as. "An unblocked creature of your choice": a shield that prevents
+/// all but some of the damage names a creature as the permanent it is, not as a source.
+fn chosen_kind(prevention: Prevention) -> Kind {
+    if matches!(prevention, Prevention::NextTimeAllBut(_)) {
+        Kind::Permanent
+    } else {
+        Kind::Source
     }
 }

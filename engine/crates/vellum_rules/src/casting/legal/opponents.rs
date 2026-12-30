@@ -39,6 +39,7 @@ pub(super) fn refuses<L: Layout>(
         && (s.controller_or_owner(slot))
             .is_none_or(|controller| !s.opponents_of(controller).contains(player))
         || a.is_for_granter() && s.granter(slot, ability) != Some(player)
+        || a.is_for_owner() && s.object(slot).owner() != Some(player)
 }
 
 /// Appends the abilities of permanents that the player's opponents control which the player can

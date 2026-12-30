@@ -17,6 +17,11 @@ was not found and fixed in the same session. Newest first.
   The single-card choice already asked. No type tells "an opponent" from "each
   opponent", because `Players::EachOpponent` says both. Guard: the Guided
   Passage scenario `AN_OPPONENT_CHOOSES_EACH_KIND` in the rules library.
+- "When this creature dies, its owner ..." found no owner, so nobody lost or
+  gained anything: the player groups read "this creature's owner" only while the
+  permanent was still on the battlefield. No type tells an operand about a
+  permanent that left from one about a permanent that stayed. Guard:
+  `the_owner_of_a_creature_that_died_is_found` in `vellum_rules_tests`.
 
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
