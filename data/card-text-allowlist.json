@@ -24276,5 +24276,72 @@
     "extra": [
       "owner"
     ]
+  },
+  "Mana-Charged Dragon": {
+    "reason": "wording",
+    "note": "The renderer puts the join forces label after the trigger condition and repeats \"each player\"; the same players pay in the same order.",
+    "missing": [],
+    "extra": [
+      "force",
+      "join"
+    ]
+  },
+  "Tempt with Glory": {
+    "reason": "wording",
+    "note": "\"That player controls\" is each accepting opponent, the \"they\" of the card.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Curse of Vitality": {
+    "reason": "wording",
+    "note": "\"Does the same\" is spelled out as the gain of 2 life.",
+    "missing": [
+      "same"
+    ],
+    "extra": [
+      "2"
+    ]
+  },
+  "Khorvath's Fury": {
+    "reason": "wording",
+    "note": "Discarding one's hand is discarding all cards from it, and \"that many plus one\" is spelled out as the number each friend discarded plus 1.",
+    "missing": [
+      "many"
+    ],
+    "extra": [
+      "discarded"
+    ]
+  },
+  "Regna's Sanction": {
+    "reason": "wording",
+    "note": "The counters go on each friend's creatures, and tapping each foe's creatures other than the chosen ones is tapping the rest.",
+    "missing": [
+      "1",
+      "rest"
+    ],
+    "extra": [
+      "other"
+    ]
+  },
+  "Virtus's Maneuver": {
+    "reason": "wording",
+    "note": "Each friend chooses the card and then all chosen cards return at once to their owners' hands, which are the friends'.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Genesis Storm": {
+    "reason": "wording",
+    "note": "Returning the revealed card to the battlefield under your control is putting it onto the battlefield, and the revealed cards still in the library are those that weren't put there.",
+    "missing": [
+      "battlefield",
+      "weren't"
+    ],
+    "extra": [
+      "control"
+    ]
   }
 }
