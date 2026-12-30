@@ -280,6 +280,7 @@ impl Scope<'_> {
                 self.players(&crate::Players::DefendingPlayer),
                 both(self.unmoved(objects), self.objects(objects)),
             ),
+            Condition::DefenderAtMaxOpponentLife => self.players(&crate::Players::DefendingPlayer),
             Condition::ChoseOtherRingBearer => trigger::chose_other_ring_bearer(self.ability),
             Condition::ActivationCostHasX => trigger::activation_cost_has_x(self.ability),
             Condition::ActivationCostHasTap => trigger::activation_cost_has_tap(self.ability),

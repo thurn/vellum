@@ -72,6 +72,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackingThatPlayerAlone(_)
+        | Condition::DefenderAtMaxOpponentLife
         | Condition::FoughtAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::HadToAttackThisCombat(_)

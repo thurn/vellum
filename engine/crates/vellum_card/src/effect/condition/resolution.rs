@@ -51,6 +51,7 @@ impl Condition {
             | Condition::ChoseOtherRingBearer
             | Condition::AttackingDesignation(_)
             | Condition::IsExtraTurn
+            | Condition::DefenderAtMaxOpponentLife
             | Condition::MostCommonColor(_)
             | Condition::FirstOfTurn(_)
             | Condition::EnteredOrCastFromYour(_)

@@ -1,4 +1,4 @@
-//! Cost increases granted to individual permanents in layer 6.
+//! Cost changes granted to individual permanents in layer 6.
 //!
 //! Implements: none. Reads grants for the spell-cost calculation.
 
@@ -7,7 +7,9 @@ use super::{
     is_for_caster, targeted,
 };
 
-/// Each grant makes a separate cost increase, even when two rows grant the same rule.
+/// Each permanent with a grant makes a separate cost change, even when two grant the same rule. A
+/// change to only the nth spell of a turn counts the turn's spells, those cast before the permanent
+/// had the ability among them.
 pub(super) fn granted_taxes<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
@@ -27,6 +29,7 @@ pub(super) fn granted_taxes<'a, L: Layout>(
                 t.rule_id(rule)?,
             ))
         })
+        .filter(move |&(.., id)| super::would_be_the_nth(s, t, id, player))
         .flat_map(move |(index, ability, rule, id)| {
             s.permanents_with_derived()
                 .filter(move |(slot, d)| {

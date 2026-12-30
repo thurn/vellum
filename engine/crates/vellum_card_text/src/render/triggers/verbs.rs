@@ -109,14 +109,17 @@ impl Ctx {
             {
                 "attacks you or a planeswalker you control".to_owned()
             }
-            // "If no other creatures are attacking that player" speaks of "a player", who can only be
-            // an opponent.
+            // "If no other creatures are attacking that player" and "if no opponent has more life
+            // than that player" speak of "a player", who can only be an opponent.
             TriggerEvent::Attacks
                 if trigger.whose == Players::EachOpponent
                     && self.ability.is_some_and(|ability| {
                         matches!(
                             ability.condition(),
-                            Some(crate::Condition::AttackingThatPlayerAlone(_))
+                            Some(
+                                crate::Condition::AttackingThatPlayerAlone(_)
+                                    | crate::Condition::DefenderAtMaxOpponentLife
+                            )
                         )
                     }) =>
             {

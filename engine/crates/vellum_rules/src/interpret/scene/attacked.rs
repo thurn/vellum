@@ -29,6 +29,23 @@ impl<L: Layout> Scene<'_, L> {
         attackers.all(|&slot| objects.contains(slot) && self.s.multiplicity(slot) == 1)
     }
 
+    /// Whether no opponent of the ability's controller has more life than the player its creature
+    /// attacked: "If no opponent has more life than that player". The trigger recorded that player,
+    /// so a creature that has left combat since still has one (see CR 508.5). Life is read as it is
+    /// now, both as the ability triggers and as it resolves. See CR 603.4: "When the trigger event
+    /// occurs, the ability checks whether the stated condition is true." The controller is no
+    /// opponent of their own, and a planeswalker has no life total to compare.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn defender_at_max_opponent_life(&self) -> bool {
+        let life = |player| self.s.player(player).life();
+        let Some(defender) = self.players(Players::DefendingPlayer).sole() else {
+            return false;
+        };
+        let attacked = life(defender);
+        !(self.s.opponents_of(self.you())).any(|opponent| life(opponent) > attacked)
+    }
+
     /// Whether what `names` names was declared as an attacker this combat, with at least `others`
     /// other creatures, whatever became of any of them. The source of an ability that has left is
     /// asked as it last existed when the condition is checked again (see CR 603.4, see CR 608.2h).

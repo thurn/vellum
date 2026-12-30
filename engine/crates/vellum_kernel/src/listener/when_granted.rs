@@ -41,6 +41,7 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         AbilityKind::Static if ability.rule().is_some() => {
             rule_of_its_own(ability)
                 || taxes_targeting(ability)
+                || reduces_your_costs(ability)
                 || goads_a_group(ability)
                 || changes_player_rules(ability)
                 || super::classify::triggers_again(ability)
@@ -247,6 +248,27 @@ pub(super) fn rule_of_its_own(ability: &Ability) -> bool {
             })
     });
     of_this && ability.layer().is_none() && ability.replacement().is_none()
+}
+
+/// A granted reduction of what spells its controller casts cost, as "The first Dragon spell you
+/// cast each turn costs {2} less to cast." Each permanent that has one applies it once, and the
+/// spell cost reads it from the permanent's grants. See CR 601.2f: "The total cost is the mana cost
+/// or alternative cost (as determined in rule 601.2b), plus all additional costs and cost
+/// increases, and minus all cost reductions."
+fn reduces_your_costs(ability: &Ability) -> bool {
+    ability.condition().is_none()
+        && ability.layer().is_none()
+        && ability.replacement().is_none()
+        && ability.rule().is_some_and(|rule| {
+            matches!(
+                rule.what,
+                Governed::SpellCosts {
+                    change: vellum_card::SpellCost::Less(_),
+                    ..
+                }
+            ) && rule.when == When::AsUsual
+                && rule.players == Players::You
+        })
 }
 
 /// A granted tax on a spell targeting this permanent. Each instance applies once,

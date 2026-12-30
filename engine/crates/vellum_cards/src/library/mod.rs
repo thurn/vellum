@@ -102,6 +102,7 @@ pub mod combat_damage_dealt;
 pub mod combat_history;
 pub mod combat_participants;
 mod combat_roles;
+mod commander_attack_grants;
 mod commander_casts;
 mod commander_colors;
 mod commander_grants;

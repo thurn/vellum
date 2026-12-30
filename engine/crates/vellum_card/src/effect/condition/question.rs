@@ -210,6 +210,11 @@ pub enum Condition {
     /// life (see CR 119.1) than some opponent of the ability's controller. Never true in a game with
     /// one opponent, who has no other to be ahead of. Breena, the Demagogue.
     HigherLifeThanAnotherOpponent(Players),
+    /// "If no opponent has more life than that player", of an ability that triggers as a creature
+    /// attacks a player: no opponent of the ability's controller has more life (see CR 119.1) than
+    /// the attacked player, so a tie for the most counts. An intervening "if" clause, checked as
+    /// the ability triggers and again as it resolves (see CR 603.4). Guild Artisan.
+    DefenderAtMaxOpponentLife,
     /// "During your upkeep", "during combat", "during your turn, before attackers are
     /// declared": whose turn it is (`None`: anyone's), and where in it the game is
     /// ([CR 500.1]): "A turn consists of five phases, in this order: beginning, precombat

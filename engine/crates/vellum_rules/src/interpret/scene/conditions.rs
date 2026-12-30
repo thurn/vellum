@@ -230,6 +230,7 @@ impl<L: Layout> Scene<'_, L> {
                 !objects.is_empty() && objects.all(|slot| self.s.is_attacking_alone(slot))
             }
             Condition::AttackingThatPlayerAlone(names) => self.attacks_that_player_alone(names),
+            Condition::DefenderAtMaxOpponentLife => self.defender_at_max_opponent_life(),
             // See CR 506.5 and see CR 603.10a. Asked only as the ability triggers, while everything
             // that dies with the creature is still on the battlefield.
             Condition::FoughtAlone(names) => {

@@ -182,6 +182,9 @@ impl Ctx {
                 format!("you had fewer than {n} cards in your starting deck")
             }
             Condition::IsExtraTurn => "it isn't an extra turn".to_owned(),
+            Condition::DefenderAtMaxOpponentLife => {
+                "an opponent has more life than that player".to_owned()
+            }
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
             Condition::AttackedYouLastTurn(_)
             | Condition::AttackedYouThisCombat(_)

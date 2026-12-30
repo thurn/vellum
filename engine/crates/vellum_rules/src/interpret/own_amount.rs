@@ -347,6 +347,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackedYouLastTurn(_)
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)
+        | Condition::DefenderAtMaxOpponentLife
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::During { .. }
