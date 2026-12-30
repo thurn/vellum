@@ -24994,5 +24994,26 @@
       "end",
       "until"
     ]
+  },
+  "Curse of Chaos": {
+    "reason": "wording",
+    "note": "The enchanted player is attacked exactly when a player attacks them with one or more creatures, and it triggers once for the declaration; the attacking player then discards and, if they did, draws.",
+    "missing": [
+      "1",
+      "attack",
+      "creature",
+      "least"
+    ],
+    "extra": [
+      "attacked"
+    ]
+  },
+  "Tempt with Reflections": {
+    "reason": "wording",
+    "note": "After every opponent has answered and taken their copy, you create as many copies as opponents accepted, all at once: the same tokens as one for each opponent who does.",
+    "missing": [],
+    "extra": [
+      "many"
+    ]
   }
 }
