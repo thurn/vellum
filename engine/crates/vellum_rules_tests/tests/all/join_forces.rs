@@ -18,17 +18,15 @@ static VOYAGE: CardDef = vellum_card::definition::card(
     "Test Voyage",
     &[Face {
         types: Types::SORCERY,
-        abilities: &[
-            Ability::spell().effect(&Effect::join_mana(&for_each_player(
-                each_player(),
-                &Effect::Search {
-                    player: that_player(),
-                    filter: Filter::Types(Types::LAND),
-                    count: Amount::ThatMany,
-                    found: Found::OntoBattlefieldTapped,
-                },
-            ))),
-        ],
+        abilities: &[Ability::spell().effect(&Effect::join_mana(&for_each_player(
+            each_player(),
+            &Effect::Search {
+                player: that_player(),
+                filter: Filter::Types(Types::LAND),
+                count: Amount::ThatMany,
+                found: Found::OntoBattlefieldTapped,
+            },
+        )))],
         has_mana_cost: true,
         ..Face::EMPTY
     }],

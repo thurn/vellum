@@ -11,8 +11,8 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CollectiveVoyage
-    .abilities(&[
-        Ability::spell().effect(&Effect::join_mana(&for_each_player(
+    .abilities(
+        &[Ability::spell().effect(&Effect::join_mana(&for_each_player(
             each_player(),
             &Effect::Search {
                 player: that_player(),
@@ -23,8 +23,8 @@ pub static CARD: CardDef = Printed::CollectiveVoyage
                 count: Amount::ThatMany,
                 found: Found::OntoBattlefieldTapped,
             },
-        ))),
-    ])
+        )))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

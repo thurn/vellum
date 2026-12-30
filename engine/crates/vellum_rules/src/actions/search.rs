@@ -439,8 +439,7 @@ pub(crate) fn instructed<L: Layout>(
         );
     // Join forces' X is such a number, for every player who searches.
     let joined = run.has_joined_total() && matches!(amount, Amount::ThatMany);
-    let searches =
-        count != 0 || yours || joined || matches!(amount, Amount::X | Amount::Count(_));
+    let searches = count != 0 || yours || joined || matches!(amount, Amount::X | Amount::Count(_));
     Ok(searches.then_some(count))
 }
 
