@@ -22,9 +22,11 @@ from vellum_tools import (
     card_header,
     card_store,
     card_text,
+    citations,
     count_relative,
     draft,
     draft_scope,
+    file_length,
     git_changes,
     nearest,
     paths,
@@ -295,6 +297,47 @@ def test_a_card_that_fails_play_skips_the_oracles_and_the_interface(
     [oracle] = [args for args in tree.ran if "oracle" in args]
     assert KEPT in oracle and LOSING not in oracle
     assert build.COMMAND in tree.ran
+
+
+def test_mark_names_the_source_failures_of_changed_files_only(
+    sources: card.Sources,
+    tree: HandCommands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    changed = "engine/crates/x/src/changed.rs"
+    untouched = "engine/crates/x/src/untouched.rs"
+    cited = "/// [CR 999.9]: https://yawgatog.com/resources/magic-rules/#R9999\n"
+    for rel in (changed, untouched):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(cited + "//\n" * file_length.REFUSED)
+    allowlist = tmp_path / "data" / "file-length-allowlist.json"
+    allowlist.parent.mkdir(exist_ok=True)
+    allowlist.write_text("{}")
+    monkeypatch.setattr(file_length, "ALLOWLIST", allowlist)
+    version = citations.Version("today", "url")
+    monkeypatch.setattr(citations, "pinned", lambda root: version)
+    monkeypatch.setattr(citations, "step_rules", lambda v, fetch: ({}, ""))
+    paths_changed: dict[str, str | None] = {}
+    monkeypatch.setattr(git_changes, "changed_paths", lambda r, b: paths_changed)
+
+    def run() -> tuple[int, str, tuple[str, ...]]:
+        tree.path(KEPT).write_text(written(KEPT))
+        code = check(sources, KEPT, mark=True)
+        return code, capsys.readouterr().out, provisional.read(tree.path(KEPT))
+
+    code, printed, words = run()
+    assert (code, words) == (0, ("ui",))
+    assert "untouched.rs" not in printed and "source:" not in printed
+    paths_changed[changed] = None
+    code, printed, words = run()
+    assert (code, words) == (1, ("ui",))
+    assert f"pass  {KEPT}" in printed
+    assert f"{changed}: {file_length.REFUSED + 1} lines" in printed
+    assert "move a part of it to another file" in printed
+    assert f"{changed}:1: CR 999.9: no such rule" in printed
+    assert "untouched.rs" not in printed
 
 
 def test_fast_stops_before_the_oracles(
