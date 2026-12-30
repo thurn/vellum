@@ -5,6 +5,7 @@
 //! Exile Ill-Gotten Gains. Each player discards their hand, then returns up to three cards from
 //! their graveyard to their hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

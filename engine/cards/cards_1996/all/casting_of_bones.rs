@@ -5,6 +5,7 @@
 //! Enchant creature
 //! When enchanted creature dies, draw three cards, then discard one of them.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

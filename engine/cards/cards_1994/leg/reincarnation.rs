@@ -39,13 +39,20 @@ pub mod scenarios {
             .interaction(&[Card::LightningBolt])
             .battlefield(
                 P0,
-                &[Card::Forest, Card::Forest, Card::Forest, Card::Mountain],
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Mountain,
+                    Prop::GreenCreature,
+                ],
             )
             .hand(P0, &[Card::Reincarnation, Card::LightningBolt])
             .battlefield(P1, &[Prop::Vanilla])
             .graveyard(P1, &[Prop::Flier])
             .actions(&[
                 ME.casts(Card::Reincarnation),
+                ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.casts(Card::LightningBolt),
                 ME.targets(Prop::Vanilla),

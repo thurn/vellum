@@ -7,6 +7,7 @@
 //! color, then that player reveals their hand and Darigaaz deals damage to the player equal to the
 //! number of cards of that color revealed this way.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

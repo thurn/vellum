@@ -58,12 +58,15 @@ pub mod scenarios {
                         Card::Forest,
                         Card::Forest,
                         Prop::Vanilla,
+                        Prop::Flier,
                     ],
                 )
                 .hand(P0, &[Card::BountyOfTheHunt])
                 .library(P1, &[Card::Island, Card::Island])
                 .actions(&[
                     ME.casts(Card::BountyOfTheHunt),
+                    ME.target_count(1),
+                    ME.targets(Prop::Vanilla),
                     Resolve,
                     ME.counters(Prop::Vanilla, CounterKind::PlusOne, 3),
                     ME.passes(),

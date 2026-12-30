@@ -6,6 +6,7 @@
 //! Then that player shuffles. Until the beginning of your next upkeep, you may play that card. At
 //! the beginning of your next upkeep, if you haven't played it, put it into its owner's graveyard.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

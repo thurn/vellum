@@ -7,6 +7,7 @@
 //! put it into your graveyard. Otherwise, draw a card.
 //! Whenever a creature is put into your graveyard from the battlefield, return it to your hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
