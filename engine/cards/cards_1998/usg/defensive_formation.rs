@@ -49,6 +49,7 @@ pub mod scenarios {
                 THEM.life(20),
             ]),
         Scenario::new("on an opponent's turn its controller spares the creature they want to keep")
+            .at(2, P1, TurnStep::PrecombatMain)
             .battlefield(P0, &[FORMATION, Prop::Vanilla, Prop::GreenCreature])
             .battlefield(P1, &[Prop::GreenWhiteCreature])
             .library(P0, &[Card::Island; 2])

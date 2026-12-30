@@ -39,7 +39,6 @@ pub mod scenarios {
                 ME.passes(),
                 ME.attacks_with(Prop::Vanilla),
                 ME.attacks_with(Prop::ColorlessCreature),
-                ME.chooses(DecisionKind::Blocker, Prop::Flier),
                 ME.chooses(DecisionKind::BlockTarget, Prop::ColorlessCreature),
                 ME.chooses(DecisionKind::BlockTarget, Prop::ColorlessCreature),
                 advance_to(1, TurnStep::PostcombatMain),
@@ -49,6 +48,7 @@ pub mod scenarios {
             ]),
         // The attacking player changes each turn, whoever controls the enchantment.
         Scenario::new("an opponent who attacks chooses how its controller's creature blocks")
+            .at(2, P1, TurnStep::PrecombatMain)
             .battlefield(P0, &[PLANS, Prop::GreenWhiteCreature])
             .battlefield(P1, &[Prop::Vanilla, Prop::GreenCreature])
             .library(P0, &[Card::Island; 2])

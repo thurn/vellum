@@ -74,6 +74,7 @@ pub mod scenarios {
         // "If a creature can't block Gorm for any reason (such as being tapped), then it doesn't
         // block."
         Scenario::new("Gorm attacks on an opponent's turn and a tapped creature doesn't block it")
+            .at(2, P1, TurnStep::PrecombatMain)
             .permanents(
                 P0,
                 &[
