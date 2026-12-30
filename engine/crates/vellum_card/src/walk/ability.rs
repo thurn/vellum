@@ -487,6 +487,7 @@ impl Ability {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::PreventAndGiveToOpponent
                 | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop

@@ -148,7 +148,11 @@ impl TriggerEvent {
                     // The player who would have been dealt the damage.
                     | Self::DamagePreventedTo(_)
                     // The player dealt the damage, or who lost the life.
-                    | Self::Exactly(Exact::DamageToPlayer(_) | Exact::LifeLostToEffect { .. })
+                    | Self::Exactly(
+                        Exact::DamageToPlayer(_)
+                            | Exact::DamageToEach(_)
+                            | Exact::LifeLostToEffect { .. }
+                    )
                     // The player whose library the cards left.
                     | Self::ExiledFromLibrary { .. }
                     | Self::PlayerLoses

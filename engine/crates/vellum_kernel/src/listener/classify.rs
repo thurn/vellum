@@ -72,6 +72,8 @@ pub enum Toward {
     PlayerOrPlaneswalker,
     PlayerOrBattle,
     Permanent,
+    /// A permanent or a player, which the trigger then carries.
+    Each,
 }
 
 impl Toward {
@@ -515,6 +517,12 @@ impl ClassifiedTrigger {
                 Self::Damage(DamageTrigger::Source {
                     dealing: Dealing::Any,
                     to: Toward::Player,
+                })
+            }
+            TriggerEvent::Exactly(Exact::DamageToEach(_)) => {
+                Self::Damage(DamageTrigger::Source {
+                    dealing: Dealing::Any,
+                    to: Toward::Each,
                 })
             }
             TriggerEvent::Exactly(Exact::LifeLostToEffect { by, n }) => {

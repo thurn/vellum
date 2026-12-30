@@ -130,6 +130,12 @@ impl Ctx {
             (Replaced::DamageToThis, Rewrite::PreventAndSourceControllerDraws) => {
                 prevention::source_controller_draws(this)
             }
+            (Replaced::DamageToThis, Rewrite::PreventAndGiveToOpponent) => {
+                vec![format!(
+                    "if damage would be dealt to {this}, prevent that damage and an opponent of \
+                     your choice gains control of it"
+                )]
+            }
             (Replaced::DamageToThis, Rewrite::PreventAndTrigger(then)) => {
                 let mut clauses = vec![format!(
                     "if damage would be dealt to {this}, prevent that damage"

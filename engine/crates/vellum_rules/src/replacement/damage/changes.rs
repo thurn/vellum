@@ -166,6 +166,10 @@ pub(super) enum Change {
     /// Prevents all of it, and the controller of its source draws that many cards ([`prevented`]).
     /// It applies only to damage that can be prevented.
     PreventForSourceDraw,
+    /// Prevents all of it, and an opponent chosen by the controller of the permanent it would be
+    /// dealt to gains control of that permanent ([`prevented`]). With `prevents` unset the damage
+    /// can't be prevented, and the permanent changes hands all the same (see CR 615.12).
+    PreventForControl { prevents: bool },
     /// The controller of the permanent it would be dealt to sacrifices that many permanents instead
     /// ([`prevented`]). No prevention, so it replaces damage that can't be prevented too.
     InsteadSacrifice,

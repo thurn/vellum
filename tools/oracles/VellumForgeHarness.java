@@ -8715,9 +8715,11 @@ public final class VellumForgeHarness {
             return remaining.indexOf(first);
         }
 
-        // Forge can describe a printed “Whenever” trigger with “When”.
+        // Forge can describe a printed “Whenever” trigger with “When”. An ability word or a flavor
+        // word before the trigger, "Three Autostubs — Whenever", is left out.
         private static String triggerText(String text, boolean batched) {
-            String lower = text.toLowerCase(Locale.ROOT);
+            String lower = text.toLowerCase(Locale.ROOT)
+                    .replaceFirst("^[^—.]+ — (?=(?:when|whenever|at) )", "");
             if (batched) {
                 lower = lower.strip().replaceAll("\\s+", " ");
             }

@@ -372,6 +372,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Exactly(Exact::DamageToPlayer(n)) => {
             Event::Exactly(Exact::DamageToPlayer(n.saturating_add(1)))
         }
+        Event::Exactly(Exact::DamageToEach(n)) => {
+            Event::Exactly(Exact::DamageToEach(n.saturating_add(1)))
+        }
         Event::Exactly(Exact::DamageToAny(n)) => {
             Event::Exactly(Exact::DamageToAny(n.saturating_add(1)))
         }

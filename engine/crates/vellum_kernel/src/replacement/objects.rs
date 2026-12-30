@@ -96,6 +96,7 @@ pub(super) fn with_objects(
             | Rewrite::PreventRemoveAndDistribute { .. }
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndSourceControllerDraws
+            | Rewrite::PreventAndGiveToOpponent
             | Rewrite::InsteadSacrificePermanents
             | Rewrite::DealAndClearPriorDamage,
         )
@@ -410,6 +411,7 @@ pub(super) fn with_objects(
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::PreventAndSourceControllerDraws
+            | Rewrite::PreventAndGiveToOpponent
             | Rewrite::Regenerate
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop

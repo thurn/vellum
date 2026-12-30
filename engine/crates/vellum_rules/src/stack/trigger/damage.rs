@@ -120,6 +120,9 @@ pub(super) fn source_side<L: Layout>(
         (Toward::Anything, _) => subject
             .matches_source(source, words)
             .then(|| TriggerInfo::new(Some(source), you, amount)),
+        (Toward::Each, to) => {
+            (subject.matches_source(source, words)).then(|| about_the_recipient(s, to, amount))
+        }
         (
             Toward::Player | Toward::PlayerOrPlaneswalker | Toward::PlayerOrBattle,
             Recipient::Player(player),
@@ -180,9 +183,24 @@ pub(super) fn source_side<L: Layout>(
     }
 }
 
-/// Whether the damage `dealt` to one player is as much as `event` asks, "deals 6 or more damage to an
+/// What a trigger on damage to "a permanent or player" carries: the permanent with its controller,
+/// or the player and no object ([`vellum_card::Recipients::DAMAGED`]).
+fn about_the_recipient<L: Layout>(
+    s: &State<L>,
+    to: Recipient<L>,
+    amount: L::Count,
+) -> TriggerInfo<L> {
+    match to {
+        Recipient::Permanent(object) => {
+            TriggerInfo::new(Some(object), s.controller(object.slot), amount)
+        }
+        Recipient::Player(player) => TriggerInfo::new(None, player, amount),
+    }
+}
+
+/// Whether the damage `dealt` to one player or permanent is as much as `event` asks, "deals 6 or more damage to an
 /// opponent" ([`Trigger::deals_at_least_to_player`]) or "deals exactly 1 damage to you"
-/// ([`Trigger::deals_exactly_to_player`]). One source deals a player one amount at one
+/// ([`Trigger::deals_exactly_to_player`], [`Trigger::deals_exactly_to_each`]). One source deals one amount at one
 /// time (see CR 510.2), so its damage event has all of it. The damage that several tokens of a stack
 /// deal is one event for all of them, and each token is a source of its own share ([`Dealers`]).
 #[inline]
@@ -194,7 +212,7 @@ fn is_enough<L: Layout>(event: TriggerEvent, dealt: Dealt<L>) -> bool {
     } = event
     {
         (least, false)
-    } else if let TriggerEvent::Exactly(Exact::DamageToPlayer(n)) = event {
+    } else if let TriggerEvent::Exactly(Exact::DamageToPlayer(n) | Exact::DamageToEach(n)) = event {
         (n, true)
     } else {
         return true;

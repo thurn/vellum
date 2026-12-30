@@ -566,6 +566,9 @@ pub(crate) fn instruction<L: Layout>(
     } else if to == Recipients::CARRIED_TARGET && carries_an_object(run) {
         // An ability about a permanent is about no player, even once that permanent has left.
         players = None;
+    } else if to == Recipients::DAMAGED && carries_an_object(run) {
+        players = None;
+        among = Some(one_of(run, Objects::TriggeredOn)?);
     }
     let amount = run.scene().amount(amount)?;
     deal_to(run, players, among, permanents, amount)
@@ -633,6 +636,23 @@ pub(crate) fn deal_to<L: Layout>(
         did: !to_players.is_empty(),
         ..Outcome::of(damaged, dealt)?
     })
+}
+
+/// The one permanent that `objects` names, split from the rest of its stack: an ability that
+/// triggers once for each token of a stack is about one of them each time.
+#[cold]
+#[inline(never)]
+fn one_of<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let mut named = run.permanents(objects);
+    let Some(permanent) = run.state().next_permanent(&mut named) else {
+        return Ok(Bitboard::EMPTY);
+    };
+    let game = run.game();
+    let one = crate::zones::tokens::stack::split_permanent(game.state, game.sink, permanent)?;
+    Ok(Bitboard::single(one.slot()))
 }
 
 /// Whether what is resolving is a triggered ability that carries an object.

@@ -393,6 +393,12 @@ fn rewritten<L: Layout>(
                 }
                 L::Count::default()
             }
+            Change::PreventForControl { prevents } => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.give_away(game, (by, ability), &p)?;
+                }
+                left(prevents)
+            }
             Change::InsteadSacrifice => {
                 if let Key::Ability(by, ability) = c.key {
                     counters.sacrifice(game, (by, ability), (p.amount, p.combat))?;

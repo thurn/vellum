@@ -329,6 +329,7 @@ mod grouped_triggers;
 mod hand_activation;
 mod hand_mana;
 mod hand_size;
+mod handed_over_for_damage;
 mod harmonize;
 mod hexproof_planeswalkers;
 mod hexproof_stun;

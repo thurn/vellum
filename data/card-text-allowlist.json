@@ -22558,5 +22558,14 @@
       "many",
       "twice"
     ]
+  },
+  "Tor Wauki the Younger": {
+    "reason": "wording",
+    "note": "The renderer prints the card name where Oracle text uses the short name Tor Wauki.",
+    "missing": [
+      "tor",
+      "wauki"
+    ],
+    "extra": []
   }
 }

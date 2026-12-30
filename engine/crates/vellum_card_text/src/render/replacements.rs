@@ -720,6 +720,7 @@ impl Ctx {
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::PreventAndGiveToOpponent
                 | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop

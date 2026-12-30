@@ -526,6 +526,35 @@ def test_same_source_triggers_are_selected_by_ability_number() -> None:
     )
 
 
+def test_a_trigger_after_a_flavor_word_is_selected_by_its_own_text() -> None:
+    first = ability(0, "Triggered", does("Tap"), trigger="Enters")
+    flavored = ability(1, "Triggered", does("Tap"), trigger="Enters")
+    oracle = (
+        "Whenever this creature attacks, tap it.\n"
+        "Three Autostubs — Whenever this creature blocks, tap it."
+    )
+    cards = Cards({"Gadget": card(first, flavored)}, {"Gadget": oracle})
+    assert trigger_selector(cards, "Gadget", 0) == (
+        "Whenever this creature attacks, tap",
+        False,
+    )
+    assert trigger_selector(cards, "Gadget", 1) == (
+        "Whenever this creature blocks, tap",
+        False,
+    )
+
+
+def test_ward_has_no_paragraph_among_the_printed_triggers() -> None:
+    ward = ability(0, "Triggered", does("Ward"), trigger="BecomesTarget")
+    printed = ability(1, "Triggered", does("Tap"), trigger="Enters")
+    oracle = "Ward {2}\nWhenever this creature attacks, tap it."
+    cards = Cards({"Gadget": card(ward, printed)}, {"Gadget": oracle})
+    assert trigger_selector(cards, "Gadget", 1) == (
+        "Whenever this creature attacks, tap",
+        False,
+    )
+
+
 def test_squad_and_printed_enters_triggers_are_selected_by_ability_number() -> None:
     squad = ability(
         0, "Triggered", does("CreateCopies"), trigger="Enters", trigger_if_paid="Squad"

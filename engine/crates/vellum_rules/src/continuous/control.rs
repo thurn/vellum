@@ -23,7 +23,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
-use crate::state::{Continuous, Duration, LayerChange};
+use crate::state::{CombatRole, Continuous, Duration, LayerChange};
 use crate::table::Capability;
 use crate::zones::tokens::stack::split_permanent;
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -409,6 +409,27 @@ pub(crate) fn exchange_chosen<L: Layout>(
     Ok(Outcome::acted_on(game.state, exchanged))
 }
 
+/// Has `player` gain control of `permanent` for the rest of the game by the permanent's own
+/// replacement effect, which no spell or ability on the stack carries out. The effect outlasts the
+/// ability that started it (see CR 611.2a). An attacking or blocking creature leaves combat at once
+/// (see CR 506.4), also where a blocker goes from one defending player to another.
+pub(crate) fn give_for_good<L: Layout>(
+    game: &mut Game<'_, L>,
+    permanent: Permanent<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    let card = game.state.card_really_is(permanent.slot());
+    let control = Continuous::Layer(permanent, LayerChange::Control(player));
+    game.state
+        .start_effect(card, control, Duration::Indefinite)?;
+    if *game.state.object(permanent.slot()).combat() != CombatRole::None {
+        game.state.remove_from_combat(permanent);
+    }
+    layers::refresh(game.state, game.table, game.sink)?;
+    came_under_control(game, permanent, player)?;
+    control_changes::changed(game)
+}
+
 /// Exchanges control of two permanents that different players control.
 fn exchange_permanents<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -483,7 +504,7 @@ pub(crate) fn entered<L: Layout>(
     Ok(())
 }
 
-/// Notes that `permanent`, exchanged, has just come under `player`'s control.
+/// Notes that `permanent` has just come under `player`'s control.
 fn came_under_control<L: Layout>(
     game: &mut Game<'_, L>,
     permanent: Permanent<L>,

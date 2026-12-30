@@ -405,6 +405,13 @@ pub enum Rewrite {
     /// dealt (see CR 615.5). They are as many as the damage "prevented this way", so damage that
     /// can't be prevented is dealt and draws none.
     PreventAndSourceControllerDraws,
+    /// "Prevent this damage and have the controller choose an opponent to gain control": all of the
+    /// damage ([`Replaced::DamageToThis`]) is prevented, and the controller of the permanent chooses
+    /// an opponent, who gains control of it for the rest of the game
+    /// ([`Replacement::prevents_damage_and_gives_to_opponent`]). Damage that several sources deal at
+    /// the same time is one event and gives it away once. Damage that can't be prevented is dealt,
+    /// and the permanent changes hands all the same (see CR 615.12).
+    PreventAndGiveToOpponent,
     /// Regenerates the permanent instead of its destruction, with no shield made or used up, so it
     /// does so every time ([`Replacement::regenerates_if_destroyed`]).
     Regenerate,
