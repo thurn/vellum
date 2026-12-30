@@ -14519,5 +14519,11 @@
     "card": "Share the Spoils",
     "scenario": "Two Share the Spoils each let a player play one of the cards that they exiled",
     "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Indominus Rex, Alpha",
+    "scenario": "Indominus Rex enters with Blue's counters and those for its discard",
+    "gap": "XMage calls chooseReplacementEffect to order Indominus Rex's discard and Blue, Loyal Raptor's counters, which both apply to its entering. The order changes nothing, so Vellum asks nothing, and the exporter does not supply that choice. Forge plays the scenario."
   }
 ]

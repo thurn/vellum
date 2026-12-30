@@ -1,13 +1,17 @@
 //! The rollout policy's answers to the questions a permanent asks as it enters, or as an
 //! entering creature's trigger resolves: riot's and unleash's additional counter, tribute,
-//! and graft's move. Each reads only what every player sees.
+//! graft's move, and the cards discarded for keyword counters. Each reads only what every player
+//! sees, and the last also the deciding player's own hand.
 
 use crate::bounded::Quantity as _;
-use vellum_engine::card::{Ability, Rewrite, Types};
+use vellum_engine::card::{Ability, EntryAction, Keywords, Rewrite, Types};
 use vellum_engine::decision::Decision;
 use vellum_engine::observation::Observation;
+use vellum_engine::state::{CounterKind, Zone, ZoneKey};
 use vellum_engine::table::{Capability, GameTable};
-use vellum_engine::{Layout, Seat, TurnStep};
+use vellum_engine::{Choice, Layout, Opt, Seat, TurnStep};
+
+use crate::rollout::Pick;
 
 /// Whether `me` takes the additional counter the entering permanent `d` is about offers
 /// ([`vellum_engine::card::Purpose::EntryCounter`], [`vellum_engine::card::Purpose::Riot`]). The counter is taken, except that riot's
@@ -38,6 +42,82 @@ pub(in crate::rollout) fn take_counter<L: Layout>(
         && turn.active() == me
         && turn.step() == TurnStep::PrecombatMain;
     !attacks_now || blockers_untapped(t, obs, me)
+}
+
+/// The kinds of counter that the entering permanent `d` is about gives for the keywords of the cards
+/// `d` has its controller discard ([`EntryAction::DiscardForCounters`]). `None` for another question.
+/// One that enters as a copy doesn't have the ability on its own face yet, and is taken to give a
+/// counter for each keyword that has one.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the abilities printed on the face of the entering permanent"
+)]
+pub(in crate::rollout) fn kinds_for_discards<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> Option<&'static [CounterKind]> {
+    if !d.prompt.discards_any_number() {
+        return None;
+    }
+    let slot = d.about.sole()?;
+    let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
+    let listed = face.abilities.iter().find_map(|ability| {
+        if let Rewrite::ForEach {
+            action: EntryAction::DiscardForCounters(kinds),
+            ..
+        } = ability.replacement()?.rewrite
+        {
+            Some(kinds)
+        } else {
+            None
+        }
+    });
+    Some(listed.unwrap_or(CounterKind::ALL))
+}
+
+/// The answer to a discard of any number of cards for a counter of each of `kinds` whose keyword one
+/// of them has: the card that adds the most kinds to those of the cards `me` has picked, and the end
+/// once none adds any. The cards picked are the creature cards in `me`'s hand that `d` no longer
+/// offers. It offers identical cards as the first of them, so a copy after that one is not picked.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed types and keywords of cards in the hand"
+)]
+pub(in crate::rollout) fn discard_for_counters<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    me: Seat,
+    kinds: &[CounterKind],
+    pick: &mut Pick<'_, '_>,
+) -> Choice {
+    let offered: Vec<_> = (d.candidates.options())
+        .filter_map(|option| match option {
+            Opt::Object(slot) => Some(slot),
+            _ => None,
+        })
+        .collect();
+    let mut have = Keywords::NONE;
+    for slot in obs.zone(ZoneKey::Of(me, Zone::Hand)).sorted(|slot| slot) {
+        if let Some(card) = obs.card(slot)
+            && !(offered.iter()).any(|&first| first <= slot && obs.card(first) == Some(card))
+            && t.def(card).front().types.contains(Types::CREATURE)
+        {
+            have = have.union(t.def(card).front().keywords);
+        }
+    }
+    pick.choose_fixed(d, |c| {
+        let Some(slot) = c.object() else {
+            return Some(0);
+        };
+        let keywords = t.def(obs.card(slot)?).front().keywords;
+        let adds = kinds.iter().map(|kind| kind.keywords());
+        let adds =
+            adds.filter(|&one| !one.is_empty() && keywords.contains(one) && !have.contains(one));
+        // Below the end, which scores 0, for a card that adds none.
+        Some(i32::try_from(adds.count()).map_or(0, |n| if n == 0 { -1 } else { n }))
+    })
 }
 
 /// Whether `ability` offers a counter as its permanent enters and gives keywords instead, as

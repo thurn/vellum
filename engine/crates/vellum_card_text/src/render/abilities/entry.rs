@@ -4,11 +4,11 @@
 
 use super::{Ability, Behavior, Ctx, Effect, Filter, TriggerEvent};
 use crate::ability::{EntryKeyword, devour_of, entry_choice_of};
-use crate::continuous::{Replacement, Rewrite};
+use crate::continuous::{EntryAction, Replacement, Rewrite};
 use crate::cost::CostPart;
 use crate::effect::KeywordEffect;
 use crate::render::filters::Kind;
-use crate::render::words::{counted, number};
+use crate::render::words::{counted, number, with_article};
 
 impl Ctx {
     /// The keyword line of devour, exploit or fabricate, or `None` for any other ability.
@@ -224,6 +224,32 @@ impl Ctx {
         }
     }
 
+    /// What a permanent does with each object it chooses as it enters ([`Rewrite::ForEach`]).
+    pub(in crate::render) fn for_each_as_it_enters(
+        &mut self,
+        this: &str,
+        action: EntryAction,
+        per: u8,
+        filter: &'static Filter,
+    ) -> Vec<String> {
+        match action {
+            EntryAction::Sacrifice => self.devour_clauses(this, per, filter),
+            EntryAction::RevealFromHand => self.reveal_from_hand_clauses(this, per, filter),
+            EntryAction::ExileFromGraveyard
+            | EntryAction::ExileOneFromAnyGraveyard
+            | EntryAction::ExileOneFromYourGraveyard
+            | EntryAction::ExileAnyFromYourGraveyard => {
+                self.exiled_as_it_enters(this, action, per, *filter)
+            }
+            EntryAction::ReturnToHand => self.returns_as_it_enters(this, per, *filter),
+            EntryAction::RemoveAllCounters => self.removes_counters_as_it_enters(this, per, filter),
+            EntryAction::DiscardForCounters(kinds) => {
+                self.discards_as_it_enters(this, *filter, kinds)
+            }
+            EntryAction::Process(n) => processes_as_it_enters(this, n, per),
+        }
+    }
+
     /// Amplify's rule, or "As this enters, you may reveal any number of other [cards `filter`
     /// accepts] from your hand. This enters with N +1/+1 counters on it for each card revealed
     /// this way." ([`crate::EntryAction::RevealFromHand`]).
@@ -359,6 +385,34 @@ impl Ctx {
         ]
     }
 
+    /// "As this creature enters, discard any number of creature cards. It enters with a flying counter
+    /// on it if a card discarded this way has flying. The same is true for first strike and
+    /// vigilance" ([`crate::EntryAction::DiscardForCounters`]).
+    pub(in crate::render) fn discards_as_it_enters(
+        &mut self,
+        this: &str,
+        filter: Filter,
+        kinds: &[crate::CounterKind],
+    ) -> Vec<String> {
+        let kind = Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        let names: Vec<String> = kinds.iter().map(|kind| kind.name().to_owned()).collect();
+        let mut clauses = vec![format!("as {this} enters, discard any number of {cards}")];
+        if let Some((first, rest)) = names.split_first() {
+            let counter = with_article(&format!("{first} counter"));
+            clauses.push(format!(
+                "it enters with {counter} on it if a card discarded this way has {first}"
+            ));
+            if !rest.is_empty() {
+                clauses.push(format!(
+                    "the same is true for {}",
+                    crate::render::words::list(rest, "and")
+                ));
+            }
+        }
+        clauses
+    }
+
     /// The permanents any number of which lose their counters: each may be of any of the types, so
     /// Oracle text joins those with "and".
     fn uncountered_nouns(&mut self, filter: Filter) -> String {
@@ -394,6 +448,27 @@ pub fn render_uncountered(face: &crate::Face) -> Option<String> {
     Some(ctx.uncountered_nouns(filter))
 }
 
+/// The cards of which `face` discards any number as it enters
+/// ([`crate::EntryAction::DiscardForCounters`]), in the plural for its prompt: "creature cards".
+/// `None` for a face that discards none so.
+pub fn render_discarded_as_enters(face: &crate::Face) -> Option<String> {
+    let filter = face.abilities.iter().find_map(|ability| {
+        if let Rewrite::ForEach {
+            action: crate::EntryAction::DiscardForCounters(_),
+            filter,
+            ..
+        } = ability.replacement()?.rewrite
+        {
+            Some(*filter)
+        } else {
+            None
+        }
+    })?;
+    let mut ctx = Ctx::bare(crate::ability::AbilityKind::Replacement);
+    let kind = Kind::Card(None);
+    Some(ctx.noun(filter, kind).plural(kind))
+}
+
 /// The keyword line of riot, unleash or ravenous, recognized by the address of the keyword's
 /// replacement, with Oracle's reminder text.
 fn choice_keyword_line(replacement: &Replacement, reminder: bool) -> Option<String> {
@@ -427,7 +502,7 @@ fn choice_keyword_line(replacement: &Replacement, reminder: bool) -> Option<Stri
 /// "As this creature enters, you may put two cards your opponents own from exile into their owners'
 /// graveyards. If you do, this creature enters with four +1/+1 counters on it"
 /// ([`crate::EntryAction::Process`]).
-pub(in crate::render) fn processes_as_it_enters(this: &str, n: u8, counters: u8) -> Vec<String> {
+fn processes_as_it_enters(this: &str, n: u8, counters: u8) -> Vec<String> {
     let cards = crate::render::costs::processed(n);
     let counters = counted(counters, "+1/+1 counter", "+1/+1 counters");
     vec![

@@ -141,6 +141,22 @@ impl Ctx {
         )
     }
 
+    /// "For each kind of counter on this creature, each other Dinosaur you control enters with a
+    /// counter of that kind on it" ([`Rewrite::WithEachCounterKindOn`]).
+    pub(super) fn others_enter_with_each_kind_on(
+        &mut self,
+        objects: Filter,
+        source: Objects,
+    ) -> String {
+        let noun = Kind::Permanent;
+        let what = self.noun(objects, noun).phrase_joined(noun, false, "or");
+        format!(
+            "for each kind of counter on {}, each other {what} enters with a counter of that kind \
+             on it",
+            self.objects(source)
+        )
+    }
+
     /// "Each creature you control enters with an additional +1/+1 counter on it", as an effect that
     /// a spell or ability started says: no permanent makes it, so there is no "other".
     pub(in crate::render) fn each_enters_with_counters(

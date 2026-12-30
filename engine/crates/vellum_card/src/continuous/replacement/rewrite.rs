@@ -677,6 +677,9 @@ pub enum Rewrite {
         remove: CounterKind,
         give: CounterKind,
     },
+    /// Enter with one of each counter kind present on the specified source
+    /// ([`Replacement::others_enter_with_each_counter_kind_on`]).
+    WithEachCounterKindOn(Objects),
 }
 
 /// How much damage a [`Rewrite::RedirectNext`] redirects.

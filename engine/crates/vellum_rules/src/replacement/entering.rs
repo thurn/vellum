@@ -539,6 +539,7 @@ pub(super) fn entering<L: Layout>(
             // What other permanents enter with: [`others`] reads it.
             | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersWithCountersAs(..)
+            | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::MayCreateCopiesOf(_) => continue,

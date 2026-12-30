@@ -1,5 +1,7 @@
 //! The rollout policy's answers to "As Mimeoplasm enters, exile up to X creature cards from your
 //! graveyard. It enters with three +1/+1 counters on it for each": it exiles as many as it may.
+//! And to "As Indominus Rex enters, discard any number of creature cards", for a counter of each
+//! keyword they have: only cards that add a keyword.
 
 use vellum_engine::card::{
     Ability, CardDef, CardShape, Face, Filter, Purpose, Replacement, Subtype, Subtypes, Types, mana,
@@ -106,4 +108,63 @@ fn a_rollout_exiles_as_many_cards_as_it_may_as_a_permanent_enters() {
         .find(|&slot| s.definition_name(&t, slot) == OOZE.name)
         .expect("it lived");
     assert_eq!(u32::from(s.counters_of(ooze, CounterKind::PlusOne)), 6);
+}
+
+/// Zetalpa has five of the keywords and Aerial Responder adds lifelink. A second Responder and a
+/// creature with no keyword would add nothing.
+#[test]
+fn a_rollout_discards_only_cards_that_add_a_keyword_counter() {
+    use vellum_cards::names::{
+        AERIAL_RESPONDER, FOREST, GRIZZLY_BEARS, INDOMINUS_REX_ALPHA, SWAMP, ZETALPA_PRIMAL_DAWN,
+    };
+    use vellum_scenario::{Action, Live, P0, P1, Scenario};
+    const SCENARIO: Scenario = Scenario::new("discarding for keyword counters")
+        .battlefield(P0, &[SWAMP, SWAMP, FOREST, FOREST, FOREST])
+        .hand(
+            P0,
+            &[
+                INDOMINUS_REX_ALPHA,
+                AERIAL_RESPONDER,
+                AERIAL_RESPONDER,
+                GRIZZLY_BEARS,
+                ZETALPA_PRIMAL_DAWN,
+            ],
+        )
+        .library(P0, &[SWAMP; 8])
+        .library(P1, &[SWAMP; 8]);
+    let mut live = Live::new(&vellum_cards::CARDS, &SCENARIO).unwrap();
+    live.position(Action::pass(P0)).unwrap();
+    let t = live.table();
+    let policy = RolloutPolicy::new(t);
+    let mut s = *live.state();
+    let mut x = Scratch::new();
+    let mut discarded = Vec::new();
+    for _ in 0..200 {
+        let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        let option = |wanted: &dyn Fn(Opt) -> bool| {
+            (0..d.len())
+                .map(Choice::at)
+                .find(|&c| d.candidates.option(c).is_some_and(wanted))
+        };
+        let choice = if d.prompt.purpose == Purpose::Discard {
+            let choice = policy.choose(t, observe(&s, t, &mut x, d.decider), &d);
+            let Some(Opt::Object(slot)) = d.candidates.option(choice) else {
+                assert_eq!(discarded, [ZETALPA_PRIMAL_DAWN, AERIAL_RESPONDER]);
+                return;
+            };
+            discarded.push(s.definition_name(t, slot));
+            choice
+        } else {
+            option(&|o| {
+                matches!(o, Opt::Cast { slot, .. }
+                    if s.definition_name(t, slot) == INDOMINUS_REX_ALPHA)
+            })
+            .or_else(|| option(&|o| o == Opt::Pass))
+            .unwrap_or(Choice(0))
+        };
+        apply(&mut s, t, &mut x, &mut Replay, choice);
+    }
+    panic!("Indominus Rex never entered");
 }

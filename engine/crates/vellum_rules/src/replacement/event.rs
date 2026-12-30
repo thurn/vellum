@@ -559,6 +559,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if !shufflers.is_empty() {
         shuffled::shuffle(s, t, sink, shufflers)?;
     }
+    if !sink.copied_counters.is_empty() {
+        super::entering::copied_counters::put_waiting(s, sink)?;
+    }
     if !sink.chosen.is_empty() {
         remember_chosen(s, sink)?;
     }

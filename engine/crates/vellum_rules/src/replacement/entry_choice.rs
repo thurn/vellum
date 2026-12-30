@@ -22,7 +22,9 @@
 //! [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
 
 mod all_counters;
+mod changed;
 mod devoured;
+mod discards;
 mod moves;
 mod processing;
 
@@ -40,6 +42,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
+pub use changed::EntryChange;
+pub(crate) use changed::changed_as_entered;
 pub(super) use devoured::remember_devoured;
 pub(super) use moves::exile;
 use moves::{return_to_hand, sacrifice};
@@ -134,6 +138,11 @@ fn own_choice<L: Layout, T>(
 /// graveyards" ([`EntryAction::Process`]): a yes or no first, then exactly that many cards, and the
 /// counters once for all of them ([`processing`]).
 ///
+/// "As Indominus Rex enters, discard any number of creature cards. It enters with a flying counter on
+/// it if a card discarded this way has flying" ([`EntryAction::DiscardForCounters`]): the cards are
+/// discarded at once, and then their keywords are read ([`discards`]). Neither the permanent itself
+/// nor another object of `batch` can be one of them (see CR 614.13a).
+///
 /// A printed card with devour or amplify enters with no counters of another kind, so the
 /// counters join any +1/+1 counters it already enters with. Out of line: only a game with a card
 /// that chooses as it enters comes here.
@@ -207,13 +216,17 @@ pub(crate) fn for_each<L: Layout>(
         EntryAction::RemoveAllCounters => {
             (Prompt::remove_all_counters_each(), Bitboard::single(m.slot))
         }
+        EntryAction::DiscardForCounters(_) => {
+            (Prompt::discard_any_number(), Bitboard::single(m.slot))
+        }
     };
     // How many it may choose in all.
     let limit = match action {
         EntryAction::Sacrifice
         | EntryAction::RevealFromHand
         | EntryAction::ExileAnyFromYourGraveyard
-        | EntryAction::RemoveAllCounters => u32::MAX,
+        | EntryAction::RemoveAllCounters
+        | EntryAction::DiscardForCounters(_) => u32::MAX,
         EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
         EntryAction::ExileOneFromAnyGraveyard
         | EntryAction::ExileOneFromYourGraveyard
@@ -297,6 +310,10 @@ pub(crate) fn for_each<L: Layout>(
         // One for each counter removed, not for each permanent.
         EntryAction::RemoveAllCounters => {
             chosen = all_counters::remove(s, t, sink, m.slot, picked)?;
+        }
+        EntryAction::DiscardForCounters(kinds) => {
+            discards::for_counters(s, t, sink, &mut m, (player, picked), (kinds, per))?;
+            return Ok(m);
         }
         EntryAction::Sacrifice => {
             m.entry.devoured_matching = devoured::matching(s, t, sink, &m, (player, picked))?;
@@ -489,6 +506,12 @@ fn candidates<L: Layout>(
                 card != slot
                     && !(amplify && batch.contains(&card))
                     && filter.matches_x(s, t, card, player, &words, this)
+            })
+        }
+        EntryAction::DiscardForCounters(_) => {
+            let hand = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)));
+            hand.filter(|card| {
+                card != slot && !batch.contains(&card) && filter.matches(s, t, card, player, &words)
             })
         }
         EntryAction::ReturnToHand => s
@@ -788,64 +811,4 @@ pub(crate) fn gain_otherwise<L: Layout>(
         &[vellum_kernel::effects::LayerChange::AddKeywords(keywords)],
         vellum_kernel::store::Duration::Indefinite,
     )
-}
-
-/// What the ability that puts a permanent onto the battlefield has it enter changed to
-/// ([`vellum_card::PutOnto`]'s `changed`), and the face that ability is on. An ability granted
-/// this way is one that face lists, not one of the arriving card's.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct EntryChange<L: Layout> {
-    pub modifications: &'static [vellum_card::Modification],
-    pub card: L::Card,
-    pub face: vellum_card::FaceIx,
-}
-
-/// Starts what `change` says on the permanent that just arrived ("it's a Skeleton in
-/// addition to its other types and has no abilities"), a continuous effect that lasts for as
-/// long as it stays on the battlefield. It begins with the arrival, before anything reads the
-/// permanent, so the permanent is never there without it (see CR 614.12). "It's a Treasure
-/// artifact" sets the card type and the subtype, each in place of the old ones
-/// (see [CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a)): "the new subtype(s)
-/// replaces any existing subtypes from the appropriate set".
-#[cold]
-#[inline(never)]
-pub(crate) fn changed_as_entered<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    permanent: vellum_kernel::reference::Permanent<L>,
-    change: EntryChange<L>,
-) -> Result<(), Full> {
-    use vellum_card::{Modification, Words};
-    use vellum_kernel::effects::{LayerChange, Resolved};
-    let EntryChange {
-        modifications,
-        card,
-        face,
-    } = change;
-    let slot = permanent.slot();
-    let Some(you) = s.object(slot).owner() else {
-        return Ok(());
-    };
-    for &modification in modifications {
-        let change = if let Modification::Grant(index) = modification {
-            let grant = crate::state::GrantRef::<L>::on_face(t, card, face, index);
-            LayerChange::Grant(grant.grant, Words::NONE)
-        } else {
-            // The definition check holds the others to modifications that read nothing.
-            let chosen = |_| unreachable!("an entry change with a chosen modification");
-            let resolved = LayerChange::resolve(modification, t, you, &Words::NONE, &chosen)?;
-            let Resolved::Apply(change) = resolved else {
-                unreachable!("an entry change that resolves to no layer change")
-            };
-            change
-        };
-        let one = s.permanents_in(Bitboard::single(slot));
-        s.start_effect_on_set(
-            card,
-            one,
-            &[change],
-            vellum_kernel::store::Duration::Indefinite,
-        )?;
-    }
-    Ok(())
 }

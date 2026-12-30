@@ -14,6 +14,7 @@ mod blocked_by;
 mod combat;
 mod counter_events;
 mod exiled;
+mod for_each;
 mod governed;
 pub(super) use governed::rules;
 use governed::rules_in;
@@ -433,7 +434,7 @@ pub(super) fn replacements(
     } = replacement.rewrite
     {
         out.extend(
-            modifications::for_each_rewrite(action, per, filter)
+            for_each::for_each_rewrite(action, per, filter)
                 .into_iter()
                 .map(|(name, r)| {
                     (

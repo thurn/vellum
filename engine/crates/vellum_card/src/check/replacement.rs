@@ -276,7 +276,6 @@ impl Scope<'_> {
                 }
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::CopyOneExilePair { .. }
-                | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::EntersUnder(_)
@@ -289,6 +288,13 @@ impl Scope<'_> {
                 | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),
+                Rewrite::ForEach { action, .. } => {
+                    if let crate::EntryAction::DiscardForCounters(kinds) = action {
+                        super::counters::keyword_kinds(self.face, kinds)
+                    } else {
+                        Ok(())
+                    }
+                }
                 Rewrite::EntersWithCounterChoice { kinds, count } => {
                     if !matches!(replacement.replaces, Replaced::ThisEnters)
                         || count == 0
@@ -434,7 +440,9 @@ impl Scope<'_> {
                 // "For each mana from a Treasure spent to cast them", "for each mana from an
                 // artifact source spent to cast it": of the permanent entering. "Equal to this
                 // creature's toughness": of the permanent that says it.
-                Rewrite::EntersWithCounters(
+                // One of each kind of counter on this permanent.
+                Rewrite::WithEachCounterKindOn(Objects::This)
+                | Rewrite::EntersWithCounters(
                     _,
                     Amount::ManaSpentFrom {
                         objects: Objects::Those,
@@ -476,6 +484,7 @@ impl Scope<'_> {
                 Rewrite::EntersWithCounters(..)
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
+                | Rewrite::WithEachCounterKindOn(_)
                 | Rewrite::EnterAsCopyWithCounters { .. } => {
                     Err(Malformed::EntersWith)
                 }

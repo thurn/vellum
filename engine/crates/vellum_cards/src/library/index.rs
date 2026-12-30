@@ -133,6 +133,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     costs_that_read_payment::BY_CARD,
     costs_that_take_many::BY_CARD,
     counter_clauses::BY_CARD,
+    counter_kinds_on_entry::BY_CARD,
     counted_counter_costs::BY_CARD,
     counter_costs::BY_CARD,
     counters::BY_CARD,

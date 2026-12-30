@@ -1,8 +1,8 @@
 //! Neighbours of [`Modification`]s in continuous effects.
 
 use vellum_card::{
-    Amount, ChosenKind, Colors, CounterKind, Duration, EntryAction, Filter, FlashbackCost,
-    Keywords, Lends, Lent, LentFrom, ManaCost, Modification, Replacement, Rewrite, Zone,
+    Amount, ChosenKind, Colors, CounterKind, Duration, EntryAction, FlashbackCost, Keywords, Lends,
+    Lent, LentFrom, ManaCost, Modification, Replacement, Rewrite, Zone,
 };
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands, targets};
@@ -394,6 +394,16 @@ pub(super) fn counter_rewrites(
             kind,
             count,
         }),
+        // `without_a_kind` records the kinds of this one.
+        Rewrite::ForEach {
+            action: EntryAction::DiscardForCounters(_),
+            ..
+        } => {}
+        Rewrite::WithEachCounterKindOn(_) => push(
+            Kind::ReplacementRewrite,
+            "one +1/+1 counter".to_owned(),
+            Rewrite::EntersWithCounters(CounterKind::PlusOne, &Amount::Fixed(1)),
+        ),
         Rewrite::ForEach { .. } | Rewrite::Tribute(_) => {
             operands::fixed_counter(CounterKind::PlusOne);
         }
@@ -785,72 +795,4 @@ pub(super) fn chosen_permanents(
             },
         )
     }));
-}
-
-/// The neighbours of "you may put N cards your opponents own from exile into their owners'
-/// graveyards" as a permanent enters: another number of cards. It reads no filter.
-pub(super) fn processed(n: u8, per: u8, filter: &'static Filter) -> Neighbours<Rewrite> {
-    (costs::unsigned(n).filter(|&n| n >= 1))
-        .map(|n| {
-            let action = EntryAction::Process(n);
-            let changed = Rewrite::ForEach {
-                action,
-                per,
-                filter,
-            };
-            (format!("processes {n}"), changed)
-        })
-        .collect()
-}
-
-/// The neighbours of "enters with `per` +1/+1 counters for each [`filter`] sacrificed/revealed"
-/// (devour, amplify): another count, and the filter's neighbours.
-pub(super) fn for_each_rewrite(
-    action: EntryAction,
-    per: u8,
-    filter: &'static Filter,
-) -> Neighbours<Rewrite> {
-    let mut out: Neighbours<Rewrite> = costs::unsigned(per)
-        .filter(|&n| n >= 1)
-        .map(|n| {
-            (
-                n.to_string(),
-                Rewrite::ForEach {
-                    action,
-                    per: n,
-                    filter,
-                },
-            )
-        })
-        .collect();
-    if let EntryAction::Process(n) = action {
-        out.extend(processed(n, per, filter));
-        return out;
-    }
-    let scope = match action {
-        EntryAction::Sacrifice | EntryAction::ReturnToHand | EntryAction::RemoveAllCounters => {
-            targets::Scope::Battlefield
-        }
-        EntryAction::RevealFromHand
-        | EntryAction::ExileFromGraveyard
-        | EntryAction::ExileOneFromAnyGraveyard
-        | EntryAction::ExileOneFromYourGraveyard
-        | EntryAction::ExileAnyFromYourGraveyard
-        | EntryAction::Process(_) => targets::Scope::Card,
-    };
-    out.extend(
-        targets::filters_in(*filter, scope)
-            .into_iter()
-            .map(|(name, changed)| {
-                (
-                    name,
-                    Rewrite::ForEach {
-                        action,
-                        per,
-                        filter: leak(changed),
-                    },
-                )
-            }),
-    );
-    out
 }
