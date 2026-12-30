@@ -15320,7 +15320,7 @@
       "until"
     ],
     "extra": [
-      "many",
+      "amount",
       "twice"
     ],
     "order": "lose 2 -> lose"

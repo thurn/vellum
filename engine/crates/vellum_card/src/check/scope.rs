@@ -90,7 +90,12 @@ impl Scope<'_> {
             None => Ok(()),
         };
         let body = match self.ability.body() {
-            Behavior::Data(effect) => match self.effect(effect) {
+            Behavior::Data(effect) => match (Scope {
+                nothing_ran: self.ability.trigger().is_some(),
+                ..self
+            })
+            .effect(effect)
+            {
                 Ok(_) => Ok(()),
                 Err(malformed) => Err(malformed),
             },
@@ -330,6 +335,7 @@ impl Scope<'_> {
                     scope = Scope {
                         moved,
                         those: Those::after(&effects[i]),
+                        nothing_ran: false,
                         ..scope
                     }
                 }
@@ -394,11 +400,36 @@ impl Scope<'_> {
 
     /// An instruction: itself, and then the instructions it holds. What it may have moved
     /// by its end, with what was moved before it.
+    pub(super) const fn effect(self, effect: &Effect) -> Result<Moved, Malformed> {
+        // Only a list, a condition and "you may" leave what they hold as the first thing to
+        // run. Anything else may count something before what it holds reads it, as a die
+        // roll, a choice that holds its own list, does.
+        let nothing_ran = self.nothing_ran
+            && match effect.branches() {
+                Branches::Sequence(_) => !matches!(effect, Effect::Choice(_)),
+                Branches::If { .. } | Branches::May(_) | Branches::Single => true,
+                Branches::OneOf(_)
+                | Branches::Unless(..)
+                | Branches::ForEachPlayer(_)
+                | Branches::FirstWilling(..)
+                | Branches::ForEachObject(_)
+                | Branches::Repeat { .. }
+                | Branches::Within(_)
+                | Branches::Table(..)
+                | Branches::Flips(_) => false,
+            };
+        Scope {
+            nothing_ran,
+            ..self
+        }
+        .held(effect)
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "one arm per way of holding instructions"
     )]
-    pub(super) const fn effect(self, effect: &Effect) -> Result<Moved, Malformed> {
+    const fn held(self, effect: &Effect) -> Result<Moved, Malformed> {
         // What each player picks among may name them as "that player".
         let own = Scope {
             for_a_player: self.for_a_player

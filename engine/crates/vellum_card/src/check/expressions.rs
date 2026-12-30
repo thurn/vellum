@@ -10,6 +10,11 @@ impl Scope<'_> {
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) const fn amount(self, amount: &Amount) -> Checked {
         match amount {
+            // [CR 608.2c]: instructions are followed in the order written, so before the first
+            // there is no "that many" to read. What the event counted is `Amount::Carried`.
+            //
+            // [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+            Amount::ThatMany if self.nothing_ran => Err(Malformed::UncountedThatMany),
             Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)

@@ -6,11 +6,18 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- False Cure never made anyone lose life, and Hunter's Insight drew no cards.
+  Their delayed triggered abilities counted with `Amount::ThatMany`, what the
+  instruction before did, which is 0 before the first instruction. What the
+  event counted is `Amount::Carried`. Guard: `CardDef::check` refuses `ThatMany`
+  there (`Malformed::UncountedThatMany`), and each card has a scenario.
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false
   (CR 406.7 makes it a new object that has just been exiled). Guard:
   `a_milled_card_already_in_exile_can_be_exiled_again` in `vellum_cards`.
+
 - A copy of an X/X token that had left the battlefield (Cleaver Skaab
   sacrificing Stitcher Geralf's Zombie) entered as a 0/0 and died. The token's X
   is a memo that ends as it leaves, and its last-known row did not keep it, so
@@ -18,6 +25,7 @@ was not found and fixed in the same session. Newest first.
   now keeps what a copy takes (`LastKnown::inherited`). No type makes a copy
   path pass it. Guard: scenarios on Cleaver Skaab and Mirage Phalanx that copy a
   departed token.
+
 - Embiggen gave +2/+2 instead of +3/+3 to a legendary creature that Unnatural
   Selection had made a creature type no card of the game names. The set of a
   permanent's subtypes numbers only the types that the game's cards name, so
@@ -52,6 +60,7 @@ was not found and fixed in the same session. Newest first.
   a key sorts by. Guards: `a_saved_answer_names_the_ability_it_stopped`,
   `every_frozen_save_still_plays` and
   `swapping_seats_preserves_the_payment_decision`. Introduced by `fb086649d3`.
+
 - An Equipment that had phased out by itself waited for the creature it was
   attached to when that creature phased out after it, instead of phasing in
   during its own controller's untap step. The engine told an attachment that
@@ -14911,6 +14920,7 @@ was not found and fixed in the same session. Newest first.
   was asked about a card now orders it. Guard:
   `a_player_orders_the_creatures_aetherspouts_put_into_the_shared_library` in
   `vellum_cards`.
+
 - With three identical Blasted Landscapes in the graveyard, Herald of the
   Forgotten could ask which of the two others to return after one had been
   chosen, depending on which internal slot each copy had. The one candidate

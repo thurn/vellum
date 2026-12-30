@@ -28,7 +28,30 @@ pub static CARD: CardDef = Printed::HuntersInsight
         )
         .effect(&Effect::Draw {
             player: you(),
-            count: Amount::ThatMany,
+            count: Amount::Carried,
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Combat damage draws that many cards")
+        .battlefield(
+            P0,
+            &[Card::Forest, Card::Forest, Card::Forest, Card::GoblinPiker],
+        )
+        .hand(P0, &[Card::HuntersInsight])
+        .library(P0, &[Card::Island; 5])
+        .actions(&[
+            ME.casts(Card::HuntersInsight),
+            Resolve,
+            ME.passes(),
+            ME.attacks_with(Card::GoblinPiker),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            THEM.life(18),
+            ME.has_cards(Zone::Hand, 2),
+        ])];
+}

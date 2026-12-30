@@ -24,6 +24,7 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         source: Source::of_ability(has_source),
         moved: Moved::NONE,
         those: super::Those::Other,
+        nothing_ran: false,
     };
     if face.cast_condition_of_flashback && !has_flashback(face.casting) {
         return Err(Malformed::CastCondition);
