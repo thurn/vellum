@@ -51,7 +51,7 @@ Core modules are named in `data/modules.json` and share the core's quality bar.
 Tests of affected outside modules unchanged by a core landing run in tip
 verification. Reproduce a failing check with `ignite test module-outside:<id>`.
 If a regression remains open for 14 days and the module can be switched off,
-Ignite queues a core edit. Confirm the failure and use `just module switch-off
-<id>` on that ticket. Keep the module and its saves in place. When the repair
-passes, use `just module restore <id>`. Verification continues while the module
-is hidden.
+Ignite queues a core edit. Confirm the failure and use
+`just module switch-off <id>` on that ticket. Keep the module and its saves in
+place. When the repair passes, use `just module restore <id>`. Verification
+continues while the module is hidden.
