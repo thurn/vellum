@@ -84,6 +84,12 @@ pub enum TriggerEvent {
     /// never is. It is the reverse of [`TriggerEvent::PlaysLand`]. Batched ([`Trigger::batched`]), it
     /// triggers once for all that one event puts there, whoever controls them. Deep Gnome Terramancer.
     EntersUnplayed,
+    /// "Whenever [subject] enters from anywhere other than your hand": an entry from any other
+    /// zone, another player's hand, or no zone at all, as a token's
+    /// ([CR 603.6a](https://yawgatog.com/resources/magic-rules/#R6036a)): "Enters-the-battlefield
+    /// abilities trigger when a permanent enters the battlefield." The subject says whose
+    /// permanent. The Lost and the Damned.
+    EntersFromOutsideHand,
     /// "Whenever [subject] enters attacking" ([`Trigger::enters_attacking`]): a permanent is put
     /// onto the battlefield attacking. It was never declared as an attacker, so "whenever
     /// [subject] attacks" does not trigger on it ([CR 508.4]): "Such creatures are "attacking"

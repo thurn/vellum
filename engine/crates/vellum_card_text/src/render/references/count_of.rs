@@ -20,6 +20,18 @@ impl Ctx {
         }
     }
 
+    /// "Opponent who controls fewer creatures than you": [`Self::players_with_more`] turned
+    /// around. Life is not counted, so it is "less life than you".
+    fn players_with_fewer(&mut self, players: Players, amount: Amount) -> String {
+        let word = if matches!(amount, Amount::Life(_)) {
+            " less "
+        } else {
+            " fewer "
+        };
+        let more = self.players_with_more(players, 1, amount).0;
+        more.replacen(" more ", word, 1)
+    }
+
     /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for
     /// each creature you control".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
@@ -566,13 +578,28 @@ impl Ctx {
                 &Amount::PlayerCount(all),
                 &Amount::PlayersWithAtLeastMore(players, 0, amount),
             ) if all == players => {
-                let more = self.players_with_more(players, 1, *amount).0;
-                let fewer = more.replacen(" more ", " fewer ", 1);
+                let fewer = self.players_with_fewer(players, *amount);
                 format!(
                     "{} for each {fewer}",
                     super::super::words::with_article(singular)
                 )
             }
+            // "Draw two cards for each opponent who controls fewer creatures than you".
+            Amount::Times(
+                n,
+                &Amount::Difference(
+                    &Amount::PlayerCount(all),
+                    &Amount::PlayersWithAtLeastMore(players, 0, amount),
+                ),
+            ) if all == players => {
+                let fewer = self.players_with_fewer(players, *amount);
+                format!("{} for each {fewer}", counted(n, singular, plural))
+            }
+            // "Create a token for each opponent you have", unless the card counts them.
+            Amount::PlayerCount(Players::EachOpponent) if !self.says_number_of() => format!(
+                "{} for each opponent you have",
+                super::super::words::with_article(singular)
+            ),
             // "Draw cards equal to the difference".
             Amount::Difference(..) | Amount::AbsoluteDifference(..) => {
                 format!("{plural} equal to {}", self.amount(amount))

@@ -13,7 +13,7 @@ use crate::card::{TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
-use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
+use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo, Zone};
 use crate::table::GameTable;
 
 /// Matches the ability `tr`, just put on the stack, against the abilities that trigger as it does
@@ -33,10 +33,42 @@ pub(super) fn ability_triggered<L: Layout>(
     if entering || waited_for_an_entry(t, tr) {
         return trigger_on_it(s, t, tr, Cause::Entering, None);
     }
+    if is_final_chapter(s, t, tr) {
+        return trigger_on_it(s, t, tr, Cause::FinalChapter, None);
+    }
     if let Some(attacker) = attacker_with(t, tr) {
         return trigger_on_it(s, t, tr, Cause::Attacking, Some(attacker));
     }
     Ok(())
+}
+
+/// Whether `tr` is the final chapter ability of a Saga (see [CR 715.2d]): "A Saga's final chapter
+/// number is the greatest value among chapter abilities it has." The amount the trigger carries
+/// is the chapter that triggered it.
+///
+/// [CR 715.2d]: https://yawgatog.com/resources/magic-rules/#R7152d
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed final chapter of a Saga that has left the battlefield"
+)]
+fn is_final_chapter<L: Layout>(s: &State<L>, t: &GameTable, tr: &PendingTrigger<L>) -> bool {
+    if super::ability(t, &tr.of).chapter_numbers().is_none() {
+        return false;
+    }
+    let current = tr
+        .of
+        .source
+        .filter(|&saga| s.is_current(saga) && s.object(saga.slot).zone() == Zone::Battlefield);
+    let last = current.map_or_else(
+        || {
+            let abilities = t.def(tr.of.card).face(tr.of.face).abilities.iter();
+            abilities
+                .filter_map(|a| a.chapter_numbers().map(|(_, end)| end))
+                .max()
+        },
+        |saga| crate::saga::saga_chapters(s, t, saga.slot),
+    );
+    last.is_some_and(|last| tr.info.amount == L::Count::from(last))
 }
 
 /// Whether `tr` is a delayed ability that waited for a permanent to enter. It has only the one
@@ -84,7 +116,8 @@ fn trigger_on_it<L: Layout>(
     let place = s.stack().len() - 1;
     let kind = match cause {
         Cause::Attacking => EventKind::Attack,
-        Cause::Entering => EventKind::Enters,
+        // Both are indexed with entries (`EntersTrigger::AbilityTriggers`).
+        Cause::Entering | Cause::FinalChapter => EventKind::Enters,
     };
     super::visit_kind(s, t, kind, &mut |s, trigger, of, words| {
         if trigger.event != (TriggerEvent::AbilityTriggers { cause }) {
@@ -104,7 +137,10 @@ fn trigger_on_it<L: Layout>(
             // The table refuses any other subject, since the event names no permanent.
             None => matches!(trigger.subject, Subject::A(vellum_card::Filter::Any)),
         };
-        if !about {
+        // "A Saga you control": the chapter ability's controller is the Saga's.
+        let theirs = cause != Cause::FinalChapter
+            || crate::filter::is_for(&trigger.whose, tr.of.controller.seat(), of.controller.seat());
+        if !about || !theirs {
             return Ok(());
         }
         // Each token of a stack has the ability, and hears each ability of a batch.

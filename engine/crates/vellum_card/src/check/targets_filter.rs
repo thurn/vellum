@@ -290,6 +290,7 @@ const fn allows_base_pt(event: TriggerEvent) -> bool {
             | TriggerEvent::EntersTransformed
             | TriggerEvent::EntersUntapped
             | TriggerEvent::EntersUnplayed
+            | TriggerEvent::EntersFromOutsideHand
     )
 }
 

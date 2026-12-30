@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A new "enters from anywhere other than your hand" trigger read every card's
+  owner as the ability's controller in a shared-zone format, so a land put in
+  from another player's hand would not have triggered The Lost and the Damned
+  (see CR 400.3). The owner helper takes a flag for "a card leaving a shared
+  zone", and hands are never shared. No guard: it takes a shared-deck game with
+  a card that puts another player's land in under your control, and no scenario
+  plays that yet.
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the

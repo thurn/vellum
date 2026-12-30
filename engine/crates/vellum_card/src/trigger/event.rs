@@ -24,6 +24,8 @@ pub enum Cause {
     Attacking,
     /// A permanent entering caused an ability of any object to trigger.
     Entering,
+    /// The final chapter ability of a Saga triggering.
+    FinalChapter,
 }
 
 impl TriggerEvent {

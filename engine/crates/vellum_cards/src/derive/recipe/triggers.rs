@@ -261,6 +261,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::EntersFrom(_)
         | TriggerEvent::EntersFromOrCastFrom(_)
         | TriggerEvent::EntersUnplayed
+        | TriggerEvent::EntersFromOutsideHand
         // Every one is of "this", which the first arm takes.
         | TriggerEvent::EntersCounting(_)
         | TriggerEvent::CastsFrom(_) | TriggerEvent::CastUsingTeamwork
@@ -296,7 +297,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::EntersAttacking
         // `witness::trigger` casts a creature whose own ability its entering triggers.
         | TriggerEvent::AbilityTriggers {
-            cause: vellum_card::Cause::Entering,
+            cause: vellum_card::Cause::Entering | vellum_card::Cause::FinalChapter,
         }
         | TriggerEvent::FinalSagaChapterResolves
         | TriggerEvent::DestroyedByOpponentSpellOrAbility

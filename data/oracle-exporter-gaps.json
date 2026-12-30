@@ -842,6 +842,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "The First Tyrannic War",
+    "scenario": "A creature with X in its cost gets a counter for each land",
+    "gap": "Walking Ballista has its own replacement effect for the counters it enters with, so XMage asks which of the two applies first, and the exporter supplies no answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "The Five Doctors",
     "scenario": "A kicked Five Doctors puts Doctors from both zones onto the battlefield",
     "gap": "XMage searches the library and then asks about the graveyard, each with its own count of targets. The exporter answers one card of a search of both zones, so the second zone's pick is left over. Forge plays the scenario."
