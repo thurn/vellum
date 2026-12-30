@@ -244,9 +244,9 @@ def test_a_play_crash_reruns_only_halves_of_the_cards_without_a_verdict(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # The binary prints the verdicts of the cards before the third, then dies on it.
-    first, second, broken, *later = sorted(
-        (KEPT, OLD, WEAK, LOSING, LONELY), key=tree.path
-    )
+    ordered: list[str] = sorted((KEPT, OLD, WEAK, LOSING, LONELY), key=tree.path)
+    broken: str = ordered[2]
+    first, second, later = ordered[0], ordered[1], ordered[3:]
     plays: list[list[str]] = []
 
     def command(
