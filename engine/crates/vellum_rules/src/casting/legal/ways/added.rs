@@ -17,7 +17,11 @@ use super::super::super::{exiled, graveyard};
 /// The ways to pay an added cost that a player may use for one card, a bit for each number a cast
 /// names a way with ([`KeyedGrants::added`]).
 #[derive(Clone, Copy)]
-pub(in crate::casting::legal) struct Open(u8);
+pub(in crate::casting::legal) struct Open(u32);
+
+// Each way has a bit.
+const _: () =
+    assert!(KeyedGrants::MOST_ADDED * AddedGrant::MOST_WAYS as usize <= u32::BITS as usize);
 
 impl Open {
     pub(in crate::casting::legal) const NONE: Open = Open(0);

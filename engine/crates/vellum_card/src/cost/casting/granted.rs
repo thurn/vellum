@@ -476,7 +476,7 @@ impl AddedGrant {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct KeyedGrants(
     [Option<KeyedGrant>; KeyedGrants::MOST],
-    [Option<AddedGrant>; AddedGrant::MOST_WAYS as usize],
+    [Option<AddedGrant>; KeyedGrants::MOST_ADDED],
     pub(super) [Option<super::AddedKeyword>; Castings::MOST],
 );
 
@@ -510,7 +510,7 @@ impl KeyedGrants {
     pub const MOST: usize = 4;
     pub const NONE: KeyedGrants = KeyedGrants(
         [None; KeyedGrants::MOST],
-        [None; AddedGrant::MOST_WAYS as usize],
+        [None; KeyedGrants::MOST_ADDED],
         [None; Castings::MOST],
     );
 
@@ -527,17 +527,19 @@ impl KeyedGrants {
         free.is_some()
     }
 
-    /// Adds `grant` unless it is there already; whether there was room for it, as a [`Castings`]
-    /// has codes for [`AddedGrant::MOST_WAYS`] ways in all.
+    /// The most different [`AddedGrant`]s a game's cards may give.
+    pub const MOST_ADDED: usize = 16;
+
+    /// Adds `grant` unless it is there already; whether there was room for it
+    /// ([`KeyedGrants::MOST_ADDED`]).
     #[must_use]
     pub fn add_beside(&mut self, grant: AddedGrant) -> bool {
         if self.1.contains(&Some(grant)) {
             return true;
         }
-        let (taken, ways) = (self.added().count(), grant.ways().count());
         let free = (self.1.iter_mut())
             .find(|place| place.is_none())
-            .filter(|_| ways > 0 && taken + ways <= usize::from(AddedGrant::MOST_WAYS));
+            .filter(|_| grant.ways().next().is_some());
         let Some(place) = free else {
             return false;
         };

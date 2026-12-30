@@ -78,7 +78,7 @@ impl KeyedGrants {
 /// card, and [`Castings::GRANTED_EMERGE`] for a cast with the emerge a rule change gives the
 /// spell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Castings(u8);
+pub struct Castings(u8, u8);
 
 // The code of a way no face lists is above the face's options, and the free cast and the
 // granted escape keep the bits that saved scenarios hold.
@@ -89,7 +89,7 @@ const _: () = assert!(
 );
 
 impl Castings {
-    pub const NONE: Castings = Castings(0);
+    pub const NONE: Castings = Castings(0, 0);
     /// The fuse option of the combined spell characteristics.
     pub const FUSE: Castings = Castings::only(0);
 
@@ -107,11 +107,11 @@ impl Castings {
     /// ([`crate::Governed::AlternativeCost`]), as Omniscience's "You may cast spells from your
     /// hand without paying their mana costs." It lists no option of the face, and no
     /// alternative cost of the face is paid with it (see CR 118.9a).
-    pub const FREE: Castings = Castings(1 << 6);
+    pub const FREE: Castings = Castings(1 << 6, 0);
 
     /// Cast with the escape an effect grants the card ([`CastingOption::Escape`]), its cost
     /// the card's mana cost and [`ESCAPE_EXILES`].
-    pub const ESCAPE: Castings = Castings(1 << 7);
+    pub const ESCAPE: Castings = Castings(1 << 7, 0);
 
     /// Cast with the retrace an effect grants the card, as Six's "nonland permanent cards in
     /// your graveyard have retrace" and Wrenn and Six's emblem grant it: from a graveyard, for
@@ -120,17 +120,17 @@ impl Castings {
     /// 'You may cast this card from your graveyard by discarding a land card as an additional
     /// cost to cast it.'" [`Castings::FREE`] and [`Castings::ESCAPE`] are both alternative
     /// costs, so no cast has both of their bits, and this is the value with both set.
-    pub const GRANTED_RETRACE: Castings = Castings(Castings::FREE.0 | Castings::ESCAPE.0);
+    pub const GRANTED_RETRACE: Castings = Castings(Castings::FREE.0 | Castings::ESCAPE.0, 0);
 
     /// Cast with the mayhem an effect grants the card ([`crate::Modification::GrantMayhem`]):
     /// from a graveyard, by the player who discarded it this turn, for a mayhem cost equal to
     /// the card's mana cost.
-    pub const GRANTED_MAYHEM: Castings = Castings(1 << 5);
+    pub const GRANTED_MAYHEM: Castings = Castings(1 << 5, 0);
 
     /// Cast with the harmonize an effect grants the card
     /// ([`crate::GraveyardKeyword::Harmonize`]): from a graveyard, for a harmonize cost equal to
     /// the card's mana cost.
-    pub const GRANTED_HARMONIZE: Castings = Castings(1 << 4);
+    pub const GRANTED_HARMONIZE: Castings = Castings(1 << 4, 0);
 
     /// Cast by discarding a card rather than paying its mana cost, as an effect lets its
     /// controller, an alternative cost
@@ -139,7 +139,7 @@ impl Castings {
     /// controller may pay rather than paying the spell's mana cost." No cast is both free and
     /// for a harmonize cost, so this is the code with both bits set.
     pub const DISCARD_INSTEAD: Castings =
-        Castings(Castings::FREE.0 | Castings::GRANTED_HARMONIZE.0);
+        Castings(Castings::FREE.0 | Castings::GRANTED_HARMONIZE.0, 0);
     /// Cast with the emerge a rule change gives the spell ([`crate::Governed::GrantEmerge`]):
     /// for an emerge cost equal to its mana cost, sacrificing a creature
     /// ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)): "You may cast this
@@ -148,40 +148,42 @@ impl Castings {
     /// [`Castings::GRANTED_HARMONIZE`]. So none is left for a cast that pays it with a granted
     /// retrace, and that cast is not offered. A retrace the face prints is one of its options, and
     /// is paid with it.
-    pub const GRANTED_EMERGE: Castings =
-        Castings(Castings::GRANTED_RETRACE.0 | Castings::GRANTED_HARMONIZE.0);
+    pub const GRANTED_EMERGE: Castings = Castings(
+        Castings::GRANTED_RETRACE.0 | Castings::GRANTED_HARMONIZE.0,
+        0,
+    );
 
     /// The option at index `i` in [`Face::casting`] alone, counting from 0, as a scenario
     /// writes it.
     pub const fn only(i: u8) -> Castings {
         assert!((i as usize) < Castings::MOST, "four options at most");
-        Castings(1 << i)
+        Castings(1 << i, 0)
     }
 
     /// The same options, with the option at index `i` in [`Face::casting`] too, counting from 0.
     #[must_use]
     pub const fn with(self, i: u8) -> Castings {
         assert!((i as usize) < Castings::MOST, "four options at most");
-        Castings(self.0 | (1 << i))
+        Castings(self.0 | (1 << i), self.1)
     }
 
     /// The same options but the one the face lists at `i`.
     #[must_use]
     pub const fn without(self, i: u8) -> Castings {
-        Castings(self.0 & !Castings::only(i).0)
+        Castings(self.0 & !Castings::only(i).0, self.1)
     }
 
     /// Every set of `face`'s options, the empty one first.
     pub fn subsets(face: &Face) -> impl Iterator<Item = Castings> {
         let n = face.casting.len();
         debug_assert!(n <= Castings::MOST);
-        (0..(1u8 << n)).map(Castings)
+        (0..(1u8 << n)).map(|bits| Castings(bits, 0))
     }
 
     /// The same options, with the granted escape too.
     #[must_use]
     pub const fn with_escape(self) -> Castings {
-        Castings(self.0 | Castings::ESCAPE.0)
+        Castings(self.0 | Castings::ESCAPE.0, self.1)
     }
 
     /// The same options, with the granted retrace too ([`Castings::GRANTED_RETRACE`]).
@@ -191,29 +193,29 @@ impl Castings {
             !self.has_granted_emerge(),
             "no code for a granted emerge with a granted retrace"
         );
-        Castings(self.0 | Castings::GRANTED_RETRACE.0)
+        Castings(self.0 | Castings::GRANTED_RETRACE.0, self.1)
     }
 
     /// The same options, with the granted mayhem too ([`Castings::GRANTED_MAYHEM`]).
     #[must_use]
     pub const fn with_mayhem(self) -> Castings {
-        Castings(self.0 | Castings::GRANTED_MAYHEM.0)
+        Castings(self.0 | Castings::GRANTED_MAYHEM.0, self.1)
     }
 
     /// The same options, with the granted harmonize too ([`Castings::GRANTED_HARMONIZE`]).
     #[must_use]
     pub const fn with_harmonize(self) -> Castings {
-        Castings(self.0 | Castings::GRANTED_HARMONIZE.0)
+        Castings(self.0 | Castings::GRANTED_HARMONIZE.0, self.1)
     }
 
     /// The same options, cast with the granted emerge too ([`Castings::GRANTED_EMERGE`]).
     #[must_use]
     pub const fn with_emerge(self) -> Castings {
         assert!(
-            self.0 & Castings::UNLISTED == 0,
+            self.0 & Castings::UNLISTED == 0 && self.1 == 0,
             "one way that no face lists at most"
         );
-        Castings(self.0 | Castings::GRANTED_EMERGE.0)
+        Castings(self.0 | Castings::GRANTED_EMERGE.0, self.1)
     }
 
     /// Whether it is a cast with the emerge a rule change gives ([`Castings::GRANTED_EMERGE`]).
@@ -224,7 +226,7 @@ impl Castings {
     /// The same options, paying a discard rather than the mana cost.
     #[must_use]
     pub const fn with_discard_instead(self) -> Castings {
-        Castings(self.0 | Castings::DISCARD_INSTEAD.0)
+        Castings(self.0 | Castings::DISCARD_INSTEAD.0, self.1)
     }
 
     /// Whether it is that cast ([`Castings::DISCARD_INSTEAD`]).
@@ -234,13 +236,13 @@ impl Castings {
     /// Whether an effect gives the cast an option it pays: any way no face lists but the free
     /// cast, which pays none.
     const fn pays_given(self) -> bool {
-        self.0 & Castings::UNLISTED & !Castings::FREE.0 != 0
+        self.0 & Castings::UNLISTED & !Castings::FREE.0 != 0 || self.1 != 0
     }
 
     /// The same options, cast without paying the mana cost under a rule ([`Castings::FREE`]).
     #[must_use]
     pub const fn with_free(self) -> Castings {
-        Castings(self.0 | Castings::FREE.0)
+        Castings(self.0 | Castings::FREE.0, self.1)
     }
 
     /// Whether it is a cast without paying the mana cost under a rule ([`Castings::FREE`]),
@@ -301,12 +303,14 @@ impl Castings {
     }
 
     pub fn is_empty(self) -> bool {
-        self.0 == 0
+        self.0 == 0 && self.1 == 0
     }
 
-    /// The set as a bitmask over [`Face::casting`], the form scenario files are exported in.
-    pub fn bits(self) -> u8 {
-        self.0
+    /// The set as a number, the form scenario files are exported in: a bitmask over
+    /// [`Face::casting`] and the code of a way no face lists in the low byte, and above it the
+    /// number of the way [`Castings::with_added_way`] gives, plus one.
+    pub fn bits(self) -> u16 {
+        u16::from_le_bytes([self.0, self.1])
     }
 
     /// The indices in [`Face::casting`] of its options, in order, and past the end of that list those

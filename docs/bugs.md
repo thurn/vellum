@@ -6,12 +6,20 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A game whose cards asked for more than two ways of paying a cost beside a
+  cast's others, as Osteomancer Adept's two ways to forage with any other such
+  permission, was refused before its first choice. A cast named the way by one
+  of the two codes left in `Castings`, and nothing tied that limit to the number
+  of cards a game holds. The number now has a byte of its own. Guard:
+  `osteomancer_adept_shares_a_deck_with_other_cards_that_add_a_cost_to_a_cast`.
+
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that
   says "revealed" belonged to the second group alone, and no type makes a reveal
   of every card found part of the split. Guard: the test
   `a_split_search_that_reveals_shows_every_card_found_before_dividing_them`.
+
 - "An opponent chooses" several cards at once asked the first opponent in turn
   order, so with three or more players the controller had no say in who chose.
   The single-card choice already asked. No type tells "an opponent" from "each

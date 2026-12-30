@@ -67,7 +67,7 @@ impl Castings {
     #[must_use]
     pub const fn with_granted(self, face: &Face, count: usize) -> Castings {
         assert!(count <= Castings::room(face), "four options at most");
-        Castings(self.0 | (((1 << count) - 1) << face.casting.len()))
+        Castings(self.0 | (((1 << count) - 1) << face.casting.len()), self.1)
     }
 
     /// The options past those that `face` lists, as bits from 0.

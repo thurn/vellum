@@ -28,6 +28,7 @@ pub enum Unchecked {
     /// ([`Rules::CAPACITY`]).
     Rules,
     /// The game's cards give spells more different keyword costs than a cast can name
-    /// ([`vellum_card::KeyedGrants::MOST`]).
+    /// ([`vellum_card::KeyedGrants::MOST`]), or ask for more different costs beside a spell's
+    /// others than a game holds ([`vellum_card::KeyedGrants::MOST_ADDED`]).
     KeyedGrants,
 }

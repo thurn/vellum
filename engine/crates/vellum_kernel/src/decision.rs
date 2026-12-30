@@ -197,7 +197,7 @@ const _: () = assert!(<crate::ids::Slot as crate::ids::SlotId>::COUNT < u16::MAX
 
 // A decision is copied with the state: the prompt and its object set take the bytes the
 // question each card once had its own variant for took, and no more.
-const _: () = assert!(size_of::<Decision<Small>>() == 312);
+const _: () = assert!(size_of::<Decision<Small>>() == 376);
 
 impl<L: Layout> Decision<L> {
     /// A pick of `prompt` among the objects `candidates`.
@@ -466,8 +466,8 @@ impl CatalogPage {
 /// An option names an object by its bare slot, not by an
 /// [`ObjectRef`](crate::state::ObjectRef) or a typed reference: a decision is answered in the
 /// state that offered it, where the slot names the object it named as it was offered. A
-/// reference holds an incarnation too, which would make an option at least six bytes where it
-/// is four, paid in each of a [`Small`] decision's [`OPTIONS`] places on every engine step. The
+/// reference holds an incarnation too, which would make an option at least seven bytes where it
+/// is five, paid in each of a [`Small`] decision's [`OPTIONS`] places on every engine step. The
 /// slots of [`Candidates::Objects`], [`Decision::about`] and an open question
 /// ([`crate::state::Pending`]) are bare for the same reason.
 ///
@@ -596,7 +596,7 @@ pub enum Opt<L: Layout = Small> {
     },
 }
 
-const _: () = assert!(size_of::<Opt<Small>>() == 4);
+const _: () = assert!(size_of::<Opt<Small>>() == 5);
 
 /// Copies the option's few bytes. The derived clone matches on the variant for a type with a layout
 /// parameter, on each option of a [`Decision`] that is cloned.
