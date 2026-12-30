@@ -487,6 +487,20 @@ pub enum Condition {
     ///
     /// [CR 115.9a]: https://yawgatog.com/resources/magic-rules/#R1159a
     HasSingleTarget(Objects),
+    /// "If that spell targets a commander you control": one of the named spells on the stack
+    /// has a target that is now a permanent, a commander and controlled by the ability's
+    /// controller. It may be anyone's commander ([CR 903.3d]): "If an effect refers to
+    /// controlling a commander, it refers to a permanent on the battlefield that is a
+    /// commander." A target that has left the
+    /// battlefield is no longer one. Ask it before the spell leaves the stack. Bane's
+    /// Contingency.
+    ///
+    /// [CR 903.3d]: https://yawgatog.com/resources/magic-rules/#R9033d
+    TargetsControlledCommander(Objects),
+    /// "If you control neither creature": you control none of the named objects. A target that
+    /// is illegal by now but still the object targeted is read all the same, so that one of
+    /// yours that only gained shroud still counts as yours. Modify Memory.
+    ControlsNoneOf(Objects),
     /// "If it's night", "if it's day", "if it's neither day nor night": the game has that
     /// designation (see CR 732.1). The Celestus, Brimstone Vandal and Tovolar, Dire Overlord.
     ItIs(crate::effect::TimeOfDay),

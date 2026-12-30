@@ -184,6 +184,15 @@ impl Ctx {
         (separator, chooser): (Players, Players),
         (chosen_zone, under, other_zone): (Zone, bool, Zone),
     ) -> String {
+        // "Separate them into two piles. An opponent chooses one of those piles."
+        if separator == Players::You
+            && chooser == Players::EachOpponent
+            && (chosen_zone, under, other_zone) == (Zone::Hand, false, Zone::Graveyard)
+        {
+            return "separate them into two piles. An opponent chooses one of those piles. Put \
+                    that pile into your hand and the other into your graveyard"
+                .to_owned();
+        }
         let separator = if separator == Players::EachOpponent {
             "an opponent".to_owned()
         } else {

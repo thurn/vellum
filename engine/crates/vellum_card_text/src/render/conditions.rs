@@ -298,6 +298,22 @@ impl Ctx {
                 self.colored_symbols(objects, least, true)
             }
             Condition::HasSingleTarget(objects) => self.single_target(objects, true),
+            Condition::ControlsNoneOf(objects) => {
+                let filter = match objects {
+                    Objects::Target(n) => self.targets.get(n.index()).map(|spec| spec.filter),
+                    _ => None,
+                };
+                match filter {
+                    Some(filter) => {
+                        let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+                        format!("you control neither {noun}")
+                    }
+                    None => format!("you control none of {}", self.objects(objects)),
+                }
+            }
+            Condition::TargetsControlledCommander(objects) => {
+                format!("{} targets a commander you control", self.objects(objects))
+            }
             Condition::Paired(objects) => self.paired(objects, true),
             Condition::PairedWithSoulbond(objects) => self.paired_with_soulbond(objects, true),
             Condition::WasControlledBy(o, p) => self.was_controlled(o, p, true),

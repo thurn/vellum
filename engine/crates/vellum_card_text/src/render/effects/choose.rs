@@ -254,9 +254,20 @@ impl Ctx {
         ) = (limit, among)
         {
             self.plural = true;
+            let and = if limit == PickLimit::MostOfEach {
+                "and"
+            } else {
+                "then"
+            };
+            // One opponent, whom the controller picks as the effect applies.
+            if player == Players::EachOpponent {
+                let from = self.objects(from);
+                let kinds = self.one_of_each_kind(kinds, and);
+                return vec![format!("an opponent chooses {kinds} from among {from}")];
+            }
             return vec![self.clause(player, ("choose", "chooses"), |c| {
                 let from = c.objects(from);
-                format!("{} from among {from}", c.one_of_each_kind(kinds, "then"))
+                format!("{} from among {from}", c.one_of_each_kind(kinds, and))
             })];
         }
         if limit.is_up_to() {

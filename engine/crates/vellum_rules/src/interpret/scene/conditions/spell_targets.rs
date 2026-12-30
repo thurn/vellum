@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the targets of a spell on the stack, or as it last was there.
 
-use vellum_card::Recipients;
+use vellum_card::{Objects, Recipients};
 
 use crate::layout::{Layout, Queue as _};
 
@@ -37,5 +37,39 @@ impl<L: Layout> Scene<'_, L> {
             &self.words(),
             x,
         )
+    }
+
+    /// Whether one of the spells `names` has a target that is a commander you control: a
+    /// permanent still on the battlefield, whoever owns it (see CR 903.3d): "If an effect refers to
+    /// controlling a commander, it refers to a permanent on the battlefield that is a
+    /// commander."
+    #[cold]
+    #[inline(never)]
+    pub(super) fn targets_controlled_commander(&self, names: Objects) -> bool {
+        let you = self.you();
+        self.objects(names).any(|slot| {
+            let Some(place) = self.s.spell_stack_position(slot) else {
+                return false;
+            };
+            (self.s.stack()[place].targets.as_slice().iter())
+                .filter_map(|target| target.as_object())
+                .any(|object| {
+                    self.s.is_current(object)
+                        && self.s.object(object.slot).on_battlefield()
+                        && self.s.is_commander(object.slot)
+                        && self.s.controller(object.slot) == you
+                })
+        })
+    }
+
+    /// Whether you control none of `names`, reading a target that is illegal by now as long as
+    /// it is still the object that was targeted (see CR 608.2b).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn controls_none_of(&self, names: Objects) -> bool {
+        let you = self.you();
+        !self
+            .objects_or_illegal_targets(names)
+            .any(|slot| self.s.object(slot).on_battlefield() && self.s.controller(slot) == you)
     }
 }

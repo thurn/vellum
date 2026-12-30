@@ -57,6 +57,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     events_damage_and_departures::BY_CARD,
     events_damage_entry_and_moves::BY_CARD,
     adventures::BY_CARD,
+    piles_and_limits::BY_CARD,
     aggregates::BY_CARD,
     amount_costs::BY_CARD,
     amounts::BY_CARD,

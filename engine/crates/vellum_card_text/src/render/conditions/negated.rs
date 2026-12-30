@@ -151,6 +151,13 @@ impl Ctx {
                 self.colored_symbols(objects, least, false)
             }
             Condition::HasSingleTarget(objects) => self.single_target(objects, false),
+            Condition::ControlsNoneOf(objects) => {
+                format!("you control one of {}", self.objects(objects))
+            }
+            Condition::TargetsControlledCommander(objects) => format!(
+                "{} doesn't target a commander you control",
+                self.objects(objects)
+            ),
             Condition::Paired(objects) => self.paired(objects, false),
             Condition::PairedWithSoulbond(objects) => self.paired_with_soulbond(objects, false),
             Condition::WasControlledBy(objects, players) => {

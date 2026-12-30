@@ -325,6 +325,8 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::ReceivedExcessThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
+        | Condition::TargetsControlledCommander(_)
+        | Condition::ControlsNoneOf(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::PairedWithSoulbond(_)

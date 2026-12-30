@@ -12,6 +12,11 @@ was not found and fixed in the same session. Newest first.
   says "revealed" belonged to the second group alone, and no type makes a reveal
   of every card found part of the split. Guard: the test
   `a_split_search_that_reveals_shows_every_card_found_before_dividing_them`.
+- "An opponent chooses" several cards at once asked the first opponent in turn
+  order, so with three or more players the controller had no say in who chose.
+  The single-card choice already asked. No type tells "an opponent" from "each
+  opponent", because `Players::EachOpponent` says both. Guard: the Guided
+  Passage scenario `AN_OPPONENT_CHOOSES_EACH_KIND` in the rules library.
 
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR

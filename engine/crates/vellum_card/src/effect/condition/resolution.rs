@@ -146,6 +146,8 @@ impl Condition {
             | Condition::ReceivedExcessThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::HasSingleTarget(objects)
+            | Condition::TargetsControlledCommander(objects)
+            | Condition::ControlsNoneOf(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::PairedWithSoulbond(objects)

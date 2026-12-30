@@ -529,6 +529,10 @@ impl<L: Layout> Scene<'_, L> {
             Condition::HasSingleTarget(names) => {
                 casting::have_a_single_target(self.s, self.objects(names), self.abilities(names))
             }
+            Condition::TargetsControlledCommander(names) => {
+                self.targets_controlled_commander(names)
+            }
+            Condition::ControlsNoneOf(names) => self.controls_none_of(names),
             Condition::EnteredThisTurn(names) => self.entered_this_turn(names),
             Condition::StrictlyGreatestPower(names) => self.strictly_greatest_power(names),
             Condition::CameUnderControlThisTurn => self

@@ -40,7 +40,14 @@ pub(crate) fn cards_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let count = run.scene().count_amount(count)?;
     let mut candidates = run.scene().objects(among);
-    let Some(player) = run.one(players) else {
+    // "An opponent chooses": the controller says which one (see CR 608.2d).
+    let chooser = if players == Players::EachOpponent {
+        let you = run.you();
+        choices::choose_a_player(run, you, players)?
+    } else {
+        run.one(players)
+    };
+    let Some(player) = chooser else {
         return Ok(Outcome::NOTHING);
     };
     if count == 0 {

@@ -265,6 +265,8 @@ impl Scope<'_> {
             | Condition::ReceivedExcessThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::HasSingleTarget(objects)
+            | Condition::TargetsControlledCommander(objects)
+            | Condition::ControlsNoneOf(objects)
             | Condition::Paired(objects)
             | Condition::PairedWithSoulbond(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),

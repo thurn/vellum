@@ -23814,5 +23814,42 @@
       "turn",
       "your"
     ]
+  },
+  "Astarion, the Decadent": {
+    "reason": "wording",
+    "note": "\"That player\" is the targeted opponent that the printed \"they\" names.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Bane's Contingency": {
+    "reason": "wording",
+    "note": "\"Instead\" is written as two branches: with a commander targeted it counters, scries and draws, and otherwise it only counters.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Catti-brie of Mithral Hall": {
+    "reason": "wording",
+    "note": "The counters removed to pay the cost are the +1/+1 counters the text already names.",
+    "missing": [],
+    "extra": [
+      "+1/+1"
+    ]
+  },
+  "Guided Passage": {
+    "reason": "wording",
+    "note": "The cards chosen are all the controller's, so returning them to their owners' hands puts them into your hand.",
+    "missing": [
+      "chosen",
+      "you"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }

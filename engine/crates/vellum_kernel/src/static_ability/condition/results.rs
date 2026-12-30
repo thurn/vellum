@@ -113,6 +113,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ReceivedExcessThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
+        | Condition::TargetsControlledCommander(_)
+        | Condition::ControlsNoneOf(_)
         | Condition::Renowned(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)

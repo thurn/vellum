@@ -238,6 +238,12 @@ fn parts_with(
                 .map(|(n, changed)| (format!("at least {n} colored symbols"), changed))
                 .collect()
         }
+        Condition::TargetsControlledCommander(which) => {
+            object_condition(which, Condition::TargetsControlledCommander, rebuild, valid)
+        }
+        Condition::ControlsNoneOf(which) => {
+            object_condition(which, Condition::ControlsNoneOf, rebuild, valid)
+        }
         Condition::HasSingleTarget(which) => {
             object_condition(which, Condition::HasSingleTarget, rebuild, valid)
         }

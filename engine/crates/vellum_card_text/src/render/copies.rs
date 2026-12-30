@@ -136,7 +136,15 @@ impl Ctx {
         if self.flipped_until_loss && count == Amount::ThatMany {
             return self.copy_for_each_flip(player, of, except, arrival);
         }
-        vec![self.copies_created(player, of, None, count, except, arrival)]
+        let lead = self.per_lead(of);
+        let copy = self.copies_created(player, of, None, count, except, arrival);
+        // "For each opponent, you create": the card keeps the subject after that lead.
+        let you = if lead.is_empty() || player != Players::You {
+            ""
+        } else {
+            "you "
+        };
+        vec![format!("{lead}{you}{copy}")]
     }
 
     /// "[Player] creates a token that's a copy of [object]", or "a 1/1 token copy of ...", with
