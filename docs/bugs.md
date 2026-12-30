@@ -36,6 +36,7 @@ was not found and fixed in the same session. Newest first.
   nothing named it. `of_what_left_for_the_graveyard` now reads the row, and the
   kernel keeps it while the trigger waits. Guard: the scenarios for Joven and
   Chandler and Grim Feast in `zone_moves`.
+
 - A creature chosen to block an attacker that costs life to block was then
   offered nothing to block, and the game stopped on a question with no answers.
   A chosen creature counts as declared before its attacker is picked, and the

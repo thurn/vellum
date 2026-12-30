@@ -121,7 +121,8 @@ pub(super) fn move_to<L: Layout>(
             continue;
         }
         let (game, _) = run.resolving();
-        game.state.choose_attacked(permanent, AttackTarget::Player(player));
+        game.state
+            .choose_attacked(permanent, AttackTarget::Player(player));
         // What it attacks can be read by a static ability.
         layers::refresh(game.state, game.table, game.sink)?;
         changed.insert(slot);

@@ -431,10 +431,7 @@ pub enum KeywordEffect {
     /// "[attackers] are now attacking [player]", with no choice and no new declaration (see CR
     /// 508.7). One whose controller can't attack that player keeps what it attacks. Portal
     /// Manipulator.
-    MoveAttackers {
-        attackers: Objects,
-        player: Players,
-    },
+    MoveAttackers { attackers: Objects, player: Players },
     /// Repeat the indexed delayed trigger for this object this turn. As with
     /// [`Effect::Delay`], the trigger carries the object. Each hit supplies its own amount.
     RepeatDamageWatch(Objects, u8),
