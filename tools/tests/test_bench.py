@@ -185,9 +185,18 @@ def test_target_dirs_rebuild_for_a_new_checkout_and_go_with_their_worktree(
     assert not (tmp_path / "gungraun" / "gone").exists()
 
     # A worktree's first run copies the gate's warm dir, then rebuilds its own code.
-    assert run_count(tmp_path, bash_executable, "a", "/repo/a", ["a"])[0].startswith(
-        "clean "
+    calls = run_count(
+        tmp_path,
+        bash_executable,
+        "a",
+        "/repo/a",
+        ["a"],
+        stub_extra=(
+            'df() { printf "Filesystem 1024-blocks Used Available Capacity Mounted\n'
+            'fs 1 1 20000000 1%% /\n"; }\n'
+        ),
     )
+    assert calls[0].startswith("clean ")
     assert (tmp_path / "targets" / "a" / "release").is_dir()
     assert run_count(tmp_path, bash_executable, "a", "/repo/a", ["a"]) == ["bench"]
     assert sorted(p.name for p in (tmp_path / "targets").iterdir()) == ["a", gate]
