@@ -40,6 +40,14 @@ was not found and fixed in the same session. Newest first.
   order the rules leave to a player from one the engine picks. Guard:
   `a_board_wipe_leaves_a_card_that_counts_the_cards_above_it_at_the_bottom` in
   `vellum_rules_tests`.
+- With several identical tokens sharing one slot, "whenever you gain control of
+  a creature, put a +1/+1 counter on it" gave each of three tokens three
+  counters. So did the same ability for a creature that you tap, becomes
+  untapped, phases in or gets counters. The list of events that each token
+  triggers for itself left these out. Guard: the `each_..._gets_one_counter`
+  tests in `vellum_rules_tests`' `counter_stacks`. No type ties the list to the
+  events that count a trigger once per token, because the count matches the
+  event that happened and the list matches the trigger.
 
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every

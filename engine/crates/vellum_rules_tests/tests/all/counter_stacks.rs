@@ -591,8 +591,11 @@ static BOUT: CardDef = CardDef {
         has_mana_cost: true,
         abilities: &[Ability::spell()
             .targeting(&[
-                TargetSpec::permanent(Filter::Whose(&Players::You)),
-                TargetSpec::permanent(Filter::Not(&Filter::Whose(&Players::You))),
+                TargetSpec::permanent(Filter::All(&[CREATURE, Filter::Whose(&Players::You)])),
+                TargetSpec::permanent(Filter::All(&[
+                    CREATURE,
+                    Filter::Not(&Filter::Whose(&Players::You)),
+                ])),
             ])
             .effect(&fight(target(), nth_target(1)))],
         ..Face::EMPTY
