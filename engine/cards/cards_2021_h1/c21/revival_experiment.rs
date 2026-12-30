@@ -23,5 +23,30 @@ pub static CARD: CardDef = Printed::RevivalExperiment
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const REVIVAL: &str = Card::RevivalExperiment;
+    const SIMULACRUM: &str = Card::SolemnSimulacrum;
+    const LANDS: &[&str] = &[
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Forest,
+        Card::Forest,
+        Card::Forest,
+    ];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Revival Experiment returns a twin for a second type")
+            .battlefield(P0, LANDS)
+            .graveyard(P0, &[SIMULACRUM, SIMULACRUM])
+            .hand(P0, &[REVIVAL])
+            .actions(&[
+                ME.casts(REVIVAL),
+                Resolve,
+                ME.picks_up_to(SIMULACRUM),
+                ME.picks_up_to(SIMULACRUM),
+                ME.has(Zone::Battlefield, SIMULACRUM, 2),
+                ME.has(Zone::Exile, REVIVAL, 1),
+                ME.life(14),
+            ]),
+    ];
 }

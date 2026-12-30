@@ -55,12 +55,13 @@ pub(super) fn by_permanent_type<L: Layout>(
         let (game, resolution) = run.resolving();
         // A card already chosen is collapsed apart from its twins: taking it again returns
         // one card, and taking a twin returns two.
-        let distinct = crate::engine::collapse(game.state, candidates & !chosen)
-            | crate::engine::collapse(game.state, candidates & chosen);
+        // Unchosen cards are offered first.
         let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
         list.push(Opt::Done)?;
-        for slot in distinct.sorted(|slot| slot) {
-            list.push(Opt::Object(slot))?;
+        for cards in [candidates & !chosen, candidates & chosen] {
+            for slot in crate::engine::collapse(game.state, cards).sorted(|slot| slot) {
+                list.push(Opt::Object(slot))?;
+            }
         }
         let picked = resolution.described_by(filter, |resolution| {
             choices::pick_among(game, resolution, player, list, prompt())

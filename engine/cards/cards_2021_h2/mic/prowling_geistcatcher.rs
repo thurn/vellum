@@ -53,5 +53,26 @@ pub static CARD: CardDef = Printed::ProwlingGeistcatcher
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const CATCHER: &str = Card::ProwlingGeistcatcher;
+    const ALTAR: &str = Card::AshnodsAltar;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Prowling Geistcatcher exiles a sacrificed card and counts a token")
+            .battlefield(P0, &[CATCHER, ALTAR, BEARS, Card::Plains, Card::Plains])
+            .hand(P0, &[Card::RaiseTheAlarm])
+            .actions(&[
+                ME.activates(ALTAR, 0),
+                ME.picks(BEARS),
+                Resolve,
+                ME.has(Zone::Exile, BEARS, 1),
+                ME.counters(CATCHER, CounterKind::PlusOne, 0),
+                ME.casts(Card::RaiseTheAlarm),
+                Resolve,
+                ME.activates(ALTAR, 0),
+                ME.picks("Soldier"),
+                Resolve,
+                ME.counters(CATCHER, CounterKind::PlusOne, 1),
+            ]),
+    ];
 }

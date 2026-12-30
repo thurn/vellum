@@ -38,5 +38,31 @@ pub static CARD: CardDef = Printed::ShadowgrangeArchfiend
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const ARCHFIEND: &str = Card::ShadowgrangeArchfiend;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Shadowgrange Archfiend gains the sacrificed creature's last power")
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[ARCHFIEND])
+            .permanents(P1, &[Permanent::new(BEARS).counters(CounterKind::PlusOne, 3)])
+            .actions(&[
+                ME.casts(ARCHFIEND),
+                Resolve,
+                Resolve,
+                THEM.has(Zone::Graveyard, BEARS, 1),
+                ME.life(25),
+            ]),
+    ];
 }

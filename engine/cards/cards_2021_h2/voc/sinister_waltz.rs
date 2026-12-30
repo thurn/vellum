@@ -33,5 +33,33 @@ pub static CARD: CardDef = Printed::SinisterWaltz
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const WALTZ: &str = Card::SinisterWaltz;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Neither chosen card can enter, and only the third goes to the library.
+        Scenario::new("Sinister Waltz bottoms only the card it did not choose")
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .battlefield(P1, &[Card::GrafdiggersCage])
+            .graveyard(P0, &[BEARS, BEARS, BEARS])
+            .hand(P0, &[WALTZ])
+            .actions(&[
+                ME.casts(WALTZ),
+                ME.targets(BEARS),
+                ME.targets(BEARS),
+                ME.targets(BEARS),
+                Resolve,
+                ME.has(Zone::Graveyard, BEARS, 2),
+                ME.has(Zone::Library, BEARS, 1),
+            ]),
+    ];
 }
