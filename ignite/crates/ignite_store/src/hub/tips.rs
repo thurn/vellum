@@ -676,11 +676,12 @@ pub fn regression(conn: &Connection, report: &RegressionReport, ticket: &str) ->
     Ok(())
 }
 
-/// Marks a check's regression fixed, after the check passes at a later tip.
+/// Marks a check's regression fixed, after the check passes at a later tip. A queued culprit
+/// search stays: the hub decides whether its answer is still wanted, and says so on the ticket
+/// when it drops the search.
 pub fn regression_fixed(conn: &Connection, check: &str) -> Result<()> {
     conn.execute(
-        "UPDATE regressions SET state = ?2, landing_attribution = NULL
-         WHERE check_name = ?1 AND state != ?2",
+        "UPDATE regressions SET state = ?2 WHERE check_name = ?1 AND state != ?2",
         params![check, FIXED],
     )?;
     Ok(())

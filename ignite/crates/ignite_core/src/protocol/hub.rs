@@ -504,7 +504,7 @@ pub struct RegressionFiled {
 mod landing_attribution;
 pub use landing_attribution::{
     BaselineFailure, BaselineResolution, CulpritSearcher, LandingAttribution, LandingRegression,
-    RegressionAttribution,
+    RegressionAttribution, Suspect,
 };
 
 #[path = "hub_comparisons.rs"]

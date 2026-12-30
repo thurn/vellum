@@ -23,7 +23,10 @@ use crate::checks::RunOptions;
 use crate::handles::Waited;
 use crate::server::{Context, Server, Verb, error_reply};
 use crate::steps;
-use crate::tip::{Fresh, TipRoundVerb, bisect, ticketed_landings, with_culprit};
+use crate::tip::{
+    CulpritHint, Fresh, TipRoundVerb, bisect_with_hint, test_suspect, ticketed_landings,
+    with_culprit,
+};
 
 pub(crate) const NAME: &str = "landing-attribution";
 
@@ -155,28 +158,43 @@ impl AttributionVerb {
             range => range,
         };
         let mut busy = false;
-        let culprit = range.map(|landings| {
-            bisect(
-                &landings,
-                &pending.baseline.inputs,
-                &report.last_good,
-                |at, fresh| {
-                    if steps::stop_requested() {
-                        return Some(Outcome::Incomplete);
-                    }
-                    match self.probe(ctx, &report, at, fresh) {
-                        Ok(Probe::Checked(outcome)) => outcome,
-                        Ok(Probe::Busy) => {
-                            busy = true;
-                            None
-                        }
-                        Err(error) => {
-                            eprintln!("ignite: probing {} at {at}: {error}", report.check);
-                            Some(Outcome::Incomplete)
-                        }
-                    }
-                },
-            )
+        let mut probe = |at: &Commit, fresh: Fresh| {
+            if steps::stop_requested() {
+                return Some(Outcome::Incomplete);
+            }
+            match self.probe(ctx, &report, at, fresh) {
+                Ok(Probe::Checked(outcome)) => outcome,
+                Ok(Probe::Busy) => {
+                    busy = true;
+                    None
+                }
+                Err(error) => {
+                    eprintln!("ignite: probing {} at {at}: {error}", report.check);
+                    Some(Outcome::Incomplete)
+                }
+            }
+        };
+        let suspect = pending.suspect.as_ref();
+        // Testing only a suspect that the range lacks has nothing to report.
+        let mut outside = false;
+        let culprit = range.map(|landings| match suspect {
+            Some(suspect) if suspect.only => {
+                let found = test_suspect(&landings, &report.last_good, &suspect.commit, probe);
+                outside = found.is_none();
+                found
+            }
+            _ => {
+                let hint = suspect.map(|suspect| CulpritHint {
+                    first_bad: suspect.commit.clone(),
+                });
+                bisect_with_hint(
+                    &landings,
+                    &pending.baseline.inputs,
+                    &report.last_good,
+                    hint.as_ref(),
+                    &mut probe,
+                )
+            }
         });
         if steps::stop_requested() || (busy && self.landing_trees > 1) {
             return Ok(false);
@@ -186,6 +204,8 @@ impl AttributionVerb {
             report.search = Some(CulpritSearch::NotRun {
                 why: "this machine has no spare landing tree for historical checks".to_owned(),
             });
+            report
+        } else if outside {
             report
         } else {
             with_culprit(report, culprit)
