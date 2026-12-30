@@ -75,4 +75,7 @@ PHRASES: list[tuple[str, str]] = [
     # (Shadowheart, Dark Justiciar). Earlier rules in `card_words` drop the possessive
     # and reduce "that creature's power" to "power".
     (r"\bthe sacrificed creature power\b", "power"),
+    # "Put your choice of a first strike or trample counter" is "put a first strike or trample
+    # counter": whoever puts the counter chooses its kind.
+    (r"\bput your choice of (?=an? [^.]*?\bcounter\b)", "put "),
 ]

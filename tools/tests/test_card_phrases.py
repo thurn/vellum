@@ -76,6 +76,12 @@ class Phrases(unittest.TestCase):
             "create a 2/2 colorless Soldier Wizard creature token named Cadet .",
         )
 
+    def test_a_choice_of_counter_kind(self) -> None:
+        self.assert_same_words(
+            "put your choice of a +1/+1 , first strike , or trample counter on that creature .",
+            "put a +1/+1 , first strike , or trample counter on that creature .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
