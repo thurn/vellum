@@ -487,3 +487,11 @@ impl Ctx {
         Some(clauses)
     }
 }
+
+/// `cast`, "cast an instant or sorcery spell from your hand", with the spell's mana value limited
+/// by a die `result`: "an instant or sorcery spell with mana value less than or equal to the other
+/// result from your hand".
+pub(super) fn spell_within(cast: &str, result: &str) -> String {
+    let said = format!(" spell with mana value less than or equal to {result} from ");
+    cast.replacen(" spell from ", &said, 1)
+}

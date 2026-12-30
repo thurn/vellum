@@ -87,6 +87,14 @@ impl Ctx {
                 {
                     cast.replacen(" spell ", " spell with lesser mana value ", 1)
                 }
+                // "An instant or sorcery spell with mana value less than or equal to the other
+                // result from your hand", of two dice (`Ctx::assign_pair`).
+                Some(Amount::Plus(1, &Amount::ThatMany))
+                    if let Some(result) = c.result
+                        && cast.contains(" spell from ") =>
+                {
+                    super::dice::spell_within(&cast, result)
+                }
                 Some(below) => {
                     let limit = c.amount(below);
                     format!("{cast} if the spell's mana value is less than {limit}")

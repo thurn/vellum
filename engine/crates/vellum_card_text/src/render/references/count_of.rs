@@ -91,6 +91,13 @@ impl Ctx {
                     crate::DividedTotal::X | crate::DividedTotal::Of(_) | crate::DividedTotal::UpTo(_),
                 ..
             } => format!("X {plural}"),
+            // "Draw cards equal to that result".
+            Amount::ThatMany
+                if let Some(result) = self.result
+                    && plural == "cards" =>
+            {
+                format!("cards equal to {result}")
+            }
             // "A number of Treasure tokens equal to the other result".
             Amount::ThatMany if let Some(result) = self.result => {
                 format!("a number of {plural} equal to {result}")

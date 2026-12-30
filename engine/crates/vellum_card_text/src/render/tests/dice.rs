@@ -2,9 +2,9 @@
 
 use super::{one_face, render};
 use crate::prelude::{
-    Ability, Amount, CardDef, ChoiceEffect, Cost, Effect, Face, FlavorWord, LibraryOrder, Objects,
-    Players, Types, dig, draw, mana, may_cast_up_to_free, row, row_up, sequence, taken_into_hand,
-    you,
+    Ability, Amount, CardDef, CastFace, CastTerms, ChoiceEffect, Cost, Effect, Face, Filter,
+    FlavorWord, LibraryOrder, Objects, Players, Types, Zone, cards_in, dig, draw, mana,
+    may_cast_up_to_free, row, row_up, sequence, taken_into_hand, you,
 };
 
 /// Arcane Investigator: the flavor word, the roll, and a row a line, with the em dash and bar
@@ -139,7 +139,7 @@ fn a_pair_names_the_result_each_instruction_reads() {
     assert_eq!(
         render(&ROLLER),
         "{0}: Roll two d12 and choose one result. You gain life equal to that result. Then draw \
-         a number of cards equal to the other result."
+         cards equal to the other result."
     );
 }
 
@@ -184,5 +184,49 @@ fn a_groups_table_renders_as_printed() {
         "{0}: Roll a d20 and add 3.\n1—14 | Draw a card.\n15+ | Draw two cards.\n{0}: Roll a d20. \
          Draw a card. You may cast up to X spells from among cards exiled this way without paying \
          their mana costs.\n1—19 | X is one.\n20 | X is three."
+    );
+}
+
+/// A spell offered within a die result has the limit before the zone it is cast from.
+#[test]
+fn a_pair_limits_the_mana_value_of_a_spell_offered() {
+    static TERMS: CastTerms = CastTerms::FREE.spells(&Filter::Types(Types::INSTANT));
+    static PAIR: Effect = Effect::assign_pair(
+        &Effect::Draw {
+            player: you(),
+            count: Amount::ThatMany,
+        },
+        &Effect::MayCast {
+            player: you(),
+            card: cards_in(Zone::Hand, &Players::You, Filter::Any),
+            terms: &TERMS,
+            free_below: Some(Amount::Plus(1, &Amount::ThatMany)),
+            copy: false,
+            face: CastFace::Up,
+            within_x: false,
+            any_number: false,
+            instead: None,
+        },
+    );
+    static ROLLER: CardDef = one_face(
+        "Test Roller",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::Choice(
+                ChoiceEffect::RollGroup(crate::effect::GroupRoll {
+                    players: Players::You,
+                    count: Amount::Fixed(2),
+                    sides: 8,
+                    bonus: Amount::Fixed(0),
+                    highest_only: false,
+                    then: &[PAIR],
+                }),
+            ))])],
+    );
+    assert_eq!(
+        render(&ROLLER),
+        "{0}: Roll two d8 and choose one result. Draw cards equal to that result. Then you may \
+         cast an instant spell with mana value less than or equal to the other result from your \
+         hand without paying its mana cost."
     );
 }
