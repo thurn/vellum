@@ -415,6 +415,14 @@
       "3"
     ]
   },
+  "Zaffai, Thunder Conductor": {
+    "reason": "wording",
+    "note": "\"A random opponent\" and \"an opponent chosen at random\" pick the same way.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
   "Zuko's Conviction": {
     "reason": "wording",
     "note": "The card is targeted in your own graveyard, so returning it to the battlefield under its owner's control is putting it there under yours.",
