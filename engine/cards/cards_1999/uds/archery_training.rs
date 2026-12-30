@@ -49,9 +49,10 @@ pub mod scenarios {
             // Cast after combat, so that no attack is offered before the upkeep.
             .at(1, P0, TurnStep::PostcombatMain)
             .hand(P0, &[TRAINING])
-            .battlefield(P0, &[Card::Plains, Prop::Vanilla])
+            .battlefield(P0, &[Card::Plains, Prop::Vanilla, Prop::GreenCreature])
             .actions(&[
                 ME.casts(TRAINING),
+                ME.targets(Prop::GreenCreature),
                 Resolve,
                 advance_to(3, TurnStep::Upkeep),
                 Resolve,
@@ -60,7 +61,7 @@ pub mod scenarios {
                 advance_to(3, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(Prop::Vanilla),
-                ME.activates_granted(Prop::Vanilla, 0),
+                ME.activates_granted(Prop::GreenCreature, 0),
                 Resolve,
                 ME.has(Zone::Graveyard, Prop::Vanilla, 1),
             ]),
@@ -69,10 +70,11 @@ pub mod scenarios {
             // Cast after combat, so that no attack is offered before the upkeep.
             .at(1, P0, TurnStep::PostcombatMain)
             .hand(P0, &[TRAINING, Card::Disenchant])
-            .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains, Prop::Vanilla])
+            .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains, Prop::Vanilla, Prop::GreenCreature])
             .interaction(&[Card::Disenchant])
             .actions(&[
                 ME.casts(TRAINING),
+                ME.targets(Prop::GreenCreature),
                 Resolve,
                 advance_to(3, TurnStep::Upkeep),
                 Resolve,
@@ -80,7 +82,7 @@ pub mod scenarios {
                 advance_to(3, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(Prop::Vanilla),
-                ME.activates_granted(Prop::Vanilla, 0),
+                ME.activates_granted(Prop::GreenCreature, 0),
                 ME.casts(Card::Disenchant),
                 Resolve,
                 Resolve,

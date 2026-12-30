@@ -67,7 +67,6 @@ pub mod scenarios {
                 Resolve,
                 ME.target_count(1),
                 ME.casts(Prop::Removal),
-                ME.targets(Prop::GreenCreature),
                 Resolve,
                 Resolve,
                 ME.has(Zone::Graveyard, DRAKE, 1),
