@@ -357,6 +357,7 @@ was not found and fixed in the same session. Newest first.
   the two kinds of decision apart, since one `Decision` holds either. Guard: the
   tests in `multiplayer::secret_choices` in `vellum_rules_tests` and Negan's
   scenarios in `library/votes.rs`, which both oracles play too.
+
 - A copy of a spell that creatures had convoked treated no creature as having
   convoked it, so a copied Lethal Scheme had no creature connive. `put_copy`
   copied the choices made for the original and left out the objects that paid
