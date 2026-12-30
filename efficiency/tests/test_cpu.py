@@ -765,6 +765,31 @@ def test_landing_breakdown_ranks_commands_and_unions_waits(
                 instructions=None,
                 at_time=f"2026-12-02T10:{time}Z",
             )
+        for machine_id, rec_id, session, verb, family, seconds, time in [
+            ("mac", 1, "first", "cached", "source", 0, "11:00"),
+            ("mac", 2, "first", "disk-sample", "land", 720, "11:12"),
+            ("mac", 3, "first", "cached", "source", 0, "11:08"),
+            ("mac", 4, "first", "wait", "land:retry-repair", 120, "11:10"),
+            ("mac", 5, "first", "wait", "land:interrupted", 90, "11:11"),
+            ("mac", 6, "first", "wait", "land:worker-resume", 60, "11:12"),
+            ("mac", 7, "first", "land-refusal", "conflict", 0, "11:12"),
+            ("mac", 8, "second", "cached", "source", 0, "12:00"),
+            ("other", 1, "second", "cached", "source", 0, "12:05"),
+        ]:
+            _seed_record(
+                conn,
+                rec_id,
+                machine=machine_id,
+                ticket="CLAIMS",
+                session=session,
+                klass="land",
+                verb=verb,
+                family=family,
+                wall_s=seconds,
+                cpu_s=0,
+                instructions=None,
+                at_time=f"2026-12-02T{time}:00Z",
+            )
     scope = Scope(Range("2026-12-02T00:00:00", "2026-12-03T00:00:00", "one day"))
     monkeypatch.setattr(cli, "from_arguments", lambda _: scope)
     assert "landing_breakdown" not in query(capsys, "cpu")
@@ -773,7 +798,19 @@ def test_landing_breakdown_ranks_commands_and_unions_waits(
     assert result["adjusted_for_deliveries"]
     assert result["previous_deliveries"] == 1
     assert result["previous_wait_minutes"] == 0.0
-    assert result["wait_minutes"] == 5.0
+    assert result["wait_minutes"] == 7.5
+    assert [row for row in result["uncovered_waits"] if row["ticket"] == "CLAIMS"] == [
+        {
+            "ticket": "CLAIMS",
+            "start": "2026-12-02T11:00:00Z",
+            "end": "2026-12-02T11:08:00Z",
+            "minutes": 8.0,
+        }
+    ]
+    assert [(row["ticket"], row["minutes"]) for row in result["between_sessions"]] == [
+        ("CLAIMS", 48.0),
+        ("CLAIMS", 5.0),
+    ]
     allocation, module, build, repair, *waits = result["families"]
     assert (
         allocation["family"],
@@ -803,17 +840,19 @@ def test_landing_breakdown_ranks_commands_and_unions_waits(
         repair["count"],
         repair["minutes"],
         repair["previous_minutes"],
-    ) == ("land:retry-repair", "repairs", 2, 1.5, 2.0)
+    ) == ("land:retry-repair", "repairs", 3, 3.5, 2.0)
     assert {row["family"]: (row["kind"], row["minutes"]) for row in waits} == {
         "land:disk-reclaim": ("disk_waits", 2.5),
-        "land:interrupted": ("interruptions", 2.0),
-        "land:worker-resume": ("worker_resumes", 0.5),
+        "land:interrupted": ("interruptions", 3.5),
+        "land:worker-resume": ("worker_resumes", 1.5),
         "test:outputs-in-use": ("other_waits", 2.0),
     }
     assert cli.main(["cpu", "--breakdown", "--no-ingest"]) == 0
     rendered = capsys.readouterr().out
     assert "ignite why allocations:rules" in rendered
     assert "ignite why module:" not in rendered
-    assert "Time covered by waits  5.00 min" in rendered
+    assert "Time covered by waits  7.50 min" in rendered
+    assert "Uncovered landing waits" in rendered
+    assert "Between landing sessions" in rendered
     assert "\nLanding interruptions\n" in rendered
     assert "\nWorker resumes\n" in rendered

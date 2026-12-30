@@ -7,11 +7,13 @@ from collections import defaultdict
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from itertools import groupby
 
 from . import ignite, paths
 from .ingest import SourceError
 from .pushes import covered
-from .scope import Scope, parse_time
+from .scope import Range, Scope, parse_time
 
 WAIT_KINDS = {
     "retry-repair": "repairs",
@@ -23,6 +25,8 @@ WAIT_KINDS = {
 # Ignite records repair intervals with the wait verb, but they measure repair work.
 WAIT_TOTAL_KINDS = ("interruptions", "worker_resumes", "disk_waits", "other_waits")
 KINDS: tuple[str, ...] = ("checks", "builds", "repairs", *WAIT_TOTAL_KINDS)
+Claim = tuple[str, str]
+Span = tuple[float, float, Claim | None]
 
 
 @dataclass(frozen=True)
@@ -53,12 +57,66 @@ class Family:
 
 
 @dataclass(frozen=True)
+class Gap:
+    ticket: str
+    start: str
+    end: str
+    minutes: float
+
+
+@dataclass(frozen=True)
 class Breakdown:
     previous_deliveries: int | None
     adjusted_for_deliveries: bool
     wait_minutes: float
     previous_wait_minutes: float | None
     families: list[Family]
+    uncovered_waits: list[Gap]
+    between_sessions: list[Gap]
+
+
+def utc_stamp(seconds: float) -> str:
+    return (
+        datetime.fromtimestamp(seconds, timezone.utc).isoformat().replace("+00:00", "Z")
+    )
+
+
+def landing_gaps(
+    by_ticket: dict[str, list[Span]], window: Range
+) -> tuple[list[Gap], list[Gap]]:
+    """Union recorded coverage per ticket and classify the gaps by the claims at their bounds."""
+    uncovered: list[Gap] = []
+    between: list[Gap] = []
+    for ticket, spans in by_ticket.items():
+        reach = float("-inf")
+        ending_claims: set[Claim] = set()
+        for start, rows in groupby(
+            sorted(spans, key=lambda span: span[0]), lambda span: span[0]
+        ):
+            group = list(rows)
+            starting_claims = {claim for _, _, claim in group if claim is not None}
+            # Match Ignite's one-second minimum for landing timing records.
+            if start - reach >= 1.0 and ending_claims and starting_claims:
+                end = utc_stamp(start)
+                if window.holds(end):
+                    gaps = uncovered if ending_claims & starting_claims else between
+                    gaps.append(
+                        Gap(
+                            ticket,
+                            utc_stamp(reach),
+                            end,
+                            round((start - reach) / 60, 2),
+                        )
+                    )
+            for _, end_seconds, claim in group:
+                if end_seconds > reach:
+                    reach = end_seconds
+                    ending_claims.clear()
+                if end_seconds == reach and claim is not None:
+                    ending_claims.add(claim)
+    for gaps in (uncovered, between):
+        gaps.sort(key=lambda gap: (-gap.minutes, gap.start, gap.ticket))
+    return uncovered, between
 
 
 def wait_seconds(records: list[Record]) -> float:
@@ -119,10 +177,12 @@ def query(
 
     current: dict[tuple[str, str], list[Record]] = defaultdict(list)
     baseline: dict[tuple[str, str], list[Record]] = defaultdict(list)
-    # Disk samples cover the containing verb, including any waits and work already
-    # recorded inside it. A cached check or skipped build did not run a command.
-    clause = """class = 'land' AND wall_seconds > 0
-      AND verb IN ('land', 'check', 'replay', 'test', 'build', 'wait')"""
+    spans: dict[str, list[Span]] = defaultdict(list)
+    # Disk samples span an entire verb, including times with no recorded activity.
+    # Verdicts and cache hits can mark a gap boundary without adding any work.
+    clause = """class = 'land' AND verb IN (
+      'land', 'check', 'replay', 'test', 'build', 'wait',
+      'express-command', 'land-refusal', 'disk-refusal', 'cached')"""
     params: list[str] = []
     start = previous.since if previous is not None else scope.range.since
     for column, suffix, value in (
@@ -153,6 +213,18 @@ def query(
         bead = ticket_of(ticket, session, at, seconds, queued)
         if cohort is not None and bead not in cohort:
             continue
+        label = ticket or bead
+        if label is not None:
+            end = parse_time(at).timestamp()
+            claim = (machine, session) if session else None
+            spans[label].append((end - seconds, end, claim))
+        if seconds <= 0 or verb in (
+            "express-command",
+            "land-refusal",
+            "disk-refusal",
+            "cached",
+        ):
+            continue
         family = str(name or "unknown")
         phase = str(verb)
         if verb == "wait":
@@ -163,7 +235,7 @@ def query(
         else:
             kind = "checks"
         owner = session or tree or ticket or f"record-{rec_id}"
-        row = Record(machine, rec_id, ticket or bead, owner, at, seconds, phase)
+        row = Record(machine, rec_id, label, owner, at, seconds, phase)
         bucket = current if scope.range.holds(at) else baseline
         bucket[kind, family].append(row)
 
@@ -217,10 +289,13 @@ def query(
         if kind in WAIT_TOTAL_KINDS:
             previous_waits.extend(records)
     ranked.sort(key=lambda row: (KINDS.index(row[1].kind), -row[0], row[1].family))
+    uncovered, between = landing_gaps(spans, scope.range)
     return Breakdown(
         previous_deliveries,
         adjusted,
         round(wait_seconds(waits) / 60, 2),
         round(wait_seconds(previous_waits) / 60, 2) if previous is not None else None,
         [row for _, row in ranked],
+        uncovered,
+        between,
     )

@@ -9,10 +9,14 @@ import re
 import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import timezone, tzinfo
 from typing import TYPE_CHECKING
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from .scope import parse_time
 
 if TYPE_CHECKING:
-    from .landing_breakdown import Breakdown
+    from .landing_breakdown import Breakdown, Gap
 
 
 @dataclass
@@ -159,7 +163,8 @@ FIELDS: dict[str, str] = {
     "An available check name is linked to the command record, whose duration can cover "
     "multiple checks. "
     "Wait totals count overlapping spans once per operation and omit repair intervals and "
-    "disk samples.",
+    "disk samples. Gaps between landing records include their bounds and ticket. "
+    "A gap is an uncovered wait when a machine and session match at both bounds.",
 }
 
 
@@ -293,7 +298,36 @@ def landing_breakdown_lines(data: Breakdown) -> list[str]:
                 ),
             ]
         )
+    lines.extend(landing_gap_lines("Uncovered landing waits", data.uncovered_waits))
+    lines.extend(landing_gap_lines("Between landing sessions", data.between_sessions))
     return lines
+
+
+def landing_gap_lines(title: str, gaps: list[Gap]) -> list[str]:
+    if not gaps:
+        return []
+    display_zone: tzinfo
+    try:
+        display_zone = ZoneInfo("America/Los_Angeles")
+    except ZoneInfoNotFoundError:
+        display_zone = timezone.utc
+
+    def bound(value: str) -> str:
+        return (
+            parse_time(value).astimezone(display_zone).strftime("%b %d %I:%M:%S %p %Z")
+        )
+
+    return [
+        "",
+        title,
+        *table(
+            ["ticket", "start", "end", "min"],
+            [
+                [gap.ticket, bound(gap.start), bound(gap.end), gap.minutes]
+                for gap in gaps
+            ],
+        ),
+    ]
 
 
 def text(result: Result) -> str:
