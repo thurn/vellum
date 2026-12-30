@@ -220,6 +220,155 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
     assert ignite_builds["ignite-clippy"].outputs == ("ignite/target/clippy",)
 
 
+def _pack_fixture_crate(
+    root: Path, name: str, files: dict[str, str], dependency: str = ""
+) -> None:
+    crate = root / name
+    manifest = f'[package]\nname = "{name}"\nversion = "0.1.0"\nedition = "2024"\n'
+    if dependency:
+        manifest += f'[dependencies]\n{dependency} = {{ path = "../{dependency}" }}\n'
+    for path, source in {"Cargo.toml": manifest, **files}.items():
+        file = crate / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(source)
+
+
+@pytest.fixture
+def cargo_pack_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    if shutil.which("cargo") is None:
+        pytest.skip("Cargo is needed to inspect compiled units")
+    target = tmp_path / "target"
+    monkeypatch.setenv("CARGO_TARGET_DIR", str(target))
+    monkeypatch.setenv("CARGO_BUILD_BUILD_DIR", str(target))
+    return target
+
+
+def _compiled_targets(root: Path, command: list[str]) -> list[str]:
+    result = subprocess.run(
+        [*command, "--offline", "--message-format=json"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    artifacts = map(json.loads, result.stdout.splitlines())
+    return sorted(
+        artifact["target"]["name"]
+        for artifact in artifacts
+        if artifact["reason"] == "compiler-artifact" and not artifact["fresh"]
+    )
+
+
+def _pack_fixture_workspace(root: Path, members: list[str]) -> None:
+    (root / "Cargo.toml").write_text(
+        f'[workspace]\nmembers = {json.dumps(members)}\nresolver = "3"\n'
+        "[profile.dev]\ndebug = 0\nincremental = false\n"
+    )
+    subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=root, check=True)
+
+
+def test_integration_pack_reuses_both_test_binaries(cargo_pack_fixture: Path) -> None:
+    from vellum_tools.ignite import gate_targets
+
+    target = cargo_pack_fixture
+    root = target.parent
+    names = ["ignite_core", "ignite_daemon", "ignite_cli"]
+    _pack_fixture_crate(
+        root, "ignite_core", {"src/lib.rs": "pub fn input() -> u8 { 1 }"}
+    )
+    _pack_fixture_crate(
+        root,
+        "ignite_daemon",
+        {"src/lib.rs": "pub fn input() -> u8 { ignite_core::input() }"},
+        "ignite_core",
+    )
+    _pack_fixture_crate(
+        root,
+        "ignite_cli",
+        {
+            "tests/integration.rs": "#[test] fn check() { assert!(ignite_core::input() > 0); }",
+            "tests/unrelated.rs": 'compile_error!("the integration build selected this test");',
+        },
+        "ignite_core",
+    )
+    _pack_fixture_workspace(root, names)
+    packages = [{"name": name} for name in names]
+    selected = gate_targets.integration_command(
+        ["build", "--locked", "--workspace"], packages
+    )
+    # Cargo reports its own units. Nextest forwards these package and target flags to Cargo.
+    command = ["cargo", "test", *selected[3:]]
+    units = ["ignite_core", "ignite_daemon", "integration"]
+
+    assert _compiled_targets(root, command) == units
+    packed = target.rename(root / "ignite-pack")
+    assert _compiled_targets(root, command) == units
+    shutil.rmtree(target)
+    packed.rename(target)
+    assert _compiled_targets(root, command) == []
+
+    (root / "ignite_core/src/lib.rs").write_text("pub fn input() -> u8 { 2 }")
+    assert _compiled_targets(root, command) == units
+
+
+def test_recorder_pack_rebuilds_shared_units_after_a_library_edit(
+    cargo_pack_fixture: Path,
+) -> None:
+    from vellum_tools.ignite import client_build
+
+    target = cargo_pack_fixture
+    root = target.parent
+    _pack_fixture_crate(
+        root, "vellum_kernel", {"src/lib.rs": "pub fn input() -> u8 { 1 }"}
+    )
+    _pack_fixture_crate(
+        root,
+        "vellum_inspect",
+        {
+            "src/lib.rs": "pub fn input() -> u8 { vellum_kernel::input() }",
+            "src/bin/client.rs": "fn main() { assert!(vellum_inspect::input() > 0); }",
+        },
+        "vellum_kernel",
+    )
+    _pack_fixture_crate(
+        root,
+        "vellum_record",
+        {"src/bin/record.rs": "fn main() { assert!(vellum_inspect::input() > 0); }"},
+        "vellum_inspect",
+    )
+    _pack_fixture_crate(root, "client_workspace_hack", {"src/lib.rs": ""})
+    _pack_fixture_workspace(
+        root,
+        ["vellum_kernel", "vellum_inspect", "vellum_record", "client_workspace_hack"],
+    )
+    assert _compiled_targets(root, client_build.HEADLESS_BUILD) == [
+        "client",
+        "client_workspace_hack",
+        "record",
+        "vellum_inspect",
+        "vellum_kernel",
+    ]
+    packed = target.rename(root / "client-pack")
+    shutil.copytree(packed, target)
+    assert _compiled_targets(root, client_build.RECORDER_BUILD) == []
+
+    (root / "vellum_kernel/src/lib.rs").write_text("pub fn input() -> u8 { 2 }")
+    assert _compiled_targets(root, client_build.RECORDER_BUILD) == [
+        "record",
+        "vellum_inspect",
+        "vellum_kernel",
+    ]
+
+    # Losing the restored compiler outputs makes the unrelated workspace hack cold too.
+    shutil.rmtree(target)
+    assert _compiled_targets(root, client_build.RECORDER_BUILD) == [
+        "client_workspace_hack",
+        "record",
+        "vellum_inspect",
+        "vellum_kernel",
+    ]
+
+
 def test_cloud_runs_the_client_families_and_refuses_no_client_path() -> None:
     config = tomllib.loads((REPO / "ignite.toml").read_text())
     cloud = config["pool"]["cloud"]
