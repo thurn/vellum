@@ -2,8 +2,9 @@
 //!
 //! Implements: CR 706.1, CR 706.2, CR 706.3, CR 706.6
 
-use vellum_card::{Amount, Effect, Roll};
+use vellum_card::{Amount, Effect, Players, Roll};
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::chance;
@@ -166,4 +167,95 @@ fn several<L: Layout>(
         }
     }
     Ok(outcome)
+}
+
+/// [`ChoiceEffect::RollGroup`](vellum_card::ChoiceEffect::RollGroup): "Each player rolls a d20.
+/// If one or more opponents had the highest result, ...". Every die of every player is rolled
+/// before anything is done about one (see [CR 101.4]), and `then` runs in the same resolution
+/// ([CR 706.3b]). `bonus` is "modifiers to the roll which add to or subtract from the natural
+/// result" ([CR 706.2]), added once to each player's group. A die ignored is never settled, so
+/// nothing triggers on it ([CR 706.6]).
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+/// [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
+/// [CR 706.3b]: https://yawgatog.com/resources/magic-rules/#R7063b
+/// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+#[cold]
+#[inline(never)]
+pub(crate) fn group<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    (count, sides, highest_only): (Amount, u8, bool),
+    bonus: Amount,
+    then: &'static [Effect],
+) -> Result<Outcome<L>, Stop> {
+    let source = run.resolution().source();
+    let count = run.scene().value(count)?.clamp(0, MOST_DICE);
+    let bonus = run.scene().value(bonus)?;
+    let mut groups = Vec::new();
+    if count > 0 {
+        for player in run.in_turn_order(players) {
+            let kept = retained(run.game(), player, (count, sides), highest_only)?;
+            groups.push((player, kept));
+        }
+    }
+    let mut highest = 0;
+    let mut rollers = PlayerSet::NOBODY;
+    let mut total = 0;
+    for (player, kept) in groups {
+        let sum = kept.iter().map(|&natural| i64::from(natural)).sum::<i64>() + bonus;
+        total = total.max(sum);
+        let modified = if kept.len() == 1 { bonus } else { 0 };
+        for (place, &natural) in kept.iter().enumerate() {
+            let result = i64::from(natural) + modified;
+            run.game().settle(Event::DieRolled {
+                player,
+                sides,
+                result: u8::try_from(result.max(0)).unwrap_or(u8::MAX),
+                natural,
+                source,
+                // The highest comes first: "if any of those results was 10 or higher" reads it.
+                leads: place == 0,
+            })?;
+        }
+        rolled_dice(run, player)?;
+        // The bonus is the same for every player, so the natural results rank them.
+        let best = kept.first().copied().unwrap_or(0);
+        if best > highest {
+            highest = best;
+            rollers = PlayerSet::NOBODY;
+        }
+        if best == highest {
+            rollers.insert(player);
+        }
+    }
+    run.keep_highest_rollers(rollers);
+    let total = u32::try_from(total).unwrap_or(u32::MAX);
+    let rolled = Outcome::of(Bitboard::EMPTY, total)?;
+    run.carry_out_sequence_after(rolled, then)
+}
+
+/// The natural results `player` retains of `count` dice with `sides` faces rolled at one time, the
+/// highest first: all but those that an effect has them ignore ([CR 706.6]), or with
+/// `highest_only` the highest alone, of no more dice than a `u8` counts.
+///
+/// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+fn retained<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    (count, sides): (i64, u8),
+    highest_only: bool,
+) -> Result<Vec<u8>, Full> {
+    let extra = extra_dice_ignore_lowest(game, player)?;
+    if highest_only || count == 1 {
+        let ignored = u8::try_from(count - 1 + i64::from(extra)).unwrap_or(u8::MAX);
+        return Ok(vec![chance::roll(
+            game.state, game.sink, player, sides, ignored,
+        )?]);
+    }
+    let count = u16::try_from(count).map_err(|_| Full::here())?;
+    let faces = chance::roll_several(game.state, game.sink, player, sides, count, extra)?;
+    Ok(((1..=sides).zip(&faces).rev())
+        .flat_map(|(result, &shown)| std::iter::repeat_n(result, usize::from(shown)))
+        .collect())
 }

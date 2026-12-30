@@ -561,6 +561,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackYouOrYourPermanents(_)
+        | Governed::AttackPlayersOrPlaneswalkers(..)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::AttackItsOwnerOrPlaneswalkers(_)

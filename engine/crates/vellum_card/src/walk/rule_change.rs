@@ -242,7 +242,8 @@ impl crate::RuleChange {
             }
             Governed::AttackLimitAgainst(players, _) | Governed::AttackDespiteDefenderAgainst(players) => players.walk(visit),
             Governed::SpellXAtMost(max) => max.walk(visit),
-            Governed::UntapDuringUntapStepOf { objects, players } => {
+            Governed::AttackPlayersOrPlaneswalkers(objects, players)
+            | Governed::UntapDuringUntapStepOf { objects, players } => {
                 objects.walk(visit);
                 players.walk(visit);
             }

@@ -393,6 +393,20 @@ impl Ctx {
         format!("creatures {theirs} control can't attack {walkers} {who} control")
     }
 
+    /// "If one or more opponents had the highest result, this creature can't attack those players or
+    /// planeswalkers they control", of an effect that names the players it bars.
+    pub(super) fn cant_attack_players(&mut self, attackers: Objects, attacked: Players) -> String {
+        let creatures = self.objects(attackers);
+        if attacked == Players::HighestRollers {
+            return format!(
+                "if one or more opponents had the highest result, {creatures} can't attack those \
+                 players or planeswalkers they control"
+            );
+        }
+        let who = self.player(attacked);
+        format!("{creatures} can't attack {who} or planeswalkers they control")
+    }
+
     /// "Each creature that's enchanted by an Aura you control can't attack you or planeswalkers
     /// you control.": of the creatures, and of `who` as what they may not attack.
     pub(super) fn attack_you_restriction(

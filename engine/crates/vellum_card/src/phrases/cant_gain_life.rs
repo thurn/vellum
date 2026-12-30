@@ -61,6 +61,7 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         | Players::YouAnd(_)
         | Players::DamagedThisWay
         | Players::Unpaid
+        | Players::HighestRollers
         | Players::WithNumber(_)
         | Players::DidntDiscard(_)
         | Players::DidntDiscardCount { .. }

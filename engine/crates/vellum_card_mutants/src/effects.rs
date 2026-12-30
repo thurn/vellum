@@ -370,6 +370,30 @@ pub(super) fn effect_neighbours(
             }
         }
         Effect::RollDie(roll) => roll_die_children(roll, at, out),
+        Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+            players,
+            count,
+            sides,
+            bonus,
+            highest_only,
+            then,
+        })) => {
+            for (i, step) in then.iter().enumerate() {
+                let rebuild: Rebuild = Rc::new(move |changed| {
+                    let mut steps = then.to_vec();
+                    steps[i] = *changed;
+                    Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+                        players,
+                        count,
+                        sides,
+                        bonus,
+                        highest_only,
+                        then: leak_slice(steps),
+                    }))
+                });
+                visit_child(step, &format!("{at}, after the rolls {i}"), &rebuild, out);
+            }
+        }
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => {
             coin_flip_children(*flips, at, out);
         }
@@ -619,6 +643,9 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             | ChoiceEffect::CollectOptions { effects, .. },
         ) => effects.iter().collect(),
         Effect::Throw(throw) => throw.hit.iter().collect(),
+        Effect::Choice(ChoiceEffect::RollGroup(vellum_card::GroupRoll { then, .. })) => {
+            then.iter().collect()
+        }
         Effect::If {
             then, otherwise, ..
         } => std::iter::once(then).chain(otherwise).collect(),

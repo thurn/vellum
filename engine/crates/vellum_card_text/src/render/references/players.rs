@@ -57,6 +57,7 @@ impl Ctx {
                 Some(who) => who.clone(),
                 None => "each player who didn't".to_owned(),
             },
+            Players::HighestRollers => "each player who had the highest result".to_owned(),
             Players::WithNumber(NumberRank::Highest) => {
                 "each player who chose that number".to_owned()
             }
@@ -215,6 +216,7 @@ impl Ctx {
                 | Players::YouAnd(_)
                 | Players::DamagedThisWay
                 | Players::Unpaid
+                | Players::HighestRollers
                 | Players::WithNumber(_)
                 | Players::DidntDiscard(_)
                 | Players::DidntDiscardCount { .. }
@@ -368,6 +370,7 @@ impl Ctx {
             | Players::YouAnd(_)
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::HighestRollers
             | Players::WithNumber(_)
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }

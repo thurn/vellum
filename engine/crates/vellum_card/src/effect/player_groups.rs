@@ -67,6 +67,7 @@ impl Players {
             | Players::VotingWithYou(_)
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::HighestRollers
             | Players::WithNumber(_)
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }

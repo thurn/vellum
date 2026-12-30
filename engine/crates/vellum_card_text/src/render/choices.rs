@@ -479,6 +479,14 @@ impl Ctx {
                 "flip a coin until you lose a flip".to_owned()
             }
             &ChoiceEffect::FlipCoinForEach { among } => self.coin_for_each(among),
+            &ChoiceEffect::RollGroup(crate::effect::GroupRoll {
+                players,
+                count,
+                sides,
+                bonus,
+                highest_only,
+                then,
+            }) => self.roll_group(players, (count, sides, highest_only), bonus, then),
             ChoiceEffect::FlipPair {
                 both_heads,
                 both_tails,

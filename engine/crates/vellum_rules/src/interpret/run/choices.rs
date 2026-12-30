@@ -229,6 +229,14 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::FlipCoinForEach { among } => {
             Ok(crate::actions::coins::flip_for_each(run, among)?)
         }
+        ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+            players,
+            count,
+            sides,
+            bonus,
+            highest_only,
+            then,
+        }) => crate::actions::dice::group(run, players, (count, sides, highest_only), bonus, then),
         ChoiceEffect::FlipPair {
             both_heads,
             both_tails,

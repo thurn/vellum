@@ -25,6 +25,10 @@ pub(super) fn prevention_filter(
         } => read(to, from, prevention),
         Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().find_map(find),
         Effect::Throw(throw) => throw.hit.iter().find_map(find),
+        Effect::Choice(vellum_card::ChoiceEffect::RollGroup(vellum_card::GroupRoll {
+            then,
+            ..
+        })) => then.iter().find_map(find),
         Effect::RollDie(vellum_card::Roll {
             zero_or_less,
             results,

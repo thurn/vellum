@@ -439,6 +439,7 @@ impl<L: Layout> Scene<'_, L> {
             // Of those after "each player", the controller is no opponent.
             Players::OpponentsUnable => self.registers.unable.without(self.you()),
             Players::Unpaid => self.registers.unpaid,
+            Players::HighestRollers => self.registers.highest_rollers,
             Players::WithNumber(NumberRank::Highest) => self.registers.highest_number,
             Players::WithNumber(NumberRank::NotLowest) => self.registers.not_lowest_number,
             Players::WithNumber(NumberRank::ChoseFirst) => self.registers.chose_first,

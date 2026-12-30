@@ -227,6 +227,7 @@ impl Governed {
             | Governed::SpendColorAsAnyColor(_, objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackYouOrYourPermanents(objects)
+            | Governed::AttackPlayersOrPlaneswalkers(objects, _)
             | Governed::AttackYou(objects)
             | Governed::AttackItsOwner(objects)
             | Governed::AttackItsOwnerOrPlaneswalkers(objects)

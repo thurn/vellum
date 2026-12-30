@@ -2,8 +2,8 @@
 
 use super::{one_face, render};
 use crate::prelude::{
-    Ability, Amount, CardDef, Cost, Effect, Face, FlavorWord, LibraryOrder, Types, dig, draw, mana,
-    row, row_up, sequence, taken_into_hand, you,
+    Ability, Amount, CardDef, ChoiceEffect, Cost, Effect, Face, FlavorWord, LibraryOrder, Players,
+    Types, dig, draw, mana, row, row_up, sequence, taken_into_hand, you,
 };
 
 /// Arcane Investigator: the flavor word, the roll, and a row a line, with the em dash and bar
@@ -80,5 +80,29 @@ fn a_roll_without_a_table_is_one_sentence() {
         render(&ROLLER).starts_with("{0}: Roll a d20. "),
         "{}",
         render(&ROLLER)
+    );
+}
+
+/// Dice rolled as one group: how many, which are ignored, what is added, and what follows.
+#[test]
+fn a_group_says_its_dice_its_bonus_and_what_follows() {
+    static ROLLER: CardDef = one_face(
+        "Test Roller",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::Choice(
+                ChoiceEffect::RollGroup(crate::effect::GroupRoll {
+                    players: Players::You,
+                    count: Amount::Fixed(2),
+                    sides: 20,
+                    bonus: Amount::Fixed(3),
+                    highest_only: true,
+                    then: &[draw(you(), 1)],
+                }),
+            ))])],
+    );
+    assert_eq!(
+        render(&ROLLER),
+        "{0}: Roll two d20s and ignore all but the highest roll and add 3. Draw a card."
     );
 }

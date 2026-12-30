@@ -1214,6 +1214,40 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         /**
+         * Dice and coins come up as the script says for every player. `setStrictChooseMode` reaches
+         * only the first two, so a third player rolled at random and left the scripted die unused.
+         */
+        @Override
+        public List<Integer> rollDice(Outcome outcome, Ability source, Game game, int sides, int dice, int ignoreLowest) {
+            return withScriptedChance(() -> super.rollDice(outcome, source, game, sides, dice, ignoreLowest));
+        }
+
+        @Override
+        public boolean flipCoin(Ability source, Game game, boolean winnable) {
+            return withScriptedChance(() -> super.flipCoin(source, game, winnable));
+        }
+
+        @Override
+        public List<Boolean> flipCoins(Ability source, Game game, int amount, boolean winnable) {
+            return withScriptedChance(() -> super.flipCoins(source, game, amount, winnable));
+        }
+
+        /** Runs a roll or a flip in strict mode if a scripted result is this player's next answer. */
+        private <T> T withScriptedChance(Supplier<T> chance) {
+            List<String> choices = getChoices();
+            String next = choices.isEmpty() ? "" : choices.get(0);
+            boolean scripted = next.startsWith(DIE_ROLL)
+                    || next.equals(FLIPCOIN_RESULT_TRUE) || next.equals(FLIPCOIN_RESULT_FALSE);
+            boolean strict = getStrictChooseMode();
+            setChooseStrictMode(strict || scripted);
+            try {
+                return chance.get();
+            } finally {
+                setChooseStrictMode(strict);
+            }
+        }
+
+        /**
          * Which of several replacement effects applies first (CR 616.1). Vellum names the card
          * whose effect it chose, which the queue answers as XMage does. It asks nothing where
          * XMage still may: among effects of identically named sources, which do the same, and

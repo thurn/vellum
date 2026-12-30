@@ -2,7 +2,7 @@
 
 use super::{Checked, Malformed};
 use crate::ability::{Ability, Behavior};
-use crate::effect::{Branches, Effect};
+use crate::effect::{Amount, Branches, Effect, Players};
 
 /// Whether each "roll again" of `ability` is in the table of the roll it repeats
 /// ([`Malformed::RollAgain`]).
@@ -118,4 +118,28 @@ pub(super) const fn die_table(roll: &crate::Roll) -> Result<(), Malformed> {
     } else {
         Err(Malformed::DieTable)
     }
+}
+
+/// Whether a group of `count` dice with `sides` faces can be rolled
+/// ([`crate::ChoiceEffect::RollGroup`]). The kernel counts several dice by face
+/// (`vellum_kernel::chance::MOST_FACES`), and the record of one resolution has room for the counts of
+/// one player, so several players each retain one die.
+pub(super) const fn group(
+    players: &Players,
+    (count, sides, highest_only): (&Amount, u8, bool),
+) -> Checked {
+    let one_die = matches!(count, Amount::Fixed(1));
+    if sides == 0 || (sides > 20 && !one_die && !highest_only) {
+        return Err(Malformed::DieTable);
+    }
+    let one_player = matches!(
+        players,
+        Players::You | Players::ThatPlayer | Players::Target(_) | Players::DefendingPlayer
+    );
+    if !one_player && !one_die && !highest_only {
+        return Err(Malformed::NotYet(
+            "a group of several dice kept by anyone but one player",
+        ));
+    }
+    Ok(())
 }

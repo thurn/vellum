@@ -18817,5 +18817,57 @@
       "the final part of an ability’s resolution, the ability is removed from ",
       "the stack and ceases to exist.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaos Dragon",
+    "scenario": "the higher of an opponent's two dice bars Chaos Dragon",
+    "reason": [
+      "XMage's Pixie Guide compares its controller with the controller of the ",
+      "ability that has the die rolled, not with the player who rolls it. ",
+      "When Chaos Dragon has each player roll, the Guide of the Dragon's ",
+      "controller therefore also adds a die to each opponent's roll, and an ",
+      "opponent's own Guide adds none. Forge agrees with Vellum."
+    ],
+    "code": "Mage.Sets/src/mage/cards/p/PixieGuide.java#applies",
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaos Dragon",
+    "scenario": [
+      "the lower of its controller's two dice does not hold Chaos Dragon back"
+    ],
+    "reason": [
+      "XMage's Pixie Guide compares its controller with the controller of the ",
+      "ability that has the die rolled, not with the player who rolls it. ",
+      "When Chaos Dragon has each player roll, the Guide of the Dragon's ",
+      "controller therefore also adds a die to each opponent's roll, and an ",
+      "opponent's own Guide adds none. Forge agrees with Vellum."
+    ],
+    "code": "Mage.Sets/src/mage/cards/p/PixieGuide.java#applies",
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
   }
 ]

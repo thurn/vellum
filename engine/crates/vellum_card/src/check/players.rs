@@ -64,6 +64,7 @@ impl Scope<'_> {
             | Players::SacrificedThisWay
             | Players::DamagedThisWay
             | Players::Unpaid
+            | Players::HighestRollers
             | Players::WithNumber(_)
             | Players::DidntDiscard(_)
             | Players::DidntDiscardCount { .. }

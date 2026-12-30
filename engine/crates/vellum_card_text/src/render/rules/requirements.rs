@@ -427,7 +427,8 @@ impl Ctx {
         format!("{some}, where X is {}", self.amount(more))
     }
 
-    /// "This creature can't block this combat."
+    /// "This creature can't block this combat.", "this creature can't attack those players or
+    /// planeswalkers they control this combat."
     pub(in crate::render) fn block_ban_this_combat(
         &mut self,
         rule: &RuleChange,
@@ -435,12 +436,15 @@ impl Ctx {
     ) -> Option<String> {
         let bans = matches!(
             (rule.what, rule.when, duration),
-            (Governed::Block(_), When::Never, Duration::EndOfCombat)
-                | (
-                    Governed::CombatLimit { .. },
-                    When::AsUsual,
-                    Duration::EndOfCombat
-                )
+            (
+                Governed::Block(_) | Governed::AttackPlayersOrPlaneswalkers(..),
+                When::Never,
+                Duration::EndOfCombat
+            ) | (
+                Governed::CombatLimit { .. },
+                When::AsUsual,
+                Duration::EndOfCombat
+            )
         );
         bans.then(|| format!("{} this combat", self.rule_change(rule)))
     }

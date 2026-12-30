@@ -1,6 +1,26 @@
-//! Rolling dice and their results table ([`Effect::RollDie`]).
+//! Rolling dice and their results table ([`Effect::RollDie`]), and dice rolled by several players or
+//! kept as a group ([`ChoiceEffect::RollGroup`]).
+//!
+//! # `RollGroup`
+//!
+//! "Each player rolls a d20. If one or more opponents had the highest result, ...": each of
+//! `players` rolls `count` dice with `sides` faces, all of them at one time ([CR 101.4]), and then
+//! `then` runs once in the same resolution ([CR 706.3b]). An effect that ignores a lowest roll adds
+//! its die to the group of the player it is for ([CR 706.6]). With `highest_only`, "ignore all but
+//! the highest roll", each player retains one die. `bonus` is what the instruction adds to a
+//! player's roll ([CR 706.2]), once for the whole group, and `count` and `bonus` are read once,
+//! before any die is rolled.
+//!
+//! In `then`, [`Amount::ThatMany`] is the one roller's total: the results retained and `bonus`, or
+//! 0 with no dice to roll. With several rollers it is the highest total. The players tied for the
+//! highest result are [`Players::HighestRollers`], whom only this resolution knows.
+//!
+//! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+//! [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
+//! [CR 706.3b]: https://yawgatog.com/resources/magic-rules/#R7063b
+//! [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
 
-use super::{Amount, Effect, Players};
+use super::{Amount, ChoiceEffect, Effect, Players};
 use crate::{Replaced, Replacement, Rewrite};
 
 /// [`Effect::RollDie`]: "[player] rolls a d[sides]." and its results table, all one ability
@@ -31,6 +51,22 @@ impl Roll {
             None => self.subtract,
         }
     }
+}
+
+/// The dice of a [`ChoiceEffect::RollGroup`], and what follows from their results.
+#[derive(Clone, Copy, Debug)]
+pub struct GroupRoll {
+    /// Who rolls, each for themselves.
+    pub players: Players,
+    /// How many dice each of them rolls.
+    pub count: Amount,
+    pub sides: u8,
+    /// What the instruction adds to each player's roll, or `Fixed(0)`.
+    pub bonus: Amount,
+    /// "Ignore all but the highest roll."
+    pub highest_only: bool,
+    /// What is done once, after all the rolls.
+    pub then: &'static [Effect],
 }
 
 /// One row of a results table ([CR 706.3a]): "Each list item or striation includes possible
@@ -197,6 +233,19 @@ impl Effect {
             zero_or_less: &[],
             results,
         })
+    }
+
+    /// "[Players] each roll a d[sides].", and what follows from the results
+    /// ([`ChoiceEffect::RollGroup`]), as Chaos Dragon says.
+    pub const fn each_rolls_d(players: Players, sides: u8, then: &'static [Effect]) -> Effect {
+        Effect::Choice(ChoiceEffect::RollGroup(GroupRoll {
+            players,
+            count: Amount::Fixed(1),
+            sides,
+            bonus: Amount::Fixed(0),
+            highest_only: false,
+            then,
+        }))
     }
 
     /// The row of `results` a roll of `result` falls in, if any.

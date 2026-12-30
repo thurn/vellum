@@ -355,6 +355,9 @@ impl Effect {
                 acc
             }
             Effect::Throw(throw) => Effect::Sequence(throw.hit).tone_acc(target, kind),
+            Effect::Choice(crate::ChoiceEffect::RollGroup(crate::GroupRoll { then, .. })) => {
+                Effect::Sequence(then).tone_acc(target, kind)
+            }
             Effect::RollDie(roll) => {
                 let mut acc = Effect::Sequence(roll.zero_or_less).tone_acc(target, kind);
                 for row in roll.results {
@@ -628,6 +631,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackYouOrYourPermanents(_)
+        | Governed::AttackPlayersOrPlaneswalkers(..)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::AttackItsOwnerOrPlaneswalkers(_)
