@@ -121,6 +121,10 @@ impl Scope<'_> {
                     "Amount::PlayersAttacked outside an attack trigger",
                 )),
             },
+            Amount::CrewPaymentCount if self.ability.is_on_becoming_crewed() => Ok(()),
+            Amount::CrewPaymentCount => Err(Malformed::NotYet(
+                "Amount::CrewPaymentCount outside a trigger on this becoming crewed",
+            )),
             // "For each time it was kicked" counts the payments of the face's kicker or
             // multikicker costs, and squad's trigger those of its squad cost.
             Amount::TimesKicked if self.face.counts_kicks() => Ok(()),

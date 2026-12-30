@@ -121,6 +121,10 @@ fn tap_and_declare<L: Layout>(
     if attack_agreement::possible(t) {
         attack_agreement::note_all(s, t, sink, attackers)?;
     }
+    // Before anything about the attackers changes: what applied as each was declared.
+    if t.can(Capability::ReadsForcedAttacks) {
+        super::requirements::note_attackers(s, t, attackers)?;
+    }
     tap_attackers(s, t, sink, attackers)?;
     // The costs to attack are paid after, as an event of their own (see CR 508.1j).
     s.end_event();

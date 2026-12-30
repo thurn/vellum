@@ -234,6 +234,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)

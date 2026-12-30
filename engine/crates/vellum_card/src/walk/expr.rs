@@ -442,6 +442,7 @@ impl Amount {
                 ..
             }
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::PlayersLost => {}
             Amount::WereAttached(filter)
             | Amount::WerePermanents(filter)
@@ -728,6 +729,7 @@ impl Condition {
             | Condition::AttackingAlone(objects)
             | Condition::FoughtAlone(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)
+            | Condition::HadToAttackThisCombat(objects)
             | Condition::AttackedAlongside(objects, _)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::DealtCombatDamageToCreatureThisTurn(objects)

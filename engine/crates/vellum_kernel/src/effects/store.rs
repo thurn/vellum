@@ -191,6 +191,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::TurnFact(
                     super::damage_sources::TurnFact::EnteredWithAbility(..)
                     | super::damage_sources::TurnFact::Enlisted(_)
+                    | super::damage_sources::TurnFact::HadToAttack(_)
                     | super::damage_sources::TurnFact::Blocked(..)
                     | super::damage_sources::TurnFact::CouldAttack(_)
                     | super::damage_sources::TurnFact::TurnedUp(_)
@@ -618,6 +619,7 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
             | Payload::TurnFact(
                 super::damage_sources::TurnFact::DamageTakenFrom(..)
                     | super::damage_sources::TurnFact::Enlisted(_)
+                    | super::damage_sources::TurnFact::HadToAttack(_)
                     | super::damage_sources::TurnFact::CouldAttack(_)
                     | super::damage_sources::TurnFact::TurnedUp(_)
                     | super::damage_sources::TurnFact::Attacked(..)

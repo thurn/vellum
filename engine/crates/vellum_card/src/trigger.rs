@@ -77,6 +77,13 @@ pub enum TriggerEvent {
     /// event or game state matches a triggered ability's trigger event, that ability
     /// automatically triggers."
     EntersUntapped,
+    /// "Whenever [subject] enters without being played": an entry of any permanent but a land that a
+    /// player just played ([CR 305.4](https://yawgatog.com/resources/magic-rules/#R3054)): "Effects
+    /// may also allow players to “put” lands onto the battlefield. This isn't the same as “playing a
+    /// land”". A land that an effect lets a player play is played, from whatever zone, and a token
+    /// never is. It is the reverse of [`TriggerEvent::PlaysLand`]. Batched ([`Trigger::batched`]), it
+    /// triggers once for all that one event puts there, whoever controls them. Deep Gnome Terramancer.
+    EntersUnplayed,
     /// "Whenever [subject] enters attacking" ([`Trigger::enters_attacking`]): a permanent is put
     /// onto the battlefield attacking. It was never declared as an attacker, so "whenever
     /// [subject] attacks" does not trigger on it ([CR 508.4]): "Such creatures are "attacking"

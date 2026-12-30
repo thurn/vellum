@@ -2,9 +2,10 @@
 //! creatures a blocker blocked, with who controlled each then
 //! ([`vellum_card::Objects::BlockedThisTurnBy`], [`vellum_card::Players::ControllerWhenBlockedBy`],
 //! [`vellum_card::TargetSpec::blocked_this_turn_by_target`]), and which creatures could have attacked
-//! ([`vellum_card::Filter::CouldHaveAttackedThisTurn`]).
+//! ([`vellum_card::Filter::CouldHaveAttackedThisTurn`]). And which attackers had to attack
+//! ([`vellum_card::Condition::HadToAttackThisCombat`]), which ends with the combat phase.
 //!
-//! Each is a [`TurnFact`], which ends as the next turn begins. Blocks are written only in a game with
+//! Each other is a [`TurnFact`] that ends as the next turn begins. Blocks are written only in a game with
 //! [`crate::Capability::ReadsWhatBlocked`], and possible attackers only in one with
 //! [`crate::Capability::ReadsPossibleAttackers`].
 //!
@@ -115,6 +116,37 @@ impl<L: Layout> State<L> {
             .filter(|&(met, _)| met.slot == attacker)
             .last()
             .map(|(_, player)| player)
+    }
+
+    /// Notes that a requirement to attack applied to the creature in `slot` as it was declared as an
+    /// attacker, until the combat phase ends ([`vellum_card::Condition::HadToAttackThisCombat`]). Only
+    /// in a game with [`crate::Capability::ReadsForcedAttacks`].
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_had_to_attack(&mut self, slot: L::Slot) -> Result<(), Full> {
+        let creature = self.object_ref(slot);
+        if self.had_to_attack(creature) {
+            return Ok(());
+        }
+        self.start_effect(
+            self.card(slot),
+            Continuous::TurnFact(
+                Affects::Player(self.controller(slot)),
+                TurnFact::HadToAttack(creature),
+            ),
+            Duration::Indefinite,
+        )
+    }
+
+    /// Whether `creature` had to attack in the combat phase in progress
+    /// ([`State::note_had_to_attack`]), also once it has left the battlefield.
+    pub fn had_to_attack(&self, creature: ObjectRef<L>) -> bool {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .any(|e| e.payload == Payload::TurnFact(TurnFact::HadToAttack(creature)))
     }
 
     /// Notes that the creature in `slot` could be declared as an attacker as this declare attackers

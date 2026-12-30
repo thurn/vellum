@@ -63,6 +63,7 @@ impl Condition {
                 | Condition::AttackingAlone(_)
                 | Condition::FoughtAlone(_)
                 | Condition::AttackedOrBlockedThisCombat(_)
+                | Condition::HadToAttackThisCombat(_)
                 | Condition::AttackedAlongside(..)
                 | Condition::AttackedBattleThisTurn(_)
                 | Condition::DealtCombatDamageToCreatureThisTurn(_)

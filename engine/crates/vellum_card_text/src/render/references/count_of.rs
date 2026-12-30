@@ -321,6 +321,10 @@ impl Ctx {
                 "{} for each opponent you attacked with a creature this combat",
                 super::super::words::with_article(singular),
             ),
+            Amount::CrewPaymentCount => format!(
+                "{} for each creature that crewed it",
+                super::super::words::with_article(singular),
+            ),
             // "Draw a card for each Aura you controlled that was attached to it."
             Amount::WereAttached(&filter) => format!(
                 "{} for each {} that was attached to it",

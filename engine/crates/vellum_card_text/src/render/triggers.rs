@@ -192,6 +192,7 @@ impl Ctx {
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
+            | TriggerEvent::EntersUnplayed
             | TriggerEvent::EntersCounting(_)
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies

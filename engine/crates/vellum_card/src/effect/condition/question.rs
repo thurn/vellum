@@ -302,6 +302,17 @@ pub enum Condition {
     /// The objects were declared as attackers or blockers this combat, even if later
     /// removed from combat (see CR 506.4). Entering attacking or blocking does not count.
     AttackedOrBlockedThisCombat(Objects),
+    /// "That creature had to attack this combat": as each was declared as an attacker, some
+    /// requirement to attack applied to it ([CR 508.1d]): "The active player checks each creature they
+    /// control to see whether it's affected by any requirements (effects that say a creature attacks
+    /// if able, or that it attacks if some condition is met)." Being goaded is one, and so are "attacks each combat if
+    /// able" and "attacks that player this turn if able". A requirement on the player to attack with
+    /// some creature is one of no creature. A cost to attack that let the creature stay home doesn't
+    /// change that the requirement applied. It is known until the combat phase ends, also of a
+    /// creature that has left the battlefield. Firkraag, Cunning Instigator.
+    ///
+    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+    HadToAttackThisCombat(Objects),
     /// The object attacked this combat alongside at least this many other declared attackers.
     /// Those that left combat or the battlefield since still count, and creatures put onto the
     /// battlefield attacking never do (see CR 508.4).

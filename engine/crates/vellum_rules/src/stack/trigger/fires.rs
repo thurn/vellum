@@ -196,6 +196,10 @@ pub(super) fn fires<L: Layout>(
                 EntersTrigger::EntersUntapped => (!s.object(object.slot).is_tapped()
                     && subject.matches(object, words))
                 .then(|| info(Some(object), you, s.x_of(object.slot))),
+                // Every entry but a land played (see CR 305.4).
+                EntersTrigger::EntersUnplayed => (reason != Reason::Play
+                    && subject.matches_entering(object, words))
+                .then(|| info(Some(object), you, L::Count::ZERO)),
                 // Counted again as it is put on the stack (`super::entered::count_again`).
                 EntersTrigger::EntersCounting(kind) => subject
                     .matches(object, words)

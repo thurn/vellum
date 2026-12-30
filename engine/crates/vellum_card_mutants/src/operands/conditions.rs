@@ -185,6 +185,9 @@ fn parts_with(
             rebuild,
             valid,
         ),
+        Condition::HadToAttackThisCombat(which) => {
+            object_condition(which, Condition::HadToAttackThisCombat, rebuild, valid)
+        }
         // One attacker more or less.
         Condition::AttackedAlongside(which, least) => {
             let wrap = |o| Condition::AttackedAlongside(o, least);

@@ -159,6 +159,17 @@ impl<L: Layout> State<L> {
         entry.x = L::Count::from(entry.activation_spent() | spent);
     }
 
+    /// Counts one more creature tapped to pay for the crew ability being activated, the top of the
+    /// stack, which has no X and keeps their number in its place
+    /// ([`vellum_card::Amount::CrewPaymentCount`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the number doesn't fit.
+    pub fn count_crew_payment(&mut self) -> Result<(), Full> {
+        self.count_activation_spent(1)
+    }
+
     /// Adds `n` to how much mana from the subtype it counts the ability being activated, the top of
     /// the stack, keeps as spent on it ([`vellum_card::Amount::ActivationManaFrom`]).
     #[cold]

@@ -48,6 +48,7 @@ impl Amount {
             | Amount::SnowManaSpent
             | Amount::UpkeepManaSpent(_)
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::PlayersLost => false,
             Amount::Divided { total, .. } | Amount::DividedEvenly { total, .. } => match total {
                 DividedTotal::Fixed(_) | DividedTotal::X => false,

@@ -284,6 +284,7 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::PlayersAttacked
+            | Amount::CrewPaymentCount
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::GreatestMovedManaValue

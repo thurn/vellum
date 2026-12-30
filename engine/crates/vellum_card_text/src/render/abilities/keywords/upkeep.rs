@@ -121,6 +121,9 @@ impl Ctx {
         let cost = ability.ward_cost()?;
         Some(if cost.parts().is_empty() {
             format!("Ward {}", mana_text(cost.mana))
+        } else if let [crate::CostPart::GenericFor(amount)] = cost.parts() {
+            // "Ward {X}, where X is the number of experience counters you have."
+            format!("Ward {}", self.generic_for(**amount))
         } else {
             format!("Ward\u{2014}{}.", self.cost_text(&cost))
         })

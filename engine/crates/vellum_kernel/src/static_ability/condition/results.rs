@@ -100,6 +100,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AttackingAlone(_)
         | Condition::FoughtAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::HadToAttackThisCombat(_)
         | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)

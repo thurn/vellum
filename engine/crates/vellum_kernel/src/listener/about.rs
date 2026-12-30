@@ -34,7 +34,7 @@ pub(super) fn watched(
     zones: ZoneSet,
 ) -> Result<(About, bool), Unmatched> {
     Ok(match classified {
-        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersCounting(_) | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking | EntersTrigger::EntersAttached(_))
+        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersUnplayed | EntersTrigger::EntersCounting(_) | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking | EntersTrigger::EntersAttached(_))
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::TappedNotAttacking

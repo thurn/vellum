@@ -163,6 +163,8 @@ impl<L: Layout> Effects<L> {
             format!("{name} cast this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::Enlisted(_))) {
             format!("a creature enlisted by {name} this combat")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::HadToAttack(_))) {
+            format!("{name} had to attack this combat")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::Blocked(..))) {
             format!("{name} blocked this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::CouldAttack(_))) {
@@ -182,13 +184,18 @@ impl<L: Layout> Effects<L> {
         })
     }
 
-    /// Ends the notes of which attackers enlisted a creature, as the combat phase ends. They are
-    /// on players and change no layer, so the state has nothing to settle.
+    /// Ends the notes of which attackers enlisted a creature or had to attack, as the combat phase
+    /// ends. They are on players and change no layer, so the state has nothing to settle.
     #[cold]
     #[inline(never)]
-    pub(crate) fn forget_enlisted(&mut self) {
+    pub(crate) fn forget_combat_facts(&mut self) {
         if self.kinds.0 & Kinds::DAMAGE_SOURCE != 0 {
-            self.end(|e| !matches!(e.payload, Payload::TurnFact(TurnFact::Enlisted(_))));
+            self.end(|e| {
+                !matches!(
+                    e.payload,
+                    Payload::TurnFact(TurnFact::Enlisted(_) | TurnFact::HadToAttack(_))
+                )
+            });
         }
     }
 
@@ -243,6 +250,8 @@ impl<L: Layout> Effects<L> {
                 entry.payload = Payload::DamageBy(to, dealt);
             } else if entry.payload == Payload::TurnFact(TurnFact::Enlisted(from)) {
                 entry.payload = Payload::TurnFact(TurnFact::Enlisted(to));
+            } else if entry.payload == Payload::TurnFact(TurnFact::HadToAttack(from)) {
+                entry.payload = Payload::TurnFact(TurnFact::HadToAttack(to));
             } else if let Payload::TurnFact(TurnFact::Blocked(attacker, player)) = entry.payload
                 && attacker == from
             {
@@ -282,6 +291,10 @@ pub enum TurnFact<L: Layout> {
     /// This attacker, which the affected player controlled, enlisted a creature in the combat
     /// phase in progress. Unlike the other facts, it ends with that phase.
     Enlisted(ObjectRef<L>),
+    /// This creature, which the affected player controlled, was declared as an attacker in the combat
+    /// phase in progress while a requirement to attack applied to it
+    /// ([`State::note_had_to_attack`]). It ends with that phase, as [`TurnFact::Enlisted`] does.
+    HadToAttack(ObjectRef<L>),
     /// The affected creature blocked this attacker this turn, and this player controlled the attacker
     /// when it last did ([`State::note_blocked`]). It ends early if the affected creature leaves the
     /// battlefield, and outlives the attacker.
@@ -324,6 +337,7 @@ impl<L: Layout> TurnFact<L> {
             TurnFact::DamageTakenFrom(object, _)
             | TurnFact::EnteredWithAbility(object, ..)
             | TurnFact::Enlisted(object)
+            | TurnFact::HadToAttack(object)
             | TurnFact::Blocked(object, _)
             | TurnFact::CouldAttack(object)
             | TurnFact::TurnedUp(object)
@@ -351,6 +365,7 @@ impl<L: Layout> TurnFact<L> {
                 TurnFact::EnteredWithAbility(object(source), crate::relayout::card(c), ability)
             }
             TurnFact::Enlisted(attacker) => TurnFact::Enlisted(object(attacker)),
+            TurnFact::HadToAttack(attacker) => TurnFact::HadToAttack(object(attacker)),
             TurnFact::Blocked(attacker, player) => TurnFact::Blocked(object(attacker), player),
             TurnFact::CouldAttack(creature) => TurnFact::CouldAttack(object(creature)),
             TurnFact::TurnedUp(permanent) => TurnFact::TurnedUp(object(permanent)),

@@ -122,7 +122,9 @@ impl Trigger {
         self.batched
             && matches!(
                 self.event,
-                TriggerEvent::Enters | TriggerEvent::EntersFromOrCastFrom(_)
+                TriggerEvent::Enters
+                    | TriggerEvent::EntersFromOrCastFrom(_)
+                    | TriggerEvent::EntersUnplayed
             )
     }
 

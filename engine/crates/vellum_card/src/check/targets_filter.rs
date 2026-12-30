@@ -289,6 +289,7 @@ const fn allows_base_pt(event: TriggerEvent) -> bool {
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::EntersTransformed
             | TriggerEvent::EntersUntapped
+            | TriggerEvent::EntersUnplayed
     )
 }
 

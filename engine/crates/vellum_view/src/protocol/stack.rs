@@ -234,12 +234,14 @@ fn stack_targets<L: Layout>(obs: Observation<'_, L>, e: &StackEntry<L>) -> Vec<T
 
 /// The X of the ability `e`. That of one whose cost revealed a chosen value stands for the value,
 /// and is no number the card names, and neither is what an ability reads of the mana spent on it
-/// or of the permanents that its cost tapped or unattached from.
+/// or of the permanents that its cost tapped or unattached from. Nor is the number of creatures
+/// tapped to pay for a crew ability.
 fn named_x<L: Layout>(e: &StackEntry<L>, ability: &vellum_engine::card::Ability) -> u64 {
     if ability.cost().reveals_secret().is_some()
         || ability.reads_each_paid()
         || (e.activation_spent() != 0 && ability.reads_activation_mana())
         || ability.unattached_from().is_some()
+        || ability.is_crew()
     {
         0
     } else {

@@ -481,6 +481,14 @@ impl Ctx {
         let text = self
             .you_and_or_becomes_target(trigger)
             .unwrap_or_else(|| self.event_text(trigger));
+        // "Whenever one or more lands enter under an opponent's control without being played."
+        if trigger.event == TriggerEvent::EntersUnplayed && trigger.batched {
+            return text.replacen(
+                " your opponents control enter",
+                " enter under an opponent's control",
+                1,
+            );
+        }
         let ends_with_turn = super::acting::says_this_turn(trigger.event);
         let attacks = matches!(trigger.event, TriggerEvent::PlayerAttacks(_));
         // A delayed attack trigger that happens once: "when you next attack this turn".

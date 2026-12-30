@@ -678,6 +678,15 @@ pub enum Amount {
     ///
     /// [CR 702.121a]: https://yawgatog.com/resources/magic-rules/#R702121a
     PlayersAttacked,
+    /// "If it was crewed by exactly two creatures": how many creatures were tapped to pay the cost of
+    /// the crew ability whose resolution made this Vehicle become crewed ([CR 702.122c]): "A Vehicle
+    /// is 'crewed by' a creature if that creature was tapped to pay the cost to activate that
+    /// Vehicle's crew ability." Read by a trigger on becoming crewed, which records the number. The
+    /// creatures of the turn's other crew abilities don't count, as they do for
+    /// [`Amount::CrewersThisTurn`]. Mighty Servant of Leuk-o.
+    ///
+    /// [CR 702.122c]: https://yawgatog.com/resources/magic-rules/#R702122c
+    CrewPaymentCount,
     /// "Your unspent mana": how much mana is in the players' pools, of every kind and whatever
     /// restricts it ([CR 106.4]): "it can stay in the player's mana pool as unspent mana."
     ///
