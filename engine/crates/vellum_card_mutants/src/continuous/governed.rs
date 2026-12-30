@@ -321,6 +321,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::ManaAbilitiesCostLife { .. } => life_neighbours(what),
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
         G::GrantMadness(cards) => filters_of(cards, G::GrantMadness),
+        G::GrantBlitzAtManaCost(spells) => filters_of(spells, G::GrantBlitzAtManaCost),
         G::PayManaValueInstead(spells) => filters_of(spells, G::PayManaValueInstead),
         G::GrantRebound(spells) => filters_of(spells, G::GrantRebound),
         G::GrantSplitSecond(spells) => filters_of(spells, G::GrantSplitSecond),

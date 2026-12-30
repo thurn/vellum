@@ -114,8 +114,12 @@ def cast_cost(
         if given is not None
         else printed_beside_given(cards, card, costs, face)
     )
-    if given is not None and given[0] in ("BeamMeUp", "Escape") and not given[1]:
-        # An effect gives it for the mana cost of the face cast, which its facts leave empty.
+    if (
+        given is not None
+        and given[0] in ("BeamMeUp", "Blitz", "Escape")
+        and not given[1]
+    ):
+        # It is given for the mana cost of the face cast, which its facts leave empty.
         mana = cards.mana_costs.get(cards.cast_face(card, face))
     step: dict[str, object] = {"cost": name}
     if mana is not None:

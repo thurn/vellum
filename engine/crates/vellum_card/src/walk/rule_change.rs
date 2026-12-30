@@ -144,6 +144,7 @@ impl crate::RuleChange {
             | Governed::GrantFirstCastKeyword { spells: filter, .. }
             | Governed::LifeForLess { spells: filter, .. }
             | Governed::CantTargetWhenCasting(filter)
+            | Governed::GrantBlitzAtManaCost(filter)
             | Governed::GrantMadness(filter)
             | Governed::GrantRebound(filter)
             | Governed::GrantSplitSecond(filter)

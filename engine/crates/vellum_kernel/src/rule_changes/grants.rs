@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::Governed;
+use vellum_card::{Comparison, Filter, Governed, Stat};
 
 use super::{RuleKind, Unchecked, of_a_spells_characteristics, of_cast_zone_and_characteristics};
 
@@ -31,4 +31,24 @@ pub(super) fn of_payment(what: Governed) -> Result<RuleKind, Unchecked> {
         return Err(Unchecked::Filter);
     }
     Ok(kind)
+}
+
+/// The kind of a change that gives the spells `spells` accepts blitz for their mana cost. It may ask
+/// for a least mana value, as "with mana value 4 or greater", because the caster then announces an X
+/// that reaches it ([`vellum_card::KeyedGrant::least_x`]). It may name no other mana value, since
+/// nothing keeps X from passing one.
+pub(super) fn of_blitz(spells: Filter) -> Result<RuleKind, Unchecked> {
+    if let Filter::All(filters) = spells {
+        for &filter in filters {
+            of_blitz(filter)?;
+        }
+        return Ok(RuleKind::KeyedCost);
+    }
+    let is_read = match spells.stat_number(Stat::ManaValue) {
+        Some((comparison, _)) => comparison == Comparison::AtLeast,
+        None => of_a_spells_characteristics(spells),
+    };
+    is_read
+        .then_some(RuleKind::KeyedCost)
+        .ok_or(Unchecked::Filter)
 }

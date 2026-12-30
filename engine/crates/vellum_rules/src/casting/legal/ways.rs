@@ -249,8 +249,7 @@ impl Ways {
                     added::Open::NONE
                 };
                 let foretold = permission.is_some_and(|p| p.terms.status.is_foretold());
-                let increase = permission.map_or(0, |p| p.terms.generic());
-                let increase = taxed(s, player, slot, increase);
+                let increase = taxed(s, player, slot, permission.map_or(0, |p| p.terms.generic()));
                 Ways {
                     plain: !foretold
                         && (!(granted_escape

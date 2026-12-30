@@ -171,6 +171,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::PayManaValueInstead(_)
         | Governed::GrantWarp { .. }
         | Governed::GrantEvoke { .. }
+        | Governed::GrantBlitzAtManaCost(_)
         | Governed::GrantOffspring { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::LifeForManaValueOnce { .. }

@@ -61,6 +61,7 @@ pub(super) fn trigger_on_cast<L: Layout>(
     }
     let cast_face = t.def(card).face(face);
     super::given_evoke::keep(s, t, object, cast_face, costs)?;
+    super::given_blitz::keep(s, t, object, costs)?;
     super::given_offspring::keep(s, t, object, cast_face, costs)?;
     let is_given_copies = costs.granted_count(cast_face) > 0
         && !(t.rules_of(RuleKind::GrantConspire))

@@ -584,6 +584,22 @@ fn a_granted_keyword_cost_is_a_player_rule() {
     assert_eq!(RuleKind::of(&tapped), Err(Unchecked::Filter));
 }
 
+/// A blitz for the mana cost may ask for a least mana value, which an X can reach, and for no greatest
+/// one, which an X could pass.
+#[test]
+fn a_given_blitz_asks_for_a_least_mana_value_alone() {
+    let kind = |value| {
+        RuleKind::of(&RuleChange::spells_have_blitz(Filter::All(Box::leak(
+            Box::new([Filter::Types(vellum_card::Types::CREATURE), value]),
+        ))))
+    };
+    let at_least = vellum_card::prelude::mana_value_at_least(4);
+    assert_eq!(kind(at_least), Ok(RuleKind::KeyedCost));
+    let at_most = vellum_card::prelude::mana_value_at_most(4);
+    assert_eq!(kind(at_most), Err(Unchecked::Filter));
+    assert_eq!(kind(Filter::Tapped), Err(Unchecked::Filter));
+}
+
 /// What a creature spell costs may depend on its power, beside characteristics that X leaves alone.
 /// A power read of anything but a number, or beside a mana value, is refused.
 #[test]

@@ -90,6 +90,7 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
     if let Governed::GrantSplitSecond(_) = rule.what {
         found |= Capability::StackStatics.bit();
     }
+    found |= blitz(rule);
     found |= copied_on_cast(rule);
     // Where the spell was cast from is asked again as it becomes cast (see CR 601.2i).
     found |= Capabilities::when(
@@ -130,6 +131,23 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
         found |= linked_cast(linked);
     }
     found
+}
+
+/// What a rule change that gives creature spells blitz needs. A spell cast for the cost gains haste and
+/// the dies trigger as it becomes cast, and creates its delayed ability as it resolves (see CR
+/// 702.152a).
+fn blitz(rule: &RuleChange) -> Capabilities {
+    const DRAW: Ability = Ability::GIVEN_BLITZ_DRAW;
+    const SACRIFICE: Ability = Ability::BLITZ_SACRIFICE;
+    if !matches!(rule.what, Governed::GrantBlitzAtManaCost(_)) {
+        return Capabilities::NONE;
+    }
+    Capability::KeyedCostRule.bit()
+        | Capability::CastResolutionTriggers.bit()
+        | super::body::body_capabilities(DRAW.body())
+        | super::facts::facts_read_by(&DRAW)
+        | super::body::body_capabilities(SACRIFICE.body())
+        | super::facts::facts_read_by(&SACRIFICE)
 }
 
 /// What a rule change that gives spells conspire or casualty needs. Conspire taps two creatures and

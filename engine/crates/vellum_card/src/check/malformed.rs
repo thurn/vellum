@@ -410,6 +410,9 @@ pub enum Malformed {
     /// neither a hand, a library nor exile, or whose face lists no [`Ability::evoke`] in its
     /// [`Face::grants`]: the permanent has that ability from there.
     GivenEvoke,
+    /// A [`crate::Governed::GrantBlitzAtManaCost`] that is not for "you", or whose face lists no
+    /// [`Ability::GIVEN_BLITZ_DRAW`] in its [`Face::grants`]: the permanent has that ability from there.
+    GivenBlitz,
     /// An instruction that puts a decayed counter on a permanent, on a face whose
     /// [`Face::grants`] list no [`Ability::decayed`]: the counter gives the creature that
     /// triggered ability, which layer 6 grants from there.

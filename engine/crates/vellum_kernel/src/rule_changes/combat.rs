@@ -624,6 +624,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::GrantEvoke { .. }
+        | Governed::GrantBlitzAtManaCost(_)
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::LifeForManaValueOnce { .. }
         | Governed::CollectEvidenceInstead { .. }

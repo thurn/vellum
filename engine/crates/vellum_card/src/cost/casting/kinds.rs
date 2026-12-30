@@ -333,6 +333,12 @@ impl CastingKinds {
         CastingKinds([self.0[0] & !Self::REPLICATE, self.0[1]])
     }
 
+    /// The kinds other than the alternative cost of the first byte, as blitz is.
+    #[must_use]
+    pub const fn without_alternative(self) -> CastingKinds {
+        CastingKinds([self.0[0] & Self::ADDITIONAL_MASK, self.0[1]])
+    }
+
     /// The compact value used to store these kinds with a cast trigger: the first byte only.
     /// A cast trigger that asks about a kind of the second byte reads the spell's casting
     /// options while the spell is on the stack.

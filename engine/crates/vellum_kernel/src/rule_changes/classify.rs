@@ -105,6 +105,9 @@ impl RuleKind {
                 | Governed::PayManaValueInstead(spells),
                 When::AsUsual,
             ) => of_spells(spells, for_players(RuleKind::KeyedCost)),
+            (Governed::GrantBlitzAtManaCost(spells), When::AsUsual) => {
+                super::grants::of_blitz(spells).and_then(for_players)
+            }
             (
                 Governed::GrantPayment { .. }
                 | Governed::GrantCastAbility { .. }
@@ -579,6 +582,7 @@ impl RuleKind {
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }
                 | Governed::GrantEvoke { .. }
+                | Governed::GrantBlitzAtManaCost(_)
                 | Governed::PayManaValueInstead(_)
                 | Governed::CastFreeOnceEachTurn { .. }
                 | Governed::LifeForManaValueOnce { .. }

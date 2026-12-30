@@ -85,6 +85,23 @@ def test_a_given_evoke_is_named_by_its_keyword() -> None:
     ) == ['setCastCost(playerA, "Cast with Evoke");']
 
 
+def test_a_given_blitz_is_a_spell_ability_of_its_own_in_xmage() -> None:
+    cost = {"keyword": "Blitz", "mana": ""}
+    faces: dict[str, object] = {
+        "Giver": {"faces": [{"name": "Giver", "gives_keyed": [cost]}]},
+        "Spell": {"faces": [{"name": "Spell"}]},
+    }
+    blitz = Cards(faces, {})
+    blitz.mana_costs = {"Spell": "{4}{R}"}
+    assert given_keyed(blitz, "Spell", KEYED) == ("Blitz", "")
+    assert forge.casting_option(blitz, "Spell", KEYED) == "Blitz"
+    # Forge tells it from a blitz the card prints by its mana, the spell's mana cost.
+    given = forge_casting.cast_cost(blitz, "Spell", KEYED, "Blitz")
+    assert given == {"cost": "Blitz", "given_mana": "{4}{R}"}
+    chosen = xmage_java.spell_cast(blitz, "Spell", 0, KEYED)
+    assert (chosen.command, chosen.costs) == ("Spell with Blitz", 0)
+
+
 def test_xmage_offers_a_given_prowl_in_its_menu_of_costs() -> None:
     cost = {"keyword": "Prowl", "mana": "{2}{R}"}
     faces: dict[str, object] = {

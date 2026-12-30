@@ -254,6 +254,9 @@ pub enum Governed {
     /// "Creature spells you cast gain offspring {2} as you cast them." Grant a separate optional
     /// offspring cost and its linked enters trigger (CR 702.175a–b).
     GrantOffspring { spells: Filter, cost: ManaCost },
+    /// Matching creature spells have blitz for their mana cost.
+    /// [Rules](keyword_docs#grantblitzatmanacost).
+    GrantBlitzAtManaCost(Filter),
     /// Pay any more mana for that many counters. [Rules](cost_docs#paymoreforcounters).
     PayMoreForCounters {
         spells: Filter,

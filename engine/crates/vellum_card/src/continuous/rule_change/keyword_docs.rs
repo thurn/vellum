@@ -128,6 +128,24 @@
 //! [CR 611.3d]: https://yawgatog.com/resources/magic-rules/#R6113d
 //! [CR 702.74a]: https://yawgatog.com/resources/magic-rules/#R70274a
 //!
+//! # `GrantBlitzAtManaCost`
+//!
+//! Each creature spell that you cast and a filter accepts has blitz, for a cost equal to its mana
+//! cost ([CR 702.152a]): "“Blitz [cost]” means “You may cast this card by paying [cost] rather than
+//! its mana cost,” “If this spell’s blitz cost was paid, sacrifice the permanent this spell becomes
+//! at the beginning of the next end step,” and “As long as this permanent’s blitz cost was paid, it
+//! has haste and ‘When this permanent is put into a graveyard from the battlefield, draw a
+//! card.’”" It is offered beside the mana cost and any blitz the face prints, from any zone the
+//! spell may be cast from. A face with no mana cost has none that can be paid (see CR 118.6). The
+//! filter reads the spell on the stack, so for a filter with a least mana value the caster must
+//! announce an X that reaches it. A spell cast for it keeps the blitz, whether or not the permanent
+//! that says this is still there ([CR 611.3d]). A copy of the spell or of the permanent does not
+//! have it. The face that says this lists the triggered ability,
+//! [`Ability::GIVEN_BLITZ_DRAW`](crate::Ability::GIVEN_BLITZ_DRAW), in its
+//! [`Face::grants`](crate::Face::grants). For "you". Henzie "Toolbox" Torre.
+//!
+//! [CR 702.152a]: https://yawgatog.com/resources/magic-rules/#R702152a
+//!
 //! # `GrantWarp`
 //!
 //! The cards these players hold that a filter accepts have warp with this cost, as "Artifact cards

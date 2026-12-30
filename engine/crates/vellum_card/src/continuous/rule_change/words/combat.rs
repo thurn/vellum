@@ -244,6 +244,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::GrantEvoke { .. }
+        | Governed::GrantBlitzAtManaCost(_)
         | Governed::GrantOffspring { .. }
         | Governed::CastFreeOnceEachTurn { .. }
         | Governed::LifeForManaValueOnce { .. }

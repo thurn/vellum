@@ -365,6 +365,7 @@ impl Governed {
             | Governed::PayManaValueInstead(_)
             | Governed::GrantWarp { .. }
             | Governed::GrantEvoke { .. }
+            | Governed::GrantBlitzAtManaCost(_)
             | Governed::GrantOffspring { .. }
             | Governed::CastFreeOnceEachTurn { .. }
             | Governed::LifeForManaValueOnce { .. }
