@@ -126,6 +126,18 @@
     "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The harness finds no card in that answer, so Forge applies Debt of Loyalty's shield, the first."
   },
   {
+    "oracle": "forge",
+    "card": "Divergent Transformations",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Vellum asks the player whose two creatures were exiled which is replaced first, one pick at a time. Forge never asks that pick, so the script's answer is never taken."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Divergent Transformations",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage takes the exiled creatures in its own order and never asks their controller which is first, so the script's pick has no question to answer."
+  },
+  {
     "oracle": "xmage",
     "card": "For the Ancestors",
     "scenario": "generated 26: cast with options 1 from the graveyard",
@@ -644,6 +656,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Sail into the West",
+    "scenario": "generated 4: cast from hand",
+    "gap": "XMage has each player choose the cards to return with chooseTarget and a target that does not target, and the exporter supplies no target answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sail into the West",
+    "scenario": "Sail into the West lets each of three players return two cards",
+    "gap": "XMage has each player choose the cards to return with chooseTarget and a target that does not target, and the exporter supplies no target answer for that choice."
+  },
+  {
+    "oracle": "xmage",
     "card": "Sawtooth Loon",
     "scenario": "generated 10: cast from hand",
     "gap": "XMage asks for the two cards to put on the bottom in one target choice, and the exporter answers one card at a time, so one of them stays in hand. Forge plays the scenario."
@@ -749,6 +773,18 @@
     "card": "Strax, Sontaran Nurse",
     "scenario": "Strax fights nothing when the player drawn controls no other creature",
     "gap": "XMage draws a player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sublime Exhalation",
+    "scenario": "Sublime Exhalation counts no discount for an opponent who has left",
+    "gap": "The scenario starts a player at 0 life so that they have left before the cast. The Forge harness throws an IndexOutOfBoundsException on the game with a departed seat."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sublime Exhalation",
+    "scenario": "Sublime Exhalation counts no discount for an opponent who has left",
+    "gap": "The scenario starts a player at 0 life so that they have left before the cast. The XMage script does not set that life total, so the player stays in the game."
   },
   {
     "oracle": "xmage",

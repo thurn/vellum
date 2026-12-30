@@ -21149,5 +21149,28 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "The Prismatic Piper",
+    "scenario": "The Prismatic Piper keeps its chosen color in every zone",
+    "reason": [
+      "Forge forgets the color chosen for The Prismatic Piper when it is ",
+      "cast, because the card it makes for each zone change does not keep a ",
+      "chosen color, so it is colorless on the stack and the battlefield. ",
+      "XMage agrees with Vellum."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardCopyService.java#copyCard"
+    ],
+    "cr": [
+      "CR 903.4b (https://yawgatog.com/resources/magic-rules/#R9034b): \"If a ",
+      "commander has a static ability that causes a player to choose its ",
+      "color before the game begins, that choice applies during deck ",
+      "construction and throughout the game, even as the commander changes ",
+      "zones. That choice affects the commander's color identity. The player ",
+      "reveals that choice as they put their commander into the command zone ",
+      "before the game begins. See rules 103.2c and 607.2p.\""
+    ]
   }
 ]

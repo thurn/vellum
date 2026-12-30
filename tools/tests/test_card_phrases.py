@@ -142,6 +142,14 @@ class Phrases(unittest.TestCase):
                 " and/or planeswalkers .",
             )
 
+    def test_the_other_side_of_a_two_option_vote(self) -> None:
+        self.assert_same_words(
+            "will of the council — if time gets more votes , draw a card . if mines of"
+            " moria gets more votes or the vote is tied , draw three cards .",
+            "council's dilemma — if time gets more votes , draw a card . otherwise ,"
+            " draw three cards .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
