@@ -60,6 +60,7 @@ pub mod scenarios {
             .library(P0, &[Card::Island; 3])
             .library(P1, &[Card::Island; 3])
             .actions(&[
+                ME.done_attacking(),
                 advance_to(2, TurnStep::BeginningOfCombat),
                 THEM.passes(),
                 THEM.attacks_with(PLAIN),

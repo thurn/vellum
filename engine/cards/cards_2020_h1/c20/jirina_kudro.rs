@@ -50,6 +50,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         // One cast before, and the one that brings her here.
         Scenario::new("Jirina counts the commander cast that brought her")
+            .format(GameFormat::Commander)
             .command_zone(P0, &[JIRINA])
             .commander_casts(P0, 1)
             .battlefield(P0, &LANDS)

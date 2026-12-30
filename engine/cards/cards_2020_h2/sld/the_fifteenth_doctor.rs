@@ -60,13 +60,12 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("an artifact helps cast the first nonartifact spell")
-            .interaction(&[SCIMITAR])
             .battlefield(P0, &[DOCTOR, Card::Forest, SCIMITAR])
             .hand(P0, &[BEARS])
             .actions(&[can_cast(BEARS, true)]),
         // The Bolt was cast before the Doctor entered, and was the first.
         Scenario::new("a spell cast before the Doctor entered was the first")
-            .interaction(&[BOLT, SCIMITAR])
+            .interaction(&[BOLT])
             .battlefield(
                 P0,
                 &[
