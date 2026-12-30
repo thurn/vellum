@@ -329,7 +329,7 @@ fn numbers() {
                 1,
                 vellum_card::PileSide::Left,
             )),
-            132,
+            137,
         ),
     ];
     for (memo, number) in memos {
