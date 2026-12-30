@@ -10407,24 +10407,25 @@ The hub waits 5 minutes for a taken command's result. When the program ends, the
 daemon says so before it uploads the result, so a timeout says how long the
 request was queued and whether the command had stopped. The hub fails a command
 at once when its machine asks for another without having sent its result, and a
-daemon whose upload fails sends a short result saying why. The hub keeps requests and results in
-memory: a session may have 2 that it has not read, a request no machine takes
-within 90 seconds fails with that reason, and a result is read once. A machine
-that offers no delegate's capability starts no loop for them. The hub notes when
-a machine last asked for each delegate; an ask says nothing about the delegates
-it leaves out, because a daemon asks for its delegates and for fleet runs
-separately. When no machine has asked for the requested delegate in the last 5.5
-minutes, and the hub has been up for 15 seconds, it refuses the request at once
-with status 409, instead of queueing it for 90 seconds. The message lists the
-Ignite commit each recently heard daemon runs, and says to keep working on the
-parts that need no delegate or to release the ticket without `needs:fleet`. For
-a delegate the hub's `ignite.toml` declares, it names the machine the delegate
-is pinned to and says that machine may be offline or restarting, or its daemon's
-loop stopped. For one it does not declare, as when a delegate added on a branch
-has not reached the release branch, it says so. A request that a serving machine
-does not take within 90 seconds still fails with the timeout message. A
-delegate's `first_words` table names, for a verb, the words its first argument
-must start with, compared without case.
+daemon whose upload fails sends a short result saying why. The hub keeps
+requests and results in memory: a session may have 2 that it has not read, a
+request no machine takes within 90 seconds fails with that reason, and a result
+is read once. A machine that offers no delegate's capability starts no loop for
+them. The hub notes when a machine last asked for each delegate; an ask says
+nothing about the delegates it leaves out, because a daemon asks for its
+delegates and for fleet runs separately. When no machine has asked for the
+requested delegate in the last 5.5 minutes, and the hub has been up for 15
+seconds, it refuses the request at once with status 409, instead of queueing it
+for 90 seconds. The message lists the Ignite commit each recently heard daemon
+runs, and says to keep working on the parts that need no delegate or to release
+the ticket without `needs:fleet`. For a delegate the hub's `ignite.toml`
+declares, it names the machine the delegate is pinned to and says that machine
+may be offline or restarting, or its daemon's loop stopped. For one it does not
+declare, as when a delegate added on a branch has not reached the release
+branch, it says so. A request that a serving machine does not take within 90
+seconds still fails with the timeout message. A delegate's `first_words` table
+names, for a verb, the words its first argument must start with, compared
+without case.
 
 Two delegates are declared. `video` runs `just video` (the `arena-video` skill)
 on a machine that offers `arena`. `efficiency` runs `just efficiency` on a
