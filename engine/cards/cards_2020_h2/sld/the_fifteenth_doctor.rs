@@ -12,15 +12,14 @@ use crate::prelude::*;
 
 const ENTERS_OR_ATTACKS: Trigger = Trigger::ENTERS.also(&Trigger::ATTACKS);
 
-/// "An artifact card with mana value 2 or 3 from among them."
-const MILLED_ARTIFACT: Objects = Objects::Matching(
-    &Objects::Milled,
-    Filter::All(&[
-        Filter::Types(Types::ARTIFACT),
-        Filter::stat(Stat::ManaValue, Comparison::AtLeast, StatValue::Number(2)),
-        mana_value_at_most(3),
+/// "An artifact card with mana value 2 or 3."
+const SMALL_ARTIFACT: Filter = Filter::All(&[
+    Filter::Types(Types::ARTIFACT),
+    Filter::AnyOf(&[
+        Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Number(2)),
+        Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Number(3)),
     ]),
-);
+]);
 
 pub static CARD: CardDef = Printed::TheFifteenthDoctor
     .abilities(&[
@@ -28,8 +27,8 @@ pub static CARD: CardDef = Printed::TheFifteenthDoctor
             mill(you(), 3),
             may_choose(
                 you(),
-                MILLED_ARTIFACT,
-                Prompt::new(Purpose::Choose)
+                matching(&those(), SMALL_ARTIFACT),
+                Prompt::new(Purpose::Look)
                     .most(1)
                     .places(Place::Hand, Place::None),
             ),
