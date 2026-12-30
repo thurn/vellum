@@ -150,6 +150,11 @@ pub fn next(conn: &Connection, free: &MachineFree, now: Timestamp) -> Result<Cho
         .transpose()?;
     let mut ready =
         snapshot.ready_tickets_for(conn, &history, &landed, now, fallback.as_ref(), Some(&free));
+    if free.cloud {
+        for ticket in &mut ready {
+            ticket.pins.refuse_cooling();
+        }
+    }
     let mut waiting_for_queue = Vec::new();
     if paused == Paused::MasterOnly {
         if state == MachineState::Active
@@ -574,6 +579,7 @@ impl Snapshot {
                 .then(|| pins::ready_since(conn, &ticket))
                 .transpose()?;
             pins::free_finished_landing(&mut pins, saved, &self.landers);
+            pins.cooling = super::cloud_refusals::cooling(&ticket, now);
             let text = format!("{}\n{}", ticket.body, ticket.acceptance);
             let mut candidate = self.ready_ticket(ticket, pins, history, landed, &mut memo, now);
             candidate.saved_work = saved;
@@ -752,6 +758,9 @@ pub(super) fn ready_for_cloud(
     let history = history(conn, machine)?;
     let landed = landed_files(conn)?;
     let mut ready = snapshot.ready_tickets(conn, &history, &landed, now, None);
+    for ticket in &mut ready {
+        ticket.pins.refuse_cooling();
+    }
     let epic_order = dispatch_groups(&snapshot, &mut ready);
     let improvements = improvements_due(conn, machine)?;
     Ok(dispatch::order(&ready, &epic_order, improvements)

@@ -153,6 +153,7 @@ impl Snapshot {
         if !self.enabled
             || t.pins.machine.is_some()
             || t.pins.provider.is_some()
+            || !t.pins.cooling.is_empty()
             || !t.pins.admits_provider(CloudProvider::Codex.as_str())
             || t.saved_work != SavedWork::None
             || class(&t.files) != "cards"

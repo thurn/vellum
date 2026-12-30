@@ -292,6 +292,7 @@ fn release(
                 },
                 recovery: None,
                 hold: None,
+                incompatible: None,
             };
             return release_claim(
                 conn,
@@ -546,6 +547,7 @@ pub(crate) fn release_stopped(
         cause: ReleaseCause::Stopped,
         recovery: None,
         hold: None,
+        incompatible: None,
     };
     let session = CloudSessionId::new(stop.cloud).ok();
     release_claim(conn, session.as_ref(), saved, release, None, now)?;
@@ -645,6 +647,7 @@ fn not_started(
         cause: ReleaseCause::NotStarted,
         recovery: None,
         hold: None,
+        incompatible: None,
     }
 }
 

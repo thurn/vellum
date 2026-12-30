@@ -36,6 +36,7 @@ pub mod cloud_hub;
 pub mod cloud_interrupted;
 pub mod cloud_launch;
 pub mod cloud_preflight;
+mod cloud_preflight_refusal;
 pub mod cloud_preflight_scope;
 pub mod cloud_progress;
 pub mod cloud_protected;

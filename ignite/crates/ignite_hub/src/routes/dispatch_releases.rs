@@ -40,6 +40,7 @@ use ignite_store::StoreError;
 use ignite_store::hub::releases::{self, Releases};
 use ignite_store::hub::{emergency, fleet_settings, pins, tickets};
 
+use super::cloud_refusals;
 use super::landing_move::LANDING_MOVED;
 use super::placeable::Placement;
 use super::{
@@ -166,11 +167,20 @@ pub(super) fn release_when(
     if let Some(hold) = Held::describe(held.as_ref(), release.hold.as_ref()) {
         text = format!("{text}\n\n{hold}");
     }
+    let refusal = cloud_refusals::refused(&tx, &ticket, release, now).map_err(sql_failure)?;
+    if let Some(wait) = refusal.as_ref().and_then(cloud_refusals::Refusal::describe) {
+        text = format!("{text}\n\n{wait}");
+    }
     let counted =
         counted(&tx, &ticket, release, held.is_some(), now).map_err(|e| store_failure(&e))?;
     let holder = continued_by(&tx, &ticket, release, counted).map_err(|e| store_failure(&e))?;
+    let mut update = release_update(&tx, &ticket, release, held.as_ref(), now)?;
+    if let (Some(refusal), Operation::Update { set_meta, .. }) = (refusal, &mut update) {
+        let (key, value) = refusal.metadata(&ticket);
+        set_meta.insert(key, value);
+    }
     let mut ops = vec![
-        release_update(&tx, &ticket, release, held.as_ref(), now)?,
+        update,
         Operation::Comment {
             id: id.to_owned(),
             text,

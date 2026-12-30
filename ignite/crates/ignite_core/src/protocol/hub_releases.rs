@@ -41,6 +41,10 @@ pub struct Release {
     /// blocked by another ticket, is not followed by another one that meets the same obstacle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hold: Option<ReleaseHold>,
+    /// What a cloud container's runtime measured that its calibration does not allow, in words
+    /// that stay the same while neither changes (see [`super::super::cloud::CloudRelease`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incompatible: Option<String>,
 }
 
 /// How long a released ticket is kept from the pool. Without a hold, the next idle worker may

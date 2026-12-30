@@ -346,6 +346,9 @@ pub fn release_for_cloud(
         cause,
         recovery: None,
         hold: release.hold,
+        incompatible: release
+            .incompatible
+            .filter(|_| cause == ReleaseCause::CloudEnvironment),
     };
     super::releasing::release(conn, &release, now).unwrap_or_else(|response| response)
 }

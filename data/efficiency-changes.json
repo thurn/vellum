@@ -5785,5 +5785,10 @@
     "label": "Ignite's test target selector passes `--test <name>` or `--bin <name>` to Cargo once when several workspace members have a target of that name, on the express, gate and integration paths that share it. No two members share a name today, so today's commands are unchanged and no time is saved yet. To compare in the next round, the six-hour release queue baseline before this change was 30 landings per hour, a median of 20 minutes and a p90 of 50 minutes.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Automatic cloud dispatch waits 30 minutes, then one hour, then two hours, before it sends a ticket again to an account whose containers refused the same calibration twice or more in a row. Other accounts and fleet machines may take the ticket at once. On December 29, 2026, ten containers in 58 minutes were started for one ticket and each found the same incompatible package.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

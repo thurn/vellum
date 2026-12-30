@@ -402,6 +402,12 @@ fn mismatched_count_runtime_fails_preflight_without_unpacking_and_releases() {
         "{}",
         releases[0].note
     );
+    assert_eq!(releases[0].cause, ReleaseCause::CloudEnvironment);
+    let incompatible = releases[0].incompatible.as_deref();
+    assert!(
+        incompatible.is_some_and(|text| text.contains("for verifier cloud: guest")),
+        "{incompatible:?}"
+    );
 
     let _ = fs::remove_dir_all(&dir);
 }
@@ -710,6 +716,7 @@ fn a_listing_product_that_fails_to_build_releases_as_the_containers_failure() {
     assert_eq!(releases.len(), 1);
     assert_eq!(releases[0].cause, ReleaseCause::CloudEnvironment);
     assert!(!releases[0].cause.counts());
+    assert_eq!(releases[0].incompatible, None);
 
     let _ = fs::remove_dir_all(&dir);
 }

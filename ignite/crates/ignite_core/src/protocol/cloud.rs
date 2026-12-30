@@ -521,6 +521,12 @@ pub struct CloudRelease {
     /// `ignite release --hold-until`, as in [`super::hub::Release::hold`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hold: Option<super::hub::ReleaseHold>,
+    /// The calibration that the container's installed tools do not match, when that is why
+    /// preflight failed. Every container made from the same image reports the same text, so the
+    /// hub stops sending the ticket to an account that repeats it. A setup failure that another
+    /// container might not meet, such as a failed download, leaves this out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incompatible: Option<String>,
 }
 
 /// The body of a cloud route's failure. `retryable` is true only in a 503 that the hub sends when

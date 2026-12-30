@@ -76,7 +76,7 @@ fn blocker(
         return Some(format!("{name} is excluded by ticket routing"));
     }
     if pins.refused_by(name) {
-        return Some(format!("{name} refused this ticket's content"));
+        return Some(format!("{name} refused this ticket"));
     }
     if !pins.admits_provider(name) {
         return Some(format!("{name} is excluded by the provider pin"));

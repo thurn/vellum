@@ -57,6 +57,7 @@ impl CloudHub {
             files: release.saved.files.clone(),
             cause: release.cause,
             hold: release.hold.clone(),
+            incompatible: release.incompatible.clone(),
         };
         self.report_work("/release", &report, RELEASE_TRIES)
     }

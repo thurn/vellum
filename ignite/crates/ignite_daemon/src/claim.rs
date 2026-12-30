@@ -120,6 +120,8 @@ pub struct ReleaseRequest {
     pub recovery: Option<ignite_core::protocol::hub::ClaimRecovery>,
     /// `--hold-until`: how long the hub keeps the ticket from the pool.
     pub hold: Option<ignite_core::protocol::hub::ReleaseHold>,
+    /// The calibration a cloud container does not match (`CloudRelease::incompatible`).
+    pub incompatible: Option<String>,
 }
 
 /// The hub's hand-off routes as this module needs them.
@@ -403,6 +405,18 @@ impl Claims {
         cause: ReleaseCause,
         should_release: &dyn Fn() -> bool,
     ) -> Result<bool> {
+        self.release_session_as(ctx, session, ticket, reason, (cause, None), should_release)
+    }
+
+    pub(super) fn release_session_as(
+        &self,
+        ctx: &Context,
+        session: &SessionId,
+        ticket: &TicketId,
+        reason: &str,
+        (cause, incompatible): (ReleaseCause, Option<String>),
+        should_release: &dyn Fn() -> bool,
+    ) -> Result<bool> {
         if !should_release() {
             return Ok(false);
         }
@@ -416,7 +430,12 @@ impl Claims {
         }
         .ok_or_else(|| Error::NotFound(format!("{session} holds no tree for {ticket}")))?;
         let note = |saved: &Saved| finish::release_note(reason, saved);
-        let given = self.prepare_release(ctx, &held, note, None, cause);
+        let given = self
+            .prepare_release(ctx, &held, note, None, cause)
+            .map(|release| ReleaseRequest {
+                incompatible,
+                ..release
+            });
         if !should_release() {
             return Ok(false);
         }

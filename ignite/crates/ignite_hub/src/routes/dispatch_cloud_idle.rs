@@ -141,7 +141,8 @@ fn fills<'a>(
 fn claude_offered(conn: &Connection, now: Timestamp) -> Result<Vec<ReadyTicket>> {
     let adaptive = adaptive::load(conn, now)?;
     let mut offered = Vec::new();
-    for ticket in view::offered(conn, now)? {
+    for mut ticket in view::offered(conn, now)? {
+        ticket.pins.refuse_cooling();
         if adaptive
             .blocked(&ticket, Some(ignite_core::config::Os::Linux), true)
             .is_none()
