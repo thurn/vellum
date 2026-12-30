@@ -278,7 +278,10 @@ impl Ctx {
         let what = self
             .noun(objects, Kind::Permanent)
             .indefinite(Kind::Permanent);
+        self.carried_sacrificed =
+            (self.that_noun(objects).strip_prefix("that ")).map(str::to_owned);
         let then = self.body(ability.body()).join(" and ");
+        self.carried_sacrificed = None;
         format!("if {what} would die, instead exile it and {then}")
     }
 

@@ -40,7 +40,7 @@ const fn needs_source(effect: &Effect) -> bool {
             }
             | Effect::ExileUntilThisLeaves(_)
             | Effect::Bring(crate::Bring::ExileUntilLeaves { .. })
-            | Effect::PhaseOutUntilThisLeaves(_)
+            | Effect::PhaseOutUntilThisLeaves { .. }
             | Effect::Mutate(_)
             | Effect::Search {
                 found: crate::Found::ExileWithThis | crate::Found::DifferentNamesExileWithThis,

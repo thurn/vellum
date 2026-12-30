@@ -41,11 +41,13 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
 
     /// Whether one of its symbols can be paid with mana that its count of symbols by kind does
     /// not say: a monocolored hybrid symbol with two mana of any type, or, where the cost says
-    /// so, a colored symbol with colorless mana. A payment then tries each of the plain costs
+    /// so, a colored symbol with colorless mana or a {C} symbol with colored mana. A payment then tries each of the plain costs
     /// that the cost can be paid as.
     #[inline]
     pub fn has_other_ways(&self) -> bool {
-        self.colorless_pays_colored() || self.hybrid.has_monocolored()
+        self.colorless_pays_colored()
+            || self.hybrid.has_monocolored()
+            || self.hybrid.only_color().is_some()
     }
 }
 

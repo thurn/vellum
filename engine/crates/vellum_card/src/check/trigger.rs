@@ -321,11 +321,13 @@ pub(super) const fn while_exiled(trigger: &crate::Trigger) -> bool {
 /// blocks or becomes blocked by one or more creatures", the creature that "blocks or becomes blocked
 /// by a creature", the Aura or
 /// Equipment that became attached, the permanents that a spell cast targets, every permanent of "whenever one
-/// or more ... enter", or every card of "whenever one or more ... are put into exile".
+/// or more ... enter", or every card of "whenever one or more ... are put into exile". A replacement
+/// that exiles a dying permanent and does something more leaves it that permanent.
 pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
     if matches!(objects, Objects::Carried)
         && (super::prevention::offers_damage(ability)
-            || super::prevention::puts_prevented_counters(ability))
+            || super::prevention::puts_prevented_counters(ability)
+            || exiles_dying(ability))
     {
         return Ok(());
     }
@@ -357,6 +359,18 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
     } else {
         Err(Malformed::Carried)
     }
+}
+
+/// Whether `ability` exiles a permanent instead of having it die, and then does something more
+/// ([`crate::Rewrite::ExileLinked`]).
+const fn exiles_dying(ability: &Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(crate::Replacement {
+            rewrite: crate::Rewrite::ExileLinked,
+            ..
+        })
+    )
 }
 
 /// Whether a trigger on cards put into exile is one `vellum_rules`' look-back matcher reads: about

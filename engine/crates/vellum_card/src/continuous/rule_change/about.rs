@@ -415,6 +415,7 @@ impl Governed {
             | Governed::CantTargetWhenCasting(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::SpendAsAnyColorForAnything
+            | Governed::SpendOnlyAs { .. }
             | Governed::SpendAsAnyColor(_) => None,
         }
     }

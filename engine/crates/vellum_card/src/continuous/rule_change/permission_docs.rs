@@ -13,6 +13,15 @@
 //! "You may spend mana as though it were mana of any color." Made with [`When::AsUsual`]
 //! for "you", or for every player (Mycosynth Lattice). Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
 //!
+//! # `SpendOnlyAs`
+//!
+//! "You may spend [color] mana as though it were mana of any color. You may spend other mana only
+//! as though it were colorless mana.": of every cost its controller pays (see CR 609.4b). Mana of
+//! the color pays any colored or hybrid symbol and no `{C}`, and any other mana pays `{C}` symbols
+//! and generic mana. Made with [`When::AsUsual`]. Beside another rule that lets the player spend
+//! mana as though it were mana of any color, this one still limits all other mana, since an effect
+//! that says something can't be done takes precedence (see CR 101.2). Celestial Dawn.
+//!
 //! # `PlayMatchingLandsFrom`
 //!
 //! [`Governed::PlayLandsFrom`] for the lands that a filter accepts, as Crystal Skull, Isu

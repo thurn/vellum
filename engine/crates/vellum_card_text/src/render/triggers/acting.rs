@@ -166,7 +166,8 @@ impl Ctx {
         }
         let (word, subject) = match trigger.subject {
             Subject::This => (
-                if happens_again(trigger.event) {
+                // A delayed ability triggers only once unless it says how long it lasts.
+                if happens_again(trigger.event) && !(trigger.delayed && trigger.until.is_none()) {
                     "whenever"
                 } else {
                     "when"

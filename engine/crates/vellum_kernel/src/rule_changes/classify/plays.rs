@@ -48,7 +48,7 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         (Governed::SpendAnyTypeToCast(spells), When::AsUsual) => {
             of_spells(spells, for_controller(RuleKind::SpendAnyTypeToCast))
         }
-        (Governed::SpendAsAnyColorForAnything, When::AsUsual) => {
+        (Governed::SpendAsAnyColorForAnything | Governed::SpendOnlyAs { .. }, When::AsUsual) => {
             for_players(RuleKind::SpendAsAnyColorForAnything)
         }
         (Governed::SpendAsAnyColorToCast(spells), When::AsUsual) => {

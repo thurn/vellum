@@ -713,7 +713,7 @@ impl<L: Layout> Scene<'_, L> {
             Some(spell) => spell.copiable,
             None => self.s.last_known(source)?.copiable,
         };
-        Some(copiable.names(self.t))
+        Some(copiable.names(self.t).into())
     }
 
     /// Whether the object in `slot` has the same name as a card spliced onto one of `spells`: one

@@ -98,7 +98,7 @@ fn lends<L: Layout>(
 ) -> bool {
     if let Filter::SameNameAs(Objects::This) = filter {
         let name = s.permanent_name(t, donor);
-        !name.is_empty() && s.has_name(t, lender, name)
+        !name.is_empty() && s.has_name(t, lender, name) || s.share_an_added_name(t, donor, lender)
     } else if let Filter::OneOf(Objects::This) = filter {
         donor == lender
     } else if let Filter::Not(filter) = filter {

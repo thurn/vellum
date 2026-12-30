@@ -433,6 +433,5 @@ pub(super) fn exiled_with_what<L: Layout>(
         return None;
     };
     let source = s.stack().last()?.source()?;
-    let [name, _] = s.names_of(t, source.slot);
-    name.map(str::to_owned)
+    s.names_of(t, source.slot).own().next().map(str::to_owned)
 }

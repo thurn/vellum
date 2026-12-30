@@ -21,6 +21,11 @@ impl Ctx {
         }
         match objects {
             Objects::Those if self.revealed_card => "that card's".to_owned(),
+            // "Instead exile it and put a number of +1/+1 counters equal to that creature's power on
+            // this creature".
+            Objects::Carried if let Some(what) = &self.carried_sacrificed => {
+                format!("that {what}'s")
+            }
             Objects::Those if self.amassed => "the amassed Army's".to_owned(),
             Objects::Those => if self.plural { "their" } else { "its" }.to_owned(),
             Objects::TriggeredOn

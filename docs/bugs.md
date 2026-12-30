@@ -47,6 +47,15 @@ was not found and fixed in the same session. Newest first.
   restriction can ask for. Writing the same restriction for "at least two other
   creatures" found it. Guard: the tests in `combat/stacks/company.rs` of
   `vellum_rules_tests`.
+- With `Celestial Dawn` and no white mana, a player was offered an ability that
+  costs {R} because they had red mana, though that mana may only be spent as
+  though it were colorless. `ActivationPayment::payable_with_funds` accepts a
+  cost that the player can pay as printed, because every earlier rule about
+  spending mana let more mana pay a cost, never less. `SpendsToActivate::limits`
+  now says which rules do, and both shortcuts ask it. Guard: the test
+  `an_activation_cost_is_paid_the_same_way` in
+  `vellum_rules_tests::spend_only_as`, which tries the costs that such a rule
+  forbids as well as those it allows.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

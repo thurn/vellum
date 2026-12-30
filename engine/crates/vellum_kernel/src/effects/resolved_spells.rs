@@ -45,7 +45,7 @@ impl<L: Layout> State<L> {
         if names.iter().all(Option::is_none) {
             return Ok(None);
         }
-        if self.player_resolved_name(t, controller, names) {
+        if self.player_resolved_name(t, controller, names.into()) {
             return Ok(None);
         }
         let ordinal = self

@@ -223,6 +223,7 @@ impl<L: Layout> State<L> {
                     | Modification::GrantToCards(_)
                     | Modification::GrantEncoreForManaValue
                     | Modification::SetName(_)
+                    | Modification::AllNames(_)
                     | Modification::CopyEntryChoice
                     | Modification::ReadColorWordsAsChosen
                     | Modification::ControlBy(_)
@@ -599,6 +600,10 @@ impl<L: Layout> State<L> {
         t: &GameTable,
         permanents: impl IntoIterator<Item = L::Slot>,
     ) -> usize {
+        if t.can(Capability::AddsAllNames) {
+            let names = permanents.into_iter().map(|slot| self.names_of(t, slot));
+            return crate::filter::different_names(names);
+        }
         let mut names: Vec<_> = (permanents.into_iter())
             .map(|slot| self.permanent_name(t, slot))
             .filter(|name| !name.is_empty())

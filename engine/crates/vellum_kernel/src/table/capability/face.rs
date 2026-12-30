@@ -364,6 +364,9 @@ impl Capability {
                     if modification.sets_name().is_some() {
                         found |= Capability::SetsNames.bit();
                     }
+                    if modification.adds_all_names().is_some() {
+                        found |= Capability::AddsAllNames.bit();
+                    }
                     found |= super::set::kept_by_layers(modification);
                 }
                 found |= keyword_grants(spec.modifications);

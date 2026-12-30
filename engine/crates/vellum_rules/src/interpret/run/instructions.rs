@@ -235,7 +235,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 crate::interpret::instead::instruction(self, objects, of)?
             }
             Effect::PhaseOut(objects) => phasing::instruction(self, objects)?,
-            Effect::PhaseOutUntilThisLeaves(o) => phasing::until_this_leaves_instruction(self, o)?,
+            Effect::PhaseOutUntilThisLeaves { objects, tapped } => {
+                phasing::until_this_leaves_instruction(self, objects, tapped)?
+            }
             Effect::Goad(objects) => crate::actions::goad::instruction(self, objects)?,
             Effect::SetPrepared { objects, prepared } => {
                 crate::objects::preparation::instruction(self, objects, prepared)?

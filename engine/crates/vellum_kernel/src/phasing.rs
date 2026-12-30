@@ -182,11 +182,15 @@ impl<L: Layout> State<L> {
     pub fn phase_in(&mut self, permanents: PhasedOut<L>) -> Result<(), Full> {
         let slots = permanents.slots();
         self.phased_out &= !slots;
+        let tapped = self.phases_in_tapped();
         for slot in slots.iter() {
             self.enter_battlefield(slot)?;
             let staying = self.phased_out;
             let o = self.object_mut(slot);
             o.flags.set(Flag::PhasedOut, false);
+            if tapped.contains(slot) {
+                o.flags.set(Flag::Tapped, true);
+            }
             if o.attached_to.is_some_and(|host| staying.contains(host)) {
                 o.attached_to = None;
             }

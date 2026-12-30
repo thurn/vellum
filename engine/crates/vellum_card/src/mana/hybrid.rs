@@ -10,6 +10,10 @@ use crate::mana_notation::{
 /// The bits that say how many {S} symbols there are.
 const SNOW_COUNT: u32 = 0xFF;
 
+/// Where the bits of the color that [`Hybrid::only_color`] gives begin, past every count that
+/// [`PHYREXIAN_MODE`] keeps.
+const ONLY_SHIFT: u32 = 8;
+
 /// How many {S} symbols `word` counts, the word of a [`Hybrid`].
 const fn snow_symbols(word: u32) -> u8 {
     if word >> MODE_SHIFT == PHYREXIAN_MODE && word & SNOW != 0 {
@@ -124,6 +128,10 @@ impl Hybrid {
     /// spells cost at least 128 mana would need.
     const COLORLESS_MONOCOLORED: u32 = 1 << (MODE_SHIFT - 1);
 
+    /// Among the bits below [`PHYREXIAN_MODE`], that the cost has no symbol kept here, and that mana
+    /// of every color but one may pay its {C} symbols: the bits from [`ONLY_SHIFT`] say which.
+    const ONLY_COLOR: u32 = 1 << 26;
+
     /// The bits that say how many symbols are Phyrexian.
     const PHYREXIAN_COUNT: u32 = 0b11;
 
@@ -234,6 +242,37 @@ impl Hybrid {
         }
     }
 
+    /// The color, by [`super::ManaColor`] index, whose mana alone can't pay the cost's {C} symbols
+    /// ([`super::ManaCost::paid_only_as`]), where the cost says so.
+    #[inline]
+    pub const fn only_color(self) -> Option<u8> {
+        let raw = self.raw();
+        if raw >> MODE_SHIFT == PHYREXIAN_MODE
+            && raw & Hybrid::ONLY_COLOR != 0
+            && raw & (Hybrid::COLORLESS_MONOCOLORED | HYBRID_PHYREXIAN | SNOW) == 0
+        {
+            Some(((raw >> ONLY_SHIFT) & 0b111) as u8)
+        } else {
+            None
+        }
+    }
+
+    /// The same with `color` as its [`Hybrid::only_color`]. A cost with a hybrid, Phyrexian or
+    /// snow symbol keeps that symbol instead, since no word says both. No printed cost has {C}
+    /// beside one of those.
+    #[must_use]
+    pub const fn with_only_color(self, color: Option<u8>) -> Hybrid {
+        match color {
+            Some(color) if self.is_empty() => Hybrid::of_word(
+                (PHYREXIAN_MODE << MODE_SHIFT)
+                    | Hybrid::ONLY_COLOR
+                    | ((color as u32) << ONLY_SHIFT),
+            ),
+            None if self.only_color().is_some() => Hybrid::NONE,
+            _ => self,
+        }
+    }
+
     /// Whether both count the same symbols. `==` is not for a `const fn`.
     pub(super) const fn is_same_as(self, other: Hybrid) -> bool {
         self.raw() == other.raw()
@@ -303,7 +342,12 @@ impl Hybrid {
                 self
             };
         }
-        if self.has_pairs() || self.has_monocolored() || self.takes_colorless() || self.snow() > 0 {
+        if self.has_pairs()
+            || self.has_monocolored()
+            || self.takes_colorless()
+            || self.snow() > 0
+            || self.only_color().is_some()
+        {
             return self;
         }
         if n == 0 {
@@ -471,7 +515,10 @@ impl Hybrid {
     #[must_use]
     pub const fn plus(self, other: Hybrid) -> (Hybrid, u8) {
         debug_assert!(
-            !self.takes_colorless() && !other.takes_colorless(),
+            !self.takes_colorless()
+                && !other.takes_colorless()
+                && self.only_color().is_none()
+                && other.only_color().is_none(),
             "which mana pays a cost is said of its total"
         );
         if other.is_empty() {

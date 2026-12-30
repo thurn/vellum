@@ -209,7 +209,7 @@ impl Effect {
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
             | Effect::PhaseOut(_)
-            | Effect::PhaseOutUntilThisLeaves(_)
+            | Effect::PhaseOutUntilThisLeaves { .. }
             | Effect::PreventDamage { .. }
             | Effect::PutAnyOnBottom { .. }
             | Effect::ExchangeZones(_)

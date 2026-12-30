@@ -707,6 +707,9 @@ pub enum Memo<L: Layout = Small> {
     /// the card leaves the graveyard (see CR 400.7) or as the next turn begins. Written only with
     /// [`crate::Capability::ReadsMilledGraveyard`].
     MilledThisTurn,
+    /// "Tap that creature as it phases in this way", of a permanent that another keeps phased out
+    /// ([`Memo::PhasedOutUntil`]). It ends with that memo.
+    PhasesInTapped,
 }
 
 impl<L: Layout> Memo<L> {
@@ -728,7 +731,9 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledCombatCast(_)
             | Memo::Haunts(_)
             | Memo::CraftMaterial => Kinds::EXILED_WITH,
-            Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) => Kinds::EXILED_UNTIL,
+            Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) | Memo::PhasesInTapped => {
+                Kinds::EXILED_UNTIL
+            }
             Memo::Chosen(_)
             | Memo::ModeChosen { .. }
             | Memo::SecretChoice { .. }

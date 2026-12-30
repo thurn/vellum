@@ -13,7 +13,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use super::rich::plan_taps;
 use super::solver::{PlanRef, Plans};
 use super::sources::Sources;
-use super::{Paying, colorless, colors};
+use super::{Paying, colorless, colors, only_as};
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::fixed::Full;
@@ -24,7 +24,8 @@ use crate::table::GameTable;
 
 /// The plain costs that `cost` can be paid as: without monocolored symbols, the one with the
 /// most colored mana first ([`Monocolored::ways`]), and each of those with the colored symbols
-/// that colorless mana pays replaced by {C}, where the cost lets it ([`colorless::replaced`]). One that the numbers of the cost can't hold is
+/// that colorless mana pays replaced by {C}, where the cost lets it ([`colorless::replaced`]), and
+/// each {C} that colored mana pays by the colors that do ([`only_as::replaced`]). One that the numbers of the cost can't hold is
 /// past what a player in this layout could pay, and is left out.
 pub(super) fn equivalents<N: UnsignedNumber, S: SymbolCount>(
     cost: ManaCost<N, S>,
@@ -40,6 +41,7 @@ pub(super) fn equivalents<N: UnsignedNumber, S: SymbolCount>(
             Some(as_paid)
         })
         .flat_map(colorless::replaced)
+        .flat_map(only_as::replaced)
 }
 
 /// Whether some plain cost that `cost` can be paid as ([`ManaCost::has_other_ways`]) is one that

@@ -563,6 +563,13 @@ impl Ctx {
             // "Whenever you sacrifice ... another artifact ... a copy of that artifact".
             Some(Objects::TriggeredOn) if self.has_artifact_sacrifice_trigger() => "artifact",
             Some(Objects::PutOntoBattlefieldWithThis | Objects::TriggeredOn) => "creature",
+            // "Put target creature card from a graveyard onto the battlefield under your control.
+            // When this creature becomes untapped ..., exile that creature."
+            Some(Objects::Those)
+                if (self.trigger).is_some_and(crate::Trigger::waits_on_its_source) =>
+            {
+                "creature"
+            }
             Some(_) | None => "permanent",
         }
     }

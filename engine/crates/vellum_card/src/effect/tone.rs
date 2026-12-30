@@ -41,7 +41,7 @@ impl Effect {
                 super::Bring::ExileUntilLeaves { objects, .. }
                 | super::Bring::IntoCommandZone(objects),
             )
-            | Effect::PhaseOutUntilThisLeaves(objects)
+            | Effect::PhaseOutUntilThisLeaves { objects, .. }
             | Effect::ExileLinked(objects)
             | Effect::Sacrifice(objects)
             | Effect::PutIntoGraveyard(objects)
@@ -750,6 +750,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColorForAnything
+        | Governed::SpendOnlyAs { .. }
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }

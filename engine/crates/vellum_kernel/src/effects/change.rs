@@ -343,6 +343,8 @@ impl<L: Layout> LayerChange<L> {
                 Some(number) => LayerChange::SetName(number),
                 None => return Ok(Resolved::Skip),
             },
+            // Read as a name is compared ([`crate::State::names_of`]).
+            Modification::AllNames(_) => return Ok(Resolved::Skip),
             // Only a resolving effect, which finds the player itself, names who gains control.
             // A copy effect of the Effects store has already applied a choice's values in layer 1
             // ([`crate::State::settle_entry_copies`]).
@@ -753,6 +755,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantToCards(_)
         | Modification::GrantEncoreForManaValue
         | Modification::SetName(_)
+        | Modification::AllNames(_)
         | Modification::CopyEntryChoice
         | Modification::ReadColorWordsAsChosen
         | Modification::ControlBy(_)

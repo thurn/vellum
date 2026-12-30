@@ -139,6 +139,13 @@ impl Ctx {
                         lead.push_str(if several { ", or " } else { " or " });
                         lead.push_str(rest);
                     }
+                    // "When this creature becomes untapped or you lose control of this creature".
+                    _ if trigger.waits_on_its_source()
+                        && let Some(rest) = said.strip_prefix("when ") =>
+                    {
+                        lead.push_str(" or ");
+                        lead.push_str(rest);
+                    }
                     _ => {
                         lead.push_str(" and ");
                         lead.push_str(&said);

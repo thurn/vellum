@@ -38,9 +38,8 @@ pub(crate) fn differ<L: Layout>(
 ) -> bool {
     match quality {
         Quality::Name => {
-            let (a, b) = (s.copiable(a), s.copiable(b));
-            let named = !a.name(t).is_empty() && !b.name(t).is_empty();
-            named && !(a.names(t).into_iter().flatten()).any(|name| b.has_name(t, name))
+            let (a, b) = (s.names_of(t, a), s.names_of(t, b));
+            !a.is_empty() && !b.is_empty() && !vellum_kernel::filter::same_name(a, b)
         }
         Quality::Power => s.power(t, a) != s.power(t, b),
         Quality::ManaValue => s.mana_value(t, a) != s.mana_value(t, b),

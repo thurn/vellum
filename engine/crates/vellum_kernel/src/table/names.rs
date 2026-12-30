@@ -82,7 +82,9 @@ impl GameTable {
     /// choose the name of a card in the Oracle card reference". A token's name is among them
     /// only where a card has it: tokens and emblems are not cards in that reference. Every
     /// other name has the same consequences in this game, as no card of it has that name, so
-    /// one choice ("another card") stands for them all.
+    /// one choice ("another card") stands for them all. A permanent that has the names of all
+    /// cards of a kind ([`vellum_card::Modification::AllNames`]) has some of those names, and that
+    /// choice says of none of them: a player who means that permanent chooses its own name.
     #[inline]
     pub fn names(&self) -> &[usize] {
         &self.names

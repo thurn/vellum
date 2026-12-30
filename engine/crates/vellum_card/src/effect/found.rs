@@ -158,9 +158,8 @@ pub enum Found {
     ExileWithThis,
     /// [`Found::ExileWithThis`] for cards that have different names, as Omenpath Journey's
     /// "search your library for up to five land cards that have different names, exile them".
-    /// Names are compared as [CR 201.2b] says: "A group of two or more objects have different
-    /// names if each of them has at least one name and no two objects in that group have a name
-    /// in common".
+    /// Names are compared as [CR 201.2b] says: "Those objects have different names only if
+    /// each of them has at least one name and no two objects in that group have a name in common."
     ///
     /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
     DifferentNamesExileWithThis,

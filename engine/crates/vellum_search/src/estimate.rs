@@ -262,7 +262,7 @@ impl Effects {
             | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)
             | Effect::Bring(Bring::ExileUntilLeaves { objects, .. })
-            | Effect::PhaseOutUntilThisLeaves(objects)
+            | Effect::PhaseOutUntilThisLeaves { objects, .. }
             | Effect::ReturnToHand(objects)
             | Effect::Sacrifice(objects)
             | Effect::PutIntoLibrary { objects, .. }

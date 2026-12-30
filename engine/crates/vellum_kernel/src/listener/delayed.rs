@@ -23,6 +23,11 @@ pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<Event
         // "When you lose control of that Equipment this turn": the delayed-trigger store
         // compares the permanent with the one the ability carries.
         EventKind::ControlChanged if once && carried => Ok(None),
+        // "When this creature becomes untapped or you lose control of this creature": the store
+        // compares the permanent with the ability's own source.
+        EventKind::Untapped | EventKind::ControlChanged if trigger.waits_on_its_source() => {
+            Ok(None)
+        }
         EventKind::Leaves
             if once
                 && trigger.event == TriggerEvent::Leaves

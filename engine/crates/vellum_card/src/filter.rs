@@ -601,6 +601,7 @@ mod grave_arrival;
 pub mod identity_docs;
 mod last_known;
 mod other_auras;
+mod printed;
 mod queries;
 mod shared_quality;
 mod source_quality;

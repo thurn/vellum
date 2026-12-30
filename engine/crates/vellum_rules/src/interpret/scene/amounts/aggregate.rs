@@ -12,6 +12,7 @@ use super::super::{Known, Scene, distinct};
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 use crate::state::State;
+use crate::table::Capability;
 
 impl<L: Layout> Scene<'_, L> {
     /// See [CR 201.2a]: "Two or more objects have the same name if they have at least
@@ -25,17 +26,15 @@ impl<L: Layout> Scene<'_, L> {
         count: u8,
     ) -> bool {
         let objects = self.objects(among);
-        objects.any(|slot| {
-            self.s
-                .names_of(self.t, slot)
-                .into_iter()
-                .flatten()
-                .any(|name| {
-                    let same = objects
-                        .filter(|other| self.s.names_of(self.t, other).contains(&Some(name)));
-                    self.s.count_objects(same).to_i64() >= i64::from(count)
+        let enough = |same| self.s.count_objects(same).to_i64() >= i64::from(count);
+        // Those with the names of all cards of a kind share one of those.
+        self.t.can(Capability::AddsAllNames)
+            && enough(objects.filter(|slot| self.s.names_of(self.t, slot).has_all_of_a_kind()))
+            || objects.any(|slot| {
+                (self.s.names_of(self.t, slot).own()).any(|name| {
+                    enough(objects.filter(|other| self.s.has_name(self.t, other, name)))
                 })
-        })
+            })
     }
 
     /// The number of creatures that convoked this spell or permanent (see CR 702.51a), those that
@@ -330,22 +329,9 @@ impl<L: Layout> Scene<'_, L> {
             // 709.5) and one with both locked none. A name an effect sets is the only one the
             // object has (see CR 612.8). A face-down permanent has no name (see CR 708.2a).
             Quality::Name => {
-                let mut names: Vec<&str> = slots
-                    .sorted(|slot| slot)
-                    .into_iter()
-                    .flat_map(|slot| {
-                        let set = self.s.name_set(self.t, slot);
-                        set.map_or_else(
-                            || self.s.copiable(slot).names(self.t),
-                            |name| [Some(name), None],
-                        )
-                    })
-                    .flatten()
-                    .filter(|name| !name.is_empty())
-                    .collect();
-                names.sort_unstable();
-                names.dedup();
-                i64::try_from(names.len()).unwrap_or(i64::MAX)
+                let slots = slots.sorted(|slot| slot).into_iter();
+                let names = slots.map(|slot| self.s.names_of(self.t, slot));
+                i64::try_from(vellum_kernel::filter::different_names(names)).unwrap_or(i64::MAX)
             }
         }
     }

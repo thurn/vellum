@@ -109,7 +109,7 @@ pub(super) fn passes<L: Layout>(
         // permanent on the battlefield that is a commander."
         Filter::Commander => s.is_commander(s.battlefield()[i]),
         // Names and mana costs are copiable values, settled before the layers this function serves.
-        Filter::Named(name) => s.permanent_name(t, s.battlefield()[i]) == name,
+        Filter::Named(name) => s.is_named(t, s.battlefield()[i], name),
         Filter::Nameless => s.permanent_name(t, s.battlefield()[i]).is_empty(),
         Filter::Stat {
             stat,

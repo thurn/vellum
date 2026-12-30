@@ -57,6 +57,11 @@ pub enum CostChange {
     /// Its caster paid 2 life this many times for it to cost as many fewer symbols of this color,
     /// as `vellum_card`'s [`Governed::LifeForLess`](vellum_card::Governed) lets them.
     LifeForLess { color: ManaColor, times: u8 },
+    /// "You may spend white mana as though it were mana of any color. You may spend other mana only
+    /// as though it were colorless mana.", of a spell its caster cast so: mana of this color pays
+    /// every colored symbol of its cost, and other mana none
+    /// ([`vellum_card::ManaCost::paid_only_as`]).
+    OnlyAs(ManaColor),
 }
 
 impl<L: Layout> State<L> {
@@ -167,6 +172,22 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn paid_with_any_color(&self, object: ObjectRef<L>) -> bool {
         self.has_cost_change(object, CostChange::AnyColor)
+    }
+
+    /// The color whose mana alone pays the colored symbols of the spell `object`
+    /// ([`CostChange::OnlyAs`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn paid_only_as(&self, object: ObjectRef<L>) -> Option<ManaColor> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(|e| e.affected == affected)
+            .find_map(|e| {
+                if let Payload::Cost(CostChange::OnlyAs(color)) = e.payload {
+                    Some(color)
+                } else {
+                    None
+                }
+            })
     }
 
     /// Whether mana from snow sources can be spent as though it were mana of any color to cast the

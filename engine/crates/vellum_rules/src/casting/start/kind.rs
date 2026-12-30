@@ -116,7 +116,7 @@ fn is_kind<L: Layout>(
             let card = s.copiable(slot);
             let fused = index == FaceIx::FUSED;
             let spell = if fused { card } else { card.turned(t, index) };
-            s.shares_name_with_cast(t, spell.names(t))
+            s.shares_name_with_cast(t, spell.names(t).into())
         }
         // "Mana value equal to 1 plus ...", of the spell the face would be. X is 0 in a spell cast
         // without paying its mana cost (see CR 107.3b), and in one not yet cast.

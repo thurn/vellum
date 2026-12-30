@@ -10,11 +10,90 @@ use super::object_as_x;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, CardTable, GameTable};
 
-/// The names an object has, with `None` for each it lacks. A split card off the stack and a Room
-/// with both doors unlocked have two, and a face-down permanent has none.
-pub type Names = [Option<&'static str>; 2];
+/// The names an object has. A split card off the stack and a Room with both doors unlocked have
+/// two of their own, and a face-down permanent has none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Names {
+    /// Its own names, with `None` for each it lacks.
+    own: [Option<&'static str>; 2],
+    /// The names of every card of a kind, which an effect adds
+    /// ([`vellum_card::Modification::AllNames`]).
+    all: Option<AllNames>,
+}
+
+/// The names of all cards of the game's card table that a filter accepts, each asked of the table
+/// rather than kept in a list.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct AllNames {
+    pub(crate) cards: &'static CardTable,
+    pub(crate) filter: &'static Filter,
+}
+
+/// Within one game, whose cards are of one table, the filter says which names they are.
+impl PartialEq for AllNames {
+    fn eq(&self, other: &AllNames) -> bool {
+        self.filter == other.filter
+    }
+}
+
+impl Eq for AllNames {}
+
+impl std::hash::Hash for AllNames {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.filter.hash(h);
+    }
+}
+
+impl AllNames {
+    /// Whether `name` is one of them.
+    pub(crate) fn include(self, name: &str) -> bool {
+        (self.cards.card_named(name)).is_some_and(|card| self.filter.accepts_printed(card.front()))
+    }
+}
+
+impl From<[Option<&'static str>; 2]> for Names {
+    fn from(own: [Option<&'static str>; 2]) -> Names {
+        Names { own, all: None }
+    }
+}
+
+impl Names {
+    /// Its own names, without those of all cards of a kind.
+    pub fn own(self) -> impl Iterator<Item = &'static str> {
+        self.own.into_iter().flatten()
+    }
+
+    /// Whether an effect adds the names of all cards of a kind.
+    pub fn has_all_of_a_kind(self) -> bool {
+        self.all.is_some()
+    }
+
+    /// Whether `name` is one of them.
+    pub fn include(self, name: &str) -> bool {
+        self.own().any(|own| own == name) || self.all.is_some_and(|all| all.include(name))
+    }
+
+    /// These, which effects set or add, with `printed` as the object's own names where no effect sets
+    /// one.
+    #[must_use]
+    pub fn or_own(self, printed: impl FnOnce() -> [Option<&'static str>; 2]) -> Names {
+        if self.own == [None, None] {
+            Names {
+                own: printed(),
+                ..self
+            }
+        } else {
+            self
+        }
+    }
+
+    /// Whether there is none.
+    pub fn is_empty(self) -> bool {
+        self.own == [None, None] && self.all.is_none()
+    }
+}
 
 /// Whether two objects with these names have the same name ([CR 201.2a]): "Two or more objects
 /// have the same name if they have at least one name in common, even if one or more of those
@@ -22,16 +101,55 @@ pub type Names = [Option<&'static str>; 2];
 /// object, including another object with no name."
 ///
 /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
-pub fn same_name(one: Names, other: Names) -> bool {
-    one.iter().flatten().any(|name| other.contains(&Some(name)))
+///
+/// Two objects that each have the names of all cards of a kind share one of those.
+pub fn same_name(one: impl Into<Names>, other: impl Into<Names>) -> bool {
+    let (one, other) = (one.into(), other.into());
+    one.own().any(|name| other.include(name))
+        || (one.all.is_some() && (other.all.is_some() || other.own().any(|name| one.include(name))))
+}
+
+/// How many different names objects with these `names` have (see [CR 201.2b]): "Those objects have
+/// different names only if each of them has at least one name and no two objects in that group have
+/// a name in common." An object with two names of its own adds both. One with the names of all cards
+/// of a kind adds one, and none beside an object whose name is among them or another like it.
+///
+/// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
+pub fn different_names(names: impl Iterator<Item = Names>) -> usize {
+    let (all, plain): (Vec<_>, Vec<_>) = names.partition(|names| names.has_all_of_a_kind());
+    let mut own: Vec<_> = (plain.into_iter().flat_map(Names::own))
+        .filter(|name| !name.is_empty())
+        .collect();
+    crate::sorting::sort(&mut own);
+    own.dedup();
+    let apart =
+        !all.is_empty() && !(all.iter()).any(|names| own.iter().any(|name| names.include(name)));
+    own.len() + usize::from(apart)
 }
 
 impl<L: Layout> State<L> {
     /// The names of the object in `slot`: the one an effect sets, which is then its only one (see
-    /// CR 612.8), or else those among its copiable values.
+    /// CR 612.8), or else those among its copiable values, and those of all cards of a kind that an
+    /// effect adds.
     pub fn names_of(&self, t: &GameTable, slot: L::Slot) -> Names {
-        self.name_set(t, slot)
-            .map_or_else(|| self.copiable(slot).names(t), |name| [Some(name), None])
+        (self.names_by_effects(t, slot)).or_own(|| self.copiable(slot).names(t))
+    }
+
+    /// The names that effects set or add for the object in `slot`: the part of [`State::names_of`]
+    /// that is no copiable value. Two tests of the table in a game whose cards do neither.
+    #[inline]
+    pub fn names_by_effects(&self, t: &GameTable, slot: L::Slot) -> Names {
+        Names {
+            own: [self.name_set(t, slot), None],
+            all: self.all_names(t, slot),
+        }
+    }
+
+    /// Whether the permanents in `a` and `b` have a name in common, one of them by an effect that
+    /// adds the names of all cards of a kind. One test of the table in a game without one.
+    #[inline]
+    pub fn share_an_added_name(&self, t: &GameTable, a: L::Slot, b: L::Slot) -> bool {
+        t.can(Capability::AddsAllNames) && same_name(self.names_of(t, a), self.names_of(t, b))
     }
 }
 
@@ -51,7 +169,7 @@ pub(super) fn shares_with_another<L: Layout>(
     (you, words, x): (Seat, &Words, u64),
 ) -> bool {
     let names = s.names_of(t, slot);
-    if names == [None, None] {
+    if names.is_empty() {
         return false;
     }
     s.battlefield().iter().any(|&other| {
@@ -85,7 +203,7 @@ pub(super) fn shares_with_spell<L: Layout>(
     let theirs = on_stack.map(|spell| s.names_of(t, spell)).or_else(|| {
         (s.departed_spells().iter())
             .find(|row| row.entry.spell().is_some_and(is))
-            .map(|row| row.copiable.names(t))
+            .map(|row| row.copiable.names(t).into())
     });
     theirs.is_some_and(|theirs| same_name(s.names_of(t, slot), theirs))
 }

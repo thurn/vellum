@@ -14,6 +14,7 @@
 //! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
 //! [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
 
+use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -21,6 +22,7 @@ use super::any_mana::Spends;
 use super::costs::total_by_symbol;
 use super::parts::payable_with_substitutes;
 use crate::bitboard::Bitboard;
+use crate::card::ManaCost;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::mana::{self, Funds, Paying};
@@ -71,7 +73,12 @@ impl<L: Layout> ForObjects<L> {
             .spell()
             .map_or(Spends::AsPrinted, |spell| Spends::of_spell(s, t, spell));
         // A cost that still has colored symbols is one whose payment with life is not chosen yet.
-        if !spends.hides_symbols() || cost.has_colored_symbols() {
+        let chosen = if let Spends::OnlyAs(_) = spends {
+            cost.phyrexian() == 0
+        } else {
+            !cost.has_colored_symbols()
+        };
+        if !spends.hides_symbols() || !chosen {
             return Ok(ForObjects::as_printed(cost));
         }
         let symbols = match symbols {
@@ -125,12 +132,72 @@ impl<L: Layout> ForObjects<L> {
         if !self.differs() {
             return funds.pays_with_objects(s, t, self.cost, exclude, paying, objects, kinds);
         }
+        if let Spends::OnlyAs(_) = self.spends {
+            return self.pays_apart(s, t, funds, exclude, paying, objects, kinds);
+        }
         // Any mana pays what is left, so only how many objects pay matters. Those that make no
         // mana are the first to pay.
         let sources = (funds.sources_for(s, t, paying)).unwrap_or(Bitboard::EMPTY);
         let objects = objects & !exclude;
         let payers = mana::payers(self.cost, [objects & !sources, objects & sources], kinds);
         funds.pays_with_objects(s, t, self.by_mana(), exclude, paying, payers, &|_| 0)
+    }
+
+    /// [`ForObjects::pays_with_objects`] where mana of one color alone pays the colored symbols, and
+    /// an object still pays only symbols of its own colors: "you may tap an untapped creature of
+    /// that color you control rather than pay that mana" (see CR 702.51a). So the objects pay some
+    /// of the colored symbols as printed, each number of them is tried, and the rest is a cost that
+    /// mana pays and that the other objects pay only the generic part of.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn pays_apart(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        funds: &Funds<L>,
+        exclude: Bitboard<L::Slot>,
+        paying: Paying<L>,
+        objects: Bitboard<L::Slot>,
+        kinds: &dyn Fn(L::Slot) -> u8,
+    ) -> bool {
+        let sources = (funds.sources_for(s, t, paying)).unwrap_or(Bitboard::EMPTY);
+        let objects = objects & !exclude;
+        // The costs left once objects paid some symbols, with the objects that did.
+        let mut left = vec![(self.cost, Bitboard::EMPTY)];
+        let mut next = 0;
+        while let Some(&(cost, paid)) = left.get(next) {
+            next += 1;
+            let rest = objects & !paid;
+            let by_mana = self.left(cost).by_mana();
+            if funds.pays_with_objects(s, t, by_mana, exclude | paid, paying, rest, &|_| 0) {
+                return true;
+            }
+            for color in 0..crate::mana::KINDS - 1 {
+                // One of each sort of object: those that make no mana differ only in the symbols they
+                // pay, and those that do, in what they are too.
+                let mut sorts = Vec::new();
+                for object in rest.sorted(|slot| slot) {
+                    let paying = kinds(object);
+                    let sort = (
+                        paying,
+                        sources.contains(object).then(|| s.definition(object)),
+                    );
+                    if paying & (1 << color) == 0 || sorts.contains(&sort) {
+                        continue;
+                    }
+                    sorts.push(sort);
+                    for fewer in symbols_of(cost, color) {
+                        let route = (fewer, paid | Bitboard::single(object));
+                        // The same symbols may be paid in another order.
+                        if !left.contains(&route) {
+                            left.push(route);
+                        }
+                    }
+                }
+            }
+        }
+        false
     }
 
     /// [`payable_with_substitutes`] for this cost.
@@ -153,4 +220,24 @@ impl<L: Layout> ForObjects<L> {
         let cost = self.by_mana();
         payable_with_substitutes(s, t, funds, cost, most, objects, exclude, paying)
     }
+}
+
+/// `cost` less one symbol that mana of the color at `color` pays as printed: one of that color, or
+/// a hybrid one with a half of it, for each pair it has.
+fn symbols_of<N: Copy, S: SymbolCount>(
+    cost: ManaCost<N, S>,
+    color: usize,
+) -> impl Iterator<Item = ManaCost<N, S>> {
+    let single = (cost.symbols[color] != S::NO_SYMBOLS).then(|| {
+        let mut fewer = cost;
+        fewer.symbols[color] -= S::from(1);
+        fewer
+    });
+    let pairs = (cost.hybrid.pairs())
+        .filter(move |&(pair, _)| pair & (1 << color) != 0)
+        .map(move |(pair, _)| ManaCost {
+            hybrid: cost.hybrid.without_one(pair),
+            ..cost
+        });
+    single.into_iter().chain(pairs)
 }

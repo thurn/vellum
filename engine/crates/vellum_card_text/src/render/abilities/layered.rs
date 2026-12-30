@@ -265,6 +265,22 @@ impl Ctx {
                 self.layered(&permanents)
             );
         }
+        // Celestial Dawn says so of every nonland object.
+        let nonland = crate::Filter::All(&[
+            crate::Filter::Not(&crate::Filter::Types(crate::Types::LAND)),
+            crate::Filter::Whose(&crate::effect::Players::You),
+        ]);
+        if layer.affected == Objects::Everywhere(nonland) {
+            let permanents = LayerSpec {
+                affected: crate::effect::build::permanents(nonland),
+                ..*layer
+            };
+            return format!(
+                "{}. The same is true for spells you control and nonland cards you own that \
+                 aren't on the battlefield",
+                self.layered(&permanents)
+            );
+        }
         let off_battlefield = crate::Filter::All(&[
             crate::Filter::Types(crate::Types::CREATURE),
             crate::Filter::Whose(&crate::effect::Players::You),

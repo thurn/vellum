@@ -25,6 +25,13 @@ pub enum SpendsToActivate {
     /// "As though it were mana of any color": any mana pays a colored or hybrid symbol, and a
     /// `{C}` symbol still takes colorless mana (see CR 107.4c).
     AnyColor,
+    /// "You may spend white mana as though it were mana of any color. You may spend other mana only
+    /// as though it were colorless mana": mana of this color pays any colored symbol and no `{C}`,
+    /// and any other mana pays `{C}` symbols and generic mana. It limits what a permission about
+    /// colors lets a player spend (see CR 101.2), so it is the wider of the two here. Not a
+    /// permission for mana of any type: colorless mana is of a type, so mana spent as though it were
+    /// colorless pays any symbol then.
+    OnlyAs(ManaColor),
     /// "Mana of any type can be spent": any mana pays every symbol, `{C}` too.
     AnyType,
 }
@@ -35,6 +42,13 @@ impl SpendsToActivate {
     #[must_use]
     pub fn is_changed(self) -> bool {
         self != SpendsToActivate::AsPrinted
+    }
+
+    /// Whether mana of some color may not pay a symbol of its own color, so that a player who could
+    /// pay the cost as printed may be unable to pay it.
+    #[inline]
+    pub(crate) fn limits(self) -> bool {
+        matches!(self, SpendsToActivate::OnlyAs(_))
     }
 
     /// `cost` with each symbol that any mana pays moved into its generic part, and each that
@@ -48,6 +62,7 @@ impl SpendsToActivate {
             SpendsToActivate::AsPrinted => cost,
             SpendsToActivate::FromColor(color) => cost.with_color_as_any(color),
             SpendsToActivate::AnyColor => cost.as_any_color(),
+            SpendsToActivate::OnlyAs(color) => cost.paid_only_as(color),
             SpendsToActivate::AnyType => (cost.map_generic(u64::from).as_any_type())
                 .map_generic(|n| u8::try_from(n).unwrap_or(u8::MAX)),
         }
@@ -68,6 +83,7 @@ impl SpendsToActivate {
             SpendsToActivate::AsPrinted
             | SpendsToActivate::FromColor(_)
             | SpendsToActivate::AnyColor
+            | SpendsToActivate::OnlyAs(_)
             | SpendsToActivate::AnyType => None,
         };
         let others = (color.into_iter())
@@ -78,9 +94,18 @@ impl SpendsToActivate {
     /// Whether one mana of `kind` pays a symbol that mana of the kinds in `kinds` pays, a bit each.
     fn takes(self, kind: usize, kinds: u8) -> bool {
         const COLORS: u8 = 0b1_1111;
+        const COLORLESS: u8 = 1 << ManaColor::Colorless as u8;
+        if let SpendsToActivate::OnlyAs(color) = self {
+            let of = if color.index() == kind {
+                COLORS
+            } else {
+                COLORLESS
+            };
+            return kinds & of != 0;
+        }
         kinds & (1 << kind) != 0
             || match self {
-                SpendsToActivate::AsPrinted => false,
+                SpendsToActivate::AsPrinted | SpendsToActivate::OnlyAs(_) => false,
                 SpendsToActivate::FromColor(color) => color.index() == kind && kinds & COLORS != 0,
                 SpendsToActivate::AnyColor => kinds & COLORS != 0,
                 SpendsToActivate::AnyType => true,
@@ -149,7 +174,10 @@ impl SpendsToActivate {
     /// of: what is left of the `printed` symbols once one mana paid some of `matched`, one of its
     /// [`SpendsToActivate::ways`], and left `left` of it.
     pub(crate) fn unpaid(self, printed: ManaCost, matched: ManaCost, left: ManaCost) -> ManaCost {
-        if !matches!(self, SpendsToActivate::FromColor(_)) {
+        if !matches!(
+            self,
+            SpendsToActivate::FromColor(_) | SpendsToActivate::OnlyAs(_)
+        ) {
             return unpaid(printed, matched, left);
         }
         if left == matched {
@@ -175,11 +203,20 @@ pub(crate) fn spends_for_anything<L: Layout>(
     player: Seat,
 ) -> SpendsToActivate {
     let rules = t.rules_of(RuleKind::SpendAsAnyColorForAnything);
-    if !rules.is_empty() && !s.rules_for(player).common(rules).is_empty() {
-        SpendsToActivate::AnyColor
-    } else {
-        SpendsToActivate::AsPrinted
+    if rules.is_empty() {
+        return SpendsToActivate::AsPrinted;
     }
+    let says = |id| {
+        if let Governed::SpendOnlyAs { color } = t.rule(id).what {
+            SpendsToActivate::OnlyAs(color)
+        } else {
+            SpendsToActivate::AnyColor
+        }
+    };
+    (s.rules_for(player).common(rules).iter())
+        .map(says)
+        .max()
+        .unwrap_or(SpendsToActivate::AsPrinted)
 }
 
 /// A special action or combat payment can have a larger generic part than a printed cost.
@@ -191,8 +228,11 @@ pub(crate) fn as_paid<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
     player: Seat,
     cost: ManaCost<N, S>,
 ) -> Result<ManaCost<N, S>, crate::fixed::Full> {
-    if !spends_for_anything(s, t, player).is_changed() {
-        return Ok(cost);
+    match spends_for_anything(s, t, player) {
+        SpendsToActivate::AsPrinted => return Ok(cost),
+        SpendsToActivate::OnlyAs(color) => return Ok(cost.paid_only_as(color)),
+        SpendsToActivate::FromColor(_) | SpendsToActivate::AnyColor | SpendsToActivate::AnyType => {
+        }
     }
     let (count, left) = cost.in_any_color();
     let added = N::try_from_u64(count).ok_or(crate::fixed::Full::here())?;
@@ -217,6 +257,11 @@ pub(crate) fn unpaid<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     }
     if left == matched {
         return printed;
+    }
+    // Mana that pays symbols it doesn't name makes them generic, unless it is all of one color: then
+    // they are symbols of that color, and say already what pays the rest.
+    if printed.generic == matched.generic {
+        return left;
     }
     if left.generic < matched.generic {
         let colors = printed.hybrid.colors();

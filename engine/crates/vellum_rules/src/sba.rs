@@ -689,13 +689,17 @@ fn legendary<L: Layout>(s: &State<L>, t: &GameTable) -> Legendary<L> {
 
 /// Whether the permanents in `a` and `b` have the same name.
 fn same_name<L: Layout>(s: &State<L>, t: &GameTable, a: L::Slot, b: L::Slot) -> bool {
-    s.permanent_name(t, a) == s.permanent_name(t, b)
+    s.permanent_name(t, a) == s.permanent_name(t, b) || s.share_an_added_name(t, a, b)
 }
 
 /// Whether two of the permanents `mine` may have the same name. Two equal names have the same
 /// length and the same letters at each place, so where no two names agree on that, no pair is
 /// compared. Every check of state-based actions asks this of each player's legendary permanents.
 fn some_names_may_repeat<L: Layout>(s: &State<L>, t: &GameTable, mine: Bitboard<L::Slot>) -> bool {
+    // A permanent may have names that its letters say nothing of.
+    if t.can(Capability::AddsAllNames) {
+        return true;
+    }
     let (_, repeats) = mine.fold((0u64, false), |(met, repeats), slot| {
         let name = s.permanent_name(t, slot).as_bytes();
         let letter = |place: usize| name.get(place).map_or(0, |&letter| usize::from(letter));
@@ -727,8 +731,8 @@ fn legend_group<L: Layout>(
 ) -> Bitboard<L::Slot> {
     // The name of a permanent is its face up's (see CR 712.6c, 712.6d), or the one its copy
     // effect's exception gives it (see CR 707.9b), or the one an effect set (see CR 612.8).
-    let name_of = s.permanent_name(t, slot);
-    legendary[s.controller(slot).index()].filter(|other| s.permanent_name(t, other) == name_of)
+    // Or it is one of those of all cards of a kind that an effect adds (see CR 201.2a).
+    legendary[s.controller(slot).index()].filter(|other| same_name(s, t, other, slot))
 }
 
 /// The choice for the next legend-rule group in APNAP order (see CR 704.5j).

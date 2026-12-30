@@ -34,7 +34,7 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         let spell = self.copiable(slot);
         let mut names = spell.names(t).into_iter().flatten();
-        if names.all(|name| self.player_cast_name(t, caster, [Some(name), None])) {
+        if names.all(|name| self.player_cast_name(t, caster, [Some(name), None].into())) {
             return Ok(());
         }
         self.start_effect(

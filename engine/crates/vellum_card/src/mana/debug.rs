@@ -26,6 +26,9 @@ impl<N: std::fmt::Debug, S: SymbolCount> std::fmt::Debug for ManaCost<N, S> {
         if self.colorless_pays_colored() {
             d.field("colorless_pays_colored", &true);
         }
+        if let Some(color) = self.hybrid.only_color() {
+            d.field("only_color", &ManaColor::ALL[usize::from(color)]);
+        }
         d.finish()
     }
 }

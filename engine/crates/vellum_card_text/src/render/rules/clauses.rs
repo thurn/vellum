@@ -254,6 +254,26 @@ impl Ctx {
         format!("{} {phase} out", self.objects(objects))
     }
 
+    /// "Target creature phases out until this enchantment leaves the battlefield", and with `tapped`
+    /// the sentence "Tap that creature as it phases in this way."
+    pub(in crate::render) fn phase_out_until_this_leaves(
+        &mut self,
+        objects: Objects,
+        tapped: bool,
+    ) -> Vec<String> {
+        let clause = self.phase_out(objects);
+        let mut text = format!("{clause} until {} leaves the battlefield", self.this);
+        if tapped {
+            let (what, does) = if self.is_plural(objects) {
+                ("those creatures", "they phase")
+            } else {
+                ("that creature", "it phases")
+            };
+            text = format!("{text}. Tap {what} as {does} in this way");
+        }
+        vec![text]
+    }
+
     /// "Creatures you control can't attack", "creatures without flying can't block this turn": a
     /// rule about a set names it without "all".
     pub(in crate::render) fn banned_creatures(&mut self, creatures: Objects) -> String {

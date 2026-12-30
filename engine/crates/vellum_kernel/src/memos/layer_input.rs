@@ -51,6 +51,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AssimilatedWith(_)
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)
+            | Memo::PhasesInTapped
             | Memo::PartOf(_)
             | Memo::ExileViewers(_)
             | Memo::FaceDownUnder(_)

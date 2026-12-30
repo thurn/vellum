@@ -534,6 +534,16 @@ pub enum Modification {
     ///
     /// [CR 612.8]: https://yawgatog.com/resources/magic-rules/#R6128
     SetName(&'static str),
+    /// Layer 3: "has all names of [cards the filter accepts] in addition to its name" (see CR 201.2
+    /// and CR 613.1c), as Spy Kit says of nonlegendary creature cards. They are the names of the
+    /// cards of the game's card table whose front face the filter accepts, back faces of
+    /// double-faced cards included, by the ruling: "The set of names the equipped creature has
+    /// includes the names of all nonlegendary creature cards in the Oracle card reference, including
+    /// the back faces of double-faced cards." No token's name is among them. A static ability with
+    /// no condition says it, of its own permanent or of the one it is attached to. The filter asks
+    /// only for card types and supertypes ([`Filter::reads_printed_types`]). The state asks the
+    /// table for each name as it is compared, so no list of names is kept.
+    AllNames(&'static crate::Filter),
     /// Layer 2: "[player] gains control of" ([CR 613.1b]): "Layer 2: Control-changing effects
     /// are applied." The player named gains control, where [`Modification::Control`] gives it to
     /// the ability's controller: Iroh, Tea Master has a target opponent gain control of a
@@ -630,6 +640,16 @@ impl Modification {
         }
     }
 
+    /// The cards whose names it adds to those of the object it affects, if it adds any
+    /// ([`Modification::AllNames`]).
+    pub const fn adds_all_names(&self) -> Option<&'static crate::Filter> {
+        if let Modification::AllNames(cards) = self {
+            Some(cards)
+        } else {
+            None
+        }
+    }
+
     /// The subtypes this modification can give a permanent or name in a keyword.
     pub(crate) fn granted_subtypes(&self) -> Option<Subtypes> {
         // "Islandwalk" asks whether a land the defending player controls is an Island
@@ -701,6 +721,7 @@ impl Modification {
             | Modification::GrantToCards(_)
             | Modification::GrantEncoreForManaValue
             | Modification::SetName(_)
+            | Modification::AllNames(_)
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
@@ -774,6 +795,7 @@ impl Modification {
             | Modification::GrantToCards(_)
             | Modification::GrantEncoreForManaValue
             | Modification::SetName(_)
+            | Modification::AllNames(_)
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)

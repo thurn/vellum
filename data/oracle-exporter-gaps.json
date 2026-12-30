@@ -14531,5 +14531,11 @@
     "card": "V.A.T.S.",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "Vellum chooses zero targets, and the exporter queues TestPlayer.TARGET_SKIP for V.A.T.S.'s target, which XMage leaves unused, so its test player reports one queued target too many. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oloro, Ageless Ascetic",
+    "scenario": "generated 69: reach P0's upkeep before drawing on the battlefield",
+    "gap": "Oloro's payment is offered here in the upkeep, for the life that its other ability gained in the same step. XMage asks whether to pay as a choice that its test commands cannot script at the upkeep step, so {1} is never paid. XMage agrees on the same payment in a main phase, which the card's own scenarios play."
   }
 ]

@@ -145,6 +145,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColorForAnything
+        | Governed::SpendOnlyAs { .. }
         | Governed::PlayFromExile { .. }
         | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }

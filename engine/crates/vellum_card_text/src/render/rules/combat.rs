@@ -446,6 +446,7 @@ impl Ctx {
             | Governed::Equip(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::SpendAsAnyColorForAnything
+            | Governed::SpendOnlyAs { .. }
             | Governed::PlayFromExile { .. }
             | Governed::CastFromExile { .. }
             | Governed::PlayFromExileOnceEachTurn { .. }

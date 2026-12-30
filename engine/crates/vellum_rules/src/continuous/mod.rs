@@ -390,6 +390,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantFlashback { .. }
             | Modification::GrantToCards(_) | Modification::GrantEncoreForManaValue
             | Modification::SetName(_)
+            | Modification::AllNames(_)
             | Modification::CopyEntryChoice
             | Modification::ReadColorWordsAsChosen
             | Modification::AddEveryCreatureType

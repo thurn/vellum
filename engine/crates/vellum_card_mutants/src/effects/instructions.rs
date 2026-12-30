@@ -176,7 +176,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ReplaceNextDraw { player, instead, lasting } => exiled_instead::replaced_draws(player, instead, lasting, &mut add),
         Effect::ReplaceUntil { replacement, duration } => exiled_instead::replaced_until(replacement, duration, &mut add),
         Effect::PhaseOut(o) => objects_of(o, Effect::PhaseOut, &mut add),
-        Effect::PhaseOutUntilThisLeaves(o) => { objects_of(o, Effect::PhaseOutUntilThisLeaves, &mut add); add(Kind::EffectObjects, "for one turn".to_owned(), Effect::PhaseOut(o)); }
+        Effect::PhaseOutUntilThisLeaves { objects, tapped } => {
+            let until = |objects, tapped| Effect::PhaseOutUntilThisLeaves { objects, tapped };
+            objects_of(objects, |o| until(o, tapped), &mut add);
+            add(Kind::EffectObjects, "for one turn".to_owned(), Effect::PhaseOut(objects));
+            add(Kind::EffectObjects, "tapped or not".to_owned(), until(objects, !tapped));
+        }
         Effect::Goad(o) => objects_of(o, Effect::Goad, &mut add),
         Effect::SetPrepared { objects, prepared } => preparation(objects, prepared, &mut add),
         Effect::Exile(o) => sacrifice::removal(o, Effect::Exile, &mut add),

@@ -323,6 +323,7 @@ fn numbers() {
         (Memo::SacrificedFor(1), 131),
         (Memo::ExilesAsResolves(link), 134),
         (Memo::MilledThisTurn, 135),
+        (Memo::PhasesInTapped, 136),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

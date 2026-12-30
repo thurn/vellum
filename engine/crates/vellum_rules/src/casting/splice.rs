@@ -187,7 +187,7 @@ pub(crate) fn has_name_of_spliced<L: Layout>(
 
 /// Whether an object with the names `names` has the same name as the printed card `card`.
 pub(crate) fn is_named_as<L: Layout>(t: &GameTable, card: L::Card, names: Names) -> bool {
-    names.contains(&Some(t.def(card).name))
+    names.include(t.def(card).name)
 }
 
 /// Whether the text of a card spliced onto the spell `entry` may ask its controller a question

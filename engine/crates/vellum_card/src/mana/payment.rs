@@ -91,6 +91,10 @@ pub trait HybridCounts: Copy + Debug + Eq + Default + Hash + Send + Sync + 'stat
     fn takes_colorless(self) -> bool;
     #[must_use]
     fn with_colorless(self, takes: bool) -> Self;
+    /// The color whose mana alone can't pay the cost's {C} symbols ([`Hybrid::only_color`]).
+    fn only_color(self) -> Option<u8>;
+    #[must_use]
+    fn with_only_color(self, color: Option<u8>) -> Self;
     fn count(self, pair: usize) -> u64;
     fn try_with_count(self, pair: usize, count: u64) -> Option<Self>;
     fn colors(self) -> u8;
@@ -183,6 +187,13 @@ impl HybridCounts for Hybrid {
     }
     fn with_colorless(self, takes: bool) -> Self {
         self.with_colorless(takes)
+    }
+    #[inline]
+    fn only_color(self) -> Option<u8> {
+        self.only_color()
+    }
+    fn with_only_color(self, color: Option<u8>) -> Self {
+        self.with_only_color(color)
     }
     fn count(self, pair: usize) -> u64 {
         u64::from(self.count(pair))
@@ -313,6 +324,13 @@ impl HybridCounts for WideHybrid {
         self.takes_colorless = takes;
         self
     }
+    fn only_color(self) -> Option<u8> {
+        self.monocolored.only_color()
+    }
+    fn with_only_color(mut self, color: Option<u8>) -> Self {
+        self.monocolored = self.monocolored.with_only_color(color);
+        self
+    }
     fn count(self, pair: usize) -> u64 {
         self.counts[pair]
     }
@@ -359,6 +377,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         if self.hybrid.takes_colorless() {
             hybrid = hybrid.with_colorless(true);
         }
+        if let Some(color) = self.hybrid.only_color() {
+            hybrid = hybrid.with_only_color(Some(color));
+        }
         Some(ManaCost {
             generic: self.generic,
             symbols,
@@ -391,6 +412,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         }
         if self.hybrid.takes_colorless() {
             hybrid = hybrid.with_colorless(true);
+        }
+        if let Some(color) = self.hybrid.only_color() {
+            hybrid = hybrid.with_only_color(Some(color));
         }
         ManaCost {
             generic: clamp(self.generic.into()),

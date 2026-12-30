@@ -66,6 +66,9 @@ impl Ctx {
         if condition == BURIED {
             return format!("{} is in your graveyard", self.this);
         }
+        if condition == Condition::IN_COMMAND_ZONE {
+            return format!("{} is in the command zone", self.this);
+        }
         if condition == Condition::EMINENT {
             return format!("{} is in the command zone or on the battlefield", self.this);
         }

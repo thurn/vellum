@@ -165,6 +165,13 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Whether the permanent in `slot` is named `name`: by [`State::permanent_name`], or among the
+    /// names of all cards of a kind that an effect adds ([`vellum_card::Modification::AllNames`]).
+    #[inline]
+    pub fn is_named(&self, t: &GameTable, slot: L::Slot, name: &str) -> bool {
+        self.permanent_name(t, slot) == name || self.has_among_all_names(t, slot, name)
+    }
+
     /// [`State::permanent_name`] where an effect or a copy may have changed the name.
     #[cold]
     #[inline(never)]
@@ -174,9 +181,13 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether the object in `slot` has the card name `name`: the one a continuous effect sets
-    /// ([`State::name_set`]), or else one of its copiable values.
+    /// ([`State::name_set`]), or else one of its copiable values, or one of those of all cards of a
+    /// kind that an effect adds ([`vellum_card::Modification::AllNames`]).
     #[inline]
     pub fn has_name(&self, t: &GameTable, slot: L::Slot, name: &str) -> bool {
+        if self.has_among_all_names(t, slot, name) {
+            return true;
+        }
         if let Some(set) = self.name_set(t, slot) {
             return set == name;
         }

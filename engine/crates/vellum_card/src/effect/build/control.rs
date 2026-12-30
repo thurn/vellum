@@ -185,7 +185,19 @@ pub const fn phase_out(objects: Objects) -> Effect {
 /// battlefield". What the instruction acted on, as `those()` and "that many", is the permanents
 /// it phased out.
 pub const fn phase_out_until_this_leaves(objects: Objects) -> Effect {
-    Effect::PhaseOutUntilThisLeaves(objects)
+    Effect::PhaseOutUntilThisLeaves {
+        objects,
+        tapped: false,
+    }
+}
+
+/// [`phase_out_until_this_leaves`], with "Tap that creature as it phases in this way." It is tapped
+/// as it phases in, so nothing sees it untapped and no "becomes tapped" ability triggers. Oubliette.
+pub const fn phase_out_until_this_leaves_tapped(objects: Objects) -> Effect {
+    Effect::PhaseOutUntilThisLeaves {
+        objects,
+        tapped: true,
+    }
 }
 
 /// [`Effect::Regenerate`]: "regenerate [permanents]" ([CR 701.19a]): "If the effect of a resolving

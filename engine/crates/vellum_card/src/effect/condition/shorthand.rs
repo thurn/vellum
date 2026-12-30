@@ -25,6 +25,12 @@ impl Condition {
         ]),
     );
 
+    /// "If [this] is in the command zone", which an ability that works only there asks as it triggers
+    /// and again as it resolves (see CR 603.4). A source that has changed zones since is another
+    /// object (see CR 400.7), for which it is false. Oloro, Ageless Ascetic.
+    pub const IN_COMMAND_ZONE: Condition =
+        Condition::Is(Objects::This, Filter::InZone(Zone::Command));
+
     /// "You discarded this card this turn", as mayhem asks ([`crate::CostKeyword::Mayhem`]).
     pub const DISCARDED_THIS_TURN: Condition = Condition::YouDiscarded(Objects::This);
 
