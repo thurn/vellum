@@ -11,11 +11,8 @@
 use crate::prelude::*;
 
 /// "Commander spells you cast".
-const YOUR_COMMANDER_SPELLS: Filter = Filter::All(&[
-    Filter::Commander,
-    yours(),
-    Filter::InZone(Zone::Stack),
-]);
+const YOUR_COMMANDER_SPELLS: Filter =
+    Filter::All(&[Filter::Commander, yours(), Filter::InZone(Zone::Stack)]);
 
 pub static CARD: CardDef = Printed::FlamekinHerald
     .abilities(&[Ability::static_ability(&LayerSpec {

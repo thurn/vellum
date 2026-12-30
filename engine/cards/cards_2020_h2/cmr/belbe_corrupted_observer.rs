@@ -10,19 +10,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BelbeCorruptedObserver
-    .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::PostcombatMain, Players::EachPlayer)).effect(
-            &add_mana_of_kind(
-                that_player(),
-                ManaColor::Colorless,
-                Amount::Times(
-                    2,
-                    &Amount::PlayersWho(
-                        Players::EachOpponent,
-                        &Condition::LostLifeThisTurn(Players::You),
-                    ),
-                ),
+    .abilities(&[Ability::triggered(&Trigger::step(
+        TurnStep::PostcombatMain,
+        Players::EachPlayer,
+    ))
+    .effect(&add_mana_of_kind(
+        that_player(),
+        ManaColor::Colorless,
+        Amount::Times(
+            2,
+            &Amount::PlayersWho(
+                Players::EachOpponent,
+                &Condition::LostLifeThisTurn(Players::You),
             ),
         ),
-    ])
+    ))])
     .card();
