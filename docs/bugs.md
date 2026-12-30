@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The engine asked whether to pay an optional counter cost before asking
+  which permanent would supply the first counter. The payment code always
+  asked for consent separately, even when the first pick could offer a way
+  to decline. The [fix](https://github.com/thurn/vellum/commit/59cb996781b99687a9fd71f2f519ada8c218a699)
+  lets the player decline on that pick. The prompt sequence check rejects
+  the redundant decision, and the Overseer of Vault 76 scenarios verify that
+  declining leaves the counters on both permanents.
+
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped
   creature's power") compared the power with the player's seat number, so a
