@@ -162,7 +162,11 @@ fn tokens_of_a_stack_are_the_several_blockers_an_attacker_asks_for() {
             let Step::Decide(d) = g.step() else {
                 panic!("the game ended");
             };
-            assert!(g.s.turn().step() <= TurnStep::DeclareBlockers, "{}", first.name);
+            assert!(
+                g.s.turn().step() <= TurnStep::DeclareBlockers,
+                "{}",
+                first.name
+            );
             if matches!(d.kind, DecisionKind::Blocker | DecisionKind::BlockTarget) {
                 break d;
             }

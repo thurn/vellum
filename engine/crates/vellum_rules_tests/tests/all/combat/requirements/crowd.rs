@@ -155,7 +155,10 @@ fn as_many_creatures_as_can_have_to_block_up_to_two() {
             );
             block_once(&mut g, attackers[0]);
         }
-        assert!(picks(&g).contains(&Opt::Done), "{forced} of {blockers} block");
+        assert!(
+            picks(&g).contains(&Opt::Done),
+            "{forced} of {blockers} block"
+        );
         assert_eq!(picks(&g).len(), 1 + blockers - forced);
     }
 }
@@ -172,7 +175,10 @@ fn a_creature_with_menace_beside_it_goes_unblocked() {
         combat::choose_blocker(&mut g.s, &g.t, &mut g.x.events, Opt::Block(blocker)).unwrap();
         let targets = combat::block_decision(&g.s, &g.t, Some(blocker)).unwrap();
         assert_eq!(targets.candidates.len(), 1);
-        assert_eq!(targets.candidates.object(crate::facade::Choice(0)), Some(attackers[0]));
+        assert_eq!(
+            targets.candidates.object(crate::facade::Choice(0)),
+            Some(attackers[0])
+        );
         combat::block_attacker(&mut g.s, &g.t, &mut g.x.events, attackers[0]).unwrap();
     }
     assert_eq!(picks(&g), [Opt::Done]);
@@ -184,6 +190,9 @@ fn a_creature_with_menace_beside_it_goes_unblocked() {
 fn many_attackers_that_want_several_blockers_are_solved_quickly() {
     for name in ["Huge", "Huger"] {
         let (g, _) = attacked_by(&[name; 21], 20);
-        assert!(!picks(&g).contains(&Opt::Done), "every creature has to block");
+        assert!(
+            !picks(&g).contains(&Opt::Done),
+            "every creature has to block"
+        );
     }
 }

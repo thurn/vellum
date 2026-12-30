@@ -6,7 +6,9 @@ mod trample;
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::{Assignment, assigned, assigner, assigns_now, attacked, by_defender, freely, over_planeswalkers};
+use super::{
+    Assignment, assigned, assigner, assigns_now, attacked, by_defender, freely, over_planeswalkers,
+};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, Opt};

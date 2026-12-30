@@ -241,13 +241,19 @@ impl Ctx {
         }
     }
 
-    /// "Gorm must be blocked if able, and Gorm must be blocked by two or more creatures if able.": two
-    /// requirements of one attacker, each a clause of its own. `None` of any other pair of rules.
-    pub(super) fn must_be_blocked_twice(
+    /// One sentence for two rules about who blocks one creature: [`Self::combat_only_with`] or
+    /// [`Self::must_be_blocked_twice`].
+    pub(super) fn two_blocking_rules(
         &mut self,
         first: &Ability,
         second: &Ability,
     ) -> Option<String> {
+        (self.combat_only_with(first, second)).or_else(|| self.must_be_blocked_twice(first, second))
+    }
+
+    /// "Gorm must be blocked if able, and Gorm must be blocked by two or more creatures if able.": two
+    /// requirements of one attacker, each a clause of its own. `None` of any other pair of rules.
+    fn must_be_blocked_twice(&mut self, first: &Ability, second: &Ability) -> Option<String> {
         if first.condition().is_some() || second.condition().is_some() {
             return None;
         }

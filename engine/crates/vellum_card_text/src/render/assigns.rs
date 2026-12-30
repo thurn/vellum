@@ -95,9 +95,7 @@ impl Ctx {
             | Assigns::AsThoughUnblocked
             | Assigns::AlwaysAsThoughUnblocked
             | Assigns::DividedAmongDefendingAndCreatures
-            | Assigns::DividedByYou => {
-                "[unsupported way to station]".to_owned()
-            }
+            | Assigns::DividedByYou => "[unsupported way to station]".to_owned(),
         }
     }
 

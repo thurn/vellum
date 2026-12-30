@@ -68,8 +68,9 @@ fn the_active_player_chooses_for_each_defending_player_in_turn_order() {
         for active in [Seat::P0, Seat::P1] {
             let mut g = pod_of(&TABLE, HELD, 3, active);
             g.put(controller, "Test Plans");
-            let defenders: Vec<Seat> =
-                (g.s.players_in_turn_order(g.s.players())).filter(|&p| p != active).collect();
+            let defenders: Vec<Seat> = (g.s.players_in_turn_order(g.s.players()))
+                .filter(|&p| p != active)
+                .collect();
             let attacks: Vec<_> = (defenders.iter())
                 .map(|&defender| {
                     g.put(defender, "Test Bear");
@@ -78,7 +79,11 @@ fn the_active_player_chooses_for_each_defending_player_in_turn_order() {
                 .collect();
             g.attack(&attacks);
             let expected: Vec<_> = defenders.iter().map(|&player| (player, active)).collect();
-            assert_eq!(declared(&mut g), expected, "{controller:?} on {active:?}'s turn");
+            assert_eq!(
+                declared(&mut g),
+                expected,
+                "{controller:?} on {active:?}'s turn"
+            );
         }
     }
 }
@@ -138,6 +143,9 @@ fn the_blocking_creatures_controller_pays_for_the_block() {
         g.pick(&d, Opt::Done);
         d = g.decide();
     }
-    assert!(matches!(g.s.pending(), Pending::AgreeToBlock { .. }), "{d:?}");
+    assert!(
+        matches!(g.s.pending(), Pending::AgreeToBlock { .. }),
+        "{d:?}"
+    );
     assert_eq!((d.decider, d.kind), (Seat::P1, DecisionKind::YesNo));
 }

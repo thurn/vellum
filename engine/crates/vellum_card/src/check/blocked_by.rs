@@ -31,7 +31,9 @@ impl Scope<'_> {
         }
         match by {
             // One blocker is "must be blocked if able" ([`crate::Governed::MustBeBlocked`]).
-            BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) | BlockedBy::AtLeastIfAble(0 | 1) => Err(Malformed::BlockedBy),
+            BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) | BlockedBy::AtLeastIfAble(0 | 1) => {
+                Err(Malformed::BlockedBy)
+            }
             BlockedBy::Matching(filter)
             | BlockedBy::OnlyMatching(filter)
             | BlockedBy::OnlyMatchingOrInPile(filter)

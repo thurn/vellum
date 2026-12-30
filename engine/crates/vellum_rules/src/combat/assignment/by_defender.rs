@@ -35,11 +35,7 @@ fn rules(t: &GameTable) -> Rules {
 /// if an ability says one does: the controller of that ability. They also choose for an attacker that
 /// nothing blocks, where it has another way to assign its damage ([`super::freely`]).
 #[inline]
-pub(super) fn assigner<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    source: L::Slot,
-) -> Option<Seat> {
+pub(super) fn assigner<L: Layout>(s: &State<L>, t: &GameTable, source: L::Slot) -> Option<Seat> {
     let rules = rules(t);
     if rules.is_empty() {
         return None;
@@ -49,12 +45,7 @@ pub(super) fn assigner<L: Layout>(
 
 #[cold]
 #[inline(never)]
-fn in_force<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    source: L::Slot,
-    rules: Rules,
-) -> Option<Seat> {
+fn in_force<L: Layout>(s: &State<L>, t: &GameTable, source: L::Slot, rules: Rules) -> Option<Seat> {
     if !s.object(source).is_attacking() {
         return None;
     }

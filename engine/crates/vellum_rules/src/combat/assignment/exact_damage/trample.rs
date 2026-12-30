@@ -35,13 +35,7 @@ pub(super) fn allows<L: Layout>(
     other_recipients.remove(recipient);
     let left = division.remaining - amount;
     let spills = !left.is_zero() && other_recipients.is_empty();
-    if spills
-        && (!over_planeswalkers::tramples(s, t, division.source)
-            // Another player divides it "among any of the creatures blocking it" and no further.
-            || by_defender::assigner(s, t, division.source).is_some()
-            || (s.object(division.source).attack_target()).is_none_or(AttackTarget::is_removed)
-                && over_planeswalkers::past_blockers(s, t, division.source).is_none())
-    {
+    if spills && !may_spill(s, t, division.source) {
         return false;
     }
     if !s.object(division.source).is_attacking() {
@@ -132,6 +126,16 @@ pub(super) fn allows<L: Layout>(
         return true;
     }
     !ordinary.is_empty() && assign_deathtouch(&mut needs, &ordinary, &mut deathtouch, 0)
+}
+
+/// Whether damage of `source` past its blockers has somewhere to go: it has trample, what it attacks
+/// is still there or its controller is, and no other player divides its damage "among any of the
+/// creatures blocking it" ([`by_defender`]).
+fn may_spill<L: Layout>(s: &State<L>, t: &GameTable, source: L::Slot) -> bool {
+    over_planeswalkers::tramples(s, t, source)
+        && by_defender::assigner(s, t, source).is_none()
+        && (!(s.object(source).attack_target()).is_none_or(AttackTarget::is_removed)
+            || over_planeswalkers::past_blockers(s, t, source).is_some())
 }
 
 /// Tries the blockers that can take a deathtouch point. Each point eliminates one

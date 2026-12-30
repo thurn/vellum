@@ -235,8 +235,7 @@ impl<L: Layout> BlockBoard<L> {
             Rules::NONE
         } else {
             (must_block.union(must_be_blocked))
-                .union(exactly_one)
-                .union(crowded)
+                .union(exactly_one.union(crowded))
                 .union(filtered)
         };
         let mut board = Self {

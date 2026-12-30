@@ -35,10 +35,7 @@ pub mod scenarios {
         Scenario::new("the player attacked puts all of a trampler's damage on one of two blockers")
             .interaction(&[TRAMPLER])
             .battlefield(P0, &[TRAMPLER])
-            .battlefield(
-                P1,
-                &[FORMATION, Prop::Vanilla, Prop::GreenWhiteCreature],
-            )
+            .battlefield(P1, &[FORMATION, Prop::Vanilla, Prop::GreenWhiteCreature])
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),

@@ -51,7 +51,8 @@ static WALL: CardDef = vellum_card::card(
 );
 
 static TABLE: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &WALKER, &HUMAN, &FORMATION, &TRAMPLER, &BRUTE, &TWICE, &FIRST, &RHOX, &ORGG, &WALL,
+    &LAND, &BEAR, &WALKER, &HUMAN, &FORMATION, &TRAMPLER, &BRUTE, &TWICE, &FIRST, &RHOX, &ORGG,
+    &WALL,
 ]);
 const CARDS_HELD: &Decklist = &[
     (20, "Test Land"),
@@ -135,7 +136,9 @@ fn life(g: &Pod, player: Seat) -> i64 {
 /// The amounts offered for the first creature that takes some of the damage.
 fn amounts(d: &Decision<Large>) -> usize {
     assert!(
-        d.candidates.options().all(|opt| matches!(opt, Opt::Number(_))),
+        d.candidates
+            .options()
+            .all(|opt| matches!(opt, Opt::Number(_))),
         "{d:?}"
     );
     d.candidates.len()
@@ -159,13 +162,19 @@ fn the_player_attacked_divides_a_tramplers_damage_among_its_blockers() {
     let wall = g.put(Seat::P1, "Test Wall");
     let before = life(&g, Seat::P1);
     let blockers = [bears[0], bears[1], wall];
-    blocked(&mut g, &[(attacker, AttackTarget::Player(Seat::P1), &blockers)]);
+    blocked(
+        &mut g,
+        &[(attacker, AttackTarget::Player(Seat::P1), &blockers)],
+    );
     // Everything goes to the Wall, whichever creature is asked about first.
     for _ in 0..2 {
         let Some(d) = asked(&mut g) else {
             break;
         };
-        assert_eq!((d.kind, d.decider), (DecisionKind::DamageDivision, Seat::P1));
+        assert_eq!(
+            (d.kind, d.decider),
+            (DecisionKind::DamageDivision, Seat::P1)
+        );
         assert_eq!(amounts(&d), 6);
         let n = if d.about.contains(wall) { 5 } else { 0 };
         gives(&mut g, &d, n);
@@ -190,7 +199,10 @@ fn a_lone_blocker_takes_all_of_a_tramplers_damage() {
         let attacker = g.put(Seat::P0, "Test Trampler");
         let bear = g.put(Seat::P1, "Test Bear");
         let before = life(&g, Seat::P1);
-        blocked(&mut g, &[(attacker, AttackTarget::Player(Seat::P1), &[bear])]);
+        blocked(
+            &mut g,
+            &[(attacker, AttackTarget::Player(Seat::P1), &[bear])],
+        );
         assert!(asked(&mut g).is_none());
         assert_eq!(life(&g, Seat::P1), before - through);
     }
@@ -246,14 +258,23 @@ fn a_creature_with_double_strike_is_divided_twice_and_first_strike_once() {
         g.put(Seat::P1, "Test Formation");
         let attacker = g.put(Seat::P0, name);
         let walls = [(); 2].map(|()| g.put(Seat::P1, "Test Wall"));
-        blocked(&mut g, &[(attacker, AttackTarget::Player(Seat::P1), &walls)]);
+        blocked(
+            &mut g,
+            &[(attacker, AttackTarget::Player(Seat::P1), &walls)],
+        );
         for _ in 0..times {
             let d = asked(&mut g).expect("the damage of the step");
-            assert_eq!((d.kind, d.decider), (DecisionKind::DamageDivision, Seat::P1));
+            assert_eq!(
+                (d.kind, d.decider),
+                (DecisionKind::DamageDivision, Seat::P1)
+            );
             gives(&mut g, &d, 2);
         }
         assert!(asked(&mut g).is_none(), "{name}");
-        assert_eq!(walls.map(|wall| damage(&g, wall)).iter().sum::<i64>(), 5 * times);
+        assert_eq!(
+            walls.map(|wall| damage(&g, wall)).iter().sum::<i64>(),
+            5 * times
+        );
     }
 }
 
@@ -269,7 +290,10 @@ fn the_player_attacked_makes_the_attackers_other_choices() {
         }
         let attacker = g.put(Seat::P0, "Test Rhox");
         let wall = g.put(Seat::P1, "Test Wall");
-        blocked(&mut g, &[(attacker, AttackTarget::Player(Seat::P1), &[wall])]);
+        blocked(
+            &mut g,
+            &[(attacker, AttackTarget::Player(Seat::P1), &[wall])],
+        );
         let d = asked(&mut g).expect("whether it assigns as though unblocked");
         assert_eq!((d.kind, d.decider), (DecisionKind::YesNo, decider));
         g.pick(&d, Opt::No);
