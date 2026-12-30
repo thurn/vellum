@@ -15,7 +15,13 @@ use crate::prelude::*;
 const YOURS: Filter = Filter::Whose(&Players::You);
 
 /// The creature cards among what the first instruction sacrificed.
-const FALLEN: Objects = matching(&Objects::Sacrificed, Filter::Types(Types::CREATURE));
+const FALLEN: Objects = matching(
+    &Objects::Sacrificed,
+    Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::InZone(Zone::Graveyard),
+    ]),
+);
 
 /// "Return a creature card put into a graveyard this way to the battlefield under your
 /// control."
@@ -88,14 +94,18 @@ pub mod scenarios {
             .interaction(&[Card::ControlMagic])
             .battlefield(P0, LANDS)
             .hand(P0, &[DANSE, Card::ControlMagic])
-            .battlefield(P1, &[COURSER])
+            .battlefield(P1, &[COURSER, BEARS])
             .rolls(&[12])
             .actions(&[
                 ME.casts(Card::ControlMagic),
+                ME.targets(COURSER),
                 Resolve,
                 ME.casts(DANSE),
                 Resolve,
+                ME.picks_up_to(COURSER),
+                ME.picks_up_to(BEARS),
                 ME.controls(COURSER, 1),
+                ME.controls(BEARS, 1),
             ]),
         // Only the caster's creature adds to the roll: 12 and 2 is 14.
         Scenario::new("Danse Macabre returns one creature at 14, whatever the others sacrificed")
@@ -112,5 +122,13 @@ pub mod scenarios {
                 ME.controls(BEARS, 1),
                 ME.controls(COURSER, 0),
             ]),
+        // Exiled instead, so no card was put into a graveyard to be returned.
+        Scenario::new("Danse Macabre returns nothing that Rest in Peace exiled")
+            .interaction(&[Card::RestInPeace])
+            .battlefield(P0, WITH_BEARS)
+            .hand(P0, &[DANSE])
+            .battlefield(P1, &[Card::RestInPeace, COURSER])
+            .rolls(&[20])
+            .actions(&[ME.casts(DANSE), Resolve, ME.controls(BEARS, 0)]),
     ];
 }

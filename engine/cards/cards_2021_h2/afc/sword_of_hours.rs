@@ -9,7 +9,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
-use vellum_card::{Dealing, DealtTo, Subject, TriggerEvent};
+use vellum_card::{Dealing, Subject, TriggerEvent};
 
 /// "Roll a d12. If the result is greater than the damage dealt or the result is 12, double the
 /// number of +1/+1 counters on that creature."
@@ -20,7 +20,7 @@ static HOURS: Effect = sequence(&[
             Condition::Compare(Amount::ThatMany, Comparison::MoreThan, Amount::Carried),
             Condition::Compare(Amount::ThatMany, Comparison::Equal, Amount::Fixed(12)),
         ]),
-        &double_counters(Objects::AttachedTo, CounterKind::PlusOne),
+        &double_counters(that_card(), CounterKind::PlusOne),
     ),
 ]);
 
@@ -28,11 +28,7 @@ pub static CARD: CardDef = Printed::SwordOfHours
     .abilities(&[
         Ability::triggered(&const { Trigger::of(TriggerEvent::Attacks, Subject::AttachedTo) })
             .effect(&add_counters(that_card(), CounterKind::PlusOne, 1)),
-        Ability::triggered(&Trigger::deals_damage(
-            Subject::AttachedTo,
-            Dealing::Combat,
-            DealtTo::Anything,
-        ))
+        Ability::triggered(&Trigger::deals_in_all(Subject::AttachedTo, Dealing::Combat))
         .effect(&HOURS),
         Ability::equip(mana("{2}")),
     ])
@@ -79,6 +75,24 @@ pub mod scenarios {
                 Resolve,
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(17),
+            ]),
+        // One trigger for the 5 damage to the blocker and the player together.
+        Scenario::new("Sword of Hours rolls once for trample damage to two recipients")
+            .battlefield(
+                P0,
+                &[Card::Forest, Card::Forest, Card::StampedingRhino, SWORD],
+            )
+            .battlefield(P1, &[Card::LlanowarElves])
+            .rolls(&[4])
+            .actions(&[
+                ME.activates(SWORD, 2),
+                Resolve,
+                ME.passes(),
+                ME.attacks_with(Card::StampedingRhino),
+                Resolve,
+                THEM.chooses(DecisionKind::Blocker, Card::LlanowarElves),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(16),
             ]),
     ];
 }
