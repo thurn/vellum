@@ -44,6 +44,7 @@ mod instructions;
 mod kept;
 mod paid;
 mod power_before;
+mod resources;
 mod rolls;
 mod stayed;
 pub(crate) use choices::no_primitive;
