@@ -292,7 +292,7 @@ def test_a_card_that_fails_play_skips_the_oracles_and_the_interface(
     assert f"having failed first: {LOSING}." in printed
     assert f"just set check --fast {shlex.quote(LOSING)}" in printed
     assert [args for args in tree.ran if args[:2] == ["cargo", "build"]] == [
-        build.SCENARIO_COMMAND
+        build.COMMAND
     ]
     assert not any("oracle" in args for args in tree.ran)
 
@@ -422,6 +422,33 @@ def test_mark_checks_rule_ownership_only_when_an_input_changes(
     )
 
 
+@pytest.mark.parametrize(
+    ("broken", "fast", "builds"),
+    [
+        (False, False, [build.COMMAND]),
+        (False, True, [build.SCENARIO_COMMAND]),
+        # A card that does not compile is hidden, and the others are built again.
+        (True, False, [build.COMMAND, build.COMMAND]),
+        (True, True, [build.SCENARIO_COMMAND, build.SCENARIO_COMMAND]),
+    ],
+)
+def test_a_batch_builds_its_programs_once_for_each_set_of_files(
+    sources: card.Sources,
+    tree: HandCommands,
+    broken: bool,
+    fast: bool,
+    builds: list[list[str]],
+) -> None:
+    chosen = [KEPT, OLD]
+    if broken:
+        name = next(iter(BROKEN))
+        tree.path(name).write_text(written(name))
+        chosen.append(name)
+    assert check(sources, *chosen, fast=fast) == int(broken)
+    assert [args for args in tree.ran if args[:2] == ["cargo", "build"]] == builds
+    assert any("oracle" in args for args in tree.ran) != fast
+
+
 def test_fast_stops_before_the_oracles(
     sources: card.Sources, tree: HandCommands
 ) -> None:
@@ -495,14 +522,11 @@ def test_retry_builds_the_required_programs_and_checks_fresh_inputs(
     printed = capsys.readouterr().out
     assert f"FAIL  {KEPT}\n" in printed and "shared failure" in printed
     assert batches == [[KEPT, LOSING], [LOSING], [KEPT, LOSING], [KEPT, LOSING]]
-    each_run = [build.SCENARIO_COMMAND]
-    if not fast_retry:
-        each_run.append(build.COMMAND)
+    retried = build.SCENARIO_COMMAND if fast_retry else build.COMMAND
     assert [args for args in tree.ran if args[:2] == ["cargo", "build"]] == [
-        build.SCENARIO_COMMAND,
         build.COMMAND,
-        *each_run,
-        *each_run,
+        retried,
+        retried,
     ]
     assert sum("oracle" in args for args in tree.ran) == (1 if fast_retry else 3)
 

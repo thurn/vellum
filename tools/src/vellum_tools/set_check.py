@@ -23,8 +23,10 @@ and those two steps cost far more than the three before them. That is a card tha
 `render` or `play`, one edited without recording that someone read it, and one that had passed
 before and is now unproven. The edited one is still built, because a file that does not compile
 would stop the other cards, but it is not rendered or played. The other cards of the batch go on.
-Only cards that pass the oracle step and its text check go on to `ui`. The command line client
-is built when a card reaches `ui`. A batch of only unread edits runs no step.
+Only cards that pass the oracle step and its text check go on to `ui`. A full run builds the
+command line client that `ui` plays in the same Cargo command as `vellum_scenario`, so no second
+command prepares it. `--fast` builds `vellum_scenario` alone. A batch of only unread edits runs
+no step.
 
 What a run finds is a failure or a debt. A failure means the card is wrong. A debt means that
 something is not settled yet (`provisional.DEBTS`), and `--mark` writes the debts on the
@@ -380,8 +382,6 @@ def check_outside(
     ready = [c for c in cards if not found.report.failures[c.name]]
     if ready:
         with begin("ui", len(ready)), ExitStack() as resources:
-            # The scenario binary is current, so this builds what else `ui` runs.
-            build.STEP.run(ready, found.report, True)
             look(ready, found, moments, resources)
 
 
@@ -480,8 +480,10 @@ def verify(
         print(f"set check: {name}, {count} cards", file=sys.stderr, flush=True)
         return driver.Timer(report, name)
 
+    # A full run almost always reaches `ui`, so one Cargo command builds what both need.
+    building = build.SCENARIO_STEP if fast else build.STEP
     with begin("build"):
-        alive = build.SCENARIO_STEP.run(alive, report, True)
+        alive = building.run(alive, report, True)
     # Only the marker has rejected a card that built, and it must be read and run again.
     eligible = [c for c in alive if not report.failures[c.name]]
     found.unplayed = [c.name for c in alive if report.failures[c.name]]

@@ -6070,5 +6070,10 @@
     "label": "Codex Cloud setup no longer copies the published oracles into a cache that already holds another key's oracles, only to discard the copy and download. It also reports which way it got the oracles, so a slow setup's `reference-engines` step can be explained.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "A full `just set check` names `vellum_scenario` and `vellum_cli` in one Cargo build instead of running a second one before the UI step. After a card edit, a batch that reaches the UI runs 2 Cargo commands instead of 3 (the client's included) and compiles the same 5 units; with a card that does not compile, 3 instead of 4. `--fast` is unchanged.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
