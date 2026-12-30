@@ -52,33 +52,41 @@ pub mod scenarios {
     const HUMAN: &str = Card::EliteVanguard;
 
     // The numbers of the chosen keywords: first strike 0, vigilance 10, lifelink 12.
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Humans have lifelink and vigilance, and +2/+2 with four of them")
-            .interaction(&[HUMAN])
-            .battlefield(
-                P0,
-                &[HUMAN, HUMAN, Card::Plains, Card::Plains, Card::Plains, Card::Plains],
-            )
-            .hand(P0, &[RICK, HUMAN])
-            .actions(&[
-                ME.casts(RICK),
-                Resolve,
-                ME.chooses_number(10),
-                ME.chooses_number(12),
-                ME.pt(RICK, 3, 4),
-                ME.done_attacking(),
-                advance_to(3, TurnStep::PrecombatMain),
-                ME.casts(HUMAN),
-                Resolve,
-                ME.pt(HUMAN, 4, 3),
-                ME.pt(RICK, 5, 6),
-                advance_to(3, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(RICK),
-                ME.done_attacking(),
-                ME.tapped(RICK, 0),
-                advance_to(3, TurnStep::PostcombatMain),
-                ME.life(25),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Humans have lifelink and vigilance, and +2/+2 with four of them")
+                .interaction(&[HUMAN])
+                .battlefield(
+                    P0,
+                    &[
+                        HUMAN,
+                        HUMAN,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[RICK, HUMAN])
+                .actions(&[
+                    ME.casts(RICK),
+                    Resolve,
+                    ME.chooses_number(10),
+                    ME.chooses_number(12),
+                    ME.pt(RICK, 3, 4),
+                    ME.done_attacking(),
+                    advance_to(3, TurnStep::PrecombatMain),
+                    ME.casts(HUMAN),
+                    Resolve,
+                    ME.pt(HUMAN, 4, 3),
+                    ME.pt(RICK, 5, 6),
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(RICK),
+                    ME.done_attacking(),
+                    ME.tapped(RICK, 0),
+                    advance_to(3, TurnStep::PostcombatMain),
+                    ME.life(25),
+                ]),
+        ];
 }
