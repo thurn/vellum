@@ -5,11 +5,11 @@ use super::super::super::Ctx;
 use super::super::super::filters::Kind;
 use super::super::super::while_attached::kept_by;
 use super::super::super::words::{duration_suffix, number};
-use crate::{ExceptIx, Filter, Types, Zone};
 use crate::continuous::Duration;
 use crate::effect::{
     Amount, Comparison, Condition, Effect, LibraryPosition, Objects, PickLimit, Players, Stop,
 };
+use crate::{ExceptIx, Filter, Types, Zone};
 
 impl Ctx {
     /// "Exile the top ten cards of your library. Choose an instant or sorcery card exiled this way

@@ -16,11 +16,7 @@ const ANOTHER: TargetSpec = TargetSpec::creature().other();
 const BODY_PRINT: Effect = sequence(&[
     Effect::Tap(target()),
     add_counters(target(), CounterKind::Stun, 1),
-    become_copy(
-        Objects::This,
-        target(),
-        Duration::WhileTapped(&target()),
-    ),
+    become_copy(Objects::This, target(), Duration::WhileTapped(&target())),
 ]);
 
 pub static CARD: CardDef = Printed::ZygonInfiltrator

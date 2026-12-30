@@ -11,15 +11,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TheFirstDoctor
-    .abilities(&[when_enters(&Effect::SearchZones {
-        searcher: Players::You,
-        owner: &Players::You,
-        zones: &[Zone::Library, Zone::Graveyard],
-        filter: Filter::Named("TARDIS"),
-        count: Amount::Fixed(1),
-        found: Found::RevealToHand,
-        either: true,
-    }),
+    .abilities(&[
+        when_enters(&Effect::SearchZones {
+            searcher: Players::You,
+            owner: &Players::You,
+            zones: &[Zone::Library, Zone::Graveyard],
+            filter: Filter::Named("TARDIS"),
+            count: Amount::Fixed(1),
+            found: Found::RevealToHand,
+            either: true,
+        }),
         Ability::triggered(&Trigger::casts(Players::You, Filter::HasCascade))
             .target(&TargetSpec::permanent(Filter::AnyOf(&[
                 Filter::Types(Types::ARTIFACT),
