@@ -220,25 +220,26 @@ const OFFERINGS: &[Scenario] =
         ]),
     ];
 
-const SEARCHING: &[Scenario] = &[
-    Scenario::new("New Frontiers waits for every player's search before any land enters")
-        .battlefield(P0, &[FOREST; 4])
-        .hand(P0, &[FRONTIERS, FOREST])
-        .library(P0, &[names::PLAINS, names::PLAINS])
-        .library(P1, &[names::SWAMP, names::SWAMP])
-        .actions(&[
-            ME.casts(FRONTIERS),
-            ME.x(1),
-            Resolve,
-            ME.yes(),
-            ME.picks_up_to(names::PLAINS),
-            ME.controls(names::PLAINS, 0),
-            THEM.yes(),
-            THEM.picks_up_to(names::SWAMP),
-            ME.tapped(names::PLAINS, 1),
-            THEM.tapped(names::SWAMP, 1),
-        ]),
-];
+const SEARCHING: &[Scenario] =
+    &[
+        Scenario::new("New Frontiers waits for every player's search before any land enters")
+            .battlefield(P0, &[FOREST; 4])
+            .hand(P0, &[FRONTIERS, FOREST])
+            .library(P0, &[names::PLAINS, names::PLAINS])
+            .library(P1, &[names::SWAMP, names::SWAMP])
+            .actions(&[
+                ME.casts(FRONTIERS),
+                ME.x(1),
+                Resolve,
+                ME.yes(),
+                ME.picks_up_to(names::PLAINS),
+                ME.controls(names::PLAINS, 0),
+                THEM.yes(),
+                THEM.picks_up_to(names::SWAMP),
+                ME.tapped(names::PLAINS, 1),
+                THEM.tapped(names::SWAMP, 1),
+            ]),
+    ];
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (EXHUME, EXHUMING),
