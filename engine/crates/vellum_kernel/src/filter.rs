@@ -204,12 +204,8 @@ impl Evaluate for Filter {
                 }
             }
             Filter::Keywords(keywords) => s.keywords(t, slot).matches(keywords),
-            Filter::ColorWords(colors) => match derived_of(s, slot) {
-                Some(d) => d.colors,
-                None if needs_layers(s, t) => s.elsewhere(t, slot).colors,
-                None => s.definition(slot).face(t).colors,
-            }
-            .intersects(colors.read(words)),
+            // Its colors now, which on the stack include those an effect gave the spell (see CR 105.3).
+            Filter::ColorWords(colors) => s.colors(t, slot).intersects(colors.read(words)),
             // The object's colors after characteristic-defining abilities (see CR 105.2c), so a
             // card with devoid is colorless wherever it is.
             Filter::Colorless => s.colors(t, slot).is_empty(),

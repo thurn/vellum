@@ -4223,6 +4223,7 @@ forest/generated-3-cast-wetland-sambar-paying-beside-island
 forest/generated-4-spend-green-mana-on-the-battlefield
 foretold-cards
 forgetful-fish
+fork/blue-elemental-blast-counters-forks-copy-of-a-blue-spell
 fork/copies-braingeyser-for-3-with-a-new-target
 fork/copies-lightning-bolt-with-a-new-target
 fork/copies-lightning-bolt-with-a-new-target-2
@@ -7581,8 +7582,10 @@ reclamation-sage/destroys-an-artifact-no-2
 reclamation-sage/destroys-an-enchantment
 reclamation-sage/enters-with-no-artifact-or-enchantment-to-target
 reconfigure-ways
+red-elemental-blast/cannot-target-a-blue-spell-that-was-turned-red
 red-elemental-blast/cannot-target-a-nonblue-spell-or-permanent
 red-elemental-blast/counters-a-blue-spell
+red-elemental-blast/counters-a-spell-that-was-turned-blue
 red-elemental-blast/offers-only-destruction-with-an-empty-stack
 redirect/can-leave-every-target-as-it-was
 redirect/changes-one-target-of-a-spell-and-keeps-the-other

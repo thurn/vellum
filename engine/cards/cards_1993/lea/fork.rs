@@ -156,6 +156,30 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Card::Plains, 0),
                 ME.has(Zone::Graveyard, GEYSER, 1),
             ]),
+        // The copy is red and the spell it copies is blue, so the copy is the only legal target.
+        Scenario::new("Blue Elemental Blast counters Fork's copy of a blue spell")
+            .interaction(&[GEYSER, Card::BlueElementalBlast])
+            .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+            .hand(P0, &[FORK])
+            .library(P0, &[Card::Plains; 4])
+            .battlefield(P1, &[ISLAND; 4])
+            .hand(P1, &[GEYSER, Card::BlueElementalBlast])
+            .library(P1, &[Card::Plains; 4])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .actions(&[
+                THEM.casts(GEYSER),
+                THEM.x(1),
+                THEM.targets_player(THEM),
+                ME.casts(FORK),
+                Resolve,
+                ME.targets_player(ME),
+                THEM.casts(Card::BlueElementalBlast),
+                Resolve,
+                stack(1),
+                Resolve,
+                ME.has(Zone::Hand, Card::Plains, 0),
+                THEM.has(Zone::Hand, Card::Plains, 1),
+            ]),
         // Fork copies Tendrils of Agony: the copy is not cast, so its storm does not trigger
         // again ([CR 702.40a](https://yawgatog.com/resources/magic-rules/#R70240a)): "When you
         // cast this spell, copy it". Only the Tendrils' own storm trigger (storm
