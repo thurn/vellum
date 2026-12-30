@@ -63,7 +63,6 @@ pub mod scenarios {
                 ME.chooses(DecisionKind::AttackTarget, WALKER),
                 ME.attacks_with(Prop::GreenCreature),
                 ME.chooses(DecisionKind::AttackTarget, WALKER),
-                ME.done_attacking(),
                 advance_to(1, TurnStep::CombatDamage),
                 Action::order_trigger(P0, TALENT, 2),
                 Resolve,
