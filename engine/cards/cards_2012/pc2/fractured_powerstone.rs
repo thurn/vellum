@@ -27,6 +27,7 @@ pub mod scenarios {
         "Rolling the planar die with Ichor Elixir does nothing outside Planechase",
     )
     .at(1, P0, TurnStep::PrecombatMain)
+    .interaction(&[Card::IchorElixir])
     .battlefield(P0, &[STONE, Card::IchorElixir])
     .actions(&[
         ME.activates(STONE, 1),

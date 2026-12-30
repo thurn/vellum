@@ -72,7 +72,6 @@ pub mod scenarios {
                 ME.passes(),
                 ME.target_count(2),
                 ME.targets(Prop::Vanilla),
-                ME.targets(Prop::GreenCreature),
                 ME.chooses_number(3),
                 ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 2 }),
                 Resolve,

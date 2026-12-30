@@ -37,14 +37,14 @@ pub mod scenarios {
     .actions(&[
         ME.casts(REMEDY),
         ME.target_count(1),
-        ME.targets_player(P0),
+        ME.targets_player(ME),
         Resolve,
         ME.casts(BOLT),
-        ME.targets_player(P0),
+        ME.targets_player(ME),
         Resolve,
         ME.life(20),
         ME.casts(BOLT),
-        ME.targets_player(P0),
+        ME.targets_player(ME),
         Resolve,
         ME.life(19),
     ])];
