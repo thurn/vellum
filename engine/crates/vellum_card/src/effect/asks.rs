@@ -482,24 +482,27 @@ impl Effect {
     /// The filter of the card this instruction has a player pick from their hand without
     /// showing it, where it is a payment or a keyword that does so.
     fn hidden_hand_pick(&self) -> Option<Filter> {
-        match *self {
-            // A plain "unless they discard a card" is no hidden pick: only a choice of costs
-            // is.
-            Effect::Unless { cost, .. } | Effect::UnlessAny { cost, .. } => match cost.parts() {
+        // A plain "unless they discard a card" is no hidden pick: only a choice of costs is.
+        if let Effect::Unless { cost, .. } | Effect::UnlessAny { cost, .. } = *self
+            && let [CostPart::OneOf(ways)] = cost.parts()
+        {
+            discarded_by(ways)
+        } else if let Effect::EachMayPay { cost, .. } | Effect::LoseLifeUnlessEach { cost, .. } =
+            *self
+        {
+            match cost.parts() {
                 [CostPart::OneOf(ways)] => discarded_by(ways),
-                _ => None,
-            },
-            Effect::EachMayPay { cost, .. } | Effect::LoseLifeUnlessEach { cost, .. } => {
-                match cost.parts() {
-                    [CostPart::OneOf(ways)] => discarded_by(ways),
-                    _ => discarded_by(core::slice::from_ref(&cost)),
-                }
+                _ => discarded_by(core::slice::from_ref(&cost)),
             }
-            Effect::Keyword(&KeywordEffect::AuraSwap) => Some(KeywordEffect::AURA_CARD),
-            Effect::Keyword(&KeywordEffect::Players(PlayersEffect::KeepInHandShuffleRest {
-                ..
-            })) => Some(Filter::Any),
-            _ => None,
+        } else if let Effect::Keyword(&KeywordEffect::AuraSwap) = *self {
+            Some(KeywordEffect::AURA_CARD)
+        } else if let Effect::Keyword(&KeywordEffect::Players(
+            PlayersEffect::KeepInHandShuffleRest { .. },
+        )) = *self
+        {
+            Some(Filter::Any)
+        } else {
+            None
         }
     }
 
