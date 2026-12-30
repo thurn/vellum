@@ -10,7 +10,7 @@ use crate::effect::{
     PutTo,
 };
 use crate::filter::Filter;
-use crate::{Duration, Modification, Subject};
+use crate::{Duration, Modification, PtSigns, Subject};
 
 impl Ctx {
     /// "Draw a card and reveal it. The creature gets +X/+X until end of turn and you lose X life,
@@ -282,14 +282,15 @@ impl Ctx {
 
     /// "Each player reveals the top card of their library. For each nonland card revealed this way,
     /// you investigate. Then each player draws a card": a parley ability whose reward is to
-    /// investigate or to create tokens.
+    /// investigate or to create tokens. Phabine creates one for each land card, and then "creatures
+    /// you control get +1/+1 until end of turn for each nonland card revealed this way".
     pub(super) fn parleyed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             reveal @ Effect::Reveal(Objects::LibraryTop {
                 players: Players::EachPlayer,
                 count: Amount::Fixed(1),
             }),
-            reward,
+            rewards @ ..,
             draws @ Effect::Draw {
                 player: Players::EachPlayer,
                 count: Amount::Fixed(1),
@@ -299,33 +300,65 @@ impl Ctx {
             return None;
         };
         let nonland = |count: &Amount| *count == crate::phrases::NONLAND_REVEALED_COUNT;
-        let reward = if let &Effect::CreateTokens {
-            player: Players::You,
-            token,
-            count,
-            arrival,
-        } = reward
-            && nonland(&count)
-        {
-            format!(
-                "create {}",
+        let rewarded = match rewards {
+            &[
+                Effect::CreateTokens {
+                    player: Players::You,
+                    token,
+                    count,
+                    arrival,
+                },
+            ] if nonland(&count) => vec![format!(
+                "for each nonland card revealed this way, you create {}",
                 self.created_tokens(token, Amount::Fixed(1), arrival)
-            )
-        } else if let Effect::Keyword(crate::KeywordEffect::InvestigateTimes {
-            player: Players::You,
-            times,
-            ..
-        }) = reward
-            && nonland(times)
-        {
-            "investigate".to_owned()
-        } else {
-            return None;
+            )],
+            [
+                Effect::Keyword(crate::KeywordEffect::InvestigateTimes {
+                    player: Players::You,
+                    times,
+                    ..
+                }),
+            ] if nonland(times) => {
+                vec!["for each nonland card revealed this way, you investigate".to_owned()]
+            }
+            &[
+                Effect::CreateTokens {
+                    player: Players::You,
+                    token,
+                    count,
+                    arrival,
+                },
+                Effect::Modify {
+                    objects,
+                    modifications:
+                        &[
+                            Modification::ModifyPtBy {
+                                power,
+                                toughness,
+                                signs: PtSigns::Plus,
+                            },
+                        ],
+                    duration: Duration::EndOfTurn,
+                },
+            ] if count == crate::phrases::LAND_REVEALED_COUNT
+                && nonland(power)
+                && nonland(toughness) =>
+            {
+                vec![
+                    format!(
+                        "for each land card revealed this way, you create {}",
+                        self.created_tokens(token, Amount::Fixed(1), arrival)
+                    ),
+                    format!(
+                        "then {} get +1/+1 until end of turn for each nonland card revealed this way",
+                        self.objects(objects)
+                    ),
+                ]
+            }
+            _ => return None,
         };
         let mut clauses = self.effect(reveal);
-        clauses.push(format!(
-            "for each nonland card revealed this way, you {reward}"
-        ));
+        clauses.extend(rewarded);
         clauses.push(format!("then {}", self.effect(draws).join(". ")));
         Some(clauses)
     }

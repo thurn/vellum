@@ -52,7 +52,7 @@ pub use most_cards::{A_PLAYER_HAS_MOST_CARDS, HOLDS_MOST_CARDS, THE_PLAYER_WITH_
 mod most_life;
 pub use most_life::{A_PLAYER_HAS_MOST_LIFE, HOLDS_MOST_LIFE, THE_PLAYER_WITH_MOST_LIFE};
 mod parley;
-pub use parley::NONLAND_REVEALED_COUNT;
+pub use parley::{LAND_REVEALED_COUNT, NONLAND_REVEALED_COUNT};
 mod spell_mastery;
 pub use spell_mastery::spell_mastery;
 

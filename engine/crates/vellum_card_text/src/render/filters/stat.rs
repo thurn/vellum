@@ -6,6 +6,37 @@ use crate::effect::{Amount, Comparison, Objects};
 use crate::filter::{Filter, Stat, StatValue};
 
 impl Ctx {
+    /// "Creatures you control with base power and toughness 1/1": the two numbers of `filters`,
+    /// read as "all of", said once. Returns false when they do not name both.
+    pub(super) fn add_base_power_and_toughness(
+        &mut self,
+        noun: &mut Noun,
+        filters: &[Filter],
+        kind: super::Kind,
+    ) -> bool {
+        let number = |stat| {
+            filters
+                .iter()
+                .find_map(|part| match part.stat_number(stat) {
+                    Some((Comparison::Equal, n)) => Some((*part, n)),
+                    _ => None,
+                })
+        };
+        let (Some((power, p)), Some((toughness, t))) =
+            (number(Stat::BasePower), number(Stat::BaseToughness))
+        else {
+            return false;
+        };
+        for &each in filters
+            .iter()
+            .filter(|&&part| part != power && part != toughness)
+        {
+            self.add(noun, each, kind);
+        }
+        noun.suffix(format!("with base power and toughness {p}/{t}"));
+        true
+    }
+
     /// Adds "with [stat] [cmp] [value]" to `noun`.
     #[allow(
         clippy::too_many_lines,
