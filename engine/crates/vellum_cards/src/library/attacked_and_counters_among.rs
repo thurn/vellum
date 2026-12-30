@@ -33,6 +33,7 @@ const BEARS: &str = props::GREEN_CREATURE.card;
 const THOPTER: &str = props::COLORLESS_CREATURE.card;
 const FOREST: &str = names::FOREST;
 const ISLAND: &str = names::ISLAND;
+const MOUNTAIN: &str = names::MOUNTAIN;
 const PLAINS: &str = names::PLAINS;
 const SWAMP: &str = names::SWAMP;
 
@@ -189,16 +190,12 @@ const COUNTERS_ON_THIS: &[Scenario] = &[
 /// "Equipped creature gets +1/+1 for each quest counter among permanents you control."
 const COUNTERS_AMONG_YOURS: &[Scenario] = &[
     Scenario::new("Wasteland Survival Guide counts the quest counter Moira Brown puts on it")
-        .permanents(
-            P0,
-            &[
-                Permanent::new(MOIRA),
-                Permanent::token(GUIDE),
-                Permanent::new(BEARS),
-                Permanent::new(FOREST),
-            ],
-        )
+        .battlefield(P0, &[BEARS, MOUNTAIN, PLAINS, FOREST, FOREST])
+        .hand(P0, &[MOIRA])
         .actions(&[
+            ME.casts(MOIRA),
+            Resolve,
+            Resolve,
             ME.activates(GUIDE, 1),
             ME.targets(BEARS),
             Resolve,
@@ -206,7 +203,6 @@ const COUNTERS_AMONG_YOURS: &[Scenario] = &[
             TO_COMBAT,
             ME.passes(),
             ME.attacks_with(BEARS),
-            ME.done_attacking(),
             ME.targets(GUIDE),
             Resolve,
             ME.counters(GUIDE, Quest, 1),
@@ -215,12 +211,13 @@ const COUNTERS_AMONG_YOURS: &[Scenario] = &[
     // The creature stays equipped, and "you" is the player who controls the Equipment now.
     Scenario::new("a stolen Wasteland Survival Guide counts its new controller's quest counters")
         .interaction(&[STEAL_ARTIFACT])
-        .graveyard(P0, &[MOIRA])
         .permanents(
             P0,
             &[
-                Permanent::token(GUIDE).counters(Quest, 1),
                 Permanent::new(BEARS).counters(Quest, 1),
+                Permanent::new(MOUNTAIN),
+                Permanent::new(PLAINS),
+                Permanent::new(FOREST),
                 Permanent::new(FOREST),
             ],
         )
@@ -234,15 +231,21 @@ const COUNTERS_AMONG_YOURS: &[Scenario] = &[
                 Permanent::new(ISLAND),
             ],
         )
-        .hand(P1, &[STEAL_ARTIFACT])
-        .library(P1, &[ISLAND, ISLAND])
+        .hand(P0, &[MOIRA])
+        .library(P1, &[STEAL_ARTIFACT])
         .actions(&[
-            ME.activates(GUIDE, 1),
+            ME.casts(MOIRA),
             Resolve,
-            ME.pt(BEARS, 4, 4),
+            Resolve,
+            ME.activates(GUIDE, 1),
+            ME.targets(BEARS),
+            Resolve,
             TO_COMBAT,
             ME.passes(),
-            ME.done_attacking(),
+            ME.attacks_with(BEARS),
+            ME.targets(GUIDE),
+            Resolve,
+            ME.pt(BEARS, 4, 4),
             advance_to(2, TurnStep::PrecombatMain),
             THEM.casts(STEAL_ARTIFACT),
             THEM.targets(GUIDE),
