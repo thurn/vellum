@@ -261,7 +261,7 @@ pub(super) fn keeps_discarded(face: &Face, a: &Ability) -> bool {
 mod tests {
     use vellum_card::{
         Ability, Amount, CardDef, Cost, CostAction, CostPart, Effect, Face, Filter, ManaCost,
-        Objects, Players, SizedTokens, Zone,
+        Objects, PaidAmount, Players, SizedTokens, Zone,
     };
 
     use super::super::{Unpayable, ability};
