@@ -248,6 +248,9 @@ impl Ctx {
             Condition::CastFrom(Objects::This, Zone::Hand) if self.is_a_spell() => {
                 "this spell was cast from your hand".to_owned()
             }
+            Condition::CastFrom(Objects::This, Zone::Exile) if self.is_a_spell() => {
+                "this spell was cast from exile".to_owned()
+            }
             Condition::CastFrom(objects, zone) => {
                 let what = self.condition_subject(objects);
                 format!("you cast {what} from {}", cast_zone(zone))
