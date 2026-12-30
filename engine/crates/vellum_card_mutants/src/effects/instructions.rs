@@ -1,11 +1,11 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
 use vellum_card::ManaGain;
-use vellum_card::{Arrival, Attacking, CardGrant, Effect, Objects, Players, Regeneration};
+use vellum_card::{CardGrant, Effect, Players, Regeneration};
 
 use super::super::continuous::{bans_the_same_attackers, rules};
 use super::super::operands::{
-    alternative, amounts, chooser, counters, objects, objects_in, objects_of, player_count,
+    alternative, amounts, chooser, objects, objects_in, objects_of, player_count,
     players, preparation, recipients, zones,
 };
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
