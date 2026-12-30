@@ -398,8 +398,14 @@ fn ignite_test_builds_only_the_binaries_that_can_hold_the_named_tests() {
             "testcases": {case: {"ignored": false, "filter-match": {"status": "matches"}}}
         }}});
         *world.launcher.listing.lock().unwrap() = listing.to_string();
+        // Nextest reports a library's test as `<package>::<package>$<test>`.
+        let reported = if suite.contains("::") {
+            suite.to_owned()
+        } else {
+            format!("{suite}::{suite}")
+        };
         *world.launcher.nextest_run.lock().unwrap() =
-            serde_json::json!({"type": "test", "event": "ok", "name": format!("{suite}${case}")})
+            serde_json::json!({"type": "test", "event": "ok", "name": format!("{reported}${case}")})
                 .to_string();
         let verb = TestVerb {
             checks,
