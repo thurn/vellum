@@ -58,6 +58,7 @@ impl CloudHub {
             cause: release.cause,
             hold: release.hold.clone(),
             restoration_refused: release.restoration_refused,
+            incompatible: release.incompatible.clone(),
         };
         self.report_work("/release", &report, RELEASE_TRIES)
     }

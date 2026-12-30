@@ -186,6 +186,21 @@ impl Claims {
         }
     }
 
+    /// Gives back the ticket of a cloud session whose preflight failed. `incompatible` names the
+    /// calibration its container does not match, if that is why.
+    pub(crate) fn release_after_preflight(
+        &self,
+        ctx: &Context,
+        held: &HeldInfo,
+        reason: &str,
+        cause: ReleaseCause,
+        incompatible: Option<String>,
+    ) -> Result<()> {
+        let why = (cause, incompatible);
+        self.release_session_as(ctx, &held.session, &held.ticket, reason, why, &|| true)
+            .map(|_| ())
+    }
+
     /// Returns the hub's lease of a ticket that no tree holds, with no saved work. The cause
     /// says that the cloud environment, not the work, made the session give it back.
     pub(crate) fn release_unleased(
@@ -208,6 +223,7 @@ impl Claims {
             recovery: None,
             hold,
             restoration_refused: false,
+            incompatible: None,
         })
     }
 
@@ -238,6 +254,7 @@ impl Claims {
             recovery: None,
             hold: None,
             restoration_refused: false,
+            incompatible: None,
         };
         let given = self.give_back(&held, release, None)?;
         if let Some(error) = given.reset {
@@ -290,6 +307,7 @@ impl Claims {
             recovery: None,
             hold: None,
             restoration_refused: self.close_was_refused(held),
+            incompatible: None,
         })
     }
 
@@ -371,6 +389,7 @@ impl Claims {
             }),
             hold: None,
             restoration_refused: self.close_was_refused(&held),
+            incompatible: None,
         })?;
         if let Some(error) = self.free(&held, None) {
             eprintln!(

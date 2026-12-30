@@ -84,6 +84,8 @@ pub mod cloud_launch;
 
 #[path = "dispatch_cloud_manual.rs"]
 pub mod cloud_manual;
+#[path = "dispatch_cloud_refusals.rs"]
+mod cloud_refusals;
 
 #[path = "dispatch_landing_move.rs"]
 mod landing_move;

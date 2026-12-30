@@ -176,6 +176,7 @@ fn cloud_release(
         cause,
         hold,
         restoration_refused: false,
+        incompatible: None,
     };
     let reply = release_for_cloud(conn, &worker, given, saved, at(1.0));
     reply.status
@@ -286,6 +287,7 @@ fn a_cloud_release_body_carries_the_cause_and_hold() {
         cause: ReleaseCause::LandingFreeze,
         hold: Some(ReleaseHold::Freeze),
         restoration_refused: true,
+        incompatible: None,
     };
     let text = serde_json::to_string(&release).unwrap();
     assert_eq!(

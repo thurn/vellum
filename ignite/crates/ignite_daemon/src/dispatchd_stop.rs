@@ -107,6 +107,7 @@ impl HeadlessDispatch {
                     recovery: Some(claim.clone()),
                     hold: None,
                     restoration_refused: false,
+                    incompatible: None,
                 })?;
                 let mut lines = vec![format!(
                     "stopped  {session} on {ticket}: no matching tree lease, the claim was \

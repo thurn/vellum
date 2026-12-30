@@ -293,6 +293,7 @@ fn release(
                 recovery: None,
                 hold: None,
                 restoration_refused: false,
+                incompatible: None,
             };
             return release_claim(
                 conn,
@@ -548,6 +549,7 @@ pub(crate) fn release_stopped(
         recovery: None,
         hold: None,
         restoration_refused: false,
+        incompatible: None,
     };
     let session = CloudSessionId::new(stop.cloud).ok();
     release_claim(conn, session.as_ref(), saved, release, None, now)?;
@@ -648,6 +650,7 @@ fn not_started(
         recovery: None,
         hold: None,
         restoration_refused: false,
+        incompatible: None,
     }
 }
 

@@ -49,9 +49,18 @@ pub struct Pins {
     pub excluded: Vec<String>,
     /// A refusal applies only to this ticket. Children do not inherit it.
     pub refused: Vec<String>,
+    /// Cloud accounts whose container refused the ticket's calibration more than once and is
+    /// not retried yet. They exclude nothing until [`Pins::refuse_cooling`], because a fleet
+    /// machine's worker can use the same provider and a manual launch ignores the cooldown.
+    pub cooling: Vec<String>,
 }
 
 impl Pins {
+    /// Refuses the cooling cloud accounts, for a ticket that automatic cloud dispatch considers.
+    pub fn refuse_cooling(&mut self) {
+        self.refused.append(&mut self.cooling);
+    }
+
     pub fn admits_machine(&self, machine: &str) -> bool {
         self.machine
             .as_deref()

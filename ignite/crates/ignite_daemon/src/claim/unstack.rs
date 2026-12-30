@@ -121,6 +121,7 @@ impl Claims {
             recovery: None,
             hold: until,
             restoration_refused: false,
+            incompatible: None,
         };
         let ended = match self.desk.release(&release) {
             Ok(()) => Ended::Taken,

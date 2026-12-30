@@ -755,12 +755,12 @@ impl Verb for CloudStartVerb {
         }
 
         let reason = format!("cloud preflight failed: {}", verdict.reasons().join("; "));
-        let released = self.claims.release_session(
+        let released = self.claims.release_after_preflight(
             ctx,
-            &held.session,
-            &held.ticket,
+            &held,
             &reason,
             verdict.release_cause(),
+            crate::cloud_preflight_refusal::incompatibility(&verdict),
         );
         let mut text = verdict.render();
         text.push('\n');

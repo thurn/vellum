@@ -231,7 +231,7 @@ pub(super) fn ready_refusal(
         return Some(format!("{ticket} excludes provider {provider}"));
     }
     if ready.pins.refused_by(provider) {
-        return Some(format!("{provider} refused the content of {ticket}"));
+        return Some(format!("{provider} refused {ticket}"));
     }
     if let Some(pin) = &ready.pins.provider
         && !ready.pins.admits_provider(provider)

@@ -9812,6 +9812,17 @@ The hub keeps each session's account with its transcript, so the dashboard still
 names it after the ticket closes. Sessions from before the hub did so show none.
 The cost reports do not say which account a cloud session ran in.
 
+A container whose installed tools do not match a check's calibration gives its
+ticket back in `ignite start`, and the release names the mismatch. The second
+time in a row that an account's containers name the same one for a ticket,
+automatic dispatch sends that account no session for the ticket for 30 minutes,
+then for an hour after the third time and two hours after each later one. The
+release comment says so. Other accounts and fleet machines may take the ticket
+at once, and a manual launch ignores the wait. After the wait the account is
+tried again, so a corrected image needs no reset. A mismatch with other
+versions, or 24 hours without one, starts the count again. Other setup failures,
+such as a failed download, cause no wait (`dispatch_cloud_refusals.rs`).
+
 A ticket whose Claude session never traded its code is kept for a local worker
 for two hours after it is given back, and dispatch then offers it to the cloud
 again. A ticket pinned to a machine and one that needs Linux are not kept.
