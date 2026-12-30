@@ -4859,6 +4859,16 @@ branch meanwhile, the reply names the files in which the new commits conflict,
 or says that the branch moved, and nothing lands. A replay that fails is tried
 again at the next read of the tip.
 
+A conflict that the landing's own rebase or replay finds, before the gate or
+after it, is confirmed in the same way. `staging` may have moved since the
+landing read it. So before any landing answers with a conflict, it reads
+`staging` again and tries a newer tip if there is one, until the tip that
+conflicts is still the newest. The reply names that commit and the files, and
+its `next` line starts with a `git fetch`, because the worker may read it after
+`staging` has moved again. If a newer tip has no conflict, the landing goes on
+from there in the same run, with every check that the new tip calls for. Neither
+the landing nor the worker's branch has a conflict resolved for it.
+
 Two other pieces of work are watched in the same way: the checks that refused
 the ticket's last landing, which run before the gate, and the comparison with
 `staging` of a check that failed on a replay. Of the 67 landings refused for a

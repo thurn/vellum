@@ -419,6 +419,8 @@ impl Landing {
                 tip = now;
                 Self::refuse_if_policy_changed(ctx)?;
                 rebased = rebase(&tip)?;
+                // `rebase` goes past `tip` when only a newer one has no conflict.
+                tip = rebased.onto.clone();
             }
         }
         if turns.waited_protected_s > before_s {

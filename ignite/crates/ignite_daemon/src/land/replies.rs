@@ -267,6 +267,7 @@ pub(super) fn nothing_to_land(staging: &str) -> Stop {
 
 /// The reply to a rebase onto `tip` that conflicts in `files`, in the ticket tree or in the
 /// object database: exit code 3, the first ten files, and how to resolve them.
+/// The fetch comes first because the worker may read the reply after `staging` has moved again.
 #[allow(clippy::unnecessary_box_returns)]
 pub(super) fn conflict(ctx: &Context, tip: &Commit, files: &[String]) -> Stop {
     let repository = &ctx.config.repository;
@@ -283,7 +284,10 @@ pub(super) fn conflict(ctx: &Context, tip: &Commit, files: &[String]) -> Stop {
     lines.push(line(
         "next",
         format!(
-            "git rebase {}, resolve them, git rebase --continue, then ignite land at once",
+            "git fetch {} {}, git rebase {}, resolve them, git rebase --continue, \
+             then ignite land at once",
+            repository.remote,
+            fetched_as(&repository.remote, &repository.staging),
             ignite_core::refname::tracking_name(&repository.remote, &repository.staging)
         ),
     ));
@@ -294,6 +298,17 @@ pub(super) fn conflict(ctx: &Context, tip: &Commit, files: &[String]) -> Stop {
     let mut reply = stop(Exit::Conflict, &lines);
     reply.json = Some(json!({ "text": reply.text, REBASE_CONFLICT: files }));
     reply
+}
+
+/// What `git fetch <remote>` needs to update the tracking ref of `name`: the name of a branch, or
+/// the whole refspec of a custom ref, which git's default refspec leaves out.
+fn fetched_as(remote: &str, name: &str) -> String {
+    use ignite_core::refname::{is_branch, remote_ref, tracking_ref};
+    if is_branch(name) {
+        name.to_owned()
+    } else {
+        format!("+{}:{}", remote_ref(name), tracking_ref(remote, name))
+    }
 }
 
 /// The key of the conflicting files in the JSON of a landing's reply to a rebase conflict.

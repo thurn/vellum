@@ -5850,5 +5850,10 @@
     "label": "The module boundary check's gate listing, which every landing replay runs, no longer asks Git again for facts it already has. A diff that edits no module ran 8 Git commands and now runs 5. A core change that adapts a module ran 14 and now runs 9, and no longer scans the base tree it has just checked out. Both walk the workspace as often as before, 0 and 3 times.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose rebase or replay conflicts reads `staging` again before it answers. When a newer tip has no conflict, the landing goes on there in the same run instead of sending the worker to resolve a conflict that is gone. Otherwise the reply names the newest tip and its conflicting files, and tells the worker to fetch before the rebase. Between 8:44 and 10:30 PM Pacific on December 29, 2026, waits before a retried landing cost 273 agent minutes and repair commands 174.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

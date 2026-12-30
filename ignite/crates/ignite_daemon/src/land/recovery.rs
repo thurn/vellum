@@ -5,11 +5,12 @@ use std::collections::BTreeSet;
 use super::args::LandArgs;
 use super::by_verdict::Judged;
 use super::env::{CheckVerdict, GateTree};
-use super::replies::refused_by;
-use super::{Landing, Rebase, Rebased, Stop, TicketTree, conflict, line, stop, unanswered};
+use super::replies::{is_conflict, refused_by, stopped};
+use super::{Landing, Rebase, Rebased, Stop, TicketTree, conflict, line, short, stop, unanswered};
 use crate::checks::{GateRun, RunOptions};
 use crate::claim::off_checks::Held;
 use crate::server::{Context, error_reply};
+use crate::steps;
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::hub::Landed;
 use ignite_core::protocol::reverted::Mark;
@@ -166,6 +167,35 @@ impl Landing {
             }),
             Ok(Rebase::Conflict { files }) => Err(conflict(ctx, tip, &files)),
             Err(error) => Err(Box::new(error_reply(&error))),
+        }
+    }
+
+    /// [`Self::rebase`] for a landing, whose `tip` was read some time ago. After a conflict it
+    /// reads `staging` again, and rebases onto the newest tip when there is a newer one. So the
+    /// reply never names a tip that `staging` has left, and a conflict that is gone does not end
+    /// the landing. The caller goes on from the result's `onto`, not from `tip`.
+    pub(super) fn rebase_onto_newest(
+        ctx: &Context,
+        held: &TicketTree,
+        tip: &Commit,
+    ) -> Result<Rebased, Stop> {
+        let staging = &ctx.config.repository.staging;
+        let mut tip = tip.clone();
+        loop {
+            let refused = match Self::rebase(ctx, held, &tip) {
+                Err(reply) if is_conflict(&reply) => reply,
+                done => return done,
+            };
+            if steps::stop_requested() {
+                return Err(stopped());
+            }
+            // The conflict already found says more than a failed read.
+            tip = match ctx.git.tip(staging) {
+                Ok(newest) if newest != tip => newest,
+                _ => return Err(refused),
+            };
+            Self::refuse_if_policy_changed(ctx)?;
+            steps::step(format!("rebasing onto {staging} {}", short(&tip)));
         }
     }
 

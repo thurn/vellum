@@ -5,9 +5,9 @@ use ignite_core::traits::Rebase;
 
 use super::super::both_sides::Sides;
 use super::super::env::CheckVerdict;
-use super::super::replies::{conflict, nothing_to_land, stopped};
-use super::super::watch::Replay;
-use super::{Rebased, Stop, short};
+use super::super::replies::{nothing_to_land, stopped};
+use super::super::watch::{Replay, Settled};
+use super::{Landing, Rebased, Stop, short};
 use crate::server::{Context, error_reply};
 use crate::steps;
 
@@ -117,7 +117,12 @@ impl Recheck<'_> {
 }
 
 /// Replays in Git's object database without changing the ticket tree.
+///
+/// `tip` was read some time ago, so a conflict with it is judged again on the newest tip (see
+/// [`Landing::confirmed`]). When that tip has no conflict, the replay is onto it: the caller goes
+/// on from the result's `onto`, not from `tip`.
 pub(super) fn replay_candidate(
+    landing: &Landing,
     ctx: &Context,
     source: &Replay,
     tip: &Commit,
@@ -141,6 +146,11 @@ pub(super) fn replay_candidate(
             head,
             landed_since,
         }),
-        Rebase::Conflict { files } => Err(conflict(ctx, tip, &files)),
+        Rebase::Conflict { files } => {
+            let tip = tip.clone();
+            let newest = landing.confirmed(ctx, source, Settled::Conflicts { tip, files })?;
+            Landing::refuse_if_policy_changed(ctx)?;
+            replay_candidate(landing, ctx, source, &newest)
+        }
     }
 }

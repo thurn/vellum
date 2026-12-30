@@ -52,7 +52,7 @@ use ignite_core::traits::Rebase;
 
 use super::base::{MovedTip, without_failed_families};
 use super::frozen::policy_changed;
-use super::replies::{conflict, nothing_to_land};
+use super::replies::{conflict, is_conflict, nothing_to_land, stopped};
 use super::staging_tip::Stage;
 use super::{Landing, Stop, line, short, stop};
 use crate::checks::GateRun;
@@ -202,6 +202,9 @@ impl Landing {
     ///
     /// A worker may have committed or rebased meanwhile. Files that only the older commit
     /// conflicts in would mislead the worker, so the reply is then about the branch as it is.
+    ///
+    /// `staging` may also move while the change is replayed here. So a conflict is the reply only
+    /// once a read of `staging` after the replay still finds the tip that it names.
     pub(super) fn confirmed(
         &self,
         ctx: &Context,
@@ -211,16 +214,38 @@ impl Landing {
         if matches!(settled, Settled::PolicyChanged | Settled::Frozen(_)) {
             return Err(settled.reply(ctx));
         }
+        let mut refused: Option<(Commit, Stop)> = None;
+        loop {
+            let tip = match (Self::staging_tip(ctx, Stage::Confirming), refused) {
+                (Ok(tip), Some((at, conflict))) if tip == at => return Err(conflict),
+                // The conflict already found says more than a failed read.
+                (Err(_), Some((_, conflict))) => return Err(conflict),
+                (tip, _) => tip?,
+            };
+            if steps::stop_requested() {
+                return Err(stopped());
+            }
+            let known = matches!(&settled, Settled::Conflicts { tip: at, .. } if *at == tip);
+            match self.judge_at(ctx, source, &tip)? {
+                None => return Ok(tip),
+                Some(reply) if known || !is_conflict(&reply) => return Err(reply),
+                Some(reply) => refused = Some((tip, reply)),
+            }
+        }
+    }
+
+    /// The reply that ends the landing of `source` at `tip`, or `None` when the change can land
+    /// there.
+    fn judge_at(&self, ctx: &Context, source: &Replay, tip: &Commit) -> Result<Option<Stop>, Stop> {
         let io = |error| Box::new(error_reply(&error));
-        let tip = Self::staging_tip(ctx, Stage::Confirming)?;
         // `HEAD` is detached while a worker rebases, and while a landing's only tree has a
         // replay checked out. The branch has not moved in either case.
         let on_branch = self.trees.branch(&source.repo).map_err(io)?.is_some();
         let head = self.trees.head(&source.repo).map_err(io)?;
         if on_branch && head != source.head {
-            let replay = ctx.git.replay(&source.repo, &head, &tip).map_err(io)?;
+            let replay = ctx.git.replay(&source.repo, &head, tip).map_err(io)?;
             if let Rebase::Conflict { files } = replay {
-                return Err(conflict(ctx, &tip, &files));
+                return Ok(Some(conflict(ctx, tip, &files)));
             }
             let moved = format!(
                 "the branch moved from {} to {} during its landing",
@@ -229,14 +254,13 @@ impl Landing {
             );
             let next = "run ignite land again, which gates the new commits";
             let lines = [line("conflict", moved), line("next", next)];
-            return Err(stop(Exit::Conflict, &lines));
+            return Ok(Some(stop(Exit::Conflict, &lines)));
         }
-        let settled = match source.onto(ctx, &tip).map_err(io)? {
-            Rebase::Clean { onto, head, .. } if head == onto => Settled::Holds,
-            Rebase::Clean { .. } => return Ok(tip),
-            Rebase::Conflict { files } => Settled::Conflicts { tip, files },
-        };
-        Err(settled.reply(ctx))
+        Ok(match source.onto(ctx, tip).map_err(io)? {
+            Rebase::Clean { onto, head, .. } if head == onto => Some(Settled::Holds.reply(ctx)),
+            Rebase::Clean { .. } => None,
+            Rebase::Conflict { files } => Some(conflict(ctx, tip, &files)),
+        })
     }
 
     /// What a gate that [`unless_settled`] `ended` for `settled` comes to: the landing's reply,

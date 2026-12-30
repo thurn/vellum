@@ -392,3 +392,130 @@ fn a_tip_that_conflicts_ends_the_checks_that_run_before_the_gate() {
         assert!(world.git.pushes().is_empty());
     }
 }
+
+/// `t.1` edits `a.txt` and `staging` has moved to a commit that conflicts with it before the
+/// landing begins. Just after the landing finds a conflict, another machine lands the next of
+/// `then`.
+fn conflicts_before_the_gate(
+    mode: LandMode,
+    then: &[&[(&'static str, &'static str)]],
+) -> (World, Reply) {
+    let mut world = world();
+    world.ctx.config.land.mode = mode;
+    world.git.repo.lock().unwrap().overlaps_conflict = true;
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world.git.land_other(&[("a.txt", "theirs")]);
+    let next = then.iter().map(|changes| changes.to_vec());
+    world.git.landed_after_conflict.lock().unwrap().extend(next);
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+    assert_eq!(world.hub.holder("staging"), None);
+    (world, reply)
+}
+
+/// Asserts that `reply` hands back the conflict in `a.txt` with the commit `staging` is at.
+fn assert_names_the_newest_tip(world: &World, reply: &Reply) {
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    let newest = &world.git.tip_now().as_str()[..7].to_owned();
+    let named = format!("rebasing onto staging {newest} conflicts in 1 files");
+    assert!(reply.text.contains(&named), "{newest}: {}", reply.text);
+    assert_eq!(reply.text.matches("conflicts in").count(), 1);
+    assert!(reply.text.contains("a.txt"), "{}", reply.text);
+    let fetch = "git fetch origin staging, git rebase origin/staging";
+    assert!(reply.text.contains(fetch), "{}", reply.text);
+    assert!(world.git.pushes().is_empty());
+}
+
+/// The reply once named the tip read before the rebase. The worker resolved the conflict with
+/// that commit, and the next landing was refused for the commit that had landed meanwhile.
+#[test]
+fn a_conflict_that_lasts_through_later_moves_names_the_newest_tip() {
+    for mode in MODES {
+        let moves: [&[_]; 2] = [&[("c.txt", "one")], &[("a.txt", "newest")]];
+        let (world, reply) = conflicts_before_the_gate(mode, &moves);
+
+        assert_names_the_newest_tip(&world, &reply);
+        assert!(world.gate.passes.lock().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn a_conflict_that_a_later_move_takes_away_lands_in_the_same_run_after_a_whole_gate() {
+    for mode in MODES {
+        let (world, reply) = conflicts_before_the_gate(mode, &[&[("a.txt", "a")]]);
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        let passes = world.gate.passes.lock().unwrap().clone();
+        assert_eq!(passes, [&WHOLE_GATE[..]]);
+        let pushes = world.git.pushes();
+        assert_eq!(pushes.len(), 1);
+        let repo = world.git.repo.lock().unwrap();
+        let [.., reverted, landed] = &repo.history[..] else {
+            panic!("nothing landed")
+        };
+        assert_eq!((landed, &repo.parent[landed]), (&pushes[0].1, reverted));
+    }
+}
+
+/// `staging` can move once more while the landing confirms the conflict that ended its gate.
+#[test]
+fn a_tip_that_moves_while_a_conflict_is_confirmed_is_the_one_that_is_named() {
+    for mode in MODES {
+        let (world, reply) = conflicts_during_the_gate(mode, |git| {
+            git.land_other(&[("a.txt", "second")]);
+            let mut next = git.landed_after_conflict.lock().unwrap();
+            next.push_back(vec![("c.txt", "third")]);
+        });
+
+        assert_names_the_newest_tip(&world, &reply);
+    }
+}
+
+/// Has `unit:both` build with the change or with the newest tip, but not with both, and has the
+/// conflict in `a.txt` go away in the commit that makes that tip.
+fn breaks_on_the_tip_without_the_conflict(mode: LandMode) -> World {
+    let mut world = world();
+    world.ctx.config.land.mode = mode;
+    world.ctx.config.land.recheck_builds = true;
+    world.gate.builds.lock().unwrap().push("unit");
+    let together = vec![("a.txt", "mine"), ("b.txt", "newest")];
+    let mut broken = world.gate.unbuildable_with.lock().unwrap();
+    broken.push(("unit:both", together));
+    drop(broken);
+    world.git.repo.lock().unwrap().overlaps_conflict = true;
+    let gone = vec![("a.txt", "a"), ("b.txt", "newest")];
+    let mut next = world.git.landed_after_conflict.lock().unwrap();
+    next.push_back(gone);
+    drop(next);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world
+}
+
+fn assert_refused_for_the_break(world: &World) {
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("unit:both"), "{}", reply.text);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn a_change_that_breaks_on_the_tip_without_the_conflict_is_not_published() {
+    for mode in MODES {
+        let world = breaks_on_the_tip_without_the_conflict(mode);
+        world.git.land_other(&[("a.txt", "theirs")]);
+
+        assert_refused_for_the_break(&world);
+    }
+}
+
+/// The gate passed on the older base before `staging` moved. That pass says nothing about the
+/// file that the newest tip changed too.
+#[test]
+fn a_gate_that_passed_before_the_conflict_does_not_vouch_for_the_newest_tip() {
+    let world = breaks_on_the_tip_without_the_conflict(LandMode::Verdict);
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("a.txt", "theirs")]));
+
+    assert_refused_for_the_break(&world);
+    assert_eq!(*world.gate.passes.lock().unwrap(), [&WHOLE_GATE[..]]);
+}

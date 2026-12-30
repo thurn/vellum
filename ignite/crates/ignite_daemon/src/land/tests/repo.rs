@@ -138,6 +138,22 @@ impl Repo {
         paths.into_iter().filter(differs).cloned().collect()
     }
 
+    /// With `overlaps_conflict`, the files to which `head` and `tip` each gave contents of
+    /// their own since their merge base.
+    pub fn overlaps(&self, head: &Commit, tip: &Commit) -> Vec<String> {
+        if !self.overlaps_conflict {
+            return Vec::new();
+        }
+        let base = self.merge_base(head, tip);
+        let at = |commit: &Commit, path: &String| self.files[commit].get(path).cloned();
+        let differs = |path: &&String| {
+            let [old, mine, theirs] = [&base, head, tip].map(|commit| at(commit, path));
+            mine != old && theirs != old && mine != theirs
+        };
+        let paths = self.files[head].keys();
+        paths.filter(differs).cloned().collect()
+    }
+
     /// [`ignite_core::traits::Git::replay`]: `head`'s changes since its merge base with `tip`,
     /// as one new commit on `tip`. No tree's branch, base or checkout changes. A replay of the
     /// commit a tree has checked out conflicts when that tree's rebase would.
@@ -154,18 +170,9 @@ impl Repo {
             };
         }
         let base = self.merge_base(head, tip);
-        if self.overlaps_conflict {
-            let at = |commit: &Commit, path: &String| self.files[commit].get(path).cloned();
-            let files: Vec<String> = (self.files[head].keys())
-                .filter(|path| {
-                    let [old, mine, theirs] = [&base, head, tip].map(|commit| at(commit, path));
-                    mine != old && theirs != old && mine != theirs
-                })
-                .cloned()
-                .collect();
-            if !files.is_empty() {
-                return Rebase::Conflict { files };
-            }
+        let files = self.overlaps(head, tip);
+        if !files.is_empty() {
+            return Rebase::Conflict { files };
         }
         let from = self.position(&base).unwrap_or(0);
         // A tip that is another ticket's commit is not in the integration branch's history.

@@ -362,13 +362,14 @@ impl Landing {
             };
             Self::refuse_if_policy_changed(ctx)?;
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
-            let rebased = Self::rebase(ctx, held, &tip)?;
+            let rebased = Self::rebase_onto_newest(ctx, held, &tip)?;
+            let tip = rebased.onto.clone();
             let (tip, mut rebased) = if passes > 0 {
                 let on_tip = (tip, rebased);
                 let who = (&*holder, &ticket);
                 let (turns, timeline) = (&mut turns, &mut timeline);
                 self.past_protected(ctx, who, &held.path, on_tip, turns, timeline, |tip| {
-                    let rebased = Self::rebase(ctx, held, tip)?;
+                    let rebased = Self::rebase_onto_newest(ctx, held, tip)?;
                     if rebased.head != rebased.onto {
                         protection.cover(&held.path, &rebased.head);
                     }

@@ -64,6 +64,9 @@ pub struct TestGit {
     /// Changes another machine lands just before each of the next pushes to the integration
     /// branch, first queued first, so that push is rejected because the tip moved.
     pub landed_before_push: Mutex<VecDeque<Vec<(&'static str, &'static str)>>>,
+    /// Changes another machine lands just after each of the next rebases or replays that
+    /// conflict, first queued first, before the landing reads the tip again.
+    pub landed_after_conflict: Mutex<VecDeque<Vec<(&'static str, &'static str)>>>,
     /// Run at the next push to a branch other than the integration branch, before it lands.
     pub on_branch_push: Mutex<Option<Hook>>,
 }
@@ -100,6 +103,17 @@ impl TestGit {
         repo.base.insert(path.to_path_buf(), tip.clone());
         repo.edits.insert(path.to_path_buf(), BTreeMap::new());
         repo.checked_out.insert(path.to_path_buf(), tip);
+    }
+
+    /// Lands what `landed_after_conflict` holds next when `rebase` is a conflict.
+    fn conflicted(&self, rebase: Rebase) -> Rebase {
+        if matches!(rebase, Rebase::Conflict { .. }) {
+            let next = self.landed_after_conflict.lock().unwrap().pop_front();
+            if let Some(changes) = next {
+                self.land_other(&changes);
+            }
+        }
+        rebase
     }
 
     /// Another machine lands `changes` on the integration branch.
@@ -181,10 +195,13 @@ impl Git for TestGit {
 
     fn rebase_onto(&self, tree: &Path, tip: &Commit) -> Result<Rebase> {
         let mut repo = self.repo.lock().unwrap();
-        if let Some(files) = repo.conflicts.get(tree) {
-            return Ok(Rebase::Conflict {
-                files: files.clone(),
-            });
+        let files = match repo.conflicts.get(tree) {
+            Some(files) => files.clone(),
+            None => repo.overlaps(&repo.checked_out[tree], tip),
+        };
+        if !files.is_empty() {
+            drop(repo);
+            return Ok(self.conflicted(Rebase::Conflict { files }));
         }
         let old = repo.base[tree].clone();
         let mut at = tip;
@@ -344,7 +361,8 @@ impl Git for TestGit {
         if (left.try_update(order, order, |n| n.checked_sub(1))).is_ok() {
             return Err(Error::Unreachable("git was cut off".to_owned()));
         }
-        Ok(self.repo.lock().unwrap().replay(head, tip))
+        let replayed = self.repo.lock().unwrap().replay(head, tip);
+        Ok(self.conflicted(replayed))
     }
 
     fn repatched(

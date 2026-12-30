@@ -248,7 +248,8 @@ impl Landing {
         let broken = self.base_is_broken(&ticket, &at.onto, &tip);
         if reverted || broken || (age_h > ctx.config.land.max_base_age_hours && !keeps_base) {
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
-            at = Self::rebase(ctx, held, &tip)?;
+            at = Self::rebase_onto_newest(ctx, held, &tip)?;
+            tip = at.onto.clone();
             if at.head == at.onto {
                 return self.settle_without_commits(ctx, args, held, &mut off);
             }
@@ -313,7 +314,7 @@ impl Landing {
             // A conflict already on staging makes this gate's result unusable. Keep a
             // clean replay for the push path if neither commit changes while the gate runs.
             if at.onto != tip {
-                replay_candidate(ctx, &source, &tip)?;
+                tip = replay_candidate(self, ctx, &source, &tip)?.onto;
             }
             let tree = GateTree {
                 tree: held.tree.clone(),
@@ -453,7 +454,8 @@ impl Landing {
                     excused.clear();
                     Self::refuse_if_policy_changed(ctx)?;
                     steps::step(format!("rebasing onto {staging} {}", short(&tip)));
-                    at = Self::rebase(ctx, held, &tip)?;
+                    at = Self::rebase_onto_newest(ctx, held, &tip)?;
+                    tip = at.onto.clone();
                     if at.head == at.onto {
                         return Err(nothing_to_land(&staging));
                     }
@@ -539,9 +541,10 @@ impl Landing {
                 .map_err(io)?;
             let tip = Self::staging_tip(ctx, Stage::BeforeChecks)?;
             Self::refuse_if_policy_changed(ctx)?;
-            let candidate = replay_candidate(ctx, &source, &tip)?;
+            let candidate = replay_candidate(self, ctx, &source, &tip)?;
+            let tip = candidate.onto.clone();
             let (tip, candidate) = if passes > 1 {
-                let replay = |tip: &Commit| replay_candidate(ctx, &source, tip);
+                let replay = |tip: &Commit| replay_candidate(self, ctx, &source, tip);
                 let on_tip = (tip, candidate);
                 let who = (&*holder, &ticket);
                 let (turns, timeline) = (&mut turns, &mut timeline);
