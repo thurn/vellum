@@ -469,15 +469,21 @@ fn pager_pill(
 ) -> (Anchor, f32) {
     let badge = pager.badges[player];
     let size = layer.float_size(id).unwrap_or_default();
+    // Keep pills left of the buttons at the end of the strip.
+    let end = (pager.end - space::S).clamp(safe.x, safe.right());
+    let room = end - safe.x;
     // A pill may reach into the next badge's column, but it should not span the strip.
-    let width = (2.0 * (badge.width + pager.gap) - space::S).clamp(0.0, safe.width);
+    let width = (2.0 * (badge.width + pager.gap) - space::S).clamp(0.0, room);
     if size.x * scale > width {
         scale = width / size.x;
     }
     let drawn = size * scale;
-    let safe_centre = safe.centre().x;
-    let half_room = ((safe.width - drawn.x) / 2.0).max(0.0);
-    let centre = safe_centre + (badge.centre().x - safe_centre).clamp(-half_room, half_room);
+    let half_width = drawn.x / 2.0;
+    let left_centre = safe.x + half_width;
+    let centre = badge
+        .centre()
+        .x
+        .clamp(left_centre, (end - half_width).max(left_centre));
     let height = layer
         .screen_element(super::counts::players::badge_name(player))
         .and_then(|element| layer.element_rect(element))
