@@ -444,8 +444,8 @@ fn a_granted_last_counter_trigger_triggers_once_for_each_grant() {
     assert_eq!(life(&g, them), 18);
 }
 
-/// "When chapter I", an exploit and "whenever you sacrifice a creature" are refused as grants: the engine matches
-/// them only from a face's own abilities, so a granted one would never trigger.
+/// The engine only matches chapter, exploit, and "whenever you sacrifice one or more creatures"
+/// triggers from a face's own abilities. The table refuses grants of those triggers.
 #[test]
 fn a_table_refuses_a_grant_the_engine_cannot_match() {
     macro_rules! refused {
@@ -463,10 +463,10 @@ fn a_table_refuses_a_grant_the_engine_cannot_match() {
     refused!(
         "Test Chapter": Trigger::of(TriggerEvent::Chapter { first: 1, last: 1 }, Subject::This),
         "Test Exploit": Trigger::of(TriggerEvent::Exploits, Subject::This),
-        "Test Altar": Trigger::sacrifices(
+        "Test Sacrifice Batch": Trigger::sacrifices(
             Players::You,
             Subject::A(vellum_card::Filter::Types(Types::CREATURE)),
-        ),
+        ).batched(),
     );
 }
 
