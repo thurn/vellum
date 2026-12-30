@@ -22,10 +22,8 @@ const YOUR_ARTIFACT_CREATURE_CARDS: Objects = cards_in(
 pub static CARD: CardDef = Printed::GhostArk
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::triggered(&Trigger::BECOMES_CREWED).effect(&grant_card_ability(
-            YOUR_ARTIFACT_CREATURE_CARDS,
-            0,
-        )),
+        Ability::triggered(&Trigger::BECOMES_CREWED)
+            .effect(&grant_card_ability(YOUR_ARTIFACT_CREATURE_CARDS, 0)),
         Ability::crew(2),
         Ability::unearth_exile(),
     ])

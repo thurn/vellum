@@ -22,42 +22,44 @@ const ISLAND: &str = names::ISLAND;
 const SWAMP: &str = names::SWAMP;
 const MOUNTAIN: &str = names::MOUNTAIN;
 
-const SCOUTED: &[Scenario] = &[
-    Scenario::new("The wraith is sacrificed for basic lands named as the chosen one")
-        .battlefield(P0, &[WRAITH, ISLAND, ISLAND, ISLAND, SWAMP])
-        .library(P0, &[ISLAND, SWAMP, ISLAND, ISLAND])
-        .actions(&[
-            ME.attacks_with(WRAITH),
-            ME.picks_up_to(WRAITH),
-            ME.picks(ISLAND),
-            ME.picks_up_to(ISLAND),
-            ME.picks_up_to(ISLAND),
-            ME.has(Zone::Graveyard, WRAITH, 1),
-            ME.controls(ISLAND, 5),
-            ME.has(Zone::Library, SWAMP, 1),
-        ]),
-];
+const SCOUTED: &[Scenario] =
+    &[
+        Scenario::new("The wraith is sacrificed for basic lands named as the chosen one")
+            .battlefield(P0, &[WRAITH, ISLAND, ISLAND, ISLAND, SWAMP])
+            .library(P0, &[ISLAND, SWAMP, ISLAND, ISLAND])
+            .actions(&[
+                ME.attacks_with(WRAITH),
+                ME.picks_up_to(WRAITH),
+                ME.picks(ISLAND),
+                ME.picks_up_to(ISLAND),
+                ME.picks_up_to(ISLAND),
+                ME.has(Zone::Graveyard, WRAITH, 1),
+                ME.controls(ISLAND, 5),
+                ME.has(Zone::Library, SWAMP, 1),
+            ]),
+    ];
 
-const BARGED: &[Scenario] = &[
-    Scenario::new("Crewing gives artifact creature cards unearth, and only those")
-        .battlefield(P0, &[ARK, BEARS, SWAMP, SWAMP, SWAMP])
-        .graveyard(P0, &[THOPTER, BEARS])
-        .library(P0, &[ISLAND, ISLAND])
-        .library(P1, &[ISLAND, ISLAND])
-        .actions(&[
-            ME.can_activate(THOPTER, false),
-            ME.activates(ARK, 1),
-            ME.can_activate(BEARS, false),
-            ME.activates_given(THOPTER, 0),
-            Resolve,
-            ME.controls(THOPTER, 1),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(1, TurnStep::End),
-            Resolve,
-            ME.has(Zone::Exile, THOPTER, 1),
-        ]),
-];
+const BARGED: &[Scenario] =
+    &[
+        Scenario::new("Crewing gives artifact creature cards unearth, and only those")
+            .battlefield(P0, &[ARK, BEARS, SWAMP, SWAMP, SWAMP])
+            .graveyard(P0, &[THOPTER, BEARS])
+            .library(P0, &[ISLAND, ISLAND])
+            .library(P1, &[ISLAND, ISLAND])
+            .actions(&[
+                ME.can_activate(THOPTER, false),
+                ME.activates(ARK, 1),
+                ME.can_activate(BEARS, false),
+                ME.activates_given(THOPTER, 0),
+                Resolve,
+                ME.controls(THOPTER, 1),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.has(Zone::Exile, THOPTER, 1),
+            ]),
+    ];
 
 const ARMORED: &[Scenario] = &[
     Scenario::new("Lucius returns when the chosen creature leaves the battlefield")
@@ -95,37 +97,39 @@ const ARMORED: &[Scenario] = &[
         ]),
 ];
 
-const RAISED: &[Scenario] = &[
-    Scenario::new("Technomancer returns an artifact creature card it did not mill")
-        .battlefield(P0, &[SWAMP; 7])
-        .hand(P0, &[TECHNOMANCER])
-        .graveyard(P0, &[THOPTER, BEARS])
-        .library(P0, &[ISLAND, ISLAND, ISLAND])
-        .actions(&[
-            ME.casts(TECHNOMANCER),
-            Resolve,
-            Resolve,
-            ME.picks_up_to(THOPTER),
-            ME.controls(THOPTER, 1),
-            ME.has(Zone::Graveyard, BEARS, 1),
-            ME.has(Zone::Graveyard, ISLAND, 3),
-        ]),
-];
+const RAISED: &[Scenario] =
+    &[
+        Scenario::new("Technomancer returns an artifact creature card it did not mill")
+            .battlefield(P0, &[SWAMP; 7])
+            .hand(P0, &[TECHNOMANCER])
+            .graveyard(P0, &[THOPTER, BEARS])
+            .library(P0, &[ISLAND, ISLAND, ISLAND])
+            .actions(&[
+                ME.casts(TECHNOMANCER),
+                Resolve,
+                Resolve,
+                ME.picks_up_to(THOPTER),
+                ME.controls(THOPTER, 1),
+                ME.has(Zone::Graveyard, BEARS, 1),
+                ME.has(Zone::Graveyard, ISLAND, 3),
+            ]),
+    ];
 
-const WARRED: &[Scenario] = &[
-    Scenario::new("The third chapter returns creature cards with counters, as artifacts")
-        .at(3, P0, TurnStep::Upkeep)
-        .permanents(P0, &[Permanent::new(WAR).counters(CounterKind::Lore, 2)])
-        .graveyard(P0, &[BEARS])
-        .library(P0, &[ISLAND, ISLAND])
-        .library(P1, &[ISLAND, ISLAND])
-        .actions(&[
-            ME.target_count(1),
-            Resolve,
-            ME.controls(BEARS, 1),
-            ME.counters(BEARS, CounterKind::Necrodermis, 1),
-        ]),
-];
+const WARRED: &[Scenario] =
+    &[
+        Scenario::new("The third chapter returns creature cards with counters, as artifacts")
+            .at(3, P0, TurnStep::Upkeep)
+            .permanents(P0, &[Permanent::new(WAR).counters(CounterKind::Lore, 2)])
+            .graveyard(P0, &[BEARS])
+            .library(P0, &[ISLAND, ISLAND])
+            .library(P1, &[ISLAND, ISLAND])
+            .actions(&[
+                ME.target_count(1),
+                Resolve,
+                ME.controls(BEARS, 1),
+                ME.counters(BEARS, CounterKind::Necrodermis, 1),
+            ]),
+    ];
 
 const PROTECTED: &[Scenario] = &[
     Scenario::new("The dead warrior and six cards go back on top of the library")

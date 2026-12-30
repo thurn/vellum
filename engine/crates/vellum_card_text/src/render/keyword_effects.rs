@@ -63,9 +63,7 @@ impl Ctx {
             KeywordEffect::Behold { filter } => {
                 vec![self.clause(Players::You, ("behold", "beholds"), |c| c.beheld(*filter))]
             }
-            KeywordEffect::ShuffleIntoTop { card, count } => {
-                self.shuffle_into_top(card, count)
-            }
+            KeywordEffect::ShuffleIntoTop { card, count } => self.shuffle_into_top(card, count),
             KeywordEffect::ExileFaceDown(objects)
             | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. } => {

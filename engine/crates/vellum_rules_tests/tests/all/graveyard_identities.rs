@@ -5,8 +5,8 @@
 use vellum_card::effect::build::{destroy, gain_life, if_then, if_you_do, may_pay_cost, sequence};
 use vellum_card::mana::mana;
 use vellum_card::prelude::{
-    Ability, Amount, CardDef, Cost, CostPart, Effect, Face, KeywordEffect, Objects,
-    TargetSpec, Trigger, Types, card, target, you,
+    Ability, Amount, CardDef, Cost, CostPart, Effect, Face, KeywordEffect, Objects, TargetSpec,
+    Trigger, Types, card, target, you,
 };
 
 use super::LAND;
