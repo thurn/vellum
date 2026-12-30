@@ -9,8 +9,8 @@ was not found and fixed in the same session. Newest first.
 - Where one player chose friend or foe for each player, every answer was
   announced over that player's life total and logged under their name, not over
   the player it was about. The event named whoever was asked. Guard:
-  `the_controller_chooses_friend_or_foe_for_each_player` in
-  `vellum_rules_tests` asserts whom each announcement names.
+  `the_controller_chooses_friend_or_foe_for_each_player` in `vellum_rules_tests`
+  asserts whom each announcement names.
 
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
