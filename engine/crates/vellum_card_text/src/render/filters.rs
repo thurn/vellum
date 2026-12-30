@@ -442,10 +442,13 @@ impl Ctx {
             Filter::Warped | Filter::Foretold | Filter::Suspended | Filter::WasKicked => {
                 keyword::done(noun, filter);
             }
-            Filter::HasCycling | Filter::HasAwaken => keyword::has(noun, filter, kind),
-            Filter::HasWarp | Filter::HasForetell | Filter::HasFreerunning | Filter::HasMutate => {
-                keyword::has(noun, filter, kind);
-            }
+            Filter::HasCycling
+            | Filter::HasAwaken
+            | Filter::HasMadness
+            | Filter::HasWarp
+            | Filter::HasForetell
+            | Filter::HasFreerunning
+            | Filter::HasMutate => keyword::has(noun, filter, kind),
             Filter::Unpaired => noun.adjectives.push("unpaired".to_owned()),
             // "A Ring-bearer you control": the designation is its controller's (CR 701.54e).
             Filter::RingBearer(players) => {

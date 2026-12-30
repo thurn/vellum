@@ -632,7 +632,12 @@ pub(crate) fn instruction<L: Layout>(
                 exile_with_source(game, resolution, player, cards)?;
             }
             Found::ExileFaceDown => {
+                // "Exile them in a face-down pile": a single card is only exiled face down.
+                let piled = count > 1 && !cards.is_empty();
                 exile_face_down_with_source(game, resolution, player, cards)?;
+                if piled {
+                    crate::interpret::note_guess_or_pile(run)?;
+                }
             }
             Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle => {
                 let show = (found == Found::RevealOnTopAfterShuffle).then_some(player);

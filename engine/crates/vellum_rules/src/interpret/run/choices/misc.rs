@@ -187,6 +187,7 @@ pub(super) fn land_guess<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<
     let Some(opponent) = choices::choose_opponent(run, you, Players::EachOpponent)? else {
         return Ok(Outcome::NOTHING);
     };
+    crate::interpret::note_guess_or_pile(run)?;
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::GuessTopCardKind).most(u16::from(land));
     let yes = choices::yes_no(game, resolution, opponent, prompt, about)?;
@@ -220,6 +221,7 @@ pub(super) fn guess_mv<L: Layout>(
     let Some(guesser) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
+    crate::interpret::note_guess_or_pile(run)?;
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::GuessManaValue).count(u16::from(over));
     // Option 0 is "Greater than `over`" and option 1 is "`over` or less".

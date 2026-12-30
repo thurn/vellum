@@ -68,6 +68,12 @@ pub enum CostedAbilities {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     FirstTargetingOwnCreature,
+    /// Cycling abilities, typecycling included ([CR 702.29f]): "Typecycling abilities are cycling
+    /// abilities, and typecycling costs are cycling costs." Their sources are cards in a hand, so
+    /// the sources are [`AbilitySources::Any`]. Fluctuator.
+    ///
+    /// [CR 702.29f]: https://yawgatog.com/resources/magic-rules/#R70229f
+    Cycling,
     /// Cycling abilities, typecycling included ([CR 702.29f]), for which {0} may be paid rather
     /// than the cycling cost: "you may pay {0} rather than pay cycling costs". The card is
     /// discarded all the same, since that is no part of the cycling cost. The engine pays {0}
@@ -107,6 +113,7 @@ impl CostedAbilities {
             | CostedAbilities::Plot
             | CostedAbilities::Foretell
             | CostedAbilities::Ninjutsu
+            | CostedAbilities::Cycling
             | CostedAbilities::Boast
             | CostedAbilities::PowerUp
             | CostedAbilities::Loyalty
@@ -154,6 +161,8 @@ impl CostedAbilities {
 ///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Foretell`].
 /// - Silver-Fur Master's "Ninjutsu abilities you activate cost {1} less to activate." is
 ///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Ninjutsu`].
+/// - Fluctuator's "Cycling abilities you activate cost {2} less to activate." is
+///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Cycling`].
 /// - Dragonkin Berserker's "Boast abilities you activate cost {1} less to activate for each Dragon
 ///   you control." is [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Boast`] and
 ///   the number of Dragons as the amount ([`RuleChange::ability_costs_less_by`]).
@@ -266,7 +275,7 @@ impl AbilityCost {
     /// other number. An amount of the target ([`of_the_target`]) is for a change that says what is
     /// targeted, and any other for one that doesn't.
     /// A change read from the targets has no floor, and only a reduction has one at all.
-    /// A change to plotting, foretelling or ninjutsu is of the cards in a hand, whatever they are, and
+    /// A change to plotting, foretelling, ninjutsu or cycling is of the cards in a hand, whatever they are, and
     /// none of them targets anything. One to the first ability of a turn is of artifacts.
     pub(crate) const fn is_one_change(&self, by: Option<&Amount>) -> bool {
         let targets = self.targeting.is_some();
@@ -281,7 +290,10 @@ impl AbilityCost {
         }
         if matches!(
             self.only,
-            CostedAbilities::Plot | CostedAbilities::Foretell | CostedAbilities::Ninjutsu
+            CostedAbilities::Plot
+                | CostedAbilities::Foretell
+                | CostedAbilities::Ninjutsu
+                | CostedAbilities::Cycling
         ) && (targets || !matches!(self.sources, AbilitySources::Any))
         {
             return false;

@@ -186,6 +186,7 @@ pub(super) fn accepts_composed(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasDisturb
         | Filter::HasEmbalm

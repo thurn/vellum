@@ -744,6 +744,16 @@ pub enum Taken {
     OpponentSeparatesPiles,
     /// Two piles of the look's count each, exiled face down, of which `chooser` picks yours.
     ExiledPiles { chooser: &'static Players },
+    /// "Exile any number of them in a face-down pile and the rest in a face-up pile. Defending
+    /// player chooses one of those piles. Put that pile into your hand": the player who looked
+    /// makes the piles, either of which may be empty ([CR 700.3d]), and `chooser` picks one of
+    /// them, seeing the cards of the face-up pile and how many the other has. The pile that was not
+    /// chosen stays in exile, its cards face down if they were, so the look's rest, which is
+    /// [`LibraryRest::Graveyard`] as for the other piles, names no card. The outcome is the cards
+    /// of the pile put into the hand. The Celestial Toymaker.
+    ///
+    /// [CR 700.3d]: https://yawgatog.com/resources/magic-rules/#R7003d
+    ExiledFaceDownPile { chooser: &'static Players },
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:

@@ -116,6 +116,9 @@ impl Ctx {
         if let Taken::SeparatedBy { separator } = take {
             return self.dig_separated_by(look, *separator, rest);
         }
+        if let Taken::ExiledFaceDownPile { chooser } = take {
+            return self.dig_exiled_face_down_pile(player, look, *chooser);
+        }
         if let Taken::ExiledPiles { chooser } = take {
             return self.dig_exiled_piles(player, look, *chooser);
         }
@@ -548,6 +551,9 @@ impl Ctx {
             Taken::SeparatedBy { .. } => unreachable!("worded by `dig_separated_by`"),
             Taken::OpponentSeparatesPiles => unreachable!("worded by `dig_opponent_separates`"),
             Taken::ExiledPiles { .. } => unreachable!("worded by `dig_exiled_piles`"),
+            Taken::ExiledFaceDownPile { .. } => {
+                unreachable!("worded by `dig_exiled_face_down_pile`")
+            }
             Taken::FaceDownPile { .. }
             | Taken::RevealedPiles { .. }
             | Taken::OneFromRevealedPileRestBottom { .. } => {

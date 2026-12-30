@@ -464,6 +464,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate

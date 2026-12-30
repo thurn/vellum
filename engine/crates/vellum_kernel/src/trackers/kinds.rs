@@ -423,7 +423,7 @@ kinds! {
         /// The cards the player cycled this turn (see [CR 702.29a]): "Cycling is an activated
         /// ability that functions only while the card with cycling is in a player's hand."
         /// Valiant Rescuer's "whenever you cycle another card for the first time each turn"
-        /// reads it.
+        /// reads it, and so does `vellum_card`'s `Tally::CardsCycled`.
         ///
         /// [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
         CardsCycled = "cards cycled this turn" => None,
@@ -544,6 +544,12 @@ kinds! {
         /// `Amount::GreatestDamageThisTurn`). It is no player's: the row of the player whose turn
         /// it is holds it ([`State::note_greatest_damage`]).
         GreatestDamage = "greatest damage dealt by one source to one recipient this turn" => None,
+        /// The spells and abilities the player controlled that caused a player to guess or to group
+        /// cards or permanents into a pile this turn, each once (`vellum_card`'s
+        /// `Tally::GuessesAndPiles`). Kept only in a game with The Celestial Toymaker's "for each
+        /// spell or ability that caused one or more players to guess or to group cards or
+        /// permanents into a pile this turn".
+        GuessesAndPiles = "spells and abilities that asked for a guess or a pile this turn" => None,
     }
 }
 

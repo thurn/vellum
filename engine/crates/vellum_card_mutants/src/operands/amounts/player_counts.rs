@@ -123,6 +123,8 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                     Some(Tally::CountersRemoved(CounterKind::Oil))
                 }
                 Tally::CountersRemoved(_) => Some(Tally::CountersRemoved(CounterKind::PlusOne)),
+                // A card discarded for whatever reason.
+                Tally::CardsCycled => Some(Tally::CardsDiscarded),
                 // What a player pays beside energy.
                 Tally::EnergyPaidOrLost => Some(Tally::ManaSpentOnSpells),
                 // The damage of sources of another color.

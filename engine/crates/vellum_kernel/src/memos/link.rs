@@ -391,6 +391,16 @@ impl<L: Layout> crate::state::State<L> {
         (self.memos).remembering(kind.kinds(), Memo::linked(kind, source))
     }
 
+    /// Ends every link that says one of `cards` was exiled with `source`, of cards that nothing names
+    /// so any more though they stay in exile.
+    #[cold]
+    #[inline(never)]
+    pub fn forget_exiled_with(&mut self, cards: Bitboard<L::Slot>, source: ObjectRef<L>) {
+        let link = Memo::linked(LinkKind::ExiledWith, source);
+        let done = (self.memos).end(|e| e.memo != link || !cards.contains(e.slot));
+        self.settle_ended(done);
+    }
+
     /// The cards in exile that were exiled with the permanent that gave the emblem in `slot` as it
     /// entered ([`Memo::EmblemOf`]), also once that permanent has left (see [CR 607.2a]): the emblem
     /// "refers only to cards in the exile zone that were put there as a result of an instruction to

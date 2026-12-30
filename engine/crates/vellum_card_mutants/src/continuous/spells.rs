@@ -508,11 +508,13 @@ pub(super) fn alternative_cost_neighbours(what: Governed) -> Neighbours<Governed
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
     // A change is an increase or a reduction, and only a reduction has a floor.
     let raises = cost.more > 0;
-    // Ninjutsu, foretelling and a boast ability are no mana abilities, so whether mana abilities
+    // Ninjutsu, cycling, foretelling and a boast ability are no mana abilities, so whether mana abilities
     // cost less too changes nothing.
     let never_of_mana = matches!(
         cost.only,
         CostedAbilities::Ninjutsu
+            | CostedAbilities::Cycling
+            | CostedAbilities::FreeCycling
             | CostedAbilities::Foretell
             | CostedAbilities::Boast
             | CostedAbilities::Loyalty

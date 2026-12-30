@@ -577,6 +577,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate

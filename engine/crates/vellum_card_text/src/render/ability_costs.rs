@@ -87,6 +87,7 @@ impl Ctx {
             CostedAbilities::Equip => Some("equip abilities"),
             CostedAbilities::Exhaust => Some("exhaust abilities"),
             CostedAbilities::Ninjutsu => Some("ninjutsu abilities"),
+            CostedAbilities::Cycling => Some("cycling abilities"),
             CostedAbilities::Boast => Some("boast abilities"),
             CostedAbilities::Loyalty => Some("loyalty abilities"),
             CostedAbilities::PowerUp => Some("power-up abilities"),
@@ -105,11 +106,12 @@ impl Ctx {
             };
             let _ = write!(abilities, " that target {target}");
         }
-        // An equip, ninjutsu, boast or loyalty ability is no mana ability, so nothing is said of those.
+        // An equip, ninjutsu, cycling, boast or loyalty ability is no mana ability, so nothing is said of those.
         let never_mana = matches!(
             cost.only,
             CostedAbilities::Equip
                 | CostedAbilities::Ninjutsu
+                | CostedAbilities::Cycling
                 | CostedAbilities::Boast
                 | CostedAbilities::Loyalty
         );

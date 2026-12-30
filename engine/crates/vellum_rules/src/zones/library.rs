@@ -20,13 +20,15 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Entry, Reason};
 use crate::resolution::Resolution;
-use crate::state::{ObjectRef, State, Zone, ZoneKey};
+use crate::state::{ObjectRef, State, Zone};
 use crate::zone::Place;
 use crate::zones;
 use vellum_kernel::reference::Library;
 
 mod arranger;
+mod from_hand;
 mod hide;
+mod in_any_order;
 pub(crate) mod look_again;
 mod owners_choice;
 mod put;
@@ -34,6 +36,9 @@ mod revealed;
 pub(crate) mod separate;
 mod share;
 
+pub use from_hand::put_back;
+pub(crate) use from_hand::{put_any_on_bottom_instruction, put_back_instruction};
+use in_any_order::put_in_any_order;
 use put::under_top;
 pub(crate) use put::{battlefield_or_hand, bottom_arrange, place_of, put_rest, put_to};
 pub(crate) use revealed::{rest_to_graveyard, reveal_dig};
@@ -125,107 +130,6 @@ pub fn put_on_bottom_in_random_order<L: Layout>(
     Ok(())
 }
 
-/// `player` puts `n` cards from their hand on top of their library in any order, or their
-/// whole hand if it has fewer
-/// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "If an effect puts two or
-/// more cards in a specific position in a library at the same time, the owner of those cards
-/// may arrange them in any order." One pick for each, each card going on top of the one
-/// before, so the last picked is the top card: the first part of a split alone
-/// ([`choices`]). The cards stay in the hand until the last is picked, then go to the
-/// library at once, in the order picked. Returns the cards, in the library.
-pub fn put_back<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    n: u32,
-) -> Result<Bitboard<L::Slot>, Stop> {
-    let hand = game
-        .state
-        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
-    let mut put = Bitboard::EMPTY;
-    let mut order: L::Queue<L::Slot, 64> = Default::default();
-    let limit = n.min(hand.count());
-    for left in (1..=limit).rev() {
-        if (hand & !put).is_empty() {
-            break;
-        }
-        let put_back = Prompt::new(Purpose::PutBack)
-            .most(u16::try_from(left).unwrap_or(u16::MAX))
-            .places(prompt::Place::OnTop, prompt::Place::None)
-            .part(Part::First);
-        let card = choices::pick(game, resolution, player, hand & !put, put_back)?;
-        put.insert(card);
-        order.push(card)?;
-    }
-    move_hand_cards_in_order(game, put, order.as_slice(), Place::Top)?;
-    Ok(put)
-}
-
-/// The first part of a split takes as many cards as the player chooses
-/// (see [CR 608.2d]): "the player announces these while applying the effect."
-/// All chosen cards move together, each going below the one picked before it
-/// ([CR 401.4]): "the owner of those cards may arrange them in any order."
-///
-/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-/// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
-fn put_any_on_bottom<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-) -> Result<Bitboard<L::Slot>, Stop> {
-    let mut left = game
-        .state
-        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
-    let prompt = Prompt::new(Purpose::PutBack)
-        .places(prompt::Place::Bottom, prompt::Place::None)
-        .part(Part::First);
-    let mut put = Bitboard::EMPTY;
-    let mut order: L::Queue<L::Slot, 64> = Default::default();
-    while !left.is_empty() {
-        let Some(slot) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
-            break;
-        };
-        left.remove(slot);
-        put.insert(slot);
-        order.push(slot)?;
-    }
-    if !put.is_empty() {
-        move_hand_cards_in_order(game, put, order.as_slice(), Place::Bottom)?;
-    }
-    Ok(put)
-}
-
-/// Moves the cards in one event (see [`event::move_batch`]). The batch lands in game
-/// order, then each arrived card goes above or below the ones picked before it
-/// ([CR 401.4]): "That library's owner doesn't reveal the order in which the cards go into
-/// the library."
-///
-/// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
-fn move_hand_cards_in_order<L: Layout>(
-    game: &mut Game<'_, L>,
-    cards: Bitboard<L::Slot>,
-    order: &[L::Slot],
-    place: Place,
-) -> Result<(), Full> {
-    event::move_batch_to(
-        game.state,
-        game.table,
-        game.sink,
-        cards,
-        Zone::Library,
-        place,
-        Reason::Effect,
-        Entry::default(),
-    )?;
-    let state = &mut *game.state;
-    for &slot in order {
-        if let Some(card) = state.card_in(state.object_ref(slot), Library) {
-            state.reorder_library(card, place)?;
-        }
-    }
-    Ok(())
-}
-
 /// `player` looks at the top `n` cards of `owner`'s library, their own but for a
 /// [`Taken::FaceDown`], or all of it if it has fewer, takes
 /// some into their hand as `take` says, puts `top_count` of them on top of their library in
@@ -277,6 +181,7 @@ fn move_hand_cards_in_order<L: Layout>(
 /// `may_enter` is whether the condition of a [`PutTo::BattlefieldOrHand`] held.
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+/// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
 #[allow(clippy::too_many_arguments)]
 #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per way of taking cards.
 pub fn dig<L: Layout>(
@@ -416,6 +321,7 @@ pub fn dig<L: Layout>(
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
         | Taken::ExiledPiles { .. }
+        | Taken::ExiledFaceDownPile { .. }
         | Taken::ExileThenShare { .. } => {
             unreachable!("dig_instruction resolves the count, or asks another player too")
         }
@@ -533,6 +439,8 @@ fn may_take_from_look<L: Layout>(
 
 /// Picks `count` cards (or all of `left` when `count` is `None`) from `left` from the top
 /// down and puts them on top of their owner's library in that order ([CR 401.4]).
+///
+/// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
 pub(crate) fn order_on_top<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -613,151 +521,6 @@ pub(crate) fn put_instruction<L: Layout>(
     Ok(zones::put_instruction(run, objects, Zone::Library, place)?)
 }
 
-/// Moves the cards to `place` in one batch. Each owner arranges their cards in turn order
-/// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "If an effect puts two or
-/// more cards in a specific position in a library at the same time, the owner of those cards
-/// may arrange them in any order. That library's owner doesn't reveal the order in which the
-/// cards go into the library." The player performing the instruction arranges cards of a
-/// shared library. Where the card names an `arranger`, that player orders every owner's cards
-/// instead (see CR 101.1). The outcome is the cards in a library.
-#[cold]
-#[inline(never)]
-fn put_in_any_order<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    objects: Objects,
-    place: Place,
-    arranger: Option<Seat>,
-) -> Result<Outcome<L>, Stop> {
-    let all = run.scene().objects(objects);
-    let moving = run.elsewhere_than(objects, Zone::Library);
-    let taker = run.taker();
-    let known = arranger.map(|player| (player, arranger::known(run, player, moving)));
-    if !moving.is_empty() {
-        run.remember(moving)?;
-        let game = run.game();
-        let rest = crate::stack::unstack(game, moving, Zone::Library)?;
-        let (to, reason, entry) = (Zone::Library, Reason::Effect, Entry::default());
-        let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
-        event::move_batch_to_by(s, t, sink, taker, rest, to, place, reason, entry)?;
-    }
-    if let Some((player, known)) = known {
-        let game = run.game();
-        game.state.look(game.sink, player, known);
-    }
-    let placed = run.now_in(all, Zone::Library);
-    for owner in run.in_turn_order(Players::EachPlayer) {
-        let (game, resolution) = run.resolving();
-        let s = &*game.state;
-        let theirs = placed
-            .objects
-            .filter(|slot| s.object(slot).owner().unwrap_or(taker) == owner);
-        let player = arranger.unwrap_or(owner);
-        arrange_in_place(game, resolution, player, theirs, place)?;
-    }
-    Ok(placed)
-}
-
-/// `owner` arranges `cards`, all in their library, at `place` (CR 401.4): one pick for each
-/// card while the cards left are not all interchangeable (§7.2), from the top down. Each card
-/// on the bottom goes under the ones picked before it, and each on top above the ones picked
-/// after it. Every card is moved to `place` before the first pick, so that the cards being
-/// arranged lie together there while their owner is asked. Cards that are all alike, or one
-/// card, ask nothing, but are still moved to `place`: one already deep in the library goes
-/// there too. The other players forget the cards' order first when there is one to hide.
-fn arrange_in_place<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    owner: Seat,
-    cards: Bitboard<L::Slot>,
-    place: Place,
-) -> Result<(), Stop> {
-    let alike = |s: &State<L>, cards| crate::engine::collapse(s, cards).count() < 2;
-    if !alike(game.state, cards) {
-        game.state.hide_library_order(owner, cards);
-    }
-    // A card chosen from deep in the library goes to `place` with the rest before the owner
-    // is asked, so that a prompt showing that end of the library shows exactly these cards.
-    for &slot in game.state.in_game_order(game.table, cards)?.iter() {
-        let state = &mut *game.state;
-        if let Some(card) = state.card_in(state.object_ref(slot), Library) {
-            state.reorder_library(card, place)?;
-        }
-    }
-    let to = if place == Place::Bottom {
-        prompt::Place::Bottom
-    } else {
-        prompt::Place::Top
-    };
-    let arrange = Prompt::new(Purpose::Arrange).places(to, to);
-    let mut left = cards;
-    // The owner orders only cards they know. Each pick offers one answer per group of
-    // interchangeable cards (§7.2), which a card's identity decides. A card its owner doesn't
-    // know would make the question depend on a hidden identity, and a search, which deals such
-    // a card anew in each game it samples, would be asked with other answers there.
-    debug_assert!(
-        alike(game.state, left) || left.all(|slot| game.state.knows(owner, slot)),
-        "{owner:?} is asked to order cards they don't know: {:?}",
-        left.sorted(|slot| (slot, game.state.knows(owner, slot)))
-    );
-    let mut order: L::Queue<L::Slot, 64> = Default::default();
-    while !alike(game.state, left) {
-        let count = u16::try_from(left.count()).unwrap_or(u16::MAX);
-        let pick = arrange.count(count).part(Part::Second);
-        let slot = choices::pick(game, resolution, owner, left, pick)?;
-        left.remove(slot);
-        order.push(slot)?;
-    }
-    for &slot in game.state.in_game_order(game.table, left)?.iter() {
-        order.push(slot)?;
-    }
-    let state = &mut *game.state;
-    let mut place_one = |slot: L::Slot| -> Result<(), Full> {
-        match state.card_in(state.object_ref(slot), Library) {
-            Some(card) => state.reorder_library(card, place),
-            None => Ok(()),
-        }
-    };
-    if place == Place::Bottom {
-        order.iter().try_for_each(|&slot| place_one(slot))?;
-    } else {
-        order.iter().rev().try_for_each(|&slot| place_one(slot))?;
-    }
-    Ok(())
-}
-
-/// [`Effect::PutBack`](vellum_card::Effect::PutBack): "[Player] puts [count] cards from their
-/// hand on top of their library in any order" (CR 401.4). The outcome is the cards put
-/// there.
-pub(crate) fn put_back_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-    count: Amount,
-) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().count_amount(count)?;
-    let mut put = Bitboard::EMPTY;
-    for player in run.in_turn_order(players) {
-        let (game, resolution) = run.resolving();
-        put |= put_back(game, resolution, player, count)?;
-    }
-    Ok(Outcome::acted_on(run.state(), put))
-}
-
-/// [`Effect::PutAnyOnBottom`](vellum_card::Effect::PutAnyOnBottom): the outcome counts
-/// the cards that reached the library, including zero when the player keeps their hand.
-#[cold]
-pub(crate) fn put_any_on_bottom_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-) -> Result<Outcome<L>, Stop> {
-    let mut outcome = Outcome::NOTHING;
-    for player in run.in_turn_order(players) {
-        let (game, resolution) = run.resolving();
-        let put = put_any_on_bottom(game, resolution, player)?;
-        outcome = outcome.with(run.now_in(put, Zone::Library))?;
-    }
-    Ok(outcome)
-}
-
 /// [`Effect::Dig`](vellum_card::Effect::Dig): "[Player] looks at the top [look] cards of
 /// their library", takes some into their hand, puts `top` on top, and puts the rest where
 /// `rest` names (CR 401.2, CR 401.4). The outcome is the cards taken.
@@ -809,6 +572,9 @@ pub(crate) fn dig_instruction<L: Layout>(
     }
     if let Taken::FaceDownPile { chooser } = take {
         return separate::instruction(run, players, look, *chooser);
+    }
+    if let Taken::ExiledFaceDownPile { chooser } = take {
+        return separate::instruction_exiled_face_down(run, players, look, *chooser);
     }
     if let Taken::ExiledPiles { chooser } = take {
         return separate::instruction_exiled(run, players, look, *chooser);

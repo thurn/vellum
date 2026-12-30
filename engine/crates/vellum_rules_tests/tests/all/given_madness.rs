@@ -2,15 +2,19 @@
 //! {0} or there is none. Tested with test-only cards, since no real card given madness has such a
 //! cost.
 
-use vellum_card::effect::build::{discard_cards, hand_of, you};
-use vellum_card::{Ability, CardDef, CastingKind, Face, Filter, RuleChange, Types, mana};
+use vellum_card::effect::build::{discard_cards, gain_life, hand_of, you};
+use vellum_card::{
+    Ability, CardDef, CastingKind, Condition, Face, Filter, Objects, Players, RuleChange, Trigger,
+    Types, mana,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::decision::Opt;
 use crate::facade::ids::Slot;
+use crate::facade::replacement::event::{self, Reason};
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, DecisionKind, Decklist, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Profile};
 
 static GIVER: CardDef = vellum_card::definition::card(
     "Test Madness Giver",
@@ -51,13 +55,25 @@ static DUMP: CardDef = vellum_card::definition::card(
         .abilities(&[Ability::spell().effect(&discard_cards(hand_of(&you())))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &GIVER, &FREE, &UNPAYABLE, &DUMP]);
+/// "Whenever you discard a card, if it has madness, you gain 1 life."
+static WATCHER: CardDef = vellum_card::definition::card(
+    "Test Madness Watcher",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(&Trigger::discards(Players::You))
+            .only_if(&Condition::Is(Objects::TriggeredOn, Filter::HasMadness))
+            .effect(&gain_life(you(), 1))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &GIVER, &FREE, &UNPAYABLE, &DUMP, &WATCHER]);
 const DECK: &Decklist = &[
     (12, LAND.name),
     (2, GIVER.name),
     (2, FREE.name),
     (2, UNPAYABLE.name),
     (2, DUMP.name),
+    (1, WATCHER.name),
 ];
 
 /// Has the player with the giver discard `card`, and resolves the spell that says so.
@@ -90,4 +106,43 @@ fn a_card_with_no_mana_cost_has_a_madness_cost_nobody_can_pay() {
     let (mut g, slot) = discarded(UNPAYABLE.name);
     assert_ne!(g.current().kind, DecisionKind::YesNo);
     assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+}
+
+/// "If it has madness" is asked of the card as it was in the hand. So the ability still does what it
+/// says once the permanent that gave the card madness has left, and a land the giver doesn't name
+/// triggers nothing.
+#[test]
+fn a_discarded_card_had_the_madness_it_was_given_in_the_hand() {
+    for (card, leaves, life) in [
+        (FREE.name, false, 21),
+        (FREE.name, true, 21),
+        (LAND.name, false, 20),
+    ] {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let giver = g.give(g.me, GIVER.name, Zone::Battlefield);
+        g.give(g.me, WATCHER.name, Zone::Battlefield);
+        let dump = g.give(g.me, DUMP.name, Zone::Hand);
+        g.give(g.me, card, Zone::Hand);
+        g.pick(cast(dump));
+        g.pass_both();
+        while g.current().kind == DecisionKind::TriggerOrder {
+            g.choose(Choice(0));
+        }
+        if leaves {
+            let (to, reason) = (Zone::Graveyard, Reason::Destroy);
+            event::move_one(&mut g.s, &g.t, &mut g.x.events, giver, to, reason).unwrap();
+        }
+        while !g.s.stack().is_empty() {
+            if g.current().kind == DecisionKind::YesNo {
+                g.pick(Opt::No);
+            } else {
+                g.pass_both();
+            }
+        }
+        assert_eq!(
+            g.s.player(g.me).life(),
+            life,
+            "{card}, giver leaves: {leaves}"
+        );
+    }
 }

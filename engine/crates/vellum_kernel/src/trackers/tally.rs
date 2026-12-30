@@ -66,6 +66,8 @@ impl Count {
             // One bit for each player, which `State::tallied` counts.
             Tally::OpponentsAttacked => Some(Count::AttackedPlayersThemselves),
             Tally::DilemmasFaced => Some(Count::DilemmasFaced),
+            Tally::CardsCycled => Some(Count::CardsCycled),
+            Tally::GuessesAndPiles => Some(Count::GuessesAndPiles),
             Tally::SpellsCastManaValue => Some(Count::SpellsCastManaValue),
             // One bit for each card type, which `State::tallied` counts.
             Tally::SpellCardTypes => Some(Count::SpellTypesCast),
@@ -161,6 +163,8 @@ impl TurnFlag {
             | Tally::DistinctCreaturesDealtDamageTo
             | Tally::OpponentsAttacked
             | Tally::DilemmasFaced
+            | Tally::CardsCycled
+            | Tally::GuessesAndPiles
             | Tally::SpellsCastManaValue
             | Tally::SpellCardTypes
             | Tally::TokensCreated

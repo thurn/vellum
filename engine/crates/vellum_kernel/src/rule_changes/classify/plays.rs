@@ -7,7 +7,7 @@ use vellum_card::{EquipRule, Governed, Objects, Players, RuleChange, When, Zone}
 
 use super::super::{
     RuleKind, Unchecked, of_a_spells_characteristics, of_library_casts,
-    of_library_casts_or_the_chosen_type, paid_beside,
+    of_library_casts_or_the_chosen_type, of_owner_and_characteristics, paid_beside,
 };
 
 /// Classifies the play-from-zone, land-play, mana-spending, and player-stat rule changes.
@@ -52,7 +52,12 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             for_players(RuleKind::SpendAsAnyColorForAnything)
         }
         (Governed::SpendAsAnyColorToCast(spells), When::AsUsual) => {
-            of_spells(spells, for_controller(RuleKind::SpendAsAnyColorToCast))
+            // "To cast spells you don't own": who owns the spell is read of the card that is cast.
+            if of_owner_and_characteristics(spells) {
+                for_controller(RuleKind::SpendAsAnyColorToCast)
+            } else {
+                of_spells(spells, for_controller(RuleKind::SpendAsAnyColorToCast))
+            }
         }
         (Governed::MaximumHandSize(_), When::AsUsual) => for_players(RuleKind::MaximumHandSize),
         (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {

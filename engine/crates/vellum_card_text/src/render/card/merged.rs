@@ -29,7 +29,9 @@ pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Opti
     let wording = std::mem::replace(&mut ctx.wording, recorded);
     let written = std::mem::take(&mut ctx.joins_written);
     let named = ctx.named_objects.take();
-    let text = as_one(ctx, before, ability).map(|text| ctx.reworded(text));
+    let text = any_color(ctx, before, ability)
+        .or_else(|| as_one(ctx, before, ability))
+        .map(|text| ctx.reworded(text));
     ctx.named_objects.replace(named);
     (ctx.wording, ctx.joins_written) = (wording, written);
     text
@@ -201,6 +203,7 @@ fn cascades_twice(face: &Face, before: &Ability, ability: &Ability) -> bool {
 /// Whether two abilities that no definition marks as one paragraph are printed as one.
 fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
     prohibitions_join(before, ability)
+        || any_color_joins(before, ability)
         || graveyard_lock(before, ability)
         || discounted_and_protected(before, ability).is_some()
         || first_discounted_with_flash(before, ability)
@@ -223,6 +226,27 @@ fn same_reveal_first_draw_on_your_turn(before: &Ability, ability: &Ability) -> b
                         | TriggerEvent::RevealFirstDrawEachTurn
                 )
     )
+}
+
+/// The two permissions that [`any_color_joins`] finds, as one sentence.
+fn any_color(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    any_color_joins(before, ability)
+        .then(|| ctx.joined_any_color(before, ability))
+        .flatten()
+}
+
+/// "You may spend mana as though it were mana of any color to cast spells you don't own or to
+/// activate abilities of permanents you control but don't own.": one permission about spells and
+/// one about abilities, for the same player.
+fn any_color_joins(before: &Ability, ability: &Ability) -> bool {
+    matches!(
+        (before.rule(), ability.rule()),
+        (Some(first), Some(second))
+            if matches!(first.what, Governed::SpendAsAnyColorToCast(_))
+                && matches!(second.what, Governed::SpendAsAnyColor(_))
+                && first.players == second.players
+    ) && before.condition().is_none()
+        && ability.condition().is_none()
 }
 
 /// "Players can't cast spells from graveyards or activate abilities of cards in graveyards.": two

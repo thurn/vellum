@@ -385,6 +385,25 @@ pub enum Tally {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     SpellsPaidFrom(crate::Subtype),
+    /// The cards the player cycled, typecycling included ([CR 702.29c]): "'When you cycle this card'
+    /// means 'When you discard this card to pay an activation cost of a cycling ability.'" Each
+    /// counts as its cost is paid, whatever becomes of the ability, and a card cycled twice counts
+    /// twice. Spellpyre Phoenix's "if you cycled two or more cards this turn", and with
+    /// [`crate::CostedAbilities::FreeCycling`] Gavi, Nest Warden's "the first card you cycle each
+    /// turn".
+    ///
+    /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
+    CardsCycled,
+    /// The spells and abilities the player controlled that caused a player to guess, or to group
+    /// cards or permanents into a pile ([CR 700.3]): "Some effects cause objects to be temporarily
+    /// grouped into piles." Each counts once, as the first such instruction of it is followed,
+    /// however many players it asks and however many piles are made. One that finds nothing to
+    /// group, or nobody to guess, is not counted. One pile is enough: exiling several cards "in a
+    /// face-down pile" counts too, as Expose the Culprit and Parallel Thoughts do. The Celestial
+    /// Toymaker, summed over every player.
+    ///
+    /// [CR 700.3]: https://yawgatog.com/resources/magic-rules/#R7003
+    GuessesAndPiles,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.

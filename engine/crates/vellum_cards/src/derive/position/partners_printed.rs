@@ -261,6 +261,7 @@ pub(crate) fn printed(
         Filter::HasEternalize => face.has_eternalize(),
         Filter::HasKicker => vellum_kernel::filter::prints_kicker(face),
         Filter::HasMutate => face.has_mutate(),
+        Filter::HasMadness => face.has_madness(),
         Filter::HasAwaken => face.has_awaken(),
         Filter::HasCycling => vellum_kernel::filter::prints_cycling(face),
         Filter::HasLevelUp => vellum_kernel::filter::prints_level_up(face),

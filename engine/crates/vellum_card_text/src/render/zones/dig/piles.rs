@@ -74,6 +74,32 @@ impl Ctx {
         ]
     }
 
+    /// "Look at the top three cards of your library. Exile any number of them in a face-down pile and
+    /// the rest in a face-up pile. Defending player chooses one of those piles. Put that pile into
+    /// your hand."
+    pub(super) fn dig_exiled_face_down_pile(
+        &mut self,
+        player: Players,
+        look: Amount,
+        chooser: Players,
+    ) -> Vec<String> {
+        let looks = self.clause(player, ("look", "looks"), |c| {
+            format!("at {}", c.top_cards(player, look))
+        });
+        let picks = match chooser {
+            Players::You => "you choose one of those piles",
+            Players::DefendingPlayer => "defending player chooses one of those piles",
+            _ => "an opponent chooses one of those piles",
+        };
+        vec![
+            looks,
+            "exile any number of them in a face-down pile and the rest in a face-up pile"
+                .to_owned(),
+            picks.to_owned(),
+            "put that pile into your hand".to_owned(),
+        ]
+    }
+
     /// "Choose an opponent. They look at the top four cards of your library and separate them
     /// into a face-down pile and a face-up pile. Put one pile into your hand and the other into
     /// your graveyard" (or on the bottom of your library in any order).

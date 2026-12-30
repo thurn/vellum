@@ -528,6 +528,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMadness
             | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate

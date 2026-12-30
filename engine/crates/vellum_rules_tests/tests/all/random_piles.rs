@@ -6,18 +6,19 @@
 
 use std::collections::BTreeSet;
 
-use vellum_card::effect::build::{gain_life, sacrifice_random_pile, you};
+use vellum_card::effect::build::{gain_life, sacrifice_random_pile, sequence, you};
 use vellum_card::{
-    Ability, CardDef, Face, Filter, Keywords, ManaCost, Purpose, Subject, Trigger, TriggerEvent,
-    Types,
+    Ability, Amount, CardDef, ChoiceEffect, Effect, Face, Filter, Keywords, ManaCost, Players,
+    Purpose, Span, Subject, Tally, Trigger, TriggerEvent, Types,
 };
+use vellum_kernel::Number as _;
 use vellum_kernel::format::Format;
 
 use super::LAND;
 use super::stacks::put_token_stack_on_battlefield;
 use crate::facade::chance::{Chance, Random};
 use crate::facade::ids::{LargeSlot, Seat};
-use crate::facade::state::{TurnStep, Zone, ZoneKey};
+use crate::facade::state::{Count, TurnStep, Zone, ZoneKey};
 use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay,
     Scratch, State, Step, apply, concede, next,
@@ -34,6 +35,30 @@ static WHIMS: CardDef = vellum_card::card(
             3,
             Filter::Not(&Filter::Types(Types::LAND)),
         ))]),
+    ],
+);
+/// "Separate all nonland permanents each player controls into two piles, and choose one", twice: one
+/// spell, however often it has permanents separated.
+static TWICE: CardDef = vellum_card::card(
+    "Test Twice Separated",
+    &[free(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&sequence(&[EACH_SEPARATED, EACH_SEPARATED]))])],
+);
+const EACH_SEPARATED: Effect = Effect::Choice(ChoiceEffect::SeparatePermanents {
+    separator: Players::You,
+    whose: Players::EachPlayer,
+    among: Filter::Not(&Filter::Types(Types::LAND)),
+    chooser: Players::You,
+});
+/// "You gain 1 life for each spell or ability that caused one or more players to guess or to group
+/// cards or permanents into a pile this turn", so the game keeps that count.
+static READER: CardDef = vellum_card::card(
+    "Test Pile Reader",
+    &[
+        free(Types::SORCERY).abilities(&[Ability::spell().effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::Tally(Players::EachPlayer, Tally::GuessesAndPiles, Span::ThisTurn),
+        })]),
     ],
 );
 static BEAR: CardDef =
@@ -62,7 +87,9 @@ static MAKER: CardDef = CardDef {
     ..vellum_card::card("Test Maker", &[free(Types::SORCERY)])
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &WHIMS, &BEAR, &OX, &GOD, &WATCHER, &MAKER]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &WHIMS, &TWICE, &READER, &BEAR, &OX, &GOD, &WATCHER, &MAKER,
+]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Whims"),
@@ -71,6 +98,8 @@ const DECK: &Decklist = &[
     (2, "Test God"),
     (2, "Test Watcher"),
     (1, "Test Maker"),
+    (1, "Test Twice Separated"),
+    (1, "Test Pile Reader"),
 ];
 
 const P: [Seat; 4] = [Seat::P0, Seat::P1, Seat::P2, Seat::P3];
@@ -139,7 +168,12 @@ impl Game {
 
     /// `caster` casts the spell, and it resolves as far as its first question, if it has any.
     fn cast(&mut self, caster: Seat) {
-        let spell = self.put(caster, "Test Whims", Zone::Hand);
+        self.cast_named(caster, "Test Whims");
+    }
+
+    /// [`Game::cast`] of the spell named `name`.
+    fn cast_named(&mut self, caster: Seat, name: &str) {
+        let spell = self.put(caster, name, Zone::Hand);
         while self.decide().player != caster {
             self.choose(|opt| opt == Opt::Pass);
         }
@@ -319,4 +353,39 @@ fn every_pile_can_be_chosen() {
         seen.iter()
             .all(|gone| gone.iter().filter(|&&gone| gone).count() == 1)
     );
+}
+
+/// A spell counts once among those that had piles made, for its controller, whether several players
+/// separate their permanents or it has them do so twice. One that finds no permanent to separate is
+/// not counted.
+#[test]
+fn a_spell_that_has_piles_made_counts_once() {
+    let counted = |g: &Game| {
+        let of = |player| {
+            (g.s.counted(&g.t, Count::GuessesAndPiles, Span::ThisTurn, player)).to_i64()
+        };
+        P.map(of)
+    };
+    let mut g = Game::new(4, &[]);
+    g.cast(P[2]);
+    assert_eq!(
+        counted(&g),
+        [0; 4],
+        "nobody controls a permanent to separate"
+    );
+    g.permanents(P[0], ["Test Bear", "Test Ox"]);
+    g.permanents(P[1], ["Test Bear", "Test Ox"]);
+    g.cast_named(P[1], "Test Twice Separated");
+    let mut piles = 0;
+    while !g.s.stack().is_empty() {
+        if g.decide().prompt.purpose == Purpose::SeparateRevealed {
+            g.choose(|opt| opt == Opt::Done);
+        } else {
+            piles += 1;
+            g.choose(|opt| matches!(opt, Opt::Number(_)));
+        }
+        g.decide();
+    }
+    assert_eq!(piles, 4, "two players' permanents, twice");
+    assert_eq!(counted(&g), [0, 1, 0, 0]);
 }

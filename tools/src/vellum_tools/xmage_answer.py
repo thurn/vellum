@@ -48,6 +48,7 @@ from .xmage_optional import (
     offered_card,
     optional_answer,
     pays_without_asking,
+    picks_exiled_cast,
     pick_hand_put,
     skipped_zones,
     x_answer,
@@ -283,6 +284,13 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
         else:
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+        return
+    if kind == "CastOffer" and card is not None and picks_exiled_cast(source):
+        # The card picked is the answer whether to cast it.
+        exporter.payments.float_for_offer(
+            who, exporter.at(p), p, exporter.payment(), exporter.lines
+        )
+        exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
     if kind == "CastOffer" and what == "Cast":
         choices = offered_cast_choices(exporter.cards, who, pick)

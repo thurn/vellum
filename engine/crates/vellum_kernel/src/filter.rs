@@ -332,6 +332,7 @@ impl Evaluate for Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMadness
             | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
@@ -581,6 +582,7 @@ fn matches_printed(
         Filter::CommanderKeyword(keyword) => prints_commander_keyword(front, *keyword),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),
+        Filter::HasMadness => front.has_madness(),
         Filter::HasAwaken => front.has_awaken(),
         Filter::HasForetell => on_either(front, back, prints_foretell),
         Filter::HasAdventure => front.has_adventure,

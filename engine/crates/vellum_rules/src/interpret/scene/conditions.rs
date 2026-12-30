@@ -475,6 +475,12 @@ impl<L: Layout> Scene<'_, L> {
             {
                 had
             }
+            // "Whenever you discard a card, if it has madness": of the card as it was in the hand.
+            Condition::Is(Objects::TriggeredOn, Filter::HasMadness)
+                if let Some(had) = self.discarded_card_had_madness() =>
+            {
+                had
+            }
             // "If it shares a card type with the exiled card", asked again after the spell cast or
             // the land played has left (see CR 603.4). See CR 608.2h: "the effect uses the
             // object’s last known information."

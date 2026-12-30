@@ -319,6 +319,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMadness
             | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate
@@ -712,6 +713,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMadness
             | Filter::HasMorph
             | Filter::HasAwaken
             | Filter::HasMutate

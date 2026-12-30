@@ -315,7 +315,7 @@ fn of_power_and_characteristics(filter: Filter) -> bool {
 /// itself, negated or in a conjunction, and otherwise asks only for what the spell is by its own
 /// characteristics. None of them is its mana value, which the search for the X that lowers a cost
 /// reads without a spell object.
-fn of_owner_and_characteristics(filter: Filter) -> bool {
+pub(super) fn of_owner_and_characteristics(filter: Filter) -> bool {
     let is_owner = |f: Filter| {
         matches!(
             f,
@@ -497,6 +497,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasAwaken
         | Filter::HasMutate
@@ -712,6 +713,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasMadness
         | Filter::HasMorph
         | Filter::HasDisturb
         | Filter::HasEmbalm

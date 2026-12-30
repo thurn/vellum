@@ -484,6 +484,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         Taken::Alternate { .. } => (amount(look) + 1) / 2,
         // The player who separates the piles makes them about even.
         Taken::FaceDownPile { .. }
+        | Taken::ExiledFaceDownPile { .. }
         | Taken::RevealedPiles { .. }
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles => amount(look) / 2,

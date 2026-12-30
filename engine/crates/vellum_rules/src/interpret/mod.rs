@@ -18,6 +18,7 @@ mod choose;
 mod each_color;
 pub(crate) mod entering;
 mod fight;
+mod guess_or_pile;
 mod instead;
 pub(crate) mod keyword;
 mod mana_for_chosen;
@@ -52,6 +53,7 @@ use crate::state::{AbilityRef, PendingTrigger, State, Target, TriggerInfo};
 use crate::table::GameTable;
 
 pub(crate) use apart::{instead_of_drawing, resolve_apart};
+pub(crate) use guess_or_pile::note_guess_or_pile;
 pub(crate) use keyword::protect_next_spell;
 pub(crate) use may::agrees;
 pub(crate) use own_amount::{amount_for_entry, amount_for_x, amount_of_source, without_a_scene};
