@@ -21028,5 +21028,26 @@
       "type",
       "wasn't"
     ]
+  },
+  "Vault 112: Sadistic Simulation": {
+    "reason": "wording",
+    "note": "The renderer says \"you may pay any amount\", which allows 0 as the card does, and \"the amount of {E} paid this way\" for \"that many\"; the one free play is among the cards just exiled.",
+    "missing": [
+      "among",
+      "many"
+    ],
+    "extra": [
+      "was",
+      "{e}"
+    ]
+  },
+  "Strong Back": {
+    "reason": "wording",
+    "note": "\"A permanent among enchanted creature\" is the one enchanted creature, and \"it\" in the Aura spell clause is that same creature.",
+    "missing": [],
+    "extra": [
+      "among",
+      "permanent"
+    ]
   }
 }

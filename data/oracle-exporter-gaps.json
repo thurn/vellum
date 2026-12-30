@@ -463,6 +463,24 @@
   },
   {
     "oracle": "forge",
+    "card": "Vault 112: Sadistic Simulation",
+    "scenario": "generated 14: reach chapter 3 on the battlefield with player counters",
+    "gap": "Chapter III shuffles the library and then exiles from the top, so which cards may be played depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vault 112: Sadistic Simulation",
+    "scenario": "generated 15: reach chapter 3 on the battlefield with player counters",
+    "gap": "Chapter III shuffles the library and then exiles from the top, so which cards may be played depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vault 112: Sadistic Simulation",
+    "scenario": "generated 15: reach chapter 3 on the battlefield with player counters",
+    "gap": "Chapter III shuffles the library and then exiles from the top, so which cards may be played depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "forge",
     "card": "Yosei, the Morning Star",
     "scenario": "a copy moves to a player with a permanent for each target",
     "gap": "Forge asks for each new permanent of the copy, where Vellum asks nothing because the two Islands are alike, so the script never moves the permanents and no Island is tapped."
