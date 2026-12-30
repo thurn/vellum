@@ -40,7 +40,7 @@ pub static CARD: CardDef = Printed::TheEleventhHour
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .excepts(&[CopyException(&[
         CopyChange::WithSupertypes(Supertypes::LEGENDARY),
-        CopyChange::CreatureType(Subtype::Alien),
+        CopyChange::OnlySubtype(Subtype::Alien),
         CopyChange::Name("Prisoner Zero"),
     ])])
     .card()

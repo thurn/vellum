@@ -229,6 +229,7 @@ impl Ctx {
             | CopyChange::StartingLoyaltyOfSacrificed
             | CopyChange::WithSupertypes(_)
             | CopyChange::CreatureType(_)
+            | CopyChange::OnlySubtype(_)
             | CopyChange::Has(_)
             | CopyChange::WithoutManaCost
             | CopyChange::IfCreature { .. }
@@ -243,6 +244,7 @@ impl Ctx {
                 | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::CreatureType(_)
+                | CopyChange::OnlySubtype(_)
                 | CopyChange::PowerToughness(..)
                 | CopyChange::SourcePowerToughness
                 | CopyChange::GroupPowerToughness

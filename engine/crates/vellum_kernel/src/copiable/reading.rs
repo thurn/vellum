@@ -51,7 +51,9 @@ pub(super) fn subtypes_of<C: CardId>(
 /// The subtype that a change of a copy exception names.
 fn subtype_in(change: &CopyChange) -> Option<Subtype> {
     match *change {
-        CopyChange::AddSubtype(subtype) | CopyChange::CreatureType(subtype) => Some(subtype),
+        CopyChange::AddSubtype(subtype)
+        | CopyChange::CreatureType(subtype)
+        | CopyChange::OnlySubtype(subtype) => Some(subtype),
         CopyChange::PowerToughness(..)
         | CopyChange::SourcePowerToughness
         | CopyChange::GroupPowerToughness

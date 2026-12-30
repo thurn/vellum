@@ -70,6 +70,13 @@ pub enum CopyChange {
     ///
     /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
     CreatureType(Subtype),
+    /// "Except it's a [subtype]", where the copy keeps no other subtype of any card type, as
+    /// the ruling on The Eleventh Hour says of its Alien: the token loses any non-Alien
+    /// subtypes it has, such as Human or Vehicle. [`CopyChange::CreatureType`] replaces
+    /// creature types only ([CR 205.1a]).
+    ///
+    /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
+    OnlySubtype(Subtype),
     /// "Except its name is [name]" ([CR 707.9b]): "Some copy effects modify a characteristic as
     /// part of the copying process. The final set of values for that characteristic becomes
     /// part of the copiable values of the copy." So the legend rule reads this name, and a

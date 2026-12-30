@@ -110,7 +110,8 @@ impl CardDef {
             // A copy exception's "is an Illusion in addition to its other types" (CR 707.9b).
             for change in face.excepts.iter().flat_map(|exception| exception.0) {
                 if let crate::CopyChange::AddSubtype(subtype)
-                | crate::CopyChange::CreatureType(subtype) = *change
+                | crate::CopyChange::CreatureType(subtype)
+                | crate::CopyChange::OnlySubtype(subtype) = *change
                 {
                     visit(Subtypes::of(&[subtype]));
                 }

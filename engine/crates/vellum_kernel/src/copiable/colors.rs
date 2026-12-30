@@ -84,6 +84,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::CreatureType(_)
+                | CopyChange::OnlySubtype(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
