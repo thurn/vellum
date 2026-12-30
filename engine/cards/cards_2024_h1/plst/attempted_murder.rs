@@ -40,8 +40,5 @@ pub static CARD: CardDef = Printed::AttemptedMurder
                 )]),
             ],
         ))])
-    .wordings(&[Wording::of(0)
-        .says_target_first()
-        .refers(&[(0, Reference::That(ReferenceNoun::Creature))])])
     .card()
     .creating(&[&STORM_CROW]);
