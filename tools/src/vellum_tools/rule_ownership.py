@@ -13,7 +13,7 @@ from . import card_names, citations, paths
 
 SOURCE_ROOTS = ("engine/crates/vellum_kernel/src", "engine/crates/vellum_rules/src")
 ALLOWLIST = "data/rule-ownership-allowlist.json"
-INPUT_FILES = (
+INPUT_FILES: tuple[str, ...] = (
     ALLOWLIST,
     citations.VERSION_FILE,
     "tools/src/vellum_tools/rule_ownership.py",

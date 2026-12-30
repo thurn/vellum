@@ -639,7 +639,7 @@ CHECKS: tuple[Check, ...] = (
         "rule-ownership",
         "source",
         rule_ownership_check,
-        (*tree(rule_ownership.SOURCE_ROOTS), *rule_ownership.INPUT_FILES),
+        tuple(tree(rule_ownership.SOURCE_ROOTS) + list(rule_ownership.INPUT_FILES)),
     ),
     whole(
         "divergences",
