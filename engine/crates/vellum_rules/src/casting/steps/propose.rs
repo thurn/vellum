@@ -83,6 +83,9 @@ pub(crate) fn begin_cast<L: Layout>(
     };
     let (face, costs) = how.parts();
     let from = s.object(slot).zone();
+    if resolving.is_none() {
+        super::super::assist::keep_before(s, t, player, slot, face)?;
+    }
     let given_flashback =
         t.can(Capability::GivesFlashbackForMana) && costs.pays_granted_flashback(t.keyed_grants());
     let (escaped, pays_flashback, own_cost) = if from == Zone::Graveyard && !costs.is_empty() {

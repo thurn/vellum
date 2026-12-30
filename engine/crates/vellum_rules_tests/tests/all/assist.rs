@@ -12,9 +12,15 @@ use crate::facade::ids::{Seat, Slot};
 use crate::facade::layout::Number as _;
 use crate::facade::profile::Payment;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
-use vellum_card::effect::build::{gain_life, you};
-use vellum_card::{Amount, CardDef, CastingOption, Effect, SpellCost, card, mana};
+use crate::facade::{
+    CardTable, DecisionKind, Decklist, Opt, Outcome, Profile, Replay, Small, StallReason, Step,
+    next,
+};
+use vellum_card::effect::build::{gain_flashback, gain_life, target, you};
+use vellum_card::{
+    Amount, CardDef, CastingOption, Effect, SpellCost, TargetKind, TargetSpec, card, mana,
+};
+use vellum_kernel::Misfit;
 
 const fn assisted(cost: &str, abilities: &'static [Ability]) -> Face {
     Face {
@@ -126,8 +132,21 @@ static CASCADER: CardDef = card(
         ..Face::EMPTY
     }],
 );
+/// "Target card in your graveyard gains flashback until end of turn."
+static RECALL: CardDef = card(
+    "Test Recall",
+    &[Face {
+        types: Types::SORCERY,
+        has_mana_cost: true,
+        abilities: &[Ability::spell()
+            .targeting(&[TargetSpec::one(TargetKind::GraveyardCard, Filter::Any)])
+            .effect(&gain_flashback(target()))],
+        ..Face::EMPTY
+    }],
+);
 static CARDS: CardTable = CardTable::new(&[
-    &SPELL, &COLORED, &LARGE_X, &FOREST, &TREASURE, &ALTAR, &BEAR, &TAX, &TAXING, &CHEAP, &CASCADER,
+    &SPELL, &COLORED, &LARGE_X, &FOREST, &TREASURE, &ALTAR, &BEAR, &TAX, &TAXING, &CHEAP,
+    &CASCADER, &RECALL,
 ]);
 const DECK: &Decklist = &[
     (4, "Test Assisted"),
@@ -141,6 +160,7 @@ const DECK: &Decklist = &[
     (4, "Test Taxing Bear"),
     (4, "Test Cheap Bear"),
     (1, "Test Cascader"),
+    (1, "Test Recall"),
 ];
 
 /// A game in which the caster has `mine` Forests and the other player `theirs`.
@@ -523,4 +543,27 @@ fn a_cast_offered_by_a_resolving_ability_may_be_helped_or_undone() {
             assert_eq!(g.current().kind, DecisionKind::Priority);
         }
     }
+}
+
+/// Only the larger layout keeps the game as it was before the cast, so a game in the smaller one runs
+/// out of room as the cast begins, and goes on in the larger.
+#[test]
+fn a_cast_from_a_graveyard_that_may_be_undone_widens_the_game() {
+    let mut g = game(1, 3, Profile::EXACT);
+    let me = g.me;
+    let recall = g.give(me, "Test Recall", Zone::Hand);
+    let spell = g.give(me, "Test Assisted", Zone::Graveyard);
+    g.pick(cast(recall));
+    g.pass_both();
+    assert!(g.offers_cast(spell));
+    let mut wide = g.s.widen();
+    g.pick(cast(spell));
+    let over = next(&mut g.s, &g.t, &mut g.x, &mut Replay);
+    assert_eq!(
+        over,
+        Step::Over(Outcome::Stalled(StallReason::Capacity)),
+        "the session goes on in the larger layout"
+    );
+    wide.keep_before_cast().unwrap();
+    assert_eq!(wide.try_relayout::<Small>(&g.t), Err(Misfit::BeforeCast));
 }

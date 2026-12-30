@@ -25,11 +25,14 @@
 //! another action or pass."
 //!
 //! A spell whose caster needs the help is offered where another player could give it, as far as
-//! everybody can see ([`helped`]): as a spell or ability resolves, from any zone, since an undone
-//! cast there restores the state it began from ([`super::start::cast_during_resolution`]); and by a
-//! player with priority from a hand or the command zone only, since a card that goes back to another
-//! zone would lose the permission it was cast with. Any other spell with assist still asks its
-//! caster, who can pay for it alone.
+//! everybody can see ([`helped`]). Any other spell with assist still asks its caster, who can pay for
+//! it alone.
+//!
+//! A card that only went back to exile, a graveyard or a library would have lost the permission it
+//! was cast with, and a use of a once-each-turn permission would be spent. So an undone cast from
+//! there restores the state it began from: one that a resolving spell or ability offered keeps that
+//! itself ([`super::start::cast_during_resolution`]), and one by a player with priority keeps it in
+//! the state until its caster begins to pay ([`keep_before`]).
 //!
 //! [CR 734.1]: https://yawgatog.com/resources/magic-rules/#R7341
 //! [CR 734.2]: https://yawgatog.com/resources/magic-rules/#R7342
@@ -140,8 +143,8 @@ fn beside<L: Layout>(mut cost: PaymentCost<L>, generic: u64) -> PaymentCost<L> {
     cost
 }
 
-/// Whether casting the card in `slot` with `face` may be undone for want of help, so that a
-/// resolution keeps the state it began from.
+/// Whether casting the card in `slot` with `face` may be undone for want of help, so that the state
+/// it begins from is kept.
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(super) fn may_undo<L: Layout>(
     s: &State<L>,
@@ -151,6 +154,25 @@ pub(super) fn may_undo<L: Layout>(
     face: FaceIx,
 ) -> bool {
     t.can(Capability::Assist) && has(s, t, player, slot, s.copiable(slot).turned(t, face).face(t))
+}
+
+/// Keeps the state as it is before `player`, who has priority, casts the card in `slot` with `face`,
+/// where that cast may be undone and moving the card back would not undo all of it.
+#[inline]
+pub(super) fn keep_before<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> Result<(), Full> {
+    if t.can(Capability::Assist)
+        && !matches!(s.object(slot).zone(), Zone::Hand | Zone::Command)
+        && may_undo(s, t, player, slot, face)
+    {
+        s.keep_before_cast()?;
+    }
+    Ok(())
 }
 
 /// What `player`, who may cast the card in `slot` but can't pay `cost`, its total cost
@@ -182,13 +204,8 @@ fn rest_beside_help<L: Layout>(
     from: From,
     cost: PaymentCost<L>,
 ) -> Result<Option<PaymentCost<L>>, Full> {
-    let priority = matches!(from, From::Priority | From::PriorityFree);
     let generic = cost.generic.to_u64();
-    if generic == 0
-        || !has(s, t, player, slot, face)
-        || priority && !returns_to(s.object(slot).zone())
-        || just_undone(s, t, player, slot)?
-    {
+    if generic == 0 || !has(s, t, player, slot, face) || just_undone(s, t, player, slot)? {
         return Ok(None);
     }
     let paying = Paying::casting(s, t, slot, face_index)
@@ -199,11 +216,6 @@ fn rest_beside_help<L: Layout>(
         most = most.max(most_seen(s, t, helper, generic, paying)?);
     }
     Ok((most > 0).then(|| beside::<L>(cost, most)))
-}
-
-/// Whether a card goes back to `zone` as it was when its cast is undone.
-fn returns_to(zone: Zone) -> bool {
-    matches!(zone, Zone::Hand | Zone::Command)
 }
 
 /// The players other than `caster`, in turn order after them.
@@ -231,7 +243,7 @@ pub(super) fn covers<L: Layout>(
     (cost, symbols): (PaymentCost<L>, Option<PaymentCost<L>>),
     payability: &Payability<L>,
 ) -> Result<bool, Full> {
-    if !of_entry(s, t, entry) || is_settled(c) || !may_be_undone(c) {
+    if !of_entry(s, t, entry) || is_settled(c) {
         return Ok(false);
     }
     let caster = entry.controller();
@@ -270,11 +282,6 @@ fn is_settled<L: Layout>(c: &Casting<L>) -> bool {
             | CastStep::Objects(_)
             | CastStep::Outlet { .. }
     )
-}
-
-/// Whether the cast `c` can be undone, so that its caster may rely on the help of another player.
-fn may_be_undone<L: Layout>(c: &Casting<L>) -> bool {
-    c.resolving() || returns_to(c.from)
 }
 
 /// Whether the caster of `c` can pay the total cost with nobody's help, or with none beyond what has
@@ -499,18 +506,22 @@ pub(super) fn paid<L: Layout>(
     }
     // One of them may have sacrificed what the caster's mana came from too, such as a permanent that
     // gives every land another type. The payment is canceled then, and the mana is in the helper's
-    // pool again, without its colors, which nothing keeps.
+    // pool again, without its colors, which nothing keeps. Where the state before the cast is kept,
+    // the helper's mana abilities are reversed with the cast instead, which CR 734.1 allows too.
     if !pays_alone(s, t, &c)? {
-        let mana = vellum_card::ManaColor::Colorless;
-        let event = s.add_mana(helper, None, mana, paid)?;
-        sink.push(event);
-        s.take_payment_marks(t, caster);
+        if !s.may_undo_cast() {
+            let mana = vellum_card::ManaColor::Colorless;
+            let event = s.add_mana(helper, None, mana, paid)?;
+            sink.push(event);
+            s.take_payment_marks(t, caster);
+        }
         return undo(s, t, sink, &c);
     }
     let spell = top(s).object().expect("a spell").slot;
     s.note_assisted_by(spell, helper, n)?;
     // The locked cost is paid with mana alone.
     if locked.is_some() {
+        s.forget_before_cast();
         return as_caster(s, t, sink, c, pay_mana);
     }
     as_caster(s, t, sink, c, pay_beside_assist)
@@ -552,9 +563,11 @@ fn undo<L: Layout>(
     c: &Casting<L>,
 ) -> Result<(), Full> {
     let slot = top(s).object().expect("a spell").slot;
-    let mana = available(s, t, c.player)?;
+    let caster = top(s).controller();
     departed::take_back(s, t, sink, c)?;
-    if returns_to(s.object(slot).zone()) {
+    // A resolution that offered the cast restores its own state, and offers the cast no more.
+    if !c.resolving() {
+        let mana = available(s, t, caster)?;
         s.note_undone_assist(slot, mana)?;
     }
     Ok(())

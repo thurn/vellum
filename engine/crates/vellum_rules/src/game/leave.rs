@@ -35,7 +35,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Entry, Event, LossCause, MatchedEvent, Reason, Sink};
 use crate::stack::trigger;
-use crate::state::{ObjectMarks, StackEntry, State, Zone, ZoneKey};
+use crate::state::{ObjectMarks, Pending, StackEntry, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 mod question;
@@ -113,6 +113,11 @@ pub(crate) fn leave<L: Layout>(
     cause: LossCause<L>,
 ) -> Result<(), Full> {
     let before = question::Before::read(s, t, sink, player)?;
+    // They leave the game as it was before the spell being cast too, in case it is undone.
+    let mut undone = s.take_before_cast();
+    if let Some(game) = &mut undone {
+        leave(game, t, &mut Sink::default(), player, cause)?;
+    }
     // "When the chosen player loses the game": matched while that player is still in the game,
     // so a permanent that remembers choosing them still names them. A player who concedes loses
     // too (see CR 104.3a).
@@ -227,7 +232,15 @@ pub(crate) fn leave<L: Layout>(
     if s.turn().priority() == player {
         s.give_priority(player);
     }
-    question::settle(s, t, sink, &before)
+    if let Some(game) = undone {
+        s.put_before_cast(game);
+    }
+    question::settle(s, t, sink, &before)?;
+    // The spell has left with them.
+    if s.pending() == &Pending::None {
+        s.forget_before_cast();
+    }
+    Ok(())
 }
 
 /// Ends `player`'s control of each spell they took (see CR 800.4a): "any effects which give

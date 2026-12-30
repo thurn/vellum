@@ -7,7 +7,7 @@ use vellum_card::TurnStep;
 
 use crate::layout::{Layout, Queue, Table};
 use crate::state::State;
-use crate::subgame::CompletedTurns;
+use crate::subgame::{CompletedTurns, OuterGame as _};
 
 /// Hashes every field in game order (excluding store-key caches) so field reordering keeps
 /// pinned benchmark hashes intact.
@@ -25,6 +25,10 @@ impl<L: Layout> std::hash::Hash for State<L> {
         if let Some(outer) = self.suspended_game() {
             2u8.hash(h);
             outer.hash(h);
+        }
+        if let Some(before) = self.before_cast.get() {
+            3u8.hash(h);
+            before.hash(h);
         }
     }
 }
@@ -106,6 +110,8 @@ impl<L: Layout> State<L> {
             ante,
             // Found from the objects and the effects, which the hash covers.
             base_pt: _,
+            // Hashed apart, as the suspended game is.
+            before_cast: _,
         } = self;
         crate::seating::hash_slots::<L, _>(self.seated(), objects.as_slice(), h);
         battlefield.hash(h);

@@ -666,11 +666,16 @@ impl<L: Layout> Relayout for State<L> {
             command,
             ante,
             base_pt,
+            before_cast,
         } = self;
         let emblems = self.emblem_slots().iter().map(slot).collect();
         let mut new_outer = M::Outer::default();
         if let Some(outer) = outer.get() {
             new_outer.put(outer.relayout());
+        }
+        let mut new_before_cast = M::Outer::default();
+        if let Some(before) = before_cast.get() {
+            new_before_cast.put(before.relayout());
         }
         State {
             objects: self::objects::<L, M>(objects),
@@ -720,6 +725,7 @@ impl<L: Layout> Relayout for State<L> {
             sideboard_taken: sideboard_taken.relayout(),
             turn_plan: turn_plan.relayout(),
             outer: new_outer,
+            before_cast: new_before_cast,
             subgame_turns: M::SubgameTurns::from_turns(subgame_turns.get()),
             restarted_turns: *restarted_turns,
             stacked: M::StackedMask::from_bitboard(bits(stacked.as_bitboard()))

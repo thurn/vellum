@@ -6,7 +6,8 @@
 //! Otherwise the casting is taken back ([CR 601.2]): "If a player is unable to comply with the
 //! requirements of a step listed below while performing that step, the casting of the spell is
 //! illegal; the game returns to the moment before the casting of that spell was proposed". The
-//! engine keeps no copy of that moment, so the card goes back to where it was cast from, and
+//! state keeps a copy of that moment only for a spell with assist, until its payment begins
+//! ([`State::keep_before_cast`]). For any other the card goes back to where it was cast from, and
 //! a cost already paid stays paid. A session takes back a cast in progress before a player
 //! concedes, from the copy it keeps, so few castings of a person come here.
 //!
@@ -15,15 +16,17 @@
 //! [CR 601.2]: https://yawgatog.com/resources/magic-rules/#R6012
 //! [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
 
+use vellum_kernel::reference::Spell;
+
 use super::costs::cast_payable;
 use super::steps::{target_spec, top};
 use super::targets::{Itself, paid, restricted, target_options, target_trigger};
 use crate::decision::Decision;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue, UnsignedNumber as _};
-use crate::replacement::event::{self, Reason, Sink};
+use crate::replacement::event::{self, Event, Reason, Sink};
 use crate::state::{
-    AbilityTarget, CastKind, CastStep, Casting, Pending, StackEntry, State, Target,
+    AbilityTarget, CastKind, CastStep, Casting, Pending, StackEntry, State, Target, Zone,
 };
 use crate::table::{Capability, GameTable};
 
@@ -243,6 +246,9 @@ pub(super) fn take_back<L: Layout>(
         CastKind::Spell(_) => {
             let spell = top(s).spell().and_then(|spell| s.spell(spell));
             let spell = spell.expect("the spell being cast");
+            if s.may_undo_cast() {
+                return restore(s, t, sink, spell);
+            }
             // What was chosen to reduce its cost stays on the battlefield, no longer chosen.
             if t.can(Capability::UsesPermanentToCast) {
                 s.forget_reduced(spell.into());
@@ -268,5 +274,33 @@ pub(super) fn take_back<L: Layout>(
             target_trigger(s, t, sink)?;
         }
     }
+    Ok(())
+}
+
+/// Takes back the cast of `spell` by making the game what it was before the cast, which the state
+/// kept. The events say that the card goes back to where it was, with no replacement effect and no
+/// trigger (see [CR 734.1]): "No abilities trigger and no effects apply as a result of an undone action."
+///
+/// [CR 734.1]: https://yawgatog.com/resources/magic-rules/#R7341
+#[cold]
+#[inline(never)]
+fn restore<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    spell: Spell<L>,
+) -> Result<(), Full> {
+    let slot = spell.slot();
+    s.take_off_stack(t, sink, spell)?;
+    s.undo_cast();
+    let to = s.object(slot).zone();
+    sink.push(Event::ZoneChange {
+        object: s.object_ref(slot),
+        from: Zone::Stack,
+        to,
+        reason: Reason::Effect,
+        library_top: (to == Zone::Library).then_some(true),
+        multiplicity: Default::default(),
+    });
     Ok(())
 }
