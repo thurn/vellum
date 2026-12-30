@@ -12,7 +12,7 @@ use crate::filter::Evaluate as _;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::zones::counters::any;
 
 /// `player` removes `count` counters of `kind` from among the permanents they control that
@@ -55,20 +55,26 @@ pub(super) fn may_remove<L: Layout>(
     if total(game, able) < u64::from(count) {
         return Ok(Outcome::NOTHING);
     }
-    let prompt = Prompt::remove_counters(kind, count);
-    if !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {
-        return Ok(Outcome::NOTHING);
+    // With a single source there is no pick on which to decline the optional cost.
+    if able.count() == 1 {
+        let prompt = Prompt::remove_counters(kind, count);
+        if !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {
+            return Ok(Outcome::NOTHING);
+        }
     }
-    for _ in 0..count {
+    for taken in 0..count {
         let able = among(game);
         let slot = if able.count() == 1 {
             able.sorted(|slot| slot)[0]
         } else {
-            let list = choices::pick_options(game, able)?;
+            let mut list = choices::pick_options(game, able)?;
+            if taken == 0 {
+                list.push(Opt::Done)?;
+            }
             let prompt = Prompt::new(Purpose::RemoveCountersAmong).count(1).most(1);
             let answer = choices::pick_among(game, resolution, player, list, prompt)?;
             let Opt::Object(picked) = answer else {
-                unreachable!("a pick that may not end gives an object");
+                return Ok(Outcome::NOTHING);
             };
             picked
         };

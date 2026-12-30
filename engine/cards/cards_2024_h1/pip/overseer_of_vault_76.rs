@@ -115,6 +115,23 @@ pub mod scenarios {
                 stack(0),
                 ME.counters(OVERSEER, CounterKind::Quest, 3),
             ]),
+        setup("Overseer of Vault 76 declines at the first counter pick")
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(OVERSEER).counters(CounterKind::Quest, 2),
+                    Permanent::new(BEARS).counters(CounterKind::Quest, 2),
+                ],
+            )
+            .actions(&[
+                advance_to(3, TurnStep::BeginningOfCombat),
+                Resolve,
+                ME.done_picking(),
+                stack(0),
+                ME.counters(OVERSEER, CounterKind::Quest, 2),
+                ME.counters(BEARS, CounterKind::Quest, 2),
+                ME.counters(BEARS, CounterKind::PlusOne, 0),
+            ]),
         setup("Overseer of Vault 76 takes quest counters from two permanents")
             .permanents(
                 P0,
@@ -126,7 +143,6 @@ pub mod scenarios {
             .actions(&[
                 advance_to(3, TurnStep::BeginningOfCombat),
                 Resolve,
-                ME.yes(),
                 ME.picks_up_to(BEARS),
                 ME.picks_up_to(BEARS),
                 Resolve,
