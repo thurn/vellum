@@ -468,7 +468,8 @@ pub(crate) fn put_all_of<L: Layout>(
             held.push(Some((kind, count)))?;
         }
     }
-    put_held(run, held.as_slice(), to)
+    let you = run.you();
+    put_held(run, held.as_slice(), to, you)
 }
 
 /// [`Effect::AddCounterKinds`](vellum_card::Effect::AddCounterKinds): "Put a +1/+1 counter and a
@@ -485,7 +486,8 @@ pub(crate) fn put_kinds<L: Layout>(
     for &(kind, count) in kinds {
         held.push(Some((kind, L::Count::from(count))))?;
     }
-    put_held(run, held.as_slice(), to)
+    let you = run.you();
+    put_held(run, held.as_slice(), to, you)
 }
 
 /// [`Effect::PutOneOfEachTriggeredCounterKind`](vellum_card::Effect::PutOneOfEachTriggeredCounterKind):
@@ -506,7 +508,8 @@ pub(crate) fn put_triggered_kinds<L: Layout>(
             one_of_each.push(Some((kind, L::Count::ONE)))?;
         }
     }
-    put_held(run, one_of_each.as_slice(), to)
+    let you = run.you();
+    put_held(run, one_of_each.as_slice(), to, you)
 }
 
 /// [`Effect::PutTriggeredCounters`](vellum_card::Effect::PutTriggeredCounters): "put the same
@@ -518,6 +521,33 @@ pub(crate) fn put_triggered_counters<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Objects,
 ) -> Result<Outcome<L>, Full> {
+    let you = run.you();
+    put_triggered_counters_by(run, to, you)
+}
+
+/// [`CounterChoice::RepeatPlacedCounters`](vellum_card::CounterChoice::RepeatPlacedCounters):
+/// [`put_triggered_counters`] done by the player who put the counters of the event, "they put the
+/// same number and kind of counters on [to]". One who has left the game puts none.
+#[cold]
+#[inline(never)]
+pub(crate) fn repeat_placed_counters<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
+    let Some(by) = run.one(vellum_card::Players::ThatPlayer) else {
+        return Ok(Outcome::NOTHING);
+    };
+    if !run.state().players().contains(by) {
+        return Ok(Outcome::NOTHING);
+    }
+    put_triggered_counters_by(run, to, by)
+}
+
+fn put_triggered_counters_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+    by: Seat,
+) -> Result<Outcome<L>, Full> {
     let mut held: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
         Default::default();
     let info = run.scene().subject.info;
@@ -527,18 +557,19 @@ pub(crate) fn put_triggered_counters<L: Layout>(
             held.push(Some((kind, count)))?;
         }
     }
-    put_held(run, held.as_slice(), to)
+    put_held(run, held.as_slice(), to, by)
 }
 
-/// Puts the counters in `held` on each permanent of `to`, all at once.
+/// Has `by` put the counters in `held` on each permanent of `to`, all at once.
 fn put_held<L: Layout>(
     run: &mut Run<'_, '_, L>,
     held: &[Option<(CounterKind, L::Count)>],
     to: Objects,
+    by: Seat,
 ) -> Result<Outcome<L>, Full> {
     let permanents = run.permanents(to);
     let before = counters_on(run, permanents, None);
-    let by = Putter::effect(run.you());
+    let by = Putter::effect(by);
     let mut together = listened(run.game().table).then(|| together::Together::new(by));
     let mut left = permanents;
     while let Some(object) = run.state().next_permanent(&mut left) {

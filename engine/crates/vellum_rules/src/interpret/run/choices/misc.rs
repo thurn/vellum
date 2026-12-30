@@ -94,6 +94,37 @@ pub(super) fn return_either_face<L: Layout>(
     }
 }
 
+/// [`vellum_card::ChoiceEffect::ChooseForManaValue`]: the ability's controller chooses one of the
+/// objects `among` names, whose mana value the next instructions read (see [CR 608.2d]). Objects
+/// with the same mana value would all do the same, so only the first of each value is offered, and
+/// with one value nobody is asked. The outcome is the object chosen.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub(super) fn choose_for_mana_value<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let named = run.scene().objects(among);
+    let mut offered = Bitboard::EMPTY;
+    for slot in named.sorted(|slot| slot) {
+        let game = run.game();
+        let value = |slot| game.state.mana_value(game.table, slot);
+        if offered
+            .filter(|other| value(other) == value(slot))
+            .is_empty()
+        {
+            offered.insert(slot);
+        }
+    }
+    if offered.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.you();
+    let (game, resolution) = run.resolving();
+    let chosen = choices::pick(game, resolution, you, offered, Prompt::new(Purpose::Choose))?;
+    Ok(Outcome::acted_on(run.state(), Bitboard::single(chosen)))
+}
+
 /// "Put a lore counter on target Saga you control or remove one from it." The ability's
 /// controller chooses as the instruction is reached (see [CR 608.2d]): "the player announces
 /// these while applying the effect." The same text says they "can't choose an option that's

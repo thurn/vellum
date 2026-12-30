@@ -176,7 +176,7 @@ impl Effect {
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
             | Effect::Choice(_)
-            | Effect::Mana(ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_) | ManaGain::OfOneColor { .. } | ManaGain::TwoColors(_))
+            | Effect::Mana(ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::KeptRestrictedCombination { .. } | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_) | ManaGain::OfOneColor { .. } | ManaGain::TwoColors(_))
             // Which room to move into, where the room the marker is on leads to two.
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }

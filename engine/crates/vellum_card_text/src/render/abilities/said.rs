@@ -142,7 +142,12 @@ pub(super) fn limit_keyword(limit: crate::Limit) -> &'static str {
 
 /// The sentences of a mana ability whose mana goes to a chosen player: "That player adds one
 /// mana of any color they choose." names that player and whose choice the color is.
-pub(super) fn for_chosen_player(said: &str) -> String {
+/// `of_choice` says "A player of your choice adds {C}." instead
+/// ([`crate::Wording::says_player_of_your_choice`]).
+pub(super) fn for_chosen_player(said: &str, of_choice: bool) -> String {
+    if of_choice && let Some((_, adds)) = said.split_once("The chosen player") {
+        return format!("A player of your choice{adds}");
+    }
     said.replace("The chosen player", "That player")
         .replace("any color.", "any color they choose.")
 }

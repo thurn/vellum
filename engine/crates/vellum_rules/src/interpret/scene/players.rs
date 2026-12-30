@@ -624,6 +624,13 @@ impl<L: Layout> Scene<'_, L> {
         {
             return (self.s.carried_linked_player(self.subject.info)).unwrap_or_else(|| self.you());
         }
+        // The player who put the counters that an ability carries.
+        if ability
+            .trigger()
+            .is_some_and(vellum_card::Trigger::is_on_putters_own)
+        {
+            return (self.s.carried_linked_player(self.subject.info)).unwrap_or_else(|| self.you());
+        }
         // The player that the creatures an ability carries attack (see CR 508.5a).
         if ability
             .trigger()

@@ -108,6 +108,9 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => in_colors_of(mana, add),
         Effect::Mana(ManaGain::KeptInColors(mana)) => kept_in_colors(mana, add),
         Effect::Mana(ManaGain::RestrictedCombination { .. }) => restricted_combination(effect, add),
+        Effect::Mana(ManaGain::KeptRestrictedCombination { .. }) => {
+            kept_restricted_combination(effect, add);
+        }
         _ => unreachable!("only instructions that add an amount of mana"),
     }
 }
@@ -157,6 +160,53 @@ fn restricted_combination(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
         colors: Colors(0b1_1111),
     });
     add(Kind::ManaProduct, "spent on anything".to_owned(), free);
+}
+
+/// Neighbours of restricted mana in any combination of colors that is kept: another player or
+/// number, another restriction, and mana that is only restricted or only kept.
+fn kept_restricted_combination(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let &Effect::Mana(ManaGain::KeptRestrictedCombination {
+        player,
+        amount,
+        restriction,
+    }) = effect
+    else {
+        unreachable!("only kept and restricted mana in any combination of colors");
+    };
+    let build = |player, amount, restriction| {
+        Effect::Mana(ManaGain::KeptRestrictedCombination {
+            player,
+            amount,
+            restriction,
+        })
+    };
+    player_count(
+        player,
+        amount,
+        |player, amount| build(player, amount, restriction),
+        add,
+    );
+    let accepts = |next| super::super::accepted(build(player, amount, next));
+    for (name, next) in restrictions(restriction, &accepts) {
+        add(Kind::ManaProduct, name, build(player, amount, next));
+    }
+    let free = Effect::Mana(ManaGain::KeptInColors(vellum_card::KeptManaInColors {
+        player,
+        amount,
+        colors: Colors::ALL,
+        until: vellum_card::Duration::EndOfTurn,
+    }));
+    add(Kind::ManaProduct, "spent on anything".to_owned(), free);
+    let lost = Effect::Mana(ManaGain::RestrictedCombination {
+        player,
+        amount,
+        restriction,
+    });
+    add(
+        Kind::ModifyDuration,
+        "lost as the step ends".to_owned(),
+        lost,
+    );
 }
 
 /// Neighbours of mana in an object's colors: another player or number, and any color.

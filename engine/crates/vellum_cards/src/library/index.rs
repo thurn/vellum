@@ -378,6 +378,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     escalate::BY_CARD,
     modal_rules::BY_CARD,
     commander_modes::BY_CARD,
+    placed_counters::BY_CARD,
     modal_triggers::BY_CARD,
     modified::BY_CARD,
     loyalty_payments::BY_CARD,

@@ -123,6 +123,10 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::Counters(CounterChoice::PutEachKindAmong { among, onto }) => {
             counters::each_kind::instruction(run, among, onto)
         }
+        ChoiceEffect::Counters(CounterChoice::RepeatPlacedCounters(on)) => {
+            Ok(counters::repeat_placed_counters(run, on)?)
+        }
+        ChoiceEffect::ChooseForManaValue(among) => misc::choose_for_mana_value(run, among),
         ChoiceEffect::Counters(CounterChoice::AddCountersOfChoice { objects, options }) => {
             counters::any::add_counted_of_choice_instruction(run, objects, options)
         }

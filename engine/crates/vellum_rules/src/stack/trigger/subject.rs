@@ -96,6 +96,30 @@ impl<L: Layout> MatchSubject<'_, L> {
             )
     }
 
+    /// [`MatchSubject::matches`] of a permanent that `by` puts counters on, for a filter that may
+    /// ask for a permanent "they control" ([`vellum_card::Trigger::is_on_putters_own`]): the filter
+    /// reads that player, plus one, as X.
+    pub(super) fn matches_put_by(
+        &self,
+        object: ObjectRef<L>,
+        words: impl FnOnce() -> Words,
+        by: impl FnOnce() -> Seat,
+    ) -> bool {
+        let (Subject::A(filter) | Subject::Another(filter)) = self.subject else {
+            return self.matches(object, words);
+        };
+        if !filter.reads_carried_player() {
+            return self.matches(object, words);
+        }
+        let itself = matches!(self.subject, Subject::Another(_))
+            && self.source == Some(object.slot)
+            && (!L::Multiplicity::SUPPORTED || self.state.multiplicity(object.slot) <= 1);
+        let (s, t, x) = (self.state, self.table, u32::from(by().get()) + 1);
+        !itself
+            && s.is_current(object)
+            && filter.matches_x(s, t, object.slot, self.controller, &words(), x)
+    }
+
     /// Whether `object` is the creature soulbond has paired the source with
     /// ([`Subject::THIS_OR_PARTNER`]). Damage is matched before the state-based actions that could
     /// break the pair (see CR 702.95e), so a partner dealt lethal damage is still paired.

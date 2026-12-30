@@ -79,9 +79,11 @@ impl Scope<'_> {
             }
             Effect::Keyword(keyword) => self.check_keyword(keyword),
             Effect::Manifest(manifest) => manifest.way.check(),
-            Effect::PutOneOfEachTriggeredCounterKind(_) | Effect::PutTriggeredCounters(_) => {
-                super::trigger::triggered_counter_kinds(self.ability)
-            }
+            Effect::PutOneOfEachTriggeredCounterKind(_)
+            | Effect::PutTriggeredCounters(_)
+            | Effect::Choice(crate::ChoiceEffect::Counters(
+                crate::CounterChoice::RepeatPlacedCounters(_),
+            )) => super::trigger::triggered_counter_kinds(self.ability),
             Effect::CreateSizedTokens(sized)
             | Effect::Bring(crate::Bring::SizedTokensArriving(sized, _)) => {
                 super::created::sized_token(sized.token)

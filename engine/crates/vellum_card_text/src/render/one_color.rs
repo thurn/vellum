@@ -204,6 +204,21 @@ impl Ctx {
                 clauses.push(self.spend_only_clause(restriction, &before));
                 clauses
             }
+            Effect::Mana(ManaGain::KeptRestrictedCombination {
+                player,
+                amount,
+                restriction,
+            }) => {
+                let mut clauses =
+                    self.add_combination(Effect::Mana(ManaGain::RestrictedCombination {
+                        player,
+                        amount,
+                        restriction,
+                    }));
+                let until = crate::Duration::EndOfTurn;
+                clauses.push(super::abilities::firebending::kept_until(until));
+                clauses
+            }
             _ => unreachable!("only mana in any combination of colors"),
         }
     }

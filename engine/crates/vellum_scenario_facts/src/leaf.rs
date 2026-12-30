@@ -38,6 +38,7 @@ fn instruction_kind(effect: &Effect) -> String {
             ManaGain::InAnyCombinationOf(_) => "AddManaInAnyCombinationOf",
             ManaGain::KeptInColors(_) => "AddManaKeptInColors",
             ManaGain::RestrictedCombination { .. } => "AddRestrictedManaInAnyCombination",
+            ManaGain::KeptRestrictedCombination { .. } => "AddKeptRestrictedManaInAnyCombination",
             ManaGain::OfOneColor { .. } => "AddManaOfOneColor",
             ManaGain::TwoColors(_) => "AddManaTwoColors",
             ManaGain::Kept { .. } => "AddManaKept",

@@ -342,6 +342,8 @@ enum Chosen {
     Pool,
     Kept(Duration),
     Only(&'static ManaRestriction),
+    /// Both: kept until the turn ends.
+    KeptOnly(&'static ManaRestriction),
 }
 
 /// [`ManaGain::InAnyCombination`](vellum_card::ManaGain::InAnyCombination):
@@ -404,13 +406,17 @@ fn add_in_any_combination_instruction<L: Layout>(
             Chosen::Only(only) => {
                 add_restricted(run, player, color, L::Count::ONE, only, false)?;
             }
+            Chosen::KeptOnly(only) => {
+                add_restricted(run, player, color, L::Count::ONE, only, true)?;
+            }
         }
     }
     Ok(outcome)
 }
 
 /// [`add_in_any_combination_instruction`] as `effect` says: unrestricted, or of any color with
-/// the restriction each mana keeps (see [CR 106.6]).
+/// the restriction each mana keeps (see [CR 106.6]), which may outlast the steps and phases of the
+/// turn with it.
 ///
 /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 pub(crate) fn add_combination_instruction<L: Layout>(
@@ -424,6 +430,13 @@ pub(crate) fn add_combination_instruction<L: Layout>(
     }) = effect
     {
         (player, amount, Colors::ALL, Chosen::Only(restriction))
+    } else if let Effect::Mana(ManaGain::KeptRestrictedCombination {
+        player,
+        amount,
+        restriction,
+    }) = effect
+    {
+        (player, amount, Colors::ALL, Chosen::KeptOnly(restriction))
     } else if let Effect::Mana(ManaGain::InAnyCombination {
         player,
         amount,

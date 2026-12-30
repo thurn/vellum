@@ -132,6 +132,11 @@ impl Ctx {
             } else {
                 with_article(&counter)
             };
+            let on = if trigger.is_on_putters_own() {
+                on.replace("that player controls", "they control")
+            } else {
+                on
+            };
             return format!("whenever {who} {puts} {what} on {on}");
         }
         format!("whenever {counters} put on {on}")

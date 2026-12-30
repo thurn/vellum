@@ -10,7 +10,7 @@
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::ChosenKind;
+use crate::card::{ChosenKind, ManaColor};
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -120,7 +120,12 @@ pub(super) fn choose<L: Layout>(
         unreachable!("a player among the players offered");
     };
     let colors = colors(s, t, o, paid, player, cost, keeps)?;
-    let d = color_decision(t, player, colors, about)?;
-    let color = color_of(d.candidates.option(answer(s, sink, &d)?));
+    // "A player of your choice adds {C}." Colorless is no color (see CR 105.1), so nobody chooses.
+    let color = if colors == 1 << ManaColor::Colorless.index() {
+        ManaColor::Colorless
+    } else {
+        let d = color_decision(t, player, colors, about)?;
+        color_of(d.candidates.option(answer(s, sink, &d)?))
+    };
     Ok(Made::one(color).given_to(player))
 }

@@ -83,6 +83,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
             | ManaGain::KeptRestricted { player, .. }
             | ManaGain::InAnyCombination { player, .. }
             | ManaGain::RestrictedCombination { player, .. }
+            | ManaGain::KeptRestrictedCombination { player, .. }
             | ManaGain::InAnyCombinationOf(crate::ManaInColorsOf { player, .. })
             | ManaGain::KeptInColors(crate::KeptManaInColors { player, .. })
             | ManaGain::OfOneColor { player, .. }

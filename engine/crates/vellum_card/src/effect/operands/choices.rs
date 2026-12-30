@@ -166,6 +166,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::FlipCoinForEach { among: on }
         | ChoiceEffect::ReturnEitherFace(on)
         | ChoiceEffect::ControlAtRandom(on)
+        | ChoiceEffect::ChooseForManaValue(on)
         | ChoiceEffect::DistributeControlToOpponents(on)
         | ChoiceEffect::AddManaCostOf(on)
         | ChoiceEffect::ModifyOneOf { objects: on, .. }
@@ -181,6 +182,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         },
         ChoiceEffect::TemptWithTokens { count, .. } => Operands::NONE.amount(count),
         ChoiceEffect::Joint(joint) => joint_held(joint),
+        ChoiceEffect::Counters(CounterChoice::RepeatPlacedCounters(on)) => {
+            Operands::of_players(&Players::ThatPlayer).objects(on)
+        }
         ChoiceEffect::Counters(CounterChoice::PutEachKindAmong { among, onto }) => {
             Operands::of_objects(among).objects(onto)
         }

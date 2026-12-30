@@ -19,7 +19,7 @@ use crate::effect::{
     PutTo, Quality, Revealed,
 };
 use crate::filter::Filter;
-use crate::ids::ZoneSet;
+use crate::ids::{Zone, ZoneSet};
 
 impl Ctx {
     /// "The owner of target creature or enchantment puts it into their library second from the
@@ -691,6 +691,11 @@ impl Ctx {
             (("put", "puts"), "onto")
         } else if let Some(each) = &each_exiled {
             what.clone_from(each);
+            (("put", "puts"), "onto")
+        } else if onto.objects == Objects::TriggeredOnIn(Zone::Graveyard)
+            && (self.wording).is_some_and(|wording| wording.names_put_onto())
+        {
+            // "If you do, put it onto the battlefield under your control. It's a Warlock ...".
             (("put", "puts"), "onto")
         } else if self.puts_from_exile_or_all_graveyards(onto) {
             (("put", "puts"), "onto")

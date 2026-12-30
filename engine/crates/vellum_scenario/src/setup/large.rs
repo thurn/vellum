@@ -28,6 +28,10 @@ pub(super) fn overfills_the_pool(table: &GameTable) -> bool {
                         | ManaGain::RestrictedCombination {
                             amount: Amount::Fixed(n),
                             ..
+                        }
+                        | ManaGain::KeptRestrictedCombination {
+                            amount: Amount::Fixed(n),
+                            ..
                         },
                     ) = effect
                     {

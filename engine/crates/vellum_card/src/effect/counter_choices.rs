@@ -132,6 +132,14 @@ pub enum CounterChoice {
         to: Objects,
         kind: Option<CounterKind>,
     },
+    /// "They put the same number and kind of counters on [objects]"
+    /// ([`super::build::repeat_placed_counters`]): the player the event names, who put the counters
+    /// that made the ability trigger, puts as many of each of those kinds on `objects`. They put
+    /// them and not the ability's controller (see [CR 122.6a]), so what replaces or triggers on
+    /// counters that a player puts reads that player. Bold Plagiarist.
+    ///
+    /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
+    RepeatPlacedCounters(Objects),
     /// "Put [count] +1/+1 counters or charge counters on [a permanent] you control": the
     /// ability's controller chooses one of `objects` and then one of `kinds` as the instruction is
     /// reached ([CR 608.2d]), and that permanent gets `count` counters of the kind

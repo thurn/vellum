@@ -600,6 +600,14 @@ impl Ctx {
                      or remove one from it"
                 )
             }
+            &ChoiceEffect::Counters(CounterChoice::RepeatPlacedCounters(on)) => {
+                self.repeat_placed_counters(on)
+            }
+            // [`Ctx::measured_by_choice`] words it with what reads the mana value.
+            &ChoiceEffect::ChooseForManaValue(among) => {
+                let one = self.one_measured(among);
+                format!("choose {one}")
+            }
             &ChoiceEffect::Counters(CounterChoice::AddEachCounterKind { to }) => {
                 let target = self.recipients(to);
                 let pronoun = match to {

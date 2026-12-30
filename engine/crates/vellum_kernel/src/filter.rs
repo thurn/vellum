@@ -529,7 +529,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             == that_player_in_targets(def)
                 + that_player_among_milled(def)
                 + that_player_among_choices(def)
-                + that_player_of_what_left(def))
+                + that_player_of_what_left(def)
+                + that_player_putting_counters(def))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
         && (who_chose == 0 || who_chose == players::who_chose_in_statics(def))
         && (targeted == 0 || targeted == players::targeted_in_protections(def))
@@ -588,6 +589,32 @@ fn that_player_among_choices(def: &CardDef) -> usize {
         });
     }
     found.get()
+}
+
+/// How many filters of `def` ask for a permanent of the player who puts counters on it
+/// ([`vellum_card::Trigger::is_on_putters_own`]): "puts one or more counters on a creature they
+/// control". The matcher of counters put passes that player.
+fn that_player_putting_counters(def: &CardDef) -> usize {
+    let mut found = 0;
+    let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
+    for trigger in abilities.filter_map(vellum_card::Ability::trigger) {
+        if !trigger.is_on_putters_own() {
+            continue;
+        }
+        if let vellum_card::Subject::A(filter) | vellum_card::Subject::Another(filter) =
+            &trigger.subject
+        {
+            filter.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    vellum_card::Node::Filter(
+                        Filter::Whose(Players::ThatPlayer) | Filter::Owned(Players::ThatPlayer)
+                    )
+                ));
+            });
+        }
+    }
+    found
 }
 
 /// How many filters of `def` ask what "that player" controlled of what a resolution destroyed,

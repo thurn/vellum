@@ -317,6 +317,7 @@ impl Ctx {
             .or_else(|| self.choose_then_flip(effects))
             .or_else(|| self.choose_then_copy(effects))
             .or_else(|| self.copy_then_give_both(effects))
+            .or_else(|| self.measured_by_choice(effects))
     }
 
     /// "Target opponent gains control of any number of target permanents you control. Draw a

@@ -180,7 +180,9 @@ impl Ctx {
                 let prefix = limit_keyword(ability.limit());
                 let mut said = sentences(&self.body(ability.body()));
                 if ability.is_for_chosen_player() {
-                    said = said::for_chosen_player(&said);
+                    let of_choice =
+                        (self.wording).is_some_and(|wording| wording.names_player_of_your_choice());
+                    said = said::for_chosen_player(&said, of_choice);
                 } else if ability.mana_unless().is_some() {
                     said = said::of_color_chosen_first(&said);
                 }
