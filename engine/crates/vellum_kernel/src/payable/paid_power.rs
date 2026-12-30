@@ -265,7 +265,7 @@ mod tests {
     };
 
     use super::super::{Unpayable, ability};
-    use super::{keeps_discarded, keeps_how_many};
+    use super::{PaidAmount, keeps_discarded, keeps_how_many};
     use vellum_card::effect::build::sequence;
 
     static TOKEN: CardDef = vellum_card::definition::card("Token", &[Face::EMPTY]);
