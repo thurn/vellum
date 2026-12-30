@@ -1,11 +1,13 @@
 //! "Sacrifice a Swamp and a Forest" ([`vellum_card::CostPart::sacrifice_one_of_each`]) in the cost
 //! of an ability of a card in a graveyard: when it can be paid, and what each pick is offered.
+//! Then "each player chooses a Swamp and a Forest they control", made by each player in turn
+//! ([`vellum_card::ChoiceEffect::EachPlayerChoosesOneOfEach`]).
 
 use vellum_card::SubtypeWords;
 use vellum_card::prelude::*;
 
 use super::LAND;
-use super::cast::{Game, index_of};
+use super::cast::{Game, cast, index_of};
 use crate::facade::card::Purpose;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::Zone;
@@ -46,9 +48,53 @@ static TOMB: CardDef = card(
     &land(Subtypes::of(&[Subtype::Swamp, Subtype::Forest])),
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &LORD, &SWAMP, &FOREST, &TOMB]);
+static KINDS: [Filter; 2] = [
+    Filter::Subtype(Subtype::Swamp),
+    Filter::Subtype(Subtype::Forest),
+];
+
+/// "Each player chooses a Swamp and a Forest they control, then sacrifices the other lands."
+static RUIN: CardDef = card(
+    "Test Ruin",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            Effect::Choice(ChoiceEffect::EachPlayerChoosesOneOfEach {
+                players: Players::EachPlayer,
+                zone: vellum_card::Zone::Battlefield,
+                among: &KINDS,
+                prompt: vellum_card::Prompt::new(vellum_card::Purpose::Choose).most(1),
+            }),
+            Effect::Sacrifice(Objects::ExceptThose(&permanents(Filter::Types(
+                Types::LAND,
+            )))),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Each player separates the lands they control into two piles. ... Destroy all lands in the
+/// chosen piles. Tap all lands in the other piles."
+static BEND: CardDef = card(
+    "Test Bend",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&Effect::Choice(
+            ChoiceEffect::SeparateEachChosenByOpponent {
+                among: Filter::Types(Types::LAND),
+            },
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &LORD, &SWAMP, &FOREST, &TOMB, &RUIN, &BEND]);
 const DECK: &Decklist = &[
-    (32, "Test Land"),
+    (28, "Test Land"),
+    (2, "Test Bend"),
+    (2, "Test Ruin"),
     (2, "Test Lord"),
     (4, "Test Swamp"),
     (4, "Test Forest"),
@@ -150,4 +196,73 @@ fn a_land_of_both_kinds_leaves_either_for_the_second_pick() {
     g.pick_object(lands[1]);
     assert_eq!(g.current().kind, DecisionKind::Priority);
     assert_eq!(g.s.object(lands[0]).zone(), Zone::Battlefield);
+}
+
+/// Each player chooses from their own lands, one land may fill both kinds, and a player with one
+/// candidate for each kind is asked nothing (see CR 608.2d and CR 305.6). Nothing is sacrificed
+/// until everyone has chosen.
+#[test]
+fn each_player_chooses_from_their_own_lands() {
+    let (mut g, _, mine) = game(&[&SWAMP, &FOREST, &TOMB, &LAND]);
+    let them = g.them;
+    let theirs: Vec<Slot> = [&TOMB, &LAND]
+        .iter()
+        .map(|def| g.give(them, def.name, Zone::Battlefield))
+        .collect();
+    let ruin = g.give(g.me, RUIN.name, Zone::Hand);
+    let d = g.current();
+    g.choose(index_of(&d, cast(ruin)).expect("a free sorcery"));
+    g.pass_both();
+    assert_eq!(g.decide().player, g.me);
+    g.pick_object(mine[2]);
+    let zones = |g: &Game, lands: &[Slot]| -> Vec<Zone> {
+        lands.iter().map(|&land| g.s.object(land).zone()).collect()
+    };
+    let (field, yard) = (Zone::Battlefield, Zone::Graveyard);
+    assert_eq!(zones(&g, &mine), [field; 4]);
+    g.pick_object(mine[2]);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(zones(&g, &mine), [yard, yard, field, yard]);
+    assert_eq!(zones(&g, &theirs), [field, yard]);
+}
+
+/// Every player separates before anyone chooses a pile; then the chosen piles are destroyed and
+/// the lands of the other piles tapped (see CR 700.3a and CR 101.4).
+#[test]
+fn an_opponent_chooses_which_pile_is_destroyed_and_the_other_is_tapped() {
+    let (mut g, _, mine) = game(&[&SWAMP, &FOREST]);
+    let them = g.them;
+    let theirs: Vec<Slot> = [&SWAMP, &FOREST]
+        .iter()
+        .map(|def| g.give(them, def.name, Zone::Battlefield))
+        .collect();
+    let bend = g.give(g.me, BEND.name, Zone::Hand);
+    let d = g.current();
+    g.choose(index_of(&d, cast(bend)).expect("a free sorcery"));
+    g.pass_both();
+    let mut steps = Vec::new();
+    // Each puts one land into the first pile and is done.
+    for land in [mine[0], theirs[0]] {
+        for opt in [Opt::Object(land), Opt::Done] {
+            let d = g.decide();
+            assert_eq!(d.prompt.purpose, Purpose::SeparateRevealed);
+            g.choose(index_of(&d, opt).unwrap_or_else(|| panic!("{opt:?} not in {d:?}")));
+        }
+    }
+    // Their pile of my lands: the first. My pile of theirs: the second.
+    for pile in [0, 1] {
+        let d = g.decide();
+        steps.push((d.player, d.prompt.purpose));
+        g.choose(Choice::at(pile));
+    }
+    assert_eq!(
+        steps,
+        [them, g.me].map(|seat| (seat, Purpose::ChooseRevealedPile))
+    );
+    let state = |g: &Game, land: Slot| (g.s.object(land).zone(), g.s.object(land).is_tapped());
+    let (field, yard) = (Zone::Battlefield, Zone::Graveyard);
+    assert_eq!(state(&g, mine[0]).0, yard);
+    assert_eq!(state(&g, mine[1]), (field, true));
+    assert_eq!(state(&g, theirs[0]), (field, true));
+    assert_eq!(state(&g, theirs[1]).0, yard);
 }

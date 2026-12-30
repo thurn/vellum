@@ -104,6 +104,7 @@ impl Effect {
                 | Effect::RemoveAllDamage(_)
                 | Effect::Tap(_)
                 | Effect::Untap(_)
+                | Effect::SwapTapped(_)
                 | Effect::SkipNextUntap(_)
                 | Effect::Unattach(_)
                 | Effect::ReattachAura { .. }
@@ -424,6 +425,7 @@ impl Effect {
             | Effect::ReturnWithLandsTapped(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
+            | Effect::SwapTapped(_)
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
@@ -626,7 +628,8 @@ impl Effect {
         }
         if let &Effect::Choice(
             crate::ChoiceEffect::SacrificeInChosenOrder { filters, .. }
-            | crate::ChoiceEffect::ChooseOneOfEach { among: filters, .. },
+            | crate::ChoiceEffect::ChooseOneOfEach { among: filters, .. }
+            | crate::ChoiceEffect::EachPlayerChoosesOneOfEach { among: filters, .. },
         ) = self
         {
             for filter in filters {

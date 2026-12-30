@@ -4204,5 +4204,46 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blind Seer",
+    "scenario": [
+      "Blind Seer's color stays on the permanent the spell becomes, for the ",
+      "turn"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage's spell keeps its printed color on the stack after ",
+      "BecomesColorTargetEffect resolves. The line at fault inside XMage has ",
+      "not been traced."
+    ],
+    "cr": [
+      "CR 105.3 (https://yawgatog.com/resources/magic-rules/#R1053): ",
+      "\"Effects may change an object's color or give a color to a colorless ",
+      "object. If an effect gives an object a new color, the new color ",
+      "replaces all previous colors the object had (unless the effect said ",
+      "the object became that color 'in addition' to its other colors). ",
+      "Effects may also make a colored object become colorless.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vodalian Mystic",
+    "scenario": "Vodalian Mystic turns an opposing instant green on the stack",
+    "kind": "unproven",
+    "reason": [
+      "XMage's spell keeps its printed color on the stack after ",
+      "BecomesColorTargetEffect resolves. The line at fault inside XMage has ",
+      "not been traced."
+    ],
+    "cr": [
+      "CR 105.3 (https://yawgatog.com/resources/magic-rules/#R1053): ",
+      "\"Effects may change an object's color or give a color to a colorless ",
+      "object. If an effect gives an object a new color, the new color ",
+      "replaces all previous colors the object had (unless the effect said ",
+      "the object became that color 'in addition' to its other colors). ",
+      "Effects may also make a colored object become colorless.\""
+    ]
   }
 ]

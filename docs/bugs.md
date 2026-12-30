@@ -27,6 +27,11 @@ was not found and fixed in the same session. Newest first.
   `an_unnamed_creature_type_counts_and_matches_nothing` in `vellum_kernel` and
   the scenarios of Embiggen in
   `engine/crates/vellum_cards/src/library/type_words.rs`.
+- "Becomes the color of your choice" did nothing to a spell: the color was asked
+  for and settled only for permanents, so a card that targeted a spell compiled
+  and had no effect. The color is now chosen once for spells and permanents
+  together. Guard: the scenarios of Blind Seer and Vodalian Mystic read the
+  spell's color on the stack.
 
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every

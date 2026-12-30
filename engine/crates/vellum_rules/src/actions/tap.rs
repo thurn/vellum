@@ -105,6 +105,34 @@ pub(crate) fn skip_next_untap_instruction<L: Layout>(
     Ok(Outcome::acted_on(run.state(), marked))
 }
 
+/// [`Effect::SwapTapped`](vellum_card::Effect::SwapTapped): "Simultaneously untap all tapped
+/// [creatures] and tap all untapped [creatures]". Both sets are read before either changes, so
+/// no permanent is turned twice. A tapped permanent that can't be untapped stays tapped. Each
+/// permanent is turned as [`instruction`] and [`untap_instruction`] turn it (see [CR 701.26a]
+/// and [CR 701.26b]), and the outcome is the permanents turned.
+///
+/// [CR 701.26a]: https://yawgatog.com/resources/magic-rules/#R70126a
+/// [CR 701.26b]: https://yawgatog.com/resources/magic-rules/#R70126b
+#[cold]
+#[inline(never)]
+pub(crate) fn swap_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    let named = run.permanents(objects).slots();
+    let state = run.state();
+    let tapped = named.filter(|slot| state.object(slot).is_tapped());
+    let untapping = {
+        let (game, _) = run.resolving();
+        tapped.filter(|slot| !cant_untap(game.state, game.table, slot))
+    };
+    let tapping = run.state().permanents_in(named & !tapped);
+    let turned_on = tapping.slots();
+    tap_named(run, tapping)?;
+    untap_selected(run.game(), untapping)?;
+    Ok(turned(run.state(), named, turned_on | untapping))
+}
+
 /// Untaps a permanent ([CR 701.26b](https://yawgatog.com/resources/magic-rules/#R70126b)):
 /// "To untap a permanent, rotate it back to the upright position from a sideways position.
 /// Only tapped permanents can be untapped."

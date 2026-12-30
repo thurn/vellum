@@ -3,11 +3,12 @@
 //!
 //! Implements: none. Settles the value that a modification of a resolving effect names.
 
-use vellum_card::{ChosenKind, Modification, RuleChange};
+use vellum_card::{ChosenKind, Modification, Objects, RuleChange};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::Resolved;
-use vellum_kernel::reference::{Permanent, Permanents};
+use vellum_kernel::reference::Permanent;
 
+use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, Stop};
 use crate::fixed::Full;
 use crate::interpret::{Run, choices, no_primitive};
@@ -15,14 +16,14 @@ use crate::layout::Layout;
 use crate::state::{Continuous, Duration, LayerChange, Subject};
 
 /// The change `modification`, a [`Modification::Chosen`] of `kind` or a
-/// [`Modification::HexproofFromChosenColor`] of a color, makes to `permanents`: with
+/// [`Modification::HexproofFromChosenColor`] of a color, makes to the objects `affected`: with
 /// the value of that kind this resolution chose before it, as "each land you control becomes
 /// that type" reads it, else with one the controller chooses now, as "becomes the color of your
 /// choice" asks (see [CR 608.2d]): "If an effect of a spell or ability offers any choices other
 /// than choices already made as part of casting the spell, activating the ability, or otherwise
 /// putting the spell or ability on the stack, the player announces these while applying the
 /// effect." The change holds the value, so nothing chosen later alters it. `None` when it
-/// changes nothing: an effect on no permanent, which asks nothing.
+/// changes nothing: an effect on no object, which asks nothing.
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 #[cold]
@@ -31,9 +32,9 @@ pub(super) fn settled<L: Layout>(
     run: &mut Run<'_, '_, L>,
     modification: Modification,
     kind: ChosenKind,
-    permanents: Permanents<L>,
+    affected: Bitboard<L::Slot>,
 ) -> Result<Option<LayerChange<L>>, Stop> {
-    if permanents.is_empty() {
+    if affected.is_empty() {
         return Ok(None);
     }
     let earlier = run.chosen_value().filter(|value| value.kind() == kind);
@@ -41,7 +42,7 @@ pub(super) fn settled<L: Layout>(
     let (game, resolution) = run.resolving();
     let value = match earlier {
         Some(value) => value,
-        None => choices::catalog(game, resolution, you, kind, permanents.slots())?,
+        None => choices::catalog(game, resolution, you, kind, affected)?,
     };
     let words = resolution.words(game);
     match LayerChange::resolve(modification, game.table, you, &words, &|_| Some(value))? {
@@ -49,6 +50,40 @@ pub(super) fn settled<L: Layout>(
         Resolved::Skip => Ok(None),
         Resolved::ReadInLayers => no_primitive(&modification),
     }
+}
+
+/// The color an effect of `modifications` gives, chosen once for the spells and permanents
+/// among `objects` together ("target spell or permanent becomes the color of your choice").
+/// `None` where it gives no chosen color, or where no spell is among them, which leaves the
+/// choice to the permanents' own effect ([`settled`]).
+#[cold]
+#[inline(never)]
+pub(super) fn color_with_spells<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    modifications: &[Modification],
+) -> Result<Option<LayerChange<L>>, Stop> {
+    let Some(&modification) = modifications.iter().find(|m| is_chosen_color(m)) else {
+        return Ok(None);
+    };
+    let selected = run.scene().objects(objects);
+    let state = run.state();
+    let spells = selected.filter(|slot| state.spell(state.object_ref(slot)).is_some());
+    if spells.is_empty() {
+        return Ok(None);
+    }
+    settled(run, modification, ChosenKind::Color, selected)
+}
+
+/// Whether `modification` gives a color that is chosen as the effect begins.
+pub(super) fn is_chosen_color(modification: &Modification) -> bool {
+    matches!(
+        modification,
+        Modification::Chosen {
+            kind: ChosenKind::Color,
+            ..
+        }
+    )
 }
 
 /// The change [`Modification::ColorOfManaProduced`] makes: the color of the mana that the resolving

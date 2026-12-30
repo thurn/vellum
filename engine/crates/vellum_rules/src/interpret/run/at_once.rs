@@ -111,6 +111,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Mana(_)
             | Effect::Untap(_)
             | Effect::UntapUpTo { .. }
+            | Effect::SwapTapped(_)
             | Effect::WinGame(_)
             | Effect::LoseGame(_)
             | Effect::RollAgain

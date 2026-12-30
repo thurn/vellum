@@ -263,6 +263,7 @@ impl Effect {
             | Effect::Surveil { .. }
             | Effect::TakeDesignation { .. }
             | Effect::Tap(_)
+            | Effect::SwapTapped(_)
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }

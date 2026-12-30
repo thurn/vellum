@@ -155,6 +155,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::RemoveAllDamage(_)
         | Effect::Tap(_)
         | Effect::Untap(_)
+        | Effect::SwapTapped(_)
         | Effect::SkipNextUntap(_)
         | Effect::Unattach(_)
         | Effect::ReattachAura { .. }

@@ -6,6 +6,18 @@ use crate::render::Ctx;
 use crate::render::filters::Kind;
 
 impl Ctx {
+    /// Renders [`Effect::SwapTapped`](crate::Effect::SwapTapped): "simultaneously untap all tapped
+    /// creatures and tap all untapped creatures".
+    pub(in crate::render) fn swap_tapped(&mut self, objects: Objects) -> String {
+        let what = if let Objects::All { filter, .. } = objects {
+            let kind = Kind::Permanent;
+            self.noun(filter, kind).plural(kind)
+        } else {
+            self.objects(objects)
+        };
+        format!("simultaneously untap all tapped {what} and tap all untapped {what}")
+    }
+
     /// Renders a skipped untap ([`Effect::SkipNextUntap`](crate::Effect::SkipNextUntap)):
     /// "target creature doesn't untap during its controller's next untap step", or, of
     /// targets named before, "it doesn't untap" or "those creatures don't untap during their

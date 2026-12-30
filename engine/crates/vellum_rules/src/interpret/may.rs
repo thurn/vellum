@@ -575,6 +575,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::RemoveAllDamage(_)
         | Effect::Tap(_)
         | Effect::Untap(_)
+        | Effect::SwapTapped(_)
         | Effect::SkipNextUntap(_)
         | Effect::Unattach(_)
         | Effect::ReattachAura { .. }
