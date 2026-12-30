@@ -452,6 +452,8 @@ impl Ctx {
     /// any number already allows none.
     pub(super) fn any_number_tapped(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         static EACH: Modification = Modification::plus_pt_by(&Amount::ThatMany, &Amount::ThatMany);
+        // "You gain 4 life for each creature tapped this way."
+        let mut life = None;
         // "Then tap any number of creatures you control", with nothing said of how many, is
         // chosen among any permanents, untapped or not.
         let (among, grows) = match effects {
@@ -465,10 +467,21 @@ impl Ctx {
                     duration: Duration::EndOfTurn,
                 },
             ] if *by == EACH => (chosen_in_any_number(choose)?, true),
+            [
+                choose,
+                Effect::Tap(Objects::Those),
+                Effect::GainLife {
+                    player: Players::You,
+                    amount: Amount::Times(each, Amount::ThatMany),
+                },
+            ] => {
+                life = Some(*each);
+                (chosen_in_any_number(choose)?, false)
+            }
             _ => return None,
         };
         let tapped = self.several(among, false);
-        if !grows {
+        if !grows && life.is_none() {
             return Some(vec![format!("tap any number of {tapped}")]);
         }
         let Objects::All {
@@ -485,12 +498,14 @@ impl Ctx {
                 None
             }
         })?;
-        let this = self.objects(Objects::This);
-        self.plural = false;
-        Some(vec![
-            format!("tap any number of {tapped}"),
-            format!("{this} gets +1/+1 until end of turn for each {kind} tapped this way"),
-        ])
+        let then = if let Some(life) = life {
+            format!("you gain {life} life for each {kind} tapped this way")
+        } else {
+            let this = self.objects(Objects::This);
+            self.plural = false;
+            format!("{this} gets +1/+1 until end of turn for each {kind} tapped this way")
+        };
+        Some(vec![format!("tap any number of {tapped}"), then])
     }
 
     /// "Mill that many cards. You may put any number of legendary and/or enchantment cards

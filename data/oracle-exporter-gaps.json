@@ -361,6 +361,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Flux",
+    "scenario": "Discarding nothing still draws your one card",
+    "gap": "XMage's Flux asks each player how many cards to discard before which ones, and the exporter answers only the cards. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flux",
+    "scenario": "Each player draws what they discarded, and only you draw one more",
+    "gap": "XMage's Flux asks each player how many cards to discard before which ones, and the exporter answers only the cards. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flux",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage's Flux asks each player how many cards to discard before which ones, and the exporter answers only the cards. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
     "card": "For the Ancestors",
     "scenario": "generated 26: cast with options 1 from the graveyard",
     "gap": "The exporter supplies no answer XMage's test player accepts for For the Ancestors' choices as it resolves (the creature type or the cards revealed). Forge plays the scenario."
@@ -436,6 +454,12 @@
     "card": "Highcliff Felidar",
     "scenario": "generated 2: cast from hand with regeneration shields",
     "gap": "XMage pays for the spells with other lands than Vellum does, so Dryad Arbor, a land creature, is left untapped there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Harmony of Nature",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks which creatures to tap when there are none to choose, where Vellum asks nothing, so the test player has no answer queued. Forge plays it."
   },
   {
     "oracle": "xmage",

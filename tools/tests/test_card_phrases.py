@@ -18,6 +18,45 @@ class Phrases(unittest.TestCase):
             " value .",
         )
 
+    def test_a_card_from_your_graveyard_returns_to_your_hand(self) -> None:
+        self.assert_same_words(
+            "when ~ is put into your graveyard from the battlefield , at the beginning of the"
+            " next end step , you lose 1 life and return ~ to your hand .",
+            "when ~ is put into your graveyard from the battlefield , at the beginning of the"
+            " next end step , you lose 1 life and return ~ to its owner's hand .",
+        )
+        self.assert_same_words(
+            "return target creature card from your graveyard to the battlefield . that creature"
+            " gains haste . return it to your hand at the beginning of the next end step .",
+            "return target creature card from your graveyard to the battlefield . that creature"
+            " gains haste . return it to its owner's hand at the beginning of the next end step .",
+        )
+
+    def test_a_returned_creature_of_any_owner_keeps_its_owner(self) -> None:
+        self.assertNotEqual(
+            card_words.spoken("return target creature to your hand ."),
+            card_words.spoken("return target creature to its owner's hand ."),
+        )
+
+    def test_discards_one_for_each_card_drawn(self) -> None:
+        self.assert_same_words(
+            "draw cards equal to the number of cards in your hand , then discard a card for each"
+            " card drawn this way .",
+            "draw cards equal to the number of cards in your hand , then discard that many cards .",
+        )
+
+    def test_each_player_discards_any_number(self) -> None:
+        self.assert_same_words(
+            "each player discards any number of cards , then draws that many cards .",
+            "each player may discard any number of cards , then draws that many cards .",
+        )
+
+    def test_you_gain_control_of_all(self) -> None:
+        self.assert_same_words(
+            "when ~ dies , you gain control of all enchantments .",
+            "when ~ dies , gain control of all enchantments .",
+        )
+
     def test_one_revealed_card_kept_and_the_others_discarded(self) -> None:
         self.assert_same_words(
             "reveal the top three cards of your library and put one of them into your hand ."

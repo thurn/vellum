@@ -481,6 +481,11 @@ impl Scope<'_> {
                     (effect, cost.sacrifices_total_power())
                 {
                     self.battlefield_filter(&chosen.filter)
+                } else if let (Effect::Unless { .. }, [crate::CostPart::DiscardAtRandom(1..)]) =
+                    (effect, cost.parts())
+                    && super::costs::no_mana(cost)
+                {
+                    Ok(())
                 } else {
                     self.resolution_cost(cost)
                 };

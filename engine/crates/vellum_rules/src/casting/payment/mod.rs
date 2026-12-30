@@ -353,7 +353,9 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 ///
 /// The cost is a sacrifice or life, mana, life, mana and life together, generic mana or life for an amount that is
 /// read now, some of the player's own counters, the discard of one or more cards, the sacrifice
-/// of one or more permanents, tapping permanents, the discard of the whole hand, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard, sacrifice or tap.
+/// of one or more permanents, tapping permanents, the discard of the whole hand, a discard of cards at
+/// random, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard,
+/// sacrifice or tap.
 pub(crate) fn unless_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &'static Effect,

@@ -265,6 +265,31 @@ PHRASES: list[tuple[str, str]] = [
         r"\bbase power and (?:base )?toughness each equal to\b",
         "power and toughness each equal to",
     ),
+    # A card that was put into your graveyard, or returned from it, is a card you own, so its
+    # owner's hand is yours (CR 400.3).
+    (
+        r"(\bwhen(?:ever)? ~ is put into your graveyard from the battlefield ?, [^.]*?"
+        r"\breturn (?:it|~) to )its owner(?:'s)? hand\b",
+        r"\1your hand",
+    ),
+    (
+        r"(\breturn target creature card from your graveyard to the battlefield ?\. "
+        r"(?:that creature|it) gains haste ?\. return (?:it|~) to )its owner(?:'s)? hand\b",
+        r"\1your hand",
+    ),
+    # The cards counted are the ones that were drawn, which is what "that many" after the draw
+    # says.
+    (
+        r"(\bdraw cards equal to [^.]*?, then discard )that many cards\b",
+        r"\1a card for each card drawn this way",
+    ),
+    # Any number includes none, so "may" adds nothing before discarding any number of cards.
+    (
+        r"\beach player may discard any number of cards\b",
+        "each player discards any number of cards",
+    ),
+    # An instruction with no subject is addressed to you (CR 109.5).
+    (r"\byou gain control of all\b", "gain control of all"),
     # The player chooses the cards in their own hand and reveals them, you choose one, and its
     # owner, who is that player, discards it (Blackmail, Cabal Interrogator, Hollow Specter).
     (
