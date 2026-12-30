@@ -69,10 +69,10 @@ impl<S: crate::ids::SlotId> Replaced<S> {
         Replaced { changes }
     }
 
-    /// The types that an ability making `amount` mana makes through the effects, and what some
-    /// order of them leaves of its own types. An ability without {T} is not replaced.
-    fn kinds(&self, taps: bool, amount: u64) -> (u8, Own) {
-        let Some(changes) = self.changes.as_ref().filter(|_| taps && amount > 0) else {
+    /// The types the ability can make after replacements, given its original amount and kinds,
+    /// and which of its own types can remain. An ability without {T} is not replaced.
+    fn kinds(&self, taps: bool, base: (u64, u8)) -> (u8, Own) {
+        let Some(changes) = self.changes.as_ref().filter(|_| taps && base.0 > 0) else {
             let own = Own {
                 as_they_are: true,
                 recolored: 0,
@@ -80,7 +80,7 @@ impl<S: crate::ids::SlotId> Replaced<S> {
             return (0, own);
         };
         let none = (0, Own::default());
-        (changes.products(amount).iter()).fold(none, |(kinds, mut own), product| {
+        (changes.products(base).iter()).fold(none, |(kinds, mut own), product| {
             match product.mana {
                 Some(mana) => return (kinds | mana.colors, own),
                 None if product.recolored == 0 => own.as_they_are = true,
@@ -159,7 +159,7 @@ fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<u8> {
         let replaced = Replaced::of(s, t, slot);
         let intrinsic = s.intrinsic_mana(t, slot);
         if intrinsic != 0 {
-            let (made, own) = replaced.kinds(true, 1);
+            let (made, own) = replaced.kinds(true, (1, intrinsic));
             known[i] |= made | own.of(intrinsic);
         }
         for (ability, a) in s.abilities(t, slot) {
@@ -167,9 +167,17 @@ fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<u8> {
                 continue;
             }
             let amount = |of| amount_of(s, t, slot, (ability, a), of);
-            let total = (a.product().iter())
-                .fold(0_u64, |all, term| all.saturating_add(amount(term.amount)));
-            let (made, own) = replaced.kinds(a.cost().does(CostAction::Tap), total);
+            let base = a.product().iter().fold((0u64, 0), |(total, kinds), term| {
+                let n = amount(term.amount);
+                let bits = match term.kinds {
+                    Kinds::Fixed(bits) if n > 0 => bits,
+                    Kinds::Fixed(_) => 0,
+                    _ if n > 0 => u8::MAX,
+                    _ => 0,
+                };
+                (total.saturating_add(n), kinds | bits)
+            });
+            let (made, own) = replaced.kinds(a.cost().does(CostAction::Tap), base);
             known[i] |= made;
             if !own.any() {
                 continue;

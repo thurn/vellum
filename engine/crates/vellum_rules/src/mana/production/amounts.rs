@@ -107,12 +107,16 @@ pub(super) fn product_amount<L: Layout>(
     (terms, numbers): (&[vellum_card::Term], (u8, Option<u64>)),
     words: vellum_card::Words,
     linked_colors: u8,
-) -> Result<u64, Full> {
+) -> Result<(u64, u8), Full> {
     let mut total = 0u64;
+    let mut types = 0;
     for term in terms {
         if term.kinds == Kinds::DevotionColor {
             let most = devotion::most(s, t, source, player)?;
             total = total.saturating_add(most);
+            if most > 0 {
+                types |= vellum_card::Colors::ALL.0;
+            }
             continue;
         }
         let kinds = match term.kinds {
@@ -146,9 +150,12 @@ pub(super) fn product_amount<L: Layout>(
             Kinds::DevotionColor => unreachable!("counted above"),
         };
         if kinds != 0 {
-            let amount = term_amount(s, t, (source, player), term, numbers, words)?;
-            total = total.saturating_add(amount.to_u64());
+            let amount = term_amount(s, t, (source, player), term, numbers, words)?.to_u64();
+            if amount > 0 {
+                total = total.saturating_add(amount);
+                types |= kinds;
+            }
         }
     }
-    Ok(total)
+    Ok((total, types))
 }

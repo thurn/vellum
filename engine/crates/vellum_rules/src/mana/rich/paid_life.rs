@@ -64,7 +64,7 @@ pub(in crate::mana) fn collect_paid_life<L: Layout>(
         };
         let activation = RichActivation {
             ability: None,
-            intrinsic: 0,
+            original_kind: 0,
             replacement: None,
             price: ManaCost::NONE,
             terms,

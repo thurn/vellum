@@ -177,8 +177,8 @@ pub(super) fn activate_product<L: Layout>(
     }
     let product = if changes.can_replace() {
         let numbers = (x, removed);
-        let total = product_amount(s, t, source, player, (terms, numbers), words, linked_colors)?;
-        changes.choose(s, t, sink, (player, slot), total)?
+        let base = product_amount(s, t, source, player, (terms, numbers), words, linked_colors)?;
+        changes.choose(s, t, sink, (player, slot), base)?
     } else {
         changes::Product {
             mana: None,
@@ -192,7 +192,7 @@ pub(super) fn activate_product<L: Layout>(
             (mana.amount, mana.colors)
         } else {
             let numbers = (x, removed);
-            let total =
+            let (total, _) =
                 product_amount(s, t, source, player, (terms, numbers), words, linked_colors)?;
             (total, product.own_kinds(certain_kinds(terms)))
         };

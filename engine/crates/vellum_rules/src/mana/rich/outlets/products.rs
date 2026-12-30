@@ -134,7 +134,7 @@ fn of_one_kind<L: Layout>(
     }
     let changes = changes::matching(s, t, (s.controller(o.slot), o.slot))?;
     let products = if changes.can_replace() {
-        changes.products(u64::from(base.amount))
+        changes.products((u64::from(base.amount), base.colors))
     } else {
         vec![Product {
             mana: None,
@@ -259,7 +259,7 @@ fn of_units<L: Layout>(
     }
     let changes = changes::matching(s, t, (s.controller(o.slot), o.slot))?;
     let products = if changes.can_replace() {
-        changes.products(total)
+        changes.products((total, most_kinds))
     } else {
         vec![Product {
             mana: None,

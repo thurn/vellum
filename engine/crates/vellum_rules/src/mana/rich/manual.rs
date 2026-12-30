@@ -86,10 +86,10 @@ pub(in crate::mana) fn manual_extra_options<
                 continue;
             }
             if act.ability.is_none() && act.replacement.is_some_and(|(_, p)| p.hides_own_kinds()) {
-                if replaced & !act.intrinsic != 0 {
+                if replaced & !act.original_kind != 0 {
                     continue;
                 }
-                replaced |= act.intrinsic;
+                replaced |= act.original_kind;
             }
             let option = if extra.is_paid_life() {
                 ManualOption::PayLife {
@@ -102,7 +102,7 @@ pub(in crate::mana) fn manual_extra_options<
                     ability,
                 }
             } else {
-                let kind = act.intrinsic.trailing_zeros() as usize;
+                let kind = act.original_kind.trailing_zeros() as usize;
                 ManualOption::Mana {
                     slot: member(extra),
                     color: ManaColor::ALL[kind],
@@ -244,7 +244,7 @@ pub(in crate::mana) fn manual_pay_extra<
     let ability = tapped_for.ok();
     let is_it = |act: &RichActivation<L::Mana>| match tapped_for {
         Ok(ability) => act.ability == Some(ability),
-        Err(color) => act.ability.is_none() && act.intrinsic == 1 << color.index(),
+        Err(color) => act.ability.is_none() && act.original_kind == 1 << color.index(),
     };
     let sources = Sources::of(s, t, player, exclude, paying)?;
     let pool = sources.pool(s, player);
@@ -306,10 +306,13 @@ pub(in crate::mana) fn manual_pay_extra<
         .any(|(id, a)| Some(id) == ability && super::super::devotion::is_one_color(a))
     {
         let (mut all, mut paying) = (0, 0);
-        for act in of_ability.clone() {
-            all |= act.terms[0].kinds;
+        for act in of_ability
+            .clone()
+            .filter(|a| a.number == number && a.x == x)
+        {
+            all |= act.original_kind;
             if payment(s, act)?.0 {
-                paying |= act.terms[0].kinds;
+                paying |= act.original_kind;
             }
         }
         let offered = if paying == 0 { all } else { paying };
@@ -352,7 +355,7 @@ pub(in crate::mana) fn manual_pay_extra<
     let mut activations = of_ability.filter(move |a| {
         a.number == number
             && a.x == x
-            && color.is_none_or(|color| a.terms[0].kinds == color)
+            && color.is_none_or(|color| a.original_kind == color)
             && colors.is_none_or(|colors| made_by_own_terms(a) == colors)
     });
     let first = activations.next().expect("an offered extra mana ability");

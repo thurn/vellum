@@ -51,7 +51,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
         };
         let activation = RichActivation {
             ability: Some(ability),
-            intrinsic: 0,
+            original_kind: 0,
             replacement: None,
             price: priority::mana_price(
                 s,
