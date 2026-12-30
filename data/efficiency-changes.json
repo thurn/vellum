@@ -6120,5 +6120,10 @@
     "label": "A landing that gates again after a resolved conflict carries over a family that an earlier gate listed by name alone, when the family cannot read the conflicted files. A cloud container keeps no other listing, so it judged `card-scenarios` again and built its program, 270 to 955 CPU-seconds in three measured landings.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing pass that ends early, because `staging` moved or its turn was over, keeps the replay checks that had passed in it instead of building and running them again. In the six hours to 12:30 PM Pacific on December 30, 2026, 30 landings with a failing card scenario built `engine-scenario` 98 times, for 323 minutes.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]
