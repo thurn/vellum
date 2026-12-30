@@ -123,7 +123,7 @@ def test_module_adapter_releases_clippy_before_testing(
 
     recording = RecordingRunner()
     rules = "vellum_module_sample_rules"
-    client = "vellum_module_sample_client"
+    client: str = "vellum_module_sample_client"
 
     def run(
         command: list[str], *, cwd: Path, env: dict[str, str], **_: object
