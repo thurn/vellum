@@ -3323,6 +3323,16 @@ recordings do not show them.
   available, and the graphics tier being drawn, Enhanced or Baseline, in the
   words of Settings' Quality Level. When the renderer cannot draw Enhanced,
   Settings disables the choice and shows "Enhanced unavailable".
+- **Friend or foe.** As a spell that says "for each player, choose friend or
+  foe" resolves, its caster reads "Choose One" in the chooser of a modal spell
+  for one player after another, in turn order from the caster, with the player’s
+  name below the title and the buttons "Friend" and "Foe". That player’s
+  portrait lights up and is not a button. Neither word is chosen beforehand,
+  nobody can decline, and a click is final. Each answer is announced to every
+  player as a vote is, with the word over that player’s life total, and is
+  written to the log. The other seats see the spell on the stack and the wait,
+  with no buttons. The friends’ instructions are then carried out before the
+  foes’.
 - **Hand cards put on the bottom.** The split prompt is headed "Put cards on the
   bottom." The player orders any cards they put on the bottom and can press Done
   with all their cards in hand. The opponent resolves the spell and draws cards.
