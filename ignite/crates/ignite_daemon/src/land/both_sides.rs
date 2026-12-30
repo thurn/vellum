@@ -225,9 +225,8 @@ mod tests {
                 "[package]\n",
             );
         }
-        let share = |change: &[&str], landed: &[&str]| {
-            sides(change, landed).share_a_package(&git, &replay)
-        };
+        let share =
+            |change: &[&str], landed: &[&str]| sides(change, landed).share_a_package(&git, &replay);
         assert!(share(
             &["docs/a.md", "crates/text/src/render/lead.rs"],
             &["crates/text/src/modify.rs"]

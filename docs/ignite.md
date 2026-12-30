@@ -4054,71 +4054,71 @@ The steps, in order:
    package builds nothing and takes no landing tree. Two edits of different
    packages that do not compile together are still left to the tip. The setting
    takes families declared `builds = true` and has no effect when
-   `recheck_builds` is on. With `recheck_builds` on, a replay onto any commit but the gated base also runs, in the landing
-   tree that built the most of their products, the checks of every family
-   declared `builds = true` that the gate judged whose inputs both the change
-   and the commits landed since its gated base touch. The gate compiled the
-   change only on its base, and two changes can each compile alone and not
-   together: on 2026-12-10 a landing that added an argument to a kernel function
-   was replayed over a commit that added a call with the old arguments in
-   another crate, and the tip did not compile until a tip round reverted the
-   landing. A check whose inputs on the replayed commit only the commits since
-   touch has the result it had on the gated commit, which passed, and one whose
-   inputs only the change touches has the tip's result, so neither runs. For a
-   `crate-closure` family that leaves the packages whose closure holds a crate
-   each side edits, which on 2026-12-10 was `vellum_scenario`. The inputs are
-   the paths each check's result key hashes on the replayed commit, plus the
-   check manifests that declare its family and the products the family needs,
-   which hold its commands. A path one side deleted counts against each check
-   that reads anything in the nearest directory above it that is left. Running
-   every check of each family cost about 42 core-hours a week from 2026-12-14 to
-   2026-12-17. A check left incomplete by a failed build counts as failed here.
-   One that does not compile on the candidate's parent either is named on a
-   `known` line and does not hold the landing back, because the tip round that
-   finds it reverts the landing that broke it. A new failure or an incomplete
-   result refuses the push and names the check. A check that also fails on the
-   candidate's parent is attributed to staging as in the regular gate. It can be
-   filed only while `staging` has not moved in a way that may have fixed it: a
-   commit that changes a file that is itself one of the check's inputs, or, once
-   for each check in a landing, a file inside one of its input directories. Most
-   inputs are directories, and a landing that compared again for every such
-   commit would chase the tip, so after that one time it files what the newer
-   comparison found. When `staging` moves first, the pass is lost, and the next
-   passes run that check on the `staging` commit before the replay (see
-   [A landing's turn](#a-landings-turn)). A check that fails on the replay and
-   passes on the candidate's parent refuses the landing even when `staging` has
-   moved since. When every landing tree is busy, the recheck waits for one,
-   asking every 15 seconds for up to 30 minutes, as the landing waits for the
-   `staging` lease. It used to refuse the landing at once with "run ignite land
-   again when a landing tree is free", and in the three days to 2026-12-11 on
-   one machine 81 of the 190 `ignite land` commands that landed nothing ended
-   that way, one session's 36 in a row. The refusal names each busy tree with
-   its holder, or with the command, PID and age of the process that keeps an
-   unleased tree from being used. The gate's verdict is kept, so the next
-   `ignite land` starts at the recheck. A landing by verdict holds no landing
-   tree while it rechecks, because its gate runs in the ticket tree, so two
-   landings waiting here cannot block each other. Then take the hub's short
-   `staging` lease, confirm the tip, write the landing record and push. If the
-   connection drops before the remote answers the push, the landing reads
-   `staging` instead of pushing again. It lands if `staging` holds its commit,
-   and otherwise ends with code 4 and leaves its record for the next landing. If
-   the tip moves or the remote rejects the push, repeat the replay and its
-   checks on the new candidate, with up to 20 attempts. A landing that has lost
-   two passes this way, or one when its recheck is short, takes a turn unless
-   its recheck needs over 4 minutes (see [A landing's turn](#a-landings-turn)).
-   A conflict exits with code 3 and lists the files. A ticket that holds
-   switched-off checks lands the same way. Its gate runs them on its own base
-   and never reuses a stored verdict. When the replay is onto another commit,
-   each held check that the gate passed runs again by name on the replayed
-   commit, before the rest of the recheck and in the same landing tree. One
-   whose inputs the replay did not change is answered from the result cache.
-   When the tip moves again, a held check that passed on the last replay is not
-   listed or run while no commit since may have changed its key (see
-   [A landing's turn](#a-landings-turn)), and that pass's key goes to the hub.
-   Until December 28, 2026 each pass listed the family again, which built its
-   programs at the new commit before the cache could answer. A held check that
-   fails there or is incomplete refuses the landing, which names it, and it
-   stays off. `POST /landed` carries the passes on the pushed commit as
+   `recheck_builds` is on. With `recheck_builds` on, a replay onto any commit
+   but the gated base also runs, in the landing tree that built the most of
+   their products, the checks of every family declared `builds = true` that the
+   gate judged whose inputs both the change and the commits landed since its
+   gated base touch. The gate compiled the change only on its base, and two
+   changes can each compile alone and not together: on 2026-12-10 a landing that
+   added an argument to a kernel function was replayed over a commit that added
+   a call with the old arguments in another crate, and the tip did not compile
+   until a tip round reverted the landing. A check whose inputs on the replayed
+   commit only the commits since touch has the result it had on the gated
+   commit, which passed, and one whose inputs only the change touches has the
+   tip's result, so neither runs. For a `crate-closure` family that leaves the
+   packages whose closure holds a crate each side edits, which on 2026-12-10 was
+   `vellum_scenario`. The inputs are the paths each check's result key hashes on
+   the replayed commit, plus the check manifests that declare its family and the
+   products the family needs, which hold its commands. A path one side deleted
+   counts against each check that reads anything in the nearest directory above
+   it that is left. Running every check of each family cost about 42 core-hours
+   a week from 2026-12-14 to 2026-12-17. A check left incomplete by a failed
+   build counts as failed here. One that does not compile on the candidate's
+   parent either is named on a `known` line and does not hold the landing back,
+   because the tip round that finds it reverts the landing that broke it. A new
+   failure or an incomplete result refuses the push and names the check. A check
+   that also fails on the candidate's parent is attributed to staging as in the
+   regular gate. It can be filed only while `staging` has not moved in a way
+   that may have fixed it: a commit that changes a file that is itself one of
+   the check's inputs, or, once for each check in a landing, a file inside one
+   of its input directories. Most inputs are directories, and a landing that
+   compared again for every such commit would chase the tip, so after that one
+   time it files what the newer comparison found. When `staging` moves first,
+   the pass is lost, and the next passes run that check on the `staging` commit
+   before the replay (see [A landing's turn](#a-landings-turn)). A check that
+   fails on the replay and passes on the candidate's parent refuses the landing
+   even when `staging` has moved since. When every landing tree is busy, the
+   recheck waits for one, asking every 15 seconds for up to 30 minutes, as the
+   landing waits for the `staging` lease. It used to refuse the landing at once
+   with "run ignite land again when a landing tree is free", and in the three
+   days to 2026-12-11 on one machine 81 of the 190 `ignite land` commands that
+   landed nothing ended that way, one session's 36 in a row. The refusal names
+   each busy tree with its holder, or with the command, PID and age of the
+   process that keeps an unleased tree from being used. The gate's verdict is
+   kept, so the next `ignite land` starts at the recheck. A landing by verdict
+   holds no landing tree while it rechecks, because its gate runs in the ticket
+   tree, so two landings waiting here cannot block each other. Then take the
+   hub's short `staging` lease, confirm the tip, write the landing record and
+   push. If the connection drops before the remote answers the push, the landing
+   reads `staging` instead of pushing again. It lands if `staging` holds its
+   commit, and otherwise ends with code 4 and leaves its record for the next
+   landing. If the tip moves or the remote rejects the push, repeat the replay
+   and its checks on the new candidate, with up to 20 attempts. A landing that
+   has lost two passes this way, or one when its recheck is short, takes a turn
+   unless its recheck needs over 4 minutes (see
+   [A landing's turn](#a-landings-turn)). A conflict exits with code 3 and lists
+   the files. A ticket that holds switched-off checks lands the same way. Its
+   gate runs them on its own base and never reuses a stored verdict. When the
+   replay is onto another commit, each held check that the gate passed runs
+   again by name on the replayed commit, before the rest of the recheck and in
+   the same landing tree. One whose inputs the replay did not change is answered
+   from the result cache. When the tip moves again, a held check that passed on
+   the last replay is not listed or run while no commit since may have changed
+   its key (see [A landing's turn](#a-landings-turn)), and that pass's key goes
+   to the hub. Until December 28, 2026 each pass listed the family again, which
+   built its programs at the new commit before the cache could answer. A held
+   check that fails there or is incomplete refuses the landing, which names it,
+   and it stays off. `POST /landed` carries the passes on the pushed commit as
    `replay_passes`, and after a replay the hub switches a check on by those
    alone. Their time counts as the recheck's, so when they need over 4 minutes
    they run without the `staging` lease. Until December 24, 2026 such a ticket
