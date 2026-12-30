@@ -16,7 +16,12 @@ def keywords(*names: str) -> str:
 
 
 def bear(name: str, text: str) -> bytes:
-    face = {"type_line": "Creature — Bear", "mana_cost": "{G}", "oracle_text": text}
+    face = {
+        "name": name,
+        "type_line": "Creature — Bear",
+        "mana_cost": "{G}",
+        "oracle_text": text,
+    }
     record: card_store.Json = {
         "name": name,
         "first_set": "lea",

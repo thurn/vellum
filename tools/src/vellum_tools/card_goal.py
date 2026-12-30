@@ -1,13 +1,13 @@
 """How many cards Vellum means to implement, counted from Scryfall.
 
 The goal is every card that Scryfall lists as legal, restricted or banned in Commander or Vintage,
-except conspiracies and sticker sheets. A sticker sheet is not a card (CR 123.1), though Scryfall
+except conspiracies and sticker sheets. A sticker sheet is not a card (CR 123), though Scryfall
 lists it as one. Acorn and silver-bordered cards are `not_legal` in both formats, and so is a card
 from a set that is not out yet, so the number grows as sets are released.
 
 The dashboard's Cards page runs `python -m vellum_tools.card_goal <commit>` once a day. The output
 is `{"count": <cards>, "outside": <cards>}`. `outside` is how many cards are implemented at the
-commit although the goal leaves them out, such as dungeons and conspiracies: the page's count of
+commit although the goal leaves them out, such as the dungeons: the page's count of
 implemented cards includes them.
 """
 
