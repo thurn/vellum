@@ -9,6 +9,7 @@ use crate::chosen::ChosenValue;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::observation::Observation;
+use crate::pending::{secret_answer, secret_entry};
 use crate::rng::SplitMix64;
 use crate::table::GameTable;
 use vellum_card::{Behavior, CardDef, ChoiceEffect, ChosenKind, Effect, Subtype};
@@ -100,9 +101,41 @@ impl<L: Layout> State<L> {
             .and_then(|number| ChosenValue::of_number(ChosenKind::CreatureType, number))
     }
 
+    /// Replaces each opponent that a player other than `viewer` secretly chose in the paused
+    /// run's record with one of that player's opponents drawn from `rng`, so that the answer is
+    /// not replayed into a state dealt for `viewer`.
+    fn redraw_secret_answers(&mut self, viewer: Seat, rng: &mut SplitMix64) {
+        let Some((mut secrets, len)) =
+            (self.pending.paused()).map(|paused| (paused.secrets, paused.record.len()))
+        else {
+            return;
+        };
+        for position in 0..len {
+            let marked = secrets & 1 != 0;
+            secrets >>= 1;
+            let entry = (self.pending.paused())
+                .and_then(|paused| paused.record.as_slice().get(position).copied());
+            let Some(entry) = entry.filter(|_| marked) else {
+                continue;
+            };
+            let Some(by) = secret_answer::<L>(entry).1.filter(|&by| by != viewer) else {
+                continue;
+            };
+            let drawn = rng.below(u64::from(self.opponents_of(by).count().max(1)));
+            if let Ok(drawn) = usize::try_from(drawn)
+                && let Ok(drawn) = L::Index::try_from(drawn)
+                && let Some(paused) = self.pending.paused_mut()
+                && let Some(entry) = paused.record.as_mut_slice().get_mut(position)
+            {
+                *entry = secret_entry::<L>(drawn, by);
+            }
+        }
+    }
+
     /// Replaces every secret choice that `viewer` did not make with one drawn from `rng` among
-    /// the values its card offers, or among the chooser's opponents, so that a state dealt for them tells nothing of what was
-    /// chosen ([`Observation::determinize`]).
+    /// the values its card offers, or among the chooser's opponents, so that a state dealt for them
+    /// tells nothing of what was chosen ([`Observation::determinize`]), by what a permanent
+    /// remembers or by a paused run's record.
     #[cold]
     #[inline(never)]
     pub(crate) fn redraw_secret_choices(
@@ -111,6 +144,7 @@ impl<L: Layout> State<L> {
         viewer: Seat,
         rng: &mut SplitMix64,
     ) {
+        self.redraw_secret_answers(viewer, rng);
         for i in 0..self.memos.entries.len() {
             let entry = self.memos.entries.as_slice()[i];
             if let Memo::SecretOpponent { by, .. } = entry.memo

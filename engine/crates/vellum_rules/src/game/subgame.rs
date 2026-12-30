@@ -124,6 +124,7 @@ pub(crate) fn enter<L: Layout>(
     resolve::keep_what_was_seen(state, instruction, chance::replaying(sink));
     state.reset_passes();
     state.pause_resolution(record, random, sink.asking.random_slots(), question, false);
+    state.keep_secret_answers(sink.asking.secret_answers());
     state.enter_subgame(inner)?;
     let starter = chance::subgame_starter(state, sink);
     start::set_starting_player(state, table, sink, starter)

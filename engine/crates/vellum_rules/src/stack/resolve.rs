@@ -288,6 +288,7 @@ fn resolve_on_copy<L: Layout>(
         // it to the active player (see CR 117.3b).
         s.reset_passes();
         s.pause_resolution(record, random, sink.asking.random_slots(), question, hidden);
+        s.keep_secret_answers(sink.asking.secret_answers());
         return Ok(());
     }
 }

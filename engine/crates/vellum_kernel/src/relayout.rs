@@ -407,6 +407,7 @@ impl<L: Layout> Relayout for Resolving<L> {
             random: self.random,
             asks_hidden: self.asks_hidden,
             asks_payment: self.asks_payment,
+            secrets: self.secrets,
         }
     }
 }

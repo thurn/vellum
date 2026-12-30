@@ -65,8 +65,10 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::continuous;
 use crate::ids::Seat;
+use crate::interpret::catalog::{player_decision_among, player_value};
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::profile::Stops;
 use crate::state::{StackEntry, Zone, ZoneKey};
 use crate::table::GameTable;
 use crate::zones::counters;
@@ -516,9 +518,15 @@ fn secret_opponent<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, St
     let (game, resolution) = run.resolving();
     let offered = (ChosenKind::Opponent, game.state.players());
     let about = Bitboard::single(source.slot);
-    let Some(value) = choices::player(game, resolution, you, offered, about)? else {
+    let Some(d) = player_decision_among(game.state, you, offered, about)? else {
         return Ok(Outcome::NOTHING);
     };
+    let forced = game.state.profile().stops == Stops::Forced;
+    let choice = match game.sink.asking.recorded_secret(&d, forced, you) {
+        Some(choice) => choice,
+        None => resolution.answer(game, &d)?,
+    };
+    let value = player_value(d.candidates.option(choice));
     game.state.choose_secretly(source.slot, value, you)?;
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }

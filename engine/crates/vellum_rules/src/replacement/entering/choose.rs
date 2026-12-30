@@ -33,6 +33,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue as _};
+use crate::profile::Stops;
 use crate::replacement::event::{Entry, Event, Sink};
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
@@ -115,9 +116,17 @@ pub(super) fn opponent_secretly<L: Layout>(
     slot: L::Slot,
     player: Seat,
 ) -> Result<(), Full> {
-    if let Some(chosen) = self::player(s, sink, slot, player, ChosenKind::Opponent)? {
-        sink.chosen_secretly.push((slot, chosen, player));
-    }
+    let about = Bitboard::single(slot);
+    let Some(d) = catalog::player_decision(s, player, ChosenKind::Opponent, about)? else {
+        return Ok(());
+    };
+    let forced = s.profile().stops == Stops::Forced;
+    let choice = match sink.asking.recorded_secret(&d, forced, player) {
+        Some(choice) => choice,
+        None => answer(s, sink, &d)?,
+    };
+    let chosen = catalog::player_value(d.candidates.option(choice));
+    sink.chosen_secretly.push((slot, chosen, player));
     Ok(())
 }
 

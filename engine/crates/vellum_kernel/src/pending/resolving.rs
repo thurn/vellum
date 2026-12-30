@@ -4,9 +4,11 @@
 
 use crate::bitboard::Bitboard;
 use crate::decision::Decision;
-use crate::ids::SlotId;
+use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Queue, Small};
+use crate::pending::Pending;
 use crate::player_set::PlayerSet;
+use crate::state::State;
 
 /// A paused resolution (architecture §7.3), or a step's paused turn-based actions
 /// ([`Pending::StepActions`]): the answers it has been given so far, and the question it
@@ -60,6 +62,58 @@ pub struct Resolving<L: Layout = Small> {
     /// The seats that confirmed lone mana plans when this resolution began. Replaying the
     /// body to a question must consume the same answers after a player changes stops.
     pub asks_payment: PlayerSet,
+    /// The record's entries, by position, that only the player who gave them may know
+    /// (bit `i` for entry `i`). Each holds its chooser beside its answer.
+    pub(crate) secrets: u32,
+}
+
+/// Where a secret entry of a record keeps its chooser: one more than the seat, above the answer's
+/// own four bits. A paused run has no room for a list of choosers beside its record.
+const CHOOSER: u8 = 4;
+
+/// The record's entry for `answer`, chosen in secret by `by`.
+pub(crate) fn secret_entry<L: Layout>(answer: L::Index, by: Seat) -> L::Index {
+    let tagged = (usize::from(by.get() + 1) << CHOOSER) | (Into::<usize>::into(answer) & 0xf);
+    L::Index::try_from(tagged)
+        .ok()
+        .expect("a seat and an answer fit an index")
+}
+
+/// The answer a secret entry of a record holds, and who gave it.
+pub(crate) fn secret_answer<L: Layout>(entry: L::Index) -> (L::Index, Option<Seat>) {
+    let entry: usize = entry.into();
+    let chooser = u8::try_from(entry >> CHOOSER)
+        .ok()
+        .and_then(|n| n.checked_sub(1));
+    let answer = L::Index::try_from(entry & 0xf).ok().expect("four bits");
+    (answer, chooser.map(Seat::new))
+}
+
+impl<L: Layout> State<L> {
+    /// Keeps with the paused run which entries of its record were chosen in secret
+    /// ([`crate::asking::Asking::secret_answers`]).
+    #[inline]
+    pub fn keep_secret_answers(&mut self, secrets: u32) {
+        if let Some(paused) = self.pending.paused_mut() {
+            paused.secrets = secrets;
+        }
+    }
+}
+
+impl<L: Layout> Pending<L> {
+    /// [`Pending::paused`], to change it.
+    pub(crate) fn paused_mut(&mut self) -> Option<&mut Resolving<L>> {
+        if let Pending::Resolving(r)
+        | Pending::StepActions(r)
+        | Pending::TurnStart(r)
+        | Pending::ReplacingLoss(r)
+        | Pending::Returning(r) = self
+        {
+            Some(r)
+        } else {
+            None
+        }
+    }
 }
 
 impl Copy for Resolving<Small> {}
@@ -77,6 +131,7 @@ impl<L: Layout> std::hash::Hash for Resolving<L> {
             random,
             asks_hidden,
             asks_payment,
+            secrets,
         } = self;
         (record, question, knowledge).hash(h);
         if *hidden != 0 || *asks_hidden {
@@ -84,6 +139,9 @@ impl<L: Layout> std::hash::Hash for Resolving<L> {
         }
         if *random != 0 {
             random.hash(h);
+        }
+        if *secrets != 0 {
+            secrets.hash(h);
         }
         // A resolution no seat confirms payments in hashes as it did before the field.
         match asks_payment.sole() {
@@ -126,6 +184,20 @@ impl<L: Layout> Resolving<L> {
                     .is_some_and(|bits| bits & 1 != 0);
                 (!marked).then_some(answer)
             })
+    }
+
+    /// The answer that the record's entry `word` at `position` holds: the entry itself, less the
+    /// chooser that a secret one keeps with it.
+    pub fn answer_in(&self, position: usize, word: L::Index) -> L::Index {
+        let marked = u32::try_from(position)
+            .ok()
+            .and_then(|i| self.secrets.checked_shr(i))
+            .is_some_and(|bits| bits & 1 != 0);
+        if marked {
+            secret_answer::<L>(word).0
+        } else {
+            word
+        }
     }
 
     /// Each recorded value and whether it encodes a slot that changes with the layout.
