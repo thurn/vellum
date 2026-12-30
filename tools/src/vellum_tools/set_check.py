@@ -40,9 +40,10 @@ number (`kinds`), because a card's generated recordings are mostly variations of
 report file names them all. Without it the interface rules are the same, but the run cannot
 say which moments are new.
 
-`--mark`, the run before landing, also checks the citations and the lengths of the Rust files this
-change adds or edits, as `source:citations` and `source:file-length` do. A problem there fails the
-command, but no card's verdict or debts depend on it.
+`--mark`, the run before landing, also checks the files this change adds or edits, as
+`source:citations` (Rust) and `source:file-length` (Rust and Python) do, naming the long files
+before the build too. A problem there fails the command, but no card's verdict or debts depend
+on it.
 """
 
 from __future__ import annotations
@@ -730,6 +731,8 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
                 print("\n".join(problems))
             return 1 if problems else 0
         files = card_files_of(cards, base, marking=args.mark)
+        if args.mark and (long := set_sources.long_files(base)):
+            print("\n".join(long), flush=True)
         with hiding(cards):
             found = verify(
                 cards,

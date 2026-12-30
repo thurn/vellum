@@ -446,8 +446,7 @@
     "tools/tests/test_draft_scope.py": [
       "data/set-groups.json",
       "engine/crates/vellum_card/src/characteristics.rs",
-      "ignite/checks/rules.toml",
-      "tools/src/vellum_tools/ignite/rust.py"
+      "ignite/checks/rules.toml"
     ],
     "tools/tests/test_edit.py": [
       "tools/src/vellum_tools/bug_receiver.py",
@@ -584,8 +583,7 @@
       "justfile",
       "rustfmt.toml",
       "tools/src/vellum_tools/card_ingest/driver.py",
-      "tools/src/vellum_tools/card_recall.py",
-      "tools/src/vellum_tools/ignite/rust.py"
+      "tools/src/vellum_tools/card_recall.py"
     ],
     "tools/tests/test_ignite_rust.py": [
       "Cargo.lock",
@@ -1803,7 +1801,8 @@
     ],
     "tools/tests/test_set_check.py": [
       "data/card-text-allowlist.json",
-      "data/catalogs.json"
+      "data/catalogs.json",
+      "data/file-length-allowlist.json"
     ],
     "tools/tests/test_set_groups.py": [
       "data/card-store.tsv",
