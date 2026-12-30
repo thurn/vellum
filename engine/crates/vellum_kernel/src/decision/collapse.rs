@@ -9,7 +9,8 @@ use crate::layout::Layout;
 use crate::state::{State, Zone};
 
 /// Collapses interchangeable objects to one candidate each (§7.2). Keeps the first
-/// permanent in battlefield order or, for other objects, the lowest slot. The comparison
+/// permanent in battlefield order, the first card of a run in graveyard order or, for other
+/// objects, the lowest slot. The comparison
 /// ignores incarnation, timestamp and battlefield position. It compares the card, face,
 /// owner, counters, flags, copy, link, chosen value and other game state. An object
 /// another record of the state names ([`State::named`]: a target on the stack, a blocked
@@ -41,9 +42,23 @@ pub fn collapse<L: Layout>(s: &State<L>, candidates: Bitboard<L::Slot>) -> Bitbo
 #[inline(never)]
 fn collapse_several<L: Layout>(s: &State<L>, candidates: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
     collapse_with(s, candidates.iter(), |slot, kept| {
+        if s.object(slot).zone() == Zone::Graveyard {
+            return earlier_in_graveyard(s, slot, kept);
+        }
         // Off the battlefield both indices carry the same sentinel.
         s.object(slot).battlefield_index < s.object(kept).battlefield_index
     })
+}
+
+/// Whether `a` comes before `b`, another card of its graveyard, in that graveyard. See CR 404.2:
+/// "A player can examine the cards in any graveyard at any time but normally can't change their
+/// order." Keeping the first copy of a run leaves the others adjacent once it is chosen, so they
+/// are still one candidate for the next choice. Keeping one from the middle would split them.
+#[cold]
+#[inline(never)]
+fn earlier_in_graveyard<L: Layout>(s: &State<L>, a: L::Slot, b: L::Slot) -> bool {
+    let pile = s.graveyard(s.object(a).pile_seat());
+    pile.iter().find(|&&slot| slot == a || slot == b) == Some(&a)
 }
 
 /// Whether two object slots are represented by one candidate (architecture §7.2). Read-only

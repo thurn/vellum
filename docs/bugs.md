@@ -14857,3 +14857,12 @@ was not found and fixed in the same session. Newest first.
   equal payments of mana, so its unit test failed on staging.
   `Cost::mana_choice` now refuses equal ways. Guard:
   `other_choices_of_costs_are_refused` in `vellum_card`.
+
+- With three identical Blasted Landscapes in the graveyard, Herald of the
+  Forgotten could ask which of the two others to return after one had been
+  chosen, depending on which internal slot each copy had. The one candidate
+  offered for identical cards was the lowest slot, which could be the middle
+  copy of the three, and choosing it left two copies that were no longer
+  adjacent. The first copy in graveyard order is now offered. Guard: the
+  generated scenarios of Herald of the Forgotten in `vellum_cards`, which are
+  replayed under every slot order.
