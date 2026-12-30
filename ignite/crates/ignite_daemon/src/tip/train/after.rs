@@ -497,15 +497,10 @@ impl TipVerifier {
             };
             let families = family_costs(scores);
             let claim = ctx.config.tip.claim_seconds;
-            let quick = quick_families(
-                checks
-                    .iter()
-                    .filter(|check| overdue(check))
-                    .map(|check| {
-                        let cost = billions(scores, check, &families, claim);
-                        (check.family.as_str(), cost)
-                    }),
-            );
+            let quick = quick_families(checks.iter().filter(|check| overdue(check)).map(|check| {
+                let cost = billions(scores, check, &families, claim);
+                (check.family.as_str(), cost)
+            }));
             checks.sort_by_key(|check| !quick.contains(check.family.as_str()));
         }
     }
