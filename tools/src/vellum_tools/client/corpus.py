@@ -703,7 +703,9 @@ def coverage(
             if not names:
                 yield crate, Sweep([], [], 0)
                 continue
-            with pack.pinned(lambda: pack.record(recorder, "--cards", *names)) as selected:
+            with pack.pinned(
+                lambda: pack.record(recorder, "--cards", *names)
+            ) as selected:
                 result = _coverage_signatures(inspector, selected, signatures)
             yield crate, result
 
