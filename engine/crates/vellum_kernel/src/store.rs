@@ -69,10 +69,6 @@ pub enum Duration {
     /// "For as long as [the source] remains on the battlefield" (see CR 611.2b): it ends as
     /// the effect's source leaves the battlefield ([`State::start_bound`]).
     WhileSourceHere,
-    /// "Until [the source] leaves the battlefield": [`Duration::WhileSourceHere`], except that it
-    /// goes on while the source is phased out (see
-    /// [CR 702.26d](https://yawgatog.com/resources/magic-rules/#R70226d)), which isn't leaving.
-    UntilSourceLeaves,
     /// "For as long as [the source] remains tapped" (see CR 611.2b): it ends as the effect's
     /// source untaps ([`State::end_unbound`]) or leaves the battlefield.
     WhileSourceTapped,
@@ -135,6 +131,10 @@ pub enum Duration {
     /// the start, and as the next turn begins, whoever takes it, it becomes "until end of turn"
     /// ([`State::shorten`]), and so ends in that turn's cleanup step.
     EndOfNextTurn,
+    /// "Until [the source] leaves the battlefield": [`Duration::WhileSourceHere`], except that it
+    /// goes on while the source is phased out (see
+    /// [CR 702.26d](https://yawgatog.com/resources/magic-rules/#R70226d)), which isn't leaving.
+    UntilSourceLeaves,
     /// "Until a player casts a creature spell" (see CR 611.2a), of a layer change on one permanent:
     /// it ends as a spell of a card type becomes cast ([`State::end_until_player_casts`]). The
     /// types are those the effect's source card names ([`GameTable::cast_that_ends`]), which have no
@@ -282,37 +282,6 @@ impl Duration {
             || matches!(self, Duration::Seated(bound) if matches!(bound.kind(), SeatBoundKind::Monarch))
     }
 
-    /// The variant's number, which the hash writes first, as the derived hash did.
-    const fn variant(self) -> isize {
-        match self {
-            Duration::EndOfTurn => 0,
-            Duration::Seated(_) => 1,
-            Duration::Indefinite => 2,
-            Duration::WhileControlled => 3,
-            Duration::WhileAttached => 4,
-            Duration::EndOfCombat => 5,
-            Duration::WhileSourceHere => 6,
-            Duration::WhileSourceTapped => 7,
-            Duration::UntilAnotherExiled => 8,
-            Duration::WhileCounter => 9,
-            Duration::WhileHolderAttached => 10,
-            Duration::UntilNextEndStep => 11,
-            Duration::WhileTapped => 12,
-            Duration::WhileSuspected => 13,
-            Duration::UntilCastFromExile => 14,
-            Duration::ControllersNextCombat => 15,
-            Duration::WhileStaticApplies => 16,
-            Duration::ControllersNextTurn => 17,
-            Duration::WhileMatches => 18,
-            Duration::UntilTurnedFaceDown => 19,
-            Duration::AddedCombat => 20,
-            Duration::EndOfNextTurn => 21,
-            Duration::UntilSourceLeaves => 22,
-            Duration::UntilPlayerCasts => 24,
-            Duration::WhileTopOfLibrary => 23,
-        }
-    }
-
     /// The duration as a save's description words it.
     pub(crate) fn words(self) -> String {
         match self {
@@ -367,10 +336,11 @@ impl Duration {
 /// Written by hand so that every duration the kernel had before [`Duration::Seated`] named
 /// more than "until your next turn" hashes as its derived hash did: the variant's number as
 /// an `isize`, then for a seated duration the seat, then its kind only when the kind is not
-/// "until your next turn".
+/// "until your next turn". The number is the discriminant the compiler gives the variant, so no
+/// two share one. A new variant goes last, which moves no other variant's hash.
 impl Hash for Duration {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.variant().hash(state);
+        std::mem::discriminant(self).hash(state);
         if let Duration::Seated(bound) = self {
             bound.seat().hash(state);
             if bound.kind() != SeatBoundKind::NextTurn {

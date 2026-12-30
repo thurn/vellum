@@ -13994,6 +13994,7 @@ was not found and fixed in the same session. Newest first.
 - An effect that lasts until a player casts a spell hashed the same as one that
   lasts until its source leaves, so the search could take two different
   positions for one. Two changes that landed apart each gave their new
-  `Duration` variant the number 22 in `Duration::variant`. Each variant has its
-  own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
-  arms with one number.
+  `Duration` variant the number 22 by hand, and a later renumbering disagreed
+  with the list in `layout_contract`, which failed. The hash now writes the
+  variant's discriminant. Guard: the compiler, which gives each variant its own
+  discriminant.
