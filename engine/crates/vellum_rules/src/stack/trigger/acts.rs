@@ -352,6 +352,7 @@ pub(super) fn acted<L: Layout>(
         | Act::Investigate
         | Act::Exerts
         | Act::CountersSpell
+        | Act::HasCastSpellCountered
         | Act::Clashes
         | Act::WinsClash
         | Act::FacesDilemma

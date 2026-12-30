@@ -266,6 +266,21 @@ impl Ability {
         self.flags & CANT_BE_COPIED != 0
     }
 
+    /// "This ability still resolves if its target becomes illegal." An ability whose targets are
+    /// all illegal is removed from the stack without this
+    /// ([CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)); with it, it resolves,
+    /// and its instructions still do nothing to an illegal target. Gilded Drake.
+    #[must_use]
+    pub const fn resolves_without_targets(self) -> Ability {
+        self.flagged(RESOLVES_WITHOUT_TARGETS, true)
+    }
+
+    /// Whether it has [`Ability::resolves_without_targets`].
+    #[must_use]
+    pub const fn says_it_resolves_without_targets(&self) -> bool {
+        self.flags & RESOLVES_WITHOUT_TARGETS != 0
+    }
+
     /// Whether only the opponents of its object's controller may activate it
     /// ([`Ability::opponents_only`]).
     #[inline]

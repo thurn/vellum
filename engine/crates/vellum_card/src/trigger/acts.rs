@@ -342,6 +342,14 @@ crate::bit_kinds! {
         ///
         /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
         CountersSpell,
+        /// A spell the player cast is countered ([CR 701.6a]): "To counter a spell or ability
+        /// means to cancel it, removing it from the stack." It doesn't matter who controls what
+        /// counters it. Raised once for each spell, once it has left the stack. A copy that
+        /// nobody cast is no such spell, and neither is one that doesn't resolve because its
+        /// targets are illegal (see CR 608.2b). Multani's Presence's.
+        ///
+        /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+        HasCastSpellCountered,
         /// A player activates an outlast ability ([CR 702.107a]): "“Outlast [cost]” means “[Cost],
         /// {T}: Put a +1/+1 counter on this creature. Activate only as a sorcery.”" Any ability
         /// with those words is one ([`crate::Ability::is_outlast`]), whether the permanent prints
@@ -482,6 +490,7 @@ impl Act {
             | Act::Exerts
             | Act::ActivatesMana
             | Act::CountersSpell
+            | Act::HasCastSpellCountered
             | Act::ActivatesOutlast
             | Act::Champions
             | Act::Clashes
@@ -538,6 +547,7 @@ impl Acts {
         .or(Acts::of(Act::Exerts))
         .or(Acts::of(Act::ActivatesMana))
         .or(Acts::of(Act::CountersSpell))
+        .or(Acts::of(Act::HasCastSpellCountered))
         .or(Acts::of(Act::Clashes))
         .or(Acts::of(Act::WinsClash))
         .or(Acts::of(Act::FacesDilemma))
@@ -694,6 +704,12 @@ impl Trigger {
     /// [`crate::Amount::Carried`].
     pub const fn pays_life(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::PaysLife))
+    }
+
+    /// "Whenever a spell these players have cast is countered" ([`Act::HasCastSpellCountered`]):
+    /// Multani's Presence's.
+    pub const fn has_cast_spell_countered(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::HasCastSpellCountered))
     }
 
     /// "Whenever [whose] foretell a card" ([`Act::Foretells`]): Dream Devourer's.

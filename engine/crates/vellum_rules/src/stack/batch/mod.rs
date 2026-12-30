@@ -94,7 +94,10 @@ pub(super) fn try_resolve<L: Layout>(
     }
     let legal = legal_targets(s, t, &entry, ability);
     // see CR 608.2b: if all targets are illegal, the whole batch fails to resolve.
-    if !entry.targets.is_empty() && legal.is_empty() {
+    if !entry.targets.is_empty()
+        && legal.is_empty()
+        && !ability.says_it_resolves_without_targets()
+    {
         let _ = s.pop_resolving_entry(t);
         sink.enter_resolution(|| s.stack().len());
         if is_spell {

@@ -26,6 +26,11 @@ impl Ctx {
             let control = if third { "controls" } else { "control" };
             return format!("whenever a spell or ability {who} {control} counters a spell");
         }
+        if acts.is_only(Act::HasCastSpellCountered) {
+            // "Whenever a spell you've cast is countered".
+            let have = if third { format!("{who} has") } else { format!("{who}'ve") };
+            return format!("whenever a spell {have} cast is countered");
+        }
         if acts.is_only(Act::Milled) {
             return self.mills_trigger_text(trigger, who, third);
         }

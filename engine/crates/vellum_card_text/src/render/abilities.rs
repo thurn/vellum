@@ -199,7 +199,13 @@ impl Ctx {
                 self.limit_reminder(ability, &mut text);
                 return text;
             }
-            AbilityKind::Triggered => self.triggered(ability),
+            AbilityKind::Triggered => {
+                let mut clauses = self.triggered(ability);
+                if ability.says_it_resolves_without_targets() {
+                    clauses.push("this ability still resolves if its target becomes illegal".into());
+                }
+                clauses
+            }
             AbilityKind::Static if ability.lingers() => self.lingering(ability),
             AbilityKind::Static => self.static_clauses(ability),
             AbilityKind::Replacement => self.replacement(ability),

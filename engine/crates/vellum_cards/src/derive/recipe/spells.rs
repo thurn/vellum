@@ -201,6 +201,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::PaysEcho
         | Act::ActivatesMana
         | Act::CountersSpell
+        | Act::HasCastSpellCountered
         | Act::Milled
         | Act::TapsForTeamwork => return None,
     };
