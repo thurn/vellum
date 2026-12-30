@@ -47,10 +47,12 @@ was not found and fixed in the same session. Newest first.
   `each_token_dealt_damage_gets_one_counter` and
   `each_token_dealt_enough_damage_gets_one_counter` in `counter_stacks`. No type
   makes a new trigger event say whether each token triggers for itself.
-- Eye of Doom put each player's doom counter before the next player chose, so
-  an ability that triggers on counters being put could trigger once per counter.
-  An effect of several steps under "each player" is grouped a step and a player
-  at a time. The choices and the counters are now one instruction
+
+- Eye of Doom put each player's doom counter before the next player chose, so an
+  ability that triggers on counters being put could trigger once per counter. An
+  effect of several steps under "each player" is grouped a step and a player at
+  a time. The choices and the counters are now one instruction
+
 - Eye of Doom put each player's doom counter before the next player chose, so an
   ability that triggers on counters being put could trigger once per counter. An
   effect of several steps under "each player" is grouped a step and a player at
