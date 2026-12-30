@@ -318,9 +318,8 @@ commit.
   behavior). Add a regression test in `ignite/crates/ignite_hub/tests/dashboard_*.rs`
   for HTML, route, or data faults and/or a headless Playwright check for layout,
   CSS, or JavaScript interaction faults, and capture before/after Playwright
-  screenshots matching the reported viewport and theme. Run
-  `cargo clippy -p ignite_hub --all-targets -- -D warnings` in `ignite/` and
-  `ignite test ignite: ignite-lint: ignite-clippy:` before `ignite land` (changes
+  screenshots matching the reported viewport and theme. Land with
+  `ignite land`, which runs formatting, clippy and the tests itself (changes
   under `ignite/` must land alone). After landing, run the
   `ignite wait deploy-<commit>` command `ignite land` prints until the hub runs
   the release, fetch the live page or its fingerprinted asset with `curl` to

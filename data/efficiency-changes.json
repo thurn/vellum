@@ -6110,5 +6110,10 @@
     "label": "A tip round's listings build the client's test programs before the engine's programs and the Rust tests, by a new `round_turn` of each product, instead of whichever asks first. In release trains 66, 68 and 69 the client's builds queued 11 to 18 minutes behind a nine-minute build of the engine's programs.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The `bugfix` skill no longer tells a worker on a dashboard report to run Clippy and Ignite's test families before `ignite land`, which runs them itself.",
+    "metric": "repeated-command agent-hours a week for run cargo clippy in tier:high",
+    "expect": "down"
   }
 ]
