@@ -236,6 +236,11 @@ impl Ctx {
                 Some(&Filter::Token) => format!("Equip creature token {mana}"),
                 Some(&Filter::Commander) => format!("Equip commander {mana}"),
                 Some(&Filter::All(_)) => format!("Equip worthy {mana}"),
+                // "Equip Shaman, Warlock, or Wizard {1}".
+                Some(&types @ Filter::AnyOf(_)) => {
+                    let types = self.noun(types, Kind::Permanent).singular(Kind::Permanent);
+                    format!("Equip {types} {mana}")
+                }
                 _ => format!("Equip {mana}"),
             };
             // "Equip {4}. This ability costs {1} less to activate for each ...".

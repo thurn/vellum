@@ -30,6 +30,7 @@ from vellum_tools import (
     casting_facts,
     xmage_export,
     xmage_forced,
+    xmage_entry_order,
     xmage_guards,
     xmage_java,
     xmage_optional,
@@ -1046,13 +1047,16 @@ def test_a_land_that_may_enter_tapped_answers_xmages_order_where_lands_enter_unt
             oracle={
                 "Minstrel": "Lands you control enter untapped.",
                 "Royal City": "This land enters tapped.",
+                "Gatehouse": "Gates you control enter untapped.",
+                "Guildgate": "This land enters tapped.",
                 "Foundry": "As this land enters, you may pay 2 life. If you don't, it enters tapped.",
             }
         ),
+        faces=SimpleNamespace(subtypes={"Guildgate": ["Gate"]}),
         setup={
             "players": [
                 {"battlefield": [{"card": "Minstrel"}]},
-                {"battlefield": []},
+                {"battlefield": [{"card": "Gatehouse"}]},
             ]
         },
         player=lambda seat: "playerA" if seat == 0 else "playerB",
@@ -1062,7 +1066,7 @@ def test_a_land_that_may_enter_tapped_answers_xmages_order_where_lands_enter_unt
 
     def lines(seat: int, card: str) -> list[str]:
         emitted.clear()
-        xmage_guards.order_entering_untapped(exporter, seat, card)
+        xmage_entry_order.order_entering_untapped(exporter, seat, card)
         return list(emitted)
 
     assert lines(0, "Royal City") == ['setChoice(playerA, "Royal City");']
@@ -1071,7 +1075,17 @@ def test_a_land_that_may_enter_tapped_answers_xmages_order_where_lands_enter_unt
         "setChoice(playerA, false);",
     ]
     assert lines(0, "Island") == []
+    # The other player's permanent is about Gates alone.
     assert lines(1, "Royal City") == []
+    assert lines(1, "Guildgate") == ['setChoice(playerB, "Guildgate");']
+
+    # XMage asks about a starting permanent only if the effect is there before it.
+    emitted.clear()
+    xmage_entry_order.order_setup_untapped(
+        exporter, 0, [{"card": "Minstrel"}, {"card": "Royal City"}]
+    )
+    xmage_entry_order.order_setup_untapped(exporter, 1, [{"card": "Guildgate"}])
+    assert emitted == ['setChoice(playerA, "Royal City");']
 
 
 def test_die_rolls_replay_vellums_results() -> None:

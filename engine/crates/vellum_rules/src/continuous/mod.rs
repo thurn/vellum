@@ -254,8 +254,7 @@ pub(crate) fn instruction<L: Layout>(
     let (duration, exiled) = until_cast::begins(run, duration);
     // An effect on a permanent spell also applies to the permanent it becomes (see CR 400.7a).
     if matches!(duration, Duration::WhileControlled | Duration::Indefinite)
-        || (duration == Duration::EndOfTurn
-            && matches!(objects, Objects::TriggeredOn | Objects::Those))
+        || (ends_at_a_time(duration) && matches!(objects, Objects::TriggeredOn | Objects::Those))
     {
         on_spells(run, objects, modifications, duration)?;
     }
@@ -507,6 +506,20 @@ fn start_and_report_pt<L: Layout>(
     }
     game.sink.apart();
     Ok(())
+}
+
+/// Whether `duration` ends at a time in this turn or in its controller's next turn, whatever
+/// happens to the object it is about: "until end of turn", "until your next turn".
+const fn ends_at_a_time(duration: Duration) -> bool {
+    let seated = if let Duration::Seated(bound) = duration {
+        matches!(
+            bound.kind(),
+            SeatBoundKind::NextTurn | SeatBoundKind::EndOfNextTurn | SeatBoundKind::NextEndStep
+        )
+    } else {
+        false
+    };
+    seated || matches!(duration, Duration::EndOfTurn)
 }
 
 /// The spells among `objects` get `modifications` for `duration`, as an effect that lasts while

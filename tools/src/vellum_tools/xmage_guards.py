@@ -190,25 +190,6 @@ def refuse_tapped_land_under_type_change(exporter: Exporter, card: str) -> None:
         )
 
 
-def order_entering_untapped(exporter: Exporter, seat: object, card: str) -> None:
-    """Answers XMage's question about a land that enters tapped, or taps unless its player pays
-    life, where a permanent they start with says "Lands you control enter untapped." XMage asks
-    which effect to apply first (CR 616.1), and then for the life. Vellum asks nothing: the
-    land's own effect applies first, no life is paid, and the land enters untapped."""
-    oracle = exporter.cards.oracle
-    text = oracle.get(card, "")
-    pays = "enters, you may pay" in text
-    player = cast("list[Json]", exporter.setup["players"])[cast(int, seat)]
-    if (pays or "enters tapped" in text) and any(
-        "Lands you control enter untapped." in oracle.get(cast(str, p["card"]), "")
-        for p in cast("list[Json]", player["battlefield"])
-    ):
-        who = exporter.player(seat)
-        exporter.emit(f"setChoice({who}, {java_string(card)});")
-        if pays:
-            exporter.emit(f"setChoice({who}, false);")
-
-
 def refuse_targeted_step_trigger(exporter: Exporter, step: str) -> None:
     """Refuses a stop at a step that a permanent in play has a targeted trigger for.
     XMage puts that trigger on the stack, and asks its controller for the target, as the

@@ -45,6 +45,7 @@ from . import (
     xmage_costs,
     xmage_devour,
     xmage_division,
+    xmage_entry_order,
     xmage_exile,
     xmage_forced,
     xmage_guards,
@@ -433,7 +434,11 @@ class Exporter:
                 )
             for key in ("hand", "battlefield", "graveyard", "exile", "library"):
                 if key == "battlefield":
-                    for index, permanent in enumerate(cast(list[Json], setup[key])):
+                    battlefield = cast(list[Json], setup[key])
+                    for index, permanent in enumerate(battlefield):
+                        xmage_entry_order.order_setup_untapped(
+                            self, seat, battlefield[: index + 1]
+                        )
                         xmage_guards.refuse_setup_discard_replacement(
                             self, permanent, cast(list[str], setup["hand"])
                         )
@@ -524,7 +529,7 @@ class Exporter:
             self.prepare(who, p)
             name = self.faces.land_back.get(card, card)
             xmage_guards.refuse_tapped_land_under_type_change(self, name)
-            xmage_guards.order_entering_untapped(self, action["player"], name)
+            xmage_entry_order.order_entering_untapped(self, action["player"], name)
             selector = xmage_exile.land_selector(self, action, p, name)
             self.emit(f"playLand({self.at(p)}, {who}, {java_string(selector)});")
             following = self.actions[self.index + 1 : self.index + 2]

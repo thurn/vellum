@@ -213,6 +213,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     eligibility::BY_CARD,
     elsewhere::BY_CARD,
     elves::BY_CARD,
+    dragon_and_gate_mana::BY_CARD,
     equip_costs::BY_CARD,
     emblem_damage_limits::BY_CARD,
     emblems::BY_CARD,

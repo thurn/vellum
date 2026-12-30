@@ -561,6 +561,34 @@ fn an_x_the_text_defines_gives_way_to_the_mana_it_comes_to() {
     );
 }
 
+/// Belt of Giant Strength's reduction reads the target's power, and Robe of the Archmagi's second
+/// equip ability takes a creature of any of three types.
+#[test]
+fn equip_lines_name_the_targets_power_and_several_types() {
+    use crate::Subtype;
+    use crate::prelude::{Filter, Players, TargetSpec, Types, mana, target};
+    static CASTERS: [TargetSpec; 1] = [TargetSpec::permanent(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
+        Filter::AnyOf(&[
+            Filter::Subtype(Subtype::Shaman),
+            Filter::Subtype(Subtype::Warlock),
+            Filter::Subtype(Subtype::Wizard),
+        ]),
+    ]))];
+    static CASTERS_ONLY: Ability = Ability::equip_quality(&CASTERS, mana("{1}"));
+    static BY_POWER: Ability = Ability::equip(mana("{10}")).costs_less_by(&Amount::Power(target()));
+    assert_eq!(
+        render_ability(&CASTERS_ONLY),
+        "Equip Shaman, Warlock, or Wizard {1}"
+    );
+    assert_eq!(
+        render_ability(&BY_POWER),
+        "Equip {10}. This ability costs {X} less to activate, where X is the power of the \
+         creature it targets."
+    );
+}
+
 /// Bludgeon Brawl gives an artifact "equip {X}", where X is that artifact's mana value. The mana it
 /// comes to takes the place of X once it is known.
 #[test]

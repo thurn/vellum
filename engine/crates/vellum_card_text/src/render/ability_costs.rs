@@ -157,23 +157,27 @@ impl Ctx {
     pub(super) fn reduction_sentence(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
         let aimed = match ability.aimed_cost_reduction() {
-            Some(&Amount::ColorsOf(Objects::Target(spec))) => Some((spec, "color of".to_owned())),
-            Some(&Amount::Counters(Objects::Target(spec), kind)) => {
-                Some((spec, format!("{} counter on", kind.name())))
+            Some(&Amount::ColorsOf(Objects::Target(spec))) => {
+                Some((spec, "{1} less to activate for each color of".to_owned()))
             }
+            Some(&Amount::Counters(Objects::Target(spec), kind)) => Some((
+                spec,
+                format!("{{1}} less to activate for each {} counter on", kind.name()),
+            )),
+            Some(&Amount::Power(Objects::Target(spec))) => Some((
+                spec,
+                "{X} less to activate, where X is the power of".to_owned(),
+            )),
             _ => None,
         };
-        if let Some((spec, each)) = aimed
+        if let Some((spec, less)) = aimed
             && let Some(target) = ability.targets().get(spec.index())
         {
             // "The creature it targets": whose it is goes without saying.
             let phrase = self.target_phrase(*target);
             let noun = phrase.strip_prefix("target ").unwrap_or(&phrase);
             let noun = noun.strip_suffix(" you control").unwrap_or(noun);
-            let _ = write!(
-                text,
-                " This ability costs {{1}} less to activate for each {each} the {noun} it targets."
-            );
+            let _ = write!(text, " This ability costs {less} the {noun} it targets.");
             return;
         }
         if let Some((generic, filter)) = ability.target_reduction()

@@ -21193,5 +21193,30 @@
       "spent to pay that cost. The same is true for effects that say 'mana of ",
       "any type can be spent.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Belt of Giant Strength",
+    "scenario": [
+      "Belt of Giant Strength costs no more for a creature with negative power"
+    ],
+    "reason": [
+      "XMage takes the target's power as the reduction without treating a ",
+      "negative power as zero, so a creature with power -2 makes the equip ",
+      "ability cost {2} more, and the ten lands left cannot pay for it."
+    ],
+    "code": "Mage.Sets/src/mage/cards/b/BeltOfGiantStrength.java#reduceCost",
+    "cr": [
+      "CR 107.1b (https://yawgatog.com/resources/magic-rules/#R1071b): \"Most ",
+      "of the time, the Magic game uses only positive numbers and zero. You ",
+      "can't choose a negative number, deal negative damage, gain negative ",
+      "life, and so on. However, it's possible for a game value, such as a ",
+      "creature's power, to be less than zero. If a calculation or comparison ",
+      "needs to use a negative value, it does so. If a calculation that would ",
+      "determine the result of an effect yields a negative number, zero is ",
+      "used instead, unless that effect doubles, triples, or sets to a ",
+      "specific value a player's life total or the power and/or toughness of ",
+      "a creature or creature card.\""
+    ]
   }
 ]

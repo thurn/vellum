@@ -321,7 +321,9 @@ impl Ctx {
         count: Amount,
     ) -> Vec<String> {
         // What enters is the permanent the spell becomes, named by the cast trigger's filter.
-        let what = if spells == Objects::TriggeredOn
+        let what = if self.names_you_spending() {
+            self.objects(spells)
+        } else if spells == Objects::TriggeredOn
             && let Some(Subject::A(filter) | Subject::Another(filter)) =
                 self.trigger.map(|t| t.subject)
         {

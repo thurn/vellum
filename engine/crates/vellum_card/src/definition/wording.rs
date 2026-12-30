@@ -17,7 +17,7 @@ pub enum Join {
     StopThen,
     /// "Put a +1/+1 counter on this creature and a +1/+1 counter on target creature": "and",
     /// with the verb said once. Also a subject said once: "gets +3/+3 until end of turn
-    /// and must be blocked".
+    /// and must be blocked", or "enters with a counter on it and gains hexproof".
     AndShared,
 }
 
@@ -127,6 +127,7 @@ pub struct Wording {
     time_last: bool,
     others_together: bool,
     target_first: bool,
+    you_spend: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -178,6 +179,7 @@ impl Wording {
             time_last: false,
             others_together: false,
             target_first: false,
+            you_spend: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -602,6 +604,22 @@ impl Wording {
     /// Whether the card records [`Wording::says_put_onto`].
     pub const fn names_put_onto(&self) -> bool {
         self.puts_onto
+    }
+
+    /// "When you spend this mana to cast a Dragon creature spell, it enters with ...", of the
+    /// ability that mana triggers ([`crate::Rider::Triggers`]), where another card says "When that
+    /// mana is spent to cast ..., that spell ...".
+    #[must_use]
+    pub const fn says_you_spend(self) -> Wording {
+        Wording {
+            you_spend: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_you_spend`].
+    pub const fn names_you_spending(&self) -> bool {
+        self.you_spend
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a
