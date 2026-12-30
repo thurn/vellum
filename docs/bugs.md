@@ -64,6 +64,10 @@ was not found and fixed in the same session. Newest first.
   an ability that triggers on counters being put could trigger once per counter.
   An effect of several steps under "each player" is grouped a step and a player
   at a time. The choices and the counters are now one instruction
+- Eye of Doom put each player's doom counter before the next player chose, so an
+  ability that triggers on counters being put could trigger once per counter. An
+  effect of several steps under "each player" is grouped a step and a player at
+  a time. The choices and the counters are now one instruction
   (`CountersOnChosen`). Guard: the three-player scenario of Eye of Doom. No type
   stops another card from writing the same steps.
 
