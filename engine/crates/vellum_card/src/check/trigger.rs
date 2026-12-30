@@ -337,7 +337,8 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
     if matches!(objects, Objects::Carried)
         && (super::prevention::offers_damage(ability)
             || super::prevention::puts_prevented_counters(ability)
-            || exiles_dying(ability))
+            || exiles_dying(ability)
+            || super::regeneration::changes_the_regenerated(ability))
     {
         return Ok(());
     }

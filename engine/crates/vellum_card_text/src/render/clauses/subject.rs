@@ -149,6 +149,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::CounterInto { .. }
         | Effect::Destroy { .. }
         | Effect::Regenerate(_)
+        | Effect::RegenerateThen { .. }
         | Effect::RemoveAllDamage(_)
         | Effect::Tap(_)
         | Effect::Untap(_)

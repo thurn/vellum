@@ -220,6 +220,7 @@ impl Effect {
             | Effect::PutOntoAttached { .. }
             | Effect::Reflexive { .. }
             | Effect::Regenerate(_)
+            | Effect::RegenerateThen { .. }
             | Effect::RemoveAllDamage(_)
             | Effect::RemoveAllCounters(_)
             | Effect::RemoveAllCountersFrom(_)

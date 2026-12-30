@@ -4,6 +4,7 @@
 use crate::continuous::{Duration, Governed, ManaChange, Modification, RuleChange, When};
 use crate::effect::{Amount, ByChoice, ChoiceEffect, Effect, KeywordEffect, Objects, Players};
 use crate::filter::Filter;
+use crate::index::AbilityIx;
 
 /// [`Effect::Modify`]: "[objects] get, gain or become [modifications] [duration]", the
 /// parts of one effect that begin together.
@@ -207,6 +208,21 @@ pub const fn phase_out_until_this_leaves_tapped(objects: Objects) -> Effect {
 /// [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
 pub const fn regenerate(objects: Objects) -> Effect {
     Effect::Regenerate(objects)
+}
+
+/// [`Effect::RegenerateThen`]: "Regenerate [permanents]", and what follows when this shield is used.
+/// `then` is the place on the face of the ability that says it. One written with
+/// [`crate::Trigger::REFLEXIVE`] is "When it regenerates this way, [effect]", which uses the stack
+/// (see CR 603.12). One written with [`crate::Replacement::IF_REGENERATED`] is "[effect] if it
+/// regenerates this way", which happens as the permanent is tapped, as part of the replacement (see
+/// CR 614.6), and names that permanent as [`Objects::Carried`]. Each shield has its own: two
+/// activations make two shields, another shield does nothing more, and one that expires unused does
+/// nothing. Skeleton Scavengers, Debt of Loyalty.
+pub const fn regenerate_then(objects: Objects, then: u8) -> Effect {
+    Effect::RegenerateThen {
+        objects,
+        then: AbilityIx::new(then),
+    }
 }
 
 /// [`Effect::RemoveAllDamage`]: "all damage already dealt to [permanents] is healed", the removal

@@ -266,7 +266,7 @@ impl<L: Layout> State<L> {
                 | Payload::RuleWords(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)
-                | Payload::Regeneration
+                | Payload::Regeneration(_)
                 | Payload::Prevent(_)
                 | Payload::Copy(_)
                 | Payload::EntryChoice(_)

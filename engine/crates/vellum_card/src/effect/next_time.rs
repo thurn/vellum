@@ -35,6 +35,15 @@ pub enum NextTime {
     ///
     /// [CR 701.46a]: https://yawgatog.com/resources/magic-rules/#R70146a
     AdaptAsBare(Objects),
+    /// "During your next untap step, as you untap your permanents, return [permanents] to their
+    /// owners' hands" (see [CR 502.3]). It is no trigger: it is part of the turn-based action, so
+    /// nobody can respond. A permanent returns even if it could not untap or was untapped already,
+    /// and one that has left the battlefield since is a new object and stays (see CR 400.7). "Your"
+    /// is the controller of the ability, whoever controls the permanent then. If that player skips
+    /// their untap step, it waits for the next one. Undiscovered Paradise.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    ReturnAsYouUntap(Objects),
     /// "Tap [objects]. Those [creatures] don't untap during [player]'s next untap step": mark
     /// every selected object for the named player's next untap even if it was already tapped
     /// (see [CR 502.3]). The set is chosen once, as this is carried out, and the named player is

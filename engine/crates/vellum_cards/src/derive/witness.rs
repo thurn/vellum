@@ -362,6 +362,7 @@ pub(super) fn skips_untap(def: &CardDef) -> bool {
                             | vellum_card::NextTime::KeepAllTapped(..)
                             | vellum_card::NextTime::TapAndSkipUntapOf { .. }
                             | vellum_card::NextTime::SkipUntapOf { .. }
+                            | vellum_card::NextTime::ReturnAsYouUntap(_)
                     ))
             ) || stuns(e)))
     })

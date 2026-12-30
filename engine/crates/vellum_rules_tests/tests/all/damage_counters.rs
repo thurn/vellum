@@ -342,7 +342,7 @@ fn minus_one_counters_stay_through_regeneration_and_cleanup() {
     let permanent = g.s.permanent(giant_ref).unwrap();
     refresh(&mut g);
     with_game(&g.t, &mut g.s, &mut g.x, giant, |game, resolution| {
-        let shield = Continuous::Regeneration(permanent);
+        let shield = Continuous::Regeneration(permanent, None);
         continuous::start(game, resolution, shield, Duration::EndOfTurn).unwrap();
     });
     let source = g.s.object_ref(source);

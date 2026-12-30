@@ -21184,5 +21184,27 @@
       "x/x"
     ],
     "extra": []
+  },
+  "Duplicity": {
+    "reason": "wording",
+    "note": "After the hand is exiled, the cards you own exiled with it, other than those just exiled, go to your hand; with the exile optional as a whole, this is what \"if you do, put all other\" says.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Skeleton Scavengers": {
+    "reason": "wording",
+    "note": "The cost is {X}, where X is the number of +1/+1 counters on it, which is {1} for each of those counters.",
+    "missing": [
+      "pay",
+      "{1}"
+    ],
+    "extra": [
+      "x",
+      "{x}"
+    ]
   }
 }

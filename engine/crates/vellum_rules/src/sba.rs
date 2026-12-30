@@ -60,7 +60,7 @@ fn check_with<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    chosen: &[(L::Slot, L::Slot)],
+    chosen: &[(L::Slot, Option<L::Slot>)],
 ) -> Result<bool, Full> {
     if losses::check_losses(s, t, sink)? {
         return Ok(true);
@@ -260,7 +260,7 @@ fn perform<L: Layout>(
     tokens: Bitboard<L::Slot>,
     Extra { loose, sacrifices }: Extra<L>,
     legends: bool,
-    chosen: &[(L::Slot, L::Slot)],
+    chosen: &[(L::Slot, Option<L::Slot>)],
     exile: Option<Bitboard<L::Slot>>,
 ) -> Result<bool, Full> {
     let replaces = t.can(Capability::ReplacesDestruction);

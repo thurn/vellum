@@ -36,7 +36,7 @@ pub(super) fn lethal<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot
 pub(super) fn ask<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    chosen: &[(L::Slot, L::Slot)],
+    chosen: &[(L::Slot, Option<L::Slot>)],
 ) -> Result<bool, Full> {
     let lethal = lethal(s, t);
     let asks = replacement::unresolved_destruction(s, t, lethal, chosen)?.is_some();
@@ -56,7 +56,7 @@ pub(super) fn ask<L: Layout>(
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    chosen: &[(L::Slot, L::Slot)],
+    chosen: &[(L::Slot, Option<L::Slot>)],
 ) -> Result<Decision<L>, Full> {
     let open = replacement::unresolved_destruction(s, t, lethal(s, t), chosen)?;
     Ok(open
@@ -64,18 +64,19 @@ pub(crate) fn decision<L: Layout>(
         .decision)
 }
 
-/// Answers the open choice with `option`: the permanent whose effect applies, or [`Opt::Done`] for a regeneration shield.
+/// Answers the open choice with `option`: the permanent whose effect applies, or [`Opt::Done`] for a
+/// regeneration that no object is named for.
 /// The next choice opens, or the state-based actions are performed.
 pub(crate) fn answer<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    chosen: &[(L::Slot, L::Slot)],
+    chosen: &[(L::Slot, Option<L::Slot>)],
     option: Option<Opt<L>>,
 ) -> Result<(), Full> {
     let open = replacement::unresolved_destruction(s, t, lethal(s, t), chosen)?;
     let slot = open.expect("a destruction with several replacements").slot;
-    let by = replacement::named(option.unwrap_or(Opt::Done), slot);
+    let by = replacement::named(option.unwrap_or(Opt::Done));
     let chosen = [chosen, &[(slot, by)]].concat();
     s.settle_question();
     check_with(s, t, sink, &chosen).map(|_| ())

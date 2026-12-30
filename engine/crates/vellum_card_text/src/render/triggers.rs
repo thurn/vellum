@@ -5,6 +5,7 @@ mod acting;
 mod antecedent;
 mod attackers;
 mod cancelable;
+mod control_lost;
 mod damage;
 mod drawn;
 mod mana;
@@ -497,6 +498,10 @@ impl Ctx {
                     format!("whenever {}'s cumulative upkeep is paid", self.this)
                 }
             }
+            TriggerEvent::CumulativeUpkeepUnpaid => {
+                let not = if third { "doesn't" } else { "don't" };
+                format!("when {who} {not} pay {}'s cumulative upkeep", self.this)
+            }
             TriggerEvent::RolledDice => super::dice::rolled(&player_verb("roll"), None),
             TriggerEvent::RolledNatural(n) => super::dice::rolled(&player_verb("roll"), Some(n)),
             TriggerEvent::RolledAtLeast(n) => {
@@ -651,6 +656,7 @@ impl Ctx {
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid
+            | TriggerEvent::CumulativeUpkeepUnpaid
             | TriggerEvent::RolledNatural(_)
             | TriggerEvent::RolledAtLeast(_)
             | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)

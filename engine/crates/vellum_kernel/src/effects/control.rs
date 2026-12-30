@@ -318,8 +318,12 @@ impl<L: Layout> State<L> {
             }
             (Affects::Player(p), Payload::Damage(change)) if p == player => change.is_everyones(),
             (Affects::Player(p), _) if p == player => false,
-            // The player has no further untap step for a permanent to stay tapped through.
-            (_, Payload::OneTime(OneTime::SkipUntapOf(p))) if p == player => false,
+            // The player has no further untap step.
+            (_, Payload::OneTime(OneTime::SkipUntapOf(p) | OneTime::ReturnAsUntaps(p)))
+                if p == player =>
+            {
+                false
+            }
             // A control of this combat phase stays, to say that it ends with the phase
             // (`State::release_combat_control`). So does an extra turn that is held without a control,
             // whose player has not left.

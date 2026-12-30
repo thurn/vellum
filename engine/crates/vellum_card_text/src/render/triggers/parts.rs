@@ -42,6 +42,7 @@ impl Ctx {
     /// Two events of one subject said with "or" between their verbs.
     pub(in crate::render) fn either_of_two_verbs(&mut self, trigger: &Trigger) -> Option<String> {
         self.gains_or_loses_life(trigger)
+            .or_else(|| self.loses_control(trigger))
             .or_else(|| self.whenever_attacks_or_blocks(trigger))
     }
 

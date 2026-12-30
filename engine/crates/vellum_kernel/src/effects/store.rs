@@ -42,7 +42,8 @@ impl<L: Layout> Store<L> for Effects<L> {
 
     /// Sources chosen for prevention shields and redirections of damage, the object that a shield
     /// about the others leaves out ([`super::ShieldFilter::OtherPermanents`]), the objects a rule
-    /// change for another is about ([`Payload::RuleWith`]), and the sources of this turn's damage
+    /// change for another is about ([`Payload::RuleWith`]), the source of what a
+    /// regeneration shield does as it is used, and the sources of this turn's damage
     /// ([`Payload::DamageSource`], [`Payload::DamageToPlayer`], [`Payload::DamageBy`]). Such an
     /// entry distinguishes the object it names from an otherwise interchangeable object, even when
     /// both have the same characteristics.
@@ -51,12 +52,15 @@ impl<L: Layout> Store<L> for Effects<L> {
         const NAMING: u32 = Kinds::PREVENTION
             | Kinds::DAMAGE
             | Kinds::EXTRA_TURN
+            | Kinds::REGENERATION
             | Kinds::RULE
             | Kinds::DAMAGE_SOURCE;
         let mut named = Bitboard::EMPTY;
         for entry in self.of(NAMING) {
-            let one = if let Payload::ExtraTurn(Some(trigger), _) = entry.payload {
-                trigger.source
+            let one = if let Payload::ExtraTurn(Some(of), _) | Payload::Regeneration(Some(of)) =
+                entry.payload
+            {
+                of.source
             } else if let Payload::RuleWith(_, other) = entry.payload {
                 Some(other)
             } else if let Payload::DamageSource(source)
@@ -154,7 +158,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::RuleWith(..)
                 | Payload::Cast(_)
                 | Payload::Cost(_)
-                | Payload::Regeneration
+                | Payload::Regeneration(_)
                 | Payload::Prevent(_)
                 | Payload::Text(_)
                 | Payload::RuleWords(..)

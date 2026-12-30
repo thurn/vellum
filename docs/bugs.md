@@ -80,6 +80,16 @@ was not found and fixed in the same session. Newest first.
   mana value, and the spell cast from exile does not cascade", which the oracles
   play too.
 
+- A creature with two regeneration shields lost its controller without a choice
+  when the shield of Debt of Loyalty ("You gain control of that creature if it
+  regenerates this way") came first and that card was no longer in a public
+  zone, as after Regrowth or for a copy of the spell. The choice names a shield
+  by the card that made it, and a shield with no visible card was counted among
+  those that only regenerate, of which the earliest is used. The regenerated
+  creature now stands for such a shield, so the plain answer always means a
+  plain shield. Review found it in new code. Guard: the scenario
+  `Debt of Loyalty's shield is told apart once its card is gone`.
+
 - With `Celestial Dawn` and no white mana, a player was offered an ability that
   costs {R} because they had red mana, though that mana may only be spent as
   though it were colorless. `ActivationPayment::payable_with_funds` accepts a

@@ -72,6 +72,7 @@ mod entry_choice;
 pub mod event;
 mod own_move;
 mod paid_entry;
+mod regeneration_shields;
 pub(crate) mod run_asks;
 mod searched;
 use run_asks::{dredge_may_ask, dredge_may_ask_in_step, exile_may_ask};

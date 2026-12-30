@@ -517,6 +517,9 @@ impl Scope<'_> {
                 ManaGain::InAnyCombination { colors, .. }
                 | ManaGain::KeptInColors(crate::KeptManaInColors { colors, .. }),
             ) if !colors.is_multicolored() => Err(Malformed::ManaCombination),
+            Effect::RegenerateThen { then, .. } => {
+                super::regeneration::rider(self.face.abilities, *then)
+            }
             Effect::ExtraTurn(_, Some(ability)) => self.in_extra_turn(*ability),
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(roll) => die_table(roll),

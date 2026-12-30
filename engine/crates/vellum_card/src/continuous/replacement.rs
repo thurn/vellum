@@ -74,6 +74,12 @@ impl Replacement {
         rewrite: Rewrite::Also,
     };
 
+    /// "[Effect] if it regenerates this way": what a regeneration shield of the same face does as it
+    /// replaces a destruction ([`crate::effect::build::regenerate_then`]). As
+    /// [`Replacement::IF_PREVENTED`], it replaces nothing by itself, and the ability's body is the
+    /// effect.
+    pub const IF_REGENERATED: Replacement = Replacement::IF_PREVENTED;
+
     /// A replacement of how the permanent with the ability enters.
     pub const fn this_enters(rewrite: Rewrite) -> Replacement {
         Replacement {

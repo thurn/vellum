@@ -13,7 +13,7 @@
 //!
 //! Implements: CR 701.19
 
-use vellum_card::Objects;
+use vellum_card::{AbilityIx, Objects};
 
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
@@ -26,15 +26,20 @@ use crate::state::{Continuous, Duration};
 /// next time it would be destroyed this turn." The outcome is the permanents shielded.
 ///
 /// [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
+///
+/// `then` is the ability that [`Effect::RegenerateThen`](vellum_card::Effect::RegenerateThen) names:
+/// each shield made here keeps it, and it applies when that shield is used.
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
+    then: Option<AbilityIx>,
 ) -> Result<Outcome<L>, Full> {
     let permanents = run.permanents(objects);
+    let then = then.map(|then| crate::stack::delayed_triggers::source(run.resolution(), then));
     let mut left = permanents;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         let (game, resolution) = run.resolving();
-        let shield = Continuous::Regeneration(permanent);
+        let shield = Continuous::Regeneration(permanent, then);
         crate::continuous::start(game, resolution, shield, Duration::EndOfTurn)?;
     }
     Ok(Outcome::acted_on(run.state(), permanents.slots()))

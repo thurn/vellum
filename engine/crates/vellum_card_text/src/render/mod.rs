@@ -136,6 +136,7 @@ mod protection;
 mod put_counters;
 mod random_opponent;
 mod references;
+mod regeneration;
 mod removals;
 mod replaced_draws;
 mod replacement_battlefield;

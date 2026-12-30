@@ -135,8 +135,9 @@ pub enum Continuous<L: Layout = Small> {
     Cast(ObjectRef<L>, Permission),
     /// Changes what the spell costs.
     Cost(Spell<L>, CostChange),
-    /// A regeneration shield on the permanent ([`regeneration`]).
-    Regeneration(Permanent<L>),
+    /// A regeneration shield on the permanent, and the ability that says what follows when that
+    /// shield is used ([`regeneration`]).
+    Regeneration(Permanent<L>, Option<AbilityRef<L, TriggeredAbility>>),
     /// A prevention shield on a player or a permanent ([`prevention`]).
     Prevent(Subject<L>, Shield<L>),
     /// A copy effect: the object has these copiable values (see [CR 707.2]): "When copying an
@@ -226,10 +227,8 @@ pub enum Continuous<L: Layout = Small> {
     /// Permanents of these types stay tapped through the player's next untap step (see CR 502.3):
     /// those the player controls as it comes, or with `true` those of every player.
     KeepTapped(Seat, vellum_card::Types, bool),
-    /// The permanent next adapts as though it had no +1/+1 counters ([`State::adapts_as_bare`]).
-    NextAdaptAsBare(Permanent<L>),
-    /// The permanent stays tapped through the player's next untap step (see CR 502.3).
-    KeepObjectTapped(Permanent<L>, Seat),
+    /// What happens to the permanent the next time ([`one_time`]).
+    NextTimeOf(Permanent<L>, OneTime),
     /// Gives a card in a graveyard jump-start until it moves or the duration ends (see CR 702.133a).
     CardJumpStart(ObjectRef<L>),
     CastOncePerType(Seat, ObjectRef<L>),
@@ -321,7 +320,7 @@ pub enum Payload<L: Layout = Small> {
     /// Changes what the affected spell costs.
     Cost(CostChange),
     /// Replaces the next destruction of the affected permanent ([`regeneration`]).
-    Regeneration,
+    Regeneration(Option<AbilityRef<L, TriggeredAbility>>),
     /// Prevents damage to the affected player or permanent ([`prevention`]).
     Prevent(Shield<L>),
     /// Gives the affected object these copiable values ([`copy`]).
@@ -667,7 +666,7 @@ impl<L: Layout> State<L> {
                 | Continuous::RuleWith(..)
                 | Continuous::PlayerRuleWith(..)
                 | Continuous::Layer(..)
-                | Continuous::Regeneration(_)
+                | Continuous::Regeneration(..)
                 | Continuous::Cost(..)
                 | Continuous::Move(..)
                 | Continuous::Prevent(..)
@@ -686,8 +685,7 @@ impl<L: Layout> State<L> {
                 | Continuous::NextLoss(..)
                 | Continuous::SkipNext(..)
                 | Continuous::KeepTapped(..)
-                | Continuous::NextAdaptAsBare(_)
-                | Continuous::KeepObjectTapped(..)
+                | Continuous::NextTimeOf(..)
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::DamageBy(..)

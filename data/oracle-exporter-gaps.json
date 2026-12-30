@@ -60,6 +60,30 @@
     "gap": "XMage asks for the zero or one creature card directly, and the script queues no matching answer for Vellum's look, so XMage's test player reports a wrong choice command."
   },
   {
+    "oracle": "xmage",
+    "card": "Debt of Loyalty",
+    "scenario": "Debt of Loyalty's shield is told apart once its card is gone",
+    "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The exporter gives XMage no answer for that, and XMage takes Debt of Loyalty's shield or stops at the choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Debt of Loyalty",
+    "scenario": "Debt of Loyalty's shield is told apart once its card is gone",
+    "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The harness finds no card in that answer, so Forge applies Debt of Loyalty's shield, the first."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Debt of Loyalty",
+    "scenario": "another shield leaves control alone, and Debt of Loyalty's waits",
+    "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The exporter gives XMage no answer for that, and XMage takes Debt of Loyalty's shield or stops at the choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Debt of Loyalty",
+    "scenario": "another shield leaves control alone, and Debt of Loyalty's waits",
+    "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The harness finds no card in that answer, so Forge applies Debt of Loyalty's shield, the first."
+  },
+  {
     "oracle": "forge",
     "card": "Lim-Dûl's Vault",
     "scenario": "paying once bottoms a short library and looks at it again",

@@ -422,6 +422,9 @@ impl Ctx {
                     "{subject} {verb} untap during {possessive} next untap step"
                 )]
             }
+            KeywordEffect::NextTime(NextTime::ReturnAsYouUntap(objects)) => {
+                vec![self.returns_as_you_untap(objects)]
+            }
             KeywordEffect::NextTime(NextTime::AdaptAsBare(objects)) => {
                 let what = self.objects(objects);
                 vec![format!(

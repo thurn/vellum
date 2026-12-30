@@ -177,6 +177,7 @@ impl Effect {
             | Effect::CopySpell { .. }
             | Effect::Destroy { .. }
             | Effect::Regenerate(_)
+            | Effect::RegenerateThen { .. }
             | Effect::RemoveAllDamage(_)
             | Effect::Tap(_)
             | Effect::Untap(_)

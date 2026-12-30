@@ -87,6 +87,7 @@ impl Effect {
             | Effect::ReturnWithLandsTapped(objects)
             | Effect::Untap(objects)
             | Effect::Regenerate(objects)
+            | Effect::RegenerateThen { objects, .. }
             | Effect::RemoveAllDamage(objects)
             | Effect::Explore(objects)
             | Effect::GainGraveyardCast { objects, .. }

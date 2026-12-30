@@ -36,11 +36,10 @@ impl<L: Layout> Continuous<L> {
     pub fn affected(self) -> Affects<L> {
         match self {
             Continuous::Layer(permanent, _)
-            | Continuous::Regeneration(permanent)
+            | Continuous::Regeneration(permanent, _)
             | Continuous::EntryChoice(permanent, _)
             | Continuous::RulesText(permanent, _)
-            | Continuous::NextAdaptAsBare(permanent)
-            | Continuous::KeepObjectTapped(permanent, _) => Affects::object(permanent.into()),
+            | Continuous::NextTimeOf(permanent, _) => Affects::object(permanent.into()),
             Continuous::Cost(spell, _)
             | Continuous::EntersWith(spell, ..)
             | Continuous::EntersWithBy(spell, _) => Affects::object(spell.into()),
@@ -86,7 +85,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::RuleBy(_, rule, by) => Payload::RuleBy(rule, by),
             Continuous::Cast(_, terms) => Payload::Cast(terms),
             Continuous::Cost(_, change) => Payload::Cost(change),
-            Continuous::Regeneration(_) => Payload::Regeneration,
+            Continuous::Regeneration(_, then) => Payload::Regeneration(then),
             Continuous::Prevent(_, shield) => Payload::Prevent(shield),
             Continuous::Copy(_, values) => Payload::Copy(values),
             Continuous::Text(_, change) => Payload::Text(change),
@@ -131,10 +130,7 @@ impl<L: Layout> Continuous<L> {
             } else {
                 OneTime::KeepTapped(types)
             }),
-            Continuous::NextAdaptAsBare(_) => Payload::OneTime(OneTime::AdaptAsBare),
-            Continuous::KeepObjectTapped(_, player) => {
-                Payload::OneTime(OneTime::SkipUntapOf(player))
-            }
+            Continuous::NextTimeOf(_, what) => Payload::OneTime(what),
         }
     }
 }

@@ -18999,5 +18999,43 @@
       "the same player, the player who controls the resolving spell or ",
       "ability chooses the relative order of those actions.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Duplicity",
+    "scenario": "generated 57: wait for a step twice on the battlefield",
+    "reason": [
+      "XMage throws a NullPointerException as the upkeep ability resolves ",
+      "while no card is exiled with Duplicity, because the effect reads the ",
+      "cards of an exile zone that does not exist yet. The hand should be ",
+      "exiled, with no other card to put into the hand."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/Duplicity.java#apply",
+    "cr": [
+      "CR 101.3 (https://yawgatog.com/resources/magic-rules/#R1013): \"Any ",
+      "part of an instruction that's impossible to perform is ignored. (In ",
+      "many cases the card will specify consequences for this; if it doesn't, ",
+      "there's no effect.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Duplicity",
+    "scenario": [
+      "generated 69: reach P0's upkeep before drawing on the battlefield"
+    ],
+    "reason": [
+      "XMage throws a NullPointerException as the upkeep ability resolves ",
+      "while no card is exiled with Duplicity, because the effect reads the ",
+      "cards of an exile zone that does not exist yet. The hand should be ",
+      "exiled, with no other card to put into the hand."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/Duplicity.java#apply",
+    "cr": [
+      "CR 101.3 (https://yawgatog.com/resources/magic-rules/#R1013): \"Any ",
+      "part of an instruction that's impossible to perform is ignored. (In ",
+      "many cases the card will specify consequences for this; if it doesn't, ",
+      "there's no effect.)\""
+    ]
   }
 ]

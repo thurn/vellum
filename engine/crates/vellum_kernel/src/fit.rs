@@ -501,7 +501,7 @@ impl<L: Layout> State<L> {
             Pending::ReplaceDestruction { chosen } => room(
                 "replaced destructions",
                 chosen.len(),
-                <M::Queue<(M::Slot, M::Slot), 8> as Queue<_>>::CAPACITY,
+                <M::Queue<(M::Slot, Option<M::Slot>), 8> as Queue<_>>::CAPACITY,
             ),
             Pending::CombatDamage { lethal, .. } => room(
                 "combat damage assignments",
