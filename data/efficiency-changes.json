@@ -6170,5 +6170,10 @@
     "label": "The engine keeps the face and the costs of an offered cast in two bytes together, so an option of a decision takes four bytes instead of five and a decision 312 instead of 376. Every engine step copies one.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose gate fails a Clippy check runs the family's fix command, commits what it changed and gates again, where the worker edited the file and landed again. In the 24 hours to 2:30 PM Pacific on December 30, 2026, Clippy refused the landings of 146 tickets.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]
