@@ -77,6 +77,7 @@ use super::super::{
     FamilyFilter, ListingPhase, Narrowed, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter,
     tail,
 };
+use super::select::{billions, family_costs};
 use super::yields::ListYield;
 use super::{Selected, distinct_keys, require_running};
 use crate::server::Context;
@@ -85,6 +86,10 @@ use crate::server::Context;
 /// half the bound on how long a check may go without a verdict. The check then runs before
 /// everything that ran more recently, and after the checks closer to the bound.
 pub(super) const UNRECORDED_AGE_S: f64 = VERDICT_BOUND_HOURS / 2.0 * 3600.0;
+
+/// How much of the cost of the overdue families may run before the family that has waited
+/// longest (see [`quick_families`]). It delays that family by at most this share of the work.
+const QUICK_SHARE: f64 = 0.1;
 
 /// Decides when a deferred sweep should poll the hub for a due train while a listing, build,
 /// resource wait or batch is in flight.
@@ -426,8 +431,9 @@ impl TipVerifier {
 
     /// Orders `checks` for the sweep: first those that have waited more than half the verdict
     /// bound, the longest wait first, then those keyed to a platform, which only its machines can
-    /// run, then the portable ones, ties by name. [`oldest_first`] orders the families and
-    /// batches by their first check here.
+    /// run, then the portable ones, ties by name. The cheapest overdue families go before all of
+    /// these (see [`quick_families`]). [`oldest_first`] orders the families and batches by their
+    /// first check here.
     ///
     /// A check's wait starts at its newest result, at any input hash, or at its family's oldest
     /// verdict as the hub last measured it for the bound, whichever is later. The bound counts a
@@ -482,6 +488,26 @@ impl TipVerifier {
             };
             (turn, since)
         });
+        // `measured` and `half_bound` decide what is overdue exactly as the sort above did.
+        if let Some(scores) = &scores {
+            let overdue = |check: &TipCheck| {
+                measured
+                    .get(check.family.as_str())
+                    .is_some_and(|since| *since < half_bound)
+            };
+            let families = family_costs(scores);
+            let claim = ctx.config.tip.claim_seconds;
+            let quick = quick_families(
+                checks
+                    .iter()
+                    .filter(|check| overdue(check))
+                    .map(|check| {
+                        let cost = billions(scores, check, &families, claim);
+                        (check.family.as_str(), cost)
+                    }),
+            );
+            checks.sort_by_key(|check| !quick.contains(check.family.as_str()));
+        }
     }
 
     /// Files a regression for each of `failed`, searching the commits after the last `master`
@@ -694,6 +720,33 @@ fn unaccounted(pending: &[&TipCheck], runs: &[TipRun], elsewhere: &Elsewhere) ->
         .iter()
         .filter(|check| !accounted.contains(&check.check))
         .count()
+}
+
+/// The families that a sweep runs before the family that has waited longest: the cheapest of
+/// `overdue` (each overdue check's family and cost) that together cost at most
+/// [`QUICK_SHARE`] of them all.
+///
+/// On December 30, 2026 the sweeps of three machines spent their time on `oracle` (139,532
+/// checks) and `client-interface` (452,566), whose verdicts were an hour or two older than those
+/// of `client-corpus-coverage` (43), `client-test` (1,903) and `rust` (10,211). Trains ended
+/// each sweep before it reached the three small families, and all five went over 24 hours
+/// without a verdict.
+fn quick_families<'a>(overdue: impl Iterator<Item = (&'a str, f64)>) -> HashSet<&'a str> {
+    let mut costs: BTreeMap<&str, f64> = BTreeMap::new();
+    for (family, cost) in overdue {
+        *costs.entry(family).or_default() += cost;
+    }
+    let mut room = costs.values().sum::<f64>() * QUICK_SHARE;
+    let mut cheapest: Vec<(&str, f64)> = costs.into_iter().collect();
+    cheapest.sort_by(|a, b| a.1.total_cmp(&b.1));
+    cheapest
+        .into_iter()
+        .take_while(|(_, cost)| {
+            room -= cost;
+            room >= 0.0
+        })
+        .map(|(family, _)| family)
+        .collect()
 }
 
 /// Puts the families, and each family's batches, in the order of their first check in

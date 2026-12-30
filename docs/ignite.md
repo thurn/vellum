@@ -6837,6 +6837,14 @@ generation it has passed.
   old. Only machines of that platform can run those, and a train often cuts a
   sweep short after a few minutes, which large portable families with new checks
   used to fill.
+- The cheapest families that have waited more than half the bound run before the
+  one that has waited longest, as long as they cost at most a tenth of all the
+  overdue work together. They delay that family little, and a train that ends the
+  sweep no longer leaves them unrun. On December 30, 2026 the sweeps of three
+  machines ran `oracle` (139,532 checks) and `client-interface` (452,566) until
+  trains ended them. `client-corpus-coverage` (43 checks), `client-test` (1,903)
+  and `rust` (10,211) had waited an hour or two less, never had a turn, and all
+  five families went over 24 hours without a verdict.
 - It runs in the `tip` class on the cores train verification leaves free. Before
   each family and batch, once its listing is made, and each minute while a batch
   runs, it asks the hub whether a train needs its platform: a new cut, a

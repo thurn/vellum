@@ -7,6 +7,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use super::deferred::{promoting, ran_at, round, ship};
+use super::selection::scored;
 use super::*;
 use ignite_core::tipround::shared::train::{FamilyVerdictAge, VerdictAges};
 use ignite_core::traits::Clock;
@@ -547,5 +548,47 @@ fn a_family_that_waited_longer_runs_before_a_costly_family_is_listed() {
         assert!(partly(&fleet).is_empty());
         assert!(ran_at(&fleet, "cccc011", before).contains(&name("zeta:old")));
         assert!(!due(&fleet, &verifier));
+    }
+}
+
+/// On December 30, 2026 the sweeps ran `oracle` and `client-interface`, over 500,000 checks, until
+/// trains ended them. `rust` and two smaller families had waited an hour or two less, never ran
+/// and went over 24 hours without a verdict.
+#[test]
+fn a_cheap_overdue_family_runs_before_an_expensive_one_that_waited_longer() {
+    for (unit_seconds, unit_h, unit_first) in [
+        (5.0, 14.0, true),
+        // Too much of the work to run ahead of the family that has waited longest.
+        (100.0, 14.0, false),
+        // Within half the bound, so nothing hurries it.
+        (5.0, 8.0, false),
+    ] {
+        let (fleet, expensive, old) = promoting();
+        let mut verifier = fleet.local();
+        ship(&fleet, &mut verifier);
+        {
+            let mut scoring = fleet.world.work.scoring.lock().unwrap();
+            for record in &mut scoring.as_mut().unwrap().checks {
+                let (check, seconds) = if record.check == expensive.check {
+                    (&expensive, unit_seconds)
+                } else if record.check == old.check {
+                    (&old, 200.0)
+                } else {
+                    continue;
+                };
+                *record = scored(check, 0.05, seconds);
+                let long_ago = fleet.world.clock.now().plus_seconds(-30.0 * HOUR);
+                record.last_result = Some(long_ago);
+            }
+        }
+        measure(&fleet, &[("unit", unit_h), ("zeta", 20.0)]);
+        let before = fleet.world.work.runs().len();
+        round(&fleet, &mut verifier);
+        let expected = if unit_first {
+            [expensive.check, old.check]
+        } else {
+            [old.check, expensive.check]
+        };
+        assert_eq!(ran_at(&fleet, CUT, before), expected);
     }
 }
