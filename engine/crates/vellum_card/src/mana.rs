@@ -215,6 +215,16 @@ pub enum Kinds {
     ///
     /// [CR 106.5]: https://yawgatog.com/resources/magic-rules/#R1065
     ColorsAmong(&'static Filter),
+    /// "This artifact's last noted type and amount of mana", for one of the six types: as much mana
+    /// of it as the source permanent noted last ([`crate::KeywordEffect::NoteManaAmountSpent`]).
+    /// The note says how much, so the term's own amount is 1 ([`Term::LAST_NOTED_AMOUNTS`]). With
+    /// none of this type noted, produces no mana of it (see CR 106.5). Ice Cauldron.
+    LastNotedOf(ManaColor),
+    /// One mana of this type, or none, as the player chooses while the ability resolves: the {C} of
+    /// "Add {U} or {C}{U}.", whose other term is the {U} that is always added. A payment always takes
+    /// it, since mana that it can't use is only lost. It is the first term of its ability's product
+    /// ([`Term::or_with`]). Adarkar Unicorn.
+    Optional(ManaColor),
     /// One color that the player chooses as the ability resolves, as much of it as their
     /// devotion to that color ([`Term::devotion_to_chosen`]): Nyx Lotus. The term's amount is
     /// the devotion to all five colors, which is no smaller than to any one of them.

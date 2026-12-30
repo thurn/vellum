@@ -164,6 +164,7 @@ impl KeywordEffect {
             | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::NoteManaAmountSpent
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher

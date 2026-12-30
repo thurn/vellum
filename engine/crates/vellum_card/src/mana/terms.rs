@@ -14,6 +14,38 @@ impl Term {
         }
     }
 
+    /// "This artifact's last noted type and amount of mana": the noted amount of each of the six
+    /// types ([`Kinds::LastNotedOf`]). The product of an [`crate::Ability::mana_of`].
+    pub const LAST_NOTED_AMOUNTS: [Term; 6] = [
+        Term::last_noted_of(ManaColor::White),
+        Term::last_noted_of(ManaColor::Blue),
+        Term::last_noted_of(ManaColor::Black),
+        Term::last_noted_of(ManaColor::Red),
+        Term::last_noted_of(ManaColor::Green),
+        Term::last_noted_of(ManaColor::Colorless),
+    ];
+
+    const fn last_noted_of(color: ManaColor) -> Term {
+        Term {
+            kinds: Kinds::LastNotedOf(color),
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
+    /// "{U} or {C}{U}": one mana of `always`, with one of `more` before it if the player chooses so
+    /// ([`Kinds::Optional`]). The product of an [`crate::Ability::mana_of`].
+    pub const fn or_with(always: ManaColor, more: ManaColor) -> [Term; 2] {
+        [
+            Term {
+                kinds: Kinds::Optional(more),
+                amount: Amount::Fixed(1),
+                uniform: false,
+            },
+            Term::one(always),
+        ]
+    }
+
     /// "Double the amount of each type of unspent mana you have", as Doubling Cube says: for
     /// each type, as much again as is unspent once the cost is paid
     /// ([CR 106.1b](https://yawgatog.com/resources/magic-rules/#R1061b): "There are six types of
@@ -104,10 +136,14 @@ impl Term {
         }
     }
 
-    /// Whether tapping for this term during a payment asks its player for colors: devotion's
-    /// one color and each of the different colors are planned apart (see CR 106.4).
-    pub const fn asks_color_as_paid(self) -> bool {
-        matches!(self.kinds, Kinds::DevotionColor | Kinds::DifferentColors)
+    /// Whether activating the ability that makes this term asks its player something: for colors,
+    /// as devotion's one color and each of the different colors are planned apart (see CR 106.4), or
+    /// whether to add it at all ([`Kinds::Optional`]).
+    pub const fn asks_as_paid(self) -> bool {
+        matches!(
+            self.kinds,
+            Kinds::DevotionColor | Kinds::DifferentColors | Kinds::Optional(_)
+        )
     }
 
     /// The product that asks for the last `units` colors of a [`Term::different_colors`].

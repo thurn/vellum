@@ -117,6 +117,7 @@ was not found and fixed in the same session. Newest first.
   `Count::CardsCycled` listens. It now does. Review found it before the cards
   landed. Guard: the scenarios of both card files, whose games have no card that
   triggers on cycling.
+
 - A game stopped with "the keyed slots disagree with the stores" as a turn began
   after a permanent had a note of the last turn on it, such as which ability put
   it onto the battlefield. `Effects::forget_turn_notes` ended the notes and told
@@ -13052,9 +13053,8 @@ was not found and fixed in the same session. Newest first.
   different colors" when it was written. A question asked inside a payment
   pauses the game only for a card with the `ManaReplacementOrder` capability and
   an activation listed in `mana::reveal::asks`, and a term that chooses its
-  color apart was in neither. Guard: `Term::asks_color_as_paid` is what both
-  read, and `different_colors.rs` taps by hand during a payment and expects the
-  question.
+  color apart was in neither. Guard: `Term::asks_as_paid` is what both read, and
+  `different_colors.rs` taps by hand during a payment and expects the question.
 
 - Ajani's Last Stand, while it was being written, could be sacrificed by its
   former controller after an opponent had taken it in response to its death

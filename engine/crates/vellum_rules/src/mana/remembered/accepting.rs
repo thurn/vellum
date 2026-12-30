@@ -21,10 +21,54 @@ use crate::card::{Face, Words};
 use crate::continuous::rule_change;
 use crate::filter::Evaluate;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
 
+/// Where some restricted mana comes from, for what its restriction reads beside its words.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Made<L: Layout> {
+    /// A pool holds it: the creature type that its source had chosen
+    /// ([`RememberedMana::chosen_type`]), and the one card that it pays for, if it names one
+    /// ([`RememberedMana::maker`]).
+    Held(u8, Option<ObjectRef<L>>),
+    /// The permanent in this slot would make it now.
+    By(L::Slot),
+}
+
+impl<L: Layout> Made<L> {
+    fn chosen_type(self, s: &State<L>) -> u8 {
+        match self {
+            Made::Held(chosen_type, _) => chosen_type,
+            Made::By(slot) => chosen_type(s, slot),
+        }
+    }
+}
+
 impl<L: Layout> Paying<L> {
+    /// Whether it is paid to cast the card that was `card` in exile. A spell is the next object that
+    /// its card becomes (see CR 400.7), as nothing comes between exile and the stack.
+    #[cold]
+    #[inline(never)]
+    fn casts(&self, s: &State<L>, card: ObjectRef<L>) -> bool {
+        if let Some(spell) = self.object {
+            let now = s.object_ref(spell.slot());
+            return now.slot == card.slot && now.incarnation == card.incarnation.wrapping_add(1);
+        }
+        (self.card_at).is_some_and(|slot| s.object_ref(slot) == card)
+    }
+
+    /// Whether mana under `restriction` that an effect adds may be spent on it, read through `words`.
+    pub(crate) fn accepts_added(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        restriction: &'static ManaRestriction,
+        words: &Words,
+    ) -> bool {
+        let made = Made::Held(RememberedMana::<L>::NO_TYPE, None);
+        (t.restriction_id(restriction)).is_some_and(|id| self.accepts(s, t, id, made, words))
+    }
+
     /// Whether it is paid to cast a commander, one that its caster owns if `theirs` (see
     /// CR 903.3), read of the card itself, since no face says that it is one.
     pub(super) fn casts_commander(&self, s: &State<L>, theirs: bool) -> bool {
@@ -84,7 +128,8 @@ impl<L: Layout> Paying<L> {
         mana: &RememberedMana<L>,
     ) -> bool {
         let words = s.mana_words(mana);
-        self.accepts(s, t, mana.restriction, mana.chosen_type, &words)
+        let made = Made::Held(mana.chosen_type, mana.maker);
+        self.accepts(s, t, mana.restriction, made, &words)
     }
 
     /// Whether the mana that `source` would make now may be spent on it.
@@ -95,7 +140,8 @@ impl<L: Layout> Paying<L> {
         t: &GameTable,
         source: &Restricted<L>,
     ) -> bool {
-        self.accepts(s, t, source.restriction, source.chosen_type, &source.words)
+        let made = Made::By(source.slot);
+        self.accepts(s, t, source.restriction, made, &source.words)
     }
 
     /// Whether the mana that the ability `a` of the permanent in `slot`, which is its ability `id`,
@@ -109,13 +155,12 @@ impl<L: Layout> Paying<L> {
     ) -> bool {
         (a.spend().and_then(|r| t.restriction_id(r))).is_some_and(|restriction| {
             let words = s.ability_words(t, slot, id);
-            self.accepts(s, t, restriction, chosen_type(s, slot), &words)
+            self.accepts(s, t, restriction, Made::By(slot), &words)
         })
     }
 
-    /// Whether mana under the restriction the game numbered `restriction` may be spent on it,
-    /// whose source had chosen the creature type `chosen_type`
-    /// ([`RememberedMana::chosen_type`]), and whose text reads through `words`.
+    /// Whether mana under the restriction the game numbered `restriction` may be spent on it, which
+    /// comes from where `made` says, and whose text reads through `words`.
     #[allow(
         clippy::disallowed_methods,
         reason = "reads the face of the spell the mana was spent on"
@@ -125,11 +170,18 @@ impl<L: Layout> Paying<L> {
         s: &State<L>,
         t: &GameTable,
         restriction: RestrictionId,
-        chosen_type: u8,
+        made: Made<L>,
         words: &Words,
     ) -> bool {
         if with_x::accepts_symbol_cost(self, t.restriction(restriction)) {
             return true;
+        }
+        if t.restriction(restriction).also == AlsoPays::LastExiledWithThis {
+            let card = match made {
+                Made::Held(_, card) => card,
+                Made::By(slot) => s.last_exiled(slot),
+            };
+            return card.is_some_and(|card| self.casts(s, card));
         }
         let Some((card, face)) = self.spell else {
             let bit = restriction.index() < 32 && self.abilities & (1 << restriction.index()) != 0;
@@ -137,10 +189,11 @@ impl<L: Layout> Paying<L> {
             if !words.is_none()
                 && let Some(filter) = also.ability_sources()
             {
-                return self.accepts_source(s, t, (also, *filter), chosen_type, words);
+                return self.accepts_source(s, t, (also, *filter), made.chosen_type(s), words);
             }
             return (bit
-                && (self.source).is_none_or(|source| has_chosen(s, t, also, source, chosen_type)))
+                && (self.source)
+                    .is_none_or(|source| has_chosen(s, t, also, source, made.chosen_type(s))))
                 || also.pays_everything();
         };
         let restriction: &ManaRestriction = t.restriction(restriction);
@@ -174,7 +227,7 @@ impl<L: Layout> Paying<L> {
                 face,
                 spell,
                 spelled.as_ref(),
-                (chosen_type, words),
+                (made.chosen_type(s), words),
             );
         }
         if matches!(restriction.cast, Filter::HasFlashback) {

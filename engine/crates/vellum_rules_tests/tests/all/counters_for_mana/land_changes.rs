@@ -1,7 +1,7 @@
 //! Effects that replace what a tap of a land makes: "one mana of a color of your choice instead of
 //! any other type and amount" and "mana of a color of your choice instead of any other type"
 //! ([`ManaChange::ReplaceWithChosen`]), and "colorless mana instead of any
-//! other type" ([`ManaChange::ReplaceTypeColorless`]).
+//! other type" ([`ManaChange::ReplaceType`]).
 
 use vellum_card::effect::build::change_mana;
 use vellum_card::prelude::nonbasic_land;
@@ -37,8 +37,23 @@ static RECOLOR: ManaChange = ManaChange::ReplaceWithChosen {
     amount: ChosenManaAmount::Same,
 };
 static MORE_OF_IT: ManaChange = ManaChange::adds(Tapped::A(LAND), Added::TypeProduced);
-static PALE: ManaChange = ManaChange::ReplaceTypeColorless {
+static PALE: ManaChange = ManaChange::ReplaceType {
     tapped: nonbasic_land(),
+    to: ManaColor::Colorless,
+};
+/// "If a land is tapped for mana, it produces {B} instead of any other type."
+static DARK: ManaChange = ManaChange::ReplaceType {
+    tapped: LAND,
+    to: ManaColor::Black,
+};
+/// "If tapped for mana, Islands produce {G} and Swamps produce {W} instead of any other type."
+static ISLANDS: ManaChange = ManaChange::ReplaceType {
+    tapped: Filter::Subtype(Subtype::Island),
+    to: ManaColor::Green,
+};
+static SWAMPS: ManaChange = ManaChange::ReplaceType {
+    tapped: Filter::Subtype(Subtype::Swamp),
+    to: ManaColor::White,
 };
 static MORE_GREEN: ManaChange = ManaChange::Adds {
     tapped: Tapped::A(LAND),
@@ -138,6 +153,32 @@ static RUIN: CardDef = card(
         ManaSet::of(ManaColor::Colorless, 2),
     )])],
 );
+static DARKNESS: CardDef = card(
+    "Test Darkness",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana_change(&DARK)],
+        ..Face::EMPTY
+    }],
+);
+static TWIST: CardDef = card(
+    "Test Twist",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::mana_change(&ISLANDS),
+            Ability::mana_change(&SWAMPS),
+        ],
+        ..Face::EMPTY
+    }],
+);
+/// A land that is an Island and a Swamp.
+static DUAL: CardDef = card(
+    "Test Dual",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .subtypes(Subtypes::of(&[Subtype::Island, Subtype::Swamp]))],
+);
 /// "{1}, {T}: Add {W}{U}."
 static SIGNET: CardDef = card(
     "Test Prism",
@@ -186,7 +227,8 @@ static GREENS: CardDef = card("Test Greens", &[sorcery(cost("{G}{G}"))]);
 
 static CARDS: CardTable = CardTable::new(&[
     &MAGE, &MOON, &GROWTH, &DOUBLER, &CHOOSER, &PALENESS, &SIGNET, &LAKE, &GROVE, &BARREN,
-    &RED_WHITE, &RED, &ONE, &TWO, &GREENS, &RECOLORER, &FLARE, &RUIN, &REDS,
+    &RED_WHITE, &RED, &ONE, &TWO, &GREENS, &RECOLORER, &FLARE, &RUIN, &REDS, &DARKNESS, &TWIST,
+    &DUAL,
 ]);
 const DECK: &Decklist = &[
     (4, "Test Mage"),
@@ -208,6 +250,9 @@ const DECK: &Decklist = &[
     (4, "Test Flare"),
     (4, "Test Ruin"),
     (4, "Test Reds"),
+    (4, "Test Darkness"),
+    (4, "Test Twist"),
+    (4, "Test Dual"),
 ];
 
 fn game() -> Game {
@@ -613,4 +658,108 @@ fn payments_agree_with_the_reference_on_seeded_boards() {
     }
     assert!(payable > 30, "only {payable} payable boards");
     assert!(steps > 100, "only {steps} steps by hand");
+}
+
+/// Every land of each player makes as much black mana as it made of its own, colorless too, and
+/// what a trigger adds stays green.
+#[test]
+fn every_land_makes_as_much_black_mana() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    by_hand(&mut g);
+    g.give(me, DARKNESS.name, Zone::Battlefield);
+    let groves = [me, them].map(|player| (player, g.give(player, GROVE.name, Zone::Battlefield)));
+    for (player, grove) in groves {
+        g.main(player);
+        tap_grove(&mut g, grove);
+        assert_eq!(pool(&g, player), [0, 0, 2, 0, 0, 0]);
+    }
+    let mut g = game();
+    let me = g.me;
+    by_hand(&mut g);
+    g.give(me, DARKNESS.name, Zone::Battlefield);
+    g.give(me, GROWTH.name, Zone::Battlefield);
+    let lake = g.give(me, LAKE.name, Zone::Battlefield);
+    g.main(me);
+    take(&mut g, tap(lake, ManaColor::Blue));
+    assert_eq!(pool(&g, me), [0, 0, 1, 0, 1, 0]);
+}
+
+/// A land that two of them match makes mana of one of their types, which its player names once
+/// (see CR 616.1). The two have no order to ask for, and neither have the land's own abilities.
+#[test]
+fn a_land_of_two_types_makes_one_of_the_new_types() {
+    for (doubled, color, made) in [
+        (false, ManaColor::Green, [0, 0, 0, 0, 1, 0]),
+        (false, ManaColor::White, [1, 0, 0, 0, 0, 0]),
+        (true, ManaColor::Green, [0, 0, 0, 0, 2, 0]),
+    ] {
+        let mut g = game();
+        let me = g.me;
+        by_hand(&mut g);
+        g.give(me, TWIST.name, Zone::Battlefield);
+        if doubled {
+            g.give(me, DOUBLER.name, Zone::Battlefield);
+        }
+        let dual = g.give(me, DUAL.name, Zone::Battlefield);
+        g.main(me);
+        let d = g.current();
+        assert!(
+            index_of(&d, tap(dual, ManaColor::Black)).is_none(),
+            "one way to tap it: {d:?}"
+        );
+        take(&mut g, tap(dual, ManaColor::Blue));
+        choose_color(&mut g, color, 2);
+        assert_eq!(pool(&g, me), made);
+    }
+}
+
+/// A land under two of them that name different types is planned as either, and as nothing else.
+#[test]
+fn a_payment_counts_a_land_as_either_of_the_new_types() {
+    for (name, pays) in [
+        (GREENS.name, true),
+        (RED.name, false),
+        (TWO.name, true),
+        (RED_WHITE.name, false),
+    ] {
+        let mut g = game();
+        let me = g.me;
+        g.give(me, TWIST.name, Zone::Battlefield);
+        for _ in 0..2 {
+            g.give(me, DUAL.name, Zone::Battlefield);
+        }
+        let spell = g.give(me, name, Zone::Hand);
+        g.main(me);
+        assert_eq!(g.offers_cast(spell), pays, "{name}");
+        if pays {
+            g.pick(cast(spell));
+            assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+            assert_eq!(pool(&g, me), [0; 6]);
+        }
+    }
+}
+
+/// By hand, only the type that leaves the cost payable is made, without a question.
+#[test]
+fn a_payment_by_hand_makes_the_type_that_pays() {
+    let mut g = game();
+    let me = g.me;
+    by_hand(&mut g);
+    g.give(me, TWIST.name, Zone::Battlefield);
+    let duals = [(); 2].map(|()| g.give(me, DUAL.name, Zone::Battlefield));
+    let spell = g.give(me, GREENS.name, Zone::Hand);
+    g.main(me);
+    g.pick(cast(spell));
+    for _ in 0..8 {
+        let d = g.current();
+        if d.kind == DecisionKind::Priority {
+            break;
+        }
+        assert_ne!(d.prompt.purpose, Purpose::ManaColor, "{d:?}");
+        g.choose(crate::facade::Choice(0));
+    }
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert!(duals.iter().all(|&dual| g.s.object(dual).is_tapped()));
+    assert_eq!(pool(&g, me), [0; 6]);
 }

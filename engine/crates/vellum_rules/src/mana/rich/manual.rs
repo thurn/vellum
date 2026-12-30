@@ -62,6 +62,8 @@ pub(in crate::mana) fn manual_extra_options<
         }
         let mut extra_used: Taps<L> = Table::filled(0);
         extra_used[ei] = 1;
+        // Of the abilities of several basic land types whose mana is replaced alike, the first alone.
+        let mut replaced = 0u8;
         // Each option is activated now, so none is offered for the price of a later one.
         for act in (extra.activations.iter()).filter(|act| sources.firsts.allows(act.first)) {
             let after = sources.after(act.takes(), act.exhaust, act.first);
@@ -82,6 +84,12 @@ pub(in crate::mana) fn manual_extra_options<
             })?;
             if !ok {
                 continue;
+            }
+            if act.ability.is_none() && act.replacement.is_some_and(|(_, p)| p.mana.is_some()) {
+                if replaced & !act.intrinsic != 0 {
+                    continue;
+                }
+                replaced |= act.intrinsic;
             }
             let option = if extra.is_paid_life() {
                 ManualOption::PayLife {
@@ -193,7 +201,8 @@ pub(in crate::mana) fn manual_can_spend_after<
 }
 
 /// Whether an effect may replace the mana of `color` that the ability of a basic land type of the
-/// permanent in `slot` makes (see CR 305.6), so that the planner of priced abilities taps it for that.
+/// permanent in `slot` makes (see CR 305.6), or adds restricted mana to it that `paying` accepts, so
+/// that the planner of priced abilities taps it for that.
 #[cold]
 #[inline(never)]
 pub(in crate::mana) fn replaces_intrinsic<L: Layout>(
@@ -201,13 +210,13 @@ pub(in crate::mana) fn replaces_intrinsic<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     color: ManaColor,
+    paying: &Paying<L>,
 ) -> Result<bool, Full> {
-    Ok(t.can(Capability::ManaReplacementOrder)
+    Ok(t.can(Capability::ManaChanges)
         && s.has_mana_changes()
         && s.object(slot).on_battlefield()
         && s.intrinsic_mana(t, slot) & (1 << color.index()) != 0
-        && super::super::changes::matches_any(s, t, slot)
-        && super::super::changes::matching(s, t, slot)?.can_replace())
+        && super::super::changes::is_replaced_or_reserved(s, t, slot, paying)?)
 }
 
 /// Performs an offered `Opt::Activate` of a priced or multi-term mana ability: pays its price
@@ -366,7 +375,7 @@ pub(in crate::mana) fn manual_pay_extra<
             .mana
             .is_some_and(|mana| !mana.colors.is_power_of_two())
         {
-            let ways = choices.iter().filter(|&&(_, result, ..)| result == product);
+            let ways = (choices.iter()).filter(|&&(_, result, ..)| product.covers(result));
             // The player chooses the color of the replaced mana, among those that leave the rest
             // payable. Each is an activation that makes only that one.
             let mut of_colors = Vec::new();
@@ -384,7 +393,8 @@ pub(in crate::mana) fn manual_pay_extra<
             let color = super::super::devotion::ask(s, t, sink, player, slot, offered)?;
             of_colors.retain(|(act, ..)| act.terms[0].kinds == color);
             let &(act, _, plan) = of_colors.first().expect("a color offered");
-            return pay_planned(s, t, sink, (player, slot), &act, plan).map(|()| (remaining, None));
+            pay_planned(s, t, sink, (player, slot), &act, plan, &paying)?;
+            return Ok((remaining, None));
         }
         // One product may be planned in several ways, by what the player's kinds of mana add.
         let planned = |only_payable: bool| {
@@ -413,7 +423,7 @@ pub(in crate::mana) fn manual_pay_extra<
         chosen
     };
     let plan = (price_spend, made, restricted_made);
-    pay_planned(s, t, sink, (player, slot), act, plan)?;
+    pay_planned(s, t, sink, (player, slot), act, plan, &paying)?;
     Ok((remaining, None))
 }
 
@@ -425,6 +435,7 @@ fn pay_planned<L: Layout>(
     (player, slot): (Seat, L::Slot),
     act: &RichActivation<L::Mana>,
     (price_spend, made, restricted_made): ActivationPayment<L::Mana>,
+    paying: &Paying<L>,
 ) -> Result<(), Full> {
     // The cards are revealed already.
     let act = &RichActivation { number: 0, ..*act };
@@ -439,6 +450,7 @@ fn pay_planned<L: Layout>(
         price_spend,
         made,
         restricted_made,
+        paying,
     );
     sink.apart();
     activated
@@ -512,7 +524,7 @@ fn payment_by_source<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount
                 let sink = &mut Sink::off();
                 let (price, made, restricted) = way;
                 activate_extra_step(
-                    &mut after, t, sink, player, slot, act, price, made, restricted,
+                    &mut after, t, sink, player, slot, act, price, made, restricted, &paying,
                 )?;
                 payable(&after, t, player, remaining, exclude, paying)
             })?;

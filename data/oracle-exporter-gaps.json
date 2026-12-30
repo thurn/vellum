@@ -85,6 +85,30 @@
   },
   {
     "oracle": "forge",
+    "card": "Ice Cauldron",
+    "scenario": "The mana put in the Cauldron pays part of the exiled card's cost later",
+    "gap": "Forge scripts the Cauldron's mana as Produced$ Special LastNotedType, and the harness, which finds a mana ability by the kinds of mana it lists, finds none that makes {U}."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infernal Darkness",
+    "scenario": "Any player's land makes as much black mana as it would have made",
+    "gap": "XMage's test player pays with the mana that a land's ability prints (ComputerPlayer.playManaHandling reads getNetMana), before a replacement changes its type, so it finds nothing to pay {B} with for Night's Whisper. The exporter leaves these taps to it. XMage lists the spell as playable with the changed mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infernal Darkness",
+    "scenario": "The upkeep takes {B} and 1 life for each counter, both together",
+    "gap": "XMage's test player pays with the mana that a land's ability prints (ComputerPlayer.playManaHandling reads getNetMana), before a replacement changes its type, so it finds nothing to pay {B} with for the upkeep. The exporter leaves these taps to it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Infernal Darkness",
+    "scenario": "The upkeep takes {B} and 1 life for each counter, both together",
+    "gap": "The harness asks Forge's AI whether the upkeep can be paid. The AI predicts no changed type of mana: ComputerUtilMana.predictManaReplacement collects such replacements in replaceType and then loops over replaceAmount. It answers that an Island and a Plains can't pay {B}."
+  },
+  {
+    "oracle": "forge",
     "card": "Lim-Dûl's Vault",
     "scenario": "paying once bottoms a short library and looks at it again",
     "gap": "The script does not pass Vellum's picks of the order of the cards put back by this effect to the oracle, which keeps its own order."
@@ -410,6 +434,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Naked Singularity",
+    "scenario": "Each basic land type makes the color that the card says",
+    "gap": "XMage's test player pays with the mana that a land's ability prints (ComputerPlayer.playManaHandling reads getNetMana), before a replacement changes its type, so it finds nothing to pay {R} with for Lightning Bolt. The exporter leaves these taps to it. XMage lists the spell as playable with the changed mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Naked Singularity",
+    "scenario": "generated 31: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage pays the cumulative upkeep of {3} with other lands than Vellum does, so Dryad Arbor ends untapped there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Naked Singularity",
+    "scenario": "generated 31: reach P0's upkeep before drawing on the battlefield",
+    "gap": "Vellum taps Dryad Arbor for the last mana of the cumulative upkeep. Its mana ability comes from its land type and not from its text, so the exporter leaves the tap out."
+  },
+  {
+    "oracle": "xmage",
     "card": "Omnath, Locus of All",
     "scenario": "a revealed card gives mana of its colors, which then turns black",
     "gap": "XMage asks once how much mana of each color to add. The exporter answers that for mana in any combination of all colors, and not for mana in any combination of a card's own colors, so XMage's test player makes other colors than the scenario chooses."
@@ -452,9 +494,33 @@
   },
   {
     "oracle": "xmage",
+    "card": "Reality Twist",
+    "scenario": "Islands still make blue mana, and Plains make red",
+    "gap": "XMage's test player pays with the mana that a land's ability prints (ComputerPlayer.playManaHandling reads getNetMana), before a replacement changes its type, so it finds nothing to pay {R} with for Lightning Bolt. The exporter leaves these taps to it. XMage lists the spell as playable with the changed mana."
+  },
+  {
+    "oracle": "xmage",
     "card": "Risky Move",
     "scenario": "Risky Move passes to the upkeep player, who then risks a creature",
     "gap": "XMage asks which opponent with only one to choose, a question Vellum doesn't ask, so the script has no answer for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Snowfall",
+    "scenario": "A snow Island adds {U}{U} instead, so one pays for three counters",
+    "gap": "XMage asks which of three texts to follow as the snow Island is tapped, and the exporter answers only whether to pay the upkeep, with a Yes that is none of the three."
+  },
+  {
+    "oracle": "forge",
+    "card": "Snowfall",
+    "scenario": "A snow Island adds {U}{U} instead, so one pays for three counters",
+    "gap": "The harness asks Forge's AI whether the upkeep can be paid. ComputerUtilMana.predictMana counts only the first part of Snowfall's trigger, one {U}, and not the {U}{U} for a snow Island, so it answers that the Island can't pay {U}{U}{U}."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Snowfall",
+    "scenario": "One Island pays for two counters",
+    "gap": "XMage asks whether to add the additional {U} as the Island is tapped. The exporter has an answer only for whether to pay the upkeep, and the first question uses it up."
   },
   {
     "oracle": "forge",

@@ -1,0 +1,147 @@
+//! Which kinds of a store's [`Kinds`] each memo is kept under.
+//!
+//! Implements: none. Files each memo so that a reader can skip a store that has none of its kind.
+
+use super::{Kinds, Layout, Memo};
+
+impl<L: Layout> Memo<L> {
+    /// The bits of its kinds in a store's [`Kinds`].
+    #[inline]
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
+    pub(super) fn kinds(self) -> u32 {
+        match self {
+            Memo::Paid(paid) => Kinds::paid(paid),
+            Memo::X(_)
+            | Memo::Kicked(_)
+            | Memo::Devoured(_)
+            | Memo::DevouredMatching(_)
+            | Memo::Mutated(_) => Kinds::X,
+            Memo::ExiledWith(_)
+            | Memo::LastChosenBy(_)
+            | Memo::ExiledFor(_)
+            | Memo::EncodedOn(_)
+            | Memo::ExiledCombatCast(_)
+            | Memo::Haunts(_)
+            | Memo::CraftMaterial => Kinds::EXILED_WITH,
+            Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) | Memo::PhasesInTapped => {
+                Kinds::EXILED_UNTIL
+            }
+            Memo::Chosen(_)
+            | Memo::ModeChosen { .. }
+            | Memo::SecretChoice { .. }
+            | Memo::SecretOpponent { .. }
+            | Memo::NotedLife(_)
+            | Memo::NotedType(_)
+            | Memo::NotedMana(_)
+            | Memo::NotedManaOf(..)
+            | Memo::LinkedPlayer(_) => Kinds::CHOSEN,
+            Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
+            Memo::PutOntoBattlefieldWith(_)
+            | Memo::AssimilatedWith(_)
+            | Memo::PairedWith(_)
+            | Memo::LastExiled(_)
+            | Memo::PairedUnder(_)
+            | Memo::CreatedBy(_) => Kinds::PUT_WITH,
+            Memo::PhasedOutUnder(_) => Kinds::PHASED_OUT_UNDER,
+            Memo::PartOf(_) => Kinds::PART_OF,
+            Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,
+            Memo::FaceDownUnder(_) | Memo::ExileViewers(_) => Kinds::FACE_DOWN_UNDER,
+            Memo::Morphed | Memo::Manifested | Memo::TurnedFaceDown => Kinds::MORPHED,
+            Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
+            Memo::Cast
+            | Memo::CastFrom(_)
+            | Memo::EnteredFrom(_)
+            | Memo::TributePaid
+            | Memo::AmountAsCast(..)
+            | Memo::HeldAsCast(_) => Kinds::CAST,
+            Memo::ClassLevel(_) => Kinds::CLASS_LEVEL,
+            Memo::Solved
+            | Memo::Monstrous
+            | Memo::AttackedBattle
+            | Memo::DealtCombatDamage
+            | Memo::Marks(_)
+            | Memo::Sector(_)
+            | Memo::WorldRank(_)
+            | Memo::RingBearer(_) => Kinds::SOLVED,
+            Memo::CombatBand(_) | Memo::LeftRight(_) | Memo::RecentAttacks(..) => {
+                Kinds::COMBAT_BAND
+            }
+            Memo::Prepared(_) => Kinds::PREPARED,
+            Memo::CastFromGraveyard(_)
+            | Memo::DamageTaken(_)
+            | Memo::Damaged
+            | Memo::NoncombatDamaged
+            | Memo::CombatDamagedCreature
+            | Memo::DamagedAnotherCreature
+            | Memo::Resolutions(..)
+            | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
+            | Memo::AbilityUsedOnce(_)
+            | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
+            | Memo::LoyaltyExtra(_)
+            | Memo::DiscardedOn { .. }
+            | Memo::ModeChosenThisTurn { .. }
+            | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisCombat
+            | Memo::BlockedThisTurn
+            | Memo::CameUnderControlThisTurn
+            | Memo::DeclaredThisCombat
+            | Memo::PutIntoGraveyardThisTurn(_)
+            | Memo::ExiledThisTurnBy(_)
+            | Memo::SurveilledBy(_)
+            | Memo::MilledThisTurn
+            | Memo::CombatDamaged(_)
+            | Memo::AttackedOrBlockedSinceUpkeep(_)
+            | Memo::Attacks(..)
+            | Memo::Met(..)
+            | Memo::EnteredSinceTurnOf(_)
+            | Memo::FirstEntry(..)
+            | Memo::FirstEntryLastTurn(..) => Kinds::USED_THIS_TURN,
+            Memo::ControlledBy(_)
+            | Memo::Protector(_)
+            | Memo::GiftTo(_)
+            | Memo::ExiledBy(_)
+            | Memo::SpellTakenFrom(_)
+            | Memo::ExileOfferedTo(_) => Kinds::CONTROLLED_BY,
+            Memo::Convoked(_)
+            | Memo::CrewedBy(_)
+            | Memo::CrewedByKinds(_)
+            | Memo::Mounted(_)
+            | Memo::Crewed(_)
+            | Memo::DamagedBy(_)
+            | Memo::SoleTarget(_)
+            | Memo::EmblemOf(_)
+            | Memo::ReturnSource(_)
+            | Memo::ExileOfferedBy(_)
+            | Memo::ExilesAsResolves(_)
+            | Memo::WasBlocking(_)
+            | Memo::BlockedEarlierBy(_)
+            | Memo::InBlockThisTurnWith(_)
+            | Memo::WasBlockedBy(_)
+            | Memo::ChosenAsEntered(_)
+            | Memo::WasAttachedTo(_)
+            | Memo::BuriedWith(_)
+            | Memo::ExiledFaceDownWith(_)
+            | Memo::ReducedWith(_)
+            | Memo::GrantedReplicate(..) => Kinds::CONVOKED,
+            Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) | Memo::CastOrdinal(..) => {
+                Kinds::MODES
+            }
+            Memo::ColorsSpent(_)
+            | Memo::ManaSpent(_)
+            | Memo::ColorSpent(_, _)
+            | Memo::ManaSpentFrom(_, _)
+            | Memo::NumberForSpell(_)
+            | Memo::ConvokedBy(_)
+            | Memo::DelvedKeywords(_)
+            | Memo::DelvedHexproof(_)
+            | Memo::PhyrexianLife(_)
+            | Memo::PaidCounters(..)
+            | Memo::GrantedReplicateCost(..)
+            | Memo::GrantedReplicateLife(_) => Kinds::MANA_SPENT,
+            Memo::Drawn => Kinds::DRAWN,
+            Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
+        }
+    }
+}

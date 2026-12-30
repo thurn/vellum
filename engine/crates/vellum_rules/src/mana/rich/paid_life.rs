@@ -74,6 +74,7 @@ pub(in crate::mana) fn collect_paid_life<L: Layout>(
             consumed: false,
             untaps: false,
             restricted: false,
+            reserved: [0; crate::mana::KINDS],
             colored: false,
             rider: false,
             conditional: false,

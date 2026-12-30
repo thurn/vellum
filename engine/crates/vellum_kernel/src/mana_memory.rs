@@ -155,7 +155,8 @@ pub struct RememberedMana<L: Layout = Small> {
     pub source: L::Card,
     /// The permanent that made it, kept only of one with an ability that asks which spells were
     /// cast with its mana ([`marks::ASKED_ABOUT`]), or of mana whose rider links a spell to that
-    /// permanent ([`vellum_card::Rider::OfferExileOnResolution`]).
+    /// permanent ([`vellum_card::Rider::OfferExileOnResolution`]). Of mana that pays only for one card
+    /// ([`AlsoPays::LastExiledWithThis`]), that card in exile instead, or none where there was none.
     pub maker: Option<ObjectRef<L>>,
     /// The text changes that its source had as it made the mana, by the index that names a set
     /// the state keeps ([`State::capture_ability_words`]): [`AS_PRINTED`] unless a text change was
@@ -236,6 +237,11 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
     for ability in abilities {
         ability.spend().into_iter().for_each(&mut name);
         ability.restricted_mana(&mut name);
+        (ability
+            .changes_mana()
+            .and_then(vellum_card::ManaChange::spend))
+        .into_iter()
+        .for_each(&mut name);
     }
     // Those that may also pay for the abilities of some sources first, so that a payment
     // for an ability can say which accept its source in a bit each of a word (`vellum_rules`'
@@ -248,8 +254,12 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
         | AlsoPays::EquipAbilities
         | AlsoPays::PowerUp
         | AlsoPays::ClassLevel
+        | AlsoPays::CumulativeUpkeep
         | AlsoPays::SpecialActions(_) => 0,
-        AlsoPays::Nothing | AlsoPays::Disturb | AlsoPays::CostsWithX => 1,
+        AlsoPays::Nothing
+        | AlsoPays::Disturb
+        | AlsoPays::LastExiledWithThis
+        | AlsoPays::CostsWithX => 1,
         AlsoPays::Everything | AlsoPays::EverythingButGeneric => 2,
     });
     assert!(

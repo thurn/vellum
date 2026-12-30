@@ -67,6 +67,7 @@ mod reductions;
 mod secret;
 mod sector;
 mod spell;
+mod stored_kinds;
 mod variant;
 mod world;
 

@@ -541,12 +541,12 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if crate::table::reveal_mana(a).is_some() {
         found |= Capability::ManaReplacementOrder.bit() | Capability::HandMana.bit();
     }
-    // So is a color that each plan of the term chose for itself, and the player who gets the mana, and
-    // whether someone pays so that there is none.
+    // So is a color that each plan of the term chose for itself, or whether to add it, and the
+    // player who gets the mana, and whether someone pays so that there is none.
     if a.is_for_chosen_player()
         || a.reads_color_of_mana()
         || a.mana_unless().is_some()
-        || a.product().iter().any(|term| term.asks_color_as_paid())
+        || a.product().iter().any(|term| term.asks_as_paid())
     {
         found |= Capability::ManaReplacementOrder.bit();
     }

@@ -293,6 +293,7 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::NoteManaSpent => Ok(note_mana::instruction(run)?),
+        KeywordEffect::NoteManaAmountSpent => Ok(note_mana::amounts(run)?),
         KeywordEffect::CopyEachAndOfferCast(cards) => {
             let cards = run.scene().objects(cards);
             let player = run.resolution().controller();

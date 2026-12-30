@@ -261,7 +261,7 @@ fn activations<L: Layout>(
         // A {Q} is paid only by a tapped source (see CR 107.6).
         let can_untap = o.is_tapped() && !sick && !cant_untap(s, t, slot);
         let changes = if can_tap {
-            live_mana_changes(s, t, slot)?
+            live_mana_changes(s, t, slot, paying)?
         } else {
             ReferenceChanges::default()
         };

@@ -54,6 +54,7 @@ mod snow;
 mod with_x;
 pub(crate) use with_x::{contains_x, has_colorless_symbol, may_pay};
 mod accepting;
+pub(super) use accepting::Made;
 mod spells;
 
 /// What a payment is for, as mana whose restriction reads it sees it: the spell it casts, if
@@ -198,6 +199,22 @@ impl<L: Layout> Paying<L> {
             .filter(|(_, restriction)| {
                 matches!(restriction.also, AlsoPays::SpecialActions(set) if set.intersects(action))
             });
+        Paying {
+            abilities: accepts.fold(0, |bits, (i, _)| bits | 1 << i),
+            ..Paying::NOTHING
+        }
+    }
+
+    /// A payment of a cumulative upkeep cost of any permanent (see CR 702.24a): in a game whose cards
+    /// make no restricted mana, one for nothing.
+    #[inline]
+    pub(crate) fn cumulative_upkeep(t: &GameTable) -> Paying<L> {
+        if !t.can(Capability::RemembersMana) {
+            return Paying::NOTHING;
+        }
+        let accepts = (t.restrictions().iter().enumerate())
+            .take_while(|(_, restriction)| restriction.also.pays_abilities())
+            .filter(|(_, restriction)| restriction.also == AlsoPays::CumulativeUpkeep);
         Paying {
             abilities: accepts.fold(0, |bits, (i, _)| bits | 1 << i),
             ..Paying::NOTHING

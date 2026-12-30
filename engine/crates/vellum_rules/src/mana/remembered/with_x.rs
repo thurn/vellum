@@ -112,6 +112,8 @@ pub(crate) fn may_pay(
 ) -> bool {
     (contains_x && restriction.also == AlsoPays::CostsWithX)
         || (contains_colorless && matches!(restriction.also, AlsoPays::AbilitiesOrColorlessCost(_)))
+        // Which card the mana names is asked of the payment ([`Paying::accepts`]).
+        || restriction.also == AlsoPays::LastExiledWithThis
         || may_pay_for(restriction.cast, face, spelled)
 }
 

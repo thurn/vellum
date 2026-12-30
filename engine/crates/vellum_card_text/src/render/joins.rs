@@ -690,6 +690,10 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
     if gains_excess_damage(after) {
         return false;
     }
+    // "Put a charge counter on this artifact and note the type and amount of mana spent".
+    if let Effect::Keyword(crate::KeywordEffect::NoteManaAmountSpent) = after {
+        return matches!(before, Effect::AddCounters { .. });
+    }
     // "Put a +1/+1 counter on target attacking creature and untap it."
     if let (
         Effect::AddCounters {

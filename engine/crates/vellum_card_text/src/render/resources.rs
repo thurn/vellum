@@ -592,7 +592,17 @@ impl Ctx {
         if terms == crate::mana::Term::EACH_MONOCOLORED_COLOR {
             return vec![self.each_monocolored_color(player)];
         }
-        let text = self.product_text(terms.iter().copied());
+        if terms == crate::mana::Term::LAST_NOTED_AMOUNTS {
+            let noted = format!("{}'s last noted type and amount of mana", self.this);
+            return vec![self.clause(player, ("add", "adds"), |_| noted.clone())];
+        }
+        let mut text = self.product_text(terms.iter().copied());
+        // "Add {U} or {C}{U}."
+        if let [first, rest @ ..] = terms
+            && matches!(first.kinds, crate::mana::Kinds::Optional(_))
+        {
+            text = format!("{} or {text}", self.product_text(rest.iter().copied()));
+        }
         let add = self.clause(player, ("add", "adds"), |_| text.clone());
         let chooses = (self.wording).is_some_and(|wording| wording.asks_to_choose_the_color());
         if chooses
@@ -705,6 +715,10 @@ impl Ctx {
             crate::mana::Kinds::LastNoted => {
                 return format!("{} mana of {}'s last noted type", count(self), self.this);
             }
+            crate::mana::Kinds::LastNotedOf(color) => {
+                return format!("as much {} as {} noted last", symbol(color), self.this);
+            }
+            crate::mana::Kinds::Optional(color) => return symbol(color).to_owned(),
             crate::mana::Kinds::DevotionColor => {
                 return "an amount of mana of that color equal to your devotion to that color"
                     .to_owned();

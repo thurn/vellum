@@ -27,7 +27,11 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             // "Shares a color with this planeswalker", whose cost may have taken its last loyalty
             // counter (see CR 608.2h).
             walked.set(walked.get() | Capability::ReadsSourceStats.bit());
-        } else if let Effect::Keyword(vellum_card::KeywordEffect::NoteManaSpent) = instruction {
+        } else if let Effect::Keyword(
+            vellum_card::KeywordEffect::NoteManaSpent
+            | vellum_card::KeywordEffect::NoteManaAmountSpent,
+        ) = instruction
+        {
             walked.set(walked.get() | Capability::ColorsSpent.bit());
         } else if matches!(
             instruction,

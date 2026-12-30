@@ -204,7 +204,8 @@ impl<L: Layout> Funds<L> {
         let mut may_have_rich = t.can(Capability::PricedMana);
         let mut amounts = false;
         let live_changes = mana_changes && s.has_mana_changes();
-        let changes = ChangeScan::new();
+        // Mana added for some payments alone is the rich path's to count.
+        let changes = ChangeScan::new(None);
         for (slot, d) in controlled(s, player) {
             if locked(slot, d) {
                 continue;

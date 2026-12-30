@@ -169,7 +169,10 @@ pub(super) fn mana_changes(
         ManaChange::ReplaceWithChosen { tapped, amount } => {
             push(
                 "colorless mana, as much as it was".to_owned(),
-                ManaChange::ReplaceTypeColorless { tapped },
+                ManaChange::ReplaceType {
+                    tapped,
+                    to: ManaColor::Colorless,
+                },
             );
             if amount == ChosenManaAmount::Same {
                 push(
@@ -184,17 +187,58 @@ pub(super) fn mana_changes(
                 push(name, ManaChange::ReplaceWithChosen { tapped, amount });
             }
         }
-        ManaChange::ReplaceTypeColorless { tapped } => {
+        ManaChange::ReplaceType { tapped, to } => {
             push(
                 "one mana, however much it was".to_owned(),
                 ManaChange::ReplaceIfAtLeast {
                     tapped,
                     min_amount: 1,
-                    replacement: ManaSet::one(ManaColor::Colorless),
+                    replacement: ManaSet::one(to),
                 },
             );
+            let other = if to == ManaColor::Blue {
+                ManaColor::Green
+            } else {
+                ManaColor::Blue
+            };
+            let changed = ManaChange::ReplaceType { tapped, to: other };
+            push(format!("{other:?} mana"), changed);
             for (name, tapped) in super::filters(tapped) {
-                push(name, ManaChange::ReplaceTypeColorless { tapped });
+                push(name, ManaChange::ReplaceType { tapped, to });
+            }
+        }
+        ManaChange::MayAddRestricted {
+            tapped,
+            added,
+            instead,
+            spend,
+        } => {
+            // The mana pays for anything, and is added to every tap.
+            push(
+                "unrestricted mana".to_owned(),
+                ManaChange::adds(Tapped::A(tapped), Added::Of(added)),
+            );
+            if instead.is_some() {
+                push(
+                    "the same mana for each".to_owned(),
+                    ManaChange::MayAddRestricted {
+                        tapped,
+                        added,
+                        instead: None,
+                        spend,
+                    },
+                );
+            }
+            for (name, tapped) in super::filters(tapped) {
+                push(
+                    name,
+                    ManaChange::MayAddRestricted {
+                        tapped,
+                        added,
+                        instead,
+                        spend,
+                    },
+                );
             }
         }
         ManaChange::ReplaceIfAtLeast {

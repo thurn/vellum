@@ -17,12 +17,15 @@ use crate::state::{
     AbilityRef, CounterKind, ManaProduction, ManaType, ObjectRef, Pending, PendingTrigger, State,
     TriggeredAbility, Zone,
 };
-use crate::table::{Capability, GameTable, counted_removal, counted_term};
+use crate::table::{Capability, GameTable, counted_removal};
 use vellum_card::{CostPart, Kinds};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
+
+mod amounts;
+use amounts::{certain_kinds, product_amount, term_amount, without_declined};
 
 use super::changes::{self, MatchingChanges};
 use super::remembered;
@@ -153,6 +156,7 @@ pub(super) fn activate_product<L: Layout>(
         }
         return Ok(());
     }
+    let terms = without_declined(s, sink, (player, slot), terms)?;
     let mut fixed = [L::Mana::ZERO; 6];
     for (dst, &n) in fixed.iter_mut().zip(&changes.fixed) {
         *dst = L::Mana::try_from_u64(n).ok_or(Full::here())?;
@@ -215,7 +219,7 @@ pub(super) fn activate_product<L: Layout>(
         // those instructions.
         let mut produced = 0;
         for term in terms {
-            let amount = term_amount(s, t, (source, player), term.amount, (x, removed), words)?;
+            let amount = term_amount(s, t, (source, player), term, (x, removed), words)?;
             let amount = (amount.to_u64())
                 .checked_mul(product.multiplier)
                 .ok_or(Full::here())?;
@@ -444,92 +448,6 @@ pub(super) fn pay_life_added<L: Layout>(
     pay_cost_toll(s, t, sink, player, Toll::NONE.and_life(life.into()))
 }
 
-/// How much mana a term of `amount` makes, for a mana ability of `source` that `player` activated
-/// with `x` as its X, or whose cost removed `removed` counters where its controller said how many.
-#[inline]
-fn term_amount<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    (source, player): (ObjectRef<L>, Seat),
-    amount: Amount,
-    (x, removed): (u8, Option<u64>),
-    words: vellum_card::Words,
-) -> Result<L::Mana, Full> {
-    if let Amount::Fixed(n) = amount {
-        Ok(L::Mana::from(n))
-    } else if let Some(n) = removed {
-        L::Mana::try_from_u64(counted_term(amount, n)).ok_or(Full::here())
-    } else if let Amount::X = amount {
-        Ok(L::Mana::from(x))
-    } else {
-        crate::interpret::mana_product_amount(s, t, source, player, amount, words)
-    }
-}
-
-/// The kinds of mana that `terms` make without a choice.
-fn certain_kinds(terms: &[vellum_card::Term]) -> u8 {
-    let mut kinds = 0;
-    for term in terms {
-        if let Kinds::Fixed(bits) = term.kinds
-            && bits.is_power_of_two()
-        {
-            kinds |= bits;
-        }
-    }
-    kinds
-}
-
-fn product_amount<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    source: ObjectRef<L>,
-    player: Seat,
-    (terms, numbers): (&[vellum_card::Term], (u8, Option<u64>)),
-    words: vellum_card::Words,
-    linked_colors: u8,
-) -> Result<u64, Full> {
-    let mut total = 0u64;
-    for term in terms {
-        if term.kinds == Kinds::DevotionColor {
-            let most = super::devotion::most(s, t, source, player)?;
-            total = total.saturating_add(most);
-            continue;
-        }
-        let kinds = match term.kinds {
-            Kinds::Fixed(bits) => bits,
-            Kinds::DifferentColors => vellum_card::Colors::ALL.0,
-            Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
-            Kinds::ColorsCouldProduce(filter) => {
-                changes::colors_could_produce(s, t, player, filter, &words)
-            }
-            Kinds::ColorsOfExiledWithThis => linked_colors,
-            Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
-            Kinds::DeckColors => s.deck_colors_of(t, source).0,
-            Kinds::IfExiledWithThis(color) => linked_colors & (1 << color.index()),
-            Kinds::IfControlsColor(color) => {
-                changes::colors_you_control(s, t, player, &words) & (1 << color.index())
-            }
-            Kinds::CommanderIdentity => s.commander_identity(t, player),
-            Kinds::ColorsOfMatchingInGraveyard(filter) => {
-                s.graveyard_colors(t, player, *filter, &words)
-            }
-            Kinds::ColorsAmong(filter) => changes::colors_among(s, t, player, filter, &words),
-            Kinds::Chosen => s
-                .is_current(source)
-                .then(|| super::chosen_color(s, source.slot))
-                .flatten()
-                .map_or(0, |c| 1 << c.index()),
-            Kinds::LastNoted => super::noted_types(s, source),
-            Kinds::DevotionColor => unreachable!("counted above"),
-        };
-        if kinds != 0 {
-            let amount = term_amount(s, t, (source, player), term.amount, numbers, words)?;
-            total = total.saturating_add(amount.to_u64());
-        }
-    }
-    Ok(total)
-}
-
 /// Adds the rest of `production`. `removed` is how many counters the ability's cost removed, where
 /// its controller said how many: no term after one that asks for its kinds reads it
 /// ([`counted_removal`]).
@@ -562,7 +480,7 @@ fn continue_product<L: Layout>(
             return Ok(());
         }
         let numbers = (production.x, removed);
-        let amount = term_amount(s, t, (source, player), term.amount, numbers, words)?;
+        let amount = term_amount(s, t, (source, player), term, numbers, words)?;
         if amount.is_zero() {
             continue;
         }
@@ -592,6 +510,7 @@ fn continue_product<L: Layout>(
                 .flatten()
                 .map_or(0, |c| 1 << c.index()),
             Kinds::LastNoted => super::noted_types(s, source),
+            Kinds::LastNotedOf(color) | Kinds::Optional(color) => 1 << color.index(),
             Kinds::DevotionColor => unreachable!("asked above"),
         };
         if kinds == 0 {

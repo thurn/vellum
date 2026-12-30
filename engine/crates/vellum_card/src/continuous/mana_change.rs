@@ -8,7 +8,7 @@
 
 use crate::effect::Amount;
 use crate::filter::Filter;
-use crate::mana::{ManaColor, ManaSet};
+use crate::mana::{ManaColor, ManaRestriction, ManaSet};
 
 /// A change to the mana produced when a permanent is tapped for mana
 /// ([CR 106.12](https://yawgatog.com/resources/magic-rules/#R10612)): either a triggered mana
@@ -71,9 +71,33 @@ pub enum ManaChange {
         amount: ChosenManaAmount,
     },
     /// "If a player taps a matching permanent for mana, it produces colorless mana instead of any
-    /// other type." The amount stays as it was, and so does a restriction on what the mana may be
-    /// spent on. Mana that a triggered mana ability adds is not changed. Pale Moon.
-    ReplaceTypeColorless { tapped: Filter },
+    /// other type.", and "If a land is tapped for mana, it produces {B} instead of any other type."
+    /// All the mana of the tap becomes `to`, whoever controls the change. The amount stays as it was,
+    /// and so does a restriction on what the mana may be spent on. Mana that a triggered mana ability
+    /// adds is not changed. A permanent that several such changes match makes mana of the type that
+    /// is applied last, and the player who taps it chooses the order ([CR 616.1]), so they choose one
+    /// of the types for all the mana of the tap. Pale Moon, Infernal Darkness, and Naked Singularity,
+    /// which has one for each basic land type.
+    ///
+    /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+    ReplaceType { tapped: Filter, to: ManaColor },
+    /// "Whenever [tapped] is tapped for mana, its controller may add an additional [added]. If that
+    /// permanent is [the filter of `instead`], its controller may add an additional [the mana of
+    /// `instead`] instead. Spend this mana only [spend]." It is a triggered mana ability
+    /// ([CR 605.1b]), of any player's permanents, and its mana isn't changed by a replacement of what
+    /// the tap produces.
+    ///
+    /// Nobody is asked. The mana is added, all of it, while the player pays a cost that `spend` lets
+    /// it pay, and at any other time it is not added, since it would be of no use and would be lost
+    /// as the step ends (see CR 106.4). Snowfall.
+    ///
+    /// [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
+    MayAddRestricted {
+        tapped: Filter,
+        added: ManaSet,
+        instead: Option<(Filter, ManaSet)>,
+        spend: &'static ManaRestriction,
+    },
 }
 
 /// How much mana a [`ManaChange::ReplaceWithChosen`] has a permanent produce.
@@ -129,7 +153,8 @@ impl ManaChange {
             | ManaChange::Multiplies { tapped: filter, .. }
             | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
             | ManaChange::ReplaceWithChosen { tapped: filter, .. }
-            | ManaChange::ReplaceTypeColorless { tapped: filter }
+            | ManaChange::ReplaceType { tapped: filter, .. }
+            | ManaChange::MayAddRestricted { tapped: filter, .. }
             | ManaChange::AddsChosenColor { source: filter }
             | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => Some(filter),
             ManaChange::Adds {
@@ -152,7 +177,8 @@ impl ManaChange {
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
-            | ManaChange::ReplaceTypeColorless { .. } => None,
+            | ManaChange::ReplaceType { .. }
+            | ManaChange::MayAddRestricted { .. } => None,
         }
     }
 
@@ -169,15 +195,28 @@ impl ManaChange {
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
-            | ManaChange::ReplaceTypeColorless { .. } => None,
+            | ManaChange::ReplaceType { .. }
+            | ManaChange::MayAddRestricted { .. } => None,
         }
     }
 
     /// Whether an [`Effect::ChangeMana`](crate::Effect::ChangeMana) can make the change: one that
     /// [`adds_what_it_asks`](Self::adds_what_it_asks) and counts nothing, since no permanent is
-    /// there to count for ([`Added::Counted`]).
+    /// there to count for ([`Added::Counted`]), and whose mana is not restricted, since the mana
+    /// remembers the permanent whose ability added it.
     pub const fn fits_an_effect(&self) -> bool {
-        self.adds_what_it_asks() && self.counted().is_none()
+        self.adds_what_it_asks()
+            && self.counted().is_none()
+            && !matches!(self, ManaChange::MayAddRestricted { .. })
+    }
+
+    /// What the mana that a [`ManaChange::MayAddRestricted`] adds may be spent on.
+    pub const fn spend(&self) -> Option<&'static ManaRestriction> {
+        if let ManaChange::MayAddRestricted { spend, .. } = self {
+            Some(spend)
+        } else {
+            None
+        }
     }
 
     /// Whether an addition that asks for a type of mana produced adds mana of that type alone,
@@ -195,7 +234,8 @@ impl ManaChange {
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceIfAtLeast { .. }
             | ManaChange::ReplaceWithChosen { .. }
-            | ManaChange::ReplaceTypeColorless { .. } => true,
+            | ManaChange::ReplaceType { .. }
+            | ManaChange::MayAddRestricted { .. } => true,
         }
     }
 }

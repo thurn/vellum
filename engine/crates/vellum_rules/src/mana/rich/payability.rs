@@ -42,7 +42,7 @@ impl FreeCapacity {
             }
             let makes_most = act.total_mana() == extra.most;
             fixed_total &= makes_most;
-            let mut available = [0u64; KINDS];
+            let mut available = act.reserved.map(u64::from);
             let mut own = 0;
             for (i, term) in act.terms().iter().enumerate() {
                 let mut kinds = term.kinds;

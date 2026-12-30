@@ -49,6 +49,7 @@ pub fn is_mana(a: &Ability) -> bool {
             a.changes_mana(),
             Some(
                 ManaChange::Adds { .. }
+                    | ManaChange::MayAddRestricted { .. }
                     | ManaChange::AddsChosenColor { .. }
                     | ManaChange::AddsWhenTappedForChosenColor { .. }
             )

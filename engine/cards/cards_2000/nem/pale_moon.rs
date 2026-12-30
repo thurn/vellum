@@ -9,8 +9,9 @@
 
 use crate::prelude::*;
 
-static COLORLESS: ManaChange = ManaChange::ReplaceTypeColorless {
+static COLORLESS: ManaChange = ManaChange::ReplaceType {
     tapped: nonbasic_land(),
+    to: ManaColor::Colorless,
 };
 
 pub static CARD: CardDef = Printed::PaleMoon

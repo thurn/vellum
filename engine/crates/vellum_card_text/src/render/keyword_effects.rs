@@ -209,6 +209,7 @@ impl Ctx {
             KeywordEffect::Players(effect) => self.players_effect(effect),
             KeywordEffect::ReflectPrevented => self.reflects_prevented(),
             KeywordEffect::NoteManaSpent => vec![super::dealt::NOTES_MANA.to_owned()],
+            KeywordEffect::NoteManaAmountSpent => vec![super::dealt::NOTES_AMOUNT.to_owned()],
             KeywordEffect::CopyEachAndOfferCast(cards) => {
                 let what = if cards == Objects::Those {
                     "card exiled this way".to_owned()

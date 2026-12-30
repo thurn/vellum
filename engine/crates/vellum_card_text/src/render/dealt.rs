@@ -11,6 +11,10 @@ use crate::effect::{CastTerms, Objects, Players};
 /// What [`crate::KeywordEffect::NoteManaSpent`] says.
 pub(super) const NOTES_MANA: &str = "note the type of mana spent to pay this activation cost";
 
+/// What [`crate::KeywordEffect::NoteManaAmountSpent`] says.
+pub(super) const NOTES_AMOUNT: &str =
+    "note the type and amount of mana spent to pay this activation cost";
+
 impl Ctx {
     /// "For each of those permanents, choose a different opponent. Each opponent gains control of
     /// the permanent for which they were chosen".

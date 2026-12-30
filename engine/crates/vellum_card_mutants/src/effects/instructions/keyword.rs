@@ -143,7 +143,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             );
         }
         KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
-        KeywordEffect::NoteManaSpent => {
+        KeywordEffect::NoteManaSpent | KeywordEffect::NoteManaAmountSpent => {
             add(Kind::Keyword, "notes no mana".to_owned(), Effect::NOTHING);
         }
         KeywordEffect::CopyEachAndOfferCast(_) => {

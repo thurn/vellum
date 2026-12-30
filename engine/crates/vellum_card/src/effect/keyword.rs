@@ -676,6 +676,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 106.1b]: https://yawgatog.com/resources/magic-rules/#R1061b
     NoteManaSpent,
+    /// "Note the type and amount of mana spent to pay this activation cost": the permanent whose
+    /// activated ability this is remembers how much mana of each of the six types was spent
+    /// ([CR 106.1b]), for [`crate::mana::Kinds::LastNotedOf`]. The note takes the place of the one
+    /// before, also when no mana was spent. Only mana that was spent counts, and not the value of X, so
+    /// a cost that something reduced notes less. A copy of the ability was not paid for, so it notes
+    /// that no mana was spent. Ice Cauldron.
+    ///
+    /// [CR 106.1b]: https://yawgatog.com/resources/magic-rules/#R1061b
+    NoteManaAmountSpent,
     /// "For each card [exiled this way], copy it, and you may cast the copy without paying its mana
     /// cost" ([CR 707.12]): copies each card in the set once and offers the controller a free cast
     /// of each copy in any order, with no shared mana value limit. Uncast copies cease to exist.

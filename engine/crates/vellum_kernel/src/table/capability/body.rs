@@ -154,9 +154,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             if effect.any(&puts_face_down) {
                 found |= Capability::Morph.bit();
             }
-            if effect
-                .any(&|instruction| matches!(instruction, Effect::MayCast { within_x: true, .. }))
-            {
+            if effect.any(&reads_amounts_spent) {
                 found |= Capability::SpentOnX.bit();
             }
             found |= walked_capabilities(effect);
@@ -176,6 +174,15 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
         }
         Behavior::Custom(_) => Capabilities::NONE,
     }
+}
+
+/// Whether `instruction` reads how much mana of each type was spent.
+fn reads_amounts_spent(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::MayCast { within_x: true, .. }
+            | Effect::Keyword(vellum_card::KeywordEffect::NoteManaAmountSpent)
+    )
 }
 
 /// Whether `instruction` adds mana that isn't lost as steps and phases end.

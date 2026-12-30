@@ -91,6 +91,7 @@ impl KeywordEffect {
             | KeywordEffect::SwapWhatTheyBlock(_)
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
+            | KeywordEffect::NoteManaAmountSpent
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Haunt
             | KeywordEffect::Paradigm

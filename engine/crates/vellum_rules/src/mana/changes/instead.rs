@@ -52,6 +52,53 @@ impl Product {
     }
 }
 
+impl Product {
+    /// Whether `other` is this product with one of the kinds that its player may choose for it.
+    pub(in crate::mana) fn covers(self, other: Product) -> bool {
+        match (self.plain().mana, other.plain().mana) {
+            (Some(all), Some(one)) => all.amount == one.amount && one.colors & !all.colors == 0,
+            _ => self == other,
+        }
+    }
+}
+
+/// What the player who taps a permanent chooses among where every effect that applies either
+/// changes the type of all the mana ([`super::ManaChange::ReplaceType`]) or multiplies it: as much
+/// mana whatever the order, of the type that is applied last (see CR 616.1). So the question is
+/// which type, as for a land whose abilities make several, and not which effect applies next. Only
+/// the results in `allowed` are offered, unless it is empty. `None` where the orders differ by more, or
+/// where there is one type and nothing to choose.
+pub(super) fn one_of_types<S>(
+    amount: u64,
+    initial: Product,
+    replacements: &[(Option<S>, Replacement)],
+    allowed: &[Product],
+) -> Option<Product> {
+    let types_alone = (replacements.iter())
+        .all(|(_, effect)| matches!(effect, Replacement::Type(_) | Replacement::Multiply(_)));
+    if !types_alone {
+        return None;
+    }
+    let all = outcomes(
+        amount,
+        initial,
+        replacements.iter().map(|&(_, effect)| effect),
+    );
+    let any_allowed = all.iter().any(|product| allowed.contains(product));
+    let mut offered = (all.into_iter())
+        .filter(|product| !any_allowed || allowed.contains(product))
+        .map(Product::plain);
+    let first = offered.next()?;
+    let mut made = first.mana?;
+    for product in offered {
+        made.colors |= product.mana?.colors;
+    }
+    (made.colors != first.mana?.colors).then_some(Product {
+        mana: Some(made),
+        ..first
+    })
+}
+
 /// Whether each order of applying `unused` makes the same mana, of an ability that makes `amount`,
 /// where any of `candidates`, each its place in `unused` and the product after it, may be first:
 /// then its player has nothing to choose.

@@ -407,8 +407,9 @@ impl<L: Layout> Steps<'_, L> {
             step.price_spend,
             step.made,
             step.restricted_made,
+            &paying,
         )?;
-        if act.restricted {
+        if act.restricted || act.total_reserved() > 0 {
             let after_rem = s.player(player).remembered_mana().len();
             let left = if act.colored {
                 &mut self.colored_spend
@@ -441,6 +442,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     price_spend: [u32; KINDS],
     made: [L::Mana; KINDS],
     restricted_made: [L::Mana; KINDS],
+    paying: &Paying<L>,
 ) -> Result<(), Full> {
     for (k, &n) in price_spend.iter().enumerate() {
         if n > 0 {
@@ -457,6 +459,13 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     }
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     let permanent = tapped_source(s, slot);
+    // Read while the permanent is there, which its cost may sacrifice.
+    let restricted_made = act.own_restricted(restricted_made);
+    let reserved = if act.total_reserved() == 0 {
+        Vec::new()
+    } else {
+        super::super::changes::reserved_for(s, t, slot, paying)?
+    };
     let ability = act.ability.map(|id| {
         s.abilities(t, slot)
             .find(|&(candidate, _)| candidate == id)
@@ -568,6 +577,9 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
                 remembered::mark(s, t, player, Some(source), ManaColor::ALL[k], n)?;
             }
         }
+    }
+    for added in reserved {
+        added.add(s, t, sink, player)?;
     }
     let produced = made.iter().chain(&restricted_made).any(|n| !n.is_zero());
     if tapped && produced && t.listens_anywhere().hears(event::EventKind::TappedForMana) {

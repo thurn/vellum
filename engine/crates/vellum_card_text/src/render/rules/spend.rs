@@ -319,6 +319,20 @@ impl Ctx {
         format!("Spend this mana only to cast {spell} or {activate}{rider}.")
     }
 
+    /// What mana says that pays for one kind of cost and no other spell or ability.
+    fn spent_on_one_thing(&self, also: AlsoPays) -> Option<String> {
+        if also == AlsoPays::CumulativeUpkeep {
+            Some("Spend this mana only to pay cumulative upkeep costs.".to_owned())
+        } else if also == AlsoPays::LastExiledWithThis {
+            Some(format!(
+                "Spend this mana only to cast the last card exiled with {}.",
+                self.this
+            ))
+        } else {
+            None
+        }
+    }
+
     /// [`Ctx::spend_only`] less a rider that names the spells it is about.
     fn spend_only_on(&mut self, restriction: &'static ManaRestriction, made: &str) -> String {
         if restriction.also == AlsoPays::EverythingButGeneric {
@@ -333,6 +347,9 @@ impl Ctx {
         // "Spend this mana only on costs that contain {X}."
         if restriction.also == AlsoPays::CostsWithX {
             return "Spend this mana only on costs that contain {X}.".to_string();
+        }
+        if let Some(said) = self.spent_on_one_thing(restriction.also) {
+            return said;
         }
         let spell = self.restricted_spell(restriction, made);
         let rider = also_to_the_spell(restriction.rider);

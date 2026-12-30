@@ -8,6 +8,9 @@
 //! "nothing spent" and refuses anything else with [`Full`], so a game records it by moving to
 //! `Large` and a game whose cards never ask stores nothing in any stack entry.
 //!
+//! An ability that notes how much mana of each type was spent to activate it
+//! ([`vellum_card::KeywordEffect::NoteManaAmountSpent`]) keeps that in the same record.
+//!
 //! An ability with no X that reads what was spent to activate it keeps that in the place of its X
 //! ([`StackEntry::activation_spent`]).
 
@@ -71,6 +74,11 @@ impl<L: Layout> StackEntry<L> {
     #[inline]
     pub fn spent_on_x(&self) -> ManaAmounts {
         self.spent.amounts()
+    }
+
+    /// Forgets the mana spent on X, of a copy of the ability, which was not activated.
+    pub fn forget_spent_on_x(&mut self) {
+        self.spent = L::Spent::default();
     }
 }
 

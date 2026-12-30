@@ -58,6 +58,7 @@ pub(in crate::mana) fn collect_shared<L: Layout>(
             untaps: false,
             restricted: false,
             rider: false,
+            reserved: [0; crate::mana::KINDS],
             colored: false,
             conditional: a.condition().is_some(),
             limited: a.limit().is_once(),

@@ -31,13 +31,19 @@ use crate::replacement::event::Sink;
 use crate::state::{CastKind, Casting, StackEntry, StackItem, State};
 use crate::table::{Capabilities, Capability, GameTable};
 
-/// Whether the effect of `entry`'s ability reads the mana spent on its X.
+/// Whether the effect of `entry`'s ability reads the mana spent on its X, or notes how much mana was
+/// spent to activate it ([`vellum_card::KeywordEffect::NoteManaAmountSpent`]).
 fn reads_spent<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
     entry
         .ability_in(t)
         .is_some_and(|ability| match ability.body() {
-            Behavior::Data(effect) => effect
-                .any(&|instruction| matches!(instruction, Effect::MayCast { within_x: true, .. })),
+            Behavior::Data(effect) => effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::MayCast { within_x: true, .. }
+                        | Effect::Keyword(vellum_card::KeywordEffect::NoteManaAmountSpent)
+                )
+            }),
             Behavior::Custom(_) => false,
         })
 }
@@ -194,6 +200,7 @@ fn record_read<L: Layout>(
         && c.kind == CastKind::Activation
         && let Some(ability) = entry.ability_in(t)
         && ability.reads_activation_kinds()
+        && !ability.notes_activation_amounts()
     {
         let kinds = if ability.notes_activation_mana() {
             types_of(&spent)

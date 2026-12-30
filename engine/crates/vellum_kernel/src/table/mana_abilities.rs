@@ -548,7 +548,7 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
             if min_amount >= 1 && supported_added(Added::Of(replacement)))
             || matches!(
                 change,
-                ManaChange::ReplaceWithChosen { .. } | ManaChange::ReplaceTypeColorless { .. }
+                ManaChange::ReplaceWithChosen { .. } | ManaChange::ReplaceType { .. }
             )
     };
     for face in def.faces {
@@ -567,7 +567,14 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
                         ManaChange::AddsChosenColor { .. }
                             | ManaChange::AddsWhenTappedForChosenColor { .. }
                     )
-                    || supported_replacement(*change);
+                    || supported_replacement(*change)
+                    // The mana remembers no choice, card or rider of the permanent that adds it.
+                    || matches!(*change, ManaChange::MayAddRestricted { added, instead, spend, .. }
+                        if supported_added(Added::Of(added))
+                            && instead.is_none_or(|(_, more)| supported_added(Added::Of(more)))
+                            && spend.rider.is_none()
+                            && !spend.cast.reads_chosen()
+                            && spend.also != vellum_card::AlsoPays::LastExiledWithThis);
                 if !ok {
                     return Err(super::TableError::ManaChange { card: def.name });
                 }
