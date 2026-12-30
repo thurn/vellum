@@ -7,7 +7,8 @@ Scryfall serves each catalog at https://api.scryfall.com/catalog/<name>
 no catalog of counter kinds, so `counter_kinds` reads them from the pool's Oracle text: the word
 before "counter" or "counters" after a quantity ("a", "three", "another", "that many"), or the
 two words of a keyword ability ("a first strike counter"), and "+1/+1"-style kinds; never a word
-that is itself a quantity or `NOT_KINDS`. A subtype on a pool type line that no catalog lists yet
+that is itself a quantity or `NOT_KINDS`. The ticket counter symbol, {TK} (CR 107.17), names the
+ticket kind without the word. A subtype on a pool type line that no catalog lists yet
 (a new token's artifact type) joins the catalog of its card type (`with_pool_subtypes`), so the
 generated `Subtype` has every one. Every list is sorted, so a refresh diffs small.
 """
@@ -81,7 +82,7 @@ POOL_RULE = "A subtype on a pool type line that no catalog lists joins the catal
 COUNTER_RULE = (
     "counter_kinds: from the pool's Oracle text, the word before 'counter' or 'counters' after "
     "a quantity ('a', 'three', 'that many'), two words for a keyword ability ('first strike'), "
-    "or a '+1/+1'-style kind (tools/src/vellum_tools/catalogs.py)."
+    "or a '+1/+1'-style kind, and ticket for {TK} (tools/src/vellum_tools/catalogs.py)."
 )
 
 Json = dict[str, object]
@@ -106,6 +107,8 @@ def counter_kinds(texts: Iterable[str], keywords: Iterable[str]) -> list[str]:
     abilities = {k.lower() for k in keywords}
     kinds: set[str] = set()
     for text in texts:
+        if "{tk}" in text.lower():
+            kinds.add("ticket")
         for match in COUNTER.finditer(text.lower()):
             kind = match.group(1)
             if " " in kind and kind not in abilities:

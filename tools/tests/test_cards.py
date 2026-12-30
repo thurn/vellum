@@ -11,7 +11,15 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card_images, card_store, cards, catalogs, scryfall, set_groups
+from vellum_tools import (
+    card_images,
+    card_store,
+    cards,
+    catalogs,
+    scryfall,
+    set_groups,
+    supplements,
+)
 from vellum_tools.cli import main
 
 FIXTURES: Path = Path(__file__).parent / "fixtures"
@@ -24,6 +32,7 @@ def sample_pool() -> cards.Pool:
         scryfall.objects(SAMPLE),
         cards.printings(cards.PRINTINGS),
         cards.exclusions(cards.EXCLUSIONS),
+        manifest=supplements.load(),
     )
 
 
@@ -113,9 +122,9 @@ def test_the_store_answers_every_name_a_card_goes_by(tmp_path: Path) -> None:
         assert trainer is not None
         assert "Token" not in trainer["faces"][0]["type_line"]  # type: ignore[index]
         assert offspring["set"] == "tblb"
-        # Two printings of a token answer its name.
+        # Several printings of a token answer its name.
         treasures = store.tokens("Treasure Token")
-        assert {t["set"] for t in treasures} == {"tfra", "tblb"}
+        assert {t["set"] for t in treasures} == {"tfra", "tblb", "tunf"}
 
         assert store.card("Nonexistent Card") is None
         assert store.tokens("Nonexistent Token") == []
@@ -216,13 +225,9 @@ def test_the_pool_keeps_vintage_or_commander_cards_printed_only_in_un_sets() -> 
         )
     ]
     pool = cards.read_pool(printings, {}, {})
-    assert set(pool.shown) == {
-        "Embiggen",
-        "Command Performance",
-        "Balloon Stand",
-        "Ancestral Hot Dog Minotaur",
-    }
-    assert pool.dropped == {cards.NOT_LEGAL: 1}
+    # A sticker sheet is not a card (CR 123), though Commander's list names it.
+    assert set(pool.shown) == {"Embiggen", "Command Performance", "Balloon Stand"}
+    assert pool.dropped == {cards.NOT_LEGAL: 1, supplements.UNLISTED_SHEET: 1}
 
 
 def printing(set_code: str, number: str, released: str, **extra: object) -> cards.Json:
@@ -732,3 +737,102 @@ def test_a_token_s_type_line_follows_its_maker_s_oracle_text() -> None:
     # Scryfall's own correction, whatever it is, stands.
     assert line("Tamiyo's Notebook", current) == current
     assert line("Another Notebook", stale) == stale
+
+
+def attraction(
+    name: str, oracle: str, number: str, lights: list[int], **extra: object
+) -> cards.Json:
+    return printing(
+        "unf",
+        number,
+        "2022-10-07",
+        name=name,
+        oracle_id=oracle,
+        attraction_lights=lights,
+        **extra,
+    )
+
+
+def sheet(oracle: str, number: str) -> cards.Json:
+    return printing(
+        "sunf",
+        number,
+        "2022-10-07",
+        name=f"Sheet {number}",
+        oracle_id=oracle,
+        type_line="Stickers",
+        legalities={"vintage": "not_legal", "commander": "legal"},
+    )
+
+
+MANIFEST: supplements.Manifest = {
+    "stand": supplements.Entry("Stand", "unf", "attraction", ("1a", "1b")),
+    "sheet": supplements.Entry("Sheet 1", "sunf", "sheet", ("1",)),
+}
+
+
+def test_the_manifest_splits_attraction_printings_and_sheets_from_the_pool() -> None:
+    acorn: cards.Json = {"legalities": {"vintage": "not_legal", "commander": "banned"}}
+    found = [
+        attraction("Stand", "stand", "1b", [2, 3, 6]),
+        attraction("Stand", "stand", "1a", [5, 6]),
+        attraction("Stand", "namesake", "2", [6]),
+        attraction("Acorn Stand", "acorn", "3", [2, 6], **acorn),
+        sheet("sheet", "1"),
+        sheet("unlisted", "49"),
+    ]
+    pool = cards.read_pool(found[:2] + found[3:], {}, {}, manifest=MANIFEST)
+    assert [c["name"] for c in pool.shown.values()] == ["Stand"]
+    assert pool.dropped == {cards.NOT_LEGAL: 1, supplements.UNLISTED_SHEET: 1}
+    rows = supplements.catalog(pool.attractions, pool.sheets)
+    listed = cast(list[cards.Json], rows["attractions"])
+    assert [(r["collector_number"], r["lights"]) for r in listed] == [
+        ("1a", 0b110000),
+        ("1b", 0b100110),
+    ]
+    assert [r["number"] for r in cast(list[cards.Json], rows["sheets"])] == [1]
+    # A card of the same name with another Oracle id is no printing of the entry.
+    named = cards.read_pool(found, {}, {}, manifest=MANIFEST)
+    assert set(named.attractions) == {("unf", "1a"), ("unf", "1b")}
+
+
+@pytest.mark.parametrize(
+    ("found", "problem"),
+    [
+        ([attraction("Stand", "stand", "1a", [6])], "printings"),
+        ([attraction("Booth", "stand", "1a", [6])], "named"),
+        ([], "no printing of Stand"),
+    ],
+)
+def test_a_bulk_file_unlike_the_manifest_fails_the_run(
+    found: list[cards.Json], problem: str
+) -> None:
+    with pytest.raises(LookupError, match=problem):
+        cards.read_pool([*found, sheet("sheet", "1")], {}, {}, manifest=MANIFEST)
+
+
+@pytest.mark.parametrize("lights", [[], [2], [1, 6], [6, 6], [6, 7]])
+def test_an_attraction_with_impossible_lights_is_refused(lights: list[int]) -> None:
+    with pytest.raises(ValueError, match="lights"):
+        supplements.light_mask(attraction("Stand", "stand", "1a", lights))
+
+
+def test_the_committed_supplements_match_the_manifest_and_the_store(
+    tmp_path: Path,
+) -> None:
+    manifest = supplements.load()
+    roles = [e.role for e in manifest.values()]
+    assert [roles.count(r) for r in ("main", "attraction", "sheet")] == [71, 22, 48]
+    built = run(tmp_path).parent / supplements.CATALOG.name
+    assert built.read_bytes() == supplements.CATALOG.read_bytes()
+    rows = json.loads(built.read_text(encoding="utf-8"))
+    assert len(rows["attractions"]) == 87
+    assert [r["number"] for r in rows["sheets"]] == list(range(1, 49))
+    assert all(r["lights"] & 0b100001 == 0b100000 for r in rows["attractions"])
+    with card_store.Store() as committed:
+        for oracle, entry in manifest.items():
+            record = committed.card(entry.name)
+            if entry.role == "sheet":
+                assert record is None, entry.name
+            else:
+                assert record is not None and record["oracle_id"] == oracle, entry.name

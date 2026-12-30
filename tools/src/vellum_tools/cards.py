@@ -6,12 +6,14 @@ emblem a pool card makes (its `all_parts`). The app serves the UI the records it
 name (engine/crates/vellum_view/src/card_records.rs) and downloads the images themselves on
 demand (engine/crates/vellum_art/src/lib.rs). Beside the store it writes set-groups.json, the
 crates card files go in by first-printing set (set_groups.py), and catalogs.json, Scryfall's
-type and keyword catalogs and the pool's counter kinds (catalogs.py).
+type and keyword catalogs and the pool's counter kinds (catalogs.py), and supplements.json,
+the Attraction printings and sticker sheets that data/supplement-manifest.json lists
+(supplements.py).
 
 The pool includes cards Scryfall lists as legal in Commander or whose Vintage legality is
 anything but not_legal. It also includes dungeon and designation cards, and leaves out each
 card named in data/card-pool-exclusions.json. A run prints how many cards it kept and how many
-it dropped for each reason.
+it dropped for each reason. A sticker sheet is not a card (CR 123), so it gets no record.
 
 Each card shows one printing. data/card-printings.csv pins some (name, set, collector_number).
 Any other card shows its original art, the illustration of its first printing, in the newest
@@ -28,8 +30,8 @@ data/deck-printings.csv lists them (`deck,name,set,collector_number,copies`), an
 becomes a `printing:<set>/<collector_number>` record in the store, beside the card records. A
 row that names no English printing of that card in the bulk file fails the run.
 
-`--sample FILE NAME...` writes the printings of the decks' cards (`implemented_names`) and the pinned
-ones, and every printing of each NAME, in the bulk file's shape: the tests' fixture.
+`--sample FILE NAME...` writes the printings of the decks' cards (`implemented_names`), the pinned
+ones and the supplement manifest's, and every printing of each NAME, in the bulk file's shape: the tests' fixture.
 """
 
 from __future__ import annotations
@@ -53,6 +55,7 @@ from . import (
     paths,
     scryfall,
     set_groups,
+    supplements,
 )
 from .card_store import split_face_colors
 from .deck_printings import DeckPrinting, deck_printings
@@ -251,11 +254,15 @@ def is_dungeon(card: Json) -> bool:
 DESIGNATION_CARDS: frozenset[str] = frozenset({"The Monarch"})
 
 
-def drop_reason(card: Json, excluded: dict[str, str]) -> str | None:
-    """Why a card is out of the pool, or None; dungeon and designation cards stay."""
+def drop_reason(
+    card: Json, excluded: dict[str, str], listed: bool = False
+) -> str | None:
+    """Why a card is out of the pool, or None; dungeon and designation cards stay, and so does a
+    card the supplement manifest lists (`listed`), unless it is excluded by name."""
     legalities = cast(Json, card.get("legalities", {}))
     if (
-        legalities.get("vintage", "not_legal") == "not_legal"
+        not listed
+        and legalities.get("vintage", "not_legal") == "not_legal"
         and legalities.get("commander") != "legal"
         and not is_dungeon(card)
         and card["name"] not in DESIGNATION_CARDS
@@ -289,6 +296,7 @@ BULK_FIELDS: tuple[str, ...] = (
     "border_color",
     "illustration_id",
     "games",
+    "attraction_lights",
     "image_status",
     "image_uris",
     "card_back_id",
@@ -369,6 +377,9 @@ class Pool:
     dropped: Counter[str] = field(default_factory=Counter)
     # Cards that failed the format eligibility rule, per set type.
     not_legal: Counter[str] = field(default_factory=Counter)
+    # The printings of the supplement manifest's Attractions and sticker sheets.
+    attractions: dict[Printing, Json] = field(default_factory=dict)
+    sheets: dict[Printing, Json] = field(default_factory=dict)
 
 
 def read_pool(
@@ -376,7 +387,12 @@ def read_pool(
     pins: dict[str, Printing],
     excluded: dict[str, str],
     deck: Iterable[DeckPrinting] = (),
+    manifest: supplements.Manifest | None = None,
 ) -> Pool:
+    manifest = manifest or {}
+    # By Oracle id, the names and collector numbers of each manifest entry's printings.
+    names: defaultdict[str, set[str]] = defaultdict(set)
+    numbers: defaultdict[str, list[str]] = defaultdict(list)
     pool = Pool()
     wanted = {row.where for row in deck}
     groups: defaultdict[str, list[Json]] = defaultdict(list)
@@ -390,11 +406,27 @@ def read_pool(
         if where in wanted and is_printed(card):
             pool.deck[where] = card
         oracle = oracle_id(card)
-        reason = drop_reason(card, excluded)
+        entry = manifest.get(oracle)
+        if entry is not None and card["set"] == entry.set:
+            names[oracle].add(display_name(card))
+            numbers[oracle].append(where[1])
+        if supplements.is_sheet(card):
+            if str(card["name"]) in excluded:
+                pool.dropped[excluded[str(card["name"])]] += 1
+            elif supplements.listed_sheet(card, entry):
+                pool.sheets[where] = card
+            else:
+                pool.dropped[supplements.UNLISTED_SHEET] += 1
+            continue
+        reason = drop_reason(card, excluded, entry is not None)
         if reason is not None:
             out.setdefault(oracle, (reason, str(card.get("set_type"))))
             continue
         groups[oracle].append(card)
+        if entry is not None and entry.role == "attraction" and where[0] == entry.set:
+            if where in pool.attractions:
+                raise LookupError(f"two Attraction printings at {where}")
+            pool.attractions[where] = card
         if where in pinned:
             if oracle in chosen:
                 raise LookupError(f"two pinned printings of {card['name']}")
@@ -418,6 +450,7 @@ def read_pool(
             raise LookupError(
                 f"deck printing {tuple(row)} is of a card not in the pool"
             )
+    supplements.check(manifest, names, numbers, excluded)
     missing = set(pinned) - {
         (str(c["set"]), str(c["collector_number"])) for c in chosen.values()
     }
@@ -706,18 +739,21 @@ def designation_printings(pool: Pool) -> list[tuple[Json, str]]:
 
 
 def sample(path: Path, bulk: Path, built: Built, pool: Pool, names: list[str]) -> None:
-    """Writes the tests' fixture: the printings of the decks' cards and the pinned ones, with
-    their first printings, the designation tokens' printings, and every printing of each of
+    """Writes the tests' fixture: the printings of the decks' cards, the pinned ones and the
+    supplement manifest's, with their first printings, the designation tokens' printings, and every printing of each of
     `names`, pruned, one per line.
     """
     pinned = [n for n in printings(PRINTINGS) if n in built.by_name]
     decked = [row.name for row in deck_printings()]
-    shown = [
-        built.by_name[n] for n in dict.fromkeys(implemented_names() + pinned + decked)
-    ]
+    manifest = supplements.load()
+    listed = [e.name for e in manifest.values() if e.name in built.by_name]
+    wanted_names = dict.fromkeys(implemented_names() + pinned + decked + listed)
+    shown = [built.by_name[n] for n in wanted_names]
     firsts = {str(pool.first[oracle_id(c)]["id"]) for c in shown}
     ids = {str(c["id"]) for c in shown} | firsts | set(token_parts(shown))
     ids |= {str(c["id"]) for c in pool.deck.values()}
+    ids |= {str(c["id"]) for c in pool.attractions.values()}
+    ids |= {str(c["id"]) for c in pool.sheets.values()}
     ids |= {str(c["id"]) for c, _ in designation_printings(pool)}
     wanted = set(names)
     with path.open("w", encoding="utf-8", newline="\n") as out:
@@ -755,6 +791,7 @@ def cards(args: argparse.Namespace) -> int:
         printings(PRINTINGS),
         exclusions(EXCLUSIONS),
         deck_printings(),
+        supplements.load(),
     )
     built = build_store(pool)
     report(pool, built)
@@ -766,7 +803,9 @@ def cards(args: argparse.Namespace) -> int:
         for problem in problems:
             print(f"cards: {problem}", file=sys.stderr)
         return 1
+    supplement_rows = supplements.catalog(pool.attractions, pool.sheets)
     card_store.write(store, built.lines)
+    supplements.write(store.parent / supplements.CATALOG.name, supplement_rows)
     groups = set_groups.update(store.parent / set_groups.GROUPS.name, built.records)
     card_faces = [f for r in built.records for f in cast(list[Json], r["faces"])]
     token_faces = [f for r in built.tokens for f in cast(list[Json], r["faces"])]
@@ -786,7 +825,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p.add_argument(
         "--store",
         default=str(card_store.STORE),
-        help="the card store; set-groups.json, catalogs.json and cards-<lang>.bin go beside it",
+        help="the card store; set-groups.json, catalogs.json, supplements.json and "
+        "cards-<lang>.bin go beside it",
     )
     source = p.add_mutually_exclusive_group()
     source.add_argument(
