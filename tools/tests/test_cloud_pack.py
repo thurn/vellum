@@ -199,9 +199,9 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
     assert clippy.command[
         clippy.command.index("build") + 1 :
     ] == cloud_builds.side_scope(REPO, "client")
-    # The nightly fuzz and exhaustive batches start on idle containers, so their test builds
-    # are in the pack too (a cold build of `fuzz-tests` took 2,200 CPU seconds).
-    assert "fuzz-tests" in builds and "exhaust-tests" in builds
+    # Fuzz keeps the shared release profile. Exhaust has its own pack.
+    assert "fuzz-tests" in builds and "exhaust-tests" not in builds
+    assert [b.product for b in cloud_builds.EXHAUST.products(REPO)] == ["exhaust-tests"]
     # Ignite builds live in the separate on-demand `cloud-ignite` pack, not `cloud-target`.
     assert "ignite-tests" not in builds
     assert "ignite-integration-tests" not in builds
@@ -579,7 +579,7 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
         "artifacts",
         lambda: [
             {"name": cloud_pack.ignite_name(commit)},
-            {"name": cloud_pack.ignite_pack_name(commit)},
+            {"name": cloud_builds.IGNITE.name(commit)},
         ],
     )
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
@@ -839,7 +839,7 @@ def test_failed_upload_retries_with_engine_and_count_gate(
         "artifacts",
         lambda: [
             {"name": cloud_pack.ignite_name(commit)},
-            {"name": cloud_pack.ignite_pack_name(commit)},
+            {"name": cloud_builds.IGNITE.name(commit)},
         ],
     )
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
@@ -1177,6 +1177,10 @@ cp "$file" "$R2_TEST_BUCKET/$key"
     commits = [f"{number:040x}" for number in range(17)]
     first = cloud_pack.pack_name(commits[0])
     second = cloud_pack.pack_name(commits[1])
+    upload(cloud_builds.EXHAUST.name(commits[1]))
+    exhaust = bucket / "cloud-exhaust-recent-v1.txt"
+    assert exhaust.read_text() == f"{commits[1]}\n"
+    assert not recent.exists()
     upload(first)
     assert (bucket / f"{first}.parts").read_text() == f"{first}.part-00 4\n"
     assert recent.read_text() == f"{commits[0]}\n"
@@ -1207,7 +1211,7 @@ cp "$file" "$R2_TEST_BUCKET/$key"
 
     # Any other kind of artifact has no list.
     upload("oracles-abc.tar.zst", read="missing")
-    assert len(list(bucket.glob("*-recent-v1.txt"))) == 2
+    assert set(bucket.glob("*-recent-v1.txt")) == {recent, binaries, exhaust}
 
 
 def test_builds_run_as_batch_class_runs() -> None:
@@ -2341,8 +2345,10 @@ outputs = ["ignite/target/debug"]
     monkeypatch.setattr(cloud_pack, "pack", fake_pack)
     monkeypatch.setattr(cloud_pack, "upload", lambda name, *args: uploaded.append(name))
 
-    expected = cloud_pack.ignite_pack_name(commit)
-    name = cloud_pack.upload_ignite_pack(root, commit, tmp_path / "cargo", 200.0)
+    expected = cloud_builds.IGNITE.name(commit)
+    name = cloud_pack.upload_extra_pack(
+        cloud_builds.IGNITE, root, commit, tmp_path / "cargo", 200.0
+    )
     assert name == expected
     assert uploaded == [expected]
     assert captured_manifest["outside"] == []
@@ -2355,12 +2361,99 @@ outputs = ["ignite/target/debug"]
     assert recorded[expected] == 200.0
 
 
-def test_cloud_ignite_pack_is_configured_for_mirror_and_retention() -> None:
+@pytest.mark.parametrize("kind", ["cloud-ignite", "cloud-exhaust"])
+def test_extra_pack_is_configured_for_mirror_and_retention(kind: str) -> None:
     config = tomllib.loads((REPO / "ignite.toml").read_text())
-    assert config["hub"]["artifact_keep"]["cloud-ignite"] == 1
-    assert config["hub"]["mirror"]["refresh_hours"]["cloud-ignite"] == 18
+    assert config["hub"]["artifact_keep"][kind] == 1
+    assert config["hub"]["mirror"]["refresh_hours"][kind] == 18
     mirror = (REPO / "tools/cloud/r2_put.sh").read_text()
-    assert "cloud-ignite" in mirror
+    assert kind in mirror
     lifecycle = json.loads((REPO / "tools/cloud/r2_lifecycle.json").read_text())
     prefixes = {rule["conditions"]["prefix"] for rule in lifecycle["rules"]}
-    assert "cloud-ignite-" in prefixes
+    assert f"{kind}-" in prefixes
+
+
+def test_slim_checkout_fetches_only_the_exhaust_build_on_demand(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A recent default pack can be missing both release directories."""
+    root: Path = tmp_path / "producer"
+    checks = root / "ignite/checks"
+    checks.mkdir(parents=True)
+    shutil.copyfile(REPO / "ignite/checks/rest.toml", checks / "rest.toml")
+    shutil.copyfile(REPO / "ignite.toml", root / "ignite.toml")
+    (root / "engine/cards").mkdir(parents=True)
+    (root / "engine/cards/card.rs").write_text("// card\n")
+    git(root, "init", "-q")
+    git(root, "add", ".")
+    extra: cloud_builds.ExtraPack = cloud_builds.EXHAUST
+    commit: str = "a" * 40
+    stored: list[dict[str, Any]] = [
+        {"name": name, "bytes": 1}
+        for name in (
+            cloud_pack.pack_name(commit),
+            cloud_builds.IGNITE.name(commit),
+            cloud_pack.ignite_name(commit),
+        )
+    ]
+    monkeypatch.setattr(cloud_pack, "CLONE", root)
+    monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "started")
+    monkeypatch.setattr(cloud_pack, "staging_commit", lambda: commit)
+    monkeypatch.setattr(cloud_pack, "artifacts", lambda: stored)
+    monkeypatch.setattr(cloud_pack, "git", lambda *args: commit)
+    monkeypatch.setattr(cloud_pack, "reexec_if_changed", lambda commit: None)
+    monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
+    monkeypatch.setattr(cloud_pack, "toolchain", lambda root: "current")
+    (tmp_path / "exhaust-toolchain").write_text("old")
+    target: Path = root / extra.target
+    target.mkdir(parents=True)
+    (target / "obsolete").touch()
+
+    def build(
+        step: str, command: list[str], cwd: Path, env: object, output: Path
+    ) -> None:
+        assert step == "exhaust-tests" and cwd == root / "engine"
+        assert output == target and not (output / "obsolete").exists()
+        assert command[-4:] == ["-p", "vellum_cards", "--test", "cards"]
+        (output / "release/deps").mkdir(parents=True)
+        (output / "release/deps/cards").write_bytes(b"warm")
+
+    manifests: list[dict[str, Any]] = []
+
+    def pack(
+        checkout: Path, out: Path, folders: tuple[str, ...], include_gate: bool = True
+    ) -> None:
+        assert folders == (extra.target,) and not include_gate
+        manifests.append(json.loads((checkout / cloud_pack.MANIFEST).read_text()))
+        out.write_bytes(b"pack")
+
+    def upload(name: str, file: Path, cwd: Path) -> None:
+        assert name == extra.name(commit)
+        stored.append({"name": name, "bytes": file.stat().st_size})
+
+    monkeypatch.setattr(cloud_pack, "build_retrying_link", build)
+    monkeypatch.setattr(cloud_pack, "pack", pack)
+    monkeypatch.setattr(cloud_pack, "upload", upload)
+    assert cloud_pack.build_once() is None
+    assert cloud_pack.build_once() is None
+    (manifest,) = manifests
+    assert manifest["commit"] == commit
+    assert manifest["sizes"] == [[extra.target, 4]]
+    assert not manifest["parts"] and not manifest["outside"]
+    assert manifest["products"] == [
+        {"name": "exhaust-tests", "state": "built", "reason": ""}
+    ]
+    assert "engine/cards/card.rs" in dict(manifest["times"])
+    assert extra.target not in dict(manifest["times"])
+
+    # Ignite requests an extra pack by the first output of a compiling product.
+    config = tomllib.loads((root / "ignite.toml").read_text())
+    dirs = config["pool"]["cloud"]["packs"]["cloud-exhaust"]["dirs"]
+    assert dirs == [extra.target]
+    products = cloud_builds.declared(REPO, "product")
+    assert products["exhaust-tests"]["outputs"] == dirs
+    assert not cloud_builds.under_packed(extra.target)
+    assert not any(
+        cloud_builds.under_packed(build.outputs[0], tuple(dirs))
+        for build in cloud_builds.declared_builds(REPO)
+    )

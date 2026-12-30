@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import tomllib
 from collections import deque
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -23,10 +23,12 @@ REPO: Path = Path(__file__).resolve().parents[3]
 # The folders the pack holds: each `[product.*]` whose outputs are all under one is built for it.
 # `target` is the build directory of Cargo's units, which the engine's and the client's builds
 # share, and each side's own folder holds its binaries.
-# `ignite/target` is packed separately as `cloud-ignite-<commit>.tar.zst` so non-Ignite cloud
-# sessions never download it, while Ignite landings unpack it on demand.
+# The Ignite and exhaustive test builds have their own targets so a normal card session
+# downloads neither pack.
 PACKED: tuple[str, ...] = ("target", "engine/target", "client/target")
 IGNITE_PACKED: tuple[str, ...] = ("ignite/target",)
+EXHAUST_PACKED: tuple[str, ...] = ("engine/exhaust/target",)
+TARGETS: tuple[str, ...] = (*PACKED, *IGNITE_PACKED, *EXHAUST_PACKED)
 IGNITE_PARTS: tuple[str, ...] = ("ignite/target/clippy",)
 IGNITE_TIME_PREFIXES: tuple[str, ...] = (
     "ignite",
@@ -57,16 +59,11 @@ PARTS: tuple[str, ...] = (
     "client/target/boundary",
 )
 TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-target-[0-9a-f]{40}\.tar\.zst")
-IGNITE_TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-ignite-[0-9a-f]{40}\.tar\.zst")
 TARGET_PACK_INTERVAL: int = 60 * 60
 
 
 def pack_name(commit: str) -> str:
     return f"cloud-target-{commit}.tar.zst"
-
-
-def ignite_pack_name(commit: str) -> str:
-    return f"cloud-ignite-{commit}.tar.zst"
 
 
 def ignite_name(commit: str) -> str:
@@ -206,7 +203,7 @@ def has_missing_alternates(clone: Path) -> bool:
 def times(
     root: Path,
     prefixes: tuple[str, ...] | None = None,
-    targets: tuple[str, ...] = (*PACKED, "ignite/target"),
+    targets: tuple[str, ...] = TARGETS,
 ) -> list[tuple[str, int]]:
     """Every path `git ls-files` prints and every directory outside `.git` and `targets`."""
     listed = subprocess.run(
@@ -500,11 +497,16 @@ def unpacked_outputs(root: Path) -> list[str]:
     return [o for name in NOT_PACKED for o in products.get(name, {}).get("outputs", [])]
 
 
-def declared_builds(root: Path) -> list[Build]:
+def declared_builds(root: Path, packed: tuple[str, ...] = PACKED) -> list[Build]:
     """[`builds`] from the check files and `ignite.toml` of the checkout at `root`."""
-    ignite = tomllib.loads((root / "ignite.toml").read_text())
+    config = root / "ignite.toml"
+    if not config.is_file():
+        return []
+    ignite = tomllib.loads(config.read_text())
     skips = ignite.get("pool", {}).get("cloud", {}).get("skips", {})
-    return builds(declared(root, "product"), declared(root, "family"), skips, root)
+    return builds(
+        declared(root, "product"), declared(root, "family"), skips, root, packed
+    )
 
 
 def declared_ignite_builds(root: Path) -> list[Build]:
@@ -517,3 +519,44 @@ def declared_ignite_builds(root: Path) -> list[Build]:
     return ignite_builds(
         declared(root, "product"), declared(root, "family"), skips, root
     )
+
+
+@dataclass(frozen=True)
+class ExtraPack:
+    """One independent Cargo target that a cloud worker restores on demand."""
+
+    kind: str
+    target: str
+    parts: tuple[str, ...]
+    time_prefixes: tuple[str, ...]
+    products: Callable[[Path], list[Build]]
+
+    def name(self, commit: str) -> str:
+        return f"cloud-{self.kind}-{commit}.tar.zst"
+
+    def pattern(self) -> re.Pattern[str]:
+        return re.compile(rf"cloud-{self.kind}-[0-9a-f]{{40}}\.tar\.zst")
+
+
+IGNITE = ExtraPack(
+    "ignite",
+    IGNITE_PACKED[0],
+    IGNITE_PARTS,
+    IGNITE_TIME_PREFIXES,
+    declared_ignite_builds,
+)
+EXHAUST = ExtraPack(
+    "exhaust",
+    EXHAUST_PACKED[0],
+    (),
+    (
+        "engine",
+        "data",
+        "docs/sample-decks",
+        ".cargo",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+    ),
+    lambda root: declared_builds(root, EXHAUST_PACKED),
+)

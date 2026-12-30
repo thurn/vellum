@@ -673,3 +673,68 @@ def test_judged_follows_cargos_exit_codes() -> None:
         "message": "thread panicked at seed 7",
     }
     assert adapter.judged(137, "", "x") is None
+
+
+@pytest.mark.parametrize("compatible", [True, False])
+def test_exhaust_replays_use_compatible_release_units_and_run_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, compatible: bool
+) -> None:
+    """Exercise Cargo's feature and freshness decisions with a local, dependency-free fixture."""
+    product = tomllib.loads((CHECKS / "rest.toml").read_text())["product"][
+        "exhaust-tests"
+    ]
+    producer = tmp_path / "producer"
+    checkout: Path = tmp_path / "checkout"
+    engine = producer / product["dir"]
+    (engine / "tests").mkdir(parents=True)
+    (engine / ".cargo").mkdir()
+    (engine / ".cargo/config.toml").write_text('[build]\nbuild-dir = "../target"\n')
+    (engine / "Cargo.toml").write_text(
+        '[package]\nname = "vellum_cards"\nversion = "0.1.0"\nedition = "2021"\n'
+        "[features]\nother = []\n"
+    )
+    (engine / "tests/cards.rs").write_text(
+        "mod exhaust { #[test] #[ignore] fn every_scenario() {\n"
+        "    assert!(cfg!(debug_assertions));\n"
+        '    assert!(!cfg!(feature = "other"));\n'
+        '    assert_eq!(std::env::var("VELLUM_EXHAUST_CARD").unwrap(), "Alpha");\n'
+        "} }\n"
+    )
+    monkeypatch.setenv("CARGO_NET_OFFLINE", "true")
+    subprocess.run(["cargo", "generate-lockfile"], cwd=engine, check=True)
+    build = product["build"].split()
+    if not compatible:
+        build.extend(["--features", "other"])
+    subprocess.run(build, cwd=engine, check=True)
+
+    # The lease restores the pack under a different checkout path. Both shared
+    # release directories were omitted to fit the initial disk budget.
+    producer.rename(checkout)
+    (target,) = product["outputs"]
+    assert (checkout / target / "release/deps").is_dir()
+    assert not (checkout / "target/release").exists()
+    assert not (checkout / "engine/target/release").exists()
+
+    # Ask Cargo which units it reused on the actual replay command.
+    cargo: Callable[..., tuple[int, str]] = adapter.cargo
+    fresh: list[bool] = []
+
+    def replay(args: Sequence[str], root: Path, env: dict[str, str]) -> tuple[int, str]:
+        code, output = cargo([*args[:1], "--message-format=json", *args[1:]], root, env)
+        for line in output.splitlines():
+            if line.startswith('{"reason":"compiler-artifact"'):
+                fresh.append(json.loads(line)["fresh"])
+        return code, output
+
+    def run(card: str) -> tuple[int, str]:
+        return adapter.exhaust_test(
+            "exhaust::every_scenario", {"VELLUM_EXHAUST_CARD": card}, checkout
+        )
+
+    with patch.object(adapter, "cargo", replay):
+        code, output = run("Alpha")
+        assert code == 0, output
+        assert fresh == [compatible]
+        code, output = run("Beta")
+        assert code != 0 and "test result: FAILED" in output
+        assert fresh == [compatible, True]

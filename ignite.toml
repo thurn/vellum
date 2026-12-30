@@ -266,7 +266,7 @@ public_url = "https://jarvis.tail4b0774.ts.net"
 # disk. When the disk has no room for both, the hub deletes the mirrored older pack before it
 # receives the new one. The release `ignite`
 # binaries (`ignite-linux-<commit>.tar.zst`) are ~13 MiB, so the newest two stay.
-artifact_keep = { cloud-target = 1, cloud-ignite = 1, ignite-linux = 2 }
+artifact_keep = { cloud-target = 1, cloud-ignite = 1, cloud-exhaust = 1, ignite-linux = 2 }
 # The hub keeps one pack (~2,700 MiB, plus a second temporarily during upload) beside about
 # 1,900 MiB of oracles. The default budget of 10 GB is too small if client builds are ever
 # packed again, so the budget is 16 GB.
@@ -282,7 +282,7 @@ artifact_budget_gb = 16
 [hub.mirror]
 url = "https://cache.playvellum.com"
 command = ["tools/cloud/r2_put.sh", "{file}", "{name}"]
-refresh_hours = { cloud-target = 18, cloud-ignite = 18, ignite-linux = 144 }
+refresh_hours = { cloud-target = 18, cloud-ignite = 18, cloud-exhaust = 18, ignite-linux = 144 }
 
 # What the dashboard's Cards page (`/cards`) counts: one file per card, and the cards that need no
 # file. The page rebuilds the count's history from `staging`'s commits, so the paths the files had
@@ -950,6 +950,12 @@ listener = "https://jarvis.tail4b0774.ts.net"
 environment = "env_01Dnm8s3xcKzerXoqkqrZaZH"
 # One session until a trial shows what the account's plan and container ceiling allow.
 max_sessions = 1
+
+# The first output of exhaust-tests selects this pack before Cargo runs. Its
+# release units fit independently of the fuzz builds in the shared target.
+[pool.cloud.packs.cloud-exhaust]
+dirs = ["engine/exhaust/target"]
+repack_paths = ["engine/crates/**", "engine/cards/**", "Cargo.toml", "Cargo.lock", "engine/.cargo/**", ".cargo/**"]
 
 [pool.cloud.packs.cloud-ignite]
 dirs = ["ignite/target"]

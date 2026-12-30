@@ -669,25 +669,15 @@ def parse_pool(name: str) -> tuple[int, int] | None:
 
 
 def exhaust_test(test: str, env: dict[str, str], root: Path) -> tuple[int, str]:
-    """Runs the `exhaust::` tests of the `cards` test binary named `test`, ignored ones included, at the
-    default bounds and with the environment `env` adds."""
+    """Ask Cargo to check the packed build against this tree before each replay."""
+    scope = ["test", "--release", "--locked", "-p", "vellum_cards", "--test", "cards"]
     return cargo(
-        [
-            "test",
-            "--release",
-            "--locked",
-            "-p",
-            "vellum_cards",
-            "--test",
-            "cards",
-            test,
-            "--",
-            "--nocapture",
-            "--include-ignored",
-        ],
+        [*scope, test, "--", "--nocapture", "--include-ignored"],
         root,
         {
             **RELEASE_CHECKS,
+            "CARGO_TARGET_DIR": "exhaust/target",
+            "CARGO_BUILD_BUILD_DIR": "exhaust/target",
             "VELLUM_EXHAUST_DEPTH": str(EXHAUST_DEPTH),
             "VELLUM_EXHAUST_NODES": str(EXHAUST_NODES),
             **env,

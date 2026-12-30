@@ -602,15 +602,16 @@ inputs = [
   "docs/sample-decks/**",
   "data/set-groups.json",
 ]
-# Both optimized test builds put their final artifacts in the release profile.
 outputs = ["target", "engine/target/release"]
 
-# The exhaustive search's test binary, built the same way.
+# A slim cloud checkout omits both shared release directories. Keep the units
+# and the test binary together so only an exhaust build requests their pack.
+# The replay in rest.exhaust_test must give Cargo the same paths and profile.
 [product.exhaust-tests]
-build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --no-run -p vellum_cards --test cards"
+build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --target-dir exhaust/target --config build.build-dir='exhaust/target' --no-run -p vellum_cards --test cards"
 dir = "engine"
 inputs = ["engine/.cargo/config.toml", "crate:vellum_cards", "Cargo.toml", "data/card-store.tsv", "data/catalogs.json", "data/save-breaks.json", "data/ui-conventions.json", "data/words/**", "docs/sample-decks/**", "data/set-groups.json"]
-outputs = ["target", "engine/target/release"]
+outputs = ["engine/exhaust/target"]
 
 # The gate's build, list and run all use Cargo's target inventory. Filtering
 # after compilation would still link the integration suite and its executable.

@@ -5955,5 +5955,10 @@
     "label": "A module replay tests roles with identical dependency features in one Cargo run when each package reports results, reducing the fixture with two compatible roles from three Cargo starts to two including Clippy.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Cloud workers fetch a separate Cargo build for exhaust replays on demand, so omitting both shared release directories at startup no longer forces a cold build when the smaller pack fits.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

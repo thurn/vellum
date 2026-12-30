@@ -4,7 +4,8 @@ A cloud container's first `rust-tests` build took 2,096 s from cold. Cygnus runs
 same OS as a container, so it keeps one warm build of the newest `staging` tip
 with the container's Cargo settings, packs `target`, `engine/target` and `client/target` as
 `cloud-target-<commit>.tar.zst`, and uploads it to the hub (`ignite artifact put`), which
-mirrors it to R2. A cloud lease unpacks it and builds only what changed.
+mirrors it to R2. A cloud lease unpacks it and builds only what changed. Ignite and exhaust
+use separate targets and packs, which a lease fetches only before building those products.
 
 Cargo decides freshness from file modification times and recorded absolute paths, so the pack
 also holds `cloud-pack.json`: the checkout's root and `CARGO_HOME`, the `rustc -V` it was built
@@ -50,82 +51,62 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 if not TYPE_CHECKING and not __package__:
     import oracle_pack  # pyre-ignore[21]
     from cloud_builds import (  # pyre-ignore[21]
-        IGNITE_PACKED,
-        IGNITE_PARTS,
-        IGNITE_TARGET_PACK,
-        IGNITE_TIME_PREFIXES,
-        INCOMPLETE_EXIT,
-        MAX_RESTART_RETRIES,
+        EXHAUST,
+        IGNITE,
+        TARGETS,
+        Build,
+        ExtraPack,
         OUTPUT_LINES,
         PACKED,
         PARTS,
-        RESTART_MSG,
-        STILL_RUNNING,
-        WAIT_LINE,
         Failed,
         PackedProduct,
         batch,
         build_retrying_link,
         clear_incremental,
         declared_builds,
-        declared_ignite_builds,
         has_missing_alternates,
         ignite_name,
-        ignite_pack_name,
-        is_daemon_restart,
-        is_link_failure,
         pack_name,
         pack_started,
         recent_target_pack,
         repository_url,
         run,
         run_waiting,
-        stream,
         times,
         tree_bytes,
         unpacked_outputs,
         upload_options,
-        waiting_handle,
     )
 else:
     from . import oracle_pack
     from .cloud_builds import (
-        IGNITE_PACKED,
-        IGNITE_PARTS,
-        IGNITE_TARGET_PACK,
-        IGNITE_TIME_PREFIXES,
-        INCOMPLETE_EXIT,
-        MAX_RESTART_RETRIES,
+        EXHAUST,
+        IGNITE,
+        TARGETS,
+        Build,
+        ExtraPack,
         OUTPUT_LINES,
         PACKED,
         PARTS,
-        RESTART_MSG,
-        STILL_RUNNING,
-        WAIT_LINE,
         Failed,
         PackedProduct,
         batch,
         build_retrying_link,
         clear_incremental,
         declared_builds,
-        declared_ignite_builds,
         has_missing_alternates,
         ignite_name,
-        ignite_pack_name,
-        is_daemon_restart,
-        is_link_failure,
         pack_name,
         pack_started,
         recent_target_pack,
         repository_url,
         run,
         run_waiting,
-        stream,
         times,
         tree_bytes,
         unpacked_outputs,
         upload_options,
-        waiting_handle,
     )
 
 REPO: Path = Path(__file__).resolve().parents[3]
@@ -149,8 +130,6 @@ RUNNING_HASH: str = scripts_hash(Path(__file__).parent)
 # Set to the commit a process was re-executed for, so it never re-executes twice for one commit.
 REEXEC_VAR: str = "VELLUM_CLOUD_PACK_REEXEC"
 CLONE: Path = Path.home() / "cloud-pack" / "vellum"
-# The folders a container builds into, which `times` leaves out.
-TARGETS: tuple[str, ...] = (*PACKED, "ignite/target")
 # The build directory of the units of both sides' builds (`paths.BUILD_DIR`).
 BUILD_DIR: str = "target"
 # When the packed folders reach this many times their size after the last clean build, `build`
@@ -161,10 +140,8 @@ GROWTH_LIMIT: float = 1.5
 # less; level 15 took 28 s for 3% more.
 ZSTD: str = "zstd -9 -T0"
 CLEAN_SIZE: Path = CLONE.parent / "clean-bytes"
-IGNITE_CLEAN_SIZE: Path = CLONE.parent / "ignite-clean-bytes"
 # The `rustc` and `cargo` that the packed folders were last emptied for (`toolchain`).
 TOOLCHAIN: Path = CLONE.parent / "toolchain"
-IGNITE_TOOLCHAIN: Path = CLONE.parent / "ignite-toolchain"
 # When the build of the last uploaded pack started, by pack name (`recent_target_pack`).
 STARTED: Path = CLONE.parent / "pack-started.json"
 # The ticket a failed run files, or comments on while open, so a stale pack does not go unseen.
@@ -431,8 +408,18 @@ def run_builds(root: Path, cargo_home: Path) -> Built:
         # Written before the builds, so that a round which fails does not start the next one from
         # cold again.
         TOOLCHAIN.write_text(tools)
+    built = build_products(root, cargo_home, declared_builds(root), PACKED)
+    build_gate(root, cargo_home)
+    if cold or clean is None:
+        CLEAN_SIZE.write_text(str(packed_bytes(root)))
+    return built
+
+
+def build_products(
+    root: Path, cargo_home: Path, builds: list[Build], targets: tuple[str, ...]
+) -> Built:
     products: list[PackedProduct] = []
-    for build in declared_builds(root):
+    for build in builds:
         started = time.monotonic()
         print(f"cloud-pack: {build.product}: {shlex.join(build.command)}", flush=True)
         try:
@@ -445,7 +432,7 @@ def run_builds(root: Path, cargo_home: Path) -> Built:
                 root / build.outputs[0],
             )
         except Failed as failed:
-            if build.dir != "client":
+            if build.dir != "client" and build.product != "ignite-clippy":
                 raise
             print(
                 f"cloud-pack: {failed.step}; the pack omits {build.product}", flush=True
@@ -455,83 +442,43 @@ def run_builds(root: Path, cargo_home: Path) -> Built:
         products.append(PackedProduct(build.product, build.outputs))
         elapsed = time.monotonic() - started
         print(f"cloud-pack: {build.product} built in {elapsed:.0f} s", flush=True)
-    build_gate(root, cargo_home)
-    if cold or clean is None:
-        CLEAN_SIZE.write_text(str(packed_bytes(root)))
     outputs = [
         o for product in products if not product.failure for o in product.outputs
     ]
     folders = tuple(
-        f for f in PACKED if any(o == f or o.startswith(f + "/") for o in outputs)
+        f for f in targets if any(o == f or o.startswith(f + "/") for o in outputs)
     )
     return Built(folders, tuple(products))
 
 
-def run_ignite_builds(root: Path, cargo_home: Path) -> Built:
-    """Builds the Ignite workspace products into `ignite/target` for the on-demand
-    `cloud-ignite` pack. A failed `ignite-clippy` build is recorded and omitted so
-    `ignite/target/debug` is still packed."""
-    clean_path = root.parent / "ignite-clean-bytes"
-    toolchain_path = root.parent / "ignite-toolchain"
+def upload_extra_pack(
+    extra: ExtraPack, root: Path, commit: str, cargo_home: Path, began: float
+) -> str | None:
+    """Build and upload one on-demand pack independently of the other packs' ages."""
+    builds = extra.products(root)
+    if not builds:
+        return None
+    name = extra.name(commit)
+    started = time.monotonic()
+    clean_path = root.parent / f"{extra.kind}-clean-bytes"
+    toolchain_path = root.parent / f"{extra.kind}-toolchain"
     try:
         clean: int | None = int(clean_path.read_text())
     except (OSError, ValueError):
         clean = None
     tools = toolchain(root)
     changed = not toolchain_path.is_file() or toolchain_path.read_text() != tools
-    target = root / IGNITE_PACKED[0]
+    target = root / extra.target
     cold = changed or not target.is_dir() or needs_clean(tree_bytes(target), clean)
     if cold:
-        print("cloud-pack: building ignite/target from cold", flush=True)
+        print(f"cloud-pack: building {extra.target} from cold", flush=True)
         shutil.rmtree(target, ignore_errors=True)
         toolchain_path.write_text(tools)
-    products: list[PackedProduct] = []
-    for build in declared_ignite_builds(root):
-        started = time.monotonic()
-        print(f"cloud-pack: {build.product}: {shlex.join(build.command)}", flush=True)
-        try:
-            build_retrying_link(
-                build.product,
-                batch(build.command, {**CARGO_ENV, "CARGO_HOME": str(cargo_home)}),
-                root / build.dir,
-                None,
-                root / build.outputs[0],
-            )
-        except Failed as failed:
-            if build.product != "ignite-clippy":
-                raise
-            print(
-                f"cloud-pack: {failed.step}; the pack omits {build.product}", flush=True
-            )
-            products.append(PackedProduct(build.product, build.outputs, failed.step))
-            continue
-        products.append(PackedProduct(build.product, build.outputs))
-        elapsed = time.monotonic() - started
-        print(f"cloud-pack: {build.product} built in {elapsed:.0f} s", flush=True)
-    if cold or clean is None:
-        clean_path.write_text(str(tree_bytes(target)))
-    outputs = [
-        o for product in products if not product.failure for o in product.outputs
-    ]
-    folders = tuple(
-        f
-        for f in IGNITE_PACKED
-        if any(o == f or o.startswith(f + "/") for o in outputs)
-    )
-    return Built(folders, tuple(products))
-
-
-def upload_ignite_pack(
-    root: Path, commit: str, cargo_home: Path, began: float
-) -> str | None:
-    """Builds and uploads `cloud-ignite-<commit>.tar.zst` when Ignite builds are declared."""
-    if not declared_ignite_builds(root):
-        return None
-    name = ignite_pack_name(commit)
-    started = time.monotonic()
-    folders, products = run_ignite_builds(root, cargo_home)
+    folders, products = build_products(root, cargo_home, builds, (extra.target,))
     if not folders:
         return None
+    if cold or clean is None:
+        clean_path.write_text(str(tree_bytes(target)))
     seconds = time.monotonic() - started
     out = CLONE.parent / f".{name}.part"
     try:
@@ -542,8 +489,8 @@ def upload_ignite_pack(
             *folders,
             products=products,
             include_gate=False,
-            parts=IGNITE_PARTS,
-            time_prefixes=IGNITE_TIME_PREFIXES,
+            parts=extra.parts,
+            time_prefixes=extra.time_prefixes,
         )
         pack(root, out, folders, include_gate=False)
         size = out.stat().st_size / 2**20
@@ -662,23 +609,23 @@ def build_once() -> str | None:
     try:
         commit = staging_commit()
         name = pack_name(commit)
-        ignite_pack = ignite_pack_name(commit)
         stored = artifacts()
         names = {artifact["name"] for artifact in stored}
         started_map = pack_started(STARTED)
         existing_pack = (
             name if name in names else recent_target_pack(stored, began, started_map)
         )
-        existing_ignite_pack = (
-            ignite_pack
-            if ignite_pack in names
-            else recent_target_pack(stored, began, started_map, IGNITE_TARGET_PACK)
-        )
+        missing = [
+            extra
+            for extra in (IGNITE, EXHAUST)
+            if extra.name(commit) not in names
+            and not recent_target_pack(stored, began, started_map, extra.pattern())
+        ]
         have_ignite = ignite_name(commit) in names
         if (
             not (
                 existing_pack
-                and existing_ignite_pack
+                and not missing
                 and have_ignite
                 and (CLONE / "ignite.toml").is_file()
             )
@@ -696,21 +643,26 @@ def build_once() -> str | None:
         lambda cmd: run_waiting(batch(cmd), CLONE, None, deque(maxlen=OUTPUT_LINES)),
         lambda name, file: upload(name, file, CLONE),
     )
-    if existing_pack:
-        print(f"cloud-pack: the hub has {existing_pack}")
-        if not have_ignite:
-            upload_ignite(CLONE, commit)
-        if not existing_ignite_pack:
-            upload_ignite_pack(CLONE, commit, ensure_pack_cargo_home(), began)
-        return None
     if not have_ignite:
         # Before the pack, whose build can take over an hour: on 2026-12-23 no `ignite` was
         # published for five hours because each round built it last, and cloud containers spent
         # their setup budget compiling it. A failed build must not fail the run, so its result is
         # not checked.
         upload_ignite(CLONE, commit)
-    started = time.monotonic()
+    if existing_pack:
+        print(f"cloud-pack: the hub has {existing_pack}")
+        if not missing:
+            return None
     cargo_home = ensure_pack_cargo_home()
+    if not existing_pack:
+        upload_target_pack(name, commit, cargo_home, began)
+    for extra in missing:
+        upload_extra_pack(extra, CLONE, commit, cargo_home, began)
+    return None if existing_pack else name
+
+
+def upload_target_pack(name: str, commit: str, cargo_home: Path, began: float) -> None:
+    started = time.monotonic()
     folders, products = run_builds(CLONE, cargo_home)
     seconds = time.monotonic() - started
     out = CLONE.parent / f".{name}.part"
@@ -741,9 +693,6 @@ def build_once() -> str | None:
     recorded = pack_started(STARTED)
     recorded[name] = began
     STARTED.write_text(json.dumps(recorded))
-    if not existing_ignite_pack:
-        upload_ignite_pack(CLONE, commit, cargo_home, began)
-    return name
 
 
 def open_failure() -> str | None:

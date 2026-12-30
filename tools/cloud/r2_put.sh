@@ -8,7 +8,7 @@
 # `<part object name> <bytes>`. The index is written last and only when every part succeeded, so
 # a reader that finds the index finds every part. A reader downloads the parts in parallel and
 # concatenates them in order (`fetch_oracles` in `tools/cloud/setup.sh`).
-# For a `cloud-target` or `ignite-linux` artifact it then adds the commit to the list of recent
+# For a build pack or `ignite-linux` artifact it then adds the commit to the list of recent
 # ones, `<kind>-recent-v1.txt`, once the artifact's part list is publicly readable.
 # The bucket's lifecycle rules (`tools/cloud/r2_lifecycle.json`) delete old copies.
 set -u -o pipefail
@@ -61,7 +61,7 @@ for part in "$work/$name.part-"*; do
 done > "$index"
 put "$name.parts" "$index" || exit $?
 
-[[ "$name" =~ ^(cloud-target|cloud-ignite|ignite-linux)-([0-9a-f]{40})\.tar\.zst$ ]] || exit 0
+[[ "$name" =~ ^(cloud-target|cloud-ignite|cloud-exhaust|ignite-linux)-([0-9a-f]{40})\.tar\.zst$ ]] || exit 0
 RECENT=${BASH_REMATCH[1]}-recent-v1.txt
 commit=${BASH_REMATCH[2]}
 status=$(mirror_status "$name.parts" "$work/public.parts") || exit 1
