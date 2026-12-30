@@ -576,4 +576,8 @@ with_first_capabilities! {
     /// A permanent can have phasing ([`vellum_card::Keywords::PHASING`]), so each untap step looks
     /// for the active player's permanents that phase out.
     Phasing = 439,
+    /// A card asks how many cards are above it in its owner's graveyard
+    /// ([`vellum_card::Condition::CardsAboveInGraveyard`]), so cards put into graveyards together
+    /// are arranged for it ([`crate::State::arrange_for_graveyard`]).
+    ArrangesGraveyard = 403,
 }

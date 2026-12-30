@@ -262,7 +262,10 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
     {
         return move_ordered::<L, 1, SHARED>(s, t, sink, &[slot], to, place, reasons, entry);
     }
-    let ordered = s.in_game_order(t, objects)?;
+    let mut ordered = s.in_game_order(t, objects)?;
+    if to == Zone::Graveyard && t.can(Capability::ArrangesGraveyard) {
+        s.arrange_for_graveyard(t, ordered.as_mut_slice());
+    }
     // Most batches are a few cards: a hand discarded, three cards milled or drawn. The queues are
     // filled with defaults and copied whole, so a room for 128 moves costs such a batch several
     // times what its moves do.
@@ -290,6 +293,16 @@ pub(crate) fn discard_in_order<L: Layout>(
         special: None,
     };
     let (to, place, entry) = (Zone::Graveyard, Place::Top, Entry::default());
+    let mut arranged = L::Queue::<L::Slot, 128>::default();
+    let ordered = if t.can(Capability::ArrangesGraveyard) {
+        for &slot in ordered {
+            arranged.push(slot)?;
+        }
+        s.arrange_for_graveyard(t, arranged.as_mut_slice());
+        arranged.as_slice()
+    } else {
+        ordered
+    };
     if s.shares_zones() {
         let before = sink.taker.replace(player);
         let result = move_ordered::<L, 128, true>(s, t, sink, ordered, to, place, reasons, entry);

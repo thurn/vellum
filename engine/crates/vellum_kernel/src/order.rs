@@ -3,9 +3,9 @@
 //! battlefield, a library and a graveyard keep theirs ([`State::battlefield`],
 //! [`State::library_from_top`], [`State::graveyard`]), and the ones here put a set in order.
 //!
-//! Implements: none. The queries expose the order kept by the state.
+//! Implements: CR 404.3
 
-use vellum_card::Zone;
+use vellum_card::{Condition, Node, Objects, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -126,6 +126,33 @@ impl<L: Layout> State<L> {
             crate::sorting::by_key(named, |&slot| self.definition_name(t, slot));
         }
         Ok(ordered)
+    }
+
+    /// Arranges `ordered`, cards about to be put into graveyards together, first moved and so
+    /// bottom first, as their owners would (see
+    /// [CR 404.3](https://yawgatog.com/resources/magic-rules/#R4043)): "If an effect or rule puts
+    /// two or more cards into the same graveyard at the same time, the owner of those cards may
+    /// arrange them in any order." No owner is asked. A card that counts the cards above it goes
+    /// below the rest, which is the best place for it, and the others keep their order. Only a
+    /// game with such a card needs this
+    /// ([`Capability::ArrangesGraveyard`](crate::table::Capability::ArrangesGraveyard)).
+    #[cold]
+    pub fn arrange_for_graveyard(&self, t: &GameTable, ordered: &mut [L::Slot]) {
+        let mut below = 0;
+        for index in 0..ordered.len() {
+            let mut counts_above = false;
+            t.def(self.card_really_is(ordered[index]))
+                .walk(&mut |node| {
+                    counts_above |= matches!(
+                        node,
+                        Node::Condition(Condition::CardsAboveInGraveyard(Objects::This, ..))
+                    );
+                });
+            if counts_above {
+                ordered[below..=index].rotate_right(1);
+                below += 1;
+            }
+        }
     }
 
     /// The first `count` of the permanents `members`, the sources of one class of a mana

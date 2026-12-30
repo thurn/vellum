@@ -334,6 +334,7 @@ mod graveyard_abilities;
 mod graveyard_costs;
 mod graveyard_identities;
 mod graveyard_mana;
+mod graveyard_order;
 mod graveyard_return;
 mod graveyard_targets;
 mod graveyard_triggers;

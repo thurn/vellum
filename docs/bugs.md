@@ -34,6 +34,13 @@ was not found and fixed in the same session. Newest first.
   from one of "any number". Guard: the scenario "with the Hydra gone, no
   commander need get its counters". No type can express it yet.
 
+- Cards put into a graveyard at the same time went in game order and their owner
+  had no say (CR 404.3), so a Nether Shadow that entered after the creatures
+  destroyed with it always landed on top and could not return. No type tells an
+  order the rules leave to a player from one the engine picks. Guard:
+  `a_board_wipe_leaves_a_card_that_counts_the_cards_above_it_at_the_bottom` in
+  `vellum_rules_tests`.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each
