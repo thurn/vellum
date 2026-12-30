@@ -143,7 +143,8 @@ pub enum Duration {
     /// [`crate::Governed::CastSpells`] (Sphinx's Decree; Azor, the Lawbringer),
     /// [`crate::Governed::TakeStep`] or [`crate::Governed::TakePhase`] (Empty City Ruse), or with
     /// [`crate::Governed::AttacksPermanentIfAble`] or [`crate::Governed::MustAttack`] of what an
-    /// instruction names (Gideon, Battle-Forged), or with [`crate::When::Never`] and
+    /// instruction names (Gideon, Battle-Forged) or of a targeted player's creatures (Rowan
+    /// Kenrith), or with [`crate::When::Never`] and
     /// [`crate::Governed::Attack`] of all creatures but those an instruction names (Oracle en-Vec).
     ///
     /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a

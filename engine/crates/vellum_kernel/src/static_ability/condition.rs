@@ -106,6 +106,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ChoseOtherRingBearer
         | Condition::AttackingDesignation(_)
         | Condition::IsExtraTurn
+        | Condition::DeclareAttackersWithMultipleDefenders
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
@@ -245,6 +246,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ChoseOtherRingBearer
         | Condition::AttackingDesignation(_)
         | Condition::IsExtraTurn
+        | Condition::DeclareAttackersWithMultipleDefenders
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
@@ -659,6 +661,7 @@ pub fn holds<L: Layout>(
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::DealtCombatDamageByThis(_)
+        | Condition::DeclareAttackersWithMultipleDefenders
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedYouLastTurn(_)
         | Condition::AttackedYouThisCombat(_)

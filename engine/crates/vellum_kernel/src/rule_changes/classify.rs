@@ -89,7 +89,10 @@ impl RuleKind {
             // turn cost {2} more to cast". A static ability of an Aura may say it of the player it
             // enchants now: "Spells enchanted player casts cost {2} more to cast" (`number_for`).
             (Governed::SpellCosts { spells, .. }, When::AsUsual)
-                if matches!(rule.players, Players::ThatPlayer | Players::Enchanted) =>
+                if matches!(
+                    rule.players,
+                    Players::ThatPlayer | Players::Enchanted | Players::Target(_)
+                ) =>
             {
                 of_cost(rule.what, spells)
             }

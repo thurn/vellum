@@ -262,6 +262,11 @@ impl Ctx {
     pub(super) fn turn_point(&mut self, condition: Condition) -> Option<String> {
         match condition {
             Condition::During { turn, point } => Some(self.during(turn, point)),
+            Condition::DeclareAttackersWithMultipleDefenders => Some(
+                "during the declare attackers step and only if you're attacking two or more \
+                 opponents"
+                    .to_owned(),
+            ),
             Condition::All(
                 [
                     Condition::During {

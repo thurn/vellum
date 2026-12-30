@@ -96,6 +96,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ChoseOtherRingBearer
         | Condition::AttackingDesignation(_)
         | Condition::IsExtraTurn
+        | Condition::DeclareAttackersWithMultipleDefenders
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)

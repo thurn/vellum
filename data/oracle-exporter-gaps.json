@@ -974,6 +974,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Rowan Kenrith",
+    "scenario": "Rowan makes the targeted player's creatures attack during their next turn only",
+    "gap": "XMage asks which player or planeswalker the creature that must attack attacks. The exporter has no answer to this choice for a forced attacker during the declare attackers step. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Sail into the West",
     "scenario": "generated 4: cast from hand",
     "gap": "XMage has each player choose the cards to return with chooseTarget and a target that does not target, and the exporter supplies no target answer for that choice."

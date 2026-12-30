@@ -92,6 +92,7 @@ impl Scope<'_> {
             | Condition::TributeNotPaid
             | Condition::AttackingDesignation(_)
             | Condition::IsExtraTurn
+            | Condition::DeclareAttackersWithMultipleDefenders
             | Condition::FirstOfTurn(crate::TurnStep::BeginningOfCombat | crate::TurnStep::End)
             | Condition::During { turn: None, .. } => Ok(()),
             Condition::UnattachedFrom(filter)

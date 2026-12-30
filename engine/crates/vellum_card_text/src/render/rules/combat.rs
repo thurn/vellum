@@ -10,6 +10,7 @@ use crate::continuous::{Duration, Governed, RuleChange};
 use crate::cost::CostAction;
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
+use crate::{Players, Types, Zone};
 
 impl Ctx {
     /// A combat requirement, restriction or cost to attack, said of the creatures it is about
@@ -617,6 +618,20 @@ impl Ctx {
         rule: &RuleChange,
         duration: Duration,
     ) -> Option<String> {
+        if let Governed::MustAttack(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = rule.what
+            && filter
+                == Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])
+            && matches!(rule.players, Players::Target(_))
+            && duration == Duration::DuringTheirNextTurn
+        {
+            let whose = self.possessive(rule.players);
+            return Some(format!(
+                "during {whose} next turn, each creature that player controls attacks if able"
+            ));
+        }
         let permanent = match rule.what {
             Governed::PlayersCreaturesAttackPermanentIfAble(permanent) => Some(permanent),
             Governed::PlayersCreaturesAttackYouIfAble => None,

@@ -15,7 +15,7 @@ use super::Scene;
 use crate::filter::mana_cost_has_x;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityTarget, Count, StackItem, State};
+use crate::state::{AbilityTarget, AttackTarget, Count, StackItem, State};
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether this permanent's current power exceeds every other creature's power (see
@@ -345,6 +345,26 @@ impl<L: Layout> Scene<'_, L> {
                     .iter()
                     .any(|&slot| s.defending_player(slot) == Some(player))
             })
+    }
+
+    /// Whether it is the declare attackers step and creatures of yours are attacking two or
+    /// more players (see CR 508.1b): "the active player announces which player, planeswalker, or
+    /// battle each of the chosen creatures is attacking". Only the active player has attacking
+    /// creatures, and a creature attacking a planeswalker or battle attacks no player.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn attacking_several_opponents(&self) -> bool {
+        let now = self.s.turn();
+        now.step() == vellum_card::TurnStep::DeclareAttackers
+            && self.players(Players::You).contains(now.active())
+            && (self.s.players())
+                .filter(|player| {
+                    self.s.battlefield().iter().any(|&slot| {
+                        self.s.object(slot).attack_target() == Some(AttackTarget::Player(player))
+                    })
+                })
+                .count()
+                >= 2
     }
 
     /// See CR 500.1: where in the turn the game is, and of whose turn.

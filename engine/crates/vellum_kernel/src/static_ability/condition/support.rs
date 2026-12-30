@@ -152,6 +152,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::DealtCombatDamageByThis(_)
         | Condition::BeenAttackedThisStep(_)
+        | Condition::DeclareAttackersWithMultipleDefenders
         | Condition::AttackedYouLastTurn(_)
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)

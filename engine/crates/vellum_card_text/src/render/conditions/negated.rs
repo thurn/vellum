@@ -193,6 +193,11 @@ impl Ctx {
                 "an opponent has more life than that player".to_owned()
             }
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
+            Condition::DeclareAttackersWithMultipleDefenders => {
+                "it isn't the declare attackers step or you aren't attacking \
+                two or more opponents"
+                    .to_owned()
+            }
             Condition::AttackedYouLastTurn(_)
             | Condition::AttackedYouThisCombat(_)
             | Condition::HigherLifeThanAnotherOpponent(_) => self.of_opponents(condition, false),

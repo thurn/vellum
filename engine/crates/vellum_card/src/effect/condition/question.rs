@@ -732,4 +732,9 @@ pub enum Condition {
     MostCommonColor(Colors),
     /// What dealt "you" damage this turn or this game ([`super::PlayerDamage`]).
     DamageHistory(super::PlayerDamage),
+    /// "During the declare attackers step and only if you're attacking two or more opponents":
+    /// it is that step of your turn, and your creatures are attacking at least two opponents
+    /// themselves. A creature attacking a planeswalker or battle attacks no player (see
+    /// [CR 508.1b](https://yawgatog.com/resources/magic-rules/#R5081b)). Nemesis Phoenix.
+    DeclareAttackersWithMultipleDefenders,
 }

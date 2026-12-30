@@ -42,6 +42,7 @@ impl Condition {
                 | Condition::AttackingDesignation(_)
                 | Condition::IsExtraTurn
                 | Condition::DefenderAtMaxOpponentLife
+                | Condition::DeclareAttackersWithMultipleDefenders
                 | Condition::MostCommonColor(_)
                 | Condition::ItIs(_)
                 | Condition::Compare(..)

@@ -578,6 +578,7 @@ pub mod villainous_choices;
 mod villainous_sequences;
 mod votes;
 mod voting_finished;
+mod walkers_and_returns;
 pub mod watch_clauses;
 mod watched_events;
 pub mod watched_player;

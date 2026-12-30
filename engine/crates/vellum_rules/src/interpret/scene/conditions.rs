@@ -603,6 +603,7 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 500.7: whether an effect gave the active player this turn.
             Condition::IsExtraTurn => self.s.turn().is_extra_turn(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked_this_step(players),
+            Condition::DeclareAttackersWithMultipleDefenders => self.attacking_several_opponents(),
             // See CR 508.6. Noted as attackers were declared (`State::note_attacked_players`).
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 let defenders = self.players(defender);
