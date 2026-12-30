@@ -558,6 +558,10 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::Amount::LifePaidToActivate`]), so an activation that took another
             /// amount than its cost's own parts say records it ([`crate::State::record_life_paid`]).
             ReadsActivationLife = 430,
+            /// A card asks whether a creature that died was blocking
+            /// ([`vellum_card::Condition::WasBlockingAtDeath`]), so its last-known information
+            /// says so.
+            ReadsBlockingAtDeath = 402,
             /// An ability triggers on another activated by spending some amount of mana
             /// ([`vellum_card::ManaEvent::ActivatesSpending`]), so each payment for an activated
             /// ability is counted ([`crate::State::note_activation_mana`]).

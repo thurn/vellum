@@ -35,6 +35,7 @@ impl Ctx {
                 format!("{} has no other activated abilities", self.this)
             }
             Condition::TributeNotPaid => "tribute was paid".to_owned(),
+            Condition::WasBlockingAtDeath => "it wasn't blocking".to_owned(),
             Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(false),
             Condition::ItIs(crate::TimeOfDay::Neither) => "it's day or night".to_owned(),
             Condition::ItIs(time) => format!("it isn't {}", time_of_day(time)),

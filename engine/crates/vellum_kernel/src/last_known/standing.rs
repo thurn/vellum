@@ -211,6 +211,15 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Says in the row of `object`, a permanent still on the battlefield, that it is blocking.
+    /// Nothing without a row.
+    pub fn note_blocking(&mut self, object: ObjectRef<L>) {
+        let row = (self.last_known.as_mut_slice().iter_mut()).find(|row| row.object() == object);
+        if let Some(row) = row {
+            row.damaged_and_bearer = row.damaged_and_bearer.with_blocking();
+        }
+    }
+
     /// Says in the row of `object`, a permanent still on the battlefield, whether it is
     /// modified. Nothing without a row.
     pub fn note_modified(&mut self, object: ObjectRef<L>, modified: bool) {

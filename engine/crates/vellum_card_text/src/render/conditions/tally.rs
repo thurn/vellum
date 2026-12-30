@@ -145,6 +145,12 @@ impl Ctx {
                 let whose = self.possessive(players);
                 return Some(format!("one or more cards left {whose} graveyard {when}"));
             }
+            // "No permanents left the battlefield this turn": under anyone's control.
+            (Tally::PermanentsLeft, Some(false))
+                if players == Players::EachPlayer && span == Span::ThisTurn =>
+            {
+                return Some(format!("no permanents left the battlefield {when}"));
+            }
             (Tally::PermanentsLeft, Some(yes)) if span == Span::ThisTurn => {
                 return Some(self.left_battlefield(players, if yes { "a" } else { "no" }));
             }

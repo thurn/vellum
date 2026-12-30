@@ -209,6 +209,11 @@ impl<L: Layout> Scene<'_, L> {
             Condition::TributeNotPaid => !self
                 .objects(Objects::This)
                 .any(|slot| self.s.tribute_paid(slot)),
+            // The creature that died, as it last was (see CR 608.2h): "the effect uses the object's
+            // last known information." Asked as it triggers and as it resolves (see CR 603.4).
+            Condition::WasBlockingAtDeath => self
+                .departed_triggered_on_row()
+                .is_some_and(vellum_kernel::state::LastKnown::was_blocking),
             // A permanent stays monstrous until it leaves the battlefield (see CR 701.37b).
             Condition::Monstrous(names) => {
                 let objects = self.objects(names);

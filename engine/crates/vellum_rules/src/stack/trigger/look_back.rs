@@ -60,6 +60,7 @@ pub(crate) fn match_look_back<L: Layout>(
                 Capability::ExploresAfterLeaving,
                 Capability::ReadsChosen,
                 Capability::ReadsModified,
+                Capability::ReadsBlockingAtDeath,
                 Capability::ReadsDepartedConvokers,
             ])
             .union(kept::MARKED_SOURCES)

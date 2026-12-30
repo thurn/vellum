@@ -52,8 +52,8 @@ impl CombatHistory {
 }
 
 /// A departed permanent's combat damage recipients this turn, damage recipients
-/// this game and Ring-bearer designation. Two bits per seat and one for the
-/// designation fit in one byte for two players and in the larger count for six.
+/// this game, Ring-bearer designation and whether it was blocking. Two bits per seat,
+/// one for the designation and one for blocking fit in one byte for two players and in the larger count for six.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct DamagedAndBearer<L: Layout>(L::Count);
 
@@ -61,12 +61,19 @@ impl<L: Layout> DamagedAndBearer<L> {
     const SEATS: usize = L::Slot::PLAYERS;
     const MASK: u64 = (1 << Self::SEATS) - 1;
     const RING_BEARER: u64 = 1 << (2 * Self::SEATS);
+    const BLOCKING: u64 = Self::RING_BEARER << 1;
 
-    pub(crate) fn new(combat: PlayerSet, game: PlayerSet, ring_bearer: bool) -> Self {
+    pub(crate) fn new(
+        combat: PlayerSet,
+        game: PlayerSet,
+        ring_bearer: bool,
+        blocking: bool,
+    ) -> Self {
         let bits = u64::from(combat.bits())
             | (u64::from(game.bits()) << Self::SEATS)
-            | if ring_bearer { Self::RING_BEARER } else { 0 };
-        Self(L::Count::try_from_u64(bits).expect("two bits per seat and a flag fit the layout"))
+            | if ring_bearer { Self::RING_BEARER } else { 0 }
+            | if blocking { Self::BLOCKING } else { 0 };
+        Self(L::Count::try_from_u64(bits).expect("two bits per seat and two flags fit the layout"))
     }
 
     pub(crate) fn combat(self) -> PlayerSet {
@@ -83,8 +90,22 @@ impl<L: Layout> DamagedAndBearer<L> {
         self.0.to_u64() & Self::RING_BEARER != 0
     }
 
+    /// The same, of a permanent that was blocking.
+    pub(crate) fn with_blocking(self) -> Self {
+        Self::new(self.combat(), self.game(), self.ring_bearer(), true)
+    }
+
+    pub(crate) fn blocking(self) -> bool {
+        self.0.to_u64() & Self::BLOCKING != 0
+    }
+
     pub(crate) fn relayout<M: Layout>(self) -> DamagedAndBearer<M> {
-        DamagedAndBearer::new(self.combat(), self.game(), self.ring_bearer())
+        DamagedAndBearer::new(
+            self.combat(),
+            self.game(),
+            self.ring_bearer(),
+            self.blocking(),
+        )
     }
 }
 

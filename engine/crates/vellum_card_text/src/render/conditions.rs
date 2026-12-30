@@ -96,6 +96,7 @@ impl Ctx {
                 format!("{} has another activated ability", self.this)
             }
             Condition::TributeNotPaid => "tribute wasn't paid".to_owned(),
+            Condition::WasBlockingAtDeath => "it was blocking".to_owned(),
             Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(true),
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, true),
@@ -246,6 +247,9 @@ impl Ctx {
             }
             Condition::CastFrom(Objects::This, Zone::Hand) if self.is_a_spell() => {
                 "this spell was cast from your hand".to_owned()
+            }
+            Condition::CastFrom(Objects::This, Zone::Exile) if self.is_a_spell() => {
+                "this spell was cast from exile".to_owned()
             }
             Condition::CastFrom(objects, zone) => {
                 let what = self.condition_subject(objects);

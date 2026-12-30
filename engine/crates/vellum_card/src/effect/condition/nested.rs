@@ -33,6 +33,7 @@ impl Condition {
                 | Condition::EnteredWithThisAbility
                 | Condition::AbilityNotUsedThisTurn
                 | Condition::EchoDue
+                | Condition::WasBlockingAtDeath
                 | Condition::PlayedLandThisTurn
                 | Condition::StartingDeckAtLeast(_)
                 | Condition::CameUnderControlThisTurn

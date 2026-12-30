@@ -27,6 +27,7 @@ impl Scope<'_> {
             | Condition::CycledThisNameAtLeast(_)
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
+            | Condition::WasBlockingAtDeath
             | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -44,6 +45,7 @@ impl Scope<'_> {
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)
             | Condition::EchoDue
+            | Condition::WasBlockingAtDeath
             | Condition::PlayedLandThisTurn
             | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
@@ -85,6 +87,7 @@ impl Scope<'_> {
             | Condition::OneSourceDealtAtLeast(_)
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
+            | Condition::WasBlockingAtDeath
             | Condition::StartingDeckAtLeast(_)
             | Condition::PlayedLandThisTurn
             | Condition::CameUnderControlThisTurn

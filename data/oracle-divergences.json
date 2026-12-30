@@ -22839,5 +22839,31 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Guildsworn Prowler",
+    "scenario": [
+      "A stolen Prowler removed from blocking draws for its new controller"
+    ],
+    "reason": [
+      "Forge keeps counting a blocker whose controller changed as blocking: ",
+      "it reads the combat information saved as the creature was removed from ",
+      "combat when the creature later dies."
+    ],
+    "code": "forge-game/src/main/java/forge/game/combat/Combat.java#isBlocking",
+    "cr": [
+      "CR 506.4 (https://yawgatog.com/resources/magic-rules/#R5064): \"A ",
+      "permanent is removed from combat if it leaves the battlefield, if its ",
+      "controller or protector changes, if it phases out, if an effect ",
+      "specifically removes it from combat, if it's a planeswalker that's ",
+      "being attacked and stops being a planeswalker, if it's a battle that's ",
+      "being attacked and stops being a battle, or if it's an attacking or ",
+      "blocking creature that regenerates (see rule 701.19), stops being a ",
+      "creature, or becomes a battle. A creature that's removed from combat ",
+      "stops being an attacking, blocking, blocked, and/or unblocked ",
+      "creature. A planeswalker or battle that's removed from combat stops ",
+      "being attacked.\""
+    ]
   }
 ]

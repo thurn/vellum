@@ -18647,14 +18647,6 @@
     ],
     "extra": []
   },
-  "Ultimate Magic: Holy": {
-    "reason": "wording",
-    "note": "\"If you cast it from exile\" checks the same cast zone as \"if this spell was cast from exile\".",
-    "missing": [
-      "was"
-    ],
-    "extra": []
-  },
   "Vivi's Persistence": {
     "reason": "wording",
     "note": "In Commander, \"your commander\" means a commander you own, and triggering when it enters and when it attacks covers the same events as \"enters or attacks\".",
@@ -18871,15 +18863,12 @@
   },
   "Ultimate Magic: Meteor": {
     "reason": "wording",
-    "note": "\"If you cast it from exile\" means the same as \"if this spell was cast from exile\", and \"destroy them\" destroys all the chosen permanents.",
+    "note": "\"Destroy them\" destroys all the chosen permanents.",
     "missing": [
       "chosen",
-      "permanent",
-      "was"
+      "permanent"
     ],
-    "extra": [
-      "you"
-    ]
+    "extra": []
   },
   "Black Panther, Wakandan King": {
     "reason": "wording",
@@ -19093,10 +19082,9 @@
   },
   "Lifestream's Blessing": {
     "reason": "wording",
-    "note": "The renderer expands X inline as the greatest power among creatures you control as you cast this spell and writes \"if you cast it from exile\" instead of \"if this spell was cast from exile\".",
+    "note": "The renderer expands X inline as the greatest power among creatures you control as you cast this spell.",
     "missing": [
-      "controlled",
-      "was"
+      "controlled"
     ],
     "extra": [
       "control"

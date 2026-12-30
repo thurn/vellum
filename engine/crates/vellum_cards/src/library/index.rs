@@ -488,6 +488,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     standing_conditions::BY_CARD,
     standing_counts::BY_CARD,
     standing_reads::BY_CARD,
+    combat_history_filters::BY_CARD,
     shields::BY_CARD,
     silent_entries::BY_CARD,
     changing_objects::BY_CARD,

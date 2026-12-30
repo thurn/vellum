@@ -100,6 +100,7 @@ pub mod combat_and_exile;
 pub mod combat_costs;
 pub mod combat_damage_dealt;
 pub mod combat_history;
+mod combat_history_filters;
 pub mod combat_participants;
 mod combat_roles;
 mod commander_attack_grants;

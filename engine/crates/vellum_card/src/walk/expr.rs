@@ -613,6 +613,7 @@ impl Condition {
             | Condition::OneSourceDealtAtLeast(_)
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
+            | Condition::WasBlockingAtDeath
             | Condition::PlayedLandThisTurn
             | Condition::StartingDeckAtLeast(_)
             | Condition::CameUnderControlThisTurn

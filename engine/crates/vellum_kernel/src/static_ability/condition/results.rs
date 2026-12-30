@@ -67,6 +67,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AbilityNotUsedThisTurn
         | Condition::CameUnderControlThisTurn
         | Condition::EchoDue
+        | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::HasAnotherActivatedAbility

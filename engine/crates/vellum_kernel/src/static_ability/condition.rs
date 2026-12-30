@@ -77,6 +77,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::AbilityNotUsedThisTurn
         | Condition::CameUnderControlThisTurn
         | Condition::EchoDue
+        | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::HasAnotherActivatedAbility
@@ -205,6 +206,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         }
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::CameUnderControlThisTurn
@@ -566,6 +568,7 @@ pub fn holds<L: Layout>(
         }
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
         | Condition::CameUnderControlThisTurn
