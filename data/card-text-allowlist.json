@@ -8685,6 +8685,14 @@
       "other"
     ]
   },
+  "Goblin Welder": {
+    "reason": "wording",
+    "note": "\"Target artifact a player controls\" is any artifact on the battlefield, since a permanent there always has a controller.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
   "Goblin Barrage": {
     "reason": "wording",
     "note": "The renderer says the kicked spell deals 4 damage to the creature and 4 to the second target \"instead\". The Oracle text says it \"also\" deals the second 4. Both deal the same damage.",

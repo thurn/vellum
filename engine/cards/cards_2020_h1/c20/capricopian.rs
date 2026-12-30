@@ -30,7 +30,10 @@ pub static CARD: CardDef = Printed::Capricopian
                 Effect::Keyword(&KeywordEffect::ReselectAttackedPlayer(this())),
             ])),
     ])
-    .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
+    .wordings(&[
+        Wording::of(0).refers(&[(1, Reference::It)]),
+        Wording::of(1).joined(&[Join::Then]),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
