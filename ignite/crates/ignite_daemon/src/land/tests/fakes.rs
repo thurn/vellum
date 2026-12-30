@@ -401,6 +401,8 @@ pub type Unbuildable = (&'static str, Vec<(&'static str, &'static str)>);
 /// have a cached pass is a hit; any other runs, passing unless it is in `failing`.
 #[derive(Default)]
 pub struct CacheGate {
+    /// A test can supply a diagnostic longer than the hub's verdict limit.
+    pub diagnostic: Mutex<Option<String>>,
     /// Whether each gate was to end at its first fault (`GatePreparation::ends_at_fault`).
     pub ends_at_fault: Mutex<Vec<bool>>,
     pub checks: Vec<(&'static str, Vec<&'static str>)>,

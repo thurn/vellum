@@ -185,6 +185,7 @@ impl Landing {
         let own = |check: &CheckName| pass.own.contains(check);
         // A landing in its turn holds the lease, so it never waits for another's comparison.
         let question = Question {
+            express: None,
             onto,
             ticket,
             checks: &checks,

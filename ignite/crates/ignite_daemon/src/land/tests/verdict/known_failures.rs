@@ -58,6 +58,7 @@ fn record_failure(world: &World, commit: &Commit, inputs: &[&str]) {
                 commit: commit.clone(),
                 checks: vec![check.clone()],
                 verdicts: vec![ComparedCheck {
+                    express: None,
                     check,
                     outcome: Outcome::Fail,
                     failed_key: None,

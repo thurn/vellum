@@ -6,15 +6,17 @@
 //! half an hour later to a conflict with the fix another ticket had made meanwhile.
 //!
 //! So the tests that failed run once more at the tip, as a gate's failures do
-//! (`Landing::compare_once`): an open regression answers for a test without a run, and one that
+//! (`Landing::compare_once`). An exact comparison can answer for a test, and one that
 //! fails there and has none gets one. The landing is refused either way, because its commit
 //! becomes Ignite's release, but the refusal says whose failure it is and which ticket has it.
 
-use ignite_core::config::Express;
-use ignite_core::ids::CheckName;
+use ignite_core::config::{Express, Os};
+use ignite_core::ids::{CheckName, TicketId};
+use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::hub::LandRefusal;
+use ignite_core::protocol::hub::{ComparedCheck, KnownCheck};
 
 use super::base::file_confirmed_failures;
 use super::comparison::Question;
@@ -38,6 +40,82 @@ struct AtTip {
     next: Option<String>,
     /// The failed tests that fail at the tip too.
     failing: Vec<String>,
+}
+
+/// The candidate always ran. Only the explanation of its failure can be reused.
+pub(super) struct Evidence {
+    pub command: Option<String>,
+    changed: Option<ChangedPaths>,
+}
+
+impl Evidence {
+    fn new(
+        ctx: &Context,
+        rebased: &Rebased,
+        express: &Express,
+        run: &ExpressRun,
+        options: &RunOptions,
+    ) -> Self {
+        let command = run.failure.as_ref().and_then(|(command, _)| {
+            if options.rerun || !express.commands.contains(command) || run.ran.last()?.0 != *command
+            {
+                return None;
+            }
+            serde_json::to_string(&(
+                command,
+                express,
+                run.cores,
+                Os::current()?,
+                std::env::consts::ARCH,
+                &ctx.config.gate,
+                options.manifest_stage(),
+            ))
+            .ok()
+            .map(|settings| ignite_core::hash::text_hash(&[&settings]).to_string())
+        });
+        Self {
+            command,
+            changed: ctx
+                .git
+                .changed(&rebased.onto, &rebased.head)
+                .ok()
+                .map(|paths| ChangedPaths::new(&paths)),
+        }
+    }
+
+    /// Require the very same base commit, including manifests and newly added
+    /// inputs. A matching test name alone cannot justify holding another ticket.
+    pub(super) fn confirmed<'a>(
+        &self,
+        question: &Question<'_>,
+        row: &'a KnownCheck,
+        ticket: &TicketId,
+    ) -> Option<&'a ComparedCheck> {
+        let run = row.runs.iter().find(|r| r.commit == *question.onto)?;
+        let verdict = run.verdict.as_ref()?;
+        let key = verdict.failed_key.as_ref()?;
+        let changed = self.changed.as_ref()?;
+        if run.ticket == *ticket
+            || run.superseded
+            || verdict.outcome != Outcome::Fail
+            || verdict.express.as_ref()? != self.command.as_ref()?
+            || verdict.check != row.check
+            || key.check != row.check
+            || key.platform != verdict.platform
+            || key.platform.is_some_and(|os| Some(os) != Os::current())
+            || verdict.inputs.is_empty()
+            || verdict.inputs.iter().any(|path| changed.holds_within(path))
+            || row.passes.iter().any(|p| p.ran_on() == question.onto)
+            || row.verified.iter().any(|v| {
+                v.commit == *question.onto && (v.outcome != Outcome::Fail || v.hash != key.hash)
+            })
+            || row.repairs.contains(question.onto)
+            || (question.refuses_regression)(&row.check)
+        {
+            return None;
+        }
+        Some(verdict)
+    }
 }
 
 impl Landing {
@@ -64,7 +142,8 @@ impl Landing {
         if failed.is_empty() || failed.len() > MOST_COMPARED {
             return failed_express(&express.dir, run, Vec::new(), None, &refusal);
         }
-        let at_tip = self.failed_at_tip(ctx, rebased, &failed, options);
+        let evidence = Evidence::new(ctx, rebased, express, run, options);
+        let at_tip = self.failed_at_tip(ctx, rebased, &failed, options, &evidence);
         refusal.fails_at_base = at_tip.failing;
         failed_express(&express.dir, run, at_tip.lines, at_tip.next, &refusal)
     }
@@ -75,6 +154,7 @@ impl Landing {
         rebased: &Rebased,
         failed: &[CheckName],
         options: &RunOptions,
+        evidence: &Evidence,
     ) -> AtTip {
         let onto = &rebased.onto;
         let staging = &ctx.config.repository.staging;
@@ -86,12 +166,18 @@ impl Landing {
         ));
         let holder = format!("{}:express-tip", ctx.machine);
         let question = Question {
+            express: Some(evidence),
             onto,
             ticket,
             checks: failed,
-            refuses_regression: &|_| false,
+            refuses_regression: &|check| {
+                evidence
+                    .changed
+                    .as_ref()
+                    .is_none_or(|changed| self.gate.edits(check, changed))
+            },
             waits: true,
-            passes: Passes::AtBase,
+            passes: Passes::Ignored,
             retry: None,
         };
         let compared = self.compare_once(ctx, &question, |left, _| {

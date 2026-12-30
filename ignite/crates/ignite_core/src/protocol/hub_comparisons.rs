@@ -46,6 +46,10 @@ pub enum ComparisonStep {
 /// failure.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComparedCheck {
+    /// The express command and settings that led to this base comparison.
+    /// Older workers and ordinary gates provide no express evidence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub express: Option<String>,
     pub check: CheckName,
     pub outcome: Outcome,
     /// The result key of a failure.
