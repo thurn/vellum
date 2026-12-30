@@ -6,6 +6,7 @@
 //! Spoilers — Whenever an opponent scries, surveils, or searches their library, put a +1/+1 counter
 //! on River Song. Then River Song deals damage to that player equal to its power.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Act, Acts};

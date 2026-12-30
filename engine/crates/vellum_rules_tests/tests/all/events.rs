@@ -1397,7 +1397,9 @@ fn impending_counters_and_type_changes_apply_in_layer_four() {
             game,
             game.state().permanent(r).unwrap(),
             CounterKind::Time,
-            4, None)
+            4,
+            None,
+        )
         .unwrap();
     });
     assert_eq!(
@@ -1584,7 +1586,9 @@ fn removing_a_counter_kind_an_object_lacks_changes_nothing() {
             game,
             game.state().permanent(r).unwrap(),
             CounterKind::Time,
-            1, None)
+            1,
+            None,
+        )
         .unwrap();
     });
     assert_eq!(s.counters_of(staff, CounterKind::Story), 2);
@@ -1628,14 +1632,18 @@ fn a_permanent_has_counters_of_several_kinds_at_once() {
             game,
             game.state().permanent(r).unwrap(),
             CounterKind::Story,
-            1, None)
+            1,
+            None,
+        )
         .unwrap();
         // No more than it has (CR 609.3).
         counters::remove(
             game,
             game.state().permanent(r).unwrap(),
             CounterKind::Time,
-            5, None)
+            5,
+            None,
+        )
         .unwrap();
     });
     let counts = [CounterKind::Story, CounterKind::Time, CounterKind::Loyalty]

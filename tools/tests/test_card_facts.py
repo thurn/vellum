@@ -489,6 +489,21 @@ def test_two_triggers_on_one_event_are_told_apart_by_the_written_ones_text() -> 
         first_trigger_text(Cards({"Gadget": card(written, written)}, {}), "Gadget")
 
 
+def test_a_name_of_two_words_is_all_replaced_in_the_first_trigger() -> None:
+    """Soulbond gives two enters triggers with no paragraph, and the written one names the card
+    before and after its comma."""
+    name = "Donna Noble"
+    soulbond = [ability(i, "Triggered", does("Pair"), trigger="Enters") for i in (0, 1)]
+    written = ability(2, "Triggered", does("DealDamage"), trigger="IsDealtDamage")
+    described: Json = {
+        name: {"faces": [{"name": name, "abilities": [*soulbond, written]}]}
+    }
+    start = "a creature it's paired with is dealt damage,"
+    oracle = f"Soulbond\nWhenever {name} or {start} {name} deals that much damage."
+    cards = Cards(described, {name: oracle})
+    assert first_trigger_text(cards, name) == f"Whenever {{this}} or {start}"
+
+
 def test_same_source_triggers_are_selected_by_ability_number() -> None:
     written = ability(2, "Triggered", does("Tap"), trigger="Enters")
     evoke = ability(1, "Triggered", does("Sacrifice"), trigger="Enters")

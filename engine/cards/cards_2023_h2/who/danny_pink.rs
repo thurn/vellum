@@ -7,6 +7,7 @@
 //! Creatures you control have "Whenever one or more counters are put on this creature for the first
 //! time each turn, draw a card."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

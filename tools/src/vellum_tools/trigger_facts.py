@@ -62,7 +62,8 @@ def first_trigger_text(cards: Cards, card: str) -> str | None:
     Otherwise Vellum's first is the card's first written trigger, as triggers that keywords
     give have no paragraph of their own, and XMage's rule text for it starts as its Oracle
     text does, with the card's reference to itself written `{this}`. The text runs to the
-    word after the trigger's comma."""
+    word after the trigger's comma, or to the comma where the card's name follows it, which
+    XMage writes as `{this}` or "it"."""
     triggers = [a for a in cards.abilities(card) if a["kind"] == "Triggered"]
     events = [a.get("trigger") for a in triggers]
     repeated = [a for a in triggers if events.count(a.get("trigger")) > 1]
@@ -82,14 +83,15 @@ def first_trigger_text(cards: Cards, card: str) -> str | None:
     written = next((p for p in paragraphs if TRIGGER_START.match(p)), None)
     if written is None:
         raise Unsupported(f"ordering two triggers of {card} on one event")
-    text = (
-        xmage_trigger_text(written, card)
-        if repeated[0].get("batched_trigger")
-        else TRIGGER_START.sub(r"\1 {this} ", written, count=1)
-    )
+    text = xmage_trigger_text(written, card)
+    # A card that refers to itself by neither its name nor "this creature".
+    if text == written and not repeated[0].get("batched_trigger"):
+        text = TRIGGER_START.sub(r"\1 {this} ", written, count=1)
     trigger, comma, rest = text.partition(", ")
     if not comma:
         raise Unsupported(f"ordering two triggers of {card} on one event")
+    if rest.startswith((f"{card} ", f"{card.partition(', ')[0]} ")):
+        return f"{trigger},"
     return f"{trigger}, {rest.split(' ')[0]}"
 
 

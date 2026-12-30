@@ -1,8 +1,8 @@
 //! Abilities that trigger on what happens to each token of a stack of alike ones: each token is a
 //! permanent of its own, so it triggers them for itself.
 
-use vellum_card::{KeywordEffect, Recipients};
 use vellum_card::effect::build::{fight, this, transform};
+use vellum_card::{KeywordEffect, Recipients};
 
 use super::*;
 
