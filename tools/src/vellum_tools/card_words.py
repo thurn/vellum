@@ -630,6 +630,7 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\1targets",
     ),
 ]
+PHRASES[:0] = card_phrases.SENTENCES
 PHRASES += card_phrases.GENERAL_PHRASES + card_offers.PHRASES + card_phrases.PHRASES
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".
