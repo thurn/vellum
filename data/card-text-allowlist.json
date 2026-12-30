@@ -23021,5 +23021,19 @@
     "extra": [
       "attacking"
     ]
+  },
+  "Umbris, Fear Manifest": {
+    "reason": "wording",
+    "note": "The count reads the exile zone and each opponent's ownership; the renderer calls those cards permanents and leaves the zone out.",
+    "missing": [
+      "card",
+      "every-opponent",
+      "exile"
+    ],
+    "extra": [
+      "opponent",
+      "permanent"
+    ],
+    "order": "exile -> "
   }
 }
