@@ -463,7 +463,8 @@ def life_in_resolution(exporter: Exporter, action: Json) -> None:
 
 def mana_spent(floating_before: int, mana: list[Json], floating_after: int) -> int:
     """The mana a payment put toward its cost: what floated and what the sources in `mana`
-    made, less what still floats and what the sources' own costs took, as a filter's does."""
+    made, less what still floats and what the sources' own costs took, as a filter's does.
+    """
     made = sum(cast(int, m.get("amount", 1)) for m in mana)
     taken = sum(sum(price) for price in xmage_pool.tap_prices(mana))
     return floating_before + made - floating_after - taken
