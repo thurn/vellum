@@ -25,21 +25,19 @@ static ILLUSION: CardDef = Token::IllusionToken
     })])
     .card();
 
+const ILLUSION_DIES: Trigger = Trigger::of(
+    vellum_card::TriggerEvent::Dies,
+    vellum_card::Subject::A(Filter::All(&[
+        Filter::Subtype(Subtype::Illusion),
+        Filter::Whose(&Players::You),
+    ])),
+);
+
 pub static CARD: CardDef = Printed::MinnWilyIllusionist
     .abilities(&[
         Ability::triggered(&const { Trigger::draws_nth(Players::You, 2) })
             .effect(&create_tokens(you(), &ILLUSION, 1)),
-        Ability::triggered(
-            &const {
-                Trigger::of(
-                    vellum_card::TriggerEvent::Dies,
-                    vellum_card::Subject::A(Filter::All(&[
-                        Filter::Subtype(Subtype::Illusion),
-                        Filter::Whose(&Players::You),
-                    ])),
-                )
-            },
-        )
+        Ability::triggered(&ILLUSION_DIES)
         .effect(&sequence(&[
             may_choose_hidden(
                 you(),

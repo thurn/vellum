@@ -10,19 +10,17 @@ use crate::prelude::*;
 
 const ON_KYLER: Amount = Amount::AllCounters(&Objects::This);
 
+const HUMAN_ENTERS: Trigger = Trigger::of(
+    vellum_card::TriggerEvent::Enters,
+    vellum_card::Subject::Another(Filter::All(&[
+        Filter::Subtype(Subtype::Human),
+        Filter::Whose(&Players::You),
+    ])),
+);
+
 pub static CARD: CardDef = Printed::KylerSigardianEmissary
     .abilities(&[
-        Ability::triggered(
-            &const {
-                Trigger::of(
-                    vellum_card::TriggerEvent::Enters,
-                    vellum_card::Subject::Another(Filter::All(&[
-                        Filter::Subtype(Subtype::Human),
-                        Filter::Whose(&Players::You),
-                    ])),
-                )
-            },
-        )
+        Ability::triggered(&HUMAN_ENTERS)
         .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
         Ability::static_ability(&LayerSpec {
             affected: Objects::Other(&permanents(Filter::All(&[

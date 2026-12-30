@@ -15,6 +15,17 @@ const THEIR_EXILED: Amount = Amount::Count(&cards_in(
     Filter::Any,
 ));
 
+const NIGHTMARE_ENTERS: Trigger = Trigger::of(
+    vellum_card::TriggerEvent::Enters,
+    vellum_card::Subject::ThisOr(Filter::All(&[
+        Filter::AnyOf(&[
+            Filter::Subtype(Subtype::Nightmare),
+            Filter::Subtype(Subtype::Horror),
+        ]),
+        Filter::Whose(&Players::You),
+    ])),
+);
+
 pub static CARD: CardDef = Printed::UmbrisFearManifest
     .abilities(&[
         Ability::static_ability(&LayerSpec {
@@ -26,20 +37,7 @@ pub static CARD: CardDef = Printed::UmbrisFearManifest
                 PtSigns::Plus,
             )],
         }),
-        Ability::triggered(
-            &const {
-                Trigger::of(
-                    vellum_card::TriggerEvent::Enters,
-                    vellum_card::Subject::ThisOr(Filter::All(&[
-                        Filter::AnyOf(&[
-                            Filter::Subtype(Subtype::Nightmare),
-                            Filter::Subtype(Subtype::Horror),
-                        ]),
-                        Filter::Whose(&Players::You),
-                    ])),
-                )
-            },
-        )
+        Ability::triggered(&NIGHTMARE_ENTERS)
         .target(&TargetSpec::opponent())
         .effect(&Effect::ExileUntil {
             player: target_player(),
