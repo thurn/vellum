@@ -698,6 +698,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Limited Resources",
+    "scenario": "generated 10: cast from hand with several permanents of the same type",
+    "gap": "XMage asks each player to target the lands they keep, and the script, which records Vellum's choice of lands, gives the test player no target for it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Mages' Contest",
     "scenario": "Mages' Contest counters the spell when its controller stops bidding",
     "gap": "XMage's Mages' Contest asks the other bidder with its own yes-or-no and amount questions, which the exporter does not answer for a life bid."
@@ -1526,6 +1532,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Thran Tome",
+    "scenario": "generated 3: activate ability 0 on the battlefield",
+    "gap": "XMage asks the opponent to target one of the revealed cards, and the script gives the test player no target for that choice."
+  },
+  {
+    "oracle": "xmage",
     "card": "Tomb Blade",
     "scenario": "generated 39: pay exactly for ability 1 from the graveyard",
     "failure": "(Choices of PlayerB) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
@@ -1578,6 +1590,18 @@
     "card": "Volrath's Dungeon",
     "scenario": "generated 10: activate ability 1 on the battlefield",
     "gap": "XMage asks the targeted player which card of their hand goes on top of their library, and the exporter gives no answer to that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Volrath's Laboratory",
+    "scenario": "generated 8: activate ability 1 on the battlefield",
+    "gap": "The Laboratory starts on the battlefield, where XMage still asks for its color and creature type before the first turn and the script has no answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Volrath's Laboratory",
+    "scenario": "generated 8: activate ability 1 on the battlefield",
+    "gap": "The Laboratory starts on the battlefield with nothing chosen, so Vellum's token has no color or type; Forge makes no \"Creature Token\" from a script for this."
   },
   {
     "oracle": "forge",

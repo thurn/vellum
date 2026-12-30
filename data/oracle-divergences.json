@@ -23528,5 +23528,65 @@
       "that event with a different event. They act like 'shields' around ",
       "whatever they're affecting.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scorched Ruins",
+    "scenario": "generated 10: play from hand",
+    "reason": [
+      "The card says to sacrifice, with no \"may\", but this effect asks the ",
+      "player whether to pay and lets them decline while able to."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "EnterBattlefieldPayCostOrPutGraveyardEffect.java#replaceEvent"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lotus Vale",
+    "scenario": "generated 10: play from hand",
+    "reason": [
+      "The card says to sacrifice, with no \"may\", but this effect asks the ",
+      "player whether to pay and lets them decline while able to."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "EnterBattlefieldPayCostOrPutGraveyardEffect.java#replaceEvent"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kjeldoran Outpost",
+    "scenario": "generated 1: play from hand",
+    "reason": [
+      "The card says to sacrifice, with no \"may\", but this effect asks the ",
+      "player whether to pay and lets them decline while able to."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "EnterBattlefieldPayCostOrPutGraveyardEffect.java#replaceEvent"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
   }
 ]
