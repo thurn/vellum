@@ -87,17 +87,15 @@ def _lint_prepared(
     if parsed is None:
         return None
     finished, diagnostics, reported, has_error = parsed
-    stderr_has_warning = any(
-        line.startswith("warning:") for line in run.stderr.splitlines()
-    )
-    if run.returncode == 0 and finished and not reported and not stderr_has_warning:
+    # A finished check with no workspace diagnostic settles every named package. A warning
+    # from a package outside the workspace, or from Cargo itself, fails no Clippy run.
+    if run.returncode == 0 and finished and not reported.intersection(members):
         sys.stderr.write(run.stderr)
         return 0
     # Print diagnostics from the prepared check directly instead of running a cold uncached
     # `cargo clippy` pass on a second target directory. A warning in any workspace package is
     # denied, so it is as conclusive in a dependency as in a named package. Fall back when
-    # only a package outside the workspace warned or Cargo exited without a compiler
-    # diagnostic.
+    # Cargo exited without a compiler error.
     if diagnostics and (
         reported.intersection(members) or (has_error and run.returncode != 0)
     ):
@@ -116,11 +114,11 @@ def lint(packages: Sequence[str]) -> int:
     not depend on it.
     """
     env = paths.cargo_env()
-    # The gate builds a different registry in vellum_cards under `lint_only`
-    # and prepares the nightly packages with a separate check.
-    excluded = ("vellum_cards", *rust.LEFT_OUT)
     members = workspace.side_packages(paths.ENGINE)
-    prepared = [p for p in packages if p in members and p not in excluded]
+    # The gate checks the nightly packages separately, so it prepares no units for them.
+    # `vellum_cards` is prepared: the gate lints it under `lint_only`, without the set crates,
+    # which standard Clippy would all compile.
+    prepared = [p for p in packages if p in members and p not in rust.LEFT_OUT]
     rest = [p for p in packages if p not in prepared]
     status = 0
     if prepared:

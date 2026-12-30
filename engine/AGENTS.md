@@ -139,7 +139,8 @@ In `vellum_session`, read and write JSON through `vellum_save::json`, since
   `cargo check`. Name every crate you edited in one call, and after changing a
   public type or signature, the crates that use it. It checks all targets of
   those crates, denies warnings and reuses dependencies prepared for the Clippy
-  gate. `ignite run` shows only the last 30 lines, so search the file that its
+  gate. As the gate does, it lints `vellum_cards` without the set crates, so
+  name each `cards_*` crate you need checked. `ignite run` shows only the last 30 lines, so search the file that its
   `output` line names for the other errors before you run it again.
 - Do not build the `clippy` product (`ignite test clippy:<package>`) as a step
   before landing, even where `ignite prime` says to run your files' lint checks.
