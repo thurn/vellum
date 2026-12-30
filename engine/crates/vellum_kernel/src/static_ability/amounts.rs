@@ -4,7 +4,7 @@
 
 use super::filters::read_when;
 use super::graveyards::{
-    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, graveyards_with,
+    GraveyardScope, HandScope, exiled_owned, graveyard_cards, graveyards_with,
     most_in_an_opponents_hand,
 };
 use super::namesakes::{
@@ -188,10 +188,10 @@ pub(super) fn read_as_the_layer_applies(
         // "For each opponent whose life total is less than half their starting life total": a life
         // change marks the results stale ([`Inputs::LIFE`]).
         ref counted if LifeThreshold::of(counted).is_some() => Ok(()),
-        // The cards you own in exile: a move into or out of exile marks the results stale while
-        // a permanent counts them ([`Inputs::EXILE`]).
+        // The cards you or your opponents own in exile: a move into or out of exile marks the
+        // results stale while a permanent counts them ([`Inputs::EXILE`]).
         Amount::Count(objects)
-            if exiled_you_own(objects).is_some() || foretold_you_own(objects) =>
+            if exiled_owned(objects).is_some() || foretold_you_own(objects) =>
         {
             Ok(())
         }

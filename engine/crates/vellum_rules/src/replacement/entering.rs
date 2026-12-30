@@ -348,6 +348,11 @@ pub(super) fn entering<L: Layout>(
                 | Amount::Distinct(..)
                 // A life total below zero counts as none (see CR 107.1b).
                 | Amount::Life(_)
+                // "The total mana value of instant and sorcery cards in your graveyard".
+                | Amount::ManaValue(Objects::InZoneOf {
+                    zone: vellum_card::Zone::Graveyard,
+                    ..
+                })
                 | Amount::Toughness(
                     Objects::All {
                         zone: vellum_card::Zone::Battlefield,

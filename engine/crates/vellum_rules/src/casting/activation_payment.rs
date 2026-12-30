@@ -250,6 +250,8 @@ impl<L: Layout> ActivationPayment<L> {
             graveyard: cost.parts().iter().find_map(|part| {
                 if let CostPart::Chosen(CostAction::Exile, chosen) = part
                     && chosen.zone == Zone::Graveyard
+                    // The card that settles X was chosen already, and is among `exclude`.
+                    && !ability.takes_x_from_cost()
                 {
                     Some((*chosen, words))
                 } else {

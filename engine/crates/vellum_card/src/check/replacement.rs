@@ -163,6 +163,11 @@ impl Scope<'_> {
                         })),
                     )
                     | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand))
+                    // "The total mana value of instant and sorcery cards in your graveyard".
+                    | Amount::ManaValue(Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        ..
+                    })
                     // "X is your life total".
                     | Amount::Life(crate::Players::You)
                     | Amount::Tally(

@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An ability costing {X} whose cost exiled a graveyard card "with mana value X"
+  was offered for any X the mana allowed, and choosing it panicked with "a spell
+  offered is payable" because no card matched. Nothing tied the announced X to
+  the card. `Ability::x_from_cost` now covers that cost, and the card load check
+  refuses such a cost without it (`Malformed::XFromCost`).
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and

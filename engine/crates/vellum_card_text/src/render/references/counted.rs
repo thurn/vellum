@@ -147,6 +147,11 @@ impl Ctx {
     pub(in crate::render) fn one_of_counted(&mut self, objects: Objects) -> String {
         match objects {
             Objects::Those if self.goaded_this_way => "creature goaded this way".to_owned(),
+            // "For each card your opponents own in exile", which is all of theirs together.
+            Objects::All {
+                zone: Zone::Exile,
+                filter: Filter::Owned(Players::EachOpponent),
+            } => "card your opponents own in exile".to_owned(),
             Objects::All { zone, filter } => {
                 let kind = Kind::of_zone(zone);
                 let one = self.counted_noun(zone, filter).singular_counted(kind);

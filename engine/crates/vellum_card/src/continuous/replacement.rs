@@ -142,7 +142,8 @@ impl Replacement {
     /// for that spell". The amount may also count the cards exiled with it, which as it
     /// enters are the cards exiled to pay the cost of the spell that became it (Murktide
     /// Regent's "for each instant and sorcery card exiled with it"; see [CR 607.2q]). The
-    /// amount can also count permanents before this one enters, multiply that count
+    /// amount can also add up the mana values of cards in a graveyard (Inferno Project), count
+    /// permanents before this one enters, multiply that count
     /// ([`Amount::Times`]), or take the greatest count across players ([`Amount::Most`]). A
     /// number minus X ([`Amount::Difference`]) is no counters where X is larger.
     ///

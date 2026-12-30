@@ -313,6 +313,27 @@ static INVOCATION: CardDef = card(
     }],
 );
 
+/// "{X}, Exile a card with mana value X from your graveyard: This artifact deals X damage to any
+/// target."
+static EXHUMER: CardDef = card(
+    "Test Exhumer",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::of(
+            mana("{X}"),
+            &[CostPart::exile(1, Zone::Graveyard, mana_value_is_x())],
+        ))
+        .x_from_cost()
+        .target(&TargetSpec::any_target())
+        .effect(&Effect::DealDamage {
+            to: Recipients::target(SpecIx::new(0)),
+            amount: Amount::X,
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "Activated abilities you activate cost {1} more to activate."
 static TAX: CardDef = card(
     "Test Activation Tax",
@@ -356,6 +377,7 @@ static INVOKING_CARDS: CardTable = CardTable::new(&[
     &GUIDE,
     &LAND,
     &ISLAND,
+    &EXHUMER,
 ]);
 const INVOKING_DECK: &Decklist = &[
     (2, INVOCATION.name),
@@ -365,6 +387,7 @@ const INVOKING_DECK: &Decklist = &[
     (4, GUIDE.name),
     (10, LAND.name),
     (14, ISLAND.name),
+    (2, EXHUMER.name),
 ];
 
 /// A game with the Invocation, `islands` untapped Islands and the cards of `hand`.
@@ -434,6 +457,31 @@ fn discarding_a_land_makes_x_zero() {
     aim_at_them(&mut game);
     assert_eq!(game.s.object(hand[0]).zone(), Zone::Graveyard);
     assert_eq!(game.s.player(game.them).life(), 20);
+}
+
+/// The card exiled from a graveyard sets X too, and only one whose mana value can be paid is
+/// offered. It is exiled once the target is chosen.
+#[test]
+fn a_card_exiled_from_the_graveyard_settles_x() {
+    let (mut game, _, _) = invoking(3, &[]);
+    let slot = game.give(game.me, EXHUMER.name, Zone::Battlefield);
+    let activate = Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(0),
+    };
+    let five = game.give(game.me, FIVE_DROP.name, Zone::Graveyard);
+    assert!(index_of(&game.current(), activate).is_none());
+    let two = game.give(game.me, TWO_DROP.name, Zone::Graveyard);
+    game.pick(activate);
+    if game.current().kind == DecisionKind::ChooseObject {
+        assert_eq!(game.current().prompt.purpose, Purpose::ExileCost);
+        assert!(object_index(&game.current(), five).is_none());
+        game.pick_object(two);
+    }
+    aim_at_them(&mut game);
+    assert_eq!(game.s.object(two).zone(), Zone::Exile);
+    assert_eq!(game.s.object(five).zone(), Zone::Graveyard);
+    assert_eq!(game.s.player(game.them).life(), 18);
 }
 
 /// A cost increase is part of what has to be paid (CR 601.2f).

@@ -377,7 +377,12 @@ impl Ctx {
             // "The total mana value of other permanents you control", "the total mana value of
             // cards you own in exile".
             Amount::ManaValue(
-                objects @ (Objects::Other(Objects::All { .. }) | Objects::All { .. }),
+                objects @ (Objects::Other(Objects::All { .. })
+                | Objects::All { .. }
+                | Objects::InZoneOf {
+                    zone: Zone::Graveyard,
+                    ..
+                }),
             ) => {
                 format!("the total mana value of {}", self.counted_objects(objects))
             }
