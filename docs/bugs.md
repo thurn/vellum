@@ -13998,10 +13998,9 @@ was not found and fixed in the same session. Newest first.
   `Duration` variant the number 22 by hand, and a later renumbering disagreed
   with the list in `layout_contract`, which failed. The hash now writes the
   variant's discriminant. Guard: the compiler, which gives each variant its own
-  discriminant.
-  `Duration` variant the number 22 in `Duration::variant`. Each variant has its
-  own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
-  arms with one number.
+  discriminant. `Duration` variant the number 22 in `Duration::variant`. Each
+  variant has its own number again. Guard: Clippy's `match_same_arms` lint,
+  which refuses two arms with one number.
 
 - Rapid Augmenter got its +1/+1 counter for a creature spell that its controller
   had taken from the player who cast it. "If it wasn't cast" was written as "you
