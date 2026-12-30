@@ -23109,5 +23109,54 @@
     "extra": [
       "type"
     ]
+  },
+  "Hordewing Skaab": {
+    "reason": "wording",
+    "note": "The renderer says \"a card for each opponent dealt damage\" for both the draw and the discard, which is the same number, and drops \"one or more of\" your opponents, which the batched trigger still means.",
+    "missing": [
+      "1",
+      "many"
+    ],
+    "extra": []
+  },
+  "Revivify": {
+    "reason": "wording",
+    "note": "The renderer words the graveyard count and the two result rows in another order, with the same amount and the same two returns.",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
+  "Sudden Salvation": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"in graveyards that were put there from the battlefield this turn\", which the target's filter still requires, and counts the opponents who control a permanent among those returned.",
+    "missing": [
+      "1",
+      "graveyard",
+      "least",
+      "turn",
+      "were",
+      "you"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Imposing Grandeur": {
+    "reason": "wording",
+    "note": "The renderer words the draw as the greatest value among each asked player alone and calls that player \"you\", which is how the card reads each player's own commanders.",
+    "missing": [],
+    "extra": [
+      "among",
+      "you"
+    ]
+  },
+  "Visions of Dread": {
+    "reason": "wording",
+    "note": "The renderer says the opponent chooses a creature card in their graveyard and returns it, which is the same choice and the same move under your control.",
+    "missing": [
+      "choice"
+    ],
+    "extra": []
   }
 }
