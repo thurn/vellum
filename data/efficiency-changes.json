@@ -5965,5 +5965,10 @@
     "label": "The first native count on a restored build pack refreshes the benchmark library's embedded corpus path in its existing Cargo build, so the fixture starts Cargo once instead of cleaning the package and then building it.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` no longer repeats a play run that crashed without a new verdict: a fake four-card batch whose last card panics runs the scenario binary twice instead of three times.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

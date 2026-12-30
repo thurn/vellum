@@ -4,18 +4,29 @@ fake store and card tree of `test_set_check`.
 
 from __future__ import annotations
 
+import json
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from vellum_tools import card, card_store, draft, nearest, provisional, set_check
+from vellum_tools import (
+    card,
+    card_check,
+    card_store,
+    draft,
+    nearest,
+    paths,
+    provisional,
+    set_check,
+)
 from vellum_tools.card_ingest import marker
 from vellum_tools.card_ingest.report import Report
 from vellum_tools.card_ingest.steps import build, ui
 
 from .test_card_ingest import BROKEN, FAILING, KEPT, OLD, WEAK, commands, sources
-from .test_set_check import LOSING, HandCommands, check, tree, written
+from .test_set_check import LONELY, LOSING, HandCommands, check, tree, written
 
 __all__ = ["commands", "sources", "tree"]  # fixtures
 
@@ -176,6 +187,54 @@ def test_an_xmage_failure_skips_ui_until_the_corrected_retry(
         2,
         [[nearest.slug(OLD)], [nearest.slug(FAILING)]],
     )
+
+
+def test_a_play_crash_is_not_run_twice_on_the_same_cards(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The binary prints the verdicts of the cards before the last, then panics on the last.
+    *clean, broken = sorted((KEPT, OLD, WEAK, LONELY), key=tree.path)
+    panics: list[str] = [broken]
+    plays: list[list[str]] = []
+
+    def command(
+        args: list[str], cwd: Path = paths.ENGINE
+    ) -> subprocess.CompletedProcess[str]:
+        if args[:2] != [*build.COMMAND_RUN, "check"]:
+            return tree(args, cwd)
+        names = [args[i + 1] for i, a in enumerate(args) if a == "--card"]
+        plays.append(names)
+        out = "".join(
+            json.dumps({"card": n, "failures": [], "unproven": []}) + "\n"
+            for n in names
+            if n not in panics
+        )
+        crashed = any(n in panics for n in names)
+        error = "thread 'main' panicked at play.rs:1:\nboom\n" if crashed else ""
+        return subprocess.CompletedProcess[str](args, int(crashed), out, error)
+
+    monkeypatch.setattr(card_check, "command", command)
+    before = tree.path(broken).read_text()
+    assert check(sources, *clean, broken, mark=True) == 1
+    printed = capsys.readouterr().out
+    assert plays == [[*clean, broken], [broken]]
+    assert f"FAIL  {broken}" in printed and "play:crashed" in printed
+    assert "boom" in printed and all(f"pass  {n}" in printed for n in clean)
+    assert tree.path(broken).read_text() == before, "not marked"
+    [oracle] = [args for args in tree.ran if "oracle" in args]
+    assert set(clean) <= set(oracle) and broken not in oracle
+
+    panics.clear()
+    plays.clear()
+    tree.ran.clear()
+    assert check(sources, broken, mark=True) == 0
+    assert plays == [[broken]]
+    assert any("render" in args for args in tree.ran)
+    assert any("oracle" in args for args in tree.ran)
+    assert build.COMMAND in tree.ran
 
 
 def test_retry_hint_suggests_fast_for_early_failures_and_keeps_mark_for_late_ones() -> (

@@ -293,16 +293,23 @@ def checked(cards: list[driver.Card]) -> tuple[dict[str, Json], str]:
 def play(cards: list[driver.Card], found: Verdicts) -> None:
     """The third step."""
     completed: dict[str, Json] = {}
+    # How each run that did not finish crashed, by the cards it was given. Halving a group
+    # whose other half has its verdicts asks for the same run again, which is not repeated.
+    crashed: dict[tuple[str, ...], str] = {}
 
     def attempt(group: list[driver.Card]) -> dict[str, Json] | str:
         remaining = [c for c in group if c.name not in completed]
         if remaining:
-            lines, output = checked(remaining)
-            completed.update(
-                (c.name, lines[c.name]) for c in remaining if c.name in lines
-            )
-            if any(c.name not in completed for c in group):
-                return generated.crash(output)
+            names = tuple(c.name for c in remaining)
+            if names not in crashed:
+                lines, output = checked(remaining)
+                completed.update(
+                    (c.name, lines[c.name]) for c in remaining if c.name in lines
+                )
+                if all(c.name in completed for c in group):
+                    return completed
+                crashed[names] = generated.crash(output)
+            return crashed[names]
         return completed
 
     ran = split(cards, attempt)
