@@ -669,7 +669,7 @@ pub(super) fn choose<L: Layout>(
         )
     };
     let as_counters = found().find(|c| puts_instead(c.change));
-    let half = found().find(|c| c.change == Change::Half);
+    let half = found().find(|c| matches!(c.change, Change::Half { .. }));
     let destroys = found().find(|c| c.change == Change::DestroyInstead);
     let takes_all = whole::instead(&found(), p, player);
     // Taking the counters, or halving, keeps a shield that the damage would use up.

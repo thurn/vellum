@@ -613,7 +613,7 @@ fn spell_deals<L: Layout>(
     game.state.set_dealing_at_once(false);
     game.sink.enter_source(|| spell);
     // Another shield may prevent part of this, and what it does comes after the rest is dealt.
-    let mut prevented = Prevented::while_replacing(game.state);
+    let mut prevented = Prevented::while_replacing(game);
     let kept = prevented.as_mut();
     let result = crate::combat::damage::dealt(game, spell, to, amount, false, false, kept);
     game.sink.leave();

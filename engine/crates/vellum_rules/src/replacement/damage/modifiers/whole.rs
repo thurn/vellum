@@ -20,7 +20,9 @@ pub(super) fn change(rewrite: Rewrite) -> Option<Change> {
         rewrite,
         Rewrite::PreventHalfRoundedUp | Rewrite::HalveRoundedDown
     ) {
-        Some(Change::Half)
+        Some(Change::Half {
+            prevents: rewrite == Rewrite::PreventHalfRoundedUp,
+        })
     } else {
         (rewrite == Rewrite::PreventAll).then_some(Change::PreventAll)
     }
@@ -61,5 +63,5 @@ pub(super) fn instead<L: Layout>(
     })
     .or_else(|| first(&|c| c == Change::DestroyInstead))
     .or_else(|| first(&|c| shield_follows::gives_another(c, affected)))
-    .or_else(|| first(&|c| c == Change::Half && p.amount.to_u64() == 1))
+    .or_else(|| first(&|c| matches!(c, Change::Half { .. }) && p.amount.to_u64() == 1))
 }

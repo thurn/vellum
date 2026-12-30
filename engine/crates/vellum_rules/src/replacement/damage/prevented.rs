@@ -46,16 +46,17 @@ use crate::state::{
     AbilityRef, CounterKind, ObjectRef, PendingTrigger, ShieldRider, State, TriggerInfo,
     TriggeredAbility,
 };
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 mod follow_ups;
 mod one_choice;
 mod shield;
+mod to_players;
 use follow_ups::{change_counters, follow_ups, sacrifices, sources_draw};
 pub(super) use one_choice::others_on_this;
 pub(super) use shield::lethal_to_each;
 
-use super::Follows;
+use super::{Follows, Key};
 use crate::zones::tokens::ReadToken;
 
 /// The most permanents and abilities that damage dealt at one time is kept for in `Small`; one
@@ -199,6 +200,9 @@ pub(crate) struct Prevented<L: Layout> {
     pub(super) dealing: Dealers<L>,
     /// What was prevented so far by the abilities that prevent some of all that a source deals.
     pub(super) per_source: super::per_source::Tally<L>,
+    /// What each effect prevented of the damage to each player, in a game with an ability that triggers on it
+    /// ([`Prevented::count_prevented`]).
+    to_players: Vec<(Seat, Key<L::Slot>, L::Count)>,
     /// How many triggered abilities waited for the stack before the damage.
     waiting: usize,
 }
@@ -216,17 +220,21 @@ impl<L: Layout> Prevented<L> {
             tokens: 1,
             dealing: Dealers::ONE,
             per_source: super::per_source::Tally::NONE,
+            to_players: Vec::new(),
             waiting: s.triggers().len(),
         }
     }
 
     /// An empty list where a permanent now replaces damage or a resolved effect prevents or changes
-    /// it, or none, so that a game without either keeps nothing.
+    /// it, or an ability of the game triggers on damage being prevented, or none, so that a game
+    /// without any of them keeps nothing.
     #[inline]
-    pub(crate) fn while_replacing(s: &State<L>) -> Option<Self> {
+    pub(crate) fn while_replacing(game: &Game<'_, L>) -> Option<Self> {
+        let (s, t) = (game.state(), game.table());
         (s.replacing()
             .is_some_and(|r| r.replaces(ReplacementKind::Damage))
-            || s.has_damage_effects())
+            || s.has_damage_effects()
+            || t.can(Capability::DamagePrevented))
         .then(|| Self::new(s))
     }
 
@@ -452,7 +460,7 @@ impl<L: Layout> Prevented<L> {
     ) -> Result<(), Full> {
         let amount = amount.checked_mul(times.into()).ok_or_else(Full::here)?;
         let then = match cards {
-            super::Taken::Mill => Then::Mill(players),
+            super::Taken::Mill { .. } => Then::Mill(players),
             super::Taken::MillForCounters(kind) => {
                 // Each token of a stack puts as many on itself as the damage it would deal.
                 let each = L::Count::try_from_u64(amount.to_u64() / self.sources());
@@ -754,6 +762,7 @@ impl<L: Layout> Prevented<L> {
         for &timestamp in &self.used_up {
             game.state.end_damage_effect(timestamp);
         }
+        self.offer_prevented(game)?;
         for part in &self.parted {
             crate::combat::damage::deal_replaced(game, part)?;
         }

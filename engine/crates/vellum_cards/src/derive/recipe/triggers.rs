@@ -221,6 +221,8 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         // An activation or damage removes loyalty counters, which other recipes of the card reach.
         | TriggerEvent::CountersRemoved(_)
         | TriggerEvent::ControlChanges { .. }
+        // A shield must be up first, which another recipe of the card or its scenarios make.
+        | TriggerEvent::DamagePreventedTo(_)
         | TriggerEvent::BecomesAttached { .. }
         | TriggerEvent::EntersAttached(_)
         | TriggerEvent::BecomesUnattached

@@ -200,6 +200,7 @@ impl Ctx {
             | TriggerEvent::Taps
             | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::ControlChanges { .. }
+            | TriggerEvent::DamagePreventedTo(_)
             | TriggerEvent::PlaysLand
             | TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)

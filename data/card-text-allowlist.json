@@ -20950,5 +20950,13 @@
       "choice"
     ],
     "extra": []
+  },
+  "Contest of Claws": {
+    "reason": "wording",
+    "note": "\"If it is dealt excess damage this way\" is Oracle's \"if excess damage was dealt this way\": the creature deals damage to the one other target creature alone.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
   }
 }

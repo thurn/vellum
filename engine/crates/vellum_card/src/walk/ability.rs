@@ -126,7 +126,9 @@ impl Ability {
             {
                 filter.walk(visit);
             }
-            if let crate::TriggerEvent::ControlChanges { from } = trigger.event {
+            if let crate::TriggerEvent::ControlChanges { from }
+            | crate::TriggerEvent::DamagePreventedTo(from) = trigger.event
+            {
                 from.walk(visit);
             }
             if let crate::TriggerEvent::AttacksWithOther(filter)

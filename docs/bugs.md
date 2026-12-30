@@ -66,6 +66,13 @@ was not found and fixed in the same session. Newest first.
   but not of the ability's own source, and the card table did not ask for the
   source to be kept. Both now cover the source. Guard: the scenario "The Flood
   of Mars is copied as it last was once it has left".
+- "If excess damage was dealt this way" never held after an instruction by which
+  a named creature, rather than the spell, deals the damage. `deal_from` in
+  `interpret/fight.rs` worked out no excess damage for one recipient and dropped
+  what it worked out for several, so `Amount::ExcessDamage` read 0. Both paths
+  now keep it for the next instruction, as `Effect::DealDamage` does. The
+  scenarios of `Contest of Claws` in `library/prevented_and_excess.rs` check the
+  amount, a deathtouch source and damage that is just lethal.
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the

@@ -321,6 +321,7 @@ impl Ctx {
                 player_verb("put")
             ),
             TriggerEvent::ControlChanges { from } => self.control_changes_text(trigger, from),
+            TriggerEvent::DamagePreventedTo(players) => self.damage_prevented_text(players),
             TriggerEvent::LastCounterRemoved(kind) | TriggerEvent::CountersRemoved(kind) => {
                 self.counters_removed_text(trigger, kind)
             }
@@ -750,6 +751,7 @@ impl Ctx {
             | TriggerEvent::GainsLife
             | TriggerEvent::GainsLifeFromSpell(_)
             | TriggerEvent::LosesLife
+            | TriggerEvent::DamagePreventedTo(_)
             | TriggerEvent::LosesExactLife(_)
             | TriggerEvent::OpponentsLostLifeTogether
             | TriggerEvent::PlayerLoses

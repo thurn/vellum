@@ -204,7 +204,8 @@ vellum_card::bit_kinds! {
         /// each ability ([`crate::fired_together`]).
         TappedTogether = 46,
         /// Permanents being dealt excess damage together, matched as each is
-        /// ([`crate::event::MatchedEvent::ExcessDamage`]), once for each ability.
+        /// ([`crate::event::MatchedEvent::ExcessDamage`]), once for each ability. Damage prevented
+        /// to a player ([`crate::event::MatchedEvent::DamagePrevented`]) is matched as this kind too.
         ExcessDamage = 47,
         /// Permanents the active player untapped in their untap step, for an ability that says
         /// "one or more": all of them as one event

@@ -391,4 +391,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Ability::retain_counters_except`]), so each move looks for that ability, and
     /// the counters on a card off the battlefield are read with its characteristics.
     KeepsCounters = 372,
+    /// An ability triggers on damage to a player being prevented
+    /// ([`vellum_card::TriggerEvent::DamagePreventedTo`]), so what is prevented of the damage dealt
+    /// to each player at one time is added up.
+    DamagePrevented = 367,
 }

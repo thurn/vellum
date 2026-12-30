@@ -379,6 +379,10 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             dealing: Dealing::Any,
         },
         // Control lost by the other side.
+        Event::DamagePreventedTo(Players::You) => {
+            Event::DamagePreventedTo(Players::EachOpponent)
+        }
+        Event::DamagePreventedTo(_) => Event::DamagePreventedTo(Players::You),
         Event::ControlChanges { from: Players::You } => Event::ControlChanges {
             from: Players::EachOpponent,
         },

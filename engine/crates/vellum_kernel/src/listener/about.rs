@@ -203,6 +203,8 @@ pub(super) fn watched(
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
         // An ability triggered as a permanent entered, and nothing says which permanent.
         ClassifiedTrigger::Enters(EntersTrigger::AbilityTriggers)
+        // The player, whom the event itself names.
+        | ClassifiedTrigger::DamagePrevented(_)
         | ClassifiedTrigger::State(_)
         | ClassifiedTrigger::PermanentState { .. } => (About::Nothing, false),
         // The permanent dealt damage, any player's; the player dealt damage; the source that

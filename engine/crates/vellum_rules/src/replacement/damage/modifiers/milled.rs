@@ -19,6 +19,9 @@ use crate::layout::Layout;
 use crate::replacement::event::Recipient;
 use crate::state::State;
 
+/// Cards milled for damage that the ability prevents.
+const MILL: Taken = Taken::Mill { instead: false };
+
 /// What `rewrite`, of an ability of the permanent in `slot`, does to the damage `p`, where it has
 /// players mill cards for it. Damage that is not `preventable` is dealt, and the players of a
 /// prevention effect mill all the same (see CR 615.12). "Instead that player mills that many
@@ -33,9 +36,9 @@ pub(super) fn change<L: Layout>(
     let you = s.controller(slot);
     let named = |players| s.players().filter(|player| is_for(&players, player, you));
     let (mills, replaces, cards) = match (rewrite, p.to) {
-        (Rewrite::PreventAndMill(players), _) => ((named(players), 1), preventable, Taken::Mill),
+        (Rewrite::PreventAndMill(players), _) => ((named(players), 1), preventable, MILL),
         (Rewrite::PreventAndMillTimes { players, times }, _) => {
-            ((named(players), times), preventable, Taken::Mill)
+            ((named(players), times), preventable, MILL)
         }
         (Rewrite::PreventAndExileTop, _) => {
             ((PlayerSet::only(you), 1), preventable, Taken::ExileTop)
@@ -53,9 +56,11 @@ pub(super) fn change<L: Layout>(
             true,
             Taken::ExileFromGraveyardOrLose,
         ),
-        (Rewrite::InsteadDamagedPlayerMills, Recipient::Player(player)) => {
-            ((PlayerSet::only(player), 1), true, Taken::Mill)
-        }
+        (Rewrite::InsteadDamagedPlayerMills, Recipient::Player(player)) => (
+            (PlayerSet::only(player), 1),
+            true,
+            Taken::Mill { instead: true },
+        ),
         (Rewrite::CountersOnThisAndDamagedPlayerMills(kind), Recipient::Player(player)) => (
             (PlayerSet::only(player), 1),
             true,

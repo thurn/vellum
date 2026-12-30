@@ -349,6 +349,20 @@ impl Ctx {
         {
             return Some("any other target".to_owned());
         }
+        // "Any target that isn't a Dinosaur", which every player is too.
+        if let Filter::All([any, Filter::Not(but)]) = spec.filter
+            && *any == TargetSpec::any_target().filter
+            && spec
+                == (TargetSpec {
+                    filter: spec.filter,
+                    ..TargetSpec::any_target()
+                })
+        {
+            let but = self
+                .noun(**but, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            return Some(format!("any target that isn't {but}"));
+        }
         // "Target opponent, creature an opponent controls, or planeswalker an opponent controls".
         if spec.kind == TargetKind::PermanentOrOpponent
             && spec.count == 1

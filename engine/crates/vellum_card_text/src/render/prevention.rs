@@ -315,6 +315,19 @@ impl Ctx {
                         ),
                 },
             ) => format!("each other creature and {}", self.player(players)),
+            // "You and planeswalkers you control".
+            Recipients::Both(
+                Players::You,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: filter @ Filter::All(parts),
+                },
+            ) if parts.contains(&Filter::Types(Types::PLANESWALKER))
+                && parts.contains(&Filter::Whose(&Players::You)) =>
+            {
+                let covered = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                format!("you and {covered}")
+            }
             Recipients::Both(players, objects) => {
                 // "Each creature and each player".
                 format!("{} and {}", self.each_of(objects), self.player(players))
