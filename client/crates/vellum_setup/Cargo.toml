@@ -9,9 +9,12 @@ publish = false
 [lints]
 workspace = true
 
+# The binary holds no test, so it is not also built and checked as a test or a bench.
 [[bin]]
 name = "vellum_setup"
 path = "src/main.rs"
+test = false
+bench = false
 
 [features]
 # `--public-key`, `--update-origin` and `--data-dir`, and the variables that move the install

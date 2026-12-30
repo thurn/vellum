@@ -5900,5 +5900,10 @@
     "label": "Cygnus stops scheduling `client-frame-counts` after eight sweeps returned zero verdicts and the sweep consumed 86 CPU minutes in its last day. macOS still runs the sweep, and Linux frame instruction counts are available through `just client gate --counts`.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `vellum_setup` and `vellum_linux_launcher` binaries hold no test, so Cargo no longer builds or checks them a second time as tests or benches. In Cargo's unit graph, a focused Clippy run of those two packages fell from 783 units to 781, and the full client Clippy run from 1179 to 1177. Time saved was not measured.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

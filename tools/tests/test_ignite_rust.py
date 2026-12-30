@@ -660,6 +660,21 @@ def test_clippy_checks_a_library_without_tests_once(name: str) -> None:
     assert "mod " not in source, "check the new module's files for tests too"
 
 
+@pytest.mark.parametrize("name", ["vellum_setup", "vellum_linux_launcher"])
+def test_clippy_checks_a_binary_without_tests_once(name: str) -> None:
+    """As for a library: a binary that turns `test` and `bench` off must hold no test. The
+    package's library keeps both, so its tests are still built and checked.
+    """
+    package = paths.REPO / "client/crates" / name
+    manifest = tomllib.loads((package / "Cargo.toml").read_text())
+    (binary,) = manifest["bin"]
+    assert (binary["test"], binary["bench"]) == (False, False)
+    assert "lib" not in manifest
+    source = (package / binary["path"]).read_text()
+    assert "#[test]" not in source and "cfg(test)" not in source
+    assert "mod " not in source, "check the new module's files for tests too"
+
+
 @pytest.mark.parametrize(
     ("returncode", "level", "outcomes"),
     [
