@@ -15,6 +15,7 @@ use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
 
 mod conditional;
+mod gained;
 mod groups;
 mod other_abilities;
 mod spells;
@@ -341,6 +342,7 @@ impl Ctx {
                     "{what} creature in addition to its other colors and types{has}"
                 ))
             }
+            _ if count == Amount::Fixed(1) => self.creature_instead(changes),
             _ => None,
         }
     }

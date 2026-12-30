@@ -396,6 +396,9 @@ impl Ctx {
             ) => {
                 vec![self.copy_entering_with_counters(rewrite)]
             }
+            (_, Rewrite::EnterAsCopyGaining { of, except, unless }) => {
+                vec![self.copy_gaining(*of, except, unless)]
+            }
             (_, Rewrite::EnterAsCopyWithCopiedCounters { of, except }) => vec![
                 self.enter_as_copy(*of, Zone::Battlefield, false, except, Duration::Indefinite),
                 "if you do, it enters with additional counters on it equal to the same number and \

@@ -431,6 +431,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
+            | Rewrite::EnterAsCopyGaining { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::CopyOneExilePair { .. }
             | Rewrite::EnterAsCopyWithCopiedCounters { .. } => true,

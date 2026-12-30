@@ -3,14 +3,15 @@
 //!
 //! Implements: none. Says which abilities of a copy the layers write into the table of grants.
 
-use vellum_card::{Ability, AbilityKind};
+use vellum_card::{Ability, AbilityKind, Amount, Replaced, Rewrite};
 
 /// Whether the layers keep `ability`, which a copy exception gives a permanent
 /// ([`vellum_card::CopyChange::Has`]), with the abilities granted to it
 /// ([`crate::State::copy_grants`]), where every reader of its abilities finds it
 /// ([`crate::State::abilities`]). They keep one that is activated, one whose continuous effect
-/// they apply, toxic, which combat damage reads among a creature's abilities, and one that
-/// changes what activating abilities costs (see [CR 707.9a]): "This ability becomes part of the
+/// they apply, toxic, which combat damage reads among a creature's abilities, one that has
+/// the copy enter with counters ([`enters_with_fixed_counters`]), and one that changes what
+/// activating abilities costs (see [CR 707.9a]): "This ability becomes part of the
 /// copiable values for the copy, along with any other abilities that were copied."
 ///
 /// A triggered ability is matched apart, from the copiable values
@@ -25,6 +26,7 @@ pub fn kept_with_grants(ability: &Ability) -> bool {
         || ability.toxic_value().is_some()
         || changes_ability_costs(ability)
         || exempts_legend_rule(ability)
+        || enters_with_fixed_counters(ability)
         || ability.commander_keyword_of().is_some()
 }
 
@@ -52,4 +54,22 @@ pub(crate) fn exempts_legend_rule(ability: &Ability) -> bool {
         && ability
             .rule()
             .is_some_and(|rule| matches!(rule.what, vellum_card::Governed::LegendRule(_)))
+}
+
+/// Whether `ability` has its own permanent enter with a fixed number of counters, as vanishing's
+/// "This permanent enters with three time counters on it" does. A copy exception may give one (see
+/// [CR 707.9a]): `vellum_rules` applies it as the copy enters, and it is kept with the permanent's
+/// granted abilities ([`crate::State::copy_grants`]), where a reader that asks whether the permanent
+/// has the keyword finds it.
+///
+/// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+pub fn enters_with_fixed_counters(ability: &Ability) -> bool {
+    ability.condition().is_none()
+        && ability.replacement().is_some_and(|replacement| {
+            replacement.replaces == Replaced::ThisEnters
+                && matches!(
+                    replacement.rewrite,
+                    Rewrite::EntersWithCounters(_, Amount::Fixed(_))
+                )
+        })
 }

@@ -63,7 +63,9 @@ pub use self::mana_cost::{
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
-pub use self::own_abilities::{prints_commander_keyword, prints_level_up, prints_modular};
+pub use self::own_abilities::{
+    has_counter_keyword, prints_commander_keyword, prints_level_up, prints_modular,
+};
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
 use self::players::{is_for_x, owned, owned_by_controller};
 pub use self::shared::shares_one_of;

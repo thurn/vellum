@@ -50,6 +50,7 @@ impl Ability {
                 replacement.rewrite,
                 Rewrite::EnterAsCopy { .. }
                     | Rewrite::EnterAsCopyWithCounter { .. }
+                    | Rewrite::EnterAsCopyGaining { .. }
                     | Rewrite::EnterAsCopyWithCounters { .. }
                     | Rewrite::CopyOneExilePair { .. }
                     | Rewrite::EnterAsCopyWithCopiedCounters { .. }

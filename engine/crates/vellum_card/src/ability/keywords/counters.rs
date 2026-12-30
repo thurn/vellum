@@ -13,7 +13,7 @@ use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, Spa
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 use super::YOUR_UPKEEP;
-use crate::ability::Ability;
+use crate::ability::{Ability, Behavior};
 
 /// The largest N of fading, vanishing and bloodthirst: no printed card's is above 7.
 pub const COUNTERS_MOST: u8 = 10;
@@ -288,8 +288,21 @@ pub fn counter_keyword(replacement: &Replacement) -> Option<(CounterKeyword, u8)
     .find_map(|(keyword, table)| Some((keyword, index(table)?)))
 }
 
+impl Ability {
+    /// Whether this is an ability that `keyword` stands for and that every instance of it has: the
+    /// replacement that puts its counters, or for vanishing the trigger that sacrifices the
+    /// permanent, which vanishing without a number has too (see CR 702.63b).
+    pub fn is_counter_keyword(&self, keyword: CounterKeyword) -> bool {
+        let sacrifices = matches!(keyword, CounterKeyword::Vanishing)
+            && matches!(self.body(), Behavior::Data(effect) if core::ptr::eq(effect, &raw const VANISHING_SACRIFICE));
+        sacrifices
+            || (self.replacement().and_then(counter_keyword))
+                .is_some_and(|(found, _)| found == keyword)
+    }
+}
+
 /// A keyword of this file, as [`counter_keyword`] finds it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CounterKeyword {
     Fading,
     Vanishing,
@@ -298,4 +311,18 @@ pub enum CounterKeyword {
     Bloodthirst,
     BloodthirstX,
     Graft,
+}
+
+impl CounterKeyword {
+    /// The keyword as a sentence says it, without its number.
+    pub const fn name(self) -> &'static str {
+        match self {
+            CounterKeyword::Fading => "fading",
+            CounterKeyword::Vanishing => "vanishing",
+            CounterKeyword::Sunburst => "sunburst",
+            CounterKeyword::Compleated => "compleated",
+            CounterKeyword::Bloodthirst | CounterKeyword::BloodthirstX => "bloodthirst",
+            CounterKeyword::Graft => "graft",
+        }
+    }
 }

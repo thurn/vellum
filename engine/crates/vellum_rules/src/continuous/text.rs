@@ -60,10 +60,15 @@ pub(crate) fn instruction<L: Layout>(
     if named.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    let change = if words == TextWords::CreatureTypesButWall {
-        creature_type_change(run, named)?
-    } else {
-        Some(word_change(run, words, named)?)
+    let change = match words {
+        TextWords::CreatureTypesButWall => creature_type_change(run, named, None)?,
+        TextWords::CreatureTypesTo(to) => {
+            let to = to.read(&run.scene().words());
+            creature_type_change(run, named, Some(to))?
+        }
+        TextWords::ColorsAndLandTypes | TextWords::Colors | TextWords::LandTypes => {
+            Some(word_change(run, words, named)?)
+        }
     };
     let Some(change) = change else {
         return Ok(Outcome::acted_on(run.state(), named));
@@ -120,9 +125,13 @@ fn word_change<L: Layout>(
 /// those the game's cards name and one that stands for every other ([`vellum_kernel::chosen::ANOTHER`]). No text has a
 /// type the cards don't name, so replacing that one changes nothing, and it gives no change. As the
 /// new type it is one that no card of the game names.
+///
+/// "One creature type with [`named_type`]" asks only for the type to replace, which may be that type
+/// itself. That changes nothing.
 fn creature_type_change<L: Layout>(
     run: &mut Run<'_, '_, L>,
     named: Bitboard<L::Slot>,
+    named_type: Option<Subtype>,
 ) -> Result<Option<TextChange>, Stop> {
     let you = run.resolution().entry.controller();
     let (game, resolution) = run.resolving();
@@ -140,6 +149,10 @@ fn creature_type_change<L: Layout>(
     let Some(from) = choose(Purpose::ReplaceCreatureType, &|_| true)? else {
         return Ok(None);
     };
+    if let Some(to) = named_type {
+        let from = numbers.subtype(from).filter(|&from| from != to);
+        return Ok(from.map(|from| TextChange::of_subtypes(from, to)));
+    }
     let is_wall = |n| numbers.subtype(n) == Some(Subtype::Wall);
     let to = choose(Purpose::NewCreatureType, &|n| n != from && !is_wall(n))?;
     let to = match to {

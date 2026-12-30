@@ -57,6 +57,10 @@ impl Effect {
                 Effect::ChangeText { words, .. } if words.land_types() => {
                     *found = (BasicLandTypes::ALL.subtypes()).fold(*found, Subtypes::with);
                 }
+                Effect::ChangeText {
+                    words: crate::TextWords::CreatureTypesTo(to),
+                    ..
+                } => *found = found.with(to.read(&Words::NONE)),
                 // A change of color words makes no subtype word read otherwise, and one of creature
                 // types makes them read as types that other cards name, or as one that none does.
                 Effect::ChangeText { .. }

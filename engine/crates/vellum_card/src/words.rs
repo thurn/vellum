@@ -332,6 +332,10 @@ pub enum TextWords {
     /// [`TextWord`]s: they are chosen as any creature type is
     /// ([`crate::ChosenKind::CreatureType`]).
     CreatureTypesButWall,
+    /// "one creature type with [this one]": only the type to replace is chosen, as
+    /// [`TextWords::CreatureTypesButWall`] asks for it. The new type is a word of the text that makes
+    /// the change, which another text change may itself have changed. New Blood.
+    CreatureTypesTo(SubtypeWord),
 }
 
 impl TextWords {
@@ -343,7 +347,7 @@ impl TextWords {
             | (TextWords::LandTypes, TextWord::LandType(_)) => true,
             (TextWords::Colors, TextWord::LandType(_))
             | (TextWords::LandTypes, TextWord::Color(_))
-            | (TextWords::CreatureTypesButWall, _) => false,
+            | (TextWords::CreatureTypesButWall | TextWords::CreatureTypesTo(_), _) => false,
         }
     }
 
@@ -353,10 +357,13 @@ impl TextWords {
         matches!(self, TextWords::ColorsAndLandTypes | TextWords::LandTypes)
     }
 
-    /// How a card says them: "one color word with another or one basic land type with
-    /// another".
-    pub const fn phrase(self) -> &'static str {
+    /// How a card whose text has the changes `words` says them: "one color word with another or one
+    /// basic land type with another".
+    pub fn phrase(self, words: &Words) -> String {
         match self {
+            TextWords::CreatureTypesTo(to) => {
+                return format!("one creature type with {}", to.read(words).name());
+            }
             TextWords::ColorsAndLandTypes => {
                 "one color word with another or one basic land type with another"
             }
@@ -366,6 +373,7 @@ impl TextWords {
                 "one creature type with another. The new creature type can't be Wall"
             }
         }
+        .to_owned()
     }
 }
 

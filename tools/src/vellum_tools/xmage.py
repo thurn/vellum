@@ -38,6 +38,7 @@ from typing import cast
 from . import (
     xmage_actions,
     xmage_answer,
+    xmage_unasked,
     xmage_arrange,
     xmage_assert,
     xmage_commander,
@@ -201,7 +202,7 @@ class Exporter:
         self.copy_takes: dict[str, int] = {}
         # The `Cards.unless_pays` counterspells on the stack whose payer Vellum has not asked yet.
         self.unless_pays: dict[str, str] = {}
-        self.hand_cards = xmage_answer.HandCards()
+        self.hand_cards = xmage_unasked.HandCards()
         # The payer of each ward trigger on the stack Vellum has not asked yet, bottom first.
         self.ward_payers: list[str] = []
         # The last target each spell or ability on the stack was given, by its name.
@@ -313,7 +314,7 @@ class Exporter:
             for roll in p.rolls if i - 1 not in self.random_targets else []:
                 result = roll["result"]
                 self.emit(f"setDieRollResult({self.player(roll['player'])}, {result});")
-            xmage_answer.forced_answers(self, p)
+            xmage_unasked.forced_answers(self, p)
             if p.kind != "Mode":
                 self.queue_modes()
             for flip in p.flips:
@@ -370,8 +371,8 @@ class Exporter:
         self.mode_max = 0
 
     def unasked(self, p: Position) -> None:
-        """The no XMage asks for each payment Vellum did not ask (`xmage_answer.unasked`)."""
-        xmage_answer.unasked(self, p)
+        """The no XMage asks for each payment Vellum did not ask (`xmage_unasked.unasked`)."""
+        xmage_unasked.unasked(self, p)
 
     def forced(self, answer: Json, p: Position) -> None:
         """A question with one answer that Vellum answered silently."""

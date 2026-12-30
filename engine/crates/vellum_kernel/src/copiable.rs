@@ -367,7 +367,7 @@ impl<L: Layout> Copiable<L> {
     /// Whether they carry an exception: what a token made of them keeps as a copy effect
     /// ([`crate::State::make_token`]).
     #[inline]
-    pub(crate) fn is_excepted(&self) -> bool {
+    pub fn is_excepted(&self) -> bool {
         !self.additions.is_empty()
     }
 

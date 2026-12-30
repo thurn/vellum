@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import (
     FACE_DOWN,
     FACE_DOWN_WARD,
@@ -25,6 +26,10 @@ from .casting_facts import (
 from .given_costs import given_keyed
 from .xmage_behold import beholds, blights, reveals_up_to_one, sacrifices_to_kick
 from .xmage_java import java_string
+from .xmage_trace import Position
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
 
 # Additional costs whose yes-or-no question XMage skips when the cost cannot be paid: conspire
 # is not asked without two untapped creatures that share a color with the spell, nor teamwork
@@ -179,3 +184,33 @@ def offered_cast_choices(cards: Cards, who: str, pick: Json) -> list[str]:
             for bit in extra
         ]
     )
+
+
+def plays_offer(cards: Cards, card: str | None) -> bool:
+    """Whether resolving `card` offers to play a card rather than cast it, as hideaway's "you
+    may play the exiled card without paying its mana cost" does: Vellum asks one pick of the
+    card or none, and XMage which card to play, from the choice queue, then plays it without
+    asking more. A card that plays any number of cards has XMage ask of each as it does of a
+    cast."""
+    if card is None or xmage_classes.uses(card, "castMultipleWithAttributeForFree("):
+        return False
+    return any(
+        i["kind"] == "MayCast" and i.get("cast_face") == "Played"
+        for i in cards.instructions(card)
+    )
+
+
+def splice_pick(
+    exporter: Exporter, who: str, spell: str | None, card: str | None, p: Position
+) -> None:
+    """Vellum's pick of a card to splice onto `spell`, or Done (CR 702.47a). XMage asks "Splice
+    a card?", then which card as a target, then "Splice another card?" while one more card can
+    be spliced, so each pick is a yes and a card, and Done is a no. Vellum asks again exactly
+    while a card can still be spliced, as XMage does."""
+    if card is None:
+        exporter.emit(f"setChoice({who}, false);")
+        return
+    exporter.emit(f"setChoice({who}, true);")
+    exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+    if spell is not None:
+        exporter.hand_cards.spliced.setdefault(spell, []).append(p.object_name(card))

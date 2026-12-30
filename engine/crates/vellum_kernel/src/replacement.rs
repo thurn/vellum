@@ -236,6 +236,7 @@ fn kinds(
                 | Rewrite::EntersWithCounterChoice { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
+                | Rewrite::EnterAsCopyGaining { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
                 | Rewrite::CopyOneExilePair { .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { .. }

@@ -389,6 +389,7 @@ pub(super) fn with_objects(
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
+            | Rewrite::EnterAsCopyGaining { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::CopyOneExilePair { .. }
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }

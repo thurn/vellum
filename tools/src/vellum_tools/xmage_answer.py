@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import (
     KEEP_BY_TYPE,
     SEARCH_PURPOSES,
-    Cards,
     Json,
     Unsupported,
 )
@@ -24,20 +22,15 @@ from . import (
     xmage_craft,
     xmage_evidence,
     xmage_exile,
-    xmage_forced,
     xmage_guards,
     xmage_join_mana,
     xmage_modes,
     xmage_devour,
     xmage_piles,
-    xmage_retarget,
     xmage_rooms,
     xmage_waterbend,
 )
-from .given_costs import refuse_madness_choice
 from .xmage_choices import (
-    choose_player,
-    color_choice,
     named_choice,
     top_or_bottom_answered,
     xmage_color_set,
@@ -60,7 +53,7 @@ from .xmage_optional import (
     x_answer,
 )
 from .xmage_order import copied_target, orders_copies, trigger_choice
-from .xmage_retarget import ability_target, retargets, unchanged_targets
+from .xmage_retarget import ability_target, retargets
 from .xmage_untap import untap_step_answer
 from .xmage_costs import (
     life_in_resolution,
@@ -70,21 +63,16 @@ from .xmage_costs import (
     unasked_soulshift,
 )
 from .xmage_java import (
-    ANOTHER_CARD,
     CHOICE_KINDS,
     YES_NO_KINDS,
-    creature_type,
-    planeswalker_type,
     java_string,
     permanent_target,
     return_cost_choice,
 )
 from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom, start_scry
 from .xmage_gives_up import emit_choice, queue_exiles_own, queue_gives_up
-from .xmage_stack import ward_triggers
-from .xmage_cast_choices import offered_cast_choices
+from .xmage_cast_choices import offered_cast_choices, plays_offer, splice_pick
 from .xmage_take import (
-    automatic_take,
     bottoms_second_pick,
     choice_command,
     conditionally_takes,
@@ -106,6 +94,8 @@ from .xmage_take import (
     taking_card,
     zone_pick,
 )
+from .xmage_unasked import stop_short_of_most
+from .xmage_words import purpose_of, queue_word_answer
 from .xmage_trace import TAPPED_FOR_A_SPELL, Position
 
 if TYPE_CHECKING:
@@ -603,69 +593,8 @@ def queue_answer(
         ref = cast(Json | None, action.get("source_ref", p.source_ref))
         text = trigger_choice(exporter, card, pick, ref) or p.object_name(card)
         exporter.emit(f"setChoice({who}, {java_string(text)});")
-    elif action.get("purpose", p.purpose) == "card-name":
-        # XMage asks for a name (`ChooseACardNameEffect`); Vellum numbers the game's names.
-        xmage_commander.queue_looked_at_opponent(exporter, who, source)
-        exporter.emit(f"setChoice({who}, {java_string(card or ANOTHER_CARD)});")
-    elif action.get("purpose", p.purpose) == "mana-color" and kind == "ChooseUpTo":
-        # XMage asks whether to add mana before it asks for the color.
-        exporter.emit(f"setChoice({who}, {'false' if what == 'Done' else 'true'});")
-        if what == "Number":
-            exporter.emit(f"setManaColorChoice({who}, {cast(int, pick['n'])});")
-    elif (
-        action.get("purpose", p.purpose) in ("color", "mana-color") and what == "Number"
-    ):
-        color_choice(exporter, who, p, resolving, cast(int, pick["n"]))
-    elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
-        if xmage_commander.opponent_chooses_target(source):
-            exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
-        elif not xmage_classes.targets_chosen_player(resolving):
-            choose_player(exporter, who, pick["player"])
-        elif "purpose" not in action:
-            # The class chooses the player with `chooseTarget`, and only among several.
-            exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
-    elif purpose_of(action, p) == "choose-land-or-nonland" and what in ("Yes", "No"):
-        # XMage asks "land or nonland" (`chooseUse`), yes for land, then which opponent
-        # guesses, even where only one can, which Vellum does not ask.
-        exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
-        other = "PlayerB" if who == "playerA" else "PlayerA"
-        exporter.emit(f"setChoice({who}, {java_string(other)});")
-    elif purpose_of(action, p) == "keep-flip":
-        xmage_guards.keep_flip(what)
-    elif purpose_of(action, p) == "guess-mana-value" and what == "Number":
-        exporter.emit(f"setChoice({who}, {'true' if pick['n'] == 0 else 'false'});")
-    elif purpose_of(action, p) == "parity" and what == "Named":
-        # XMage asks "Odd or even?" (`chooseUse`), yes for odd, except as a permanent enters,
-        # where the word itself is chosen (`ChooseModeEffect`).
-        said = "true" if pick["name"] == "Odd" else "false"
-        if xmage_classes.uses(resolving, "ModeChoice.ODD"):
-            said = java_string(cast(str, pick["name"]).lower())
-        exporter.emit(f"setChoice({who}, {said});")
-    elif (
-        purpose_of(action, p) in ("basic-land-type", "nonbasic-land-type", "card-type")
-        and what == "Named"
-    ):
-        xmage_commander.queue_looked_at_opponent(exporter, who, source)
-        exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
-    elif action.get("purpose", p.purpose) == "creature-type" and what == "Named":
-        xmage_commander.queue_opponent_who_chooses(exporter, who, source)
-        exporter.emit(f"setChoice({who}, {java_string(creature_type(pick['name']))});")
-    elif purpose_of(action, p) == "planeswalker-type" and what == "Named":
-        name = java_string(planeswalker_type(pick["name"]))
-        exporter.emit(f"setChoice({who}, {name});")
-    elif action.get("purpose", p.purpose) == "mutate" and what in ("Yes", "No"):
-        # XMage asks "UNDER or OVER", yes for under (`PermanentImpl.mutate`). Vellum's is over.
-        exporter.emit(f"setChoice({who}, {'true' if what == 'No' else 'false'});")
-    elif action.get("purpose", p.purpose) == "wish":
-        exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
-        if card is not None:
-            exporter.emit(f"setChoice({who}, {java_string(card)});")
-    elif action.get("purpose", p.purpose) == "replace":
-        refuse_madness_choice(exporter.cards)
-        # Dredge's yes or no (`chooseUse`); mandatory effects' order by source name.
-        yes = "false" if card is None else "true"
-        name = java_string(p.object_name(card)) if card else yes
-        exporter.emit(f"setChoice({who}, {name if kind == 'ChooseObject' else yes});")
+    elif queue_word_answer(exporter, action, p, source, resolving):
+        pass
     elif queue_entry_sacrifice(
         exporter, p, action, resolving, kind, card, who
     ) or queue_gives_up(exporter, p, action, resolving, card, who):
@@ -748,112 +677,3 @@ def queue_answer(
         exporter.emit(x_answer(exporter, who, p, exporter.announced_x))
     else:
         raise Unsupported(f"answering {kind} with {what}")
-
-
-def stop_short_of_most(
-    exporter: Exporter, who: str, action: Json, p: Position, source: str | None
-) -> None:
-    """Tells XMage to stop after the last target chosen, a card or a player: it asks for "up to N"
-    targets until N are chosen or it is told to stop."""
-    if exporter.targets_short is None:
-        return
-    exporter.targets_short -= 1
-    if "purpose" in action:
-        # Vellum answered silently because the target was the only one left, so XMage has no
-        # candidate to ask about and queues no skip.
-        exporter.targets_short = None
-        if xmage_retarget.offers_itself(exporter, action, p, source):
-            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
-    elif exporter.targets_short == 0:
-        exporter.targets_short = None
-        if not xmage_exile.graveyard_used_up(exporter, action, p, source):
-            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
-
-
-def plays_offer(cards: Cards, card: str | None) -> bool:
-    """Whether resolving `card` offers to play a card rather than cast it, as hideaway's "you
-    may play the exiled card without paying its mana cost" does: Vellum asks one pick of the
-    card or none, and XMage which card to play, from the choice queue, then plays it without
-    asking more. A card that plays any number of cards has XMage ask of each as it does of a
-    cast."""
-    if card is None or xmage_classes.uses(card, "castMultipleWithAttributeForFree("):
-        return False
-    return any(
-        i["kind"] == "MayCast" and i.get("cast_face") == "Played"
-        for i in cards.instructions(card)
-    )
-
-
-def unasked(exporter: Exporter, p: Position) -> None:
-    """For each `Cards.unless_pays` counterspell that left the stack without Vellum asking its
-    payer, the no XMage asks for (optional, should it not ask). The same for each ward trigger
-    that left the stack without Vellum asking its payer, who could not pay (CR 118.3); and the
-    payer of each new ward trigger, the opponent of its controller."""
-    on_stack = {cast(str, item["name"]) for item in p.stack}
-    for card, payer in list(exporter.unless_pays.items()):
-        if card not in on_stack:
-            del exporter.unless_pays[card]
-            exporter.emit(f'setOptionalChoice({payer}, {exporter.at(p)}, "No");')
-    wards = ward_triggers(exporter.cards, p)
-    while len(exporter.ward_payers) > len(wards):
-        payer = exporter.ward_payers.pop()
-        exporter.emit(f'setOptionalChoice({payer}, {exporter.at(p)}, "No");')
-    for item in wards[len(exporter.ward_payers) :]:
-        exporter.ward_payers.append(exporter.opponent(cast(int, item["controller"])))
-
-
-@dataclass
-class HandCards:
-    """What the exporter remembers about cards that act from the hand."""
-
-    # The names of the cards spliced onto each spell scripted so far.
-    spliced: dict[str, list[str]] = field(default_factory=dict)
-    # The players XMage asks whether to cast a discarded card for its madness cost, where Vellum
-    # asks nothing because it cannot be paid.
-    unoffered_madness: list[str] = field(default_factory=list)
-    # How far a cost that beholds several objects has been answered.
-    beheld: xmage_behold.Together = field(default_factory=xmage_behold.Together)
-
-
-def purpose_of(action: Json, p: Position) -> object:
-    """The purpose of the decision an action answers."""
-    return action.get("purpose", p.purpose)
-
-
-def splice_pick(
-    exporter: Exporter, who: str, spell: str | None, card: str | None, p: Position
-) -> None:
-    """Vellum's pick of a card to splice onto `spell`, or Done (CR 702.47a). XMage asks "Splice
-    a card?", then which card as a target, then "Splice another card?" while one more card can
-    be spliced, so each pick is a yes and a card, and Done is a no. Vellum asks again exactly
-    while a card can still be spliced, as XMage does."""
-    if card is None:
-        exporter.emit(f"setChoice({who}, false);")
-        return
-    exporter.emit(f"setChoice({who}, true);")
-    exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
-    if spell is not None:
-        exporter.hand_cards.spliced.setdefault(spell, []).append(p.object_name(card))
-
-
-def forced_answers(exporter: Exporter, p: Position) -> None:
-    """The answers Vellum gave at `p` without asking, with the automatic takes among them in
-    order, then the old target of each spell that had to change a target and could not.
-    """
-    forced = 0
-    xmage_forced.identical_take(exporter, p)
-    for take in p.automatic_takes:
-        for answer in p.forced[forced : take.after_forced]:
-            exporter.forced(answer, p)
-        forced = take.after_forced
-        automatic_take(exporter, take)
-    for answer in p.forced[forced:]:
-        exporter.forced(answer, p)
-    if exporter.hand_cards.unoffered_madness and p.purpose != "discard":
-        # XMage asks a player who discarded a card with madness whether to cast it, as the
-        # discard ends, even when its cost cannot be paid (CR 702.35a: "may cast it"), where
-        # Vellum asks nothing.
-        for who in exporter.hand_cards.unoffered_madness:
-            exporter.emit(f"setChoice({who}, false);")
-        exporter.hand_cards.unoffered_madness.clear()
-    unchanged_targets(exporter, p)

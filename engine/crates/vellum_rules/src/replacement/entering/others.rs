@@ -644,6 +644,52 @@ pub(super) fn spell_grants<L: Layout>(
     Ok(())
 }
 
+/// The counters that the abilities given by copy exceptions have the object in `slot` enter with
+/// (see CR 707.9a), as Flesh Duplicate's copy enters with three time counters for the vanishing it
+/// gains. An effect that would take the ability from the permanent on the battlefield, such as
+/// "Creatures lose all abilities", keeps it from applying (see CR 614.12). `copied` is what the
+/// object chose to enter as a copy of. A token that is a copy already has its values.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face that lists the copy exception (see CR 707.9a)"
+)]
+pub(super) fn given_by_exceptions<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: &mut Entry<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<(), Full> {
+    let arriving = *entry;
+    for (card, face, grant) in
+        super::entering_values(s, t, slot, arriving, copied).given_abilities(t)
+    {
+        let ability = &t.def(card).face(face).grants[grant.index()];
+        if !vellum_kernel::listener::enters_with_fixed_counters(ability) {
+            continue;
+        }
+        let Some(&Replacement {
+            rewrite: Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)),
+            ..
+        }) = ability.replacement()
+        else {
+            continue;
+        };
+        let has = layers::entered(s, t, slot, arriving, copied, |would| {
+            would
+                .abilities(t, slot)
+                .any(|(_, a)| core::ptr::eq(a, ability))
+        })?;
+        if has {
+            entry.enters_with(kind, n.into())?;
+            crate::coverage::hit(ability);
+        }
+    }
+    Ok(())
+}
+
 /// Gives the permanent that just arrived the creature types `gained`, for as long as it stays
 /// on the battlefield, as `changed_as_entered` does its changes: it is never there without them
 /// (see CR 614.12).

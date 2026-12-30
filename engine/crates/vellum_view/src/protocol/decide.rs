@@ -704,6 +704,7 @@ fn entering_copy_what<L: Layout>(
     face.abilities.iter().find_map(|ability| {
         if let Rewrite::EnterAsCopy { of, .. }
         | Rewrite::EnterAsCopyWithCounter { of, .. }
+        | Rewrite::EnterAsCopyGaining { of, .. }
         | Rewrite::EnterAsCopyWithCounters { of, .. }
         | Rewrite::EnterAsCopyWithCopiedCounters { of, .. }
         | Rewrite::CopyOneExilePair { filter: of } = ability.replacement()?.rewrite

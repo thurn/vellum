@@ -288,6 +288,7 @@ impl Ability {
                 // The creature types offered are among those the game numbers.
                 Rewrite::Choose(crate::ChosenKind::CreatureType, Some(filter))
                 | Rewrite::EnterAsCopy { of: filter, .. }
+                | Rewrite::EnterAsCopyGaining { of: filter, .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { of: filter, .. }
                 | Rewrite::CopyOneExilePair { filter }
                 | Rewrite::ChoosePermanent { among: filter, .. }

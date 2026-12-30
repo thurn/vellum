@@ -293,6 +293,7 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
                 || ((ability.kind() == AbilityKind::Triggered
                     || listener::changes_ability_costs(ability)
                     || listener::exempts_legend_rule(ability)
+                    || listener::enters_with_fixed_counters(ability)
                     || ability.commander_keyword_of().is_some())
                     && listener::given_by_exception(f, i))
                 || given_to_cards(f, i)

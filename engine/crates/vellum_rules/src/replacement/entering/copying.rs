@@ -307,7 +307,7 @@ pub(crate) fn shown_with_face<L: Layout>(
 
 /// The copiable values the object in `slot` enters as a copy of, if it has a replacement that
 /// may have it enter as one and its prospective controller chooses a permanent
-/// ([`Rewrite::EnterAsCopy`], [`Rewrite::EnterAsCopyWithCounter`],
+/// ([`Rewrite::EnterAsCopy`], [`Rewrite::EnterAsCopyWithCounter`], [`Rewrite::EnterAsCopyGaining`],
 /// [`Rewrite::EnterAsCopyWithCounters`], [`Rewrite::EnterAsCopyWithCopiedCounters`]), or exiles two
 /// cards and chooses one of them ([`Rewrite::CopyOneExilePair`]): those of the chosen permanent, with their own exceptions, and
 /// the exception of the ability after them (see [CR 707.9b]): "The final set of values for that
@@ -462,6 +462,9 @@ struct Offer<L: Layout> {
     /// The counter it enters with if what it copies passes the filter
     /// ([`Rewrite::EnterAsCopyWithCounter`]).
     counter: Option<(CounterKind, &'static Filter)>,
+    /// The keyword the copied permanent must lack for the exception to apply
+    /// ([`Rewrite::EnterAsCopyGaining`]).
+    unless: Option<vellum_card::ability::CounterKeyword>,
     /// One counter for each of these whose types the permanent entering as the copy would have.
     type_counters: &'static [(CounterKind, Types)],
     /// The counters it enters with as the chosen copy, and how many
@@ -508,6 +511,7 @@ impl<L: Layout> Offer<L> {
                 when_you_do: None,
                 duration: vellum_card::Duration::Indefinite,
                 counter: None,
+                unless: None,
                 type_counters: &[],
                 counted: None,
                 copies_counters: false,
@@ -542,6 +546,13 @@ impl<L: Layout> Offer<L> {
                 Offer {
                     of,
                     counter: Some((counter, if_copied)),
+                    ..plain
+                }
+            } else if let Rewrite::EnterAsCopyGaining { of, except, unless } = rewrite {
+                Offer {
+                    of,
+                    except: Some(except),
+                    unless: Some(unless),
                     ..plain
                 }
             } else if let Rewrite::EnterAsCopyWithCounters { of, kind, count } = rewrite {
@@ -659,6 +670,10 @@ impl<L: Layout> Offer<L> {
         let applies = !self.ability.is_only_if_embalmed()
             || (entering_values(s, t, slot, entry, None).additions())
                 .any(|addition| addition.changes(t) == vellum_card::EMBALMED.0);
+        // "If that creature doesn't have vanishing": asked of the permanent copied, as it is now.
+        let applies = applies
+            && !(self.unless)
+                .is_some_and(|keyword| crate::filter::has_counter_keyword(s, t, copied, keyword));
         if let Some(except) = self.except.filter(|_| applies) {
             let (card, face) = self.own.record(t);
             let addition = Addition::listed(t, card, face, except);

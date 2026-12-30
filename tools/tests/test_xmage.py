@@ -20,6 +20,7 @@ from vellum_tools import (
     xmage,
     payment_trace,
     xmage_answer,
+    xmage_unasked,
     xmage_cast_choices,
     xmage_classes,
     xmage_costs,
@@ -4085,7 +4086,7 @@ def test_empty_hidden_pick_after_resolution_declines_if_asked() -> None:
     after = replace(before, stack=[], forced=[answer])
     writer.trace = [before, after]
     writer.index = 1
-    xmage_answer.forced_answers(writer, after)
+    xmage_unasked.forced_answers(writer, after)
     assert export.body == [
         'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'
     ]
@@ -5527,9 +5528,9 @@ def test_xmage_is_told_to_stop_after_fewer_targets_than_the_most() -> None:
     lines: list[str] = []
     exporter = cast(xmage.Exporter, SimpleNamespace(targets_short=1, emit=lines.append))
     here = cast(xmage_trace.Position, None)
-    xmage_answer.stop_short_of_most(exporter, "playerA", {}, here, None)
+    xmage_unasked.stop_short_of_most(exporter, "playerA", {}, here, None)
     assert lines == ["addTarget(playerA, TestPlayer.TARGET_SKIP);"]
-    xmage_answer.stop_short_of_most(exporter, "playerA", {}, here, None)
+    xmage_unasked.stop_short_of_most(exporter, "playerA", {}, here, None)
     assert len(lines) == 1
 
 
@@ -6072,7 +6073,7 @@ def test_forced_discard_precedes_the_madness_decline(
     writer.trace = [replace(p, purpose="discard", stack=[stacked(source)]), p]
     writer.index = 1
     writer.hand_cards.unoffered_madness.append("playerA")
-    xmage_answer.forced_answers(writer, p)
+    xmage_unasked.forced_answers(writer, p)
     assert export.body == [
         'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "Island");',
         "setChoice(playerA, false);",

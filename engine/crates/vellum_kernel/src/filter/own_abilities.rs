@@ -6,6 +6,7 @@
 //!
 //! Implements: none. `vellum_rules` activates or applies each of these abilities.
 
+use vellum_card::ability::CounterKeyword;
 use vellum_card::{Ability, CommanderKeyword, Face};
 
 use crate::layout::Layout;
@@ -21,7 +22,7 @@ fn has<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    is: impl Fn(&Ability) -> bool,
+    is: &dyn Fn(&Ability) -> bool,
 ) -> bool {
     let object = s.object(slot);
     (object.on_battlefield() || !object.face().is_face_down())
@@ -34,7 +35,7 @@ fn is_unearth(ability: &Ability) -> bool {
 }
 
 pub(super) fn has_unearth<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    has(s, t, slot, is_unearth)
+    has(s, t, slot, &is_unearth)
 }
 
 /// See [CR 702.87a]: "“Level up [cost]” means “[Cost]: Put a level counter on this permanent.
@@ -43,7 +44,7 @@ pub(super) fn has_unearth<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
 ///
 /// [CR 702.87a]: https://yawgatog.com/resources/magic-rules/#R70287a
 pub(super) fn has_level_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    has(s, t, slot, Ability::is_level_up)
+    has(s, t, slot, &Ability::is_level_up)
 }
 
 /// Either of the two abilities that modular stands for, so that "Modular—Sunburst", whose counters
@@ -53,7 +54,18 @@ fn is_modular(ability: &Ability) -> bool {
 }
 
 pub(super) fn has_modular<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    has(s, t, slot, is_modular)
+    has(s, t, slot, &is_modular)
+}
+
+/// Whether the object in `slot` has the counter keyword `keyword`, such as vanishing with or without
+/// a number, among the abilities it has now ([`Ability::is_counter_keyword`]).
+pub fn has_counter_keyword<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    keyword: CounterKeyword,
+) -> bool {
+    has(s, t, slot, &|ability| ability.is_counter_keyword(keyword))
 }
 
 /// Whether the object in `slot` has exactly the partner ability `keyword` (see [CR 702.124f]):
@@ -66,7 +78,7 @@ pub(super) fn has_commander_keyword<L: Layout>(
     slot: L::Slot,
     keyword: CommanderKeyword,
 ) -> bool {
-    has(s, t, slot, |a| a.commander_keyword_of() == Some(keyword))
+    has(s, t, slot, &|a| a.commander_keyword_of() == Some(keyword))
 }
 
 /// Whether `face` prints the partner ability `keyword`.

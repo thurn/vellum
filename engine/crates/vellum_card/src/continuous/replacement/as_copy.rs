@@ -1,6 +1,7 @@
 //! Replacements that have a permanent enter as a copy of another object.
 
 use super::{Replacement, Rewrite};
+use crate::ability::CounterKeyword;
 use crate::continuous::Duration;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -57,6 +58,24 @@ impl Replacement {
             counter,
             if_copied,
         })
+    }
+
+    /// "You may have this enter as a copy of any [permanent the filter accepts] on the battlefield,
+    /// except it has [a keyword such as vanishing 3] if that permanent doesn't have [the keyword]"
+    /// ([CR 707.9a]): "Some copy effects cause the copy to gain an ability as part of the copying
+    /// process. This ability becomes part of the copiable values for the copy, along with any other
+    /// abilities that were copied." The exception at `except` of the face's list gives the
+    /// keyword's abilities. The permanent copied is asked about `unless` as it is chosen, for the
+    /// abilities it has then: one that an effect gave it counts, and one it lost does not. The rules
+    /// are otherwise those of [`Replacement::enter_as_copy`]. Flesh Duplicate.
+    ///
+    /// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+    pub const fn enter_as_copy_gaining(
+        of: &'static Filter,
+        except: ExceptIx,
+        unless: CounterKeyword,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopyGaining { of, except, unless })
     }
 
     /// "You may have this enter as a copy of any [permanent the filter accepts] on the

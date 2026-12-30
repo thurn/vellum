@@ -34,6 +34,9 @@ impl Scope<'_> {
                 Rewrite::EnterAsCopyWithCopiedCounters { except, .. } => {
                     self.enters_as_copy(except, Zone::Battlefield, Duration::Indefinite)
                 }
+                Rewrite::EnterAsCopyGaining { except, .. } => {
+                    self.enters_as_copy(Some(except), Zone::Battlefield, Duration::Indefinite)
+                }
                 // The filter is asked of the permanent copied, before this one enters.
                 Rewrite::EnterAsCopyWithCounter { if_copied, .. } => self.filter(if_copied),
                 Rewrite::EntersAsForm(forms) => self.forms(forms),

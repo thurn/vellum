@@ -416,6 +416,27 @@ fn exiled_pair_rewrites(
     }
 }
 
+/// Neighbours of a copy that gains a keyword the copied permanent lacks
+/// ([`Rewrite::EnterAsCopyGaining`]): one that never gains it, and one that always does.
+fn gaining_rewrites(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    if let Rewrite::EnterAsCopyGaining { of, except, .. } = replacement.rewrite {
+        for (name, except) in [
+            ("an exact copy", None),
+            ("the exception whatever it copies", Some(except)),
+        ] {
+            out.push((
+                "replacement rewrite",
+                Kind::ReplacementRewrite,
+                name.to_owned(),
+                Replacement::enter_as_copy(of, except),
+            ));
+        }
+    }
+}
+
 /// Neighbours of "you may have this enter as a copy of [a filter] in [a zone], except [...].
 /// When you do, [...]" ([`Rewrite::EnterAsCopy`]): an exact copy, no linked ability, one that
 /// enters untapped for "enter tapped as a copy", and for a copy of a card, one of a permanent
@@ -428,6 +449,7 @@ pub(super) fn copy_rewrites(
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
     exiled_pair_rewrites(replacement, out);
+    gaining_rewrites(replacement, out);
     if let Some((of, except)) = copies_with_counters(replacement.rewrite) {
         out.push((
             "replacement rewrite",

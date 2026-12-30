@@ -2,6 +2,7 @@
 //! instead.
 
 use crate::Amount;
+use crate::ability::CounterKeyword;
 use crate::characteristics::{Keywords, Subtype};
 use crate::continuous::Duration;
 use crate::cost::CostPart;
@@ -404,6 +405,14 @@ pub enum Rewrite {
         of: &'static Filter,
         counter: CounterKind,
         if_copied: &'static Filter,
+    },
+    /// "You may have this enter as a copy of any [permanent the filter accepts] on the battlefield,
+    /// except it has [the abilities of the exception at `except`] if that permanent doesn't have
+    /// [`unless`]" ([`Replacement::enter_as_copy_gaining`]).
+    EnterAsCopyGaining {
+        of: &'static Filter,
+        except: ExceptIx,
+        unless: CounterKeyword,
     },
     /// "Enter as the chosen copy with that many extra counters"
     /// ([`Replacement::enter_as_copy_with_counters`]).

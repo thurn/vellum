@@ -17971,5 +17971,133 @@
       "can't be changed except by another spell or ability that explicitly ",
       "says it can do so.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flesh Duplicate",
+    "scenario": [
+      "Flesh Duplicate gains vanishing 3 as a copy of a creature without ",
+      "vanishing"
+    ],
+    "reason": [
+      "The copy applier adds a VanishingAbility to the copied abilities with ",
+      "a plain list add, which leaves out its sub-abilities, so the copy ",
+      "enters with three time counters but has neither the upkeep trigger ",
+      "that removes one nor the trigger that sacrifices it."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/f/FleshDuplicate.java",
+      "#FleshDuplicateCopyApplier.apply"
+    ],
+    "cr": [
+      "CR 702.63a (https://yawgatog.com/resources/magic-rules/#R70263a): ",
+      "\"Vanishing is a keyword that represents three abilities. 'Vanishing ",
+      "N' means 'This permanent enters with N time counters on it,' 'At the ",
+      "beginning of your upkeep, if this permanent has a time counter on it, ",
+      "remove a time counter from it,' and 'When the last time counter is ",
+      "removed from this permanent, sacrifice it.'\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flesh Duplicate",
+    "scenario": [
+      "Flesh Duplicate has only the vanishing of the creature it copies"
+    ],
+    "reason": [
+      "The sacrifice trigger never compares the permanent that lost the ",
+      "counter with its own source, so removing a time counter from one ",
+      "permanent sacrifices another permanent with vanishing that has no time ",
+      "counters."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/VanishingAbility.java",
+      "#VanishingTriggeredAbility.checkTrigger"
+    ],
+    "cr": [
+      "CR 702.63a (https://yawgatog.com/resources/magic-rules/#R70263a): ",
+      "\"Vanishing is a keyword that represents three abilities. 'Vanishing ",
+      "N' means 'This permanent enters with N time counters on it,' 'At the ",
+      "beginning of your upkeep, if this permanent has a time counter on it, ",
+      "remove a time counter from it,' and 'When the last time counter is ",
+      "removed from this permanent, sacrifice it.'\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "New Blood",
+    "scenario": [
+      "New Blood makes Goblin King a Vampire that strengthens the other ",
+      "Vampires"
+    ],
+    "reason": [
+      "The effect changes only the creature's subtypes and leaves its rules ",
+      "text as printed, so a Goblin King whose Goblin was replaced with ",
+      "Vampire still strengthens Goblins."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/n/NewBlood.java#ChangeCreatureTypeTargetEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 612.1 (https://yawgatog.com/resources/magic-rules/#R6121): \"Some ",
+      "continuous effects change an object's text. This can apply to any ",
+      "words or symbols printed on that object, but generally affects only ",
+      "that object's rules text (which appears in its text box) and/or the ",
+      "text that appears in its type line. Such an effect is a text-changing ",
+      "effect.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "New Blood",
+    "scenario": "New Blood takes a creature from the second of two opponents",
+    "reason": [
+      "The effect changes only the creature's subtypes and leaves its rules ",
+      "text as printed, so a Goblin King whose Goblin was replaced with ",
+      "Vampire still strengthens Goblins."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/n/NewBlood.java#ChangeCreatureTypeTargetEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 612.1 (https://yawgatog.com/resources/magic-rules/#R6121): \"Some ",
+      "continuous effects change an object's text. This can apply to any ",
+      "words or symbols printed on that object, but generally affects only ",
+      "that object's rules text (which appears in its text box) and/or the ",
+      "text that appears in its type line. Such an effect is a text-changing ",
+      "effect.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dino DNA",
+    "scenario": [
+      "Dino DNA's token keeps the abilities of the exiled card and none of ",
+      "its types"
+    ],
+    "reason": [
+      "The effect replaces the token's color and subtypes but sets no card ",
+      "type, so a token copy of an artifact creature card stays an artifact."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/DinoDNA.java#DinoDNA",
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
   }
 ]

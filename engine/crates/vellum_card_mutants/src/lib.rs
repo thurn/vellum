@@ -768,6 +768,7 @@ pub enum Kind {
     TargetFilter,
     TargetOptional,
     TextChangeDuration,
+    TextChangeWord,
     TriggerCondition,
     TriggerEvent,
     TriggerFrequency,

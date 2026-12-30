@@ -503,7 +503,7 @@ impl Ctx {
             } => vec![format!(
                 "change the text of {} by replacing all instances of {}{}",
                 self.objects(objects),
-                words.phrase(),
+                words.phrase(&self.words),
                 duration_suffix(duration, &self.this),
             )],
             Effect::ChangeRule { rule, duration } => self.change_rule(rule, duration),

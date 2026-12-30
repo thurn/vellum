@@ -1,7 +1,7 @@
 //! Neighbouring values of the instructions that change objects for a duration.
 
 use vellum_card::effect::ByChoice;
-use vellum_card::{Duration, Effect, Objects, Players};
+use vellum_card::{Duration, Effect, Objects, Players, Subtype, SubtypeWord, TextWords};
 
 use super::super::super::continuous::modify_neighbours;
 use super::super::super::operands::{objects, objects_of, recipients};
@@ -106,6 +106,22 @@ pub(super) fn change_text(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
             Effect::ChangeText {
                 objects,
                 words,
+                duration,
+            },
+        );
+    }
+    if let TextWords::CreatureTypesTo(to) = words {
+        let other = if to.printed() == Subtype::Elf {
+            Subtype::Goblin
+        } else {
+            Subtype::Elf
+        };
+        add(
+            Kind::TextChangeWord,
+            format!("to {}", other.name()),
+            Effect::ChangeText {
+                objects: which,
+                words: TextWords::CreatureTypesTo(SubtypeWord::new(other)),
                 duration,
             },
         );
