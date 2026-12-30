@@ -68,7 +68,7 @@ pub(crate) fn create_group<L: Layout>(
         add_kind(&mut kinds, what, count, kept)?;
     }
     let tokens = create_for(run, players, kinds.as_slice(), Arrival::NONE)?;
-    Ok(Outcome::acted_on(run.state(), tokens))
+    Ok(super::created(run, tokens)?)
 }
 
 /// The permanents on the battlefield that copies arriving as `arrival` says enter attached to
@@ -158,7 +158,7 @@ pub(crate) fn create_by_each<L: Layout>(
     let kept = super::creator_kept(super::entry_link(run, token));
     let what = super::defined(run, token)?;
     let tokens = create_each_count(run, &per_player, what, kept, Arrival::NONE)?;
-    Ok(Outcome::acted_on(run.state(), tokens))
+    Ok(super::created(run, tokens)?)
 }
 
 /// [`ChoiceEffect::CreateCopiesForControllers`](vellum_card::ChoiceEffect): "for each creature
@@ -215,7 +215,7 @@ pub(crate) fn create_copies_for_controllers<L: Layout>(
         each.push(replaced(game, *controller, kinds.as_slice())?);
     }
     let tokens = enter_together(game, &each, Entry::default(), true, Hosts::None)?;
-    Ok(Outcome::acted_on(run.state(), tokens))
+    super::created(run, tokens)
 }
 
 /// Has each of `players` create the tokens `kinds` says, arriving as `arrival` says, all in one

@@ -22,6 +22,28 @@ pub(super) fn another_named_ban(named: Named) -> (String, Governed) {
     ("activate named".to_owned(), ban)
 }
 
+/// The neighbours of a ban on the names of permanents: of other permanents, and of basic lands too
+/// where it spares them.
+pub(super) fn other_permanents_named(
+    named: Named,
+    ban: fn(Named) -> Governed,
+) -> Neighbours<Governed> {
+    let (permanents, of): (_, fn(&'static Filter) -> Named) = match named {
+        Named::OfPermanent(permanents) => (permanents, Named::OfPermanent),
+        Named::NonbasicOfPermanent(permanents) => (permanents, Named::NonbasicOfPermanent),
+        Named::Chosen | Named::SpellChosen | Named::ExiledWithThis | Named::FirstTarget => {
+            return Vec::new();
+        }
+    };
+    let mut out: Neighbours<_> = (filters(*permanents).into_iter())
+        .map(|(name, other)| (format!("named as {name}"), ban(of(leak(other)))))
+        .collect();
+    if let Named::NonbasicOfPermanent(permanents) = named {
+        out.push(("basic too".to_owned(), ban(Named::OfPermanent(permanents))));
+    }
+    out
+}
+
 pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Governed> {
     let mut out: Neighbours<_> = costs::unsigned(limit)
         .map(|limit| (limit.to_string(), Governed::SpellCap { spells, limit }))

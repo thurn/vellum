@@ -116,7 +116,7 @@ pub enum LinkKind {
     ExiledWith,
     /// A card in exile until the source leaves the battlefield ([`Memo::ExiledUntil`]).
     ExiledUntil,
-    /// A permanent was put onto the battlefield with the source
+    /// A permanent was put onto the battlefield with the source, or is a token created with it
     /// ([`Memo::PutOntoBattlefieldWith`]).
     PutOntoBattlefieldWith,
     /// A permanent the source assimilated ([`Memo::AssimilatedWith`]).

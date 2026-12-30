@@ -121,6 +121,8 @@ pub enum Filter {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     OneOf(&'static crate::Objects),
+    /// A token created with this permanent. [Rules](identity_docs#createdwiththis).
+    CreatedWithThis,
     /// Is attached to one of these objects. [Rules](identity_docs#attachedto).
     AttachedTo(&'static crate::Objects),
     /// Is attached to one of these players, as an Aura that enchants a player is
@@ -142,6 +144,9 @@ pub enum Filter {
     LeastOfController(Stat, crate::Types),
     /// Of the permanents with one of the first types and none of the second ([`with_least`]).
     Least(Stat, crate::Types, crate::Types),
+    /// Controlled by a player who controls that many or fewer matching permanents.
+    /// [Rules](identity_docs#controllerhasatmost).
+    ControllerHasAtMost(u8, &'static Filter),
     /// Shares a creature type with a matching permanent, or with either commander in any
     /// zone for [`Filter::YOUR_COMMANDER_CARD`]. Creatures and kindreds share creature types
     /// (see CR 205.3m). One is enough and a changeling has all. The layers don't read it.
@@ -470,6 +475,8 @@ pub enum Filter {
     HasLevelUp,
     /// Has modular ([`with_modular`]).
     HasModular,
+    /// Has fading ([`with_fading`]).
+    HasFading,
     /// Has this exact partner ability ([`with_commander_keyword`]).
     CommanderKeyword(&'static CommanderKeyword),
     /// Has a cycling ability (see CR 702.29a), or typecycling, which is one (see CR 702.29f).

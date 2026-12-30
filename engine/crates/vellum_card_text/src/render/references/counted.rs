@@ -48,6 +48,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::AttachedToPlayer(_)
                 | Filter::InCombatWith(..)
                 | Filter::OneOf(_)
+                | Filter::CreatedWithThis
                 | Filter::RingBearer(_)
                 | Filter::CrewedByThisThisTurn
                 | Filter::CrewedOrSaddledThisThisTurn

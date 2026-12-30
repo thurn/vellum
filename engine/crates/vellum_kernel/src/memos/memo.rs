@@ -67,7 +67,10 @@ pub enum Memo<L: Layout = Small> {
     /// abilities refer to it: an Aura's "enchant creature put onto the battlefield with this
     /// Aura", and its "that creature" once the Aura has left. It names one object ([`Link`]), as
     /// [`Memo::ExiledWith`] does: an ability of the Aura still on the stack after the Aura left
-    /// finds the permanent, and a new object in the Aura's slot (see CR 400.7) never does.
+    /// finds the permanent, and a new object in the Aura's slot (see CR 400.7) never does. A token
+    /// that an ability of the object created has one too, as "all tokens created with this
+    /// enchantment" asks ([`vellum_card::Filter::CreatedWithThis`]), in a game with
+    /// [`crate::Capability::LinksCreatedTokens`].
     PutOntoBattlefieldWith(Link<L>),
     /// The phased-out permanent phased out under this player's control, who is not the player
     /// who put it onto the battlefield: it phases in during that player's untap step

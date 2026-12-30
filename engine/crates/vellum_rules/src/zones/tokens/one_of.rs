@@ -66,5 +66,5 @@ pub(crate) fn create_copy_of_one<L: Layout>(
     add_kind(&mut kinds, as_copied(table, what), L::Count::ONE, kept)?;
     let who = run.scene().players(Players::You);
     let created = create_for(run, who, kinds.as_slice(), Arrival::NONE)?;
-    Ok(Outcome::acted_on(run.state(), created))
+    Ok(super::created(run, created)?)
 }

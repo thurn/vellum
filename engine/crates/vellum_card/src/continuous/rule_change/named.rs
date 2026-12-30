@@ -3,7 +3,7 @@
 use super::Governed;
 #[cfg(doc)]
 use crate::Replacement;
-use crate::{Objects, SpecIx};
+use crate::{Filter, Objects, SpecIx};
 
 /// The sources a [`Governed::ActivateAbilities`], [`Governed::CastNamed`] or
 /// [`Governed::PlayLandsNamed`] names, by their names.
@@ -37,6 +37,21 @@ pub enum Named {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     ExiledWithThis,
+    /// Those with the same name as a permanent that matches, as "Players can't cast spells with the
+    /// same name as a nontoken permanent." says ([CR 201.2a]): "Two or more objects have the same
+    /// name if they have at least one name in common, even if one or more of those objects have
+    /// additional names. An object with no name doesn't have the same name as any other object,
+    /// including another object with no name." The permanents are those on the battlefield now,
+    /// whoever controls them, and the filter is read for the controller of the permanent that says
+    /// it. A spell on the stack is no permanent. Only [`Governed::CastNamed`] and
+    /// [`Governed::PlayLandsNamed`] of a static ability say it. Cornered Market.
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    OfPermanent(&'static Filter),
+    /// [`Named::OfPermanent`] of the cards without the supertype basic alone, as "Players can't
+    /// play nonbasic lands with the same name as a nontoken permanent." says. Only
+    /// [`Governed::PlayLandsNamed`] says it. Cornered Market.
+    NonbasicOfPermanent(&'static Filter),
     /// The names the first target had immediately before it left the battlefield, as "Return target
     /// creature an opponent controls to its owner's hand. That creature's owner can't cast spells
     /// with the same name as that creature until your next turn." says ([CR 608.2h]): "if the
@@ -60,6 +75,17 @@ impl Governed {
             Some(blockers)
         } else if let Governed::CastNamed(Named::FirstTarget) = self {
             Some(&TARGET)
+        } else {
+            None
+        }
+    }
+}
+
+impl Named {
+    /// The permanents whose names these are, if they are read from permanents.
+    pub const fn permanents(self) -> Option<&'static Filter> {
+        if let Named::OfPermanent(permanents) | Named::NonbasicOfPermanent(permanents) = self {
+            Some(permanents)
         } else {
             None
         }

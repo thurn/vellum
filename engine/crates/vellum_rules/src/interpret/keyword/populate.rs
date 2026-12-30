@@ -43,7 +43,7 @@ pub(super) fn instruction<L: Layout>(
         };
         created |= tokens::create_copy_of(game, player, slot)?;
     }
-    Ok(Outcome::acted_on(run.state(), created))
+    Ok(tokens::created(run, created)?)
 }
 
 /// The creature tokens `player` controls.

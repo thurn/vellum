@@ -80,7 +80,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             zone_governed(what)
         }
         G::CastSpells(f) => filters_of(f, G::CastSpells),
-        G::CastNamed(named) => vec![spells::another_named_ban(named)],
+        G::CastNamed(named) => {
+            let mut out = vec![spells::another_named_ban(named)];
+            out.extend(spells::other_permanents_named(named, G::CastNamed));
+            out
+        }
         G::ActivateLoyaltyAbilities(o) => objects_of(o, G::ActivateLoyaltyAbilities),
         G::ActivateAbilitiesOf(o) => objects_of(o, G::ActivateAbilitiesOf),
         G::Block(o) => {
@@ -357,7 +361,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             let zone = Zone::Graveyard;
             vec![("from graveyards alone".to_owned(), G::PlayLandsFrom(zone))]
         }
-        G::PlayLandsNamed(_) => vec![("every land".to_owned(), G::PlayLands)],
+        G::PlayLandsNamed(named) => {
+            let mut out = vec![("every land".to_owned(), G::PlayLands)];
+            out.extend(spells::other_permanents_named(named, G::PlayLandsNamed));
+            out
+        }
         G::PlayLandsFrom(zone) => lands_from_the_other_zone(zone),
         G::PlayMatchingLandsFrom { zone, lands } => small::matching_lands(zone, lands),
         G::CastFromLibraryTop { spells, pay_life } => {

@@ -1,6 +1,7 @@
 use super::*;
 use crate::props;
-use vellum_card::{Node, Subtype};
+use vellum_card::words::Words;
+use vellum_card::{Node, Players, StatValue, Subtype};
 
 #[test]
 fn chooses_a_tapped_creature_within_the_bound_and_an_untapped_contrast() {
@@ -70,6 +71,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasCycling
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasDisturb
         | Filter::HasEmbalm
@@ -210,6 +212,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::ControllerHasAtMost(..)
         | Filter::LeastOfController(..)
         | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
@@ -230,6 +233,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_) => (false, false),
         Filter::Not(part) => {

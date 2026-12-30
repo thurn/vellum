@@ -82,7 +82,9 @@ impl Filter {
                 }
                 false
             }
-            Filter::Not(filter) | Filter::EquippedWith(filter) => filter.reads_tapped_or_size(),
+            Filter::Not(filter)
+            | Filter::EquippedWith(filter)
+            | Filter::ControllerHasAtMost(_, filter) => filter.reads_tapped_or_size(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
                 while i < filters.len() {
@@ -159,6 +161,7 @@ impl Filter {
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
+            | Filter::CreatedWithThis
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
@@ -205,6 +208,7 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -330,6 +334,7 @@ impl Filter {
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
+            | Filter::CreatedWithThis
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::ManaCostIs(_)
@@ -350,6 +355,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -377,6 +383,7 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -480,6 +487,7 @@ impl Filter {
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
+            | Filter::CreatedWithThis
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::Stat { .. }
@@ -503,6 +511,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -530,6 +539,7 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -585,6 +595,7 @@ impl Filter {
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::OneOf(_)
+            | Filter::CreatedWithThis
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
@@ -680,6 +691,7 @@ impl Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -707,6 +719,7 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature

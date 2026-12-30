@@ -120,8 +120,9 @@ impl Scope<'_> {
     }
 
     /// Checks what a [`Filter::EquippedWith`] asks of an attached Equipment, which the kernel and
-    /// the layers read with no resolution to name objects or evaluate an amount, and what an
-    /// [`Amount::WereAttached`] asks of each permanent attached to a creature about to die.
+    /// the layers read with no resolution to name objects or evaluate an amount, what an
+    /// [`Amount::WereAttached`] asks of each permanent attached to a creature about to die, and
+    /// what a [`Filter::ControllerHasAtMost`] counts.
     pub(in crate::check) const fn attached_equipment(self, equipment: &Filter) -> Checked {
         if equipment.needs_a_resolution()
             || equipment.compares_names()
@@ -129,7 +130,7 @@ impl Scope<'_> {
             || equipment.stat_values() > 0
         {
             Err(Malformed::NotYet(
-                "an attached permanent that the resolution names or compares",
+                "an attached or counted permanent that the resolution names or compares",
             ))
         } else {
             self.filter(equipment)
@@ -321,7 +322,9 @@ impl Scope<'_> {
             | Filter::SharesCreatureTypeWith(other)
             | Filter::SharesColorWith(other)
             | Filter::SharesLandTypeWith(other) => self.compared_names(other),
-            Filter::EquippedWith(equipment) => self.attached_equipment(equipment),
+            Filter::EquippedWith(inner) | Filter::ControllerHasAtMost(_, inner) => {
+                self.attached_equipment(inner)
+            }
             Filter::DealtDamageByMatchingThisTurn(Filter::OneOf(
                 crate::effect::Objects::AttachedTo,
             )) => Err(Malformed::NotYet(
@@ -459,6 +462,8 @@ impl Scope<'_> {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
+            | Filter::CreatedWithThis
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature

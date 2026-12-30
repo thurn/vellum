@@ -33,6 +33,30 @@ pub(super) fn equipment_parts(
     out
 }
 
+/// Neighbours of "controlled by a player who controls that many or fewer [permanents]": one fewer,
+/// one more, and as many of other permanents.
+pub(super) fn counted_parts(
+    most: u8,
+    counted: &'static Filter,
+    rebuild: &dyn Fn(Filter) -> Filter,
+    valid: &dyn Fn(Filter) -> bool,
+) -> Neighbours<Filter> {
+    let mut out: Neighbours<Filter> = [most.saturating_sub(1), most.saturating_add(1)]
+        .into_iter()
+        .filter(|&other| other != most)
+        .map(|other| {
+            (
+                format!("{other} or fewer"),
+                Filter::ControllerHasAtMost(other, counted),
+            )
+        })
+        .collect();
+    let wrap = |counted| Filter::ControllerHasAtMost(most, leak(counted));
+    let others = filters_matching(*counted, Scope::Battlefield, &|f| valid(rebuild(wrap(f))));
+    out.extend((others.into_iter()).map(|(name, f)| (format!("few of {name}"), wrap(f))));
+    out
+}
+
 /// "That was dealt damage this turn", of any kind and by anything, for a filter that asks for
 /// noncombat damage or for damage by one creature.
 pub(super) fn any_damage() -> Neighbours<Filter> {

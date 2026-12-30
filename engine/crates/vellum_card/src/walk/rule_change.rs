@@ -12,6 +12,11 @@ impl crate::RuleChange {
                 spells.walk(visit);
                 change.walk(visit);
             }
+            Governed::CastNamed(named) | Governed::PlayLandsNamed(named) => {
+                if let Some(permanents) = named.permanents() {
+                    permanents.walk(visit);
+                }
+            }
             Governed::BlockAdditionalAmount(objects, amount)
             | Governed::CombatCostOnBy(objects, amount) => {
                 objects.walk(visit);
@@ -338,7 +343,6 @@ impl crate::RuleChange {
             }
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             | Governed::ActivateTapAbilities(_)
-            | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::PlayLinkedOneSpellPerTurn
@@ -404,7 +408,6 @@ impl crate::RuleChange {
             | Governed::BlockCost(_)
             | Governed::MaximumHandSize(crate::HandSize::Plus(_) | crate::HandSize::Set(_))
             | Governed::ExtraLandPlays(_)
-            | Governed::PlayLandsNamed(_)
             | Governed::PlayLands
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)

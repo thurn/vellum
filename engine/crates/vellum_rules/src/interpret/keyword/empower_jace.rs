@@ -40,7 +40,8 @@ pub(super) fn instruction<L: Layout>(
         if jaces.is_empty() {
             let token = tokens::predefined(game.table, &JACE_TOKEN);
             let entry = tokens::TokenEntry::default();
-            tokens::create(game, player, token, L::Count::ONE, entry)?;
+            let created = tokens::create(game, player, token, L::Count::ONE, entry)?;
+            tokens::link_to_source(game, resolution, created)?;
             jaces = jace_tokens(game, player);
         }
         if jaces.is_empty() {

@@ -26,7 +26,7 @@ use crate::continuous::{FirstKeyword, Governed, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
-use clauses::{abilities_of, cast_named, zone_list};
+use clauses::{abilities_of, cast_named, play_lands_named, zone_list};
 
 impl Ctx {
     /// A change to a rule of the game, such as "each opponent can cast spells only any time
@@ -403,7 +403,16 @@ impl Ctx {
                 return "spells with the chosen names can't be cast".to_owned();
             }
             Governed::CastNamed(named) => {
-                return cast_named(named, rule, &who, &self.exiled_namesake());
+                let exiled = match named.permanents() {
+                    Some(&permanents) => self.a_permanent(permanents),
+                    None => self.exiled_namesake(),
+                };
+                return cast_named(named, rule, &who, &exiled);
+            }
+            Governed::PlayLandsNamed(named) if let Some(&permanents) = named.permanents() => {
+                let nonbasic = matches!(named, crate::Named::NonbasicOfPermanent(_));
+                let lands = if nonbasic { "nonbasic lands" } else { "lands" };
+                return play_lands_named(&who, lands, &self.a_permanent(permanents));
             }
             Governed::PlayLandsNamed(named) => {
                 let name = self.chosen_name_or_names(named);

@@ -347,6 +347,12 @@ impl<L: Layout> Scene<'_, L> {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
             Filter::SameNameAsSplicedOnto(spells) => self.is_named_as_spliced(slot, *spells),
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
+            Filter::CreatedWithThis => {
+                self.s.object(slot).is_token()
+                    && self
+                        .objects(Objects::PutOntoBattlefieldWithThis)
+                        .contains(slot)
+            }
             Filter::SharesCardTypeWith(others) => {
                 let x = u32::from(self.types_among(*others).0);
                 filter.matches_x(self.s, self.t, slot, self.you(), words, x)
@@ -505,6 +511,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
@@ -532,6 +539,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -679,8 +687,9 @@ impl<L: Layout> Scene<'_, L> {
     /// permanent whose name an effect set has only that one (see CR 612.8). A target the effect
     /// has already moved is read as it was last known (see [CR 608.2h]): "if it's no longer in
     /// that zone, ... the effect uses the object's last known information." So is the card a cost
-    /// took ([`Objects::Paid`]) that has moved again since, and an ability's own source that has
-    /// left, such as a countered spell whose ripple is still on the stack.
+    /// took ([`Objects::Paid`]) that has moved again since, an ability's own source that has
+    /// left, such as a countered spell whose ripple is still on the stack, and "that creature" of
+    /// an ability that triggered as it left the battlefield.
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -697,21 +706,22 @@ impl<L: Layout> Scene<'_, L> {
             || self
                 .moved(others)
                 .any(|known| same_name(names, known.names(self.t)))
-            || others == Objects::This
+            || matches!(others, Objects::This | Objects::TriggeredOn)
                 && self
-                    .departed_source_names()
+                    .departed_names(others)
                     .is_some_and(|known| same_name(names, known))
     }
 
-    /// The names the ability's source had as it left its zone, once it has left (see CR 608.2h):
-    /// a spell's as it was on the stack, and any other object's from its last-known row.
+    /// The names that `of`, the ability's source or the object it triggered on, had as it left its
+    /// zone, once it has left (see CR 608.2h): a spell's as it was on the stack, and any other
+    /// object's from its last-known row.
     #[cold]
     #[inline(never)]
-    fn departed_source_names(&self) -> Option<Names> {
-        let source = self.departed_permanent(Objects::This)?;
-        let copiable = match self.s.departed_spell(source) {
+    fn departed_names(&self, of: Objects) -> Option<Names> {
+        let left = self.departed_permanent(of)?;
+        let copiable = match self.s.departed_spell(left) {
             Some(spell) => spell.copiable,
-            None => self.s.last_known(source)?.copiable,
+            None => self.s.last_known(left)?.copiable,
         };
         Some(copiable.names(self.t))
     }

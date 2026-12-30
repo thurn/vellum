@@ -126,6 +126,8 @@ impl Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
+            | Filter::CreatedWithThis
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -205,6 +207,7 @@ impl Filter {
             | Filter::SharesColorWith(filter)
             | Filter::SharesLandTypeWith(filter)
             | Filter::EquippedWith(filter)
+            | Filter::ControllerHasAtMost(_, filter)
             | Filter::DealtDamageByMatchingThisTurn(filter)
             | Filter::BlockedOrBlockedByMatchingThisTurn(filter)
             | Filter::ControlledByDealtCombatDamageBy {

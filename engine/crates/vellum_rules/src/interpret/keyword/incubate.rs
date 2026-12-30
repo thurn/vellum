@@ -36,5 +36,5 @@ pub(super) fn instruction<L: Layout>(
         let what = tokens::predefined(game.table, token);
         created |= tokens::create_entering(game, player, what, L::Count::ONE, entry)?;
     }
-    Ok(Outcome::acted_on(run.state(), created))
+    Ok(tokens::created(run, created)?)
 }

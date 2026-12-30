@@ -53,5 +53,5 @@ pub(crate) fn create_with_size<L: Layout>(
             create_batch(game, creator, what, count, entry, may_stack)
         },
     )?;
-    Ok(Outcome::acted_on(run.state(), tokens))
+    Ok(super::created(run, tokens)?)
 }

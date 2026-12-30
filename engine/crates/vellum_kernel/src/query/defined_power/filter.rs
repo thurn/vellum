@@ -17,7 +17,8 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWith(f)
         | Filter::SharesColorWith(f)
         | Filter::SharesLandTypeWith(f)
-        | Filter::EquippedWith(f) => depends_on_you(*f),
+        | Filter::EquippedWith(f)
+        | Filter::ControllerHasAtMost(_, f) => depends_on_you(*f),
         // What a spell targets is read for its controller, and an Aura "you control" is one
         // of the reader's.
         Filter::Targets { .. }
@@ -115,6 +116,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasUnearth
         | Filter::HasLevelUp
         | Filter::HasModular
+        | Filter::HasFading
         | Filter::CommanderKeyword(_)
         | Filter::HasAdventure
         | Filter::EnchantsCreature
@@ -152,6 +154,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
+        | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::InZone(_) => false,

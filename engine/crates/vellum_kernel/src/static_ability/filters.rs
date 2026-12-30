@@ -122,7 +122,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
-        | Filter::HasUnearth | Filter::HasLevelUp | Filter::HasModular | Filter::CommanderKeyword(_)
+        | Filter::HasUnearth | Filter::HasLevelUp | Filter::HasModular | Filter::HasFading | Filter::CommanderKeyword(_)
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
@@ -166,7 +166,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
-        | Filter::OneOf(_)
+        | Filter::OneOf(_) | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         // Who controls an attacked planeswalker or protects a battle is no input of the layers.
@@ -195,7 +195,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep => false,
-        Filter::Not(filter) | Filter::EquippedWith(filter) => read_when(*filter, settled),
+        Filter::Not(filter) | Filter::EquippedWith(filter) | Filter::ControllerHasAtMost(_, filter) => read_when(*filter, settled),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| read_when(filter, settled))
         }

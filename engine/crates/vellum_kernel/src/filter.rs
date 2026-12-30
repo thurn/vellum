@@ -11,6 +11,7 @@ mod attached;
 mod bushido;
 mod combined;
 mod common;
+mod counted;
 mod cycling;
 mod double_faced;
 mod foretell;
@@ -64,7 +65,8 @@ pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::own_abilities::{
-    has_counter_keyword, prints_commander_keyword, prints_level_up, prints_modular,
+    has_counter_keyword, prints_commander_keyword, prints_counter_keyword, prints_level_up,
+    prints_modular,
 };
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
 use self::players::{is_for_x, owned, owned_by_controller};
@@ -274,6 +276,7 @@ impl Evaluate for Filter {
             Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
             | Filter::OneOf(_)
+            | Filter::CreatedWithThis
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::Chosen(ChosenKind::CardName) => false,
@@ -285,6 +288,7 @@ impl Evaluate for Filter {
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
+            | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -339,6 +343,7 @@ impl Evaluate for Filter {
             | Filter::HasUnearth
             | Filter::HasLevelUp
             | Filter::HasModular
+            | Filter::HasFading
             | Filter::CommanderKeyword(_)
             | Filter::HasAdventure
             | Filter::EnchantsCreature
@@ -571,6 +576,7 @@ fn matches_printed(
         Filter::HasUnearth => own_abilities::prints_unearth(front),
         Filter::HasLevelUp => prints_level_up(front),
         Filter::HasModular => prints_modular(front),
+        Filter::HasFading => prints_counter_keyword(front, vellum_card::CounterKeyword::Fading),
         Filter::CommanderKeyword(keyword) => prints_commander_keyword(front, *keyword),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),
@@ -640,7 +646,7 @@ fn matches_printed(
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
-        | Filter::OneOf(_)
+        | Filter::OneOf(_) | Filter::CreatedWithThis
         | Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::HasWarp
@@ -654,7 +660,7 @@ fn matches_printed(
         | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
-        | Filter::GreatestOfController(..)
+        | Filter::GreatestOfController(..) | Filter::ControllerHasAtMost(..)
             | Filter::LeastOfController(..)
             | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)

@@ -67,5 +67,5 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
         game.state
             .delay_trigger(game.sink, of, L::Count::default(), tokens, None)?;
     }
-    Ok(Outcome::acted_on(run.state(), tokens))
+    Ok(tokens::created(run, tokens)?)
 }
