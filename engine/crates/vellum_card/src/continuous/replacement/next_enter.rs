@@ -153,8 +153,10 @@ impl Replacement {
     /// [`Objects::Those`], the permanent entering: "for each mana from a Treasure spent to cast
     /// them" (Kalain, Reclusive Painter), or the [`Amount::Power`] or [`Amount::Toughness`] of
     /// [`Objects::This`], read as the other permanent enters: "a number of additional +1/+1
-    /// counters on it equal to [this creature]'s toughness" (Arwen, Weaver of Hope). The card table
-    /// refuses any other.
+    /// counters on it equal to [this creature]'s toughness" (Arwen, Weaver of Hope), or the
+    /// [`Amount::Counters`] of [`Objects::This`], read the same way: "an additional X +1/+1
+    /// counters on it, where X is the number of +1/+1 counters on this creature" (Bloodspore
+    /// Thrinax). The card table refuses any other.
     ///
     /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
     pub const fn others_enter_with_counters(

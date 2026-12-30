@@ -409,6 +409,7 @@ fn kinds(
                     | &vellum_card::Amount::PlayersWho(..)
                     | &vellum_card::Amount::Power(Objects::This)
                     | &vellum_card::Amount::Toughness(Objects::This)
+                    | &vellum_card::Amount::Counters(Objects::This, _)
                     | &vellum_card::Amount::Distinct(
                         vellum_card::Quality::CreatureType,
                         &Objects::All { zone: Zone::Battlefield, .. },
@@ -436,7 +437,8 @@ fn kinds(
                     vellum_card::Amount::Count(_)
                     | vellum_card::Amount::Distinct(..)
                     | vellum_card::Amount::Power(_)
-                    | vellum_card::Amount::Toughness(_),
+                    | vellum_card::Amount::Toughness(_)
+                    | vellum_card::Amount::Counters(..),
                 ) = rewrite
                 {
                     mask = mask | ReplacementKind::Entry;

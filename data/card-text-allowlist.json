@@ -21805,5 +21805,14 @@
       "owner",
       "plu"
     ]
+  },
+  "Chandra, Legacy of Fire": {
+    "reason": "wording",
+    "note": "Only permanents with a loyalty counter are offered. Choosing one without any would remove nothing and exile nothing for it, so the outcome is the same.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
   }
 }

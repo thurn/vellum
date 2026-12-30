@@ -52,6 +52,11 @@ was not found and fixed in the same session. Newest first.
   check guards against the extra question. Treacherous Vampire's scenarios cover
   paying, declining, and having no card to exile.
 
+- `Narci, Fable Singer` drained for 0 when the Saga left before its final chapter
+  ability resolved. No card in the game said that a departed source's values are
+  read, so the engine kept no last-known information for the Saga. A trigger on a
+  final chapter resolving now says so. Guard: the scenario "Narci reads the mana
+  value of a Saga that left before its final chapter resolved".
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference
   named what an instruction put counters on, so both cards asked what had a

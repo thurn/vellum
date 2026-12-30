@@ -152,6 +152,7 @@ fn others_entering<L: Layout>(
                     | Amount::PlayersWho(..)
                     | Amount::Power(Objects::This)
                     | Amount::Toughness(Objects::This)
+                    | Amount::Counters(Objects::This, _)
                     | Amount::ManaSpentFrom {
                         objects: Objects::Those,
                         ..
@@ -176,6 +177,7 @@ fn others_entering<L: Layout>(
                     | Amount::PlayersWho(..)
                     | Amount::Power(Objects::This)
                     | Amount::Toughness(Objects::This)
+                    | Amount::Counters(Objects::This, _)
                     | Amount::ManaSpentFrom {
                         objects: Objects::Those,
                         ..

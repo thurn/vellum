@@ -522,6 +522,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     source_damage::BY_CARD,
     spark_clauses::BY_CARD,
     scry_and_triggers::BY_CARD,
+    read_before_the_next_instruction::BY_CARD,
     cycling_and_planeswalkers::BY_CARD,
     cipher::BY_CARD,
     exchanged_text::BY_CARD,
