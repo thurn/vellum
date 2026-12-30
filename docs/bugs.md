@@ -104,6 +104,7 @@ was not found and fixed in the same session. Newest first.
   `escape::a_card_with_no_mana_cost_is_not_cast_for_granted_escape` and
   `retrace::granted_retrace_is_paid_beside_a_conditional_alternative_cost`. The
   options are listed by hand for each grant, so no lint covers the class.
+
 - A game stopped at a target question with no option when a player left while
   "for each opponent, up to one target" was being answered. The caster had
   announced one target for each of two opponents, and one of them left.
@@ -13439,6 +13440,7 @@ was not found and fixed in the same session. Newest first.
   choice that may end. Guard: the scenarios for `Armored Skyhunter` and
   `Inventory Management` in `vellum_cards::library::former_attachments`, which
   decline.
+
 - `Forbidding Spirit`'s "until your next turn, creatures can't attack you or
   planeswalkers you control unless their controller pays {2} for each of those
   creatures" charged nothing: every creature attacked for free. The sum of the
