@@ -8,7 +8,9 @@
 //! more than [`Repeats::QUIET`] resolutions have passed so, each one that ends compares a
 //! [canonical hash](State::canonical_hash) of the state with a stored one, and stores its own
 //! each time the count reaches a power of two (Brent's method): so one stored hash finds a loop
-//! of any length, within about twice its length of resolutions. A match is a position that
+//! of any length, within about twice its length of resolutions. A resolution that left other
+//! life totals or zone sizes than the stored position had is no repeat, and takes no hash
+//! ([`State::repeat_marks`]). A match is a position that
 //! repeats with no choice between, which can only repeat again, and the game is a draw.
 //!
 //! A loop with an optional action in it, as a "may" a player answers, resets the count at each
@@ -22,7 +24,7 @@ use std::cell::{Cell, RefCell};
 use std::hash::{Hash, Hasher};
 
 use crate::ids::SlotId;
-use crate::layout::{Large, Layout, PerLayout, Queue};
+use crate::layout::{Large, Layout, Number as _, PerLayout, Queue};
 use crate::state::{State, Zone};
 
 /// The resolutions in a row with no choice, and the hash a loop is compared with: part of the
@@ -33,6 +35,8 @@ use crate::state::{State, Zone};
 pub struct Repeats {
     /// Resolutions since the last choice, saturating.
     quiet: u16,
+    /// The [`State::repeat_marks`] of the position `stored` was taken of.
+    marks: u32,
     /// The canonical hash stored at the last power of two of `quiet` past [`Repeats::QUIET`].
     stored: u64,
 }
@@ -194,15 +198,43 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     fn compare_repeat(&mut self) -> bool {
         let quiet = self.repeats.quiet;
-        let hash = self.canonical_hash();
+        let marks = self.repeat_marks();
         // The first hash taken is stored, and only compared from the next resolution on.
-        if quiet > Repeats::QUIET + 1 && hash == self.repeats.stored {
+        let may_repeat = quiet > Repeats::QUIET + 1 && marks == self.repeats.marks;
+        let stores = quiet == Repeats::QUIET + 1 || quiet.is_power_of_two();
+        if !may_repeat && !stores {
+            return false;
+        }
+        let hash = self.canonical_hash();
+        if may_repeat && hash == self.repeats.stored {
             return true;
         }
-        if quiet == Repeats::QUIET + 1 || quiet.is_power_of_two() {
+        if stores {
+            self.repeats.marks = marks;
             self.repeats.stored = hash;
         }
         false
+    }
+
+    /// A few numbers of the position, hashed: each player's life and how many objects they own in
+    /// each zone, and the random streams. [`State::canonical_hash`] covers all of them, so two
+    /// positions with different marks have different canonical hashes, and a position whose marks
+    /// are not the stored ones is no repeat. The canonical hash reads the whole game in Large,
+    /// thousands of times the work of these. They are the same in both layouts, as that hash is.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the last word mixed in is folded to 32 bits"
+    )]
+    fn repeat_marks(&self) -> u32 {
+        let mut h = WordHasher::new();
+        for p in self.seated().in_seat_order() {
+            self.player(p).life().to_i64().hash(&mut h);
+            for zone in self.zones.members[p.index()] {
+                zone.count().hash(&mut h);
+            }
+        }
+        self.rng.hash(&mut h);
+        h.finish() as u32
     }
 
     /// A hash of the game that is the same for two positions that differ only in names the
@@ -454,6 +486,7 @@ mod tests {
         }
 
         let mut large = small.widen();
+        assert_eq!(small.repeat_marks(), large.repeat_marks());
         assert!(small.note_resolution());
         assert!(large.note_resolution());
     }
@@ -476,5 +509,12 @@ mod tests {
         let mut changed = s;
         changed.players[Seat::new(1).index()].life -= 1;
         assert!(!changed.note_resolution(), "a different position");
+        let mut damaged = s;
+        damaged.objects[0].damage += 1;
+        assert_eq!(damaged.repeat_marks(), s.repeat_marks());
+        assert!(
+            !damaged.note_resolution(),
+            "a different position with the same life and zones"
+        );
     }
 }

@@ -225,6 +225,9 @@ pub(crate) fn move_batch_to<L: Layout>(
     )
 }
 
+/// The objects of a batch that moves with small queues ([`move_ordered`]).
+const FEW: usize = 8;
+
 /// Moves objects together while preserving each object's reason for moving. With `SHARED`, the
 /// batch runs the shared-deck steps ([`shared`]); without, a debug build checks that it takes
 /// no card from a shared zone, and a shared-deck game with a `PutIntoGraveyard` trigger enters
@@ -259,6 +262,13 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
         return move_ordered::<L, 1, SHARED>(s, t, sink, &[slot], to, place, reasons, entry);
     }
     let ordered = s.in_game_order(t, objects)?;
+    // Most batches are a few cards: a hand discarded, three cards milled or drawn. The queues are
+    // filled with defaults and copied whole, so a room for 128 moves costs such a batch several
+    // times what its moves do.
+    if !SHARED && !L::Multiplicity::SUPPORTED && ordered.len() <= FEW {
+        let ordered = ordered.as_slice();
+        return move_ordered::<L, FEW, SHARED>(s, t, sink, ordered, to, place, reasons, entry);
+    }
     move_ordered::<L, 128, SHARED>(s, t, sink, ordered.as_slice(), to, place, reasons, entry)
 }
 

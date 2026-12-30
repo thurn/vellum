@@ -5840,5 +5840,10 @@
     "label": "Gate builds, listings and runs of the Ignite and integration test families run one Cargo metadata query each, which the test selector and nextest share. Before, each ran two: a workspace-only query and nextest's own. A landing's six invocations drop from 12 queries to 6.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Undoing a paused run with one copy of the state, moving small batches with small queues, and hashing a position for the mandatory-loop check only when it may repeat reduced the champion benchmark on the cloud verifier from 824,340,490 to 803,769,649 instructions.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

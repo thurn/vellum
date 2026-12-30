@@ -225,9 +225,9 @@ fn run_pausing<L: Layout>(
             }
             continue;
         }
-        // The spare takes the position at the question, and the state goes back to the copy.
-        std::mem::swap(s, spare);
-        resolve::keep_what_was_seen(s, spare, chance::replaying(sink));
+        // The state goes back to the copy with what the run showed, as a paused resolution's does.
+        resolve::keep_what_was_seen(spare, s, chance::replaying(sink));
+        s.clone_from(spare);
         s.pause_run(record, question, which);
         return Ok(true);
     }
