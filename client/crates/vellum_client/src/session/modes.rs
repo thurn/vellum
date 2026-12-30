@@ -172,26 +172,25 @@ mod tests {
     use app_client::command::{Reply, SessionCommand};
     use vellum_host::Inbox;
     use vellum_module::{Deck, Format, Msg};
-    use vellum_protocol::{MatchLength, SelectedMode};
+    use vellum_module_client::{PlayerState, PlayerView, SeatBadge, Side};
+    use vellum_protocol::{GameUpdate, MatchLength, SelectedMode};
+
+    const CLIENT: ClientRegistration = ClientRegistration {
+        seat_badges: Some(|_, _| {
+            vec![SeatBadge {
+                key: "mark".to_owned(),
+                text: Msg::hud_badge_count(1),
+                tip: Msg::hud_badge_emblem(),
+                card: None,
+                warning: false,
+                placement: vellum_module_client::BadgePlacement::Both,
+            }]
+        }),
+        ..ClientRegistration::new("chosen")
+    };
 
     #[test]
     fn active_places_bind_only_the_started_session() {
-        use vellum_module_client::{PlayerState, PlayerView, SeatBadge, Side};
-        use vellum_protocol::GameUpdate;
-
-        const CLIENT: ClientRegistration = ClientRegistration {
-            seat_badges: Some(|_, _| {
-                vec![SeatBadge {
-                    key: "mark".to_owned(),
-                    text: Msg::hud_badge_count(1),
-                    tip: Msg::hud_badge_emblem(),
-                    card: None,
-                    warning: false,
-                    placement: vellum_module_client::BadgePlacement::Both,
-                }]
-            }),
-            ..ClientRegistration::new("selected")
-        };
         let table = Table::default();
         let mut update = GameUpdate {
             session: SessionId(1),
@@ -223,8 +222,10 @@ mod tests {
     }
 
     const UNUSED: Mode = Mode {
+        validate: Some(|_, _| panic!("unused validation")),
         assign: Some(|_, _| panic!("unused assignment")),
         prepare: Some(|_, _| panic!("unused preparation")),
+        policy: Some(|_| panic!("unused policy")),
         ..Mode::new("unused", Format::CONSTRUCTED, &[])
     };
     const CHOSEN: Mode = Mode {
@@ -242,9 +243,10 @@ mod tests {
     #[test]
     fn installed_mode_factory_selects_only_the_requested_callbacks() {
         const CLIENTS: &[ClientRegistration] = &[
-            ClientRegistration::new("chosen"),
+            CLIENT,
             ClientRegistration {
                 seat_badges: Some(|_, _| panic!("unused badge")),
+                object_label: Some(|_, _| panic!("unused label")),
                 ..ClientRegistration::new("unused")
             },
         ];
@@ -271,7 +273,18 @@ mod tests {
         };
         let empty = Setup::default().modes.select(&request);
         assert!(empty.rules.is_none() && empty.client.is_none());
-        assert_eq!(modes.select(&request).client.unwrap().id, CHOSEN.id);
+        let selected = modes.select(&request);
+        assert_eq!(selected.rules.unwrap().id, CHOSEN.id);
+        let table = Table::default();
+        let mut update = GameUpdate {
+            session: SessionId(1),
+            view: PlayerView::neutral(PlayerState::neutral(20), PlayerState::neutral(20)),
+        };
+        table.started(update.session, None, selected.client);
+        table.bind(&mut update);
+        let badges: Vec<_> = update.view.seat_badges(Side::YOU).collect();
+        assert_eq!(badges.len(), 1);
+        assert_eq!(badges[0].key, "chosen:mark");
         let (sender, _receiver) = std::sync::mpsc::channel();
         let setup = Setup {
             modes,

@@ -23,6 +23,8 @@ inputs = [
 # player, the board and discarded pushes out of generic code, the citations of the rules, and
 # check-inputs, which requires the Rust tests to open repository files through the helper that
 # records the read.
+# module-idle checks the locked registry dependency closure and the source declarations
+# of game and frame storage without building either.
 # The citations, rule-ownership and divergences checks need the pinned Comprehensive Rules.
 # They read the machine's cache and download the text into it when it is missing, so a fresh
 # machine or Linux container can run them; they report incomplete only if that download fails.

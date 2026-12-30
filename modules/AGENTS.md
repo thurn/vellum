@@ -133,6 +133,11 @@ Commander owns its deck catalog, seat assignments and deck-construction checks.
 The core reads existing replay lists to reconstruct the command zone and pregame
 color choices.
 
+The installed app selects a module at setup and supplies only its contributions
+to the table. Keep catalogs and setup state out of games and frames. Ignite's
+`source:module-idle` check covers those declarations, the locked registry
+dependency paths and the `Small` layout assertions.
+
 Dandân must stay in the `Small` layout, where the AI's search is fastest. Never
 give its mode a rules hook, or a `Format` value that the search would have to
 read from memory. Check the layout selector with the mode's format and deck.
