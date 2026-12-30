@@ -61,9 +61,10 @@ impl Condition {
             Condition::IsPlayer(who, among) => {
                 who.needs_a_resolution() || among.needs_a_resolution()
             }
-            Condition::AttackedPlayerThisTurn { attacker, defender } => {
-                attacker.needs_a_resolution() || defender.needs_a_resolution()
-            }
+            Condition::AttackedPlayerThisTurn { attacker, defender }
+            | Condition::AttackedPlayerThisTurnWith {
+                attacker, defender, ..
+            } => attacker.needs_a_resolution() || defender.needs_a_resolution(),
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
                 players.needs_a_resolution() || objects.needs_a_resolution()
             }

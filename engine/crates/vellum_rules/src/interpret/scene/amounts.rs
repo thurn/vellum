@@ -323,6 +323,9 @@ impl<L: Layout> Scene<'_, L> {
             Amount::AttacksThisTurn(_) => {
                 unreachable!("only a static ability counts a permanent's attacks")
             }
+            Amount::GreatestExiledThisTurn(_) => {
+                unreachable!("only a static ability reads what its permanent noted")
+            }
             // Remembered by the spell as it became cast (`casting::steps::counts`).
             Amount::AsCast(amount) => self.amount_as_cast(amount),
             Amount::DamageDealtByThisToPlayerThisTurn(players) => self.dealt_by_this(players),

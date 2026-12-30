@@ -399,6 +399,7 @@ fn player_condition_parts(
             .collect(),
         Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::AttackedYouLastTurn(_)
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_) => attacked::of(condition, rebuild, valid),

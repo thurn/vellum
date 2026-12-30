@@ -151,6 +151,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }

@@ -474,10 +474,11 @@ impl<L: Layout> State<L> {
             }
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
-            // Nor does it remember what created it, nor has it devoured anything.
-            Amount::X | Amount::Counters(Objects::Creator, _) | Amount::Devoured(Objects::This) => {
-                0
-            }
+            // Nor does it remember what created it, nor has it devoured or noted anything.
+            Amount::X
+            | Amount::Counters(Objects::Creator, _)
+            | Amount::Devoured(Objects::This)
+            | Amount::GreatestExiledThisTurn(Objects::This) => 0,
             // see CR 700.5: "A player's devotion to [color] is equal to the number of mana symbols
             // of that color among the mana costs of permanents that player controls." Daxos,
             // Blessed by the Sun in a hand reads its owner's devotion to white. A card in a
@@ -574,6 +575,7 @@ impl<L: Layout> State<L> {
             | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
+            | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn

@@ -69,6 +69,7 @@ mod spell_names;
 mod state;
 mod store;
 pub mod text;
+mod turn_facts;
 mod until_cast;
 mod while_controlled;
 
@@ -469,6 +470,13 @@ impl<L: Layout> Effects<L> {
                     slot: to,
                     incarnation: to_incarnation,
                 };
+                // Each token of the stack noted it.
+                if let Payload::TurnFact(damage_sources::TurnFact::GreatestExiled(noter, _)) =
+                    &mut entry.payload
+                {
+                    noter.slot = to;
+                    noter.incarnation = to_incarnation;
+                }
                 self.entries.push(entry)?;
                 copied = true;
             }

@@ -169,6 +169,10 @@ impl<L: Layout> Effects<L> {
             format!("{name} could have attacked this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::TurnedUp(_))) {
             format!("{name} turned face up this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::GreatestExiled(..))) {
+            format!("a card exiled this turn that {name} noted")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::Attacked(..))) {
+            format!("a player attacked by {name} this turn")
         } else {
             format!("damage dealt by {name} this turn")
         })
@@ -267,6 +271,12 @@ pub enum TurnFact<L: Layout> {
     CouldAttack(ObjectRef<L>),
     /// This permanent, which the affected player controlled, turned face up this turn.
     TurnedUp(ObjectRef<L>),
+    /// The greatest mana value, never 0, that this permanent, the affected one, has noted this turn
+    /// ([`super::turn_facts`]).
+    GreatestExiled(ObjectRef<L>, L::Count),
+    /// The affected player declared this attacker attacking the player, as a creature of these
+    /// kinds, never none: one bit for each filter a card asks about ([`super::turn_facts`]).
+    Attacked(ObjectRef<L>, Seat, L::Count),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -279,7 +289,9 @@ impl<L: Layout> TurnFact<L> {
             | TurnFact::Enlisted(object)
             | TurnFact::Blocked(object, _)
             | TurnFact::CouldAttack(object)
-            | TurnFact::TurnedUp(object) => object,
+            | TurnFact::TurnedUp(object)
+            | TurnFact::GreatestExiled(object, _)
+            | TurnFact::Attacked(object, ..) => object,
         }
     }
 
@@ -305,6 +317,13 @@ impl<L: Layout> TurnFact<L> {
                 slot: crate::relayout::slot(attacker.slot),
                 incarnation: attacker.incarnation,
             }),
+            TurnFact::GreatestExiled(noter, value) => TurnFact::GreatestExiled(
+                ObjectRef {
+                    slot: crate::relayout::slot(noter.slot),
+                    incarnation: noter.incarnation,
+                },
+                crate::relayout::number(value),
+            ),
             TurnFact::Blocked(attacker, player) => TurnFact::Blocked(
                 ObjectRef {
                     slot: crate::relayout::slot(attacker.slot),
@@ -320,6 +339,14 @@ impl<L: Layout> TurnFact<L> {
                 slot: crate::relayout::slot(permanent.slot),
                 incarnation: permanent.incarnation,
             }),
+            TurnFact::Attacked(attacker, defender, kinds) => TurnFact::Attacked(
+                ObjectRef {
+                    slot: crate::relayout::slot(attacker.slot),
+                    incarnation: attacker.incarnation,
+                },
+                defender,
+                crate::relayout::number(kinds),
+            ),
         }
     }
 }

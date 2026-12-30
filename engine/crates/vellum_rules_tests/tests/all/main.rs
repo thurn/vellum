@@ -616,6 +616,7 @@ mod trap_tallies;
 mod triggers;
 mod turn_deeds;
 mod turn_history;
+mod turn_notes;
 mod turn_plan;
 mod turn_points;
 mod twice_each_turn;

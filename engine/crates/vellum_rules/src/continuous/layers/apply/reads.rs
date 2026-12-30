@@ -94,6 +94,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // The counters on the permanent with the ability or the one it is attached to.
             | Amount::AllCounters(Objects::This | Objects::AttachedTo)
             | Amount::AttacksThisTurn(Objects::Those)
+            | Amount::GreatestExiledThisTurn(Objects::This)
             | Amount::Devoured(Objects::This)
             | Amount::ManaSymbols { objects: Objects::Those, .. }
             | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _) => Characteristics::NONE,
@@ -274,6 +275,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
+            | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn

@@ -193,6 +193,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::DamageTakenFromThisTurn { .. }
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
+        | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
@@ -326,6 +327,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::During { .. }
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)

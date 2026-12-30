@@ -552,6 +552,7 @@ impl<L: Layout> Scene<'_, L> {
                     .any(|p| defenders.any(|d| self.s.attacked_player(self.t, p, d)))
             }
             Condition::AttackedYouLastTurn(_)
+            | Condition::AttackedPlayerThisTurnWith { .. }
             | Condition::AttackedYouThisCombat(_)
             | Condition::HigherLifeThanAnotherOpponent(_) => self.of_opponents(*condition),
             Condition::During { turn, point } => self.is_during(turn, point),

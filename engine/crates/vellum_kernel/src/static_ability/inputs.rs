@@ -441,6 +441,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
+            | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
@@ -475,11 +476,15 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
     })
 }
 
-/// Whether the layers' reading of `amount` reads a turn tally ([`Amount::Tally`]).
+/// Whether the layers' reading of `amount` reads what the beginning of a turn resets: a turn tally
+/// ([`Amount::Tally`]) or a note of this turn ([`Amount::GreatestExiledThisTurn`]).
 fn reads_tally(amount: &Amount) -> bool {
     let mut found = false;
     amount.walk(&mut |node| {
-        found |= matches!(node, vellum_card::Node::Amount(Amount::Tally(..)));
+        found |= matches!(
+            node,
+            vellum_card::Node::Amount(Amount::Tally(..) | Amount::GreatestExiledThisTurn(_))
+        );
     });
     found
 }
@@ -606,6 +611,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::DamageTakenFromThisTurn { .. }
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
+        | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
