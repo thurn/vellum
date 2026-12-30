@@ -67,7 +67,6 @@ pub mod scenarios {
                     ME.x(4),
                     Resolve,
                     ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
-                    ME.picks_up_to(THOPTER),
                     ME.pt(THOPTER, 4, 6),
                     ME.counters(THOPTER, CounterKind::PlusOne, 4),
                     ME.attacks_with(THOPTER),

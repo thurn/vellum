@@ -71,7 +71,6 @@ pub mod scenarios {
                 ME.casts(CRESCENDO),
                 Resolve,
                 ME.picks_up_to(Card::Plains),
-                ME.picks_up_to(NISSA),
                 ME.controls(Card::Plains, 1),
                 ME.has(Zone::Hand, NISSA, 1),
                 ME.has(Zone::Graveyard, NISSA, 0),

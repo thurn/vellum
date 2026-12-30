@@ -31,5 +31,19 @@ pub static CARD: CardDef = Printed::JourneyForTheElixir
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const JOURNEY: &str = Card::JourneyForTheElixir;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A basic land card in the graveyard must be found")
+                .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
+                .hand(P0, &[JOURNEY])
+                .graveyard(P0, &[Card::Island])
+                .actions(&[
+                    ME.casts(JOURNEY),
+                    Resolve,
+                    ME.picks(Card::Island),
+                    ME.has(Zone::Hand, Card::Island, 1),
+                ]),
+        ];
 }

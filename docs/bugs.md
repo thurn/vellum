@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A search of the library and graveyard for "a card" let the searcher find
+  nothing while a match sat in the graveyard, as Journey for the Elixir did with
+  a basic land there. Every pick offered to stop, though CR 701.23b allows that
+  only for a hidden zone. A match in a public zone is now a mandatory pick while
+  its place is open. Guard: the tests of public matches in `search_zones` in
+  `vellum_rules_tests`.
+
 - A mana ability that removes "one or more" counters, activated at priority,
   offered removing none: the prompt for the number asked with a minimum of 0
   whatever the ability said. It now asks with the ability's least X. Guard: the

@@ -192,7 +192,6 @@ const AURA_SEARCHED: &[Scenario] = &[
             Resolve,
             ME.yes(),
             NOT_THE_LIBRARY,
-            ME.picks_up_to(PACIFISM),
             ME.controls(PACIFISM, 1),
             ME.library_top(&[PLAINS, ISLAND]),
         ]),
