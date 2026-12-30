@@ -15957,5 +15957,11 @@
     "card": "Myth Unbound",
     "scenario": "Myth Unbound draws as your countered commander leaves the graveyard",
     "gap": "The script queues the commander spell as Counterspell's target, and XMage's test player leaves it in the queue because it takes the only spell on the stack by itself. The card drawn and every other state match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Valiant Endeavor",
+    "scenario": "generated 3: cast from hand with regeneration shields",
+    "gap": "Vellum's payment taps the caster's Dryad Arbor for mana. The exporter does not tell XMage which lands paid, and XMage leaves that Dryad Arbor untapped."
   }
 ]

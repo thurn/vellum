@@ -201,6 +201,13 @@ class Phrases(unittest.TestCase):
             "roll a d20 . draw that many cards .",
         )
 
+    def test_a_search_for_a_number_of_basic_lands_may_find_fewer(self) -> None:
+        self.assert_same_words(
+            "search your library for a number of basic land cards equal to the other result .",
+            "search your library for up to a number of basic land cards equal to the other"
+            " result .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
