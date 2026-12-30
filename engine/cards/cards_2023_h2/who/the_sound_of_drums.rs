@@ -43,9 +43,18 @@ pub mod scenarios {
             .interaction(&[Card::AuraGraft])
             .at(1, P0, TurnStep::PrecombatMain)
             .hand(P0, &[Card::TheSoundOfDrums, Card::AuraGraft])
-            .battlefield(P0, &[Card::Mountain; 5])
-            .battlefield(P0, &[Card::Island; 2])
-            .battlefield(P0, &[Prop::Vanilla])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Prop::Vanilla.card,
+                ],
+            )
             .battlefield(P1, &[Card::GrizzlyBears])
             .library(P0, &[Card::Mountain, Card::Mountain])
             .library(P1, &[Card::Mountain, Card::Mountain])
@@ -54,7 +63,6 @@ pub mod scenarios {
                 ME.targets(Prop::Vanilla),
                 Resolve,
                 ME.casts(Card::AuraGraft),
-                ME.targets(Card::TheSoundOfDrums),
                 Resolve,
                 advance_to(2, TurnStep::DeclareAttackers),
                 // The Bears now have to attack, for twice their power.

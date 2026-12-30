@@ -73,7 +73,6 @@ pub mod scenarios {
                 ME.controls(WARRIOR, 3),
                 THEM.controls(WARRIOR, 3),
                 ME.casts(Card::Disenchant),
-                ME.targets(Card::TheWarGames),
                 Resolve,
                 advance_to(2, TurnStep::BeginningOfCombat),
                 THEM.passes(),

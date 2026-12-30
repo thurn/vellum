@@ -61,7 +61,6 @@ pub const ENDS_FOR_GOOD: &[Scenario] = &[GIVEN
         GIVE[2],
         GIVE[3],
         ME.casts(TREASON),
-        ME.targets(VISLOR),
         Resolve,
         ME.controls(VISLOR, 1),
         // It has haste, so you are asked about attacking with it this turn.
