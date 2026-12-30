@@ -103,8 +103,8 @@ just bench -p vellum_bench --bench example_timing
   from `vl cloud-pack` supplies the count build from a recent green commit at
   `$HOME/targets/count-gate` when that target fits. Cargo rebuilds units whose
   inputs differ. The calibrated gate counts the checkout once and looks up or
-  counts its base only when needed. A `--relative` run builds and counts both
-  revisions. When Cygnus's runtime changes, count at its new revision on each
+  counts its base only when needed. A `--relative` run builds and counts the
+  checkout, and its base unless that count is stored. When Cygnus's runtime changes, count at its new revision on each
   cloud runtime before keeping that sharer's entry.
 
 - `just count-gate --relative [<base>]` counts the base commit and this checkout
@@ -113,9 +113,11 @@ just bench -p vellum_bench --bench example_timing
   where the branch meets `origin/staging`, or `origin/master` when there is no
   staging. It fails when the count rises past the file's `tolerance_percent`. It
   runs only on a Linux host, which counts on itself instead of in a VM. It
-  checks the base out in a temporary worktree and builds both sides from one
-  folder, so the second build compiles only the crates that differ and those
-  that depend on them. It needs no calibration. A plain `just count-gate` on a
+  reads the base from git's objects and builds both sides from one folder, so
+  the second build compiles only the crates that differ and those that depend on
+  them. It stores the count of a commit for 30 days, under its sources, the
+  host's tools and the counting command, so a retry from the same base counts
+  only the checkout. It needs no calibration. A plain `just count-gate` on a
   Linux host whose tools match no calibration, such as a cloud container after
   an Ubuntu update to one of the shared packages, runs this comparison by
   itself. So "run `just count-gate`" is the one instruction for every machine.

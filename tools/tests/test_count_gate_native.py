@@ -227,6 +227,9 @@ def test_relative_count_reuses_the_absolute_build(
     )
     monkeypatch.setattr(count_gate, "load_gate", lambda _: setup)
     monkeypatch.setattr(count_gate, "measured_commit", lambda _: None)
+    monkeypatch.setattr(count_gate, "observe_runtime", lambda _: {"rustc": "fake"})
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "count-cache"))
+    (tmp_path / "count-cache").mkdir()
     monkeypatch.setattr(bench.paths, "REPO", candidate)
     monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -401,17 +404,21 @@ elif program.name == "lucca_counts":
         for benchmark in (GATE.benchmark, tracked)
     ]
 
-    # Repeating the comparison also keeps the shared target.
+    # Repeating the comparison keeps the shared target and the base's count. A base that
+    # failed stored nothing, so it is counted again and fails again.
     log.write_text("")
     assert count_gate.count_gate(gate_args("--relative", "base")) == expected
     cold_report = capsys.readouterr().err
     cold = log.read_text().splitlines()
     assert not [line for line in cold if " cargo clean" in line]
+    again = "base" if base_fails else "candidate"
+    assert cold.count("extract") == (1 if base_fails else 0)
+    assert [line for line in cold if " cargo bench" in line] == [f"{again} cargo bench"]
     assert [line for line in cold if " rustup " in line] == [
-        line for line in setup_commands if " rustup run " in line
+        line for line in setup_commands if line.startswith(f"{again} rustup run ")
     ]
     sides = [line.split()[0] for line in cold if f" lucca_counts {tracked}" in line]
-    assert sides == (["base"] if base_fails else ["base", "candidate"])
+    assert sides == [again]
     verdicts = [line for line in warm_report.splitlines() if " before," in line]
     assert verdicts == [line for line in cold_report.splitlines() if " before," in line]
     if base_fails:
@@ -432,7 +439,6 @@ elif program.name == "lucca_counts":
     base_commit = git(candidate, "rev-parse", "base").strip()
     monkeypatch.setattr(count_relative, "started_from", lambda: base_commit)
     monkeypatch.setattr(count_gate, "report_drift", lambda *_: None)
-    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "count-cache"))
     assert count_gate.count_gate(gate_args()) == expected
     compared = log.read_text().splitlines()
     assert compared.count("extract") == 1
