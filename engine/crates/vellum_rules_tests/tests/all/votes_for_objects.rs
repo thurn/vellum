@@ -3,13 +3,14 @@
 //! ([CR 701.38a](https://yawgatog.com/resources/magic-rules/#R70138a)).
 
 use vellum_card::prelude::*;
+use vellum_kernel::event::{Event, Sink};
 
 use super::LAND;
 use super::cast::Game;
 use crate::facade::card::ObjectAbility;
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile, paused_events};
 
 static BEAR: CardDef = card(
     "Test Bear",
@@ -358,9 +359,21 @@ fn vote_for_cards_preserves_leaders_through_nested_effects_and_handles_empty_gra
     assert_eq!(g.s.hand_size(g.me), hand_before + 1);
     assert_eq!(g.s.object(land).zone(), Zone::Graveyard);
 
+    let public_vote = |event| match event {
+        Event::Voted { player, option } => Some((player, option)),
+        _ => None,
+    };
+    let votes_at_prompt = |g: &mut Game| {
+        paused_events(&g.s, &g.t, &mut g.x)
+            .into_iter()
+            .filter_map(|tagged| public_vote(tagged.event))
+            .collect::<Vec<_>>()
+    };
+
     // Duel: split vote returns both leaders at once after the nested draw; shared vote returns one.
     for shared in [false, true] {
         let mut g = game();
+        g.x.events = Sink::recording();
         let ballot = g.give(g.me, CARD_BALLOT.name, Zone::Battlefield);
         let bear = g.give(g.me, BEAR.name, Zone::Graveyard);
         let elk = g.give(g.me, ELK.name, Zone::Graveyard);
@@ -371,9 +384,14 @@ fn vote_for_cards_preserves_leaders_through_nested_effects_and_handles_empty_gra
             (g.current().kind, g.current().player),
             (DecisionKind::ChooseObject, g.me)
         );
+        assert!(votes_at_prompt(&mut g).is_empty());
         g.pick_object(bear);
         assert_eq!(g.current().player, g.them);
+        assert_eq!(votes_at_prompt(&mut g), [(g.me, BEAR.name)]);
         g.pick_object(if shared { bear } else { elk });
+        let second_vote = if shared { BEAR.name } else { ELK.name };
+        let completed_votes: Vec<_> = g.x.events.drain().filter_map(public_vote).collect();
+        assert_eq!(completed_votes, [(g.me, BEAR.name), (g.them, second_vote)]);
         assert_eq!(g.s.object(bear).zone(), Zone::Hand);
         assert_eq!(
             g.s.object(elk).zone(),

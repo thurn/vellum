@@ -407,6 +407,13 @@ pub(super) fn for_cards<L: Layout>(
             voter,
             choice: VoteChoice::Object(game.state.object_ref(picked)),
         });
+        // The card is public. Each player learns this vote before the next player answers.
+        if game.sink.records() {
+            game.sink.note(Event::Voted {
+                player: voter,
+                option: game.state.name(game.table, picked),
+            });
+        }
     }
     let ballot = Ballot::from_votes(recorded);
     finish_ballot(run, &ballot)?;
