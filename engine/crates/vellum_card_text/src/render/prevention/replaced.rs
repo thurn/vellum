@@ -253,6 +253,18 @@ impl Ctx {
             return clause;
         }
         let clause = self.replaced_damage(*matching, dealt);
+        // "If a creature would deal combat damage to a creature this turn, it deals double that damage
+        // to that creature instead."
+        if let (Some(Recipients::Permanents(Objects::All { filter, .. })), Duration::EndOfTurn) =
+            (matching.to, duration)
+        {
+            let whom = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+            return this_turn::said(&clause, rewrite).replacen(
+                " instead",
+                &format!(" to that {whom} instead"),
+                1,
+            );
+        }
         if (matching.to.is_none()
             || matching.players_and_kind().is_some()
             || matches!(

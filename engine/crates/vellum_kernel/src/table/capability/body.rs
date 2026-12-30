@@ -233,7 +233,10 @@ fn redirects_a_chosen_source(instruction: &Effect) -> bool {
             } | vellum_card::Rewrite::RedirectNextEvent {
                 choose_source: true,
                 ..
-            } | vellum_card::Rewrite::RedirectAllFrom { .. },
+            } | vellum_card::Rewrite::RedirectNextToController {
+                choose_source: true,
+            } | vellum_card::Rewrite::AlsoDealtToController
+                | vellum_card::Rewrite::RedirectAllFrom { .. },
             ..
         }
     )

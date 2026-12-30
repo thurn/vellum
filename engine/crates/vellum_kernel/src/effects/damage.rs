@@ -45,7 +45,8 @@ pub struct DamageEffect<L: Layout = Small> {
     /// [CR 611.2d]: https://yawgatog.com/resources/magic-rules/#R6112d
     pub amount: u16,
     /// The slot of the one permanent whose damage is redirected (see CR 614.9), whose incarnation is
-    /// in `amount` ([`DamageEffect::protected`]).
+    /// in `amount` ([`DamageEffect::protected`]). Or of the spell or permanent that began the effect,
+    /// for one that does something with it ([`DamageEffect::maker`]).
     protected_slot: Option<L::Slot>,
     /// The slot and the incarnation of the chosen source ([`DamageEffect::from`]), or none and 0.
     /// They are laid out singly, which leaves no padding, so that a Small effect stays at 24 bytes.
@@ -191,6 +192,22 @@ impl<L: Layout> DamageEffect<L> {
         self.protected_slot = Some(protected.slot);
         self.amount = protected.incarnation;
         self
+    }
+
+    /// The spell that also deals the damage ([`vellum_card::Rewrite::AlsoDealtToController`]), or the
+    /// permanent that loses counters instead of it ([`vellum_card::Rewrite::RemoveCountersInstead`]), as
+    /// it was when the effect began. Neither rewrite redirects the damage to one permanent, so it is
+    /// kept where [`DamageEffect::protected`] is, and only a reader of those rewrites asks.
+    #[inline]
+    pub fn maker(self) -> Option<ObjectRef<L>> {
+        self.protected()
+    }
+
+    /// Sets the spell or permanent that began the effect ([`DamageEffect::maker`]).
+    #[inline]
+    #[must_use]
+    pub fn with_maker(self, maker: ObjectRef<L>) -> Self {
+        self.with_protected(maker)
     }
 
     /// The one target player whose next damage a [`vellum_card::Rewrite::RedirectNext`] deals to

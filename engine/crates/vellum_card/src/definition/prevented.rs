@@ -1,7 +1,8 @@
 //! The ability of a card that deals the damage its shield prevents.
 
 use crate::check::{
-    creates_prevented_tokens, deals_to_spells_target, gains_prevented_life, puts_prevented_counters,
+    creates_prevented_tokens, deals_to_spells_target, exiles_prevented_cards, gains_prevented_life,
+    puts_prevented_counters,
 };
 use crate::index::AbilityIx;
 
@@ -53,9 +54,12 @@ impl CardDef {
 
     /// The ability of the card that gains life equal to the damage a shield prevents:
     /// `Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::GainLife { player: Players::You, amount: Amount::Carried })`.
-    pub fn gains_prevented(&self) -> Option<(FaceIx, AbilityIx)> {
+    /// Or the one that exiles as many cards from the top of its controller's library
+    /// ([`crate::effect::build::exile_prevented_from_library`]).
+    pub fn gains_or_exiles_prevented(&self) -> Option<(FaceIx, AbilityIx)> {
         self.faces.iter().zip(0..).find_map(|(face, at)| {
-            let ability = face.abilities.iter().position(gains_prevented_life)?;
+            let ability = (face.abilities.iter())
+                .position(|a| gains_prevented_life(a) || exiles_prevented_cards(a))?;
             Some((FaceIx(at), AbilityIx::new(u8::try_from(ability).ok()?)))
         })
     }

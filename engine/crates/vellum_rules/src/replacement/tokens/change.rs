@@ -187,7 +187,9 @@ impl Change {
             | Rewrite::RedirectNext { .. }
             | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }
-            | Rewrite::RedirectNextToController
+            | Rewrite::RedirectNextToController { .. }
+            | Rewrite::AlsoDealtToController
+            | Rewrite::RemoveCountersInstead(_)
             | Rewrite::MayBeDealtToYou
             | Rewrite::SetDamage(_)
             | Rewrite::MultiplyNext { .. }

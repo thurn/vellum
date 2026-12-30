@@ -6,6 +6,7 @@ use crate::layout::Layout;
 use crate::stack::AS_PRINTED;
 
 use super::Payload;
+use super::damage_sources::TurnFact;
 
 /// The kinds of payload among a store's entries: its index by kind, so that a reader of a
 /// kind with nothing live stops at one AND.
@@ -40,6 +41,8 @@ impl Kinds {
     pub(super) const LINGERING: u32 = 1 << 24;
     /// Beside [`Kinds::RULE`], of a rule change that keeps a set of permanents.
     pub(super) const RULE_AMONG: u32 = 1 << 25;
+    /// Beside [`Kinds::DAMAGE_SOURCE`]: what dealt the damage marked on a creature.
+    pub(super) const MARKED_BY: u32 = 1 << 26;
 }
 
 impl<L: Layout> Payload<L> {
@@ -77,6 +80,7 @@ impl<L: Layout> Payload<L> {
             Payload::Damage(_) => Kinds::DAMAGE,
             Payload::EntersWith(..) | Payload::EntersWithBy(_) => Kinds::ENTERS_WITH,
             Payload::Replacing(_) | Payload::ReplacingAbout(..) => Kinds::REPLACING,
+            Payload::TurnFact(TurnFact::MarkedBy(..)) => Kinds::DAMAGE_SOURCE | Kinds::MARKED_BY,
             Payload::DamageSource(_)
             | Payload::DamageToPlayer(..)
             | Payload::DamageBy(..)

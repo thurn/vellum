@@ -93,6 +93,12 @@ pub(super) enum Change {
     /// Deals all of it, and the rest of the damage dealt at the same time, to what was chosen as the
     /// effect began or to the controller of its source, and ends the effect ([`redirect_event`]).
     RedirectNextEvent,
+    /// Leaves all of it, and the spell that began the effect deals as much to the controller of its
+    /// source at the same time, which uses the effect up ([`by_maker`]). No prevention.
+    AlsoDealt,
+    /// Removes that many counters of this kind from the permanent that began the effect instead
+    /// ([`by_maker`]). No prevention, so it replaces damage that can't be prevented too.
+    RemoveCounters { kind: CounterKind },
     /// Deals all of it to the effect's controller, if they choose to ([`may_take`]).
     MayTake,
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to

@@ -265,7 +265,8 @@ pub const fn prevent_next_to_target_and_damage_controller_if(source: &'static Fi
 /// face of the ability written
 /// `Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::GainLife { player: Players::You, amount: Amount::Carried })`.
 /// The player who made the shield gains that much life in the same damage event (see [CR 615.5]).
-/// Damage that can't be prevented leaves the shield as it was. Intervention Pact.
+/// Damage that can't be prevented leaves the shield as it was. Intervention Pact. Or `then` is the
+/// ability with [`exile_prevented_from_library`]. A spell may say either, or an ability of a permanent.
 ///
 /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 pub const fn prevent_next_from_chosen_source_then(then: u8) -> Effect {
@@ -277,6 +278,17 @@ pub const fn prevent_next_from_chosen_source_then(then: u8) -> Effect {
         combat_only: false,
         then: Some(AbilityIx::new(then)),
     }
+}
+
+/// "Exile cards from the top of your library equal to the damage prevented this way", as Bone Mask says:
+/// the effect of the ability `Ability::replacing(&Replacement::IF_PREVENTED)` that
+/// [`prevent_next_from_chosen_source_then`] names. It takes place with the prevention, without the stack
+/// (see CR 615.5). A library with fewer cards is exiled whole, and the damage is prevented all the same.
+pub const fn exile_prevented_from_library() -> Effect {
+    super::exile(super::top_of_library_amount(
+        &Players::You,
+        &Amount::Carried,
+    ))
 }
 
 /// [`Effect::PreventDamage`] of the next combat damage a creature would deal to players this

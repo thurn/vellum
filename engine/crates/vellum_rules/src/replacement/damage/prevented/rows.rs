@@ -52,6 +52,27 @@ impl<L: Layout> Prevented<L> {
         self.put_by(on, (by, Some(ability)), kind, (amount, None))
     }
 
+    /// Has `you` remove as many counters of `kind` from the permanent `on` as the damage `amount`, from
+    /// each token of the stack that would deal it, instead of that damage. All of the damage dealt at
+    /// the same time removes them together, as many as there are.
+    pub(in super::super) fn remove_instead(
+        &mut self,
+        on: ObjectRef<L>,
+        you: Seat,
+        kind: CounterKind,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        self.row(Row {
+            on,
+            ability: None,
+            instead: Some(you),
+            kind,
+            change: CounterChange::RemoveThatMany(None),
+            lethal: None,
+            amount: crate::combat::stacks::scale_damage::<L>(amount, self.tokens),
+        })
+    }
+
     /// Adds a row of `amount` counters of `kind`, for each token of the stack that would deal the
     /// damage, that `by` puts on the permanent `on`.
     pub(super) fn put_by(

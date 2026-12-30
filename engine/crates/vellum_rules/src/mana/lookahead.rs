@@ -391,7 +391,9 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::RedirectNext { .. }
             | Rewrite::RedirectNextEvent { .. }
             | Rewrite::RedirectAllFrom { .. }
-            | Rewrite::RedirectNextToController
+            | Rewrite::RedirectNextToController { .. }
+            | Rewrite::AlsoDealtToController
+            | Rewrite::RemoveCountersInstead(_)
             | Rewrite::MayBeDealtToYou
             | Rewrite::SetDamage(_)
             | Rewrite::MultiplyNext { .. }

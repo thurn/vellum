@@ -350,8 +350,14 @@ fn apply<L: Layout, const GAIN: bool>(
                     .table
                     .can(Capability::GreatestDamage)
                     .then(|| most_on_one_token(game, permanent, amount, keywords));
-                let (e, tokens, counters) =
-                    mark_stacked_blocker_damage(game, source, permanent, amount, combat, keywords)?;
+                let (e, tokens, counters) = mark_stacked_blocker_damage(
+                    game,
+                    source,
+                    permanent,
+                    (amount, dealers),
+                    combat,
+                    keywords,
+                )?;
                 taker = Recipient::Permanent(game.state.object_ref(tokens.slot()));
                 counters_on = counters;
                 e
@@ -372,6 +378,15 @@ fn apply<L: Layout, const GAIN: bool>(
             } else {
                 game.state.mark_damage(source, permanent, amount, combat)?
             };
+            if !as_counters && !stacked && game.table.can(Capability::MarksDamageBySource) {
+                records::note_marked_by(
+                    game.state,
+                    source,
+                    permanent.slot(),
+                    (amount, dealers),
+                    combat,
+                )?;
+            }
             if leaves_one && let Recipient::Permanent(dealt) = taker {
                 game.state.leave_one_loyalty(dealt.slot);
             }

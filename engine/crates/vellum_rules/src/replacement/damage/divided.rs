@@ -45,6 +45,7 @@ fn divided<L: Layout>(dealing: Dealers<L>, change: Change, before: u64, left: u6
             | Change::PreventSome
             | Change::PreventLinked
             | Change::RedirectNext
+            | Change::AlsoDealt
             | Change::DestroyInstead
     ) {
         had

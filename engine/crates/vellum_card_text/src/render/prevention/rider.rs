@@ -148,6 +148,16 @@ impl Ctx {
             {
                 return vec!["you gain life equal to the damage prevented this way".to_owned()];
             }
+            if let crate::Behavior::Data(crate::Effect::Exile(Objects::LibraryTop {
+                players: crate::Players::You,
+                count: Amount::Carried,
+            })) = rider.body()
+            {
+                return vec![
+                    "exile cards from the top of your library equal to the damage prevented this way"
+                        .to_owned(),
+                ];
+            }
             if let crate::Behavior::Data(crate::Effect::AddCounters {
                 objects: Objects::Carried,
                 kind,

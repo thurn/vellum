@@ -521,4 +521,8 @@ with_first_capabilities! {
     /// An effect gives cards in a graveyard flashback for a cost with colored mana
     /// ([`vellum_card::FlashbackCost::Mana`]), so each cast from there looks for one.
     GivesFlashbackForMana = 398,
+    /// A creature is destroyed by the damage marked on it only once a single source dealt enough
+    /// ([`vellum_card::PermanentRule::LethalDamageFromOneSource`]), so damage marked on a creature
+    /// records [`crate::effects::damage_sources::TurnFact::MarkedBy`].
+    MarksDamageBySource = 399,
 }

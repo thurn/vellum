@@ -192,3 +192,4 @@ hud-inspector-damage-attacker = { $card }: All damage that { $source } would dea
 # Composed from the resolved instruction for combat damage.
 hud-inspector-damage-combat = { $card }: Prevent all combat damage that would be dealt to and dealt by { $target } this turn.
 hud-inspector-damage-redirect = { $card }: Damage from { $source } to { $player } is redirected to { $target }.
+hud-inspector-damage-also = { $card }: The next damage from { $source } to { $player } is also dealt to { $target }.

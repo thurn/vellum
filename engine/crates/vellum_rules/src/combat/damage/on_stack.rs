@@ -42,7 +42,7 @@ pub(super) fn mark_stacked_blocker_damage<L: Layout>(
     game: &mut Game<'_, L>,
     source: ObjectRef<L>,
     to: Permanent<L>,
-    amount: L::Count,
+    (amount, dealers): (L::Count, vellum_kernel::event::Dealers<L>),
     combat: bool,
     keywords: Keywords,
 ) -> Result<MarkedOnStack<L>, Full> {
@@ -93,6 +93,12 @@ pub(super) fn mark_stacked_blocker_damage<L: Layout>(
     } else {
         game.state.mark_damage(source, target, marked, combat)?
     };
+    if counters.is_none() && game.table.can(Capability::MarksDamageBySource) {
+        // No token was dealt more by one source than each token of a stack that attacks deals.
+        let one = L::Count::try_from_u64(dealers.each(total)).ok_or_else(Full::here)?;
+        let marks = (marked.min(one), vellum_kernel::event::Dealers::ONE);
+        records::note_marked_by(game.state, source, target.slot(), marks, combat)?;
+    }
     if let vellum_kernel::event::Event::Damage {
         amount: ref mut event_amount,
         ..

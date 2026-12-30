@@ -511,9 +511,32 @@ pub enum Rewrite {
     /// [`crate::Effect::ReplaceDamage`]: deals all the damage of one event to the controller of its
     /// source. Nobody chooses the source: the first that [`DamageMatch::source`] accepts uses the
     /// effect up ([`crate::effect::build::redirect_next_spell_to_its_controller`]). Aegis of Honor.
+    /// With `choose_source` the controller chooses it as the effect begins: "The next time a source of
+    /// your choice would deal damage this turn, that damage is dealt to its controller instead", of
+    /// damage to anything, all that the source deals at one time
+    /// ([`crate::effect::build::redirect_next_from_chosen_source_to_its_controller`]). Reflect Damage.
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
-    RedirectNextToController,
+    RedirectNextToController { choose_source: bool },
+    /// "The next time that source would deal damage to you this turn, instead it deals that much damage
+    /// to you and this deals that much damage to its controller", of a resolved
+    /// [`crate::Effect::ReplaceDamage`] about damage to you
+    /// ([`crate::effect::build::next_damage_to_you_also_to_its_controller`]). The controller of the
+    /// effect chooses the source as it begins ([CR 609.7a]). It prevents nothing, so it applies to
+    /// damage that can't be prevented too. "That much" is the amount as this is applied, in the order
+    /// that the player chooses ([CR 616.1]): a prevention applied afterwards makes only the damage to
+    /// that player smaller. The spell or permanent that began the effect is the source of the second
+    /// damage, which is dealt at the same time without the stack. Eye for an Eye.
+    ///
+    /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+    /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+    AlsoDealtToController,
+    /// "For each 1 damage that would be dealt to you, remove a counter from this instead", of a
+    /// resolved [`crate::Effect::ReplaceDamage`] that an ability of a permanent starts
+    /// ([`crate::effect::build::remove_counters_instead_of_damage_to_you`]). It prevents nothing, so it
+    /// applies to damage that can't be prevented too. All of the damage is replaced also where the
+    /// permanent has fewer counters, or none, or has left the battlefield. Soul Echo.
+    RemoveCountersInstead(CounterKind),
     /// "If damage would be dealt to any creature, you may have that damage dealt to you instead"
     /// ([CR 614.9]), of a resolved [`crate::Effect::ReplaceDamage`] about permanents of a kind
     /// ([`crate::effect::build::may_take_damage_to_creatures`]). The player who controlled the spell

@@ -420,7 +420,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
                     ability,
                 })
             } else {
-                let (face, ability) = (t.def(shield.source).gains_prevented())
+                let (face, ability) = (t.def(shield.source).gains_or_exiles_prevented())
                     .expect("the card check asks for the one ability that gains or deals");
                 ShieldFilter::Then(crate::state::ShieldRider {
                     by: Some(to.spell()),
@@ -474,10 +474,18 @@ pub(super) fn candidate<L: Layout>(
         ShieldFilter::SourceDealsTo(rider) if s.permanent(rider.target()).is_some() => {
             (Change::PreventLinked, Some(rider.target().slot))
         }
-        ShieldFilter::DealsToPlayer(_)
-        | ShieldFilter::SourceDealsToPlayer(_)
-        | ShieldFilter::Reflects(_)
-        | ShieldFilter::DealsBack(_) => (Change::PreventLinked, dealing_card(s, &shield)),
+        // "Exile cards from the top of your library equal to the damage prevented this way", of an
+        // ability whose permanent is still there.
+        ShieldFilter::SourceDealsToPlayer(rider) => (
+            Change::PreventLinked,
+            dealing_card(s, &shield).or_else(|| {
+                s.permanent(rider.spell())
+                    .map(vellum_kernel::reference::Permanent::slot)
+            }),
+        ),
+        ShieldFilter::DealsToPlayer(_) | ShieldFilter::Reflects(_) | ShieldFilter::DealsBack(_) => {
+            (Change::PreventLinked, dealing_card(s, &shield))
+        }
         ShieldFilter::ByObject(rider) => {
             (Change::PreventLinked, card_of(s, &shield, rider.spell()))
         }

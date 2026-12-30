@@ -10,7 +10,7 @@ use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::redirected_to;
 use super::{
-    Candidate, Change, Damage, Key, ability_of, accepts_source, destroy_next, may_take,
+    Candidate, Change, Damage, Key, ability_of, accepts_source, by_maker, destroy_next, may_take,
     redirect_all, redirect_event, redirect_next, shown,
 };
 use crate::card::Stop;
@@ -31,6 +31,7 @@ use crate::{bitboard::Bitboard, continuous};
 /// deals ([`Filter::OneOf`]) keeps that object.
 ///
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+#[allow(clippy::too_many_lines, reason = "one step for each change of damage")]
 #[cold]
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
@@ -69,7 +70,8 @@ pub(crate) fn instruction<L: Layout>(
     let players = match matching.to {
         _ if matching.players_and_kind().is_some() => Players::You,
         Some(Recipients::Players(players) | Recipients::Both(players, _)) => players,
-        None => Players::You,
+        // "To a creature", whoever controls it, or to anything.
+        None | Some(Recipients::Permanents(Objects::All { .. })) => Players::You,
         Some(
             Recipients::Permanents(_)
             | Recipients::AttackedBy(_)
@@ -96,13 +98,42 @@ pub(crate) fn instruction<L: Layout>(
             return Ok(Outcome::NOTHING);
         };
         Some(dealer)
+    } else if let Rewrite::RedirectNextToController {
+        choose_source: true,
+    }
+    | Rewrite::AlsoDealtToController = rewrite
+    {
+        // See CR 609.7a: "The source is chosen when the effect is created."
+        let Some(source) = crate::combat::damage::shields::choose_source(run, &matching.source)?
+        else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some(source)
     } else {
         None
     };
     let (stored, duration) = stored(run, matching, duration, plus);
     let mut stored = stored.with_from(from);
-    if matches!(rewrite, Rewrite::SetDamage(_)) {
+    // None of them is about its controller, so it goes on once that player has left the game.
+    let among_permanents = matches!(matching.to, Some(Recipients::Permanents(_)));
+    let of_chosen_source = matches!(
+        rewrite,
+        Rewrite::RedirectNextToController {
+            choose_source: true
+        }
+    );
+    if matches!(rewrite, Rewrite::SetDamage(_)) || among_permanents || of_chosen_source {
         stored = stored.with_everyones();
+    }
+    if matches!(
+        rewrite,
+        Rewrite::AlsoDealtToController | Rewrite::RemoveCountersInstead(_)
+    ) {
+        let entry = &run.resolution().entry;
+        let Some(maker) = entry.spell().or_else(|| entry.object()) else {
+            return Ok(Outcome::NOTHING);
+        };
+        stored = stored.with_maker(maker);
     }
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
@@ -231,6 +262,7 @@ fn of_next_damage<L: Layout>(
     clippy::wildcard_enum_match_arm,
     reason = "the definition check refuses every other change of damage"
 )]
+#[allow(clippy::too_many_lines, reason = "one arm for each change of damage")]
 #[cold]
 #[inline(never)]
 pub(super) fn candidates<L: Layout>(
@@ -263,8 +295,15 @@ pub(super) fn candidates<L: Layout>(
                 }
                 continue;
             }
-            Rewrite::RedirectNextToController => {
-                if accepts(s, t, &at, (matching, true), p)
+            Rewrite::AlsoDealtToController | Rewrite::RemoveCountersInstead(_) => {
+                if let Some(candidate) = by_maker::candidate(s, t, &at, rewrite, p)? {
+                    add(candidate)?;
+                }
+                continue;
+            }
+            Rewrite::RedirectNextToController { .. } => {
+                if at.effect.from().is_none_or(|from| from == p.source)
+                    && accepts(s, t, &at, (matching, true), p)
                     && let Some(candidate) = redirect_next::next_to_controller(s, t, &at, p)?
                 {
                     add(candidate)?;
@@ -362,7 +401,7 @@ fn accepts<L: Layout>(
         // A redirection: "all damage that would be dealt to creatures you control", or "to you
         // and permanents you control": whichever are of that kind, under the control of the
         // effect's controller, as they would be dealt it.
-        to if redirects => match (to, matching.to) {
+        to if redirects && matching.to.is_some() => match (to, matching.to) {
             (
                 Recipient::Player(player),
                 Some(Recipients::Players(Players::You) | Recipients::Both(Players::You, _)),
@@ -383,6 +422,11 @@ fn accepts<L: Layout>(
                 s.is_current(r) && kind.matches(s, t, r.slot, at.effect.controller, &words())
             }
         },
+        // "If a creature would deal combat damage to a creature": to the permanents of a kind alone.
+        to if let Some(Recipients::Permanents(Objects::All { filter, .. })) = matching.to => {
+            matches!(to, Recipient::Permanent(r) if s.is_current(r)
+                && filter.matches(s, t, r.slot, at.effect.controller, &words()))
+        }
         Recipient::Player(player) => player == at.player,
         Recipient::Permanent(r) => {
             matches!(matching.to, Some(Recipients::Both(..)))

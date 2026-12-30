@@ -231,7 +231,7 @@ pub(super) fn accepts<L: Layout>(
     {
         if !another::leaves_in(s, slot, parts, p.source)
             || !(parts.iter().filter(|&&part| !another::says(part))).all(|&part| {
-                accepts_source_x(s, t, part, p.source, you, &words, it(s, matching, slot))
+                accepts_source_x(s, t, part, p.source, you, &words, it(s, t, matching, slot))
             })
         {
             return false;
@@ -251,7 +251,7 @@ pub(super) fn accepts<L: Layout>(
             p.source,
             you,
             &words,
-            it(s, matching, slot),
+            it(s, t, matching, slot),
         )
     {
         return false;
@@ -322,13 +322,15 @@ fn source_has_name<L: Layout>(
 }
 
 /// What the source filter of `matching`, an ability of the permanent in `slot`, reads as X: that
-/// permanent for "creatures blocking it" ([`Filter::InCombatWith`]), and nothing for any other.
+/// permanent for "creatures blocking it" ([`Filter::InCombatWith`]), and otherwise what the permanent
+/// chose as it entered for "sources of the chosen color" (see CR 607.2d), or nothing for a filter that
+/// reads neither.
 #[inline]
-fn it<L: Layout>(s: &State<L>, matching: &DamageMatch, slot: L::Slot) -> u32 {
+fn it<L: Layout>(s: &State<L>, t: &GameTable, matching: &DamageMatch, slot: L::Slot) -> u32 {
     if matching.source.reads_block() {
         crate::filter::object_as_x(s.object_ref(slot))
     } else {
-        0
+        s.chosen_x(t, slot, &matching.source)
     }
 }
 
@@ -623,6 +625,13 @@ fn shown_by_its_card<L: Layout>(
 /// controller, and put the same counters whichever is first. Two that put them on their own
 /// permanents ([`Change::AsCountersOnThis`]) are both offered.
 ///
+/// An effect that removes counters instead of the damage ([`Change::RemoveCounters`]) is ordered as one
+/// that puts counters on its own permanent.
+///
+/// An effect that has as much damage dealt to the source's controller too ([`Change::AlsoDealt`]) counts
+/// what is there as it applies, so it is offered first, beside every other kind, also beside an effect
+/// that prevents all of the damage.
+///
 /// An ability that prevents the damage and has players mill that many cards
 /// ([`Change::PreventForMill`]) comes after an effect that prevents all of it, which spares the
 /// affected player the cards. Against a shield of an amount, a multiplier or an addition the
@@ -693,10 +702,13 @@ pub(super) fn choose<L: Layout>(
     let puts_instead = |change| {
         matches!(
             change,
-            Change::AsCounters { .. } | Change::AsCountersOnThis { .. }
+            Change::AsCounters { .. }
+                | Change::AsCountersOnThis { .. }
+                | Change::RemoveCounters { .. }
         )
     };
     let as_counters = found().find(|c| puts_instead(c.change));
+    let also = found().find(|c| c.change == Change::AlsoDealt);
     let half = found().find(|c| matches!(c.change, Change::Half { .. }));
     let destroys = found().find(|c| c.change == Change::DestroyInstead);
     let takes_all = whole::instead(&found(), p, player);
@@ -704,7 +716,7 @@ pub(super) fn choose<L: Layout>(
     let used_up = prevention.is_some_and(|c| {
         c.change == Change::PreventNextTime || (c.change == counter && !p.shielded)
     });
-    let rival = (for_draw.or(for_removal)).or(takes_all.filter(|_| used_up));
+    let rival = (also.or(for_draw).or(for_removal)).or(takes_all.filter(|_| used_up));
     if prevention.is_some() && redirect.is_none() && rival.is_none() {
         return Ok(prevention);
     }
@@ -732,7 +744,7 @@ pub(super) fn choose<L: Layout>(
         let spent = matches!(c.change, Change::PreventForCounter { prevents: true, .. });
         let rival = shield.or(for_mill).or(for_draw).or(other_counter);
         let rival = rival.or(for_counters).or(for_removal).or(prevention);
-        let rival = rival.or(takes_all).or(for_shuffle);
+        let rival = rival.or(takes_all).or(for_shuffle).or(also);
         if redirect.is_none() && !(spent && rival.is_some()) {
             return Ok(for_counter);
         }
@@ -746,6 +758,7 @@ pub(super) fn choose<L: Layout>(
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
     let exact = found().find(|c| matches!(c.change, Change::Exactly(_)));
     let mut kinds = [
+        also,
         prevention,
         all_but,
         shield,
@@ -789,7 +802,8 @@ pub(super) fn choose<L: Layout>(
     if let Some(shield) = prevention.or(shield)
         && shield.shown.is_none()
     {
-        return Ok(Some(shield));
+        // Applied after it, a prevention leaves the source's controller no less damage.
+        return Ok(also.or(Some(shield)));
     }
     // See CR 616.1. Show the source of a redirection separately from a replacement
     // on the chosen creature. If two redirections share a source, distinguish them by

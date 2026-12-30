@@ -366,6 +366,7 @@ mod lent_carried;
 mod lent_library_top;
 mod lent_once;
 mod lethal_by_power;
+mod lethal_from_one_source;
 mod library;
 mod library_actions;
 mod library_looked;

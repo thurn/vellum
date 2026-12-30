@@ -22,6 +22,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 mod alike;
+mod by_maker;
 mod changes;
 mod destroy_next;
 mod divided;
@@ -410,6 +411,14 @@ fn rewritten<L: Layout>(
             Change::RedirectNextEvent => {
                 redirect_event::apply(game, &mut p, c, counters)?;
                 p.amount
+            }
+            Change::AlsoDealt => {
+                by_maker::also_dealt(game, &p, c.key, counters, &applied)?;
+                p.amount
+            }
+            Change::RemoveCounters { kind } => {
+                by_maker::remove_counters(game, &p, c.key, kind, counters)?;
+                L::Count::default()
             }
             Change::MayTake => {
                 may_take::apply(game, &mut p, c.key, counters)?;

@@ -54,6 +54,8 @@ impl Change {
             | Change::RedirectNext
             | Change::RedirectNextEvent
             | Change::MayTake
+            | Change::AlsoDealt
+            | Change::RemoveCounters { .. }
             | Change::AsCounters { .. }
             | Change::AsCountersOnThis { .. }
             | Change::InsteadSacrifice

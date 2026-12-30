@@ -192,6 +192,11 @@ impl Ctx {
                 "lethal damage dealt to {} is determined by their power rather than their toughness",
                 self.group(permanents)
             ),
+            PermanentRule::LethalDamageFromOneSource => format!(
+                "{} can't be destroyed by lethal damage unless lethal damage dealt by a single \
+                 source is marked on it",
+                self.objects(permanents)
+            ),
             PermanentRule::SurvivesZeroLoyalty => format!(
                 "{} aren't put into their owners' graveyards for having 0 loyalty",
                 self.group(permanents)
