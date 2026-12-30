@@ -603,7 +603,7 @@ fn select(
                     && rj.same_question(r)
                     || cj.kind == Kind::Whole && cj.group == c.group && ended_alike(cj, rj)
             }),
-            Kind::Ask => {
+            Kind::Ask => { true || 
                 asks(r)
                     && !earlier(&|cj, rj| {
                         matches!(cj.kind, Kind::Ask | Kind::Play | Kind::Probe)
