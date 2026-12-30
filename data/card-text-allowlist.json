@@ -7,6 +7,21 @@
     ],
     "extra": []
   },
+  "Angelic Renewal": {
+    "reason": "wording",
+    "note": "A creature you own dying is one put into your graveyard from the battlefield, and it returns under its owner's control, which is yours.",
+    "missing": [
+      "battlefield",
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "control",
+      "die",
+      "own",
+      "owner"
+    ]
+  },
   "Ashen Rider": {
     "reason": "wording",
     "note": "The renderer prints separate enters and dies triggers. Each of those events triggers the same mandatory exile of one target permanent.",
@@ -131,6 +146,16 @@
     ],
     "order": "surveil 2, draw -> lose, surveil 2, draw"
   },
+  "Last One Standing": {
+    "reason": "wording",
+    "note": "Every creature but the one chosen at random is the rest.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "other"
+    ]
+  },
   "Let's Play a Game": {
     "reason": "wording",
     "note": "Modes are chosen as the spell is cast, which Oracle text leaves out here.",
@@ -206,6 +231,16 @@
     "missing": [],
     "extra": [
       "1"
+    ]
+  },
+  "Pattern of Rebirth": {
+    "reason": "wording",
+    "note": "\"Its controller\" is the dead creature's controller.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
     ]
   },
   "Rite of the Moth": {
@@ -5302,16 +5337,6 @@
     ],
     "extra": [
       "owner"
-    ]
-  },
-  "Crackle with Power": {
-    "reason": "wording",
-    "note": "Five times X damage is damage equal to 5 times X, and \"target battles, creatures, and/or planeswalkers\" is the renderer's list for any target, whose kind also takes players.",
-    "missing": [],
-    "extra": [
-      "battle",
-      "creature",
-      "planeswalker"
     ]
   },
   "Devouring Tendrils": {
@@ -18259,16 +18284,6 @@
     "note": "The reflexive ability checks whether one or more nonland cards were exiled this way and counts them, even though the renderer abbreviates the condition as \"when it's nonland\".",
     "diff": [
       "Augusta, Order Returned: whenever ~ attacks , each player exiles a card from their graveyard . when [-one or more-] {+it's+} nonland [-cards are exiled this way-] , put that many +1/+1 counters on target attacking creature ."
-    ]
-  },
-  "Batroc the Leaper": {
-    "reason": "wording",
-    "note": "The renderer expands \"targets\" into \"target battles, creatures, and/or planeswalkers\" (the permanent types of any target alongside players).",
-    "missing": [],
-    "extra": [
-      "battle",
-      "creature",
-      "planeswalker"
     ]
   },
   "Benevolent Hydra": {
