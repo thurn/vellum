@@ -6,6 +6,7 @@
 //! Whenever you cast an Adventure or Dragon spell, Lozhan deals damage equal to that spell's mana
 //! value to any target that isn't a commander.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{SpecIx, TargetKind};

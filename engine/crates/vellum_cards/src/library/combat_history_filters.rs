@@ -180,6 +180,7 @@ const NOTHING_LEFT: &[Scenario] = &[
             ME.casts(BOLT),
             ME.targets(BEARS),
             Resolve,
+            ME.passes(),
             ME.done_attacking(),
             advance_to(2, TurnStep::Upkeep),
             ME.life(20),
