@@ -20990,5 +20990,13 @@
       "exactly",
       "otherwise"
     ]
+  },
+  "Dogmeat, Ever Loyal": {
+    "reason": "wording",
+    "note": "The renderer names the enchanted or equipped condition as a noun before \"you control\". The filter still accepts only creatures you control that are enchanted or equipped.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   }
 }
