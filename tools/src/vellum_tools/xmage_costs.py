@@ -461,6 +461,14 @@ def life_in_resolution(exporter: Exporter, action: Json) -> None:
         exporter.emit(f"setChoice({who}, true);")
 
 
+def mana_spent(floating_before: int, mana: list[Json], floating_after: int) -> int:
+    """The mana a payment put toward its cost: what floated and what the sources in `mana`
+    made, less what still floats and what the sources' own costs took, as a filter's does."""
+    made = sum(cast(int, m.get("amount", 1)) for m in mana)
+    taken = sum(sum(price) for price in xmage_pool.tap_prices(mana))
+    return floating_before + made - floating_after - taken
+
+
 def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     """A yes for each mana symbol Vellum paid with life (CR 107.4f: "a cost that
     can be paid either with one mana of its color or by paying 2 life"): as many as the player
@@ -483,10 +491,8 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
         seat = cast(int, exporter.actions[exporter.index]["player"])
         paid = sum(exporter.trace[exporter.index].pools.get(seat, []))
         if paid_at is not None:
-            paid += sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
-            paid -= sum(paid_at.pools.get(seat, []))
-            for price in xmage_pool.tap_prices(paid_at.mana):
-                paid -= sum(price)
+            floating_after = sum(paid_at.pools.get(seat, []))
+            paid = mana_spent(paid, paid_at.mana, floating_after)
         with_life = min(phyrexian, max(0, total - paid))
     colors = {symbol for symbol in symbols if symbol.endswith("/P")}
     if len(colors) > 1 and 0 < with_life < phyrexian:

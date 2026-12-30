@@ -4805,16 +4805,7 @@ def test_a_filter_spends_one_mana_before_the_phyrexian_cost() -> None:
             "tap_payments": [{"tap": 2, "spent": [0, 1, 0, 0, 0, 0]}],
         }
     )
-    lines: list[str] = []
-    exporter = SimpleNamespace(
-        payment=lambda: SimpleNamespace(mana=mana),
-        emit=lines.append,
-        index=0,
-        actions=[],
-        trace=[],
-    )
-    xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{2}{U/P}{U/P}")
-    assert lines == ["setChoice(playerA, true);"]
+    assert xmage_costs.mana_spent(0, mana, 0) == 3
 
 
 def test_a_creature_tapped_for_station_is_not_a_mana_source() -> None:

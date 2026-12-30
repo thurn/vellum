@@ -424,6 +424,9 @@ class Fixture:
             "FAKE_VALGRIND_DEB_SOURCE": str(self.valgrind_deb),
             "FAKE_SYSTEM_PKGCONFIG": str(self.system_pc),
             "VELLUM_CLOUD_CARGO_ALIAS": str(self.root / "cargo-alias"),
+            # A JDK installed on the machine running the test must not stand in for the
+            # one the script should download.
+            "VELLUM_CODEX_JVM_DIR": str(self.root / "jvm"),
         }
         env.update(extra)
         return env

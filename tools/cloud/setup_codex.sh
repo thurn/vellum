@@ -880,7 +880,7 @@ EOF
 # still compile and run on the worker, so they need a JDK and Maven even when the pack is warm.
 install_oracle_tools() {
   local candidate archive jdk_arch jdk=
-  for candidate in "${JAVA_HOME:-}" "$STATE/jdk" "${IMAGE:+$IMAGE/jdk}" /usr/lib/jvm/java-21-openjdk-*; do
+  for candidate in "${JAVA_HOME:-}" "$STATE/jdk" "${IMAGE:+$IMAGE/jdk}" "${VELLUM_CODEX_JVM_DIR:-/usr/lib/jvm}"/java-21-openjdk-*; do
     [ -n "$candidate" ] && [ -x "$candidate/bin/javac" ] || continue
     if "$candidate/bin/javac" -version 2>&1 | grep -Eq '^javac 21([. ]|$)'; then
       jdk=$candidate
