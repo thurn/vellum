@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools import bench, calibration, count_gate, progress, vm_lock
+from vellum_tools import bench, calibration, count_gate, progress, vm_host, vm_lock
 from vellum_tools.ignite import rest
 
 TOP = """Processes: 812 total
@@ -925,6 +925,13 @@ def test_only_a_checkout_without_edits_measures_a_commit(tmp_path: Path) -> None
     assert count_gate.measured_commit(tmp_path) is None
 
 
+def counted_commit(root: Path | vm_host.Commit) -> str | None:
+    """The commit a count reads: a base comes as a commit, this checkout as its folder."""
+    if isinstance(root, vm_host.Commit):
+        return root.sha
+    return count_gate.measured_commit(root)
+
+
 def test_a_failing_gate_says_what_the_base_commit_already_had(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -976,8 +983,10 @@ def test_workers_share_one_base_and_only_pay_for_their_change(
     calls: list[str | None] = []
     values: Iterator[int] = iter([1_030_200, 1_020_000, 1_030_201])
 
-    def count(*_args: object, root: Path, **_kw: object) -> tuple[int, str]:
-        calls.append(count_gate.measured_commit(root))
+    def count(
+        *_args: object, root: Path | vm_host.Commit, **_kw: object
+    ) -> tuple[int, str]:
+        calls.append(counted_commit(root))
         return 0, summary(GATE.benchmark.rsplit("::", 1)[0], next(values))
 
     monkeypatch.setattr(bench, "run_count", count)
@@ -1023,8 +1032,10 @@ def test_a_workers_count_reports_drift_that_its_base_already_had(
     monkeypatch.setattr(bench, "read_stored", lambda _: None)
     counted: list[str | None] = []
 
-    def count(*_args: object, root: Path, **_kw: object) -> tuple[int, str]:
-        counted.append(count_gate.measured_commit(root))
+    def count(
+        *_args: object, root: Path | vm_host.Commit, **_kw: object
+    ) -> tuple[int, str]:
+        counted.append(counted_commit(root))
         n = change if len(counted) == 1 else base_count
         return 0, summary(GATE.benchmark.rsplit("::", 1)[0], n)
 
