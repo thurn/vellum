@@ -12,22 +12,17 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DukeUlderRavengard
-    .abilities(&[Ability::triggered(&Trigger::step(
-        TurnStep::BeginningOfCombat,
-        Players::You,
-    ))
-    .target(&TargetSpec::permanent(Filter::All(&[
-        creature(),
-        yours(),
-    ]))
-    .other())
-    .effect(&modify(
-        target(),
-        &[
-            Modification::AddKeywords(Keywords::HASTE),
-            Modification::grant(0),
-        ],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
+            .target(&TargetSpec::permanent(Filter::All(&[creature(), yours()])).other())
+            .effect(&modify(
+                target(),
+                &[
+                    Modification::AddKeywords(Keywords::HASTE),
+                    Modification::grant(0),
+                ],
+                Duration::EndOfTurn,
+            )),
+    ])
     .grants(&[Ability::myriad()])
     .card();
