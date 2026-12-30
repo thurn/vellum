@@ -6,6 +6,7 @@
 //! that creature. For each odd result, create a 1/2 blue Bird creature token with flying named
 //! Storm Crow.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

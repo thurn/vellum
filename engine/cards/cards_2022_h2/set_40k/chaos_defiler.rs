@@ -6,6 +6,7 @@
 //! Battle Cannon — When this creature enters or dies, for each opponent, choose a nonland permanent
 //! that player controls. Destroy one of them chosen at random.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
