@@ -53,6 +53,8 @@ pub struct LeaseHub {
     pub acquired: Mutex<Vec<serde_json::Value>>,
     /// The place in the queue that a busy lease answers a waiting landing with.
     pub position: Mutex<Option<u32>>,
+    /// When a landing asked for a lease that another holder had, in order.
+    pub waited: Mutex<Vec<Timestamp>>,
     /// Who left the queue for a lease without having got it, in order.
     pub left: Mutex<Vec<String>>,
     /// Who released a lease they held, in order.
@@ -108,6 +110,7 @@ impl LeaseHub {
             leases: Mutex::new(HashMap::new()),
             acquired: Mutex::default(),
             position: Mutex::default(),
+            waited: Mutex::default(),
             left: Mutex::default(),
             released: Mutex::default(),
             acquire_hook: Mutex::default(),
@@ -358,6 +361,7 @@ impl Hub for LeaseHub {
             }) => {
                 let holder = holder.clone();
                 if let Some((other, expires)) = live.filter(|(h, _)| *h != holder) {
+                    self.waited.lock().unwrap().push(now);
                     return Ok(LeaseReply::Busy(LeaseBusy {
                         holder: Some(other),
                         expires_at: Some(expires),

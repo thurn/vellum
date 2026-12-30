@@ -333,8 +333,15 @@ impl Landing {
             if interrupted.is_none() {
                 Self::refuse_if_policy_changed(ctx)?;
             }
-            self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
-                .map_err(io)?;
+            self.begin_pass(
+                ctx,
+                (&*holder, &ticket),
+                &mut turns,
+                &mut timeline,
+                limit,
+                None,
+            )
+            .map_err(io)?;
             let tip = Self::staging_tip(ctx, Stage::BeforeChecks)?;
             if let Some(mut record) = interrupted.take() {
                 // A push that the daemon began before it stopped landed only if its commit is

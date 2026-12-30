@@ -1,8 +1,10 @@
 //! What a landing by verdict runs again on its replayed commit.
 
+use std::collections::HashSet;
+
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
-use ignite_core::traits::Rebase;
+use ignite_core::traits::{Error, Rebase};
 
 use super::super::both_sides::Sides;
 use super::super::env::CheckVerdict;
@@ -141,6 +143,99 @@ impl Recheck<'_> {
             )
             .collect::<Vec<_>>()
             .join(", ")
+    }
+}
+
+/// What every pass of one landing plans its recheck from.
+pub(super) struct Planner<'a> {
+    pub source: &'a std::sync::Arc<Replay>,
+    /// The branch's base and head.
+    pub at: &'a Rebased,
+    /// The base the change was judged on.
+    pub gated_on: &'a Commit,
+    /// The files the change touches.
+    pub changed: &'a [String],
+    pub repairs: &'a [CheckName],
+    /// The switched-off checks that the ticket holds and the gate passed.
+    pub held: &'a [CheckName],
+    /// The families that a replay runs again (see [`Landing::replay_families`]).
+    pub families: &'a [String],
+}
+
+/// A replay with what it runs again before it is pushed.
+pub(super) struct Plan {
+    pub candidate: Rebased,
+    named: Vec<CheckName>,
+    pub families: Vec<String>,
+    sides: Sides,
+    /// The files whose conflicts the replay resolved.
+    pub merged: Option<Vec<String>>,
+}
+
+impl Planner<'_> {
+    /// Finds what `candidate` runs again. `left` holds the checks that the gate left to the replay
+    /// and no pass has cleared yet.
+    pub(super) fn plan(
+        &self,
+        landing: &Landing,
+        ctx: &Context,
+        candidate: Rebased,
+        left: &[CheckName],
+    ) -> Result<Plan, Stop> {
+        let io = |error: Error| Box::new(error_reply(&error));
+        let (onto, replayed) = (&candidate.onto, &candidate.head);
+        let overlap = &ctx.config.land.recheck_on_overlap;
+        let overlaps =
+            self.gated_on != onto && !overlap.is_empty() && !self.changed.is_empty() && {
+                let own: HashSet<&str> = self.changed.iter().map(String::as_str).collect();
+                let landed = ctx.git.changed(self.gated_on, onto).map_err(io)?;
+                landed.iter().any(|path| own.contains(path.as_str()))
+            };
+        let mut named = if overlaps {
+            overlap.clone()
+        } else {
+            Vec::new()
+        };
+        let required = self.repairs.iter().filter(|_| self.at.head != *replayed);
+        for check in required.chain(left) {
+            if !named.contains(check) {
+                named.push(check.clone());
+            }
+        }
+        // The gate never compiled the change together with the commits landed since its
+        // base, so a build family it judged runs again on the replay, where both touch it.
+        // So do the checks the change names for its replay.
+        // Text merged from both sides' additions is linted whatever the settings say.
+        let merged = self.source.merged(ctx, onto).map_err(io)?;
+        let linted = Landing::with_lint(ctx, self.families, merged.is_some());
+        let (families, sides) = landing
+            .replayed_builds(ctx, &linted, self.gated_on, self.at, (onto, replayed))
+            .map_err(io)?;
+        Ok(Plan {
+            candidate,
+            named,
+            families,
+            sides,
+            merged,
+        })
+    }
+
+    pub(super) fn recheck<'a>(&'a self, plan: &'a Plan, left: &'a [CheckName]) -> Recheck<'a> {
+        // The gate passed the held checks on its own base only (see `held`).
+        let rechecks_held = *self.gated_on != plan.candidate.onto;
+        Recheck {
+            source: self.source,
+            held: if rechecks_held { self.held } else { &[] },
+            repairs: self.repairs,
+            checks: &plan.named,
+            left,
+            families: &plan.families,
+            tree_families: &plan.families,
+            sides: &plan.sides,
+            known: &[],
+            merged: plan.merged.as_deref(),
+            gated_on: self.gated_on,
+        }
     }
 }
 

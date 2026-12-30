@@ -93,6 +93,9 @@
 //! turn that has checks to run and no kept tree ends before they begin, and the pass goes on
 //! without the lease ([`Turns::needs_kept_tree`]).
 //!
+//! A landing by verdict that keeps its tree and is first or second in the queue runs the checks of
+//! its turn on the newest tip while it waits (see [`ahead`]).
+//!
 //! The turn ends, and the lease is free again, at its limit, when a check fails, when a build is
 //! deferred until a reader of the checkout ends, when
 //! no landing tree is free within [`TREE_WAIT_S`], and whenever the landing ends. A landing whose
@@ -111,7 +114,7 @@ use ignite_core::traits::Result;
 use ignite_store::local::land_lost_passes;
 
 use super::kept_tree::Kept;
-use super::lease::{HeldLease, Pass, Want};
+use super::lease::{HeldLease, Pass, Queued, Want};
 use super::possibly_fixed::Doubted;
 use super::protection::Seen;
 use super::replies::gave_up;
@@ -157,6 +160,14 @@ const POLL: Duration = if cfg!(test) {
     Duration::from_millis(1)
 } else {
     Duration::from_secs(5)
+};
+
+/// How often a landing asks for the lease while it runs its checks ahead of its turn. The hub keeps
+/// a free lease for the head of its queue, so a longer pause would leave the lease unused.
+const ASK: Duration = if cfg!(test) {
+    Duration::from_millis(1)
+} else {
+    Duration::from_secs(2)
 };
 
 /// The lease held for a turn.
@@ -271,6 +282,11 @@ pub(super) struct Turns {
     turn: Mutex<Option<Turn>>,
     /// The lease that this pass took for its push, kept for the next one, which is a turn.
     kept_lease: Option<HeldLease>,
+    /// The landing's place in the queue for the lease, kept from a pass that lost the tip while it
+    /// waited to push, for the turn that the next one asks for.
+    pub(super) place: Option<Queued>,
+    /// The runs of checks ahead of the landing's turn (see [`ahead`]).
+    ahead: ahead::Runs,
     pub(super) kept: Kept,
     /// How many seconds this landing has waited for protected ones (see `super::protection`).
     pub(super) waited_protected_s: f64,
@@ -688,7 +704,9 @@ impl Landing {
     /// The lease for the push: the turn's, or one taken now. The inner `Err` says why the pass is
     /// lost instead: another landing has taken the lease over, or `staging` has moved from the
     /// pass's tip while this one waited. It leaves the queue for that only when it would not keep
-    /// the lease for its next pass ([`Turns::long_pass`]). A lease that the hub never granted was
+    /// the lease for its next pass ([`Turns::long_pass`]). Otherwise its pass ends once it is near
+    /// the front, and it keeps its place, so that the next pass builds while it waits for its turn
+    /// (see [`ahead`]). A lease that the hub never granted was
     /// not lost when another landing turns out to have it: the landing goes back to the queue with
     /// its pass, which still counts if the tip has not moved once it gets the lease.
     ///
@@ -724,11 +742,12 @@ impl Landing {
                 return taken_over();
             }
         }
-        let mut pass = turns.long_pass().then(|| Pass::on(tip, ctx.clock.now()));
+        let long = turns.long_pass();
+        let ends = long || turns.may_build_ahead();
+        let mut pass = ends.then(|| Pass::on(tip, ctx.clock.now(), long));
         loop {
-            let lost = turns.passes - 1;
-            let want = Want::Push(turns, pass.as_mut());
-            let Some(lease) = self.acquire(ctx, holder, ticket, lost, want)? else {
+            let (lost, want) = (turns.passes - 1, Want::Push(pass.as_mut()));
+            let Some(lease) = self.acquire(ctx, holder, ticket, lost, turns, want)? else {
                 return match pass.and_then(|pass| pass.ended) {
                     Some(moved) => Ok(Err(moved)),
                     None => taken_over(),
@@ -757,6 +776,7 @@ impl Landing {
     }
 }
 
+pub(super) mod ahead;
 mod begin;
 mod limited;
 pub(in crate::land) mod read;

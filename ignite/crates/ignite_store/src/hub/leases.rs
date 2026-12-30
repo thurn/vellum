@@ -294,8 +294,8 @@ fn only_pushes(op: &LeaseOp) -> bool {
 /// The order of the queue, greatest first, for a caller of [`rank`] `lost`.
 ///
 /// A landing that only pushes needs the lease for about 2 seconds, and its checks are for the tip
-/// as it is: a turn that goes first and lands makes them stale. A landing that waits for its turn
-/// has begun no checks yet, so a push ahead of it costs it nothing else. On December 23, 2026 a
+/// as it is: a turn that goes first and lands makes them stale. Of the landings that wait for their
+/// turn only the first two may have run checks, and only those a push touches run again. On December 23, 2026 a
 /// change of three lines had passed its checks at 8:58 PM Pacific and then waited 31 minutes for
 /// the lease, of which 12 turns held it for 1,788 seconds.
 ///
