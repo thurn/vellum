@@ -326,7 +326,7 @@ impl BuildManager {
             if !short() {
                 break;
             }
-            if let Err(error) = trees.discard_output(tree, &output) {
+            if let Err(error) = trees.discard_unlinked(tree, &output, &mut BTreeSet::new()) {
                 eprintln!("ignite: could not discard {output} in {tree}: {error}");
             }
         }
@@ -400,7 +400,7 @@ impl BuildManager {
                 if !short() {
                     break;
                 }
-                match trees.discard_output(tree, &output) {
+                match trees.discard_unlinked(tree, &output, &mut BTreeSet::new()) {
                     Ok(bytes) => reclaimed = reclaimed.saturating_add(bytes),
                     Err(error) => {
                         eprintln!("ignite: could not discard {output} in {tree}: {error}");

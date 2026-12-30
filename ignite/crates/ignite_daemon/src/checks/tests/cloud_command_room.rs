@@ -461,6 +461,73 @@ fn a_short_landing_reclaims_cold_outside_and_idle_checkout_targets_before_checks
     assert!(active.join("output").is_file());
 }
 
+/// Gives the client's output directory in `checkout` a program that is a hard link to the one in
+/// the shared `target`, as Cargo does, and returns that directory.
+#[cfg(unix)]
+fn add_linked_client(checkout: &Path) -> PathBuf {
+    let unit = checkout.join("target/debug/build/client");
+    fs::create_dir_all(&unit).unwrap();
+    fs::write(unit.join("client"), [1; 4096]).unwrap();
+    let client = checkout.join("client/target/debug");
+    fs::create_dir_all(&client).unwrap();
+    fs::hard_link(unit.join("client"), client.join("client")).unwrap();
+    client
+}
+
+/// Deleting the client's output would free nothing and make its next build link it again. The
+/// lint target holds files of its own, so deleting that is what lets the checks start.
+#[cfg(unix)]
+#[test]
+fn a_short_landing_and_its_rebased_pass_keep_an_output_of_hard_links() {
+    let mut container = Container::new(&family("alpha", false), &["alpha:a"], 3 * GB, Vec::new());
+    let client = add_linked_client(&container.checkout.repo);
+    let clippy = container.checkout.repo.join("engine/target/clippy");
+    container.add_target(clippy.clone(), 3 * GB / 2);
+    container.reclaimable = ["client/target/debug", "engine/target/clippy"]
+        .map(str::to_owned)
+        .into();
+    let compiled = &container.checkout.trees.config().compiled_outputs;
+    compiled.set(container.reclaimable.clone());
+    for (pass, version) in ["tree-1", "tree-2"].into_iter().enumerate() {
+        let git = &container.world.git;
+        git.set_tree_id(&container.checkout.repo, version);
+        let gate = container.land();
+        assert!(gate.run.passed(), "pass {pass}: {gate:?}");
+        assert!(client.join("client").is_file());
+        assert!(!clippy.exists());
+    }
+}
+
+/// A command that reads the checkout keeps it from being trimmed, so the check looks for room
+/// 30 times. It measures the output of hard links once, and is then refused.
+#[cfg(unix)]
+#[test]
+fn a_full_disk_refuses_after_measuring_an_output_of_hard_links_once() {
+    let mut container = Container::new(&family("alpha", false), &["alpha:a"], GB, Vec::new());
+    let client = add_linked_client(&container.checkout.repo);
+    container.reclaimable = ["client/target/debug".to_owned()].into();
+    let trees = &container.checkout.trees;
+    let compiled = &trees.config().compiled_outputs;
+    compiled.set(["target", "client/target/debug"].map(str::to_owned).into());
+    let reader = crate::trees::command_lock(&container.checkout.repo).unwrap();
+    reader.lock_shared().unwrap();
+    let room = Arc::new(CommandRoom::with_probe(
+        trees,
+        container.volume.clone(),
+        10 * GB,
+        container.reclaimable.clone(),
+    ));
+    let (admitted, scans) = crate::trees::tests::count_size_scans(|| {
+        room.admit(&container.tree, "alpha", false, &[], &|| false)
+    });
+    let Err(error) = admitted else {
+        panic!("a check started on a full disk");
+    };
+    assert!(error.to_string().contains("disk space ran out"), "{error}");
+    assert_eq!(scans.iter().filter(|dir| **dir == client).count(), 1);
+    assert!(client.join("client").is_file());
+}
+
 #[cfg(unix)]
 #[test]
 fn a_running_landing_reclaims_idle_targets_before_ending_a_check_for_low_disk() {

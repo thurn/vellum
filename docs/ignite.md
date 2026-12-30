@@ -10506,6 +10506,12 @@ the exclusive tree command lock. The daemon checks free space on the checkout's
 volume before it admits the build or reports the shortfall. For engine Rust
 tests, the reclaimable directory is Clippy's separate Cargo target.
 
+Cargo gives the client's and the engine's output directories hard links to
+programs in the shared `target`, so deleting `client/target/debug` can free
+almost nothing. The daemon leaves such a directory in place when it makes room
+this way, and counts only bytes without a link elsewhere as freed. `discard_first`
+(below) still deletes it, because it goes on to delete `target` too.
+
 `[pool.cloud] discard_first.<product>` lists output directories that a build of
 that product deletes, in order, before the cleanup above, while less than 10 GB
 is free beside the product's `cold_gb` (which counts only for a cold build). It

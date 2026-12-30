@@ -277,7 +277,7 @@ impl BuildManager {
             .iter()
             .cloned()
             .collect();
-        crate::trees::room_candidate_bytes(&root, &outputs).ok()
+        crate::trees::output_bytes(&root, &outputs).ok()
     }
 
     /// Forgets the recorded builds of `tree`.

@@ -21,6 +21,7 @@ use crate::supervise::Run;
 
 mod cleanup;
 mod commands;
+mod discard;
 mod evict;
 mod freeze;
 mod occupancy;

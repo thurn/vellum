@@ -223,6 +223,7 @@ impl CommandRoom {
         let headroom = self.headroom;
         let growth = if compiles { headroom } else { 0 };
         let mut rechecks = CLEANUP_RECHECKS;
+        let mut linked = (0, BTreeSet::new());
         let mut waiting: Option<crate::steps::Waiting> = None;
         loop {
             if stopped() {
@@ -263,10 +264,15 @@ impl CommandRoom {
                 (needed, peer)
             };
             let free = free.unwrap_or_default();
-            if free < START_BYTES
-                && self.reclaim_idle(&trees, tree, &path, family, required_outputs, free) > free
-            {
-                continue;
+            if free < START_BYTES {
+                // A command that ends, or builds, can remove the other links to an output.
+                if linked.0 != epoch {
+                    linked = (epoch, BTreeSet::new());
+                }
+                let short = (free, &mut linked.1);
+                if self.reclaim_idle(&trees, tree, &path, family, required_outputs, short) > free {
+                    continue;
+                }
             }
             let blocker = if let Some(peer) = peer.as_ref().filter(|_| free >= START_BYTES) {
                 // A compiling check holds the tree against incremental cleanup. Recheck
@@ -328,6 +334,8 @@ impl CommandRoom {
     /// Tries the configured rebuildable caches while the disk is critically short. Output
     /// locks protect running work, and an arriving check may name outputs it has yet to lock.
     ///
+    /// `linked` holds the outputs found to be hard links to files that stay, which this leaves.
+    ///
     /// `free` is the caller's reading of the volume. It is read again only while outside caches
     /// are measured and after a deletion, and the latest reading is returned.
     fn reclaim_idle(
@@ -337,7 +345,7 @@ impl CommandRoom {
         path: &Path,
         family: &str,
         required_outputs: &[&str],
-        free: u64,
+        (free, linked): (u64, &mut BTreeSet<String>),
     ) -> u64 {
         let latest = Cell::new(free);
         let read = || {
@@ -367,8 +375,8 @@ impl CommandRoom {
             if latest.get() >= START_BYTES {
                 break;
             }
-            // An output that is absent or in use leaves the last reading as it was.
-            match trees.discard_output(tree, output) {
+            // An output that is absent, in use or only links leaves the last reading as it was.
+            match trees.discard_unlinked(tree, output, linked) {
                 Ok(0) => {}
                 Ok(_) => read(),
                 Err(error) => {
@@ -399,7 +407,14 @@ impl CommandRoom {
             // Retry on the way down to the stop floor. A busy target from the earlier attempt
             // may have become idle, or the check may have filled the disk between polls.
             state.tried_reclaim = true;
-            self.reclaim_idle(&trees, tree, path, family, &[], free);
+            self.reclaim_idle(
+                &trees,
+                tree,
+                path,
+                family,
+                &[],
+                (free, &mut BTreeSet::new()),
+            );
             // Ending a check is final, so this reads the volume once more.
             free = self.probe.available(path).unwrap_or(free);
             state.full = (free < STOP_BYTES).then_some(free);

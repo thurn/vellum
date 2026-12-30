@@ -571,6 +571,42 @@ fn a_request_for_room_walks_a_discarded_target_only_as_part_of_the_trim() {
     assert!(!scans.contains(&target.join("clippy")), "{scans:?}");
 }
 
+/// A landing discards a 3 GB output whose program is a hard link to the one in `target`. No
+/// space comes back, so the trim that found nothing to delete still stands. Counting the 3 GB
+/// as freed made the next request measure every target again.
+#[cfg(unix)]
+#[test]
+fn discarding_hard_links_frees_nothing_and_does_not_repeat_a_trim() {
+    let f = RebasingGate::new(3 * GB, false, false);
+    let trees = &f.build_tree.trees;
+    let outputs = ["target", "client/target"].map(str::to_owned);
+    trees.config().compiled_outputs.set(outputs.into());
+    let program = f.build_tree.repo.join("target/debug/client");
+    let file = File::create(&program).unwrap();
+    file.set_len(3 * GB).unwrap();
+    let client = f.build_tree.repo.join("client/target");
+    fs::create_dir_all(&client).unwrap();
+    fs::hard_link(&program, client.join("client")).unwrap();
+    let request = |candidates: &[&str]| {
+        let candidates = candidates.iter().map(|&dir| dir.to_owned()).collect();
+        count_size_scans(|| {
+            trees
+                .reclaim_for_room(&f.tree, (FREE, GB), &candidates, || true)
+                .unwrap()
+        })
+    };
+    let (result, _) = request(&["client/target"]);
+    assert!(client.join("client").is_file());
+    assert!(matches!(result, RoomReclaim::Cleaned(0)));
+
+    let freed = trees.discard_output(&f.tree, "client/target").unwrap();
+    assert!(!client.exists());
+    let (result, scans) = request(&[]);
+    assert!(scans.is_empty(), "{scans:?}");
+    assert!(matches!(result, RoomReclaim::Cleaned(0)));
+    assert_eq!(freed, 0);
+}
+
 #[cfg(unix)]
 #[path = "cloud_outside_room.rs"]
 mod outside;

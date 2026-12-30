@@ -6,6 +6,69 @@ use std::{fs, io};
 
 use super::ceiling::{Size, logical_file_bytes};
 
+/// How little of an output must be left to free, as a share of its files' sizes, for its
+/// deletion to be worthless.
+const WORTHLESS_SHARE: u64 = 16;
+
+/// What deleting some directories would free. Cargo keeps compiled crates in one directory that
+/// several workspaces share, and gives each workspace's output directory hard links to the
+/// programs in it. Deleting such an output directory frees almost nothing, because the shared
+/// directory still holds the files.
+#[derive(Debug, Default, Clone)]
+pub(in crate::trees) struct Freeable {
+    /// The size of every file, with files that share an inode counted once.
+    total: u64,
+    /// The size of the files that have no link outside the directories.
+    bytes: u64,
+    links: HashMap<(u64, u64), u64>,
+}
+
+impl Freeable {
+    pub(in crate::trees) fn measure(dirs: &[PathBuf]) -> io::Result<Self> {
+        let mut found = Self::default();
+        let count = |_: &Path, meta: &fs::Metadata| {
+            found.add(meta);
+            0
+        };
+        measure_noting(dirs, count, &mut |_, _| ())?;
+        Ok(found)
+    }
+
+    #[cfg(unix)]
+    fn add(&mut self, meta: &fs::Metadata) {
+        use std::os::unix::fs::MetadataExt as _;
+
+        let mut met = 1;
+        if meta.nlink() > 1 {
+            let links = self.links.entry((meta.dev(), meta.ino())).or_default();
+            *links += 1;
+            met = *links;
+        }
+        if met == 1 {
+            self.total = self.total.saturating_add(meta.len());
+        }
+        if met == meta.nlink() {
+            self.bytes = self.bytes.saturating_add(meta.len());
+        }
+    }
+
+    #[cfg(not(unix))]
+    fn add(&mut self, meta: &fs::Metadata) {
+        self.total = self.total.saturating_add(meta.len());
+        self.bytes = self.bytes.saturating_add(meta.len());
+    }
+
+    pub(in crate::trees) fn bytes(&self) -> u64 {
+        self.bytes
+    }
+
+    /// Whether nearly all the bytes would stay on the disk, held by links elsewhere. The next
+    /// build would then have to make the directory again for no gain in space.
+    pub(in crate::trees) fn is_worthless(&self) -> bool {
+        self.bytes < self.total / WORTHLESS_SHARE
+    }
+}
+
 /// The sizes of the directories that a cleanup later deletes one at a time, as its last walk of
 /// the outputs found them: every incremental cache, and the directories in `wanted`. A size
 /// stays true only while the lock that keeps commands off those directories is held.
@@ -13,15 +76,21 @@ use super::ceiling::{Size, logical_file_bytes};
 pub(in crate::trees) struct Known {
     wanted: Vec<PathBuf>,
     bytes: HashMap<PathBuf, u64>,
+    /// What deleting each directory in `wanted` would free.
+    freeable: HashMap<PathBuf, Freeable>,
 }
 
 impl Known {
-    /// Also notes the sizes of `wanted`.
+    /// Also notes what deleting each of `wanted` would free.
     pub(in crate::trees) fn noting(wanted: Vec<PathBuf>) -> Self {
         Self {
             wanted,
-            bytes: HashMap::new(),
+            ..Self::default()
         }
+    }
+
+    pub(in crate::trees) fn freeable(&self, path: &Path) -> Option<&Freeable> {
+        self.freeable.get(path)
     }
 
     pub(in crate::trees) fn get(&self, path: &Path) -> Option<u64> {
@@ -31,17 +100,26 @@ impl Known {
     /// Measures `dirs` and notes the sizes met on the way, replacing those of an earlier walk.
     pub(super) fn walk(&mut self, size: Size, dirs: &[PathBuf]) -> io::Result<u64> {
         self.bytes.clear();
+        self.freeable.clear();
         // Cleanups for room delete by logical size.
         let Size::Logical = size else {
             return size.measure(dirs);
         };
-        let (wanted, bytes) = (&self.wanted, &mut self.bytes);
-        measure_noting(dirs, logical_file_bytes(), &mut |path, size| {
+        let (wanted, freeable) = (&self.wanted, &mut self.freeable);
+        let bytes = &mut self.bytes;
+        let mut file_bytes = logical_file_bytes();
+        let count = |path: &Path, meta: &fs::Metadata| {
+            for dir in wanted.iter().filter(|dir| path.starts_with(dir)) {
+                freeable.entry(dir.clone()).or_default().add(meta);
+            }
+            file_bytes(path, meta)
+        };
+        measure_noting(dirs, count, &mut |path, size| {
             let cache = path
                 .parent()
                 .and_then(Path::file_name)
                 .is_some_and(|name| name == "incremental");
-            if cache || wanted.iter().any(|wanted| wanted == path) {
+            if cache {
                 bytes.insert(path.to_owned(), size);
             }
         })

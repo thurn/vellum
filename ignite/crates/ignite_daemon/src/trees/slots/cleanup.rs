@@ -10,9 +10,8 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{builds, rows, trees as store};
 
-use crate::build::{DiskRoom, Refusal, Use, deferred_wait, outputs_overlap, try_outputs};
+use crate::build::{DiskRoom, Refusal, deferred_wait};
 
-use super::super::seed::tree_locks;
 use super::super::{Kind, Seeding, Trees, disk, head, store_error};
 use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive};
 
@@ -511,61 +510,6 @@ impl Trees {
             self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
         }
         Ok(released)
-    }
-
-    /// Deletes the output directory `output` of `tree`, unless a command uses it. Other commands
-    /// may run in the tree meanwhile: a command that uses `output` holds its lock, and Cargo
-    /// holds the locks in its profiles. A check that was told its products are built, and has
-    /// yet to take their locks, sees the changed command lock and asks again. Returns the bytes
-    /// freed, or 0 when `output` is absent or in use.
-    pub(crate) fn discard_output(&self, tree: &TreeId, output: &str) -> Result<u64> {
-        let Some(path) = self.path(tree) else {
-            return Ok(0);
-        };
-        if Seeding::involves(&path) {
-            return Ok(0);
-        }
-        // The shared lock keeps out a cleanup of the whole tree, which needs it exclusively.
-        let mut lock = command_lock(&path)?;
-        match lock.try_lock_shared() {
-            Ok(()) => (),
-            Err(TryLockError::WouldBlock) => return Ok(0),
-            Err(TryLockError::Error(error)) => return Err(error.into()),
-        }
-        let name = [output.to_owned()];
-        let Some(dir) = disk::directories(&path, &name.clone().into())
-            .pop()
-            .filter(|dir| std::fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()))
-        else {
-            return Ok(0);
-        };
-        // A build may hold the lock of a parent or child of the directory being removed.
-        let overlapping = self.config().compiled_outputs.get();
-        let locks: Vec<_> = overlapping
-            .iter()
-            .filter(|dir| outputs_overlap(dir, output))
-            .cloned()
-            .chain(name)
-            .collect();
-        let Some(_unused) = try_outputs(&path, Some(&locks), &Use::Replace)? else {
-            return Ok(0);
-        };
-        let Some(_no_cargo) = tree_locks(&disk::profile_dirs(&dir))? else {
-            return Ok(0);
-        };
-        let _step = crate::steps::during(format!("discarding {output} in {tree} for disk space"));
-        let bytes = disk::Size::Logical.measure(std::slice::from_ref(&dir))?;
-        self.invalidate_outputs(tree, &mut lock)?;
-        let mut removed = Ok(());
-        self.releasing_outputs(&mut || removed = disk::remove_output(&dir));
-        removed?;
-        self.freed_beside_trim(tree, bytes);
-        self.report_cleanup(format!(
-            "discarded {output} in {tree} to keep incremental caches ({bytes} bytes)"
-        ));
-        let family = Some("idle compiler outputs".to_owned());
-        self.record_tree_event(&self.lock(), tree, "clean", family, Some(bytes), None);
-        Ok(bytes)
     }
 
     /// Runs a deletion of build outputs so that running builds' reservations allow for it.

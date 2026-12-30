@@ -5975,5 +5975,10 @@
     "label": "An express landing keys a passing Markdown check on `uv --version` and the lock file instead of running `uv run --project tools mdformat --version`, so each pass no longer discovers and syncs the tools project a second time: a cold pass starts 3 programs for that check instead of 4, and a pass that reuses it starts 1 instead of 2.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A cloud container short of disk leaves an output directory in place when its files are hard links into the shared `target`, because deleting it frees almost nothing, and counts only the bytes that a deletion really frees. In one container `client/target/debug` held 2.01 GB of files, of which 0.02 GB would come back. In a test, discarding such a directory used to make the next request for room trim every output directory again, and now it measures none.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

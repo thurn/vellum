@@ -83,7 +83,8 @@ impl Trees {
     }
 
     /// Trims replaced builds and incremental caches, then discards configured outputs if the
-    /// build still cannot fit. Both passes require the exclusive command lock. `free` is the
+    /// build still cannot fit, except those whose files are hard links that something else keeps
+    /// on the disk ([`Freeable`]). Both passes require the exclusive command lock. `free` is the
     /// caller's reading of the volume, and `needed` the bytes it wants beyond that.
     ///
     /// Trimming measures every build directory, which takes minutes in a full container. The
@@ -148,10 +149,14 @@ impl Trees {
             if !is_dir(&dir) {
                 continue;
             }
-            let bytes = match known.get(&dir) {
-                Some(bytes) => bytes,
-                None => Size::Logical.measure(std::slice::from_ref(&dir))?,
+            let freeable = match known.freeable(&dir) {
+                Some(freeable) => freeable.clone(),
+                None => Freeable::measure(std::slice::from_ref(&dir))?,
             };
+            if freeable.is_worthless() {
+                continue;
+            }
+            let bytes = freeable.bytes();
             if !may_discard() {
                 break;
             }
@@ -363,10 +368,20 @@ pub(crate) enum RoomReclaim {
     Blocked(String),
 }
 
+/// The bytes that deleting `candidates` together would free.
 pub(crate) fn room_candidate_bytes(path: &Path, candidates: &BTreeSet<String>) -> io::Result<u64> {
-    let mut dirs = directories(path, candidates);
+    Ok(Freeable::measure(&present(path, candidates))?.bytes())
+}
+
+/// The bytes that `outputs` hold, whether or not something else has links to their files.
+pub(crate) fn output_bytes(path: &Path, outputs: &BTreeSet<String>) -> io::Result<u64> {
+    Size::Logical.measure(&present(path, outputs))
+}
+
+fn present(path: &Path, outputs: &BTreeSet<String>) -> Vec<PathBuf> {
+    let mut dirs = directories(path, outputs);
     dirs.retain(|dir| fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()));
-    Size::Logical.measure(&dirs)
+    dirs
 }
 
 pub(super) fn id_of(row: &rows::Tree) -> Result<TreeId> {
@@ -678,5 +693,5 @@ pub(super) use ceiling::{
     CleanupMode, Eviction, Measurement, Size, clean, directories, reclaim, reclaim_unused_caches,
     size,
 };
-pub(super) use known::Known;
+pub(super) use known::{Freeable, Known};
 pub(crate) use largest::largest_directories;
