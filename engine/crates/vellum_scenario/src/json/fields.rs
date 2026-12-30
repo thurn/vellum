@@ -42,7 +42,7 @@ pub(crate) fn face_ix<S: Serializer>(face: &FaceIx, s: S) -> Result<S::Ok, S::Er
 /// Casting options, as a bitmask over the face's list.
 #[allow(clippy::trivially_copy_pass_by_ref)] // the signature `serialize_with` calls
 pub(crate) fn castings<S: Serializer>(costs: &Castings, s: S) -> Result<S::Ok, S::Error> {
-    s.serialize_u8(costs.bits())
+    s.serialize_u16(costs.bits())
 }
 
 /// A player, as their seat number.

@@ -1,6 +1,6 @@
 //! [`Castings`] methods for granted keyword costs and added graveyard permissions.
 
-use super::{AddedGrant, Castings, GrantedKeyword, KeyedGrant, KeyedGrants};
+use super::{Castings, GrantedKeyword, KeyedGrant, KeyedGrants};
 
 impl Castings {
     /// The bits of a cast for a keyword cost a rule change gives: those of [`Castings::FREE`]
@@ -36,7 +36,8 @@ impl Castings {
                 && !self.has_granted_mayhem()
                 && !self.has_granted_harmonize()
                 && !self.has_granted_emerge()
-                && self.granted_keyed().is_none(),
+                && self.granted_keyed().is_none()
+                && self.added_way().is_none(),
             "one alternative cost at most"
         );
         let code = match number {
@@ -49,7 +50,7 @@ impl Castings {
             Castings::retraces_with(number) || !self.retraces(),
             "no code for that cost with a granted retrace"
         );
-        Castings(self.0 | code)
+        Castings(self.0 | code, self.1)
     }
 
     /// Whether a cast for the cost numbered `number` ([`Castings::with_keyed`]) may be a granted
@@ -77,37 +78,23 @@ impl Castings {
         }
     }
 
-    /// The codes of a cast for what a permission asks beside its other costs, by the number of the
-    /// way ([`KeyedGrants::added`]): the bits of [`Castings::GRANTED_HARMONIZE`] with those
-    /// of [`Castings::GRANTED_MAYHEM`] or [`Castings::ESCAPE`]. Two of those are alternative costs,
-    /// so no other cast has both.
-    const ADDED_WAYS: [Castings; AddedGrant::MOST_WAYS as usize] = [
-        Castings(Castings::GRANTED_HARMONIZE.0 | Castings::GRANTED_MAYHEM.0),
-        Castings(Castings::GRANTED_HARMONIZE.0 | Castings::ESCAPE.0),
-    ];
-
     /// The same options, cast from a graveyard or the top of a library for what a permission asks
-    /// beside the other costs, paid the way numbered `way` ([`KeyedGrants::added`]).
+    /// beside the other costs, paid the way numbered `way` ([`KeyedGrants::added`]). The number
+    /// has a byte of its own: the four bits of the codes are all taken, and a game's cards may
+    /// ask for many such costs.
     #[must_use]
     pub const fn with_added_way(self, way: u8) -> Castings {
         assert!(
-            self.0 & Castings::UNLISTED == 0,
+            self.0 & Castings::UNLISTED == 0 && self.1 == 0,
             "one way that no face lists at most"
         );
-        Castings(self.0 | Castings::ADDED_WAYS[way as usize].0)
+        Castings(self.0, way + 1)
     }
 
     /// The number of the way a cast pays what a permission asks beside its other costs
     /// ([`Castings::with_added_way`]).
     pub const fn added_way(self) -> Option<u8> {
-        let code = self.0 & Castings::UNLISTED;
-        if code == Castings::ADDED_WAYS[0].0 {
-            Some(0)
-        } else if code == Castings::ADDED_WAYS[1].0 {
-            Some(1)
-        } else {
-            None
-        }
+        self.1.checked_sub(1)
     }
 
     /// Whether the cast pays the warp cost a rule change gives ([`crate::Governed::GrantWarp`]),
@@ -167,7 +154,7 @@ impl Castings {
 mod tests {
     use super::*;
     use crate::{
-        AddedBy, CastingKind, CastingKinds, CastingOption, Cost, CostKeyword, CostPart,
+        AddedBy, AddedGrant, CastingKind, CastingKinds, CastingOption, Cost, CostKeyword, CostPart,
         CounterKind, Face, Filter, ManaCost, mana,
     };
 
@@ -324,10 +311,6 @@ mod tests {
             enters_with: Some(CounterKind::Finality),
         };
         assert!(grants.add_beside(forage) && grants.add_beside(forage));
-        assert!(!grants.add_beside(AddedGrant {
-            enters_with: None,
-            ..forage
-        }));
         assert_eq!(forage.ways().collect::<Vec<_>>(), [0, 1]);
         for (way, cost) in [(0, Cost::FORAGE_EXILE), (1, Cost::FORAGE_SACRIFICE)] {
             let costs = Castings::only(1).with_added_way(way);
@@ -363,7 +346,7 @@ mod tests {
     }
 
     /// Maestros Ascendancy's cost and Falco Spara's have a way each, told apart by its number, and
-    /// leave no room for a third.
+    /// a third cost beside them has one of its own too.
     #[test]
     fn two_added_costs_with_one_way_each_have_numbers_of_their_own() {
         const SACRIFICE: &[CostPart] = &[CostPart::sacrifice(Filter::Any)];
@@ -379,7 +362,7 @@ mod tests {
         let library = grant(AddedBy::LibraryTop, COUNTER);
         let mut grants = KeyedGrants::NONE;
         assert!(grants.add_beside(graveyard) && grants.add_beside(library));
-        assert!(!grants.add_beside(grant(AddedBy::GraveyardRule, COUNTER)));
+        assert!(grants.add_beside(grant(AddedBy::GraveyardRule, COUNTER)));
         let paid = |way| -> Vec<_> {
             (Castings::NONE
                 .with_added_way(way)

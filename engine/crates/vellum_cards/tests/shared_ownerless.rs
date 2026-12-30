@@ -1,9 +1,10 @@
 //! Questions about cards in a shared library or graveyard, which have no owner there.
 
 use vellum_cards::{CARDS, names};
+use vellum_engine::card::{Castings, FaceIx};
 use vellum_scenario::Live;
 use vellum_scenario::prelude::{
-    DecisionKind, ME, P0, P1, Resolve, Scenario, THEM, TurnStep, Zone, advance_to,
+    Action, DecisionKind, ME, P0, P1, Resolve, Scenario, THEM, TurnStep, Zone, advance_to,
 };
 use vellum_scenario::run;
 
@@ -74,6 +75,43 @@ fn a_delayed_cast_trigger_reads_its_amount_after_its_card_reached_the_shared_gra
             Resolve,
             Resolve,
             THEM.life(14),
+        ]);
+
+    run(&CARDS, &SCENARIO).unwrap();
+}
+
+/// Osteomancer Adept's permission has two ways to pay, to exile three cards or to sacrifice a
+/// Food. A shared-deck game's one library may hold other cards that ask for a cost of their own
+/// beside a spell's others, so the game table needs room for all of them at once.
+#[test]
+fn osteomancer_adept_shares_a_deck_with_other_cards_that_add_a_cost_to_a_cast() {
+    const SCENARIO: Scenario = Scenario::new("Osteomancer Adept in a shared-deck game")
+        .battlefield(
+            P0,
+            &[names::OSTEOMANCER_ADEPT, names::FOREST, names::FOREST],
+        )
+        .shared_graveyard(&[
+            names::GRIZZLY_BEARS,
+            names::PLAINS,
+            names::PLAINS,
+            names::PLAINS,
+        ])
+        .shared_library(&[
+            names::MAESTROS_ASCENDANCY,
+            names::FALCO_SPARA_PACTWEAVER,
+            names::INTO_THE_PIT,
+        ])
+        .actions(&[
+            ME.activates(names::OSTEOMANCER_ADEPT, 0),
+            Resolve,
+            // The way numbered 0 exiles three cards; there is no Food to sacrifice.
+            Action::Cast {
+                player: P0,
+                card: names::GRIZZLY_BEARS,
+                face: FaceIx::FRONT,
+                costs: Castings::NONE.with_added_way(0),
+            },
+            ME.has_cards(Zone::Exile, 3),
         ]);
 
     run(&CARDS, &SCENARIO).unwrap();

@@ -13,6 +13,12 @@ was not found and fixed in the same session. Newest first.
   from one permanent, because `Permanent` names both. Guard:
   `each_token_entering_together_gets_one_counter_from_that_creature` in
   `vellum_rules_tests`.
+- A game whose cards asked for more than two ways of paying a cost beside a
+  cast's others, as Osteomancer Adept's two ways to forage with any other such
+  permission, was refused before its first choice. A cast named the way by one
+  of the two codes left in `Castings`, and nothing tied that limit to the number
+  of cards a game holds. The number now has a byte of its own. Guard:
+  `osteomancer_adept_shares_a_deck_with_other_cards_that_add_a_cost_to_a_cast`.
 
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
