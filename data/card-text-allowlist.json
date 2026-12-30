@@ -20890,5 +20890,57 @@
       "chosen",
       "owner"
     ]
+  },
+  "Stolen Strategy": {
+    "reason": "wording",
+    "note": "Exiling the top card of each opponent's library moves the same cards whether the text names your instruction or each opponent's library, and the permission covers every card exiled this way.",
+    "missing": [
+      "among",
+      "exiled",
+      "spell"
+    ],
+    "extra": []
+  },
+  "Bottle-Cap Blast": {
+    "reason": "wording",
+    "note": "The Treasure count is the excess damage dealt to the one target this way, which is 0 for a player; the renderer calls a damaged permanent that creature.",
+    "missing": [
+      "many",
+      "permanent",
+      "was"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Marcus, Mutant Mayor": {
+    "reason": "wording",
+    "note": "\"Otherwise\" is the case where that creature doesn't have a +1/+1 counter on it.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Perception Bobblehead": {
+    "reason": "wording",
+    "note": "Mana values are whole numbers, so less than 4 is 3 or less.",
+    "missing": [
+      "3",
+      "most"
+    ],
+    "extra": [
+      "4",
+      "less"
+    ]
+  },
+  "White Glove Gourmand": {
+    "reason": "wording",
+    "note": "The Gourmand is on the battlefield when its ability triggers, so any Human that died this turn is another one.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
   }
 }
