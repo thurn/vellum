@@ -32,7 +32,7 @@ pub static CARD: CardDef = Printed::ElturelSurvivors
 pub mod scenarios {
     use crate::prelude::*;
 
-    const SURVIVORS: Card = Card::ElturelSurvivors;
+    const SURVIVORS: &str = Card::ElturelSurvivors;
 
     pub const SCENARIOS: &[Scenario] = &[
         // The myriad trigger is still on the stack, so there is one Elturel Survivors.
@@ -49,7 +49,7 @@ pub mod scenarios {
                 ME.answers(
                     DecisionKind::AttackTarget,
                     Pick::Player {
-                        player: P2.seat(),
+                        player: P2,
                     },
                 ),
                 ME.pt(SURVIVORS, 3, 4),
