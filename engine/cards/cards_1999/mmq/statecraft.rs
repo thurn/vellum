@@ -9,10 +9,7 @@
 use crate::prelude::*;
 use vellum_card::Replaced;
 
-const YOURS: Filter = Filter::All(&[
-    Filter::Types(Types::CREATURE),
-    Filter::Whose(&Players::You),
-]);
+const YOURS: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
 
 pub static CARD: CardDef = Printed::Statecraft
     .abilities(&[

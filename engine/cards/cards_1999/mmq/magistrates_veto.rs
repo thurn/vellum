@@ -13,10 +13,7 @@ pub static CARD: CardDef = Printed::MagistratesVeto
         players: Players::You,
         what: Governed::Block(permanents(Filter::All(&[
             Filter::Types(Types::CREATURE),
-            Filter::AnyOf(&[
-                Filter::Colors(Colors::WHITE),
-                Filter::Colors(Colors::BLUE),
-            ]),
+            Filter::AnyOf(&[Filter::Colors(Colors::WHITE), Filter::Colors(Colors::BLUE)]),
         ]))),
         when: When::Never,
     })])

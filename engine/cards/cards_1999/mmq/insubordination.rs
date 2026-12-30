@@ -18,7 +18,10 @@ pub static CARD: CardDef = Printed::Insubordination
             Players::ControllerOf(Objects::AttachedTo),
         ))
         .effect(&if_then(
-            Condition::Not(&Condition::Is(Objects::AttachedTo, Filter::AttackedThisTurn)),
+            Condition::Not(&Condition::Is(
+                Objects::AttachedTo,
+                Filter::AttackedThisTurn,
+            )),
             &deal_damage_to(that_player(), 2),
         )),
     ])

@@ -12,19 +12,18 @@ use crate::prelude::*;
 static MINION: CardDef = Token::MinionToken.card();
 
 pub static CARD: CardDef = Printed::InfernalGenesis
-    .abilities(&[Ability::triggered(&Trigger::step(
-        TurnStep::Upkeep,
-        Players::EachPlayer,
-    ))
-    .where_x()
-    .effect(&sequence(&[
-        mill(that_player(), 1),
-        create_tokens_arriving(
-            that_player(),
-            &MINION,
-            Amount::ManaValue(those()),
-            Arrival::NONE,
-        ),
-    ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
+            .where_x()
+            .effect(&sequence(&[
+                mill(that_player(), 1),
+                create_tokens_arriving(
+                    that_player(),
+                    &MINION,
+                    Amount::ManaValue(those()),
+                    Arrival::NONE,
+                ),
+            ])),
+    ])
     .card()
     .creating(&[&MINION]);
