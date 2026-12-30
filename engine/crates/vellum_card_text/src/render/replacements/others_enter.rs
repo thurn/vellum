@@ -8,7 +8,7 @@ use super::super::words::{number, with_article};
 use super::replacement_destination;
 use crate::ability::Ability;
 use crate::characteristics::Subtype;
-use crate::continuous::{Duration, Replaced, Rewrite};
+use crate::continuous::{Duration, Modification, Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::filter::{Filter, Stat};
@@ -148,6 +148,30 @@ impl Ctx {
             "each other {what} enters with a number of additional {name} counters on it equal to \
              {amount} and as {subtype} in addition to its other types"
         )
+    }
+
+    /// "As a historic permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to
+    /// its other types" ([`Rewrite::EnterModified`]).
+    pub(super) fn others_enter_modified(
+        &mut self,
+        objects: Filter,
+        changes: &[Modification],
+    ) -> String {
+        let noun = Kind::Permanent;
+        let what = self.noun(objects, noun).indefinite(noun);
+        let (mut size, mut subtypes, mut types) = (Vec::new(), Vec::new(), Vec::new());
+        for change in changes {
+            if let Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)) = change
+            {
+                size.push(format!("{power}/{toughness}"));
+            } else if let Modification::AddSubtypeWord(word) = change {
+                subtypes.push(word.read(&self.words).name().to_owned());
+            } else if let Modification::AddTypes(set) = change {
+                types.push(super::super::words::type_line(*set));
+            }
+        }
+        let becomes = with_article(&[size, subtypes, types].concat().join(" "));
+        format!("as {what} enters, it becomes {becomes} in addition to its other types")
     }
 
     /// "For each kind of counter on this creature, each other Dinosaur you control enters with a

@@ -27,6 +27,7 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             PlayerRules::LIFE_CANT_CHANGE,
             "a life total that can't change",
         ),
+        (PlayerRules::CANT_LOSE_LIFE, "a prohibition on losing life"),
         (
             PlayerRules::PROTECTION_FROM_EVERYTHING,
             "protection from everything",

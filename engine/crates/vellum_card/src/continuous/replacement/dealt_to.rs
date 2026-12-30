@@ -343,6 +343,16 @@ impl Replacement {
         }
     }
 
+    /// "If [a source] would deal damage to [a creature], prevent that damage and that creature's
+    /// owner shuffles it into their library" ([`Rewrite::PreventAndShuffleIntoLibrary`]), of the
+    /// damage `matching` accepts, whose recipients are permanents. (Weeping Angel)
+    pub const fn prevents_damage_to_shuffle(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndShuffleIntoLibrary,
+        }
+    }
+
     /// "If [a source] would deal damage to [a recipient], prevent that damage. Create a [token] for
     /// each 1 damage prevented this way" ([`Rewrite::PreventAndCreateTokens`]), of the damage
     /// `matching` accepts. The card must list the token among those it creates. (Hostility)

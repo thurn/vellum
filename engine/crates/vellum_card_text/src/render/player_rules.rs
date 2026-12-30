@@ -8,6 +8,17 @@ use crate::effect::{Effect, Players};
 use crate::mana::ManaColor;
 
 impl Ctx {
+    /// The subject of a clause that says what `players` can't do: "your opponents", "players".
+    fn whom_it_rules(&mut self, players: Players) -> String {
+        if players == Players::EachOpponent {
+            "your opponents".to_owned()
+        } else if players == Players::EachPlayer {
+            "players".to_owned()
+        } else {
+            self.player(players)
+        }
+    }
+
     /// A change to players themselves: "your life total can't change and you gain protection
     /// from everything" ([CR 119.8], [CR 702.16j]).
     ///
@@ -47,22 +58,22 @@ impl Ctx {
             clauses.push(self.stated(players, verb, |_| "shroud".to_owned()));
         }
         self.protection_from_opponents(players, changes, verb, &mut clauses);
-        for (bit, action) in [
-            (PlayerRules::CANT_LOSE_GAME, "lose"),
-            (PlayerRules::CANT_WIN_GAME, "win"),
-        ] {
-            if changes.contains(bit) {
-                let who = if players == Players::EachOpponent {
-                    "your opponents".to_owned()
-                } else if players == Players::EachPlayer {
-                    "players".to_owned()
-                } else {
-                    self.player(players)
-                };
-                clauses.push(format!("{who} can't {action} the game"));
-            }
+        if changes.contains(PlayerRules::CANT_LOSE_LIFE) {
+            clauses.push(format!("{} can't lose life", self.whom_it_rules(players)));
         }
-        if changes.contains(PlayerRules::HEXPROOF) {
+        let lose = changes.contains(PlayerRules::CANT_LOSE_GAME);
+        let win = changes.contains(PlayerRules::CANT_WIN_GAME);
+        if let Some(action) = match (lose, win) {
+            (true, true) => Some("lose the game or win the game"),
+            (true, false) => Some("lose the game"),
+            (false, true) => Some("win the game"),
+            (false, false) => None,
+        } {
+            clauses.push(format!("{} can't {action}", self.whom_it_rules(players)));
+        }
+        if changes.contains(PlayerRules::HEXPROOF) && grant && players == Players::EachPlayer {
+            clauses.push("players gain hexproof".to_owned());
+        } else if changes.contains(PlayerRules::HEXPROOF) {
             clauses.push(self.stated(players, verb, |_| "hexproof".to_owned()));
         }
         if !hexproof_colors.is_empty() {
@@ -83,14 +94,7 @@ impl Ctx {
             ));
         }
         if changes.contains(PlayerRules::CANT_DRAW_CARDS) {
-            let who = if players == Players::EachOpponent {
-                "your opponents".to_owned()
-            } else if players == Players::EachPlayer {
-                "players".to_owned()
-            } else {
-                self.player(players)
-            };
-            clauses.push(format!("{who} can't draw cards"));
+            clauses.push(format!("{} can't draw cards", self.whom_it_rules(players)));
         }
         if changes.contains(PlayerRules::DAMAGE_AS_WITHER) {
             clauses.push(if players == Players::EachPlayer {

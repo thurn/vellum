@@ -53,6 +53,16 @@ pub(super) fn replaced_until(
 ) {
     if let Replaced::PutInto(&objects, zone) = replacement.replaces {
         put_elsewhere(replacement, objects, zone, duration, add);
+    } else if let Replaced::EntersFromExile(objects) = replacement.replaces {
+        // Also from other zones, but not one that was cast from exile.
+        add(
+            Kind::ReplacementEvent,
+            "exiled if it wasn't cast".to_owned(),
+            Effect::ReplaceUntil {
+                replacement: leak(Replacement::enters_not_cast(objects, Zone::Exile)),
+                duration,
+            },
+        );
     } else {
         for (_, kind, name, changed) in continuous::replacements(replacement) {
             let changed = Effect::ReplaceUntil {

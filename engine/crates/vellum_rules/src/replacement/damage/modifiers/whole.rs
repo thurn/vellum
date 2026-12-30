@@ -65,3 +65,43 @@ pub(super) fn instead<L: Layout>(
     .or_else(|| first(&|c| shield_follows::gives_another(c, affected)))
     .or_else(|| first(&|c| matches!(c, Change::Half { .. }) && p.amount.to_u64() == 1))
 }
+
+/// Whether an effect of `found` has the permanent shuffled into a library
+/// ([`Change::PreventForShuffle`]) and does so whichever applies first, because each of the others
+/// leaves some of the damage.
+pub(super) fn shuffles_in_any_order<S: Copy>(
+    found: &(impl Iterator<Item = Candidate<S>> + Clone),
+) -> bool {
+    // Those that leave damage that can't be prevented as it is, or only change how much there is.
+    let leaves_some = |change| {
+        matches!(
+            change,
+            Change::PreventForShuffle { .. }
+                | Change::ShieldCounter { prevents: false }
+                | Change::PreventForCounters {
+                    prevents: false,
+                    ..
+                }
+                | Change::PreventForCounter {
+                    prevents: false,
+                    ..
+                }
+                | Change::PreventForRemoval {
+                    prevents: false,
+                    ..
+                }
+                | Change::PreventForMill {
+                    prevents: false,
+                    ..
+                }
+                | Change::PreventForDraw { prevents: false }
+                | Change::Multiply(_)
+                | Change::MultiplyNext(_)
+                | Change::Plus(_)
+                | Change::AtLeast(_)
+                | Change::Exactly(1..)
+        )
+    };
+    let shuffles = |change| matches!(change, Change::PreventForShuffle { .. });
+    found.clone().any(|c| shuffles(c.change)) && found.clone().all(|c| leaves_some(c.change))
+}

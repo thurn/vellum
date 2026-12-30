@@ -109,10 +109,17 @@ pub struct Entry<L: Layout = Small> {
     /// stays ([`vellum_card::Rewrite::EntersWithCountersAs`]). They fill from the front
     /// ([`Entry::gains`]).
     pub gained: [Option<Subtype>; GAINED],
+    /// The abilities of other permanents that change its types or size as it enters, for as long as
+    /// it stays ([`vellum_card::Rewrite::EnterModified`]). They fill from the front
+    /// ([`Entry::is_modified_by`]).
+    pub modified: [Option<&'static vellum_card::Replacement>; MODIFIED],
 }
 
 /// The most different creature types that replacements give one entering permanent.
 const GAINED: usize = 4;
+
+/// The most abilities that differ in how they change one entering permanent.
+const MODIFIED: usize = 2;
 
 impl<L: Layout> Entry<L> {
     /// Has it enter as a `subtype` too. One it already gains is not counted twice.
@@ -123,6 +130,30 @@ impl<L: Layout> Entry<L> {
         let free = self.gained.iter_mut().find(|each| each.is_none());
         *free.ok_or_else(Full::here)? = Some(subtype);
         Ok(())
+    }
+
+    /// Has it enter changed as `replacement` says, and whether that is new: a second ability that
+    /// says the same changes nothing more.
+    pub(crate) fn is_modified_by(
+        &mut self,
+        replacement: &'static vellum_card::Replacement,
+    ) -> Result<bool, Full> {
+        if self.modified.contains(&Some(replacement)) {
+            return Ok(false);
+        }
+        let free = self.modified.iter_mut().find(|each| each.is_none());
+        *free.ok_or_else(Full::here)? = Some(replacement);
+        Ok(true)
+    }
+
+    /// Whether an ability of another permanent makes it a creature as it enters.
+    pub(crate) fn enters_as_a_creature(&self) -> bool {
+        self.modified.iter().flatten().any(|replacement| {
+            matches!(replacement.rewrite, vellum_card::Rewrite::EnterModified(changes)
+                if changes.iter().any(|change| matches!(change,
+                    vellum_card::Modification::AddTypes(types)
+                        if types.contains(vellum_card::Types::CREATURE))))
+        })
     }
 
     /// How a token that a replacement effect adds to the tokens entering this way enters
@@ -183,6 +214,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if entry.gained[0].is_some() {
         super::super::entering::gained_types(s, t, permanent, entry.gained)?;
+    }
+    if entry.modified[0].is_some() {
+        super::super::entering::modified_as_entered(s, t, permanent, entry.modified)?;
     }
     if entry.additional[0].is_some() {
         entry_counters::additional(s, permanent, entry.additional)?;

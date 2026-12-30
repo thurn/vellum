@@ -11,6 +11,7 @@ use vellum_kernel::query::Copiable;
 
 use super::super::{Move, answer, damage, lasting};
 use super::copying::{Taken, entering_copy};
+use super::modified::modify;
 use super::{choose, entering_player, kept_entering};
 use crate::card::{Ability, AbilityIx, Replaced, Rewrite};
 use crate::continuous::layers;
@@ -27,7 +28,8 @@ use crate::table::GameTable;
 /// resolved spells and abilities have said under whose control it enters. They come first (see
 /// [CR 616.1b]), so the player it then enters under makes the choices it asks. One that applies
 /// only to what the object enters as a copy of is applied after that is chosen (see CR 616.1f). One
-/// AND while no such effect replaces anything.
+/// AND while no such effect replaces anything. What other permanents make of it as it enters comes
+/// last ([`modify`]).
 ///
 /// [CR 616.1b]: https://yawgatog.com/resources/magic-rules/#R6161b
 #[inline]
@@ -39,13 +41,16 @@ pub(in crate::replacement) fn entering_as<L: Layout>(
     batch: &[L::Slot],
 ) -> Result<Option<Taken<L>>, Full> {
     if !s.has_lasting_replacements() {
-        return entering_copy(s, t, sink, proposal, batch);
+        let taken = entering_copy(s, t, sink, proposal, batch)?;
+        modify(s, t, sink, proposal, taken.map(|(values, _)| values))?;
+        return Ok(taken);
     }
     let mut applied = Applied::<L>::new();
     under_another(s, t, sink, proposal, None, true, &mut applied)?;
     let taken = entering_copy(s, t, sink, proposal, batch)?;
     let copied = taken.map(|(values, _)| values);
     under_another(s, t, sink, proposal, copied, false, &mut applied)?;
+    modify(s, t, sink, proposal, copied)?;
     Ok(taken)
 }
 

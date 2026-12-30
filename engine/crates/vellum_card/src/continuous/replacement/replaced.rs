@@ -62,6 +62,9 @@ pub enum Replaced {
     /// An object the filter accepts entering the battlefield from any zone, other than the
     /// permanent with the ability, that wasn't cast from its controller's hand (CR 614.12).
     EntersNotCastFromHand(&'static Filter),
+    /// An object the filter accepts entering from exile or after being cast from exile
+    /// ([`Replacement::shuffled_entering_from_exile`]), read as [`Replaced::Enters`] says.
+    EntersFromExile(&'static Filter),
     /// The controller of this permanent beginning their turn.
     BeginTurn,
     /// One of these players beginning an extra turn ([`Replacement::skips_extra_turns`]).

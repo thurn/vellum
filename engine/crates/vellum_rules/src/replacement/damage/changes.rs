@@ -137,6 +137,10 @@ pub(super) enum Change {
         you: Seat,
         prevents: bool,
     },
+    /// Prevents all of it, and the owner of the permanent it would be dealt to shuffles that
+    /// permanent into their library ([`super::prevented`]). With `prevents` unset the damage can't
+    /// be prevented, and the permanent is shuffled away all the same (see CR 615.12).
+    PreventForShuffle { prevents: bool },
     /// Prevents or replaces all of it, and these players each mill that many cards
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and the cards are
     /// milled all the same (see CR 615.12). `cards` says whether they exile the cards instead.

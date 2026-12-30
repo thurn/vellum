@@ -173,6 +173,7 @@ fn subject_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &Fi
 /// Offer one representative effect for each distinct result of the move.
 pub(super) fn choose_destination<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
     found: &Destinations<L::Slot>,
@@ -185,12 +186,9 @@ pub(super) fn choose_destination<L: Layout>(
         }
         destinations.push(Some(destination))?;
         let shown = match source {
-            Source::Effect(_)
-            | Source::Own(_)
-            | Source::Commander
-            | Source::Finality
-            | Source::Lasting => slot,
+            Source::Effect(_) | Source::Own(_) | Source::Commander | Source::Finality => slot,
             Source::Ability(permanent, _) => permanent,
+            Source::Lasting(since) => lasting::shown(s, t, since)?.unwrap_or(slot),
         };
         options.push(Opt::Object(shown))?;
     }
@@ -268,9 +266,14 @@ pub(crate) fn redirects_resolved_spell<L: Layout>(
         shuffle: false,
         end: None,
     };
-    Ok(replaces_graveyard_from_stack(s, t, spell.slot())
+    let mut lasting = false;
+    lasting::destinations(s, t, sink, &proposal, None, &mut |_, _| {
+        lasting = true;
+        Ok(())
+    })?;
+    Ok(lasting
+        || replaces_graveyard_from_stack(s, t, spell.slot())
         || own_move::may_replace(s, t, &proposal)
         || (s.move_replacements(spell.into()))
-            .any(|r| effect_destination::<L::Slot>(r, to).is_some())
-        || lasting::destination(s, t, sink, &proposal, None)?.is_some())
+            .any(|r| effect_destination::<L::Slot>(r, to).is_some()))
 }

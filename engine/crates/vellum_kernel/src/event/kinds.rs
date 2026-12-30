@@ -497,6 +497,9 @@ vellum_card::bit_kinds! {
         /// `Rewrite::DrawFromBottom`). It asks nothing and competes with no replacement of the
         /// draw, so a card with it has no [`ReplacementKind::Draw`].
         DrawFromBottom,
+        /// A permanent changing the types or the size of another as it enters (`vellum_card`'s
+        /// `Rewrite::EnterModified`), before other filters read what enters.
+        EntersModified,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

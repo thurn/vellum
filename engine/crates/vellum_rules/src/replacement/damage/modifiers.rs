@@ -107,7 +107,8 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndAddCountersToDamaged(_)
-                | Rewrite::PreventAndCreateTokens(_)),
+                | Rewrite::PreventAndCreateTokens(_)
+                | Rewrite::PreventAndShuffleIntoLibrary),
         } if a.kind() == AbilityKind::Replacement && (preventable || !only_prevents(change)) => {
             Some((matching, change))
         }
@@ -158,6 +159,10 @@ pub(super) fn changed<L: Layout>(
                 change
             } else if let Some(change) = followed::change(rewrite) {
                 change
+            } else if rewrite == Rewrite::PreventAndShuffleIntoLibrary {
+                Change::PreventForShuffle {
+                    prevents: preventable,
+                }
             } else if rewrite == Rewrite::PreventAndBothDrawHalf {
                 Change::PreventForDraw {
                     prevents: preventable,
@@ -610,6 +615,12 @@ fn shown_by_its_card<L: Layout>(
 /// applied first leaves the other no damage. One that gives an opponent tokens for the damage
 /// ([`Follows::Tokens`]) is offered as these are.
 ///
+/// An ability that prevents the damage and has the permanent shuffled into a library
+/// ([`Change::PreventForShuffle`]) comes after an effect that prevents all of it, which spares the
+/// permanent. An effect that only changes how much damage there is doesn't matter to it, so it is
+/// then applied without asking ([`whole::shuffles_in_any_order`]). Beside every other kind it is
+/// offered.
+///
 /// An ability that prevents the damage and puts one counter on its permanent
 /// ([`Change::PreventForCounter`]) also comes after an effect that prevents all of it, which spares
 /// the counter. A multiplier, an addition or a minimum before it changes nothing, so it is applied
@@ -696,6 +707,7 @@ pub(super) fn choose<L: Layout>(
     let [all_but, shield] =
         super::shields::partial(&found()).map(|c| c.filter(|_| for_counters.is_none()));
     let [for_mill, other_mill] = milled::offered(&found(), player);
+    let for_shuffle = found().find(|c| matches!(c.change, Change::PreventForShuffle { .. }));
     let one_counter = |c: &Candidate<L::Slot>| matches!(c.change, Change::PreventForCounter { .. });
     let for_counter = found().find(one_counter);
     let other_counter = found().filter(one_counter).nth(1);
@@ -703,10 +715,13 @@ pub(super) fn choose<L: Layout>(
         let spent = matches!(c.change, Change::PreventForCounter { prevents: true, .. });
         let rival = shield.or(for_mill).or(for_draw).or(other_counter);
         let rival = rival.or(for_counters).or(for_removal).or(prevention);
-        let rival = rival.or(takes_all);
+        let rival = rival.or(takes_all).or(for_shuffle);
         if redirect.is_none() && !(spent && rival.is_some()) {
             return Ok(for_counter);
         }
+    }
+    if redirect.is_none() && whole::shuffles_in_any_order(&found()) {
+        return Ok(for_shuffle);
     }
     let multiplier =
         found().find(|c| matches!(c.change, Change::Multiply(_) | Change::MultiplyNext(_)));
@@ -723,6 +738,7 @@ pub(super) fn choose<L: Layout>(
         destroys,
         for_mill,
         other_mill,
+        for_shuffle,
         for_draw,
         for_counter,
         other_counter,

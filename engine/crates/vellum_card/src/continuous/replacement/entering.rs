@@ -74,4 +74,31 @@ impl Replacement {
         replaces: Replaced::BeginTurn,
         rewrite: Rewrite::MaySkipTurnToUntap,
     };
+
+    /// "As [an object] enters, it becomes a 7/7 Dinosaur creature in addition to its other types",
+    /// from a permanent already on the battlefield ([`Rewrite::EnterModified`]). `changes` may add
+    /// card types and subtypes and set a base power and toughness. (Displaced Dinosaurs)
+    pub const fn enter_modified(
+        objects: &'static Filter,
+        changes: &'static [crate::Modification],
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EnterModified(changes),
+        }
+    }
+
+    /// "If one or more [objects] would enter from exile or after being cast from exile, their owners
+    /// shuffle them into their libraries instead" ([`Replaced::EntersFromExile`],
+    /// [`Rewrite::ShuffleIntoLibrary`]). It is started by [`crate::Effect::ReplaceUntil`] and never a
+    /// static ability. (Don't Blink)
+    pub const fn shuffled_entering_from_exile(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::EntersFromExile(objects),
+            rewrite: Rewrite::ShuffleIntoLibrary,
+        }
+    }
 }

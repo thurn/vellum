@@ -330,6 +330,12 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         Effect::ReplaceUntil { replacement, .. }
             if matches!(replacement.rewrite, vellum_card::Rewrite::EntersUnder(_))
     );
+    // "After being cast from exile": the spell remembers it.
+    let enters_from_exile = matches!(
+        instruction,
+        Effect::ReplaceUntil { replacement, .. }
+            if matches!(replacement.replaces, vellum_card::Replaced::EntersFromExile(_))
+    );
     // As for a static ability, the floor reads the life that all the damage dealt at one time has
     // a player lose and gain.
     let floors_life = matches!(
@@ -370,6 +376,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         | Capabilities::when(notes_for_source, Capability::NotesForSource)
         | Capabilities::when(floors_life, Capability::DamageLifeFloor)
         | Capabilities::when(floors_life, Capability::GatherDamage)
+        | Capabilities::when(enters_from_exile, Capability::RemembersCastZone)
         | Capabilities::when(copies_to_enter, Capability::CopiesToEnter)
         | Capabilities::when(copies_to_enter || enters_under, Capability::ChoosesAsEnters)
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)

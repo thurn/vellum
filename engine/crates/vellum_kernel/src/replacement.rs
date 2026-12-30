@@ -394,6 +394,9 @@ fn kinds(
             (Replaced::Enters { not_cast: false, .. }, Rewrite::EntersWithCountersAs(..)) => {
                 mask = mask | ReplacementKind::Counters | ReplacementKind::EntersWithType;
             }
+            (Replaced::Enters { not_cast: false, .. }, Rewrite::EnterModified([_, ..])) => {
+                mask = mask | ReplacementKind::EntersModified;
+            }
             // "Each other creature you control enters with an additional +1/+1 counter on it":
             // counters placed on the entering object, applied with the other replacements of
             // counters as it enters.

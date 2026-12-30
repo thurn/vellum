@@ -52,6 +52,7 @@ mod follow_ups;
 mod one_choice;
 mod rows;
 mod shield;
+mod shuffled;
 mod to_players;
 use follow_ups::{change_counters, follow_ups, sacrifices, sources_draw};
 pub(super) use one_choice::others_on_this;
@@ -199,6 +200,9 @@ pub(crate) struct Prevented<L: Layout> {
     used_up: Vec<u16>,
     /// The permanents destroyed instead of being dealt damage, once for each effect that says so.
     destroyed: Vec<ObjectRef<L>>,
+    /// The permanents whose owners shuffle them into their libraries for the damage they were to be
+    /// dealt.
+    shuffled: Vec<shuffled::Away<L>>,
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
     tokens: u64,
@@ -225,6 +229,7 @@ impl<L: Layout> Prevented<L> {
             parted: Vec::new(),
             used_up: Vec::new(),
             destroyed: Vec::new(),
+            shuffled: Vec::new(),
             tokens: 1,
             dealing: Dealers::ONE,
             per_source: super::per_source::Tally::NONE,
@@ -547,6 +552,7 @@ impl<L: Layout> Prevented<L> {
             change_counters(game, row, permanent, you)?;
         }
         sacrifices(game, self.cards.as_slice(), self.waiting)?;
+        shuffled::put(game, &self.shuffled)?;
         follow_ups(game, self.cards.as_slice())?;
         // In turn order across every ability.
         sources_draw(game, self.cards.as_slice())

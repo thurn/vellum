@@ -210,8 +210,9 @@ enum Source<S> {
     Commander,
     /// The finality counters on the moving permanent ([`finality::exiles`]).
     Finality,
-    /// The lasting replacements that resolved effects started ([`lasting::destination`]).
-    Lasting,
+    /// The lasting replacement that a resolved effect started at this timestamp
+    /// ([`lasting::destinations`]).
+    Lasting(u16),
 }
 
 /// The new destination, the counters the move itself puts on the object, the end of a library that
@@ -240,7 +241,8 @@ impl<S> From<Zone> for Destination<S> {
 }
 
 impl<S> Destination<S> {
-    /// "Reveal it and shuffle it into its owner's library instead."
+    /// "Reveal it and shuffle it into its owner's library instead", or "their owners shuffle them
+    /// into their libraries instead" of an object that every player sees.
     const SHUFFLED_INTO_LIBRARY: Self = Destination {
         zone: Zone::Library,
         counter: None,
@@ -372,9 +374,8 @@ fn moving_with_replacements<L: Layout>(
         if finality::exiles(s, t, slot, proposal.from, to) {
             add(Source::Finality, Zone::Exile.into())?;
         }
-        if let Some(instead) = lasting::destination(s, t, sink, &proposal, copied.map(|c| c.0))? {
-            add(Source::Lasting, instead.into())?;
-        }
+        let mut lasts = |since, to| add(Source::Lasting(since), to);
+        lasting::destinations(s, t, sink, &proposal, copied.map(|c| c.0), &mut lasts)?;
         let commander = declined != Some(to) && crate::zones::command::replaces(s, slot, to);
         if commander {
             found.push(Some((Source::Commander, Zone::Command.into())))?;
@@ -384,7 +385,7 @@ fn moving_with_replacements<L: Layout>(
         };
         let choice = found.iter().flatten().any(|&(_, dest)| dest != instead);
         let instead = if choice {
-            choose_destination(s, sink, slot, &found)?
+            choose_destination(s, t, sink, slot, &found)?
         } else {
             instead
         };

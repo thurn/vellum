@@ -81,6 +81,7 @@ impl Count {
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
+            | Rewrite::EnterModified(_)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
@@ -138,6 +139,7 @@ impl Count {
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)
             | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::PreventAndShuffleIntoLibrary
             | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
@@ -171,6 +173,7 @@ impl Count {
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::ShuffleIntoLibrary
             | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
         }
@@ -210,6 +213,7 @@ impl Ctx {
             | Replaced::OtherDies(_)
             | Replaced::Enters { .. }
             | Replaced::EntersNotCastFromHand(_)
+            | Replaced::EntersFromExile(_)
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
             | Replaced::ControllerDiscardsByOpponent

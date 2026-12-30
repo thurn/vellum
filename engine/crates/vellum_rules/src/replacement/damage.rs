@@ -371,6 +371,12 @@ fn rewritten<L: Layout>(
                 }
                 left(prevents)
             }
+            Change::PreventForShuffle { prevents } => {
+                if let (Recipient::Permanent(on), Key::Ability(by, _)) = (p.to, c.key) {
+                    counters.shuffle_away(game, by, on, &p)?;
+                }
+                left(prevents)
+            }
             Change::PreventForDraw { prevents } => {
                 if let (Key::Ability(by, ability), Recipient::Player(player)) = (c.key, p.to) {
                     let s = game.state();

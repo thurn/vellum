@@ -88,6 +88,8 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndSourceControllerDraws
                     // Or it gives the opponent tokens for what a shield left.
                     | Rewrite::PreventAndCreateTokens(_)
+                    // Or it has the owner shuffle the creature away, which a shield would spare.
+                    | Rewrite::PreventAndShuffleIntoLibrary
                     // Or it has the permanent's controller sacrifice for what a shield left.
                     | Rewrite::InsteadSacrificePermanents,
                 ) => 2,
@@ -150,6 +152,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndGainLife
                     | Rewrite::PreventAndAddCountersToDamaged(_)
                     | Rewrite::PreventAndCreateTokens(_)
+                    | Rewrite::PreventAndShuffleIntoLibrary
                     | Rewrite::PreventAndPutCounter(_)),
                 )
                 | (

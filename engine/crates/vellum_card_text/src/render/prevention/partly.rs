@@ -54,6 +54,12 @@ impl Ctx {
                 self.all_prevented(matching)
             )]);
         }
+        if rewrite == Rewrite::PreventAndShuffleIntoLibrary {
+            return Some(vec![format!(
+                "{} and that creature's owner shuffles it into their library",
+                self.all_prevented(matching)
+            )]);
+        }
         let then = if rewrite == Rewrite::PreventAndGainLife {
             "you gain life equal to the damage prevented this way".to_owned()
         } else if let Rewrite::PreventAndAddCountersToDamaged(kind) = rewrite {
@@ -83,6 +89,11 @@ impl Ctx {
         };
         if matching.source == Filter::Any {
             return format!("if {damage} would be dealt to {to}, prevent that damage");
+        }
+        // "If this creature would deal combat damage to a creature".
+        if let Filter::OneOf(Objects::This) = matching.source {
+            let this = self.this.clone();
+            return format!("if {this} would deal {damage} to {to}, prevent that damage");
         }
         // "A spell you control", and "a source you control" of anything else.
         let kind = if zone_of(matching.source) == Some(Zone::Stack) {

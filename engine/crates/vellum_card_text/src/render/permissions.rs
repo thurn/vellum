@@ -457,6 +457,16 @@ impl Ctx {
         if let Some(gained) = self.gained_protection(rule, duration) {
             return gained;
         }
+        // "Players can't lose life this turn", "players can't lose the game or win the game this
+        // turn".
+        if let Governed::Player(changes) = rule.what
+            && duration == Duration::EndOfTurn
+            && (changes == PlayerRules::CANT_LOSE_LIFE
+                || changes == PlayerRules::CANT_LOSE_GAME.union(PlayerRules::CANT_WIN_GAME))
+        {
+            let clause = self.player_rules(rule.players, changes, true);
+            return format!("{clause} this turn");
+        }
         let prefix = self.duration_prefix(duration);
         let clause = if let Governed::Player(changes) = rule.what {
             // "Until end of turn, you may look at face-down creatures you don't control any time":

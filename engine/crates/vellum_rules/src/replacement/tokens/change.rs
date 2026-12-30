@@ -154,6 +154,7 @@ impl Change {
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
+            | Rewrite::EnterModified(_)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
@@ -176,6 +177,7 @@ impl Change {
             | Rewrite::Madness
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::ShuffleIntoLibrary
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }
             | Rewrite::RedirectNextEvent { .. }
@@ -211,6 +213,7 @@ impl Change {
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)
             | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::PreventAndShuffleIntoLibrary
             | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)

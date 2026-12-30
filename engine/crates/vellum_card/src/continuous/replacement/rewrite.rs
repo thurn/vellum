@@ -713,6 +713,25 @@ pub enum Rewrite {
     /// Enter with one of each counter kind present on the specified source
     /// ([`Replacement::others_enter_with_each_counter_kind_on`]).
     WithEachCounterKindOn(Objects),
+    /// "As [an object] enters, it becomes a 7/7 Dinosaur creature in addition to its other types":
+    /// the permanent has these changes as it enters and for as long as it stays on the battlefield
+    /// ([CR 614.1c], [`Replacement::enter_modified`]). It is never there without them, so what asks
+    /// about a creature entering sees one. A later copy of the permanent does not have them.
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    EnterModified(&'static [crate::Modification]),
+    /// Its owner shuffles the object into their library instead
+    /// ([`Replacement::shuffled_entering_from_exile`]). Each owner shuffles once, however many
+    /// objects of one move go there this way. Nothing is revealed for it, as every player saw the
+    /// object in exile or on the stack.
+    ShuffleIntoLibrary,
+    /// "Prevent that damage and that creature's owner shuffles it into their library"
+    /// ([`Replacement::prevents_damage_to_shuffle`]). The permanent is shuffled away once all the
+    /// damage dealt at the same time has been dealt (see CR 615.5), also where the damage can't be
+    /// prevented ([CR 615.12]): "any additional effects they have will take place."
+    ///
+    /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+    PreventAndShuffleIntoLibrary,
 }
 
 /// How much damage a [`Rewrite::RedirectNext`] redirects.

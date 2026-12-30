@@ -49,7 +49,7 @@ pub(super) fn deal_to_player<L: Layout>(
         crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
     }
     let loses_life =
-        !base.amount.is_zero() && rule_change::life_can_change(game.state, game.table, player);
+        !base.amount.is_zero() && rule_change::life_can_fall(game.state, game.table, player);
     if game.table.can_either(
         // [`Capability::DamageToPlayersBySource`] comes with it.
         Capability::DealtDamageThisTurn,

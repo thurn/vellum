@@ -217,12 +217,16 @@ impl Ctx {
             (Replaced::Enters { objects, .. }, Rewrite::WithEachCounterKindOn(source)) => {
                 vec![self.others_enter_with_each_kind_on(*objects, source)]
             }
+            (Replaced::Enters { objects, .. }, Rewrite::EnterModified(changes)) => {
+                vec![self.others_enter_modified(*objects, changes)]
+            }
             // The definition check refuses these outside their expected replacement event.
             (
                 _,
                 Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
-                | Rewrite::WithEachCounterKindOn(_),
+                | Rewrite::WithEachCounterKindOn(_)
+                | Rewrite::EnterModified(_),
             ) => Vec::new(),
             (_, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.enters_with_counters(&this, kind, *n)]
@@ -545,6 +549,7 @@ impl Ctx {
                 | Replaced::OtherDies(_)
                 | Replaced::Enters { .. }
                 | Replaced::EntersNotCastFromHand(_)
+                | Replaced::EntersFromExile(_)
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
                 | Replaced::ControllerDiscardsByOpponent
@@ -672,6 +677,7 @@ impl Ctx {
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndAddCountersToDamaged(_)
                 | Rewrite::PreventAndCreateTokens(_)
+                | Rewrite::PreventAndShuffleIntoLibrary
                 | Rewrite::ExileAndMayPlayFree
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
@@ -688,6 +694,7 @@ impl Ctx {
                 | Rewrite::EffectDiscardToTop
                 | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
+                | Rewrite::ShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)
                 | Rewrite::ReturnToBattlefield,
             ) => self.body(ability.body()),

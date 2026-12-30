@@ -55,12 +55,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         | Replaced::CoinFlips { .. } => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         // The opponent's spell or ability has the card's owner, or the source's controller,
-        // discard.
-        Replaced::DiscardedByOpponent | Replaced::ControllerDiscardsByOpponent => {
-            vec![Recipe::DiscardedByOpponent]
-        }
-        // The source's controller has a card discard them a card.
-        Replaced::ControllerDiscardsByEffect => vec![Recipe::DiscardedByOpponent],
+        // discard. The source's controller has a card discard them a card.
+        Replaced::DiscardedByOpponent
+        | Replaced::ControllerDiscardsByOpponent
+        | Replaced::ControllerDiscardsByEffect => vec![Recipe::DiscardedByOpponent],
         Replaced::BeginTurn | Replaced::ThisUntapsInUntapStep => {
             vec![Recipe::BeginTurnWithTappedSource]
         }
@@ -88,7 +86,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         ],
         Replaced::ThisDies => vec![Recipe::Destroy(P1), Recipe::RemoveSource],
         Replaced::ThisPutInto(_) => vec![Recipe::RemoveSource],
-        Replaced::Enters { not_cast: true, .. } | Replaced::EntersNotCastFromHand(_) => {
+        Replaced::Enters { not_cast: true, .. }
+        | Replaced::EntersNotCastFromHand(_)
+        | Replaced::EntersFromExile(_) => {
             vec![Recipe::ReturnCreature]
         }
         Replaced::Enters {

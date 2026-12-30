@@ -505,7 +505,7 @@ impl Ctx {
                 format!("{} {}", verb("isn't", "aren't"), with_article(set.name()))
             }
             Modification::RemoveTypes(set) => {
-                format!("{} {}", verb("stops being", "stop being"), a_types(set))
+                format!("{} {}", verb("isn't", "aren't"), a_types(set))
             }
             // "Becomes a land" says that the other card types go (CR 205.1a): "the new card
             // type(s) replaces any existing card types".

@@ -241,6 +241,7 @@ pub(super) fn with_objects(
             | Replaced::OtherDies(_)
             | Replaced::Enters { .. }
             | Replaced::EntersNotCastFromHand(_)
+            | Replaced::EntersFromExile(_)
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
             | Replaced::ControllerDiscardsByOpponent
@@ -323,6 +324,7 @@ pub(super) fn with_objects(
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
+            | Rewrite::EnterModified(_)
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
@@ -401,6 +403,7 @@ pub(super) fn with_objects(
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)
             | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::PreventAndShuffleIntoLibrary
             | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
@@ -426,6 +429,7 @@ pub(super) fn with_objects(
             | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::ShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::FirstTokensAsChosenCopies(_)
             | Rewrite::AttachToChosenPlayer

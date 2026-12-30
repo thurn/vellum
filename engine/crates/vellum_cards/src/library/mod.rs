@@ -157,6 +157,7 @@ pub mod devotion;
 mod die_and_loyalty;
 mod different_names_exiled;
 pub mod dilemmas;
+mod dinosaurs_and_angels;
 mod discard_counts;
 mod discarded_by;
 mod discards_and_named_casts;
