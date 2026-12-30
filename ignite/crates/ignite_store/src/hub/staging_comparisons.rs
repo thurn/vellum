@@ -73,6 +73,34 @@ impl Place {
     }
 }
 
+/// Whether the fleet's result for exactly `key` is a failure on `staging`, seen in a tip round or
+/// in a landing's comparison. A hub that knows of one files no repair for the same failure at an
+/// older commit, whatever its age, so this has no time limit either.
+fn fleet_failed(conn: &Connection, key: &ResultKey) -> Result<bool> {
+    let tip_round = conn
+        .prepare_cached(
+            "SELECT EXISTS (
+                 SELECT 1 FROM records b
+                 WHERE b.id = r.record AND b.machine = r.machine AND b.verb = 'tip'
+             ) FROM results r
+             WHERE r.check_name = ?1 AND r.hash = ?2 AND r.platform = ?3
+               AND r.outcome = 'fail' AND r.machine NOT GLOB 'cloud-*'",
+        )?
+        .query_row(
+            params![
+                key.check.as_str(),
+                key.hash.as_str(),
+                key.platform.map_or("", Os::as_str),
+            ],
+            |row| row.get::<_, bool>(0),
+        )
+        .optional()?;
+    Ok(match tip_round {
+        Some(seen) => seen || !fleet_failures(conn, key)?.is_empty(),
+        None => false,
+    })
+}
+
 /// The commits where a landing on a fleet machine compared the check of `key` and saw it fail with
 /// exactly that key.
 pub fn fleet_failures(conn: &Connection, key: &ResultKey) -> Result<Vec<Commit>> {
@@ -266,13 +294,19 @@ fn look(
         .collect::<rusqlite::Result<Vec<_>>>()?
         .into_iter()
         .map(|(commit, ticket, verdict)| {
+            let verdict: Option<ComparedCheck> = verdict
+                .map(|text| serde_json::from_str(&text))
+                .transpose()
+                .map_err(|e| StoreError::Invalid(e.to_string()))?;
+            let superseded = match verdict.as_ref().and_then(|v| v.failed_key.as_ref()) {
+                Some(key) if place == Place::Cloud => fleet_failed(conn, key)?,
+                _ => false,
+            };
             Ok(ComparisonRun {
                 commit: parse("commit_sha", &commit)?,
                 ticket: parse("ticket", &ticket)?,
-                verdict: verdict
-                    .map(|text| serde_json::from_str(&text))
-                    .transpose()
-                    .map_err(|e| StoreError::Invalid(e.to_string()))?,
+                verdict,
+                superseded,
             })
         })
         .collect::<Result<_>>()?;

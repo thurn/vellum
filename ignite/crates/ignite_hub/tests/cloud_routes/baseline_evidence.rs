@@ -212,6 +212,16 @@ fn a_late_tip_failure_ends_the_wait_but_only_the_same_inputs_get_a_repair() {
     conn.execute("UPDATE records SET verb = 'tip' WHERE ticket = ?1", [other])
         .unwrap();
     let tip = advance_staging(&hubs);
+    // The same report, repeated by a landing that reuses the older comparison, gets no repair, so
+    // the hub also tells landings not to reuse it.
+    assert!(!told_superseded(&hubs, &mut conn, &tokens, &report, "c"));
+    assert!(told_superseded(&hubs, &mut conn, &tokens, &report, "a"));
+    report.superseded = true;
+    assert_eq!(
+        send_report(&hubs, &tokens, &report),
+        BaselineResolution::Moved { tip: tip.clone() }
+    );
+    report.superseded = false;
     report.waiting = Some(request.parse().unwrap());
     assert_eq!(
         send_report(&hubs, &tokens, &report),
@@ -230,4 +240,55 @@ fn a_late_tip_failure_ends_the_wait_but_only_the_same_inputs_get_a_repair() {
         send_report(&hubs, &tokens, &report),
         BaselineResolution::Repair { .. }
     ));
+}
+
+/// Stores a container's comparison that failed at the commit of `report` on inputs that hash to
+/// `digit` repeated. Returns whether `landing` is told that the fleet superseded it.
+fn told_superseded(
+    hubs: &Hubs,
+    conn: &mut Connection,
+    landing: &Tokens,
+    report: &BaselineFailure,
+    digit: &str,
+) -> bool {
+    use ignite_core::protocol::hub::{
+        ComparedCheck, ComparisonReply, ComparisonRequest, ComparisonStep, ResultKey,
+    };
+    use ignite_store::hub::staging_comparisons::{self, Place};
+    let check = report.key.check.clone();
+    let checks = vec![check.clone()];
+    let ask = |step| ComparisonRequest {
+        ticket: "Tcompared".parse().unwrap(),
+        os: ignite_core::config::Os::Linux,
+        step,
+    };
+    let begin = ComparisonStep::Begin {
+        commit: report.baseline.clone(),
+        checks: checks.clone(),
+    };
+    let verdict = ComparedCheck {
+        check,
+        outcome: Outcome::Fail,
+        failed_key: Some(ResultKey {
+            hash: digit.repeat(64).parse().unwrap(),
+            ..report.key.clone()
+        }),
+        platform: report.key.platform,
+        inputs: vec!["a.txt".to_owned()],
+        output: String::new(),
+    };
+    let end = ComparisonStep::End {
+        commit: report.baseline.clone(),
+        checks: checks.clone(),
+        verdicts: vec![verdict],
+    };
+    conn.execute("DELETE FROM staging_comparisons", []).unwrap();
+    for step in [begin, end] {
+        staging_comparisons::answer(conn, Place::Cloud, &ask(step), now()).unwrap();
+    }
+    let body = serde_json::to_vec(&ask(ComparisonStep::Look { checks })).unwrap();
+    let reply = hubs.cloud("POST", "/comparisons", Some(&landing.work), &body);
+    assert_eq!(reply.status, 200, "{}", reply.text());
+    let known: ComparisonReply = serde_json::from_slice(&reply.body).unwrap();
+    known.checks[0].runs[0].superseded
 }

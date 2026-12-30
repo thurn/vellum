@@ -580,7 +580,8 @@ impl Landing {
     /// file or belongs to the ticket of its regression, the check passed at none, and no fleet
     /// verification superseded the failure. A fleet run on other inputs at `seen` or later does
     /// that. So does a fleet failure on the same inputs when its regression did not hold the
-    /// check, because it is closed or not filed yet.
+    /// check, because it is closed or not filed yet, whether the fleet ran it for a request, in
+    /// a tip round or in a landing's comparison ([`ComparisonRun::superseded`]).
     ///
     /// Until 2026-12-26 a failure that a newer fleet pass had superseded was reported again by
     /// every landing. The hub could not use it, and three finished landings were released to
@@ -606,6 +607,11 @@ impl Landing {
             let verdict = run.verdict.as_ref()?;
             let seen = &run.commit;
             if verdict.outcome != Outcome::Fail || !within(ctx, seen, onto) {
+                return None;
+            }
+            // Nor does an older failure answer in place of one that the fleet has seen as well.
+            let fleet_saw = |r: &ComparisonRun| r.superseded && within(ctx, seen, &r.commit);
+            if row.runs.iter().any(fleet_saw) {
                 return None;
             }
             let passes = row.passes.iter().map(StagingPass::ran_on);

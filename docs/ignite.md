@@ -4186,8 +4186,11 @@ family at `staging` to look for them, which took 2,432 CPU seconds.
   failure answers for every later commit, whatever inputs changed, until a
   commit changes the check's own file, the ticket of the check's regression
   lands, the check passes on `staging` after it, or a fleet machine runs the
-  check on newer inputs to verify a failure. The next landing then compares the
-  check at the tip. The landing reports an older failure at the commit where it
+  check on newer inputs to verify a failure. A cloud landing's failure also
+  stops answering at commits with other inputs once the fleet has failed the
+  check on the same inputs, in a tip round or in a landing's comparison, because
+  the hub then files a repair only for a failure at the tip. The next landing
+  then compares the check at the tip. The landing reports an older failure at the commit where it
   was seen. Cloud containers and fleet machines do not share verdicts, and
   neither do operating systems, because a check can fail only in a container. An
   earlier pass on a fleet machine does count for a container's landing. A
