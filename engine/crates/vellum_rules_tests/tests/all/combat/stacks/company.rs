@@ -60,7 +60,7 @@ fn tokens_of_a_stack_attack_together() {
         g.pick(DecisionKind::Attacker, Opt::attack(stack));
         // Nobody can block, so each of them deals 1 damage.
         assert_eq!(g.pass_until_end_of_combat_or_over(), None);
-        let dealt = 20 - i64::from(g.s.player(g.defender()).life());
+        let dealt = 20 - g.s.player(g.defender()).life();
         assert_eq!(dealt.unsigned_abs(), enough, "{}", token.name);
 
         // One fewer can't attack, so nobody is asked before the turn is over.
@@ -102,5 +102,5 @@ fn tokens_of_a_stack_block_together() {
     }
     assert!(asked > 0);
     // The attacker they block deals nothing to the player, and the other deals 1.
-    assert_eq!(i64::from(g.s.player(g.defender()).life()), 19);
+    assert_eq!(g.s.player(g.defender()).life(), 19);
 }
