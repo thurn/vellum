@@ -47,14 +47,12 @@ pub mod scenarios {
 
     const TALENT: &str = Card::LilianasTalent;
     const WALKER: &str = Prop::Planeswalker;
-    const SWAMPS: &[&str] = &[Card::Swamp, Card::Swamp];
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Liliana's Talent destroys both creatures that damage an opposing planeswalker at once")
             .at(1, P0, TurnStep::PrecombatMain)
             .hand(P0, &[TALENT])
-            .battlefield(P0, SWAMPS)
-            .battlefield(P0, &[Prop::Vanilla, Prop::GreenCreature])
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Prop::Vanilla, Prop::GreenCreature])
             .battlefield(P1, &[WALKER])
             .actions(&[
                 ME.casts(TALENT),
