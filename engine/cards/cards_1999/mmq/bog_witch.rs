@@ -24,15 +24,16 @@ pub mod scenarios {
 
     const WITCH: &str = Card::BogWitch;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("discarding a card turns one black mana into three")
-            .battlefield(P0, &[WITCH, Card::Swamp])
-            .hand(P0, &[Prop::Vanilla])
-            .actions(&[
-                ME.activates(WITCH, 0),
-                ME.mana(ManaColor::Black, 3),
-                ME.has_cards(Zone::Hand, 0),
-                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("discarding a card turns one black mana into three")
+                .battlefield(P0, &[WITCH, Card::Swamp])
+                .hand(P0, &[Prop::Vanilla])
+                .actions(&[
+                    ME.activates(WITCH, 0),
+                    ME.mana(ManaColor::Black, 3),
+                    ME.has_cards(Zone::Hand, 0),
+                    ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                ]),
+        ];
 }
