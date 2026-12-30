@@ -5712,7 +5712,7 @@
     "expect": "down"
   },
   {
-    "label": "`docs/ticket-tiers.md` gives `tier:high` to a new rule only when the rule is complex: it needs state that survives zone changes or copies, simultaneous decisions by several players, a new step, or a change to layers or replacement order. A simple new rule, such as a new filter, condition or trigger on an event the game already reports, is `tier:light` with `review:inline`. High-tier work was 75% of the fleet's dollars in the week to December 29. In a blind trial the light tier did seven engine tickets for 29% of the cost and tied overall. The vizier moves older tickets over a few at a time.",
+    "label": "`docs/ticket-tiers.md` gives `tier:high` to a new rule only when the rule is complex: it needs state that survives zone changes or copies, simultaneous decisions by several players, a new step, or a change to layers or replacement order. A simple new rule, such as a new filter, condition or trigger on an event the game already reports, is `tier:light` with `review:inline`. High-tier work was 75% of the fleet's dollars in the week to December 29. No trial has compared the models that run now on such tickets, so the vizier moves them over a few at a time and stops if they fail more often.",
     "metric": "bead.dollars",
     "expect": "down"
   }

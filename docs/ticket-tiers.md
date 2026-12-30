@@ -181,12 +181,13 @@ body or the linked design section.
   neighboring state that must stay unchanged.
 
 Use light alone for other routine work, including tools, fixtures, tests, check
-repairs, card definitions and mechanical refactors. A blind trial on real
-tickets found that light cost about half as much and matched high overall. The
-extra review targets mistakes that existing checks can miss. In the trial's
-seven engine tickets the two tiers tied overall and light cost 29% as much, but
-the reviewers listed 1.7 defects in each light change against 0.9 in each high
-one.
+repairs, card definitions and mechanical refactors. The extra review targets
+mistakes that existing checks can miss.
+
+A blind trial on real tickets found that light cost about half as much as high
+and matched it overall, but listed more defects in the light changes. It compared
+an earlier generation of both models, so its numbers say little about the models
+that run now. Judge the current light tier by how its own landed tickets hold up.
 
 ## Changing the tier of a filed ticket
 
