@@ -42,6 +42,7 @@ pub static CARD: CardDef = Printed::OwlbearCub
             }),
             put_into_library(Objects::LookedAt, LibraryPosition::BottomRandom),
         ]))])
+    .flavor_words(&[FlavorWord::new(0, "Mama's Coming")])
     .card();
 
 #[cfg(feature = "scenarios")]
