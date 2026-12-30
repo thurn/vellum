@@ -22174,17 +22174,6 @@
       "much"
     ]
   },
-  "The Archimandrite": {
-    "reason": "wording",
-    "note": "\"That many\" in a life-gain trigger is the amount of life gained.",
-    "missing": [
-      "amount",
-      "gained"
-    ],
-    "extra": [
-      "many"
-    ]
-  },
   "Rampaging Growth": {
     "reason": "wording",
     "note": "\"In addition to its other types\" says what \"it's still a land\" says.",

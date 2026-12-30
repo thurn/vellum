@@ -6,6 +6,7 @@
 //! Whenever this creature deals combat damage to a player, exile that many cards from the top of
 //! your library. Until end of turn, you may cast spells from among those exiled cards.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

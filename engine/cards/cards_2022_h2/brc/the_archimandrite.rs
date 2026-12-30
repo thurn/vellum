@@ -8,6 +8,7 @@
 //! +X/+0 until end of turn, where X is the amount of life you gained.
 //! Tap three untapped Advisors, Artificers, and/or Monks you control: Draw a card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};
@@ -54,3 +55,16 @@ pub static CARD: CardDef = Printed::TheArchimandrite
         .effect(&draw(you(), 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "The Archimandrite neither gains nor loses life with fewer than four cards",
+    )
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[Card::TheArchimandrite])
+    .hand(P0, &[Card::Island])
+    .actions(&[Resolve, ME.life(20)])];
+}
