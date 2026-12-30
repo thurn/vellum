@@ -1,4 +1,4 @@
-//! The full rules of the variants of [`Governed`](super::Governed) about casting spells and
+//! The full rules of the variants of [`Governed`] about casting spells and
 //! playing cards from a zone, and spending mana on them, one section for each variant. The
 //! module holds no code: the variants' doc comments link here so that the enum stays short.
 //!
@@ -10,10 +10,15 @@
 //!
 //! # `SpendAsAnyColorForAnything`
 //!
+//! Any mana as any color, for every cost.
+//!
 //! "You may spend mana as though it were mana of any color." Made with [`When::AsUsual`]
 //! for "you", or for every player (Mycosynth Lattice). Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
 //!
 //! # `SpendOnlyAs`
+//!
+//! "You may spend white mana as though it were mana of any color. You may spend other mana only as
+//! though it were colorless mana."
 //!
 //! "You may spend [color] mana as though it were mana of any color. You may spend other mana only
 //! as though it were colorless mana.": of every cost its controller pays (see CR 609.4b). Mana of
@@ -24,6 +29,8 @@
 //!
 //! # `SpendColorAsColor`
 //!
+//! "You may spend white mana as though it were red mana."
+//!
 //! "You may spend [`from`] mana as though it were [`to`] mana.": for every cost its controller
 //! pays, of spells, abilities and what a resolving effect asks for (see CR 609.4b). Mana of `from`
 //! also pays each symbol that mana of `to` pays, the half of a hybrid symbol among them, and no
@@ -32,16 +39,22 @@
 //!
 //! # `PlayMatchingLandsFrom`
 //!
+//! [`Governed::PlayLandsFrom`] for some lands.
+//!
 //! [`Governed::PlayLandsFrom`] for the lands that a filter accepts, as Crystal Skull, Isu
 //! Spyglass's "you may play historic lands ... from the top of your library".
 //!
 //! # `PayLifeFromLibrary`
+//!
+//! Exile cards rather than pay life.
 //!
 //! "If you would pay life while your library has at least that many cards in it, exile that
 //! many cards from the top of your library instead." (Ashiok, Wicked Manipulator). No life is
 //! lost, and a player still can't pay more than they have (see CR 119.4).
 //!
 //! # `CastFromLibraryTop`
+//!
+//! Cast these from a library's top.
 //!
 //! "You may cast [filter] spells from the top of your library": the top card of the
 //! library of each player it applies to may be cast if the filter accepts it, with its
@@ -64,6 +77,8 @@
 //!
 //! # `CastFromLibraryTopOnceEachTurn`
 //!
+//! One such cast each turn.
+//!
 //! "Once each turn, you may cast [a filter spell] from the top of your library": as
 //! [`Governed::CastFromLibraryTop`], for the card's own costs, but each permanent that says it
 //! lets its controller cast one such spell each turn, whoever's turn it is. Two of them give
@@ -80,6 +95,8 @@
 //! ability works there too. Made with [`When::AsUsual`] for "you": Fblthp, Lost on the Range.
 //!
 //! # `CastFromGraveyard`
+//!
+//! Cast these from your graveyard.
 //!
 //! "You may cast [filter] spells from your graveyard": each player it applies to may cast the
 //! cards in their graveyard whose face the filter accepts, with their normal timing and
@@ -98,6 +115,8 @@
 //! card from there in another way as well does so rather than pay `parts`.
 //!
 //! # `CastOnceFromGraveyard`
+//!
+//! One such cast, this turn.
 //!
 //! "You may cast [a filter spell] from your graveyard this turn.": as
 //! [`Governed::CastFromGraveyard`], for the card's own costs and at its normal timing, but
@@ -132,6 +151,8 @@
 //!
 //! # `CastTopOfOwnGraveyardExiling`
 //!
+//! The same, for the top card of your graveyard only.
+//!
 //! "You may cast [filter] spells from the top of your graveyard. If a spell cast this way would
 //! be put into a graveyard, exile it instead": only the card on top of the caster's own graveyard
 //! (see CR 404.2), asked again each time they would begin a cast, so the card below is next once
@@ -140,6 +161,8 @@
 //! [`When::AsUsual`]. Bösium Strip.
 //!
 //! # `PlayExiledWithThis`
+//!
+//! "You may play cards exiled with this Class."
 //!
 //! "You may play cards exiled with this Class, and you may spend mana as though it were mana of
 //! any color to cast those spells" ([CR 609.4b], so `{C}` still asks for its own mana).
@@ -151,6 +174,23 @@
 //! [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 //! [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
 //! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+//!
+//! # `CastFromZone`
+//!
+//! Matching spells can't be cast from these zones (see CR 601.3).
+//!
+//! # `PlayFromZone`
+//!
+//! No card in these zones can be played, as a land or a spell (Memory Vessel, CR 701.18b).
+//!
+//! # `EnterFromZone`
+//!
+//! Matching cards in these zones can't enter the battlefield (see CR 101.2).
+//!
+//! # `PlayOpponentLibraryTop`
+//!
+//! Looking at and playing that top card: [`crate::phrases::PLAY_TOP_OF_THEIR_LIBRARY`] has its
+//! rules.
 
 // The names that the sections link to.
 #[cfg(doc)]

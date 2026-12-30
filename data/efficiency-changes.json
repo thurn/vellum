@@ -6150,5 +6150,10 @@
     "label": "`ignite test` refuses a `rust:` name that no engine package could hold, such as a test of another workspace or a card's name, before listing the family. It listed the whole family, which compiled all 44 card crates: 16 of the 198 builds of 44 or more crates in the 24 hours to 12:35 PM Pacific on December 30, 2026, about 4 CPU-hours.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The walk of expressions, `Governed` and `Rewrite` were split: the variants' documentation moved to per-subject modules, so their files stand well under the 860-line limit at which `source:file-length` refuses a landing.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

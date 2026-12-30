@@ -1,8 +1,10 @@
-//! The full rules of the variants of [`Governed`](super::Governed) about paying life for spells and
+//! The full rules of the variants of [`Governed`] about paying life for spells and
 //! abilities, one section for each variant. The module holds no code: the variants' doc comments
 //! link here so that the enum stays short.
 //!
 //! # `LifeForLess`
+//!
+//! "You may pay 2 life" for a spell that costs {U} less.
 //!
 //! "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost {U}
 //! less to cast if you paid life this way. This effect reduces only the amount of blue mana you
@@ -24,6 +26,8 @@
 //!
 //! # `PayLifeToCastOrActivate`
 //!
+//! "Players can't pay life to cast spells."
+//!
 //! "Players can't pay life to cast spells or to activate abilities that aren't mana abilities.":
 //! with [`When::Never`], a spell or such an ability whose cost has the players pay life can't be
 //! cast or activated ([CR 118.3]): "A player can't pay a cost without having the necessary
@@ -33,12 +37,16 @@
 //!
 //! # `ForbidManaLifeAndNonlandSacrifice`
 //!
+//! Life and nonland permanents can't pay costs.
+//!
 //! "Players can't pay life or sacrifice nonland permanents to cast spells or activate abilities.":
 //! as [`Governed::PayLifeToCastOrActivate`], but for mana abilities too, and also for a cost that
 //! sacrifices a permanent that isn't a land as the cost is paid. A land creature can be
 //! sacrificed. Both can apply at once. Made with [`When::Never`]. Yasharn, Implacable Earth.
 //!
 //! # `ForbidLifeAndCreatureSacrifice`
+//!
+//! Life and creatures can't pay costs.
 //!
 //! "Players can't pay life or sacrifice creatures to cast spells or activate abilities.": as
 //! [`Governed::ForbidManaLifeAndNonlandSacrifice`], but it forbids sacrificing a permanent that
@@ -51,3 +59,6 @@
 //! [`Governed::PayLifeToCastOrActivate`]: super::Governed::PayLifeToCastOrActivate
 //! [`When::AsUsual`]: super::When::AsUsual
 //! [`When::Never`]: super::When::Never
+
+#[cfg(doc)]
+use super::Governed;

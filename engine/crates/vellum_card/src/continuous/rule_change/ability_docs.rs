@@ -1,4 +1,4 @@
-//! The full rules of the variants of [`Governed`](super::Governed) about activating abilities,
+//! The full rules of the variants of [`Governed`] about activating abilities,
 //! countering spells, preventing damage and what happens to a player, one section for each
 //! variant. The module holds no code: the variants' doc comments link here so that the enum
 //! stays short.
@@ -18,6 +18,8 @@
 //!
 //! # `ActivateAbilitiesOf`
 //!
+//! "Its activated abilities can't be activated."
+//!
 //! Activating the activated abilities of the permanents these name, mana abilities among
 //! them, as "Its activated abilities can't be activated for as long as it remains tapped."
 //! says ([CR 602.5]): "A player can't begin to activate an ability that's prohibited from
@@ -26,6 +28,8 @@
 //! [`Players::EachPlayer`]. Braided Net.
 //!
 //! # `ActivateAbilitiesExceptManaAndLoyalty`
+//!
+//! Activating other than mana and loyalty.
 //!
 //! Activating these sources' activated abilities but their mana and loyalty abilities, as
 //! "can't activate abilities that aren't mana abilities or loyalty abilities" says (see
@@ -66,6 +70,8 @@
 //!
 //! # `PreventDamageBy`
 //!
+//! "Damage dealt by [source] can't be prevented."
+//!
 //! With [`When::Never`], "[Combat] damage that would be dealt by [source] can't be prevented"
 //! (see CR 615.12). With [`When::AsUsual`], "Prevent all [combat] damage that would be dealt
 //! by [source]" (see CR 615.1a). Only matching sources qualify. The static ability's
@@ -73,11 +79,15 @@
 //!
 //! # `Player`
 //!
+//! What [`PlayerRules`] names, of the players themselves.
+//!
 //! The players themselves: what [`PlayerRules`] names, as "your life total can't change and
 //! you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
 //! the players, not to when they do something.
 //!
 //! # `MaximumHandSize`
+//!
+//! "Your maximum hand size is reduced by four."
 //!
 //! A numerical hand limit or adjustment, as on Recycle or Thought Devourer.
 //! Use with [`When::AsUsual`]. Each copy applies separately.
@@ -90,6 +100,8 @@
 //! additional time.", which [`TriggerSources`] describes. Made with [`When::AsUsual`].
 //!
 //! # `GetCounters`
+//!
+//! "You can't get additional poison counters this turn."
 //!
 //! Getting counters of this kind (see CR 122.1). With [`When::Never`], "you can't get
 //! additional poison counters this turn", which a resolving effect or a replacement starts.
@@ -105,8 +117,14 @@
 //! [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
 //! [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
 //! [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
+//!
+//! # `OfPermanents`
+//!
+//! What [`PermanentRule`] says of these permanents, for "you", with [`When::AsUsual`].
 
 // The names that the sections link to.
+#[cfg(doc)]
+use super::PermanentRule;
 #[cfg(doc)]
 use super::{AbilitySources, Governed, TriggerSources, When};
 #[cfg(doc)]

@@ -33,6 +33,8 @@
 //!
 //! # `MorphCost`
 //!
+//! "All morph costs cost {N} more." ().
+//!
 //! Increases the cost paid to turn a face-down permanent with morph face up ([CR 702.37e]),
 //! including megamorph (see CR 702.37b), by the given mana cost. Unlike a spell cost increase
 //! (see CR 601.2f), morph is a special action and does not use the stack. Made with
@@ -53,3 +55,7 @@
 //! [CR 702.29f]: https://yawgatog.com/resources/magic-rules/#R70229f
 //! [CR 702.37b]: https://yawgatog.com/resources/magic-rules/#R70237b
 //! [CR 702.37e]: https://yawgatog.com/resources/magic-rules/#R70237e
+//!
+//! # `CantPhaseIn`
+//!
+//! "It can't phase in for as long as you control this.", "Permanents can't phase in." (CR 502.1).

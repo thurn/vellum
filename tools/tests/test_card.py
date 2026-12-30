@@ -424,6 +424,23 @@ def test_entries_are_documented_variants_functions_and_constants(
     assert "cancel" not in counter.words() and "counter" in counter.words()
 
 
+def test_a_variant_reads_its_words_from_the_documentation_module(
+    tmp_path: Path,
+) -> None:
+    write(
+        tmp_path / "rule.rs",
+        "pub enum Rule {\n    Attack,\n    /// [Rules](block_docs#block).\n"
+        "    Block,\n    Unsaid,\n}\n",
+    )
+    write(
+        tmp_path / "rule" / "block_docs.rs",
+        "//! # `Attack`\n//!\n//! It can't attack.\n//!\n//! More.\n//!\n"
+        "//! # `Block`\n//!\n//! It can't block.\n",
+    )
+    found = {e.name: e.doc for e in vocabulary.entries(tmp_path)}
+    assert found == {"Rule::Attack": "It can't attack.", "Rule::Block": "It can't block."}
+
+
 def test_the_real_vocabulary_reads() -> None:
     found = {e.name: e for e in vocabulary.entries()}
     for name in ("Effect::Counter", "build::counter", "TargetKind::Spell"):

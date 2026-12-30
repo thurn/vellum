@@ -1,8 +1,10 @@
-//! The full rules of the variants of [`Governed`](super::Governed) that let a player play cards
+//! The full rules of the variants of [`Governed`] that let a player play cards
 //! from exile, one section for each variant. The module holds no code: the variants' doc comments
 //! link here so that the enum stays short.
 //!
 //! # `CastExiledWithThis`
+//!
+//! "You may cast cards exiled with this creature."
 //!
 //! "You may cast cards exiled with this creature": a permission to cast each card its linked
 //! abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent stays
@@ -11,6 +13,8 @@
 //! Valgavoth, Terror Eater.
 //!
 //! # `CastOwnedExiledWithThis`
+//!
+//! "You may cast [spells] from among cards you own exiled with this creature."
 //!
 //! "You may cast [spells] from among cards you own exiled with this creature": as
 //! [`Governed::CastExiledWithThis`], for the cards its controller owns and the faces that
@@ -31,6 +35,8 @@
 //!
 //! # `PlayLinkedOneSpellPerTurn`
 //!
+//! "You may play lands" and one spell each turn from among them.
+//!
 //! "You may play lands from among cards exiled with this enchantment. You may cast spells from
 //! among cards exiled with this enchantment. You can't cast more than one spell this way each
 //! turn.": as [`Governed::CastExiledWithThis`] with its lands, for the cards' own costs and with
@@ -50,6 +56,8 @@
 //!
 //! # `LinkedCast`
 //!
+//! Cast matching linked cards within turn, owner, value and cost limits.
+//!
 //! "You may cast [spells] from among cards [you own] exiled with this permanent [this turn]", with
 //! the limits and costs that [`LinkedCast`](super::LinkedCast) lists: as
 //! [`Governed::CastExiledWithThis`], with each spell's normal timing and never a land. One that asks
@@ -64,6 +72,8 @@
 //! [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 //!
 //! # `PlayExiledWithThisForLess`
+//!
+//! "Play cards exiled with this. Spells cast this way cost {N} less".
 //!
 //! "You may play cards exiled with [this]. Spells you cast this way cost {N} less to cast.": as
 //! [`Governed::CastExiledWithThis`] with its lands, for the cards' own costs less N generic mana, N
@@ -80,6 +90,8 @@
 //!
 //! # `PlayOneExiledWithThis`
 //!
+//! "You may play a card exiled with this": one card, ending the resolved permission once played.
+//!
 //! "You may play a card exiled with [this]": as [`Governed::CastExiledWithThis`] with its lands,
 //! for the card's own costs and with its normal timing, but for a single card (land or spell). A
 //! resolving ability starts it with [`Effect::ChangeRule`](crate::Effect::ChangeRule) "until end
@@ -88,6 +100,8 @@
 //! static ability says it. Made with [`When::AsUsual`] for "you". Raphael, Most Attitude.
 //!
 //! # `PlayOwnedExiledWithThis`
+//!
+//! "You may play cards you own exiled with this."
 //!
 //! "You may play cards you own exiled with [this]": as [`Governed::CastExiledWithThis`] with its
 //! lands, for the cards' own costs and with their normal timing, but only for the cards that the
@@ -98,6 +112,9 @@
 //! [`When::AsUsual`] for "you". Kayla's Music Box.
 //!
 //! # `CastOncePerType`
+//!
+//! "For each nonland card type, you may cast a spell of that type from among these exiled cards
+//! without paying its mana cost": one free spell per nonland card type from this exile group.
 //!
 //! "For each nonland card type, you may cast a spell of that type from among [objects] without
 //! paying its mana cost": a resolving spell or ability starts it with
@@ -115,6 +132,8 @@
 //!
 //! # `PlayOwnExiledWithThis`
 //!
+//! "Each player may play the cards they exiled with this".
+//!
 //! "Each player may look at cards they exiled with this enchantment, and they may play lands and
 //! cast spells from among those cards.": as [`Governed::CastExiledWithThis`] with its lands, for
 //! the cards' own costs and with their normal timing, but each player it applies to plays only the
@@ -126,6 +145,8 @@
 //!
 //! # `PlayOwnExiledThisTurn`
 //!
+//! The same, of cards they exiled with it this turn.
+//!
 //! "Each player may play lands and cast spells from among cards they exiled with this artifact this
 //! turn.": as [`Governed::PlayOwnExiledWithThis`], but only on the turn a card was exiled, and the
 //! cards are exiled face up. [`Effect::ExileLinked`](crate::Effect::ExileLinked) exiles them: the
@@ -134,6 +155,8 @@
 //! [`When::AsUsual`]. Uba Mask.
 //!
 //! # `OneForeignCastFromLinkedExile`
+//!
+//! "On their turn each player may cast one linked card they do not own, spending mana of any type."
 //!
 //! "During each player's turn, that player may cast a spell from among the cards they don't own
 //! exiled with [this], and mana of any type can be spent to cast it.": as
@@ -146,6 +169,9 @@
 //! Malcolm, Chaotician.
 //!
 //! # `LinkedPlayOnOwnTurn`
+//!
+//! "On their turn each player may play one linked card, spending mana as though it were mana of any
+//! color."
 //!
 //! "During each player's turn, that player may play a land or cast a spell from among cards exiled
 //! with [this], and they may spend mana as though it were mana of any color to cast that spell.": as
@@ -206,6 +232,8 @@
 //! [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a
 //!
 //! # `LookAtExiledWithThis`
+//!
+//! "You may look at cards exiled with this creature."
 //!
 //! "You may look at cards exiled with this creature": lets the controller of the permanent look
 //! at the face-down cards its linked abilities exiled ([CR 406.3], [CR 607.2a]). A player who

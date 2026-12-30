@@ -2,6 +2,8 @@
 //!
 //! # `CountedAsNamedBySpell`
 //!
+//! "Effects from spells named [name] count it as a card named [name]." ().
+//!
 //! "If this card is in a graveyard, effects from spells named Muscle Burst count it as a card named
 //! Muscle Burst." The card with the ability passes [`Filter::Named`](crate::Filter::Named) of
 //! `counted_as` where the effect of a spell whose name is `by_spell` counts or finds cards in
@@ -13,6 +15,9 @@
 //! in functions only from those zones." Diligent Farmhand, Pardic Firecat.
 //!
 //! # `GraveyardKeyed`
+//!
+//! "[Cards] in your graveyard have [keyword cost]. You may cast [those] spells from your graveyard
+//! using their [keyword] abilities." ().
 //!
 //! "Creature cards in your graveyard have sneak {3}{B}. You may cast creature spells from your
 //! graveyard using their sneak abilities." It gives the keyword's cost to each card that `cards`
@@ -27,3 +32,12 @@
 //! [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
 //! [CR 702.190a]: https://yawgatog.com/resources/magic-rules/#R702190a
 //! [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
+//!
+//! # `CastFromOwnGraveyardExiling`
+//!
+//! Cast matching spells from your graveyard and exile them instead of returning them there.
+//!
+//! # `CastFromGraveyardForLife`
+//!
+//! Cast matching spells from your graveyard by paying life equal to their mana value rather than
+//! paying their mana cost (see CR 601.2f, CR 118.9).

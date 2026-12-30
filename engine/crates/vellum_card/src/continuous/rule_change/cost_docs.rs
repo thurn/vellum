@@ -1,4 +1,4 @@
-//! The full rules of the variants of [`Governed`](super::Governed) about what spells and
+//! The full rules of the variants of [`Governed`] about what spells and
 //! abilities cost to cast or activate, one section for each variant. The module holds no code:
 //! the variants' doc comments link here so that the enum stays short.
 //!
@@ -21,11 +21,15 @@
 //!
 //! # `AbilityCosts`
 //!
+//! "Enchanted artifact's activated abilities cost {2} less."
+//!
 //! What activating the activated abilities of some sources costs, as "Enchanted
 //! artifact's activated abilities cost {2} less to activate." says
 //! ([`crate::continuous::AbilityCost`]). Made with [`When::AsUsual`].
 //!
 //! # `AbilityCostsBy`
+//!
+//! [`Governed::AbilityCosts`] by an amount the game counts.
 //!
 //! [`Governed::AbilityCosts`] for a reduction by an amount that the game counts, as
 //! "Activated abilities of creatures you control cost {X} less to activate, where X is
@@ -34,6 +38,8 @@
 //! controller. Made with [`RuleChange::ability_costs_less_by`].
 //!
 //! # `AbilityCostPart`
+//!
+//! "Activated abilities of these cost this much more to activate: this cost part."
 //!
 //! "Activated abilities of [sources] cost an additional 'Sacrifice a land' to activate": each
 //! activation has `part` in its cost too ([CR 601.2f]): "The total cost is the mana cost or
@@ -46,6 +52,8 @@
 //! Suppression.
 //!
 //! # `AlternativeCost`
+//!
+//! "You may pay {0} rather than pay their mana costs."
 //!
 //! Casting the spells a filter accepts from `from`, or from any zone where it is `None`,
 //! for `cost` rather than their mana costs: "You may pay {W}{U}{B}{R}{G} rather than pay the
@@ -82,6 +90,8 @@
 //!
 //! # `KeyedCost`
 //!
+//! "Each legendary spell you cast has web-slinging {G}{W}{U}."
+//!
 //! The spells a filter accepts have a keyword that names another way to pay for them, with
 //! this cost, as "Each legendary spell you cast that's one or more colors has web-slinging
 //! {G}{W}{U}." says. The players are those who cast the spells. The keyword's cost is an
@@ -94,6 +104,8 @@
 //!
 //! # `CastFreeOnceEachTurn`
 //!
+//! A free cast once each of your turns.
+//!
 //! "Once during each of your turns, you may cast a [spell] from [zones] without paying its mana
 //! cost." An alternative cost of nothing ([CR 118.9]), so X is 0 (see CR 107.3b) and additional
 //! costs are still paid. The permanent that says it offers it for one spell on each of its
@@ -102,6 +114,8 @@
 //! player cast it. Made with [`When::AsUsual`].
 //!
 //! # `LifeForManaValueOnce`
+//!
+//! Paying life equal to mana value instead of mana cost once each of your turns.
 //!
 //! "Once during each of your turns, you may cast a [spell] [from zones] by paying life equal to
 //! its mana value rather than paying its mana cost." An alternative cost ([CR 118.9]), so X is 0
@@ -138,6 +152,8 @@
 //!
 //! # `LifeForMana`
 //!
+//! "For each {B} in a cost, you may pay 2 life."
+//!
 //! "For each {B} in a cost, you may pay 2 life rather than pay that mana.": the players may
 //! pay each symbol of this color in any cost they pay as they would a Phyrexian one
 //! ([CR 107.4f]): "A Phyrexian mana symbol represents a cost that can be paid either with one
@@ -148,6 +164,8 @@
 //!
 //! # `ManaAbilitiesCostLife`
 //!
+//! "This land's mana costs 1 life more."
+//!
 //! "Mana abilities of this land cost an additional 1 life to activate.": each activated mana
 //! ability of these permanents takes this much more life, those of their basic land types
 //! ([CR 305.6]) and those an effect grants them among them. It is a cost increase ([CR 601.2f]),
@@ -156,10 +174,14 @@
 //!
 //! # `PayMoreForCounters`
 //!
+//! Pay any more mana for that many counters.
+//!
 //! "As an additional cost to cast creature spells, you may pay any amount of mana. If you do,
 //! that creature enters with that many additional +1/+1 counters on it."
 //!
 //! # `SpellXAtMost`
+//!
+//! "X can't be greater than [amount]", of a spell's own X.
 //!
 //! "X can't be greater than [amount]", said by a spell of the X in its own cost. The value
 //! of X is announced as the spell is cast ([CR 601.2b]), and the amount is read then, so no
@@ -167,6 +189,8 @@
 //! [`RuleChange::spell_x_at_most`] on a static ability that works on the stack.
 //!
 //! # `SpellXIs`
+//!
+//! "X is [amount] as you cast this spell."
 //!
 //! "X is the number of [cards] in an opponent's graveyard as you cast this spell", said by a spell
 //! of the X in its own cost. The text defines X, so the player doesn't choose it ([CR 107.3c]): "If
@@ -190,8 +214,18 @@
 //! [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
 //! [CR 702.66a]: https://yawgatog.com/resources/magic-rules/#R70266a
 //! [CR 702.66c]: https://yawgatog.com/resources/magic-rules/#R70266c
+//!
+//! # `UnlockCosts`
+//!
+//! What the players pay to unlock doors, by a fixed change ([`RuleChange::unlock_costs`]).
+//!
+//! # `Equip`
+//!
+//! When equip abilities can be activated, or what the first one costs ([`EquipRule`]).
 
 // The names that the sections link to.
+#[cfg(doc)]
+use super::EquipRule;
 #[cfg(doc)]
 use super::{Governed, RuleChange, When};
 #[cfg(doc)]

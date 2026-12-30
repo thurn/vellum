@@ -1,8 +1,11 @@
-//! The full rules of the variants of [`Governed`](super::Governed) about spending mana as though it
+//! The full rules of the variants of [`Governed`] about spending mana as though it
 //! were mana of another color or type, one section for each variant. The module holds no code: the
 //! variants' doc comments link here so that the enum stays short.
 //!
 //! # `SpendAsAnyColor`
+//!
+//! "You may spend mana as though it were mana of any color to activate abilities of [permanents]"
+//! ().
 //!
 //! Spending mana as though it were mana of any color to activate abilities of the
 //! permanents a filter accepts, as "You may spend mana as though it were mana of any color
@@ -56,3 +59,6 @@
 //! [`Objects::This`]: crate::Objects::This
 //! [`When::AsUsual`]: super::When::AsUsual
 //! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+
+#[cfg(doc)]
+use super::Governed;

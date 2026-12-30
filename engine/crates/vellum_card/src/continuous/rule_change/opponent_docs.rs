@@ -3,6 +3,8 @@
 //!
 //! # `PlayFromHandOf`
 //!
+//! "You may play lands and cast spells from [opponent]'s hand".
+//!
 //! "You may play lands and cast spells from that player's hand this turn." ([CR 601.3]): "A player
 //! can begin to cast a spell only if a rule or effect allows that player to cast it and no rule or
 //! effect prohibits that player from casting it." Made with [`crate::When::AsUsual`] for "you", by a
@@ -15,6 +17,8 @@
 //!
 //! # `IgnoreHexproof`
 //!
+//! Hexproof on the permanents the expression names.
+//!
 //! Hexproof ([CR 702.11b]) on the permanents the expression names, as it stops the spells and
 //! abilities the maker's controller controls. With [`crate::When::AsUsual`], for "you",
 //! "Creatures your opponents control can be the targets of spells and abilities as though they
@@ -26,6 +30,9 @@
 //! [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
 //!
 //! # `IgnoreShroud`
+//!
+//! These can be the target of spells and abilities these players control as though they didn't have
+//! shroud.
 //!
 //! Shroud ([CR 702.18a]) on the permanents the expression names, as it stops the spells and
 //! abilities these players control: "Until end of turn, Autumn Willow can be the target of spells
@@ -41,6 +48,8 @@
 //!
 //! # `BecomeEnchanted`
 //!
+//! These can't be enchanted. Auras already attached stay.
+//!
 //! "Noncreature artifacts you control can't be enchanted. This effect doesn't remove Auras already
 //! attached to those artifacts." ([CR 303.4]): with [`crate::When::Never`], for "you". An Aura spell
 //! can't target such a permanent, and one that does already has an illegal target as it resolves. No
@@ -52,6 +61,8 @@
 //!
 //! # `GainControl`
 //!
+//! These players can't gain control of these.
+//!
 //! "Other players can't gain control of them." ([CR 101.2]): with [`crate::When::Never`], for
 //! [`crate::Players::EachOpponent`]. An effect that would give such a player control of one of these
 //! permanents does nothing to it, even if the ban ends later, and an exchange that has one of them
@@ -62,6 +73,8 @@
 //!
 //! # `TriggerWard`
 //!
+//! The triggering of the ward abilities of the permanents.
+//!
 //! The triggering of the ward abilities ([CR 702.21a]) of the permanents the expression names:
 //! "Ward is a triggered ability." With [`crate::When::Never`], for "you", "Ward abilities of
 //! those creatures don't trigger.", whoever controls the spell or ability that targets one.
@@ -70,6 +83,8 @@
 //! [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
 //!
 //! # `CantSearchLibraryByOpponents`
+//!
+//! Spells and abilities opponents control can't cause their controller to search their library ().
 //!
 //! "Spells and abilities your opponents control can't cause their controller to search their
 //! library." ([CR 701.23], [CR 101.2]). Made with [`crate::When::Never`] for
@@ -91,6 +106,8 @@
 //!
 //! # `Ignored`
 //!
+//! The permanent whose effect a player ignores ().
+//!
 //! The effect of a permanent's static ability that one player ignores ([CR 116.2d]): "Some effects
 //! from static abilities allow a player to take an action to ignore the effect from that ability
 //! for a duration." Only [`crate::KeywordEffect::IgnoreThis`] starts it, as [`super::IGNORED`], on
@@ -99,12 +116,16 @@
 //!
 //! # `EndedFor`
 //!
+//! The effect on a permanent that a player may pay this to end ().
+//!
 //! The mark that one player may pay the cost to end an effect on the permanent it is on ("You may
 //! pay {W} to end this effect.", see CR 116.2c). Only [`crate::KeywordEffect::MayPayToEnd`] starts
 //! it, made with [`crate::RuleChange::ended_for`], with the seat of the player who may pay. The
 //! special action it allows is in the rules' `game::end_effect` module.
 //!
 //! # `CantCauseDiscardOrSacrifice`
+//!
+//! Spells and abilities opponents control can't cause you to discard or sacrifice ().
 //!
 //! "Spells and abilities your opponents control can't cause you to discard cards or sacrifice
 //! permanents." ([CR 701.9], [CR 701.21], [CR 101.2]). Made with [`crate::When::Never`] for
@@ -115,11 +136,15 @@
 //!
 //! # `CantCauseSacrifice`
 //!
+//! Spells and abilities opponents control can't cause you to sacrifice permanents ().
+//!
 //! "Spells and abilities your opponents control can't cause you to sacrifice permanents."
 //! ([CR 701.21], [CR 101.2]): as [`super::Governed::CantCauseDiscardOrSacrifice`], but discards are
 //! not stopped. Sigarda, Host of Herons.
 //!
 //! # `TargetGraveyardCards`
+//!
+//! Choosing a card in a graveyard as a target.
 //!
 //! "Cards in graveyards can't be the targets of spells or abilities." ([CR 115.1]): "The targets
 //! are object(s) and/or player(s) the spell or ability will affect." Made with
@@ -138,6 +163,8 @@
 //!
 //! # `CantTargetWhenCasting`
 //!
+//! What this spell can't target as it is cast.
+//!
 //! "You can't choose [a permanent the filter accepts] as this spell's target as you cast it." It
 //! limits only what the spell may target as it is cast ([CR 601.2c]), so a target that comes to
 //! match later stays legal, and so does one that an effect gives the spell. It is read off the face
@@ -145,6 +172,9 @@
 //! static ability that works on the stack.
 //!
 //! # `CantBeTargetedByOpponents`
+//!
+//! Matching objects on the battlefield or in graveyards can't be targeted by opponents' spells or
+//! abilities ().
 //!
 //! "Lands on the battlefield and land cards in graveyards can't be the targets of spells or
 //! abilities your opponents control." ([CR 115.1], [CR 101.2]). Made with [`crate::When::Never`]
@@ -157,6 +187,8 @@
 //! Aura, one of whom may control the creature.
 //!
 //! # `CantBeTargetedByOpponentsSpells`
+//!
+//! Objects can't be the targets of matching spells your opponents control ().
 //!
 //! "[This creature] can't be the target of black or red spells your opponents control."
 //! ([CR 115.1a], [CR 115.1b], [CR 101.2]). Made with [`crate::When::Never`] for
@@ -177,6 +209,8 @@
 //!
 //! # `CantBeTargetedByOpponentsAbilities`
 //!
+//! The same of abilities from matching sources your opponents control ().
+//!
 //! "This creature can't be the target of abilities from artifact sources your opponents control."
 //! ([CR 115.1c], [CR 115.1d], [CR 101.2]). Made with [`crate::When::Never`] for
 //! [`crate::Players::You`] by a static ability. The objects are the permanent with the ability
@@ -190,6 +224,8 @@
 //! not hexproof, so effects that ignore hexproof do not bypass it. Species 8472 says it.
 //!
 //! # `TargetedBySource`
+//!
+//! A source matching the filter cannot target these objects ().
 //!
 //! "This creature can't be the target of nongreen spells or abilities from nongreen sources."
 //! ([CR 115.1], [CR 101.2]). Made with [`crate::When::Never`] for [`crate::Players::EachPlayer`],
@@ -205,6 +241,8 @@
 //!
 //! # `CantTargetWithAbilities`
 //!
+//! The affected players can't target these objects with abilities they control ().
+//!
 //! "[This creature] can't be the target of abilities your opponents control." ([CR 115.1c],
 //! [CR 115.1d], [CR 101.2]). Made with [`crate::When::Never`] by a static ability, for the players
 //! whose abilities it stops: [`crate::Players::EachOpponent`] here. The objects are the permanent
@@ -216,6 +254,8 @@
 //! hexproof, so effects that ignore hexproof do not bypass it. Shanna, Sisay's Legacy says it.
 //!
 //! # `MustTarget`
+//!
+//! The affected players must choose at least one of these objects as a target if able ().
 //!
 //! "While an opponent is choosing targets as part of casting a spell they control or activating an
 //! ability they control, that player must choose at least one Flagbearer on the battlefield if
@@ -232,6 +272,9 @@
 //!
 //! # `IgnoreOpponentHexproof`
 //!
+//! Opponents and their permanents with hexproof can be targeted by your spells and abilities as
+//! though they didn't have hexproof ().
+//!
 //! "Your opponents and permanents your opponents control with hexproof can be the targets of
 //! spells and abilities you control as though they didn't have hexproof." ([CR 702.11]). Made
 //! with [`crate::When::AsUsual`] for [`crate::Players::You`]. Covers opponent players with
@@ -239,6 +282,9 @@
 //! bypassing shroud or protection. Kaya, Bane of the Dead says it.
 //!
 //! # `IgnoreOpponentHexproofFor`
+//!
+//! Ignore opponents' hexproof and that of matching permanents they control when this rule's
+//! controller chooses targets ().
 //!
 //! "Until end of turn, your opponents and creatures your opponents control with hexproof can be
 //! the targets of spells and abilities you control as though they didn't have hexproof."
@@ -265,6 +311,8 @@
 //!
 //! # `CounterBy`
 //!
+//! Spells matching `by` can't counter these objects ().
+//!
 //! "Spells you control can't be countered by blue or black spells this turn." As
 //! [`Governed::Counter`] of [`Objects::All`] on the stack, but only a spell that `by` accepts
 //! can't counter them ([CR 701.6a]): "To counter a spell or ability means to cancel it,
@@ -282,6 +330,9 @@
 //!
 //! # `CantBeTargetedByOnly`
 //!
+//! Objects can't be the targets of spells or abilities that can target only what the filter accepts
+//! ().
+//!
 //! "This creature can't be the target of spells that can target only Walls or of abilities that can
 //! target only Walls.": a spell or ability can't target these objects if each of its targets, in
 //! every mode it has, can be only a permanent that the filter accepts (see CR 115.1). That is a
@@ -289,3 +340,16 @@
 //! them even while every creature is a Wall. It holds for the controller's own spells too, and is
 //! read again as the spell or ability resolves (see CR 608.2b). Made with [`When::Never`] by a
 //! static ability. Wall of Shadows.
+//!
+//! # `PlayerProtection`
+//!
+//! "You have protection from [quality]" ([CR 702.16a]), for a quality [`PlayerRules`] lacks.
+//!
+//! [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+
+#[cfg(doc)]
+use super::Governed;
+#[cfg(doc)]
+use super::When;
+#[cfg(doc)]
+use crate::continuous::PlayerRules;
