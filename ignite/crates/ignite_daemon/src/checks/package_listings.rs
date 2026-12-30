@@ -241,7 +241,7 @@ impl Checks {
         }
         let scope = Some(changed.as_slice());
         // Hashed before the listing too: an edit during it must not be filed with its names.
-        let before = remembers
+        let before = (remembers && !tree.test_selections.contains_key(name))
             .then(|| self.recent_hashes(ctx, tree, (name, family), &BTreeMap::new()))
             .flatten();
         // Only the freshly discovered packages can supply the gate's scoped listing.
@@ -516,15 +516,15 @@ fn join(dir: &str, name: &str) -> String {
 
 /// A selection belongs to one open comparison tree. A repair retry resolves
 /// the names again from the new base's Cargo metadata.
-pub(super) struct ComparisonTests {
+pub(super) struct TestSelection {
     pub(super) product: String,
     package: String,
     pub(super) targets: inputs::TestTargets,
 }
 
 impl OpenTree {
-    pub(super) fn tests_for(&self, family: &str, packages: &[String]) -> Option<&ComparisonTests> {
-        let selection = self.comparison_tests.get(family)?;
+    pub(super) fn tests_for(&self, family: &str, packages: &[String]) -> Option<&TestSelection> {
+        let selection = self.test_selections.get(family)?;
         // An empty selection means the feature comparison required the whole workspace.
         (packages == std::slice::from_ref(&selection.package)).then_some(selection)
     }
@@ -560,7 +560,33 @@ impl Checks {
         (listed.first() == Some(product)).then_some(product)
     }
 
-    pub(crate) fn select_comparison_tests(
+    /// [`Checks::select_named_tests`] for the words of an `ignite test`, when every one names
+    /// a test binary: `<family>:<package>::<target or module>::<start of a test's name>`,
+    /// without a glob. Such a word matches only checks that begin with it, so they are all in
+    /// the binaries selected. Any other word needs the whole package discovered.
+    pub(crate) fn select_focused_tests(&self, tree: &mut OpenTree, words: &[&str]) {
+        let mut names = Vec::new();
+        let mut scopes = BTreeMap::<String, Vec<String>>::new();
+        for word in words {
+            let Some((family, path)) = word.split_once(':') else {
+                return;
+            };
+            let Some((package, _)) = path.split_once("::") else {
+                return;
+            };
+            let (Ok(name), false) = (CheckName::new(*word), word.contains(['*', '?'])) else {
+                return;
+            };
+            names.push(name);
+            let packages = scopes.entry(family.to_owned()).or_default();
+            if !packages.iter().any(|known| known == package) {
+                packages.push(package.to_owned());
+            }
+        }
+        self.select_named_tests(tree, &names, &scopes);
+    }
+
+    pub(crate) fn select_named_tests(
         &self,
         tree: &mut OpenTree,
         names: &[CheckName],
@@ -571,19 +597,19 @@ impl Checks {
             let [package] = packages.as_slice() else {
                 continue;
             };
-            if let Some(selection) = self.comparison_tests(tree, names, family, package) {
-                tree.comparison_tests.insert(family.clone(), selection);
+            if let Some(selection) = self.test_selection(tree, names, family, package) {
+                tree.test_selections.insert(family.clone(), selection);
             }
         }
     }
 
-    fn comparison_tests(
+    fn test_selection(
         &self,
         tree: &OpenTree,
         names: &[CheckName],
         name: &str,
         package: &str,
-    ) -> Option<ComparisonTests> {
+    ) -> Option<TestSelection> {
         let manifest = &self.settings.manifest;
         let family = &manifest.families.get(name)?.family;
         let product = Self::test_build_product(family)?;
@@ -606,19 +632,27 @@ impl Checks {
         for check in names.iter().filter(|check| check.family() == name) {
             let (_, path) = check.as_str().split_once(':')?;
             let (member, path) = path.split_once("::")?;
-            let (target, case) = path.split_once("::")?;
+            let (first, case) = path.split_once("::")?;
             if member != package || case.is_empty() {
                 return None;
             }
-            if !targets.contains_key(target) {
-                let source = known.get(target)?;
+            // `first` names an integration test, a module of the library, or both: the two
+            // spell their checks alike, so build the library whenever there is one.
+            let library = known.get_key_value(inputs::LIBRARY);
+            let named = known.get_key_value(first);
+            if library.is_none() && named.is_none() {
+                return None;
+            }
+            for (target, source) in library.into_iter().chain(named) {
+                // An empty source marks a target that needs a feature.
                 if !tree.tracked.contains(source) {
                     return None;
                 }
-                targets.insert(target.to_owned(), source.clone());
+                targets.insert(target.clone(), source.clone());
             }
         }
-        (!targets.is_empty() && targets.len() < known.len()).then(|| ComparisonTests {
+        let built = known.values().filter(|source| !source.is_empty()).count();
+        (!targets.is_empty() && targets.len() < built).then(|| TestSelection {
             package: package.to_owned(),
             product: product.clone(),
             targets,

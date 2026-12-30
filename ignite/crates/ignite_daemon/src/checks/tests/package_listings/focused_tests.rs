@@ -222,7 +222,9 @@ fn comparison_workspace(library_tests: bool) -> staged_builds::Workspace {
                      "targets":[
                         {"name":"cards","kind":["lib"],"test":library_tests,"src_path":"/repo/game/cards/src/lib.rs"},
                         {"name":"first","kind":["test"],"src_path":"/repo/game/cards/../core/src/lib.rs"},
-                        {"name":"second","kind":["test"],"src_path":"/repo/game/cards/src/lib.rs"}
+                        {"name":"second","kind":["test"],"src_path":"/repo/game/cards/src/lib.rs"},
+                        {"name":"gated","kind":["test"],"required-features":["slow"],
+                         "src_path":"/repo/game/cards/src/lib.rs"}
                      ]}
                 ]
             });
@@ -338,7 +340,7 @@ fn comparison_rebuilds_the_named_binary_when_its_external_source_changes() {
 #[test]
 fn comparison_keeps_discovery_for_unknown_or_ambiguous_names_and_different_features() {
     for (library, binary, different) in [
-        (true, "first", false),
+        (false, "gated", false),
         (false, "other", false),
         (false, "first", true),
     ] {
@@ -369,6 +371,56 @@ fn comparison_keeps_discovery_for_unknown_or_ambiguous_names_and_different_featu
                 different,
                 "{command:?}"
             );
+        }
+    }
+}
+
+#[test]
+fn ignite_test_builds_only_the_binaries_that_can_hold_the_named_tests() {
+    for (word, suite, case, selected) in [
+        // An integration test and a library module of that name spell their checks alike.
+        (
+            "rs:cards::first::case",
+            "cards::first",
+            "case",
+            &["--lib", "--test", "first"][..],
+        ),
+        ("rs:cards::tests::case", "cards", "tests::case", &["--lib"]),
+        ("rs:cards::first::", "cards::first", "case", &["--lib", "--test", "first"]),
+        ("rs:cards::", "cards::first", "case", &["--tests"]),
+        ("rs:cards::fir", "cards::first", "case", &["--tests"]),
+        ("rs:cards::first::c*", "cards::first", "case", &["--tests"]),
+        ("rs:cards::gated::case", "cards::gated", "case", &["--tests"]),
+    ] {
+        let (world, ctx, checks, _, compiler) = comparison_workspace(true);
+        let listing = serde_json::json!({"rust-suites": {suite: {
+            "binary-id": suite, "binary-name": suite, "package-name": "cards",
+            "testcases": {case: {"ignored": false, "filter-match": {"status": "matches"}}}
+        }}});
+        *world.launcher.listing.lock().unwrap() = listing.to_string();
+        *world.launcher.nextest_run.lock().unwrap() =
+            serde_json::json!({"type": "test", "event": "ok", "name": format!("{suite}${case}")})
+                .to_string();
+        let verb = TestVerb {
+            checks,
+            express: None,
+        };
+        let reply = verb.run(&ctx, &named::test_request(&world, &[word]));
+        assert_eq!(reply.exit, Exit::Success, "{word}: {}", reply.text);
+        let outcomes = reply.json.unwrap()["outcomes"].as_array().unwrap().clone();
+        assert_eq!(outcomes.len(), 1, "{word}: {outcomes:?}");
+        assert_eq!(outcomes[0]["check"], format!("rs:{suite}::{case}"));
+        let mut commands = compiler.builds.lock().unwrap().clone();
+        commands.extend(world.launcher.commands("cargo"));
+        assert_eq!(commands.len(), 3, "{word}: {commands:?}");
+        for command in commands {
+            let targets: Vec<&str> = command
+                .iter()
+                .skip_while(|arg| !["--lib", "--test", "--tests"].contains(&arg.as_str()))
+                .take(selected.len())
+                .map(String::as_str)
+                .collect();
+            assert_eq!(targets, selected, "{word}: {command:?}");
         }
     }
 }

@@ -2693,6 +2693,14 @@ The fields:
   so a run of one package's tests that selected the whole workspace compiled
   every package's. A run selects the whole workspace when building its packages
   alone would enable other features on shared dependencies.
+- A landing's comparison of named checks, and an `ignite test` whose every word
+  is `<family>:<package>::<target or module>::<start of a name>` for one package
+  of its family, build, list and run only the test binaries that can hold those
+  names: the integration test the word names (`--test`) and, when the package's
+  library has unit tests, those (`--lib`), since the two spell their checks
+  alike. A substring, a glob, a target behind `required-features` or a package
+  with tested binaries or examples builds every test binary. A listing of some
+  binaries is never saved as the package's listing.
 - A listing is kept under the family's name and the hash of everything `list`
   can read, in the daemon's memory, its local database and the hub, so a listing
   one machine made serves every machine whose tree has that hash. A listing is

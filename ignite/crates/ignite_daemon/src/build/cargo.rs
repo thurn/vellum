@@ -355,14 +355,20 @@ pub(crate) fn command(build: &str, packages: &[String], exclude: &[String]) -> V
         .collect()
 }
 
-/// Select the same integration tests for Cargo's build and nextest's list and run.
+/// Select the same test binaries for Cargo's build and nextest's list and run.
 pub(crate) fn select_tests(args: &mut Vec<String>, tests: &TestTargets) {
     if let Some(i) = args.iter().position(|word| word == "--tests") {
         args.splice(
             i..=i,
             tests
                 .keys()
-                .flat_map(|name| ["--test".to_owned(), name.clone()]),
+                .flat_map(|name| {
+                    if name == inputs::LIBRARY {
+                        vec!["--lib".to_owned()]
+                    } else {
+                        vec!["--test".to_owned(), name.clone()]
+                    }
+                }),
         );
     }
 }

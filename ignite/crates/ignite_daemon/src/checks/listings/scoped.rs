@@ -71,8 +71,6 @@ impl Checks {
         let listing_hash = key.hash.clone();
         let test = options.stage == RunStage::Agent && options.verb == "test";
         let remembers = (test || options.stage == RunStage::Gate)
-            // A single binary cannot answer the next request for its package.
-            && !tree.comparison_tests.contains_key(name)
             && !options.rerun
             && Self::lists_packages(family)
             && !family.machine_relative
@@ -187,6 +185,8 @@ impl Checks {
 
         // An edit during the listing must not be filed under the inputs from before it.
         if let Some((packages, hash, _)) = selection
+            // Some of a package's binaries cannot answer the next request for it.
+            && !tree.test_selections.contains_key(name)
             && !listing.partial
             && matches!(listing.origin, Origin::Scoped)
             && listing.checks.iter().all(|c| c.refused.is_none())
