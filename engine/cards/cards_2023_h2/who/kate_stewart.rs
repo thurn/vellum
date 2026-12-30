@@ -68,13 +68,13 @@ pub mod scenarios {
             .interaction(&[BOMB])
             .battlefield(P0, &[KATE, BOMB])
             .battlefield(P1, &[BOMB])
-            .library(P0, &[Card::Plains; 4])
-            .library(P1, &[Card::Plains; 4])
+            .library(P0, &[Prop::Vanilla; 4])
+            .library(P1, &[Prop::Vanilla; 4])
             .actions(&[
                 advance_to(2, TurnStep::PrecombatMain),
-                ME.controls(Token::SoldierToken, 0),
+                ME.controls(Token::SoldierToken.name, 0),
                 advance_to(3, TurnStep::PrecombatMain),
-                ME.controls(Token::SoldierToken, 1),
+                ME.controls(Token::SoldierToken.name, 1),
             ]),
         Scenario::new("four time counters put at once make one Soldier")
             .interaction(&[OVERLORD])
@@ -93,7 +93,7 @@ pub mod scenarios {
                 Resolve,
                 Resolve,
                 Resolve,
-                ME.controls(Token::SoldierToken, 1),
+                ME.controls(Token::SoldierToken.name, 1),
             ]),
         // A ruling: the last ability counts only time counters on permanents you control.
         Scenario::new("attackers grow by the time counters among your permanents alone")
@@ -118,8 +118,7 @@ pub mod scenarios {
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(KATE),
-                ME.done_attacking(),
-                Resolve,
+                                Resolve,
                 ME.yes(),
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(15),

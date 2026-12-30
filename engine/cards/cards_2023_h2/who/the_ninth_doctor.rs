@@ -31,9 +31,10 @@ pub mod scenarios {
     const fn counting_upkeeps(name: &'static str) -> Scenario {
         Scenario::new(name)
             .interaction(&[ARENA])
+            .at(1, P0, TurnStep::PostcombatMain)
             .battlefield(P0, &[ARENA])
-            .library(P0, &[Card::Island; 6])
-            .library(P1, &[Card::Island; 6])
+            .library(P0, &[Prop::Vanilla; 6])
+            .library(P1, &[Prop::Vanilla; 6])
     }
 
     pub const SCENARIOS: &[Scenario] = &[
