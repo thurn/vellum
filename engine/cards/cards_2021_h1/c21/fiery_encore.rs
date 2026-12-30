@@ -31,3 +31,54 @@ pub static CARD: CardDef = Printed::FieryEncore
         Ability::storm(),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ENCORE: &str = Card::FieryEncore;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Fiery Encore deals the discarded card's mana value to a creature")
+            .interaction(&[BEARS])
+            .battlefield(P0, &[Card::Mountain; 5])
+            .hand(P0, &[ENCORE, BEARS])
+            .library(P0, &[Card::Island])
+            .battlefield(P1, &[Prop::GreenWhiteCreature])
+            .actions(&[
+                ME.casts(ENCORE),
+                Resolve,
+                ME.targets(Prop::GreenWhiteCreature),
+                Resolve,
+                ME.has(Zone::Graveyard, BEARS, 1),
+                ME.has(Zone::Hand, Card::Island, 1),
+                THEM.controls(Prop::GreenWhiteCreature, 0),
+            ]),
+        Scenario::new("Fiery Encore deals no damage for a discarded land")
+            .battlefield(P0, &[Card::Mountain; 5])
+            .hand(P0, &[ENCORE, Card::Forest])
+            .library(P0, &[Card::Island])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.casts(ENCORE),
+                Resolve,
+                stack(0),
+                ME.has(Zone::Graveyard, Card::Forest, 1),
+                ME.has(Zone::Hand, Card::Island, 1),
+                THEM.controls(Prop::GreenCreature, 1),
+            ]),
+        Scenario::new("Fiery Encore with no card to discard only draws")
+            .battlefield(P0, &[Card::Mountain; 5])
+            .hand(P0, &[ENCORE])
+            .library(P0, &[Card::Island])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.casts(ENCORE),
+                Resolve,
+                stack(0),
+                ME.has(Zone::Hand, Card::Island, 1),
+                THEM.controls(Prop::GreenCreature, 1),
+            ]),
+    ];
+}

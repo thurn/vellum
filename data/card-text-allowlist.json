@@ -5570,9 +5570,7 @@
     "reason": "wording",
     "note": "The card is chosen and then exiled, and the reflexive ability triggers on the same discard and deals that card's mana value.",
     "missing": [],
-    "extra": [
-      "much"
-    ],
+    "extra": [],
     "order": "exile, discard, draw, discard, deal -> exile, discard, draw, deal"
   },
   "Wandering Archaic // Explore the Vastlands": {
@@ -9295,18 +9293,6 @@
     "extra": [
       "owner"
     ]
-  },
-  "Illusionist's Bracers": {
-    "reason": "wording",
-    "note": "The renderer names the player who activates the ability, who may be anyone; a scenario proves that another creature's ability isn't copied.",
-    "missing": [
-      "activated"
-    ],
-    "extra": [
-      "activate",
-      "player"
-    ],
-    "order": " -> activate"
   },
   "Luminate Primordial": {
     "reason": "wording",

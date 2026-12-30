@@ -32,3 +32,48 @@ pub static CARD: CardDef = Printed::DonalHeraldOfWings
         CopyChange::AddSubtype(Subtype::Spirit),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DONAL: &str = Card::DonalHeraldOfWings;
+    const DRAKE: &str = Card::WindDrake;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Donal copies a flying creature spell as a 1/1 Spirit, once each turn")
+            .interaction(&[DRAKE])
+            .battlefield(P0, &[DONAL, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island])
+            .hand(P0, &[DRAKE, DRAKE])
+            .actions(&[
+                ME.casts(DRAKE),
+                Resolve,
+                ME.yes(),
+                Resolve,
+                Resolve,
+                ME.controls(DRAKE, 2),
+                ME.token_pt(DRAKE, 1, 1),
+                ME.has_subtype(DRAKE, Subtype::Spirit),
+                ME.casts(DRAKE),
+                stack(1),
+                Resolve,
+                ME.controls(DRAKE, 3),
+            ]),
+        Scenario::new("Donal may copy again after declining")
+            .interaction(&[DRAKE])
+            .battlefield(P0, &[DONAL, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island])
+            .hand(P0, &[DRAKE, DRAKE])
+            .actions(&[
+                ME.casts(DRAKE),
+                Resolve,
+                ME.no(),
+                Resolve,
+                ME.casts(DRAKE),
+                Resolve,
+                ME.yes(),
+                Resolve,
+                Resolve,
+                ME.controls(DRAKE, 3),
+            ]),
+    ];
+}

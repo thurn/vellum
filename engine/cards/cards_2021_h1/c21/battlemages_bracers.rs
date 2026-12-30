@@ -31,3 +31,59 @@ pub static CARD: CardDef = Printed::BattlemagesBracers
     ])
     .wordings(&[Wording::of(1).joined(&[Join::Stop, Join::Stop])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const BRACERS: &str = Card::BattlemagesBracers;
+    const SORCERER: &str = Card::ProdigalSorcerer;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Battlemage's Bracers copies the equipped creature's ability for one mana")
+            .interaction(&[SORCERER])
+            .battlefield(P0, &[BRACERS, SORCERER, Card::Mountain, Card::Mountain, Card::Mountain])
+            .actions(&[
+                ME.activates(BRACERS, 2),
+                ME.targets(SORCERER),
+                Resolve,
+                ME.activates(SORCERER, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.yes(),
+                ME.targets_player(THEM),
+                Resolve,
+                Resolve,
+                THEM.life(18),
+            ]),
+        Scenario::new("Battlemage's Bracers copies nothing when the mana is not paid")
+            .interaction(&[SORCERER])
+            .battlefield(P0, &[BRACERS, SORCERER, Card::Mountain, Card::Mountain, Card::Mountain])
+            .actions(&[
+                ME.activates(BRACERS, 2),
+                ME.targets(SORCERER),
+                Resolve,
+                ME.activates(SORCERER, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.no(),
+                stack(1),
+                Resolve,
+                THEM.life(19),
+            ]),
+        Scenario::new("Battlemage's Bracers ignores a mana ability")
+            .interaction(&[Card::LlanowarElves])
+            .battlefield(P0, &[BRACERS, Card::LlanowarElves, Card::Mountain, Card::Mountain])
+            .hand(P0, &[Card::GiantGrowth])
+            .actions(&[
+                ME.activates(BRACERS, 2),
+                ME.targets(Card::LlanowarElves),
+                Resolve,
+                ME.casts(Card::GiantGrowth),
+                ME.targets(Card::LlanowarElves),
+                stack(1),
+                Resolve,
+                ME.pt(Card::LlanowarElves, 4, 4),
+            ]),
+    ];
+}
