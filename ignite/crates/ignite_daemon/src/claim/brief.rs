@@ -231,7 +231,7 @@ fn tree_lines(rows: &mut Vec<(&'static str, String)>, brief: &TicketBrief, tree:
     let behind = tree
         .at
         .zip(tree.base.as_ref())
-        .filter(|(at, base)| *at != base);
+        .filter(|(at, base)| *at != *base);
     let at = match (behind, tree.at) {
         (Some((at, base)), _) => format!("  on {}, behind {}", short(base), tree.how.phrase(at)),
         (None, Some(at)) => format!("  at {}", tree.how.phrase(at)),
