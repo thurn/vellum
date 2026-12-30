@@ -40,6 +40,11 @@ impl CacheGate {
         }
     }
 
+    /// Has `after` happen in each later run of a replay's checks, once they have finished.
+    pub fn after_recheck(&self, after: impl Fn() + Send + 'static) {
+        *self.on_rechecked.lock().unwrap() = Some(Box::new(after));
+    }
+
     /// Runs the hook of [`CacheGate::during_recheck`]. Returns the checks to run: none of
     /// `checks` once a replay's recheck has been stopped.
     pub(super) fn starting<'a>(

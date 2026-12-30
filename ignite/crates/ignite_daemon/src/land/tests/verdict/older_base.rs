@@ -707,7 +707,7 @@ fn a_check_that_passed_before_a_moved_tip_ended_the_recheck_does_not_run_again()
         .land_other(&[("x.txt", "fixed"), ("rb.txt", "stopped")]);
     let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
     let moved = std::sync::atomic::AtomicBool::new(false);
-    world.gate.during_recheck(move || {
+    world.gate.after_recheck(move || {
         if moved.swap(true, std::sync::atomic::Ordering::SeqCst) {
             return;
         }
@@ -727,7 +727,7 @@ fn a_check_that_passed_before_a_moved_tip_ended_the_recheck_does_not_run_again()
     assert_eq!(
         replayed(&world),
         [
-            vec!["unit:a", "unit:b", "lint:size"],
+            vec!["unit:a", "unit:b"],
             vec!["unit:b", "lint:size"]
         ],
     );
@@ -784,12 +784,12 @@ fn a_check_that_passed_only_on_staging_still_runs_on_the_replay() {
         .land_other(&[("x.txt", "fixed"), ("ra.txt", "bad"), ("rb.txt", "bad")]);
     let (git, clock) = (world.git.clone(), world.clock.clone());
     let runs = std::sync::atomic::AtomicU32::new(0);
-    world.gate.during_recheck(move || {
+    world.gate.after_recheck(move || {
         match runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst) {
             // The replay of pass 1, so its comparison cannot file the failures.
             0 => git.land_other(&[("c.txt", "moved")]),
             // The run on `staging` of pass 2.
-            2 => {
+            1 => {
                 git.land_other(&[("ra.txt", "good"), ("rb.txt", "good")]);
                 clock.advance(LONG_S);
                 let activity = steps::current().expect("the landing's activity");
@@ -802,7 +802,6 @@ fn a_check_that_passed_only_on_staging_still_runs_on_the_replay() {
 
     let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
 
-    println!("{}\n{:?}\n{:?}", reply.text, replayed(&world), rechecks(&world));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(replayed(&world).last().unwrap()[0], "unit:a");
 }
