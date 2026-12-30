@@ -23026,5 +23026,15 @@
       "among"
     ],
     "extra": []
+  },
+  "Goblin Snowman": {
+    "reason": "wording",
+    "note": "The creature it's blocking is the creature blocked by it.",
+    "missing": [
+      "blocking"
+    ],
+    "extra": [
+      "blocked"
+    ]
   }
 }
