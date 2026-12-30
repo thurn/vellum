@@ -169,6 +169,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::DiscardOrSacrifice { .. }
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::JoinMana { .. }
+        | ChoiceEffect::TimeTravel(_)
         | ChoiceEffect::KeepSharingWithChosen => Ok(()),
         ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.

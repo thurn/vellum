@@ -58,7 +58,7 @@ from .card_facts import (
     payment_position,
 )
 from .trace_answers import xmage_as_their_own
-from . import moved_counters, xmage_counters, xmage_start
+from . import moved_counters, xmage_counters, xmage_start, xmage_time_travel
 from .xmage_start import life_setup
 from .xmage_take import (
     flush_look_take,
@@ -611,6 +611,8 @@ class Exporter:
         if id(action) not in self.taken and xmage_division.announce_trigger_counters(
             self, action, p, of
         ):
+            return
+        if xmage_time_travel.queue(self, action, p):
             return
         xmage_answer.queue_answer(self, action, p, of, enter_as_copy=enter_as_copy)
 

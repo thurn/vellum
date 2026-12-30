@@ -849,6 +849,10 @@ pub enum ChoiceEffect {
         options: &'static [&'static str],
         effects: &'static [super::Effect],
     },
+    /// "Time travel" ([CR 701.56a](https://yawgatog.com/resources/magic-rules/#R70156a)): each of
+    /// these players, the resolving one first, may put or remove one time counter on each permanent
+    /// they control with one and each suspended card they own, all at once. Outcome: what changed.
+    TimeTravel(Players),
 }
 
 mod types;

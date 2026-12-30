@@ -420,9 +420,10 @@ impl Objects {
         let any_number = matches!(limit, limits::Limit::AnyNumber);
         let all = u16::try_from(limit.picks(&eligible)).unwrap_or(u16::MAX);
         // Proliferate offers one holder at a time until Done. The player chooses
-        // "any number of permanents and/or players" in one prompt (CR 701.34a).
+        // "any number of permanents and/or players" in one prompt (CR 701.34a). Time travel does
+        // the same (CR 701.56a).
         let most = match purpose {
-            Purpose::Proliferate => all,
+            Purpose::Proliferate | Purpose::TimeTravel => all,
             _ => table.record.most.max(1).min(all),
         };
         let picked = if purpose == Purpose::Untap {

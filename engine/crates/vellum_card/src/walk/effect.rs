@@ -333,6 +333,7 @@ impl Effect {
                     ),
                 ..
             } => Some(*kind),
+            Effect::Choice(crate::ChoiceEffect::TimeTravel(_)) => Some(CounterKind::Time),
             Effect::Dig { take, .. } => dig_placed_counters(take)[0],
             Effect::CreateTokensWithCounters(made) => Some(made.kind),
             Effect::Earthbend { .. }

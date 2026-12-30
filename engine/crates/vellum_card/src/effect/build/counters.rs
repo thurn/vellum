@@ -685,3 +685,9 @@ pub const fn duplicate_counter_kind(to: Recipients) -> Effect {
 pub const fn add_or_remove_counter_kind(to: Recipients) -> Effect {
     Effect::Choice(crate::ChoiceEffect::AddOrRemoveCounterKind { to })
 }
+
+/// "Time travel." You may put or remove one time counter on each permanent you control with one
+/// and each suspended card you own ([`crate::ChoiceEffect::TimeTravel`]).
+pub const fn time_travel() -> Effect {
+    Effect::Choice(crate::ChoiceEffect::TimeTravel(Players::You))
+}

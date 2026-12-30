@@ -849,4 +849,8 @@ purposes! {
     /// [CR 205.3e]: https://yawgatog.com/resources/magic-rules/#R2053e
     /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
     NonbasicLandType = "nonbasic-land-type" => Catalog,
+    /// The next object to change a time counter on, or the end
+    /// ([`crate::ChoiceEffect::TimeTravel`]). Each pick leaves the list, and
+    /// [`Purpose::PutOrRemoveCounter`] follows for each once the picks end.
+    TimeTravel = "time-travel" => Pick,
 }

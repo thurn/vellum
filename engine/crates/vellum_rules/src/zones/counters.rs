@@ -34,6 +34,7 @@ mod noted;
 mod picked;
 mod putter;
 pub(crate) mod random;
+pub(crate) mod time_travel;
 mod together;
 pub(crate) mod up_to;
 pub(crate) use noted::note_put;
@@ -117,7 +118,7 @@ fn add_with_cause<L: Layout>(
 /// Puts the counters of [`add_with_cause`] on the permanent by an effect, and returns the event
 /// of it for the caller to settle ([`Together`]). Lore counters, which also match chapter
 /// abilities, are settled here. Out of line: only a game with an ability that listens for
-/// counters put comes here.
+/// counters put, or a time travel, comes here.
 #[cold]
 #[inline(never)]
 fn place<L: Layout>(
@@ -223,26 +224,40 @@ pub(crate) fn remove_from_object<L: Layout>(
     kind: CounterKind,
     amount: L::Count,
 ) -> Result<(), Full> {
-    let Some(object) = game.state.current(object) else {
+    let slot = object.slot;
+    let Some(e) = take(game, object, kind, amount)? else {
         return Ok(());
+    };
+    game.settle(e)?;
+    crate::continuous::bound::settle_without_counters(game.state, game.table, game.sink, slot, kind)
+}
+
+/// Takes the counters of [`remove_from_object`] and returns the event for the caller to settle.
+#[inline]
+fn take<L: Layout>(
+    game: &mut Game<'_, L>,
+    object: ObjectRef<L>,
+    kind: CounterKind,
+    amount: L::Count,
+) -> Result<Option<Event<L>>, Full> {
+    let Some(object) = game.state.current(object) else {
+        return Ok(None);
     };
     let slot = object.reference().slot;
     if game.state.permanent_at(slot).is_some()
-        && crate::continuous::rule_change::permanent_cant_remove_counters(
-            game.state, game.table, slot, kind,
-        )
+        && rule_change::permanent_cant_remove_counters(game.state, game.table, slot, kind)
     {
-        return Ok(());
+        return Ok(None);
     }
     let amount = amount.min(game.state.counters_of(slot, kind));
     if amount.is_zero() {
-        return Ok(());
+        return Ok(None);
     }
     note_removed(game.state, game.table, slot, kind, amount)?;
     let layered = game.state.layers_read_counters(game.table, slot, kind);
-    let e = game.state.remove_counters(object, kind, amount, layered);
-    game.settle(e)?;
-    crate::continuous::bound::settle_without_counters(game.state, game.table, game.sink, slot, kind)
+    Ok(Some(
+        game.state.remove_counters(object, kind, amount, layered),
+    ))
 }
 
 /// Counts `amount` counters of `kind` about to be removed from the object in `slot` for the
