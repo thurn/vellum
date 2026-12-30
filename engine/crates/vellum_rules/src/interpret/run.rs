@@ -292,6 +292,8 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         let permanent = self.game.state.object_ref(slot);
         if let StackItem::Triggered { info, .. } = &mut self.resolving.entry.item {
             info.object = Some(permanent);
+            // What the instructions' expressions read.
+            self.subject.info.object = Some(permanent);
         }
     }
 
