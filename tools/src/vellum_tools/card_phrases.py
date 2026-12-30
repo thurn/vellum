@@ -69,6 +69,12 @@ GENERAL_PHRASES: list[tuple[str, str]] = [
         r"\bfor each (\{[wubrg]\} ?\{[wubrg]\}) spent to cast (?:~|it), ([^.\n]+)",
         r"\2 for each \1 spent to cast it",
     ),
+    # A player without teammates is a team of one (CR 102.3), so "your team" is "you" and
+    # "one of your opponents" is "an opponent". These come before the rule that reads "your
+    # opponents" as every one of them.
+    (r"\byour team controls\b", "you control"),
+    (r"\byour team gained life\b", "you gained life"),
+    (r"\bone of your opponents\b", "an opponent"),
     # Without teams, each other player is an opponent.
     (r"\bfor each other player\b", "for each opponent"),
     # Several targets of several opponents are controlled by "an opponent" or by "your
