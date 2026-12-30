@@ -63,8 +63,8 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "The Archimandrite neither gains nor loses life with fewer than four cards",
     )
-    .at(1, P0, TurnStep::Upkeep)
+    .at(2, P1, TurnStep::End)
     .battlefield(P0, &[Card::TheArchimandrite])
     .hand(P0, &[Card::Island])
-    .actions(&[Resolve, ME.life(20)])];
+    .actions(&[advance_to(3, TurnStep::Upkeep), Resolve, ME.life(20)])];
 }

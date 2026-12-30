@@ -22,11 +22,8 @@ pub static CARD: CardDef = Printed::EmielTheBlessed
     .abilities(&[
         Ability::activated(Cost::mana(mana("{3}")))
             .target(
-                &TargetSpec::one(
-                    TargetKind::Permanent,
-                    Filter::All(&[creature(), yours()]),
-                )
-                .other(),
+                &TargetSpec::one(TargetKind::Permanent, Filter::All(&[creature(), yours()]))
+                    .other(),
             )
             .effect(&sequence(&[
                 exile(target()),

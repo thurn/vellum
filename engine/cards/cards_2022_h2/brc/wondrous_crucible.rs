@@ -48,20 +48,18 @@ pub mod scenarios {
                 ME.has(Zone::Exile, Card::Island, 0),
                 ME.has(Zone::Graveyard, Card::Island, 2),
             ]),
-        Scenario::new(
-        "Wondrous Crucible exiles the one nonland card and casts a copy of it",
-    )
-    .battlefield(P0, &[CRUCIBLE])
-    .graveyard(P0, &[Prop::Vanilla])
-    .library(P0, &[Card::Island, Card::Island])
-    .actions(&[
-        advance_to(1, TurnStep::End),
-        Resolve,
-        ME.chooses(DecisionKind::CastOffer, Prop::Vanilla),
-        Resolve,
-        ME.controls(Prop::Vanilla, 1),
-        ME.has(Zone::Exile, Prop::Vanilla, 1),
-        ME.has(Zone::Graveyard, Card::Island, 2),
-    ]),
+        Scenario::new("Wondrous Crucible exiles the one nonland card and casts a copy of it")
+            .battlefield(P0, &[CRUCIBLE])
+            .graveyard(P0, &[Prop::Vanilla])
+            .library(P0, &[Card::Island, Card::Island])
+            .actions(&[
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, Prop::Vanilla),
+                Resolve,
+                ME.controls(Prop::Vanilla, 1),
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, Card::Island, 2),
+            ]),
     ];
 }

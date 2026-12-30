@@ -12,7 +12,11 @@ use vellum_card::Replaced;
 
 const NONTOKEN_CREATURE_ENTERS: Trigger = Trigger::of(
     vellum_card::TriggerEvent::Enters,
-    vellum_card::Subject::A(Filter::All(&[creature(), Filter::Not(&Filter::Token), yours()])),
+    vellum_card::Subject::A(Filter::All(&[
+        creature(),
+        Filter::Not(&Filter::Token),
+        yours(),
+    ])),
 );
 static UNICORN: CardDef = unprinted_token(
     "Unicorn Token",
