@@ -5960,5 +5960,10 @@
     "label": "Cloud workers fetch a separate Cargo build for exhaust replays on demand, so omitting both shared release directories at startup no longer forces a cold build when the smaller pack fits.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The first native count on a restored build pack refreshes the benchmark library's embedded corpus path in its existing Cargo build, so the fixture starts Cargo once instead of cleaning the package and then building it.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

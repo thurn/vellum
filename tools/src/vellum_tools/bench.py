@@ -551,20 +551,25 @@ def count_script(
     target_flag = f" --target {shlex.quote(triple)}" if triple else ""
     stamp = f"{target}/{shlex.quote(count_owner_stamp(cargo))}"
     source = ""
-    scope = "--workspace"
+    clean = (
+        f"CARGO_BUILD_BUILD_DIR={target} cargo clean --quiet --workspace "
+        f"--profile {profile}{target_flag} --target-dir {target}"
+    )
     if stream and vm_host.NATIVE and name == GATE_NAME:
-        # Only the pack's checkout has times matched to its artifacts. Decide
-        # under the lock. Cargo does not notice that the benchmark embeds its
-        # old corpus path via CARGO_MANIFEST_DIR, so rebuild that package once.
+        # Check under the lock whether the pack's file times match this checkout.
         source = f"""restore_pack=false
-clean=(--workspace)
 if [ "$(cat {stamp} 2>/dev/null)" = {shlex.quote(checkout)} ]; then
   restore_pack=true
-  clean=(-p {BENCH_PACKAGE})
 fi
 """
         source += vm_host.bench_source_script(seed="$restore_pack")
-        scope = '"${clean[@]}"'
+        # The library embeds CARGO_MANIFEST_DIR. Mark it dirty so the existing
+        # build relinks the benchmarks with the mirror's corpus path.
+        clean = f"""if $restore_pack; then
+    touch crates/{BENCH_PACKAGE}/src/lib.rs
+  else
+    {clean}
+  fi"""
     elif stream:
         source = vm_host.bench_source_script()
     fresh = f"rm -rf -- {home}\n" if name == GATE_NAME else ""
@@ -620,7 +625,7 @@ if [ ! -d {target} ] && [ -d {VM_TARGETS}/{GATE_NAME} ]; then
   fi
 fi
 {trim_cmd}if [ "$(cat {stamp} 2>/dev/null)" != {owner} ]; then
-  CARGO_BUILD_BUILD_DIR={target} cargo clean --quiet {scope} --profile {profile}{target_flag} --target-dir {target}
+  {clean}
   mkdir -p {target} && printf '%s\\n' {owner} >{stamp}
 else
   touch {stamp}

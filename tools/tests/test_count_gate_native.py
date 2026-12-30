@@ -198,13 +198,17 @@ def test_relative_count_reuses_the_absolute_build(
     base_channel: str,
     expected: int,
 ) -> None:
-    if sys.platform != "linux":
-        pytest.skip("uses the native count shell")
+    if sys.platform == "win32":
+        pytest.skip("uses a local Unix shell")
     candidate = tmp_path / "candidate"
     base = tmp_path / "base"
     candidate_channel = "1.101.0"
     for checkout, channel in ((candidate, candidate_channel), (base, base_channel)):
         (checkout / "engine").mkdir(parents=True)
+        lib = checkout / "engine/crates/vellum_bench/src/lib.rs"
+        lib.parent.mkdir(parents=True)
+        lib.touch()
+        os.utime(lib, (1000, 1000))
         (checkout / "rust-toolchain.toml").write_text(
             f'[toolchain]\nchannel = "{channel}"\n'
         )
@@ -214,7 +218,6 @@ def test_relative_count_reuses_the_absolute_build(
             '[[package]]\nname = "gungraun"\nversion = "0.20.0"\n'
         )
     gate_file = candidate / count_gate.GATE_FILE
-    gate_file.parent.mkdir(parents=True)
     gate_file.write_text(f'benchmark = "{GATE.benchmark}"\ntolerance_percent = 1.0\n')
     setup = count_gate.CalibratedGate(
         calibration.Profile("fixture", "revision", "fixture", {}, {}),
@@ -227,6 +230,17 @@ def test_relative_count_reuses_the_absolute_build(
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("IGNITE_CORES", "1")
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    if sys.platform == "darwin":
+        # Run the Linux commands on macOS with one job and no concurrent counts.
+        arch = bench.count_target().split("-", 1)[0]
+        for name, command in (
+            ("flock", "exit 0"),
+            ("nproc", "echo 1"),
+            ("uname", f"echo {arch}"),
+        ):
+            shim = tmp_path / name
+            shim.write_text(f"#!/bin/sh\n{command}\n")
+            shim.chmod(0o755)
     log = tmp_path / "commands"
     monkeypatch.setenv("COMMAND_LOG", str(log))
     toolchains = tmp_path / "toolchains"
@@ -236,7 +250,7 @@ def test_relative_count_reuses_the_absolute_build(
 
     tracked = next(iter(count_gate.TRACKED.values()))
     script = f"""#!{sys.executable}
-import json, os, sys
+import json, os, shutil, sys
 from pathlib import Path
 side = Path("side").read_text()
 program = Path(sys.argv[0])
@@ -260,16 +274,23 @@ elif program.name == "gungraun-runner":
     assert args == ["--version"]
     print("gungraun-runner 0.20.0")
 elif program.name == "cargo":
+    target = Path({str(tmp_path / "targets" / bench.GATE_NAME)!r})
     if args[0] == "clean":
+        (target / "lucca_counts").unlink(missing_ok=True)
         sys.exit(0)
     for i, flag in enumerate(args[:-1]):
         if flag != "--bench":
             continue
         name = args[i + 1]
-        executable = str(program.with_name(name))
+        executable = target / name
+        lib = Path("crates/vellum_bench/src/lib.rs").stat()
+        if not executable.exists() or executable.stat().st_mtime_ns < lib.st_mtime_ns:
+            shutil.copy(program.with_name(name), executable)
+            with open(os.environ["COMMAND_LOG"], "a") as log:
+                print(side, "built", name, file=log)
         if "--no-run" in args:
             print(json.dumps({{"reason": "compiler-artifact", "target": {{"name": name}},
-                              "executable": executable}}))
+                              "executable": str(executable)}}))
         else:
             flags = args[args.index("--") + 1:] if "--" in args else ["--bench"]
             os.execv(executable, [executable, *flags])
@@ -314,10 +335,29 @@ elif program.name == "lucca_counts":
     stamp = tmp_path / "targets" / bench.GATE_NAME / owner
     stamp.parent.mkdir(parents=True)
     stamp.write_text(f"{candidate}\n")
-    assert count_gate.count_gate(gate_args()) == 0
-    assert log.read_text().count(" cargo clean") == 1
-    assert log.read_text().count(" cargo bench") == 1
+    executable = stamp.parent / "lucca_counts"
+    executable.write_text("#!/bin/sh\nexit 99\n")
+    executable.chmod(0o755)
+    os.utime(executable, (2000, 2000))
+    report = tmp_path / "measurement.json"
+    assert count_gate.count_gate(gate_args("--measure", str(report))) == 0
+    trace = log.read_text().splitlines()
+    assert [line for line in trace if " cargo " in line] == ["candidate cargo bench"]
+    assert "candidate built lucca_counts" in trace
+    measurement = json.loads(report.read_text())
+    assert (measurement["measured"], measurement["tracked"]) == (
+        900,
+        {next(iter(count_gate.TRACKED)): 500},
+    )
     assert stamp.read_text().strip() == "streamed"
+
+    executable.unlink()
+    result.write_text(run_output(2050).splitlines()[0])
+    log.write_text("")
+    assert count_gate.count_gate(gate_args("--measure", str(report))) == 1
+    assert "candidate built lucca_counts" in log.read_text().splitlines()
+    assert json.loads(report.read_text())["measured"] == 2050
+
     capsys.readouterr()
     result.write_text(run_output(candidate_count).splitlines()[0])
     log.write_text("")
