@@ -26,15 +26,16 @@ pub mod scenarios {
 
     const TARIEL: &str = Card::TarielReckonerOfSouls;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Tariel takes the only creature card from an opponent's graveyard",
-    )
-    .battlefield(P0, &[TARIEL])
-    .graveyard(P1, &[Prop::Flier])
-    .actions(&[
-        ME.activates(TARIEL, 0),
-        Resolve,
-        ME.controls(Prop::Flier, 1),
-        THEM.has(Zone::Graveyard, Prop::Flier, 0),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Tariel takes the only creature card from an opponent's graveyard")
+                .battlefield(P0, &[TARIEL])
+                .graveyard(P1, &[Prop::Flier])
+                .actions(&[
+                    ME.activates(TARIEL, 0),
+                    Resolve,
+                    ME.controls(Prop::Flier, 1),
+                    THEM.has(Zone::Graveyard, Prop::Flier, 0),
+                ]),
+        ];
 }
