@@ -144,6 +144,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::AsCast(_)
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
+        | Amount::DieResult
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)
@@ -292,6 +293,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::AsCast(_)
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
+        | Amount::DieResult
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)

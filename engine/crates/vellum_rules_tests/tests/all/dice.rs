@@ -6,11 +6,13 @@
 use vellum_card::prelude::*;
 
 mod groups;
+mod history;
 mod maxima;
 mod payment;
 mod tables;
 
 use self::groups::{ASSIGNER, EVERYONE, HIGHEST, NO_DICE, SUMMED, TOP_ROLLERS};
+use self::history::{BELOW_ZERO, FIFTH, REPEAT, SIXES};
 use self::maxima::MAXIMA;
 use self::payment::{GROWER, PRICED};
 use self::tables::{ADDED, EMPTY_POOL, KEEPER, ROLLS_THEN_DRAWS};
@@ -267,6 +269,10 @@ static CARDS: CardTable = CardTable::new(&[
     &PRICED,
     &GROWER,
     &MAXIMA,
+    &BELOW_ZERO,
+    &SIXES,
+    &FIFTH,
+    &REPEAT,
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
@@ -295,6 +301,10 @@ const DECK: &[(u8, &str)] = &[
     (1, PRICED.name),
     (1, GROWER.name),
     (2, MAXIMA.name),
+    (1, BELOW_ZERO.name),
+    (1, SIXES.name),
+    (1, FIFTH.name),
+    (1, REPEAT.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next die rolls
@@ -334,7 +344,7 @@ fn life(game: &Game) -> i64 {
 }
 
 /// The die rolls among the events kept since the last call.
-fn rolled(game: &mut Game) -> Vec<(u8, u8)> {
+fn rolled(game: &mut Game) -> Vec<(u8, i64)> {
     game.x
         .events
         .drain()
@@ -354,7 +364,7 @@ fn each_end_of_each_row_runs_that_row() {
         let before = life(&game);
         roll(&mut game, roller);
         assert_eq!(life(&game) - before, gained, "a roll of {result}");
-        assert_eq!(rolled(&mut game), [(20, result)]);
+        assert_eq!(rolled(&mut game), [(20, result.into())]);
     }
 }
 
@@ -390,7 +400,7 @@ fn an_unfixed_roll_comes_up_each_face() {
         for (sides, result) in rolled(&mut game) {
             assert_eq!(sides, 20);
             assert!((1..=20).contains(&result), "{result}");
-            seen[usize::from(result)] = true;
+            seen[usize::try_from(result).expect("a face")] = true;
         }
     }
     assert!(seen[1..].iter().all(|&s| s), "{seen:?}");
@@ -467,7 +477,7 @@ fn a_recorded_roll_replays() {
         replay.x.events.set_chance(Some(chance));
         roll(&mut replay, roller);
         finish_looking(&mut replay);
-        assert_eq!(rolled(&mut replay), [(20, expected)]);
+        assert_eq!(rolled(&mut replay), [(20, expected.into())]);
         let mut chance = replay.x.events.take_chance().unwrap();
         // The record holds only the rolls, so the cards the game shows are its own.
         let mismatch = chance.take_mismatch();
@@ -502,10 +512,11 @@ fn a_flavor_word_changes_nothing() {
 }
 
 /// CR 706.2: "After considering all applicable modifiers, the final number is the result of the
-/// die roll." The result after the subtraction picks the row, and 0 or less picks none.
+/// die roll." The result after the subtraction picks the row, and 0 or less picks none. The event
+/// keeps a result below 0 as it is.
 #[test]
 fn a_subtraction_picks_the_row_or_none() {
-    for (natural, result, gained) in [(1, 0, 1), (5, 0, 1), (6, 1, 2), (14, 9, 2), (15, 10, 3)] {
+    for (natural, result, gained) in [(1, -4, 1), (5, 0, 1), (6, 1, 2), (14, 9, 2), (15, 10, 3)] {
         let (mut game, roller) = game(MINUS.name, &[natural]);
         let before = life(&game);
         roll(&mut game, roller);

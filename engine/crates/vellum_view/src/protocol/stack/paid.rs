@@ -59,14 +59,7 @@ fn paid_costs<L: Layout>(
 ) -> Vec<PaidCost> {
     let face = t.def(e.card()).face(e.face());
     if flashback {
-        let mut paid = vec![PaidCost::Flashback];
-        paid.extend(e.costs().listed(face).filter_map(|option| match option {
-            CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
-            CastingOption::Squad(_) | CastingOption::SquadCost(_) => squad(),
-            _ => None,
-        }));
-        paid.extend(conspired(t, e));
-        return paid;
+        return paid_with_flashback(t, e, squad);
     }
     let mut kicked = false;
     let mut paid: Vec<_> = e
@@ -144,6 +137,7 @@ fn paid_costs<L: Layout>(
             | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::FromGraveyardAlt { .. }
             | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Bargain
@@ -162,6 +156,23 @@ fn paid_costs<L: Layout>(
     if e.costs().pays_escape(face, t.keyed_grants()) {
         paid.push(PaidCost::Escape);
     }
+    paid.extend(conspired(t, e));
+    paid
+}
+
+/// The costs of a spell cast with flashback, and the options paid for beside it.
+fn paid_with_flashback<L: Layout>(
+    t: &GameTable,
+    e: &StackEntry<L>,
+    squad: impl Fn() -> Option<PaidCost>,
+) -> Vec<PaidCost> {
+    let face = t.def(e.card()).face(e.face());
+    let mut paid = vec![PaidCost::Flashback];
+    paid.extend(e.costs().listed(face).filter_map(|option| match option {
+        CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
+        CastingOption::Squad(_) | CastingOption::SquadCost(_) => squad(),
+        _ => None,
+    }));
     paid.extend(conspired(t, e));
     paid
 }

@@ -640,6 +640,34 @@ impl Trigger {
         Trigger::of(TriggerEvent::RolledAtLeast(n), Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] roll a [n]", once for each die whose result is
+    /// ([`TriggerEvent::RolledValue`]).
+    pub const fn rolled_value(whose: Players, n: u8) -> Trigger {
+        Trigger::of(TriggerEvent::RolledValue(n), Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] roll a 1 or 2", once for each die whose result is from `min` to `max`
+    /// ([`TriggerEvent::RolledDieInRange`]): Atomwheel Acrobats.
+    pub const fn rolled_in_range(whose: Players, min: i64, max: i64) -> Trigger {
+        Trigger::of(
+            TriggerEvent::RolledDieInRange { min, max },
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
+    }
+
+    /// "Whenever [whose] roll your third die each turn" ([`TriggerEvent::RolledNthDie`]): Resolute
+    /// Veggiesaur.
+    pub const fn rolled_nth_die(whose: Players, n: u8) -> Trigger {
+        Trigger::of(TriggerEvent::RolledNthDie(n), Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] roll a die", once for each die ([`TriggerEvent::RollsDie`]): The Space
+    /// Family Goblinson.
+    pub const fn rolls_die(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::RollsDie, Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "Whenever this creature blocks a [filter] creature", once for each such attacker
     /// ([`TriggerEvent::Blocks`]), as on Skystinger.
     pub const fn blocks_a(what: &'static Filter) -> Trigger {

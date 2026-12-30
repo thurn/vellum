@@ -376,7 +376,9 @@ fn card_usable_from_graveyard(
                         && (mana_helps_cost(colors, opt.cost())
                             || (matches!(
                                 opt,
-                                CastingOption::Retrace | CastingOption::FromGraveyard { .. }
+                                CastingOption::Retrace
+                                    | CastingOption::FromGraveyard { .. }
+                                    | CastingOption::FromGraveyardExiled { .. }
                             ) && f.has_mana_cost
                                 && mana_helps_cost(colors, f.cost)))
                 })

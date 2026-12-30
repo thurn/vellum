@@ -164,6 +164,10 @@ impl ClassifiedTrigger {
             TriggerEvent::RolledNatural(n) => Self::RolledNatural(n),
             TriggerEvent::NaturalMaximum => Self::NaturalMaximum,
             TriggerEvent::RolledAtLeast(n) => Self::RolledAtLeast(n),
+            TriggerEvent::RolledValue(n) => Self::RolledValue(n),
+            TriggerEvent::RolledDieInRange { min, max } => Self::RolledDieInRange { min, max },
+            TriggerEvent::RolledNthDie(n) => Self::RolledNthDie(n),
+            TriggerEvent::RollsDie => Self::RollsDie,
             TriggerEvent::State(condition) => Self::State(condition),
             TriggerEvent::PermanentState { filter, condition } => {
                 Self::PermanentState { filter, condition }
@@ -334,6 +338,7 @@ impl ClassifiedTrigger {
 
     /// The [`EventKind`] this classified trigger is indexed under.
     #[inline]
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per kind of event.
     pub const fn kind(&self) -> EventKind {
         match self {
             Self::Enters(_) => EventKind::Enters,
@@ -404,6 +409,10 @@ impl ClassifiedTrigger {
             | Self::DiceKept
             | Self::RolledNatural(_)
             | Self::NaturalMaximum
+            | Self::RolledValue(_)
+            | Self::RolledDieInRange { .. }
+            | Self::RolledNthDie(_)
+            | Self::RollsDie
             | Self::RolledAtLeast(_) => EventKind::DieRolled,
             Self::FlipWon | Self::FlipLost => EventKind::FlipWon,
             Self::CastOrCopy | Self::Copy => EventKind::SpellCopied,

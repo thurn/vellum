@@ -334,6 +334,15 @@ impl Ctx {
             }
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(true),
             Condition::CastAnother(filter) => self.cast_another(filter, true),
+            // "If the roll was 4 or higher", of an ability that triggers on one die.
+            Condition::RolledAtLeast(n)
+                if self.trigger.is_some_and(|trigger| {
+                    matches!(trigger.event, crate::TriggerEvent::RolledAtLeast(_))
+                        || trigger.event.binds_die_result()
+                }) =>
+            {
+                format!("the roll was {n} or higher")
+            }
             Condition::RolledAtLeast(n) => format!("any of those results was {n} or higher"),
             Condition::HasChosenName(Objects::Those) if self.done_this_way.is_some() => format!(
                 "a card with the chosen name was {} this way",

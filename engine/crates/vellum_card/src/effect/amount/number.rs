@@ -93,6 +93,14 @@ pub enum Amount {
     ///
     /// [CR 603.7c]: https://yawgatog.com/resources/magic-rules/#R6037c
     Carried,
+    /// "That many" of the result of the one die an ability triggered on ([CR 706.2]): "the final
+    /// number is the result of the die roll." It keeps its sign, since a modifier can take a result
+    /// below 0, and an instruction that needs a number of things does nothing with one. Only an
+    /// ability whose event [`binds_die_result`](crate::TriggerEvent::binds_die_result) reads it.
+    /// Atomwheel Acrobats.
+    ///
+    /// [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
+    DieResult,
     /// "For each [of them] [player] controlled": how many of the permanents the instruction before
     /// took from the battlefield these players controlled as it did, as "for each creature exiled
     /// this way, its controller searches" counts for each controller ([CR 608.2h]): "the effect

@@ -156,6 +156,10 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::DiceKept
         | TriggerEvent::NaturalMaximum
         | TriggerEvent::RolledNatural(_)
+        | TriggerEvent::RolledValue(_)
+        | TriggerEvent::RolledDieInRange { .. }
+        | TriggerEvent::RolledNthDie(_)
+        | TriggerEvent::RollsDie
         | TriggerEvent::RolledAtLeast(_) => on(event, Recipe::RollDie),
         TriggerEvent::WinsCoinFlip | TriggerEvent::LosesCoinFlip => on(event, Recipe::FlipCoins),
         TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => on(event, Recipe::RingTempts),

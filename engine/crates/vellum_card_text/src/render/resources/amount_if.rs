@@ -168,6 +168,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
+            | Amount::DieResult
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)

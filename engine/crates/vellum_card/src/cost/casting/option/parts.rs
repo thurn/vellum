@@ -260,7 +260,9 @@ impl CastingOption {
         } = *self
         {
             condition
-        } else if let CastingOption::FromGraveyardAltExiled { only_if, .. } = *self {
+        } else if let CastingOption::FromGraveyardAltExiled { only_if, .. }
+        | CastingOption::FromGraveyardExiled { only_if } = *self
+        {
             Some(only_if)
         } else {
             None
@@ -318,6 +320,7 @@ impl CastingOption {
             | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Casualty(_)
@@ -420,6 +423,7 @@ impl CastingOption {
             | CastingOption::ReducingTap { .. }
             | CastingOption::Assist
             | CastingOption::FromGraveyardAltExiled { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::FromExile
             | CastingOption::Aftermath => &[],
         }

@@ -17,6 +17,27 @@ pub(super) fn rolled(rolls: &str, natural: Option<u8>) -> String {
     }
 }
 
+/// A result as it is rolled: "a 6", "an 8".
+pub(super) fn a_result(n: i64) -> String {
+    let article = if n == 8 || n == 11 || n == 18 || (80..90).contains(&n) {
+        "an"
+    } else {
+        "a"
+    };
+    format!("{article} {n}")
+}
+
+/// "Whenever you roll a 1 or 2", of two results, or "whenever you roll a result from 2 to 5".
+pub(super) fn rolled_in_range(rolls: &str, min: i64, max: i64) -> String {
+    if max == min {
+        format!("whenever {rolls} {}", a_result(min))
+    } else if max == min + 1 {
+        format!("whenever {rolls} {} or {max}", a_result(min))
+    } else {
+        format!("whenever {rolls} a result from {min} to {max}")
+    }
+}
+
 /// "Mana from Treasures spent to activate this ability" ([`PaidAmount::ActivationManaFrom`]).
 pub(super) fn mana_from(from: crate::Subtype) -> String {
     let sources = plural(from.name());

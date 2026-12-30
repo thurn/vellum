@@ -119,6 +119,31 @@ impl<L: Layout> TriggerInfo<L> {
         }
     }
 
+    /// The info of an ability that triggered on one die, whose result keeps its sign
+    /// ([`vellum_card::Amount::DieResult`]; see CR 706.2). The amount has no sign of its own, so it
+    /// holds 0, -1, 1, -2, 2 and so on as 0, 1, 2, 3, 4, which every layout reads alike. [`Full`]
+    /// for a result past what the layout holds this way.
+    pub fn of_die(
+        object: Option<ObjectRef<L>>,
+        player: Seat,
+        result: i64,
+    ) -> Result<Self, crate::fixed::Full> {
+        let doubled = result.checked_mul(2).ok_or(crate::fixed::Full::here())?;
+        let kept = if result < 0 { -(doubled + 1) } else { doubled };
+        let amount = L::Count::try_from_i64(kept).ok_or(crate::fixed::Full::here())?;
+        Ok(Self::new(object, player, amount))
+    }
+
+    /// The result [`TriggerInfo::of_die`] was given.
+    pub fn die_result(self) -> i64 {
+        let kept = self.amount.to_i64();
+        if kept % 2 == 0 {
+            kept / 2
+        } else {
+            -(kept / 2) - 1
+        }
+    }
+
     #[inline]
     pub fn player(self) -> Seat {
         let subject = Into::<usize>::into(self.subject);

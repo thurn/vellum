@@ -574,6 +574,27 @@ impl Ctx {
             TriggerEvent::RolledAtLeast(n) => {
                 format!("whenever {} a {n} or higher", player_verb("roll"))
             }
+            TriggerEvent::RolledValue(n) => {
+                let result = super::dice::a_result(n.into());
+                format!("whenever {} {result}", player_verb("roll"))
+            }
+            TriggerEvent::RolledDieInRange { min, max } => {
+                let rolls = player_verb("roll");
+                super::dice::rolled_in_range(&rolls, min, max)
+            }
+            TriggerEvent::RolledNthDie(n) => {
+                let whose = if trigger.whose == Players::You {
+                    "your"
+                } else {
+                    "their"
+                };
+                format!(
+                    "whenever {} {whose} {} die each turn",
+                    player_verb("roll"),
+                    super::words::ordinal(n)
+                )
+            }
+            TriggerEvent::RollsDie => format!("whenever {} a die", player_verb("roll")),
             TriggerEvent::GainsLife => format!("whenever {} life", player_verb("gain")),
             TriggerEvent::GainsLifeFromSpell(filter) => self.life_from_spell_text(filter, &who),
             TriggerEvent::LosesLife => format!("whenever {} life", player_verb("lose")),

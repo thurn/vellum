@@ -173,6 +173,7 @@ mod destroyed_reveals;
 mod detain_and_piles;
 pub mod devotion;
 mod dice_heard_and_blocks;
+mod dice_of_the_turn;
 mod die_and_loyalty;
 mod different_names_exiled;
 pub mod dilemmas;

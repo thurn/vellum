@@ -313,7 +313,7 @@ pub enum MatchedEvent<L: Layout> {
     DieRolled {
         player: Seat,
         sides: u8,
-        result: u8,
+        result: i64,
         natural: u8,
         source: Option<ObjectRef<L>>,
         leads: bool,

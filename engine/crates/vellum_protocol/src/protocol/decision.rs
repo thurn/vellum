@@ -165,6 +165,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::FromExile => CastingName::FromExile,
             CastingOption::Retrace => CastingName::Retrace,
             CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::FromGraveyardAlt { .. }
             | CastingOption::FromGraveyardAltExiled { .. } => CastingName::FromGraveyard,
             CastingOption::Bargain => CastingName::Bargain,

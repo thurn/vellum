@@ -137,6 +137,10 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 Tally::CountersRemoved(_) => Some(Tally::CountersRemoved(CounterKind::PlusOne)),
                 // A card discarded for whatever reason.
                 Tally::CardsCycled => Some(Tally::CardsDiscarded),
+                // A die that came up one lower.
+                Tally::RolledValue(n) => Some(Tally::RolledValue(n - 1)),
+                // Only the dice that came up 6.
+                Tally::DiceRolled => Some(Tally::RolledValue(6)),
                 // A land the player put onto the battlefield, tapped or not.
                 Tally::LandsTappedForMana => Some(Tally::LandsEntered),
                 // What a player pays beside energy.

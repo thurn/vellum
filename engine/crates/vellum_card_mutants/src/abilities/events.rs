@@ -232,6 +232,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // A roll of dice, or any spell the player casts.
         | Event::RolledDice
         | Event::DiceKept
+        | Event::RollsDie
         // The vote, or the spell the player casts to hold one.
         | Event::VotingFinished
         // A flip won, or any spell the player casts.
@@ -350,6 +351,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::RolledNatural(_) | Event::NaturalMaximum => Event::RolledDice,
         // One result sooner, or for the lowest result one later.
         Event::RolledAtLeast(n) => Event::RolledAtLeast(if n > 1 { n - 1 } else { 2 }),
+        Event::RolledValue(n) => Event::RolledValue(if n > 1 { n - 1 } else { 2 }),
+        Event::RolledDieInRange { min, max } => Event::RolledDieInRange { min, max: max + 1 },
+        Event::RolledNthDie(n) => Event::RolledNthDie(if n > 1 { n - 1 } else { 2 }),
         // Tempted with no creature to choose, or only with one.
         Event::ChoosesRingBearer => Event::RingTempts,
         Event::Step(TurnStep::Upkeep) | Event::Draws(vellum_card::Draws::Each) => {

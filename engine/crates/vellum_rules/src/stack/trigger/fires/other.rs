@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
-use vellum_card::Node;
+use vellum_card::{Node, Span};
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::ClassifiedTrigger;
 
@@ -15,7 +15,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::damage::accepts_source;
 use crate::replacement::event::MatchedEvent;
-use crate::state::{AbilityRef, ObjectRef, State, TriggerInfo, TriggeredAbility};
+use crate::state::{AbilityRef, Count, ObjectRef, State, TriggerInfo, TriggeredAbility};
 use crate::table::GameTable;
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -65,8 +65,28 @@ pub(super) fn fires_other<L: Layout>(
             let heard = leads && matches!(classified, ClassifiedTrigger::RolledDice)
                 || matches!(classified, ClassifiedTrigger::RolledNatural(n) if n == natural)
                 || natural == sides && matches!(classified, ClassifiedTrigger::NaturalMaximum)
-                || matches!(classified, ClassifiedTrigger::RolledAtLeast(n) if result >= n);
-            (heard && whose(player)).then(|| info(source, player, L::Count::from(result)))
+                || matches!(classified, ClassifiedTrigger::RolledAtLeast(n) if result >= n.into());
+            // These read the result with its sign (`Amount::DieResult`). The die is counted before
+            // it is matched (`actions::dice`), so the count is its own number in the turn.
+            let nth = |n: u8| {
+                let count = s.counted(t, Count::DiceRolled, Span::ThisTurn, player);
+                count.to_i64() == n.into()
+            };
+            let signed = matches!(classified, ClassifiedTrigger::RollsDie)
+                || matches!(classified, ClassifiedTrigger::RolledValue(n) if result == n.into())
+                || matches!(
+                    classified,
+                    ClassifiedTrigger::RolledDieInRange { min, max } if (min..=max).contains(&result)
+                )
+                || matches!(classified, ClassifiedTrigger::RolledNthDie(n) if nth(n));
+            if signed && whose(player) {
+                return TriggerInfo::of_die(source, player, read_result(t, of, result)).map(Some);
+            }
+            if !(heard && whose(player)) {
+                return Ok(None);
+            }
+            let amount = L::Count::try_from_i64(result.max(0)).ok_or_else(Full::here)?;
+            Some(info(source, player, amount))
         }
         // Once for all the dice one instruction had a player roll (see CR 603.2c).
         MatchedEvent::DiceKept { player, total } => {
@@ -421,4 +441,20 @@ fn read_kinds<L: Layout>(
         );
     });
     L::Count::from(if reads { kinds } else { 0 })
+}
+
+/// The `result` of a die, for an ability that reads it ([`vellum_card::Amount::DieResult`]). Another
+/// keeps 0, so that two of its triggers that differ only in the result stay interchangeable.
+#[cold]
+#[inline(never)]
+fn read_result<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>, result: i64) -> i64 {
+    let mut reads = false;
+    super::super::ability(t, of).walk(&mut |node| {
+        reads |= matches!(
+            node,
+            Node::Amount(vellum_card::Amount::DieResult)
+                | Node::Condition(vellum_card::Condition::RolledAtLeast(_))
+        );
+    });
+    if reads { result } else { 0 }
 }

@@ -4,6 +4,7 @@ use crate::effect::{Amount, Comparison, Condition, Span, Tally};
 use crate::{Filter, Zone};
 
 use super::super::amounts::{has_done, span_words};
+use super::super::dice::a_result;
 use super::super::words::{mana_color, with_article};
 use super::turn_history::cast_zone;
 
@@ -80,6 +81,15 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
         }
         Tally::Crimes => format!("{who} committed a crime {when}"),
         Tally::CardsCycled => format!("{who} cycled a card {when}"),
+        Tally::DiceRolled => format!(
+            "{who}{} a die {when}",
+            has_done(you, span, "rolled", "rolled")
+        ),
+        Tally::RolledValue(n) => format!(
+            "{who}{} {} {when}",
+            has_done(you, span, "rolled", "rolled"),
+            a_result(n)
+        ),
         Tally::LandsTappedForMana => format!("{who} tapped a land for mana {when}"),
         Tally::GuessesAndPiles => format!("{who} caused a guess or a pile {when}"),
         Tally::DilemmasFaced => format!("{who} faced a dilemma {when}"),
@@ -262,6 +272,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::Crimes => "commit a crime",
         Tally::DilemmasFaced => "face a dilemma",
         Tally::CardsCycled => "cycle a card",
+        Tally::DiceRolled => "roll a die",
         Tally::LandsTappedForMana => "tap a land for mana",
         Tally::GuessesAndPiles => "cause a guess or a pile",
         Tally::TokensCreated => "create a token",
@@ -303,6 +314,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::CreaturesAttacked
         | Tally::ZoneMoves(_)
         | Tally::CountersRemoved(_)
+        | Tally::RolledValue(_)
         | Tally::SearchedLibrary
         | Tally::NoncreatureDestroyedByOpponent
         | Tally::CreatureSpellCounteredByOpponent

@@ -123,6 +123,7 @@ impl CastingOption {
             CastingOption::AdditionalForFlash { .. } => OptionKind::AdditionalForFlash,
             CastingOption::FlashUntilCleanup => OptionKind::FlashUntilCleanup,
             CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::FromGraveyardAlt { .. }
             | CastingOption::FromGraveyardAltExiled { .. } => OptionKind::FromGraveyard,
             CastingOption::ReducingSacrifice { .. } => OptionKind::ReducingSacrifice,
@@ -155,6 +156,7 @@ impl CastingOption {
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardExiled { .. }
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Aftermath

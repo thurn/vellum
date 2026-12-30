@@ -582,6 +582,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::AsCast(_)
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
+        | Amount::DieResult
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::Greatest(..)

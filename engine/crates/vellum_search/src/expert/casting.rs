@@ -138,6 +138,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardExiled { .. }
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)

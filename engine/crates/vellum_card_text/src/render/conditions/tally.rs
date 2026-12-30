@@ -8,6 +8,7 @@ use crate::effect::{Amount, Comparison, Players, Span, Tally};
 use crate::filter::Filter;
 
 use super::super::amounts::{counters_of, has_done, span_words};
+use super::super::dice::a_result;
 use super::super::filters::Kind;
 use super::super::words::{how_many, mana_color, with_article};
 use super::Ctx;
@@ -474,6 +475,14 @@ impl Ctx {
             }
             Tally::Crimes => format!("{who} committed {many} crimes {when}"),
             Tally::CardsCycled => format!("{who} cycled {many} cards {when}"),
+            Tally::DiceRolled => {
+                let rolled = has_done(you, span, "rolled", "rolled");
+                format!("{who}{rolled} {many} dice {when}")
+            }
+            Tally::RolledValue(n) => {
+                let rolled = has_done(you, span, "rolled", "rolled");
+                format!("{who}{rolled} {} {many} times {when}", a_result(n))
+            }
             Tally::LandsTappedForMana => format!("{who} tapped {many} lands for mana {when}"),
             Tally::GuessesAndPiles => {
                 format!("{who} caused {many} guesses or piles {when}")

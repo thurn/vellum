@@ -69,21 +69,23 @@ pub(crate) fn instruction<L: Layout>(
             None => 0,
         };
         let final_result = i64::from(natural) - subtract;
-        let event_result = u8::try_from(final_result.max(0)).unwrap_or(u8::MAX);
+        // No row starts past 255, so a higher result is in the row that 255 is in.
+        let in_table = u8::try_from(final_result.max(0)).unwrap_or(u8::MAX);
         let row = (final_result > 0)
-            .then(|| Effect::die_row(roll.results, event_result))
+            .then(|| Effect::die_row(roll.results, in_table))
             .flatten();
-        run.game().settle(Event::DieRolled {
+        let rolled = Event::DieRolled {
             player,
             sides: roll.sides,
-            result: event_result,
+            result: final_result,
             natural,
             result_row: row.map(|row| [row.low, row.high]),
             source,
             leads: true,
-        })?;
+        };
+        settle_die(run.game(), player, final_result, rolled)?;
         rolled_dice(run, player, final_result)?;
-        let rolled = Outcome::of(Bitboard::EMPTY, u32::from(event_result))?;
+        let rolled = Outcome::of(Bitboard::EMPTY, u32::from(in_table))?;
         let outcome = if final_result <= 0 {
             if roll.zero_or_less.is_empty() {
                 rolled
@@ -100,6 +102,29 @@ pub(crate) fn instruction<L: Layout>(
             return Ok(outcome);
         }
     }
+}
+
+/// Settles `rolled`, the event of one die `player` kept with the final `result`, after counting it for what asks
+/// about the dice of the turn ([`vellum_card::Tally::DiceRolled`],
+/// [`vellum_card::Tally::RolledValue`]), so that whatever triggers on the die finds it counted. A
+/// die ignored never comes here (see [CR 706.6]): "that roll is considered to have never happened."
+/// A game with no card that asks pays one test.
+///
+/// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+#[inline]
+fn settle_die<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    result: i64,
+    rolled: Event<L>,
+) -> Result<(), Full> {
+    if game.table.tallies().notes_dice() {
+        game.state.count_die(game.table, player, result)?;
+        // A static ability may read the count: "as long as you've rolled three or more dice".
+        crate::continuous::layers::rederive(game.state, game.table)?;
+    }
+    game.settle(rolled)?;
+    Ok(())
 }
 
 /// `player` has rolled one or more dice at one time, each settled
@@ -147,15 +172,16 @@ fn several<L: Layout>(
     let mut leads = true;
     for (result, &shown) in (1..=roll.sides).zip(&faces).rev() {
         for _ in 0..shown {
-            run.game().settle(Event::DieRolled {
+            let rolled = Event::DieRolled {
                 player,
                 sides: roll.sides,
-                result,
+                result: result.into(),
                 natural: result,
                 result_row: None,
                 source,
                 leads,
-            })?;
+            };
+            settle_die(run.game(), player, result.into(), rolled)?;
             leads = false;
         }
     }
@@ -231,16 +257,17 @@ pub(crate) fn group<L: Layout>(
         let lead = usize::from(ordered_pair && kept[0] < kept[1]);
         for (place, &natural) in kept.iter().enumerate() {
             let result = i64::from(natural) + modified;
-            run.game().settle(Event::DieRolled {
+            let rolled = Event::DieRolled {
                 player,
                 sides,
-                result: u8::try_from(result.max(0)).unwrap_or(u8::MAX),
+                result,
                 natural,
                 result_row: None,
                 source,
                 // "If any of those results was 10 or higher" reads the highest retained die.
                 leads: place == lead,
-            })?;
+            };
+            settle_die(run.game(), player, result, rolled)?;
         }
         rolled_dice(run, player, sum)?;
         // The bonus is the same for every player, so the natural results rank them.
@@ -343,15 +370,16 @@ pub(crate) fn total<L: Layout>(
         (retained(game, player, (count, sides), false, false)?.into_iter()).enumerate()
     {
         total += u32::from(natural);
-        game.settle(Event::DieRolled {
+        let rolled = Event::DieRolled {
             player,
             sides,
-            result: natural,
+            result: natural.into(),
             natural,
             result_row: None,
             source,
             leads: place == 0,
-        })?;
+        };
+        settle_die(game, player, natural.into(), rolled)?;
     }
     crate::stack::trigger::rolled(game.state, game.table, player, i64::from(total))?;
     Ok(total)

@@ -507,8 +507,8 @@ pub enum Event<L: Layout = Small> {
     DieRolled {
         player: Seat,
         sides: u8,
-        /// The final result after modifiers (see CR 706.2), clamped to 0 if negative.
-        result: u8,
+        /// The final result after modifiers (see CR 706.2), which may be negative.
+        result: i64,
         /// The natural result shown on the top face of the die before modifiers (see CR 706.2).
         natural: u8,
         /// Inclusive bounds of the result table row selected by a single die, if any.

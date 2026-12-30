@@ -53,6 +53,7 @@ impl Amount {
             | Amount::TwoToTheX
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
+            | Amount::DieResult
             | Amount::PlayersAttacked
             | Amount::PlayersLost => false,
             Amount::Divided { total, .. } | Amount::DividedEvenly { total, .. } => match total {

@@ -151,7 +151,8 @@ fn permission_conditions(
         let mut casting = face.casting.to_vec();
         match &mut casting[index] {
             CastingOption::FromGraveyard { only_if, .. } => *only_if = Some(leak(c)),
-            CastingOption::FromGraveyardAltExiled { only_if, .. } => *only_if = leak(c),
+            CastingOption::FromGraveyardAltExiled { only_if, .. }
+            | CastingOption::FromGraveyardExiled { only_if } => *only_if = leak(c),
             _ => {}
         }
         Face {

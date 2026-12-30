@@ -297,6 +297,14 @@ pub(super) fn casting_line(
             );
             (false, line)
         }
+        CastingOption::FromGraveyardExiled { only_if } => {
+            let condition = ctx.condition(*only_if);
+            let line = format!(
+                "You may cast this card from your graveyard as long as {condition}. If you cast it \
+                 this way and it would be put into your graveyard, exile it instead."
+            );
+            (false, line)
+        }
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Teamwork(n) => (true, format!("Teamwork {n}")),
         CastingOption::TeamworkFlash(n) => (

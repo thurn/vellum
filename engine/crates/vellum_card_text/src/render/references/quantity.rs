@@ -38,7 +38,7 @@ impl Ctx {
             Amount::ThatMany if let Some(result) = self.result => {
                 format!("{unit} equal to {result}")
             }
-            Amount::ThatMany | Amount::Carried | Amount::TriggeringTargets => {
+            Amount::ThatMany | Amount::Carried | Amount::DieResult | Amount::TriggeringTargets => {
                 format!("that much {unit}")
             }
             Amount::Paid(PaidAmount::CountersPaid) if self.names_number_removed() => {

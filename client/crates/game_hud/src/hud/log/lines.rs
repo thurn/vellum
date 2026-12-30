@@ -446,7 +446,7 @@ impl Lines<'_> {
                 result,
                 ..
             } => {
-                let msg = Msg::log_rolled(who(*player), i64::from(*result), i64::from(*sides));
+                let msg = Msg::log_rolled(who(*player), *result, i64::from(*sides));
                 self.say(*player, &msg);
             }
             GameEvent::ValueChosen { player, value } => {

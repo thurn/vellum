@@ -33,6 +33,14 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::RolledAtLeast(a) => {
                 matches!(other, TriggerEvent::RolledAtLeast(b) if a == b)
             }
+            TriggerEvent::RolledValue(a) => matches!(other, TriggerEvent::RolledValue(b) if a == b),
+            TriggerEvent::RolledNthDie(a) => {
+                matches!(other, TriggerEvent::RolledNthDie(b) if a == b)
+            }
+            TriggerEvent::RolledDieInRange { min, max } => matches!(
+                other,
+                TriggerEvent::RolledDieInRange { min: a, max: b } if min == a && max == b
+            ),
             TriggerEvent::EntersFrom(a) => matches!(other, TriggerEvent::EntersFrom(b) if a == b),
             TriggerEvent::EntersFromOrCastFrom(a) => {
                 matches!(other, TriggerEvent::EntersFromOrCastFrom(b) if a == b)
@@ -269,6 +277,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::RolledDice
             | TriggerEvent::DiceKept
             | TriggerEvent::NaturalMaximum
+            | TriggerEvent::RollsDie
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid
@@ -365,7 +374,10 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::IsDealtDamageAtLeast(n)
             | TriggerEvent::LosesExactLife(n)
             | TriggerEvent::RolledNatural(n)
-            | TriggerEvent::RolledAtLeast(n) => n.hash(h),
+            | TriggerEvent::RolledAtLeast(n)
+            | TriggerEvent::RolledValue(n)
+            | TriggerEvent::RolledNthDie(n) => n.hash(h),
+            TriggerEvent::RolledDieInRange { min, max } => (min, max).hash(h),
             TriggerEvent::IsDealtDamage { to, dealing } => (to, dealing).hash(h),
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
@@ -463,6 +475,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::RolledDice
             | TriggerEvent::DiceKept
             | TriggerEvent::NaturalMaximum
+            | TriggerEvent::RollsDie
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::LosesCoinFlip
             | TriggerEvent::CumulativeUpkeepPaid

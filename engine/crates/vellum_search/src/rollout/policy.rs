@@ -394,6 +394,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Buyback(_)
                 | CastingOption::BuybackParts { .. }
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardExiled { .. }
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Mutate { .. } => 10,

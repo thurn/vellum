@@ -362,6 +362,12 @@ was not found and fixed in the same session. Newest first.
   substitutes that its mana abilities have left available (see CR 118.3). Guard:
   `improvise_does_not_count_a_future_outlet_tap_twice` in `vellum_search`.
 
+- While The Space Family Goblinson was being written, a roll of three dice asked
+  its controller to order three identical triggers. Each trigger kept the result
+  of its own die, which the ability never reads. A trigger now keeps a die's
+  result only if its ability reads it. Guard: the scenario in which three dice
+  make The Space Family Goblinson a 4/4, which answers no order.
+
 - A mana ability that removes "one or more" counters, activated at priority,
   offered removing none: the prompt for the number asked with a minimum of 0
   whatever the ability said. It now asks with the ability's least X. Guard: the

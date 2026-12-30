@@ -416,6 +416,7 @@ impl Policy<'_> {
                 | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyardExiled { .. }
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::FromGraveyardAltExiled { .. }
                 | CastingOption::Bargain

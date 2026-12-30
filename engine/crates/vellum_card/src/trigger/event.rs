@@ -185,6 +185,10 @@ impl TriggerEvent {
                     | Self::WinsCoinFlip
                     | Self::LosesCoinFlip
                     | Self::RolledNatural(_)
+                    | Self::RolledValue(_)
+                    | Self::RolledDieInRange { .. }
+                    | Self::RolledNthDie(_)
+                    | Self::RollsDie
                     | Self::RolledAtLeast(_)
                     // The attacking player, as in "Whenever a player attacks you, that player
                     // loses 1 life". A creature's `Attacks` is left out: the player it records
@@ -257,5 +261,20 @@ impl super::Trigger {
                     self.event,
                     TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
                 )
+    }
+}
+
+impl TriggerEvent {
+    /// Whether the ability triggers on one die and binds its result with its sign
+    /// ([`crate::Amount::DieResult`]): "the final number is the result of the die roll" (CR 706.2),
+    /// which a modifier can make negative.
+    pub const fn binds_die_result(self) -> bool {
+        matches!(
+            self,
+            Self::RolledValue(_)
+                | Self::RolledDieInRange { .. }
+                | Self::RolledNthDie(_)
+                | Self::RollsDie
+        )
     }
 }

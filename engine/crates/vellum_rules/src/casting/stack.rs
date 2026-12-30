@@ -369,9 +369,13 @@ pub(super) fn begin_graveyard_cast<L: Layout>(
     }
     // "If you cast this card this way and it would be put into your graveyard, exile it instead"
     // (see CR 614.1a).
-    if (costs.paid(cast_face, t.keyed_grants()))
-        .any(|option| matches!(option, CastingOption::FromGraveyardAltExiled { .. }))
-    {
+    if (costs.paid(cast_face, t.keyed_grants())).any(|option| {
+        matches!(
+            option,
+            CastingOption::FromGraveyardAltExiled { .. }
+                | CastingOption::FromGraveyardExiled { .. }
+        )
+    }) {
         let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfGraveyard);
         return s.start_effect(card, goes, Duration::Indefinite);
     }

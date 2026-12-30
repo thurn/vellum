@@ -121,7 +121,7 @@ fn a_group_adds_its_bonus_once_to_the_dice_retained() {
         roll(&mut game, roller);
         settle_triggers(&mut game);
         assert_eq!(life(&game) - before, gained + 10, "{roller_name} {rolls:?}");
-        let results: Vec<u8> = rolled(&mut game).into_iter().map(|(_, r)| r).collect();
+        let results: Vec<i64> = rolled(&mut game).into_iter().map(|(_, r)| r).collect();
         assert_eq!(results, events, "{roller_name} {rolls:?}");
     }
 }

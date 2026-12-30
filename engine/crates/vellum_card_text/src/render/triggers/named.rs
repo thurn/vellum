@@ -59,6 +59,10 @@ impl Ctx {
             | TriggerEvent::CumulativeUpkeepUnpaid
             | TriggerEvent::PaidAction
             | TriggerEvent::RolledNatural(_)
+            | TriggerEvent::RolledValue(_)
+            | TriggerEvent::RolledDieInRange { .. }
+            | TriggerEvent::RolledNthDie(_)
+            | TriggerEvent::RollsDie
             | TriggerEvent::RolledAtLeast(_)
             | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::ReturnedFromGraveyardToHand

@@ -460,6 +460,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Devotion { .. }
             | Amount::ManaSymbols { .. }
             | Amount::If { .. }
+            | Amount::DieResult
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
@@ -671,6 +672,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
+        | Amount::DieResult
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)

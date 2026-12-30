@@ -23148,5 +23148,58 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Eelectrocute",
+    "scenario": [
+      "a 4 that became a 6 lets Eelectrocute be cast from the graveyard"
+    ],
+    "reason": [
+      "Forge records the turn's dice results before it adds the modifier of ",
+      "the ability that rolled, so the 4 that Gale's Redirection made a 6 is ",
+      "recorded as a 4 and Eelectrocute cannot be cast."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RollDiceEffect.java",
+      "#RollDiceEffect.rollDiceForPlayer"
+    ],
+    "cr": [
+      "CR 706.2 (https://yawgatog.com/resources/magic-rules/#R7062): \"After ",
+      "the roll, the number indicated on the top face of the die before any ",
+      "modifiers is the natural result. The instruction may include modifiers ",
+      "to the roll which add to or subtract from the natural result. ",
+      "Modifiers may also come from other sources. After considering all ",
+      "applicable modifiers, the final number is the result of the die roll.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Monoxa, Midway Manager",
+    "scenario": [
+      "a 5 gives Monoxa lifelink, which a 3 of the same roll does not take ",
+      "away"
+    ],
+    "reason": [
+      "XMage gives lifelink only for a result above 5, and menace only for ",
+      "one above 4, where the card says 5 or higher and 4 or higher. A 5 ",
+      "gives no lifelink there."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/m/MonoxaMidwayManager.java",
+      "#MonoxaMidwayManagerEffect.apply"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

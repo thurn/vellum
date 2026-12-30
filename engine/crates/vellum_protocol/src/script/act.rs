@@ -412,7 +412,7 @@ pub enum Notice {
     DieRoll {
         player: Side,
         sides: u8,
-        result: u8,
+        result: i64,
         /// The face of the die, when the result has a modifier.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         natural: Option<u8>,

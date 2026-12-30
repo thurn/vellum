@@ -17,7 +17,8 @@ impl Count {
     /// The count that keeps `tally`, or `None` for a tally kept as a flag
     /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`],
     /// [`State::casts_matching`], [`State::sacrificed_matching`], [`State::moves_matching`],
-    /// [`State::greatest_cast`]), its kind of counter ([`State::counters_removed`]) or a name
+    /// [`State::greatest_cast`]), its kind of counter ([`State::counters_removed`]), its die result
+    /// ([`State::rolled_value`]) or a name
     /// ([`State::combat_victim`]).
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<Count> {
@@ -68,6 +69,7 @@ impl Count {
             Tally::OpponentsAttacked => Some(Count::AttackedPlayersThemselves),
             Tally::DilemmasFaced => Some(Count::DilemmasFaced),
             Tally::CardsCycled => Some(Count::CardsCycled),
+            Tally::DiceRolled => Some(Count::DiceRolled),
             Tally::LandsTappedForMana => Some(Count::LandsTappedForMana),
             Tally::GuessesAndPiles => Some(Count::GuessesAndPiles),
             Tally::SpellsCastManaValue => Some(Count::SpellsCastManaValue),
@@ -88,6 +90,7 @@ impl Count {
             | Tally::EnteredMatching(_)
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
+            | Tally::RolledValue(_)
             | Tally::SpellsCastMatching(_)
             | Tally::GreatestCastManaValue(_)
             | Tally::PowerDied(_)
@@ -183,6 +186,7 @@ impl TurnFlag {
             | Tally::OpponentsAttacked
             | Tally::DilemmasFaced
             | Tally::CardsCycled
+            | Tally::DiceRolled
             | Tally::LandsTappedForMana
             | Tally::GuessesAndPiles
             | Tally::SpellsCastManaValue
@@ -192,6 +196,7 @@ impl TurnFlag {
             | Tally::PutNontoken
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
+            | Tally::RolledValue(_)
             | Tally::SpellsCastMatching(_)
             | Tally::GreatestCastManaValue(_)
             | Tally::PowerDied(_)
@@ -264,6 +269,13 @@ impl<L: Layout> State<L> {
         if let Tally::CountersRemoved(kind) = tally {
             return if span == Span::ThisTurn {
                 self.counters_removed(t, kind, player).to_i64()
+            } else {
+                0
+            };
+        }
+        if let Tally::RolledValue(value) = tally {
+            return if span == Span::ThisTurn {
+                self.rolled_value(t, value, player).to_i64()
             } else {
                 0
             };

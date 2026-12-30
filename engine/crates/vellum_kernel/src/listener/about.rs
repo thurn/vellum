@@ -219,6 +219,10 @@ pub(super) fn watched(
         | ClassifiedTrigger::DiceKept
         | ClassifiedTrigger::NaturalMaximum
         | ClassifiedTrigger::RolledNatural(_)
+        | ClassifiedTrigger::RolledValue(_)
+        | ClassifiedTrigger::RolledDieInRange { .. }
+        | ClassifiedTrigger::RolledNthDie(_)
+        | ClassifiedTrigger::RollsDie
         | ClassifiedTrigger::RolledAtLeast(_)
         // The player who won or lost the flip.
         | ClassifiedTrigger::FlipWon

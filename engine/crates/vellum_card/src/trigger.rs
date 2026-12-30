@@ -610,6 +610,20 @@ pub enum TriggerEvent {
     NaturalMaximum,
     /// "Whenever [whose] roll a [n] or higher" (CR 706.2): once for each final result kept.
     RolledAtLeast(u8),
+    /// "Whenever [whose] roll a [n]" (CR 706.2): once for each die kept whose final result, after
+    /// every modifier, is exactly `n`. [`crate::Amount::DieResult`] is that result.
+    RolledValue(u8),
+    /// "Whenever [whose] roll a 1 or 2" (CR 706.2): once for each die kept whose final result is
+    /// from `min` to `max`, both included. [`crate::Amount::DieResult`] is that result.
+    RolledDieInRange { min: i64, max: i64 },
+    /// "Whenever [whose] roll your third die each turn": for the one die kept that is the player's
+    /// `n`th of the turn, even in the middle of a roll of several dice.
+    /// [`crate::Amount::DieResult`] is its result. A die ignored was never rolled (CR 706.6).
+    RolledNthDie(u8),
+    /// "Whenever [whose] roll a die" (CR 706.1): once for each die kept, where
+    /// [`TriggerEvent::RolledDice`] is once for all the dice of one roll.
+    /// [`crate::Amount::DieResult`] is its result.
+    RollsDie,
     /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.
     WinsCoinFlip,
     /// "Whenever [whose] lose a coin flip" (see CR 705.2): once for each flip lost.

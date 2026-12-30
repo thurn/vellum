@@ -268,6 +268,11 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             {
                 found.removed.push(kind);
             }
+            Node::Amount(&Amount::Tally(_, Tally::RolledValue(value), _))
+                if !found.rolled.contains(&value) =>
+            {
+                found.rolled.push(value);
+            }
             Node::Amount(&Amount::Tally(_, Tally::SpellsPaidFrom(subtype), _))
                 if !found.paid_from.contains(&subtype) =>
             {
@@ -299,6 +304,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         super::super::rule_facts::add_first_discards(def, &mut found.discarded);
         if found.moves.len() > crate::trackers::MOVE_PLACES
             || found.removed.len() > crate::trackers::REMOVED_KIND_PLACES
+            || found.rolled.len() > crate::trackers::ROLLED_VALUE_PLACES
             || found.met_counts.len() > crate::trackers::MET_PLACES
             || found.sacrificed.len() > crate::trackers::SACRIFICED_FILTER_PLACES
             || found.discarded.len() > crate::trackers::DISCARDED_FILTER_PLACES

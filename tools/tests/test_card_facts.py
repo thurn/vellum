@@ -630,6 +630,15 @@ def test_alternative_trigger_events_share_one_oracle_paragraph() -> None:
         )
 
 
+def test_trigger_order_names_the_card_after_the_event_as_xmage_does() -> None:
+    for name in ["Monoxa", "Monoxa, Midway Manager"]:
+        text = f"Whenever you roll a 3 or higher, {name}"
+        assert (
+            xmage_trigger_text(text, "Monoxa, Midway Manager")
+            == "Whenever you roll a 3 or higher, {this}"
+        )
+
+
 def test_trigger_order_keeps_the_plural_subject_of_a_batched_trigger() -> None:
     one = ability(0, "Triggered", does("Draw"), trigger="Dies", batched_trigger=True)
     each = ability(1, "Triggered", does("Tap"), trigger="Dies")

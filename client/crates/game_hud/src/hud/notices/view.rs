@@ -140,12 +140,12 @@ fn die() -> Element {
 
 /// The face of a settled d20, with its modified result and applicable row if present.
 pub(super) fn die_result(
-    result: u8,
+    result: i64,
     natural: Option<u8>,
     result_row: Option<[u8; 2]>,
     words: &Words,
 ) -> Element {
-    let modified = natural.map(|_| words.format(&Msg::hud_notices_die_modified(i64::from(result))));
+    let modified = natural.map(|_| words.format(&Msg::hud_notices_die_modified(result)));
     let row = result_row.map(|[low, high]| {
         let range = match high {
             u8::MAX => format!("{low}+"),
@@ -159,7 +159,7 @@ pub(super) fn die_result(
         .border(([0; 4], 0.0))
         .align_items(Align::Center)
         .child(
-            text(&natural.unwrap_or(result).to_string())
+            text(&natural.map_or(result, i64::from).to_string())
                 .style(type_style::DIE_RESULT)
                 .color(color::TURN_BANNER_TITLE)
                 .drop_shadow(vec![Shadow::new(0.0, 2.0, 2.0, [0, 0, 0, 230])]),

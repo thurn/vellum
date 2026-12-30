@@ -442,6 +442,12 @@ pub enum CastingOption {
         only_if: &'static crate::Condition,
         cost: ManaCost,
     },
+    /// "You may cast this card from your graveyard as long as [condition]. If you cast it this way
+    /// and it would be put into your graveyard, exile it instead.": [`CastingOption::FromGraveyard`]
+    /// for the face's own costs, there only while `only_if` holds, read as the cast begins, whose
+    /// spell is exiled instead of going to the graveyard, even when it is countered. A cast from a
+    /// hand, or by another permission, is not exiled. Eelectrocute.
+    FromGraveyardExiled { only_if: &'static crate::Condition },
     /// "As an additional cost to cast this spell, you may sacrifice any number of [filter].
     /// This spell costs {less} less to cast for each permanent sacrificed this way." The
     /// permanents are chosen as the intention to pay is announced
@@ -608,6 +614,7 @@ impl CastingOption {
             | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::FromGraveyardAlt { .. }
             | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Bargain
@@ -692,6 +699,7 @@ impl CastingOption {
             | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::FromGraveyardAlt { .. }
             | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Bargain

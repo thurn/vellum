@@ -391,12 +391,24 @@ pub(super) fn add_first_discards(
 }
 
 /// Registers per-turn tallies required by "for the first time each turn" triggers on batched
-/// discards, creating tokens, cycling, investigating, surveilling and attacking with enough power, so games without those triggers allocate
+/// discards, creating tokens, cycling, investigating, surveilling and attacking with enough power, and
+/// by triggers on the nth die of a turn, so games without those triggers allocate
 /// nothing.
 pub(super) fn first_time_tallies(
     ability: &Ability,
     reads: &mut Vec<(crate::trackers::Count, vellum_card::Span)>,
 ) {
+    // "Whenever you roll your third die each turn" reads how many dice were rolled.
+    let ordinal = ability
+        .trigger()
+        .is_some_and(|trigger| matches!(trigger.event, vellum_card::TriggerEvent::RolledNthDie(_)));
+    let dice = (
+        crate::trackers::Count::DiceRolled,
+        vellum_card::Span::ThisTurn,
+    );
+    if ordinal && !reads.contains(&dice) {
+        reads.push(dice);
+    }
     if ability.limit() != vellum_card::Limit::FirstTimeEachTurn {
         return;
     }

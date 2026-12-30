@@ -64,6 +64,7 @@ impl CastingOption {
             | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::Casualty(_)
             | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
@@ -139,6 +140,7 @@ impl CastingOption {
             | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
+            | CastingOption::FromGraveyardExiled { .. }
             | CastingOption::FromGraveyardAlt { .. }
             | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Bargain

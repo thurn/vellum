@@ -40,10 +40,13 @@ def is_batched_trigger(cards: Cards, card: str, index: int) -> bool:
 
 
 def xmage_trigger_text(text: str, card: str) -> str:
-    """XMage uses {this} for a trigger that names its own card or uses its short name."""
+    """XMage uses {this} for a trigger that names its own card or uses its short name, in its event
+    ("When Monoxa enters") or as the last word after it ("Whenever you roll a 3 or higher, Monoxa").
+    """
     names = {card, card.partition(", ")[0]}
     for name in sorted(names, key=len, reverse=True):
         text = re.sub(rf"^(When|Whenever|At) {re.escape(name)} ", r"\1 {this} ", text)
+        text = re.sub(rf", {re.escape(name)}$", ", {this}", text)
     return THIS_TRIGGER.sub(r"\1 {this} ", text)
 
 

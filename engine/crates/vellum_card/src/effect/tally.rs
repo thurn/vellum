@@ -429,6 +429,20 @@ pub enum Tally {
     ///
     /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
     CardsCycled,
+    /// The dice the player rolled, whatever their results ([CR 706.1]). Each die of a roll counts,
+    /// and a die that an effect had them ignore was never rolled ([CR 706.6]). The Space Family
+    /// Goblinson's "as long as you've rolled three or more dice this turn". Kept for
+    /// [`Span::ThisTurn`] only.
+    ///
+    /// [CR 706.1]: https://yawgatog.com/resources/magic-rules/#R7061
+    /// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+    DiceRolled,
+    /// The dice among [`Tally::DiceRolled`] whose final result, after every modifier, was this
+    /// number, on a die with any number of faces ([CR 706.2]). Eelectrocute's "as long as you've
+    /// rolled a 6 this turn". Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
+    RolledValue(i64),
     /// The spells and abilities the player controlled that caused a player to guess, or to group
     /// cards or permanents into a pile ([CR 700.3]): "Some effects cause objects to be temporarily
     /// grouped into piles." Each counts once, as the first such instruction of it is followed,
@@ -691,6 +705,8 @@ impl Tally {
                             | Tally::PutCounterOnCreature(_)
                             | Tally::PlusOnePlacedOnOwnCreatures
                             | Tally::CountersRemoved(_)
+                            | Tally::DiceRolled
+                            | Tally::RolledValue(_)
                             | Tally::ZoneMoves(_)
                             | Tally::SearchedLibrary
                             | Tally::NoncreatureDestroyedByOpponent

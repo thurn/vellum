@@ -478,6 +478,7 @@ impl Ctx {
             | Amount::AtMost(..)
             | Amount::BasePower(_)
             | Amount::OfEach(_)
+            | Amount::DieResult
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWithMore(..)

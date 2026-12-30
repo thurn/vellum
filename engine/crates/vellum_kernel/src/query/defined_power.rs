@@ -633,6 +633,7 @@ impl<L: Layout> State<L> {
             | Amount::AsCast(_)
             | Amount::Difference(..)
             | Amount::AbsoluteDifference(..)
+            | Amount::DieResult
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)

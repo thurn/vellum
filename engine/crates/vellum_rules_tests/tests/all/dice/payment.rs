@@ -128,7 +128,7 @@ fn dice_rolled_as_a_permanent_enters_are_one_roll() {
         settle_triggers(&mut game);
         let power = vellum_kernel::Number::to_i64(game.s.power(&game.t, card));
         assert_eq!(power, size);
-        let results: Vec<u8> = rolled(&mut game).into_iter().map(|(_, r)| r).collect();
+        let results: Vec<i64> = rolled(&mut game).into_iter().map(|(_, r)| r).collect();
         assert_eq!(results, [5, 4, 2]);
         assert_eq!(life(&game) - before, 10);
     }

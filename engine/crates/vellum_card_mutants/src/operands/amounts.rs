@@ -663,6 +663,13 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             ),
         )],
         Amount::Carried => vec![("carried + 1".to_owned(), Amount::Plus(1, &Amount::Carried))],
+        Amount::DieResult => vec![
+            ("one, not the die's result".to_owned(), Amount::Fixed(1)),
+            (
+                "the result + 1".to_owned(),
+                Amount::Plus(1, &Amount::DieResult),
+            ),
+        ],
         Amount::SpellsCastBefore => vec![(
             "spells cast before + 1".to_owned(),
             Amount::Plus(1, &Amount::SpellsCastBefore),

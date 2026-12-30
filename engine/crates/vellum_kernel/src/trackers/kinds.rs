@@ -587,6 +587,10 @@ kinds! {
         /// once its card is in exile (`vellum_card`'s `CostedAbilities::FirstForetellEachTurn`). Kept
         /// only in a game with a card that says so, which reads whether it is 0.
         CardsForetold = "cards foretold this turn" => None,
+        /// The dice the player rolled this turn, those they ignored left out (`vellum_card`'s
+        /// `Tally::DiceRolled` and `TriggerEvent::RolledNthDie`). Kept only in a game with a card
+        /// that asks.
+        DiceRolled = "dice rolled this turn" => None,
     }
 }
 

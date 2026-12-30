@@ -440,6 +440,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::FromExile => " from exile",
         CastingOption::Retrace => " with retrace",
         CastingOption::FromGraveyard { .. }
+        | CastingOption::FromGraveyardExiled { .. }
         | CastingOption::FromGraveyardAlt { .. }
         | CastingOption::FromGraveyardAltExiled { .. } => " from the graveyard",
         CastingOption::Bargain => " bargained",

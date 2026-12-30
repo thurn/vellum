@@ -279,7 +279,7 @@ pub enum GameEvent {
     DieRolled {
         player: Side,
         sides: u8,
-        result: u8,
+        result: i64,
         /// The natural face when it differs from the result. Older recordings only have the result.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         natural: Option<u8>,

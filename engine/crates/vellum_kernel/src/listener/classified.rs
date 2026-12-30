@@ -226,6 +226,17 @@ pub enum ClassifiedTrigger {
     NaturalMaximum,
     /// A player rolls a result of `n` or higher ([`TriggerEvent::RolledAtLeast`]).
     RolledAtLeast(u8),
+    /// A player rolls a result of exactly `n` ([`TriggerEvent::RolledValue`]).
+    RolledValue(u8),
+    /// A player rolls a result from `min` to `max` ([`TriggerEvent::RolledDieInRange`]).
+    RolledDieInRange {
+        min: i64,
+        max: i64,
+    },
+    /// A player rolls their `n`th die of the turn ([`TriggerEvent::RolledNthDie`]).
+    RolledNthDie(u8),
+    /// A player rolls a die, each one heard by itself ([`TriggerEvent::RollsDie`]).
+    RollsDie,
     /// A player wins a coin flip ([`TriggerEvent::WinsCoinFlip`]).
     FlipWon,
     /// A player loses a coin flip ([`TriggerEvent::LosesCoinFlip`]).

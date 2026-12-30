@@ -54,11 +54,24 @@ fn results(def: &CardDef) -> Vec<u8> {
     let highest_face = (def.faces.iter().flat_map(|face| face.abilities))
         .any(|a| a.trigger().map(|t| t.event) == Some(TriggerEvent::NaturalMaximum));
     for ability in def.faces.iter().flat_map(|face| face.abilities) {
-        if let Some(TriggerEvent::RolledNatural(n) | TriggerEvent::RolledAtLeast(n)) =
-            ability.trigger().map(|t| t.event)
-        {
-            add(n - 1);
-            add(n);
+        match ability.trigger().map(|t| t.event) {
+            Some(
+                TriggerEvent::RolledNatural(n)
+                | TriggerEvent::RolledAtLeast(n)
+                | TriggerEvent::RolledValue(n),
+            ) => {
+                add(n - 1);
+                add(n);
+            }
+            // Each end of the range, and the result past it.
+            Some(TriggerEvent::RolledDieInRange { min, max }) => {
+                for end in [min, max, max + 1] {
+                    if let Ok(end) = u8::try_from(end) {
+                        add(end);
+                    }
+                }
+            }
+            _ => {}
         }
         let Behavior::Data(effect) = ability.body() else {
             continue;

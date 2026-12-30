@@ -170,6 +170,34 @@ impl<L: Layout> State<L> {
             .unwrap_or(L::Count::ZERO)
     }
 
+    /// Counts one die that `player` rolled and kept, with its final `result`, among the dice of the
+    /// turn ([`Count::DiceRolled`]) and for a card that asks about that result
+    /// (`vellum_card`'s `Tally::RolledValue`). [`Full`] as [`State::count_at`] is.
+    #[cold]
+    #[inline(never)]
+    pub fn count_die(&mut self, t: &GameTable, player: Seat, result: i64) -> Result<(), Full> {
+        let tallies = t.tallies();
+        let asked = tallies.rolled.iter().find(|&&(value, _)| value == result);
+        for place in (tallies.place(Count::DiceRolled, Span::ThisTurn).into_iter())
+            .chain(asked.map(|&(_, place)| place))
+        {
+            self.count_at(t, place, player, L::Count::ONE)?;
+        }
+        Ok(())
+    }
+
+    /// How many dice `player` rolled this turn whose final result was `value`
+    /// ([`State::count_die`]).
+    pub fn rolled_value(&self, t: &GameTable, value: i64, player: Seat) -> L::Count {
+        (t.tallies().rolled.iter())
+            .find(|&&(counted, _)| counted == value)
+            .and_then(|&(_, place)| {
+                let row = self.trackers.counts[player.index()].as_ref();
+                row.get(usize::from(place)).copied()
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
+
     /// How many permanents `filter` accepts `player` sacrificed this turn, each judged just before
     /// it left the battlefield ([`State::count_at`]).
     pub fn sacrificed_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {

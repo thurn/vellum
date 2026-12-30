@@ -4,6 +4,7 @@
 use crate::effect::{Players, Span, Tally};
 
 use super::super::Ctx;
+use super::super::dice::a_result;
 use super::super::filters::Kind;
 use super::super::words::{mana_color, with_article};
 
@@ -192,6 +193,14 @@ impl Ctx {
                 format!("the number of lands {who} tapped for mana {when}")
             }
             Tally::CardsCycled => format!("the number of cards {who} cycled {when}"),
+            Tally::DiceRolled => {
+                let rolled = has_done(you, span, "rolled", "rolled");
+                format!("the number of dice {who}{rolled} {when}")
+            }
+            Tally::RolledValue(n) => {
+                let rolled = has_done(you, span, "rolled", "rolled");
+                format!("the number of times {who}{rolled} {} {when}", a_result(n))
+            }
             Tally::GuessesAndPiles => format!(
                 "the number of spells and abilities that caused one or more players to guess or \
                  to group cards or permanents into a pile {when}"

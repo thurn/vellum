@@ -206,7 +206,8 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::Aftermath => Capability::GraveyardCasts.bit(),
-                CastingOption::FromGraveyardAltExiled { .. } => {
+                CastingOption::FromGraveyardAltExiled { .. }
+                | CastingOption::FromGraveyardExiled { .. } => {
                     Capability::GraveyardCasts.bit() | Capability::ConditionalGraveyardCasts.bit()
                 }
                 CastingOption::FromGraveyard {

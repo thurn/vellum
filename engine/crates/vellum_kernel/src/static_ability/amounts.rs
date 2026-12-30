@@ -319,6 +319,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::AsCast(_)
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
+        | Amount::DieResult
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::Greatest(..)

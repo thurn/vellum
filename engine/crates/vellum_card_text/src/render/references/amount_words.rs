@@ -210,6 +210,7 @@ impl Ctx {
             Amount::Paid(PaidAmount::SnowManaSpent) => {
                 "the amount of {S} spent to cast this spell".into()
             }
+            Amount::DieResult => "the result".into(),
             Amount::Paid(PaidAmount::UpkeepManaSpent(colors)) => format!(
                 "the amount of {} spent this way",
                 count_of::upkeep_color_symbols(colors)

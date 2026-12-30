@@ -46,6 +46,9 @@ pub(crate) struct HistoryFilters {
     pub(crate) moves: Vec<ZoneMoves>,
     /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
     pub(crate) removed: Vec<CounterKind>,
+    /// The die results that cards ask whether a player rolled, at most
+    /// [`crate::trackers::ROLLED_VALUE_PLACES`].
+    pub(crate) rolled: Vec<i64>,
     pub(crate) paid_from: Vec<vellum_card::Subtype>,
     /// The questions that count permanents, each once, at most [`MET_PLACES`]
     /// ([`HistoryFilters::count_once`]).

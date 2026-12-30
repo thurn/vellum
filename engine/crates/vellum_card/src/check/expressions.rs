@@ -268,6 +268,12 @@ impl Scope<'_> {
                 Some(trigger) if trigger.is_batched_graveyard_departure() => Ok(()),
                 _ => Err(Malformed::Carried),
             },
+            Amount::DieResult => match self.ability.trigger() {
+                Some(trigger) if trigger.event.binds_die_result() && !self.casting() => Ok(()),
+                _ => Err(Malformed::NotYet(
+                    "Amount::DieResult outside an ability that triggers on one die",
+                )),
+            },
             Amount::Carried if self.in_saved_count => Ok(()),
             Amount::Carried => match self.ability.trigger() {
                 // "That much damage" would be the damage to every recipient, creature or not.

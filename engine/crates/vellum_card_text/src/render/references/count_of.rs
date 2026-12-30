@@ -144,6 +144,7 @@ impl Ctx {
             }
             Amount::ThatMany
             | Amount::Carried
+            | Amount::DieResult
             | Amount::TriggeringTargets
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_) => {

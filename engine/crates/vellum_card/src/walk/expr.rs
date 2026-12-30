@@ -454,6 +454,7 @@ impl Amount {
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::NotedOnSpell(_)
+            | Amount::DieResult
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
                 ..

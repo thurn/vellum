@@ -59,6 +59,10 @@ pub const DISCARDED_FILTER_PLACES: usize = 4;
 /// ([`Tally::CountersRemoved`]), each with a place for its count.
 pub const REMOVED_KIND_PLACES: usize = 4;
 
+/// How many die results the cards of a game may ask whether a player rolled
+/// ([`Tally::RolledValue`]), each with a place for its count.
+pub const ROLLED_VALUE_PLACES: usize = 4;
+
 /// How many different questions the cards of a game may ask about the number of permanents that did
 /// something this turn, each permanent once ([`Tallies::met_counts`]), each with a place for its
 /// count.
@@ -79,6 +83,7 @@ pub const LARGE_PLACES: usize = TALLY_PLACES
     + ENTERED_FILTER_PLACES
     + MOVE_PLACES
     + REMOVED_KIND_PLACES
+    + ROLLED_VALUE_PLACES
     + MET_PLACES
     + SACRIFICED_FILTER_PLACES
     + DISCARDED_FILTER_PLACES
@@ -134,6 +139,9 @@ pub struct Tallies {
     /// Each kind of counter whose removals from permanents a card counts
     /// ([`Tally::CountersRemoved`]), with the place of their count.
     removed: Vec<(CounterKind, u8)>,
+    /// Each die result that a card asks whether a player rolled ([`Tally::RolledValue`]), with the
+    /// place of the count of those dice.
+    rolled: Vec<(i64, u8)>,
     /// Each question by which a card counts permanents, each once ([`Tallies::met_counts`]), with
     /// the place of their count.
     met_counts: Vec<(Met, u8)>,
@@ -233,6 +241,7 @@ impl Tallies {
         entered_matching: Vec::new(),
         moves: Vec::new(),
         removed: Vec::new(),
+        rolled: Vec::new(),
         met_counts: Vec::new(),
         sacrificed: Vec::new(),
         discarded: Vec::new(),
@@ -346,6 +355,12 @@ impl Tallies {
                 .expect("a place for each kind of counter whose removals are counted");
             tallies.removed.push((kind, free));
         }
+        for value in history.rolled {
+            let free = tallies
+                .free()
+                .expect("a place for each die result that is counted");
+            tallies.rolled.push((value, free));
+        }
         for met in history.met_counts {
             let free = tallies
                 .free()
@@ -399,6 +414,7 @@ impl Tallies {
             .chain(self.entered_matching.iter().map(|&(_, at)| at))
             .chain(self.moves.iter().map(|&(_, at)| at))
             .chain(self.removed.iter().map(|&(_, at)| at))
+            .chain(self.rolled.iter().map(|&(_, at)| at))
             .chain(self.met_counts.iter().map(|&(_, at)| at))
             .chain(self.sacrificed.iter().map(|&(_, at)| at))
             .chain(self.discarded.iter().map(|&(_, at)| at))
@@ -598,6 +614,13 @@ impl Tallies {
     #[inline]
     pub fn removed(&self) -> &[(CounterKind, u8)] {
         &self.removed
+    }
+
+    /// Whether a card of the game asks how many dice a player rolled this turn or whether one came
+    /// up as some number, so that each die is counted ([`State::count_die`]).
+    #[inline]
+    pub const fn notes_dice(&self) -> bool {
+        self.place(Count::DiceRolled, Span::ThisTurn).is_some() || !self.rolled.is_empty()
     }
 
     /// Each question by which a card counts the permanents that did something this turn, each once,

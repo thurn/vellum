@@ -59,6 +59,7 @@ impl Amount {
             | Amount::TriggeringX
             | Amount::TriggeringTargets
             | Amount::ChosenNumber
+            | Amount::DieResult
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::Divided { .. }

@@ -708,7 +708,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             player: side(player),
             sides,
             result,
-            natural: (natural != result).then_some(natural),
+            natural: (i64::from(natural) != result).then_some(natural),
             result_row,
             source: source.map(|source| ObjectId(source.slot.num())),
         },

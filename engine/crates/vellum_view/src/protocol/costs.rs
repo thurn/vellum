@@ -399,6 +399,7 @@ pub(super) fn casting_options(
                 | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { parts: [], .. }
+                | CastingOption::FromGraveyardExiled { .. }
                 | CastingOption::Bargain
                 | CastingOption::Casualty(_)
                 | CastingOption::CasualtyX { .. }
