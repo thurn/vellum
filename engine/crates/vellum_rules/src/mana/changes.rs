@@ -18,19 +18,21 @@ use crate::state::{ManaEffect, State};
 use crate::table::{Capability, GameTable, ManaFace, has_dynamic_kinds};
 use vellum_card::OneAtATime;
 use vellum_card::{
-    Ability, AbilityKind, Added, Behavior, CostAction, Filter, Kinds, ManaChange, ManaColor,
-    ManaSet, ObjectAbility, Prompt, Purpose, Tapped, Types, Words,
+    Ability, AbilityKind, Added, Behavior, ChosenManaAmount, CostAction, Filter, Kinds, ManaChange,
+    ManaColor, ManaSet, ObjectAbility, Prompt, Purpose, Tapped, Types, Words,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Replaces;
 
 mod added;
 mod could_produce;
+mod instead;
 mod then;
 pub(in crate::mana) use added::{
     ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
 };
 pub(super) use could_produce::{colors_could_produce, could_produce};
+use instead::{Instead, makes_the_same};
 pub(in crate::mana) use then::{Then, thens};
 
 use super::KINDS;
@@ -84,20 +86,23 @@ impl<S> Default for MatchingChanges<S> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Replacement {
     Multiply(u8),
+    /// [`ManaChange::ReplaceIfAtLeast`], or of any amount, [`ManaChange::ReplaceWithChosen`].
     Replace(u8, ManaSet),
+    /// [`ManaChange::ReplaceTypeColorless`].
+    Colorless,
 }
 
 /// The resulting product. If a threshold effect replaced the original kinds, subsequent
 /// multipliers scale the replacement amount.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct Product {
-    pub(super) mana: Option<ManaSet>,
+    pub(super) mana: Option<Instead>,
     pub(super) multiplier: u64,
 }
 
 impl Replacement {
     fn apply(self, base: u64, product: Product) -> Option<Product> {
-        let amount = product.mana.map_or(base, |mana| u64::from(mana.amount));
+        let amount = product.mana.map_or(base, |mana| mana.amount);
         let total = amount.saturating_mul(product.multiplier);
         if total == 0 {
             return None;
@@ -108,10 +113,20 @@ impl Replacement {
                 ..product
             }),
             Self::Replace(minimum, mana) if total >= u64::from(minimum) => Some(Product {
-                mana: Some(mana),
+                mana: Some(Instead {
+                    colors: mana.colors,
+                    amount: mana.amount.into(),
+                }),
                 multiplier: 1,
             }),
             Self::Replace(..) => None,
+            Self::Colorless => Some(Product {
+                mana: Some(Instead {
+                    colors: 1 << ManaColor::Colorless.index(),
+                    amount,
+                }),
+                ..product
+            }),
         }
     }
 }
@@ -132,17 +147,30 @@ impl<S: SlotId> MatchingChanges<S> {
     /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
     /// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
     /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+    ///
+    /// Where the tap of the permanent in `slot` then makes mana of a color of the player's choice
+    /// ([`ManaChange::ReplaceWithChosen`]), they choose it here, so the product is of one kind.
     pub(super) fn choose<L: Layout<Slot = S>>(
         &self,
         s: &State<L>,
+        t: &GameTable,
         sink: &mut Sink<L>,
-        player: Seat,
+        (player, slot): (Seat, S),
         amount: u64,
     ) -> Result<Product, Full> {
-        self.choose_from(s, sink, player, amount, &[])
+        let product = self.choose_from(s, sink, player, amount, &[])?;
+        let Some(mana) = product.mana else {
+            return Ok(product);
+        };
+        let colors = super::devotion::ask(s, t, sink, player, slot, mana.colors)?;
+        Ok(Product {
+            mana: Some(Instead { colors, ..mana }),
+            ..product
+        })
     }
 
-    /// During a manual payment, only orders that let the rest of the cost be paid are offered.
+    /// During a manual payment, only orders that let the rest of the cost be paid are offered. The
+    /// product may still leave a color to the player, which [`MatchingChanges::choose`] asks for.
     pub(super) fn choose_from<L: Layout<Slot = S>>(
         &self,
         s: &State<L>,
@@ -187,11 +215,13 @@ impl<S: SlotId> MatchingChanges<S> {
                 return Ok(product);
             };
             // Multipliers commute once no threshold effect remains. An inapplicable
-            // threshold still matters because multiplying can make it apply.
+            // threshold still matters because multiplying can make it apply. Where every order
+            // makes the same mana, there is nothing to ask.
             let (i, next) = if candidates.len() == 1
                 || unused
                     .iter()
                     .all(|&(_, effect)| matches!(effect, Replacement::Multiply(_)))
+                || makes_the_same(amount, &candidates, &unused)
             {
                 (first, next)
             } else {
@@ -406,11 +436,12 @@ impl<L: Layout> ActiveChange<L> {
     }
 
     fn matches_source(&self, s: &State<L>, t: &GameTable, slot: L::Slot, controller: Seat) -> bool {
-        // A multiplier and "whenever you tap" are only of the change's controller's own taps,
+        // A multiplier, a color "of your choice" and "whenever you tap" are only of the change's controller's own taps,
         // read before the filter.
         let yours = matches!(
             self.change,
             ManaChange::Multiplies { .. }
+                | ManaChange::ReplaceWithChosen { .. }
                 | ManaChange::AddsChosenColor { .. }
                 | ManaChange::Adds {
                     tapped: Tapped::Your(_),
@@ -448,6 +479,8 @@ fn active<'a, L: Layout>(
             }
             | ManaChange::Multiplies { tapped: filter, .. }
             | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
+            | ManaChange::ReplaceWithChosen { tapped: filter, .. }
+            | ManaChange::ReplaceTypeColorless { tapped: filter }
             | ManaChange::AddsChosenColor { source: filter }
             | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => filter,
             ManaChange::Adds {
@@ -483,6 +516,8 @@ fn active<'a, L: Layout>(
                 }
                 | ManaChange::Multiplies { tapped: filter, .. }
                 | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
+                | ManaChange::ReplaceWithChosen { tapped: filter, .. }
+                | ManaChange::ReplaceTypeColorless { tapped: filter }
                 | ManaChange::AddsChosenColor { source: filter }
                 | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
                     if filter.is_named_as_exiled() {
@@ -581,6 +616,17 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             } => {
                 out.replacements
                     .push((change.source, Replacement::Replace(min_amount, replacement)));
+            }
+            ManaChange::ReplaceWithChosen {
+                amount: ChosenManaAmount::One,
+                ..
+            } => {
+                let any = Replacement::Replace(1, ManaSet::any_color(1));
+                out.replacements.push((change.source, any));
+            }
+            ManaChange::ReplaceTypeColorless { .. } => {
+                out.replacements
+                    .push((change.source, Replacement::Colorless));
             }
             ManaChange::Multiplies { by, .. } => {
                 out.multiplier = out.multiplier.saturating_mul(u64::from(by));

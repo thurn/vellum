@@ -20,6 +20,7 @@ use governed::rules_in;
 mod graveyard;
 mod keyed;
 mod library_top;
+mod mana;
 mod modifications;
 mod other_event;
 mod protections;
@@ -59,7 +60,7 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
         }
     }
     if let Some(change) = ability.changes_mana() {
-        out.extend(small::mana_changes(ability, change));
+        out.extend(mana::mana_changes(ability, change));
     }
     if let Some(terms) = ability.graveyard_cast_terms() {
         out.extend(graveyard::each_turn_paying(terms));

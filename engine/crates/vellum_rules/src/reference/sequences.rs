@@ -29,6 +29,7 @@ mod changes;
 pub(super) mod graveyard;
 pub(super) mod life;
 mod production;
+pub(super) mod shared;
 
 use life::{deals_damage, energy_part, life_added, life_part, price_symbols};
 
@@ -482,6 +483,7 @@ fn activations<L: Layout>(
     }
     let exclude = exclude | paying.spared(s, player);
     permanents.extend(graveyard::activations(s, t, player, exclude));
+    permanents.extend(shared::activations(s, t, player, exclude)?);
     permanents.extend(life::paid_for_mana(s, t, player, paying)?);
     // What each tap adds then depends on what was sacrificed before it, which is not enumerated.
     if counts_others && any_sacrifice {

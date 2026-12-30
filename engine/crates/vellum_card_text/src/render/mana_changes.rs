@@ -3,7 +3,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::continuous::{Added, ManaChange, Tapped};
+use crate::continuous::{Added, ChosenManaAmount, ManaChange, Tapped};
 use crate::{Ability, Behavior};
 
 impl Ctx {
@@ -106,6 +106,17 @@ impl Ctx {
                     "whenever {what} is tapped for mana of the chosen color, its controller adds an additional one mana of that color"
                 )
             }
+            ManaChange::ReplaceIfAtLeast { .. }
+            | ManaChange::ReplaceWithChosen { .. }
+            | ManaChange::ReplaceTypeColorless { .. }
+            | ManaChange::Multiplies { .. } => self.replaced_mana_clause(change),
+        }
+    }
+
+    /// The clause of a [`ManaChange`] that replaces the mana a permanent makes: "if you tap a land for
+    /// mana, it produces ...".
+    fn replaced_mana_clause(&mut self, change: &ManaChange) -> String {
+        match *change {
             ManaChange::ReplaceIfAtLeast {
                 tapped,
                 min_amount,
@@ -120,6 +131,25 @@ impl Ctx {
                     "if {what} is tapped for {quantity}, it produces {mana} instead of any other type and amount"
                 )
             }
+            ManaChange::ReplaceWithChosen {
+                tapped,
+                amount: ChosenManaAmount::One,
+            } => {
+                let what = self
+                    .noun(tapped, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!(
+                    "if you tap {what} for mana, it produces one mana of a color of your choice instead of any other type and amount"
+                )
+            }
+            ManaChange::ReplaceTypeColorless { tapped } => {
+                let what = self
+                    .noun(tapped, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!(
+                    "if a player taps {what} for mana, it produces colorless mana instead of any other type"
+                )
+            }
             ManaChange::Multiplies { tapped, by } => {
                 let what = self
                     .noun(tapped, Kind::Permanent)
@@ -132,6 +162,11 @@ impl Ctx {
                 format!(
                     "if you tap {what} for mana, it produces {times} as much of that mana instead"
                 )
+            }
+            ManaChange::Adds { .. }
+            | ManaChange::AddsChosenColor { .. }
+            | ManaChange::AddsWhenTappedForChosenColor { .. } => {
+                unreachable!("adds mana, and replaces none")
             }
         }
     }

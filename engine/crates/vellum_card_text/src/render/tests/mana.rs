@@ -619,3 +619,46 @@ fn mana_abilities_are_joined_only_under_the_same_restrictions() {
     );
     assert_eq!(render(&LIMITED).lines().count(), 2);
 }
+
+/// Mana abilities that other players have a part in, and one that counts X plus one.
+#[test]
+fn mana_abilities_with_other_players_render_as_their_oracle_text() {
+    use crate::prelude::{
+        Condition, Cost, CostPart, CounterKind, ManaColor, ManaSet, Players, Term, TurnPoint,
+        TurnStep, add_mana, mana, unless_any,
+    };
+    static UNLESS_PAID: Effect = unless_any(
+        &add_mana(you(), ManaSet::any_color(1)),
+        Players::EachPlayer,
+        Cost::mana(mana("{1}")),
+    );
+    static CHARGE: [CostPart; 1] = [CostPart::remove(CounterKind::Charge)];
+    static BEFORE_END: Condition = Condition::During {
+        turn: Some(Players::You),
+        point: TurnPoint::BeforeStep(TurnStep::End),
+    };
+    static X_AND_ONE: [Term; 1] = [Term::counted(
+        ManaColor::Colorless,
+        Amount::Plus(1, &Amount::X),
+    )];
+    static TAP_AND_REMOVE: [CostPart; 2] = [CostPart::TAP, CostPart::remove_x(CounterKind::Charge)];
+    assert_eq!(
+        render_ability(&Ability::mana_then(Cost::TAP, &UNLESS_PAID).as_an_instant()),
+        "{T}: Choose a color. Add one mana of that color unless any player pays {1}. Activate only \
+         as an instant."
+    );
+    let shared =
+        Ability::mana(Cost::of_parts(&CHARGE), ManaSet::one(ManaColor::Colorless)).any_player();
+    assert!(render_ability(&shared).ends_with("Add {C}. Any player may activate this ability."));
+    assert!(render_ability(&shared.only_if(&BEFORE_END)).ends_with(
+        "Add {C}. Any player may activate this ability but only during their turn before the end \
+         step."
+    ));
+    assert!(
+        render_ability(&Ability::mana_of(
+            Cost::of_parts(&TAP_AND_REMOVE),
+            &X_AND_ONE
+        ))
+        .ends_with("Add an amount of {C} equal to X plus one.")
+    );
+}

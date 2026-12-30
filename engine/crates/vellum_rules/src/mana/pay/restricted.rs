@@ -4,7 +4,7 @@
 
 use vellum_kernel::reference::Permanent;
 
-use super::{activate_as, tapped_source};
+use super::{Which, activate_as, tapped_source};
 use crate::card::ManaColor;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -23,7 +23,16 @@ pub(in crate::mana) fn activate_restricted<L: Layout>(
     color: ManaColor,
     paying: Paying<L>,
 ) -> Result<(), Full> {
-    activate_as::<L, true>(s, t, sink, permanent, color, false, None, Some(&paying))
+    activate_as::<L, true>(
+        s,
+        t,
+        sink,
+        permanent,
+        color,
+        false,
+        Which::Planned,
+        Some(&paying),
+    )
 }
 
 /// [`activate`] toward the payment `paying`, so that a source with a restricted mana ability
@@ -36,7 +45,16 @@ pub(in crate::mana) fn activate_for<L: Layout>(
     color: ManaColor,
     paying: Paying<L>,
 ) -> Result<(), Full> {
-    activate_as::<L, false>(s, t, sink, permanent, color, false, None, Some(&paying))
+    activate_as::<L, false>(
+        s,
+        t,
+        sink,
+        permanent,
+        color,
+        false,
+        Which::Planned,
+        Some(&paying),
+    )
 }
 
 /// Taps the source in `slot` for its restricted mana of the kind `color` and spends `n` of it

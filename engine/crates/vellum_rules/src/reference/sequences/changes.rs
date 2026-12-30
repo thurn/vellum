@@ -9,12 +9,17 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Payload, State};
 use crate::table::{GameTable, counted_removal};
-use vellum_card::{Added, Behavior, ManaChange, ManaColor, ManaSet, Tapped, Words};
+use vellum_card::{
+    Added, Behavior, ChosenManaAmount, ManaChange, ManaColor, ManaSet, Tapped, Words,
+};
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::trackers::Count;
 
 use super::Activation;
 use super::production::{reference_colors_among, reference_could_produce, reference_exiled_colors};
+
+/// The bit of colorless mana among the kinds.
+const COLORLESS: u8 = 1 << 5;
 
 #[derive(Default, PartialEq, Eq)]
 pub(in crate::reference) struct ReferenceChanges {
@@ -31,6 +36,8 @@ pub(in crate::reference) struct ReferenceChanges {
 enum ReferenceReplacement {
     Multiply(u8),
     Replace(u8, ManaSet),
+    /// Colorless mana, as much as there was.
+    Colorless,
 }
 
 /// Reads fixed additions, same-type additions, multipliers, and replacements independently
@@ -138,10 +145,23 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             } if is_land && tapped.matches(s, t, slot, effect.controller, &words) => {
                 replacements.push(ReferenceReplacement::Replace(min_amount, replacement));
             }
+            ManaChange::ReplaceWithChosen { tapped, amount }
+                if tapped_controller == effect.controller
+                    && tapped.matches(s, t, slot, effect.controller, &words) =>
+            {
+                replacements.push(any_color(amount));
+            }
+            ManaChange::ReplaceTypeColorless { tapped }
+                if tapped.matches(s, t, slot, effect.controller, &words) =>
+            {
+                replacements.push(ReferenceReplacement::Colorless);
+            }
             ManaChange::Adds { .. }
             | ManaChange::AddsChosenColor { .. }
             | ManaChange::AddsWhenTappedForChosenColor { .. }
             | ManaChange::Multiplies { .. }
+            | ManaChange::ReplaceWithChosen { .. }
+            | ManaChange::ReplaceTypeColorless { .. }
             | ManaChange::ReplaceIfAtLeast { .. } => {}
         }
     }
@@ -240,6 +260,20 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                         replacements.push(ReferenceReplacement::Replace(min_amount, replacement));
                     }
                 }
+                ManaChange::ReplaceWithChosen { tapped, amount } => {
+                    let words = s.words_of(source_slot);
+                    if tapped_controller == source_controller
+                        && tapped.matches(s, t, slot, source_controller, &words)
+                    {
+                        replacements.push(any_color(amount));
+                    }
+                }
+                ManaChange::ReplaceTypeColorless { tapped } => {
+                    let words = s.words_of(source_slot);
+                    if tapped.matches(s, t, slot, source_controller, &words) {
+                        replacements.push(ReferenceReplacement::Colorless);
+                    }
+                }
                 ManaChange::Multiplies { tapped, by } => {
                     let words = s.words_of(source_slot);
                     if tapped_controller == source_controller
@@ -258,6 +292,12 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
         if_produced,
         replacements,
     })
+}
+
+/// "It produces one mana of a color of your choice instead of any other type and amount."
+fn any_color(amount: ChosenManaAmount) -> ReferenceReplacement {
+    let ChosenManaAmount::One = amount;
+    ReferenceReplacement::Replace(1, ManaSet::any_color(1))
 }
 
 pub(in crate::reference) fn intrinsic_activations(
@@ -395,6 +435,8 @@ fn product_terms<L: Layout>(
         };
         let n = if let Amount::Fixed(n) = amount {
             n
+        } else if let (Amount::Plus(more, Amount::X), Some(removed)) = (amount, removed) {
+            removed.checked_add(more)?
         } else if let Some(removed) = removed {
             removed
         } else if let Amount::X = amount {
@@ -462,6 +504,7 @@ pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, 
                     (Some(mana.colors), usize::from(mana.amount))
                 }
                 ReferenceReplacement::Replace(..) => continue,
+                ReferenceReplacement::Colorless => (Some(COLORLESS), total),
                 ReferenceReplacement::Multiply(by) => (made, total * usize::from(by)),
             };
             applied = true;
@@ -506,6 +549,9 @@ pub(in crate::reference) fn changed_activation(
                     vec![(mana.colors, mana.amount, false)]
                 }
                 ReferenceReplacement::Replace(..) => continue,
+                ReferenceReplacement::Colorless => {
+                    vec![(COLORLESS, u8::try_from(total).ok()?, false)]
+                }
                 ReferenceReplacement::Multiply(by) => {
                     let mut next = Vec::new();
                     for &(kinds, amount, uniform) in &terms {

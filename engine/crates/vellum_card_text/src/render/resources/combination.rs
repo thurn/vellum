@@ -58,6 +58,11 @@ impl Ctx {
             (Amount::CountersPaid, [kind]) => {
                 Some(format!("{} {}", symbol(*kind), self.for_each_removed()?))
             }
+            (Amount::Plus(more, Amount::X), [kind]) => Some(format!(
+                "an amount of {} equal to X plus {}",
+                symbol(*kind),
+                super::super::words::number(more)
+            )),
             (Amount::X, [_, _, ..]) if !term.uniform => {
                 Some(format!("X mana in any combination of {}", choices(kinds)))
             }

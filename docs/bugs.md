@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   one token at a time. Review found it in new code for a cost to attack
   planeswalkers alone. Guard: the test
   `some_of_a_stack_attack_a_taxed_planeswalker_where_the_player_is_barred`.
+
 - "You may pay {2} and sacrifice an Aura attached to Three Dog" never offered
   the payment. `controlled_by` in `casting/payment/optional/sacrificing.rs`
   matched the cost's filter without the resolving ability, so a filter that
@@ -23,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   keep it through one helper, `Run::sacrificing`. Guard: the scenarios in
   `engine/cards/cards_2024_h1/pip/three_dog_galaxy_news_dj.rs`, which both
   oracles play too.
+
 - When a player left a game of three or more while another player was answering
   the same question about each player in turn (whose life total each player
   gets, as Reverse the Sands asks), the answer given for the player who left was
@@ -32,6 +34,7 @@ was not found and fixed in the same session. Newest first.
   It now does, for the two purposes that ask so. Guard: the test
   `an_answer_for_a_player_who_left_is_not_given_to_another` in
   `vellum_rules_tests`.
+
 - A spell that a card under a mutated permanent makes cost more ("Spells your
   opponents cast that target this creature cost {2} more to cast") was offered
   with that permanent as a target to a player who could not pay the tax.
@@ -40,6 +43,16 @@ was not found and fixed in the same session. Newest first.
   creatures that exchange text boxes made the fault easy to reach, and a review
   found it. Both now read the same rule changes, and "An exchanged tax on
   targeting is counted before a target is offered" checks the offer.
+
+- A payment could tap a land by an ability that is activated only as an instant.
+  `Rhystic Cave` that `Urborg, Tomb of Yawgmoth` makes a Swamp was planned as a
+  source of {B}, but `mana::pay` looked for any of its abilities that makes {B}
+  and found the Cave's own first, so other players were asked to pay {1} in the
+  middle of the payment. Review caught it before landing; `Lion's Eye Diamond`
+  with a second mana ability shared the fault. Guard: an activation now says
+  which ability it takes (`mana::pay::Which`), and only one that names the
+  ability, at priority, may take an instant-only one. A test pays with such a
+  land.
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
@@ -83,6 +96,7 @@ was not found and fixed in the same session. Newest first.
   last-known information. Guard: the departed-target scenario in
   `engine/crates/vellum_cards/src/library/copy_exceptions.rs`, which XMage and
   Forge play too.
+
 - A spell cast from a graveyard by foraging, whose own additional cost was
   "exile two cards from your graveyard or pay {1}{W}", was offered with four
   other cards there and no mana for {1}{W}, although the two costs exile five
@@ -13335,6 +13349,7 @@ was not found and fixed in the same session. Newest first.
   readers of "the chosen name" ask about each with `State::has_chosen_name` or
   `State::card_names_chosen`. Guard: the two Yarok scenarios in
   `engine/cards/cards_2026_q2/sos/petrified_hamlet.rs`.
+
 - With a stack of alike tokens in a `Large` game, one token that dealt damage by
   its own ability triggered "whenever a source you control deals exactly 1
   damage to you" (`Sahir, Visitor in Darkness`) once for every token of the

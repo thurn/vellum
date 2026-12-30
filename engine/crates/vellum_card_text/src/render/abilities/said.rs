@@ -140,3 +140,15 @@ pub(super) fn for_chosen_player(said: &str) -> String {
     said.replace("The chosen player", "That player")
         .replace("any color.", "any color they choose.")
 }
+
+/// A mana ability whose player names the color before anyone may pay to stop its mana: "Choose a
+/// color. Add one mana of that color unless any player pays {1}."
+pub(super) fn of_color_chosen_first(said: &str) -> String {
+    if !said.contains(" of any color") {
+        return said.to_owned();
+    }
+    format!(
+        "Choose a color. {}",
+        said.replacen("of any color", "of that color", 1)
+    )
+}

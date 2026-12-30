@@ -51,7 +51,7 @@ pub(super) fn activate_product<L: Layout>(
 ) -> Result<(), Full> {
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
-    let player = s.controller(slot);
+    let player = super::shared::activator(s, slot, printed);
     let source = permanent.into();
     let terms = printed.product();
     let (card, face) = s.definition(slot).record(t);
@@ -164,7 +164,7 @@ pub(super) fn activate_product<L: Layout>(
     let product = if changes.can_replace() {
         let numbers = (x, removed);
         let total = product_amount(s, t, source, player, (terms, numbers), words, linked_colors)?;
-        changes.choose(s, sink, player, total)?
+        changes.choose(s, t, sink, (player, slot), total)?
     } else {
         changes::Product {
             mana: None,
@@ -174,7 +174,7 @@ pub(super) fn activate_product<L: Layout>(
     // How much it makes is known now, though its player may still have to choose the kinds.
     if let Some(watched) = watched {
         let (total, kinds) = if let Some(mana) = product.mana {
-            (u64::from(mana.amount), mana.colors)
+            (mana.amount, mana.colors)
         } else {
             let numbers = (x, removed);
             let total =
@@ -192,7 +192,7 @@ pub(super) fn activate_product<L: Layout>(
             player,
             ManaColor::ALL[lowest_kind(mana.colors)],
             L::Mana::try_from_u64(
-                u64::from(mana.amount)
+                mana.amount
                     .checked_mul(product.multiplier)
                     .ok_or(Full::here())?,
             )

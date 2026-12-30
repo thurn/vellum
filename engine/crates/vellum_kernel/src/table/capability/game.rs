@@ -223,6 +223,14 @@ pub(super) fn mana_change_capabilities(change: &vellum_card::ManaChange) -> Capa
             found |= Capability::ManaChangesOne.bit();
         }
     } else {
+        // The order of several replacements, and the color of the mana, are asked as the
+        // activation runs.
+        if matches!(
+            change,
+            ManaChange::ReplaceWithChosen { .. } | ManaChange::ReplaceTypeColorless { .. }
+        ) {
+            found |= Capability::ManaReplacementOrder.bit();
+        }
         found |= Capability::ManaChangesOne.bit();
     }
     found

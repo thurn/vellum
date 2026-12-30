@@ -151,7 +151,7 @@ pub(super) fn activate<L: Layout>(
     }
     let made = u64::from(reveals.each) * picked.len() as u64;
     let product = if changes.can_replace() {
-        changes.choose(s, sink, player, made)?
+        changes.choose(s, t, sink, (player, slot), made)?
     } else {
         Product {
             mana: None,
@@ -160,7 +160,7 @@ pub(super) fn activate<L: Layout>(
     };
     let (kind, made) = product
         .mana
-        .map_or((reveals.kind, made), |m| (m.colors, u64::from(m.amount)));
+        .map_or((reveals.kind, made), |m| (m.colors, m.amount));
     let color = ManaColor::ALL[super::solver::lowest_kind(kind)];
     if let Some(watched) = watched {
         let total = made.checked_mul(product.multiplier.max(1));
@@ -221,14 +221,17 @@ fn pick<L: Layout>(
 /// counters to remove ([`super::counted::ask`]), which colors to add
 /// ([`vellum_card::Term::asks_color_as_paid`]) or which color an instruction after the mana reads
 /// ([`Ability::reads_color_of_mana`]), which player gets its mana
-/// ([`Ability::is_for_chosen_player`]), or for its X ([`super::announced`]).
+/// ([`Ability::is_for_chosen_player`]), whether a player pays to stop its mana
+/// ([`Ability::mana_unless`]), or for its X ([`super::announced`]).
 pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>>) -> bool {
     if super::announced::asks(s, t, option) {
         return true;
     }
     let (slot, ability) = match (s.pending(), option) {
         (
-            &(Pending::ManaPrice { slot, ability, .. } | Pending::Outlet { slot, ability, .. }),
+            &(Pending::ManaPrice { slot, ability, .. }
+            | Pending::Outlet { slot, ability, .. }
+            | Pending::ManaColor { slot, ability }),
             _,
         )
         | (_, Some(Opt::Activate { slot, ability })) => (slot, ability),
@@ -246,6 +249,7 @@ pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>
                 || counted_removal(a).is_some()
                 || a.is_for_chosen_player()
                 || a.reads_color_of_mana()
+                || a.mana_unless().is_some()
                 || a.product().iter().any(|term| term.asks_color_as_paid()))
     })
 }

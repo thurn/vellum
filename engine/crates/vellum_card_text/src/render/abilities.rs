@@ -176,6 +176,8 @@ impl Ctx {
                 let mut said = sentences(&self.body(ability.body()));
                 if ability.is_for_chosen_player() {
                     said = said::for_chosen_player(&said);
+                } else if ability.mana_unless().is_some() {
+                    said = said::of_color_chosen_first(&said);
                 }
                 let mut text = format!("{prefix}{cost}: {said}");
                 self.mana_activation_instructions(ability, &mut text);

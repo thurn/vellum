@@ -48,10 +48,7 @@ pub(super) fn add<L: Layout>(
         None => (color, amount),
         Some(product) => {
             let (color, amount) = product.mana.map_or((color, amount), |mana| {
-                (
-                    Some(ManaColor::ALL[lowest_kind(mana.colors)]),
-                    u64::from(mana.amount),
-                )
+                (Some(ManaColor::ALL[lowest_kind(mana.colors)]), mana.amount)
             });
             let amount = (amount.checked_mul(product.multiplier.max(1))).ok_or(Full::here())?;
             (color, amount)

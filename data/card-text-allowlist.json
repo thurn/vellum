@@ -20855,5 +20855,13 @@
     "missing": [],
     "extra": [],
     "order": "deal, deal -> deal, deal, deal, deal"
+  },
+  "Mana Cache": {
+    "reason": "wording",
+    "note": "\"That player\" and \"they\" are both the player whose end step it is.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

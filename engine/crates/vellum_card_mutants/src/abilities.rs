@@ -391,7 +391,9 @@ pub(super) fn mana_ability(
     rest: &[Effect],
 ) -> Ability {
     // A product no `ManaSet` says keeps its terms: its neighbours change the cost alone.
-    let mut changed = if ability.produces() == ManaSet::NONE && !rest.is_empty() {
+    let mut changed = if let Some((_, players, stopped_by)) = ability.mana_unless() {
+        Ability::mana_then(cost, unless_any_pays(product, players, stopped_by))
+    } else if ability.produces() == ManaSet::NONE && !rest.is_empty() {
         let mut steps = vec![Effect::Mana(ManaGain::Product {
             player: vellum_card::Players::You,
         })];
@@ -421,6 +423,19 @@ pub(super) fn mana_ability(
     preserve(ability, changed)
 }
 
+/// "Add [mana] unless any of [players] pays [cost]", the body of an [`Ability::mana_unless`].
+fn unless_any_pays(mana: ManaSet, players: vellum_card::Players, cost: Cost) -> &'static Effect {
+    let effect = leak(Effect::Mana(ManaGain::Choice {
+        player: vellum_card::Players::You,
+        mana,
+    }));
+    leak(Effect::UnlessAny {
+        effect,
+        players,
+        cost,
+    })
+}
+
 /// `ability` with `effect` in place of its own. A mana ability is built again from the mana its
 /// effect adds first and the instructions after that ([`Ability::mana_then`]).
 pub(super) fn with_effect(ability: &Ability, effect: Effect) -> Ability {
@@ -430,6 +445,10 @@ pub(super) fn with_effect(ability: &Ability, effect: Effect) -> Ability {
     match effect {
         Effect::Sequence([Effect::Mana(ManaGain::Choice { mana, .. }), rest @ ..]) => {
             mana_ability(ability, *ability.cost(), *mana, rest)
+        }
+        // "Add one mana of any color", with no one asked to pay.
+        Effect::Mana(ManaGain::Choice { mana, .. }) if ability.mana_unless().is_some() => {
+            preserve(ability, Ability::mana(*ability.cost(), mana))
         }
         _ => *ability,
     }
@@ -532,7 +551,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     if ability.is_for_opponents() && changed.kind() == AbilityKind::Activated {
         changed = changed.opponents_only();
     }
-    if ability.is_for_any_player() && changed.kind() == AbilityKind::Activated {
+    if ability.is_for_any_player()
+        && matches!(changed.kind(), AbilityKind::Activated | AbilityKind::Mana)
+    {
         changed = changed.any_player();
     }
     if ability.shares_paragraph() {

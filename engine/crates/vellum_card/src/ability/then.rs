@@ -21,14 +21,31 @@ impl Ability {
     /// the ability resolves. Ancient Tomb's is `sequence(&[add_mana(you(), {C}{C}),
     /// deal_damage_to(you(), 2)])`, as are the pain lands' and Tarnished Citadel's.
     ///
+    /// Or `body` is an [`Effect::UnlessAny`] around the instruction that adds the mana: "Choose a
+    /// color. Add one mana of that color unless any player pays {1}." ([`Ability::mana_unless`]).
+    ///
     /// A const fn cannot make a reference to a sequence it builds from an argument, so the card
     /// writes the whole body, and the builder checks its first instruction.
     ///
     /// # Panics
     ///
-    /// As the definition compiles, if `body` is not such a sequence of at least two
-    /// instructions.
+    /// As the definition compiles, if `body` is neither such a sequence of at least two
+    /// instructions nor such an unless.
     pub const fn mana_then(cost: Cost, body: &'static Effect) -> Ability {
+        if let Effect::UnlessAny {
+            effect:
+                Effect::Mana(ManaGain::Choice {
+                    player: Players::You,
+                    mana,
+                }),
+            ..
+        } = body
+        {
+            return Ability {
+                body: Behavior::Data(body),
+                ..Ability::mana(cost, *mana)
+            };
+        }
         let Effect::Sequence(effects) = body else {
             panic!("a mana ability that does more is a sequence");
         };
@@ -49,6 +66,33 @@ impl Ability {
         Ability {
             body: Behavior::Data(body),
             ..Ability::mana(cost, *mana)
+        }
+    }
+
+    /// Of a mana ability that adds its mana unless a player pays ([`Ability::mana_then`] of an
+    /// [`Effect::UnlessAny`]), the mana, the players asked and the cost each is offered: "Add one
+    /// mana of that color unless any player pays {1}." The player who activates it chooses the
+    /// color first. Then each player in turn order is asked, and once one pays, the ability makes
+    /// no mana ([CR 118.12a]). No payment can count on its mana, so it must be activated only at
+    /// instant speed ([`Ability::as_an_instant`]), which the card table checks. Rhystic Cave.
+    ///
+    /// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
+    #[inline]
+    pub const fn mana_unless(&self) -> Option<(ManaSet, Players, Cost)> {
+        if !matches!(self.kind, AbilityKind::Mana) {
+            return None;
+        }
+        match self.body {
+            Behavior::Data(Effect::UnlessAny {
+                effect:
+                    Effect::Mana(ManaGain::Choice {
+                        player: Players::You,
+                        mana,
+                    }),
+                players,
+                cost,
+            }) => Some((*mana, *players, *cost)),
+            Behavior::Data(_) | Behavior::Custom(_) => None,
         }
     }
 
@@ -183,6 +227,7 @@ impl Ability {
     pub const fn is_effect_mana(&self) -> bool {
         matches!(self.kind, AbilityKind::Mana)
             && !self.is_for_chosen_player()
+            && self.mana_unless().is_none()
             && match self.body {
                 Behavior::Data(effect) => !matches!(
                     effect,

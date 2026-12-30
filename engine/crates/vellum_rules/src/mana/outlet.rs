@@ -557,6 +557,7 @@ pub(crate) fn products<L: Layout>(
             return Ok(changes
                 .products(amount(s, t, a, paid))
                 .into_iter()
+                .flat_map(Product::each_kind)
                 .map(Some)
                 .collect());
         }
@@ -753,7 +754,7 @@ fn activate_outlet_whole<L: Layout>(
         let changes = super::changes::of_cost(s, t, slot, tapped)?;
         let product = match product {
             Some(product) => product,
-            None => changes.choose(s, sink, controller, amount)?,
+            None => changes.choose(s, t, sink, (controller, slot), amount)?,
         };
         Some((changes, product))
     } else {
@@ -787,7 +788,7 @@ fn activate_outlet_whole<L: Layout>(
         // An effect may make the ability add other mana than it says.
         if let Some(mana) = changed.as_ref().and_then(|(_, product)| product.mana) {
             let color = ManaColor::ALL[lowest_kind(mana.colors)];
-            units = vec![(color, mana.amount.into())];
+            units = vec![(color, mana.amount)];
         }
         crate::coverage::hit(printed);
         let altered = changed.unwrap_or_default();

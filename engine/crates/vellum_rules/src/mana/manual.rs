@@ -647,7 +647,7 @@ fn picked_kinds<L: Layout>(
     Ok(kinds)
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub(super) fn manual_step<
     L: Layout,
     N: vellum_kernel::UnsignedNumber,
@@ -680,6 +680,20 @@ pub(super) fn manual_step<
             return paid.map(|()| (remaining, None));
         }
         ManualOption::Mana { slot, color } => {
+            // What a replacement has its land type's ability make is planned as a priced one is.
+            if rich && super::rich::manual::replaces_intrinsic(s, t, slot, color)? {
+                return super::rich::manual_pay_extra(
+                    s,
+                    t,
+                    sink,
+                    player,
+                    remaining,
+                    slot,
+                    Err(color),
+                    exclude,
+                    paying,
+                );
+            }
             sink.together();
             let activated = if s.object(slot).on_battlefield() {
                 activate_for(s, t, sink, tapped_source(s, slot), color, paying)
@@ -704,7 +718,15 @@ pub(super) fn manual_step<
                 .expect("an ability offered");
             if rich && pays_extra(s, t, slot, ability, a)? {
                 return super::rich::manual_pay_extra(
-                    s, t, sink, player, remaining, slot, ability, exclude, paying,
+                    s,
+                    t,
+                    sink,
+                    player,
+                    remaining,
+                    slot,
+                    Ok(ability),
+                    exclude,
+                    paying,
                 );
             }
             let kinds = a.produces().colors;
