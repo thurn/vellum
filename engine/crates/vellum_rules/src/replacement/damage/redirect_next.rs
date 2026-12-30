@@ -257,7 +257,10 @@ pub(super) fn redirections<S: Copy + Eq>(
             (Some(Key::Redirect(_, a)), Key::Redirect(_, b)) if a == b);
         let same_player =
             to_controller && redirect.is_some_and(|first| first.change == candidate.change);
-        !(same_creature || same_player)
+        let same_chosen = matches!((redirect, candidate.key),
+            (Some(Candidate { key: Key::RedirectToPlayer(_, a), change: Change::RedirectToChosen, .. }),
+                Key::RedirectToPlayer(_, b)) if a == b && candidate.change == Change::RedirectToChosen);
+        !(same_creature || same_player || same_chosen)
     });
     [redirect, other_redirect]
 }

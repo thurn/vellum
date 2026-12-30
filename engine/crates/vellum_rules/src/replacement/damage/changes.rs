@@ -221,8 +221,9 @@ pub(super) enum Taken {
     Mill { instead: bool },
     /// Milled, and as many of these counters go on the permanent with the ability.
     MillForCounters(CounterKind),
-    /// Exiled from the top of the library.
-    ExileTop,
+    /// Exiled from the top of the library, or with `instead` exiled in place of damage that nothing
+    /// prevents.
+    ExileTop { instead: bool },
     /// Exiled from the graveyard, of the player's choice.
     ExileFromGraveyard,
     /// The same, and a player whose graveyard holds fewer loses the game.

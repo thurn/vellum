@@ -138,6 +138,14 @@ pub(in crate::replacement::damage) fn redirect<L: Layout>(
     candidate: Candidate<L::Slot>,
     counters: &Prevented<L>,
 ) -> Result<(), Full> {
+    // "... is dealt to you instead", of a resolved effect.
+    if let (Key::RedirectToPlayer(_, player), Change::RedirectToChosen) =
+        (candidate.key, candidate.change)
+    {
+        p.to = Recipient::Player(player);
+        p.shielded = counters.shielded(p.to);
+        return Ok(());
+    }
     let to = match (candidate.key, candidate.change) {
         (Key::Redirect(_, chosen), Change::RedirectToChosen) => chosen,
         (Key::Ability(source, _), Change::RedirectTo { to_this }) => {

@@ -16,6 +16,21 @@ impl Ctx {
         format!("{event}, instead that player mills that many cards")
     }
 
+    /// "If damage would be dealt to a player, that player exiles that many cards from the top of
+    /// their library instead" ([`crate::Rewrite::InsteadDamagedPlayerExiles`]).
+    pub(in crate::render) fn damaged_player_exiles(&mut self, matching: DamageMatch) -> String {
+        let event = if matching.source == Filter::Any {
+            let damage = damage_kind(matching.combat);
+            let to = matching
+                .to
+                .map_or_else(|| "a player".to_owned(), |to| self.one_recipient(to));
+            format!("if {damage} would be dealt to {to}")
+        } else {
+            self.would_deal_to_player(matching)
+        };
+        format!("{event}, that player exiles that many cards from the top of their library instead")
+    }
+
     /// "If Szadek would deal combat damage to a player, instead put that many +1/+1 counters on
     /// Szadek and that player mills that many cards"
     /// ([`crate::Rewrite::CountersOnThisAndDamagedPlayerMills`]).

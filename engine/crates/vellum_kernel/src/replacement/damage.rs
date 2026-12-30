@@ -63,7 +63,8 @@ pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
         | Rewrite::PreventAndAddCountersToDamaged(_)
         | Rewrite::PreventAndShuffleIntoLibrary
         | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
-        | Rewrite::InsteadDamagedPlayerMills => given_to_recipient(matching, rewrite),
+        | Rewrite::InsteadDamagedPlayerMills
+        | Rewrite::InsteadDamagedPlayerExiles => given_to_recipient(matching, rewrite),
         // "This creature's controller and that player": the damage is the permanent's own, to a
         // player.
         Rewrite::PreventAndBothDrawHalf => {
@@ -76,9 +77,12 @@ pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
 
 /// Whether each recipient of the damage `matching` is about can be given what `rewrite` puts in
 /// place of it: counters are put on a permanent, which may be shuffled into a library, and a player
-/// mills cards.
+/// mills or exiles cards.
 fn given_to_recipient(matching: &DamageMatch, rewrite: Rewrite) -> bool {
-    if rewrite == Rewrite::InsteadDamagedPlayerMills {
+    if matches!(
+        rewrite,
+        Rewrite::InsteadDamagedPlayerMills | Rewrite::InsteadDamagedPlayerExiles
+    ) {
         matches!(matching.to, Some(Recipients::Players(_)))
     } else if let Rewrite::CountersOnThisAndDamagedPlayerMills(_) = rewrite {
         // The counters go on the permanent with the ability, which would deal the damage.

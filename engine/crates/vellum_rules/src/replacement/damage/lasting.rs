@@ -11,7 +11,7 @@ use vellum_kernel::filter::Evaluate as _;
 use super::modifiers::redirected_to;
 use super::{
     Candidate, Change, Damage, Key, ability_of, accepts_source, by_maker, destroy_next, may_take,
-    redirect_all, redirect_event, redirect_next, shown,
+    redirect_all, redirect_event, redirect_next, shown, to_controller,
 };
 use crate::card::Stop;
 use crate::fixed::Full;
@@ -42,6 +42,9 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     if let Rewrite::DealtTo(to) = rewrite {
         return Ok(redirection(run, matching, to, duration)?);
+    }
+    if let Rewrite::DealtToPlayer(whom) = rewrite {
+        return Ok(to_player(run, matching, whom, duration)?);
     }
     if let Rewrite::RedirectAllFrom { to } = rewrite {
         return redirect_all::instruction(run, matching, to, duration);
@@ -168,7 +171,7 @@ pub(crate) fn instruction<L: Layout>(
 }
 
 /// The one permanent that `dealer` names now, whose damage an effect is about, or none.
-fn one_dealer<L: Layout>(
+pub(super) fn one_dealer<L: Layout>(
     run: &mut Run<'_, '_, L>,
     dealer: Objects,
 ) -> Result<Option<ObjectRef<L>>, Full> {
@@ -275,6 +278,35 @@ fn of_next_damage<L: Layout>(
     Ok(Outcome::acted_on(run.state(), named.slots()))
 }
 
+/// The instruction that deals the damage to a target to a player instead
+/// ([`Rewrite::DealtToPlayer`]). The effect keeps the target as the object it is (see CR 400.7),
+/// and nothing starts once it has left the battlefield.
+#[cold]
+#[inline(never)]
+fn to_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    matching: &'static DamageMatch,
+    whom: Players,
+    duration: vellum_card::Duration,
+) -> Result<Outcome<L>, Full> {
+    let Some(Recipients::Permanents(about)) = matching.to else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(protected) = one_dealer(run, about)? else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(to) = redirect_next::named(run, Recipients::Players(whom)) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (stored, duration) = stored(run, matching, duration, 0);
+    let (game, resolution) = run.resolving();
+    let effect = stored
+        .with_words(resolution.kept_words(game)?)
+        .with_protected(protected);
+    continuous::start(game, resolution, Continuous::DamageTo(to, effect), duration)?;
+    Outcome::of(Bitboard::EMPTY, 1)
+}
+
 /// Adds the effects in force that change `p`. Out of line: only a game where such an effect or
 /// another damage replacement is in force comes here.
 #[expect(
@@ -330,6 +362,28 @@ pub(super) fn candidates<L: Layout>(
                 continue;
             }
             Rewrite::DealtTo(_) => Change::RedirectToChosen,
+            Rewrite::RedirectAllToController => {
+                if accepts(s, t, &at, (matching, true), p) {
+                    let by = Key::Shield(at.timestamp);
+                    let shown = shown(s, t, at.source)?;
+                    if let Some(candidate) = to_controller::lasting(s, p, by, shown) {
+                        add(candidate)?;
+                    }
+                }
+                continue;
+            }
+            // Damage to a player who has left the game is not redirected (see CR 614.9).
+            Rewrite::DealtToPlayer(_) => {
+                if s.players().contains(at.player) && accepts(s, t, &at, (matching, true), p) {
+                    add(Candidate {
+                        key: Key::RedirectToPlayer(at.timestamp, at.player),
+                        change: Change::RedirectToChosen,
+                        at: 0,
+                        shown: shown(s, t, at.source)?,
+                    })?;
+                }
+                continue;
+            }
             Rewrite::RedirectAllFrom { .. } => {
                 if let Some(candidate) = redirect_all::candidate(s, t, &at, p)? {
                     add(candidate)?;

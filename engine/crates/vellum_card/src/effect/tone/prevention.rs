@@ -39,6 +39,12 @@ pub(super) fn replacing(matching: &DamageMatch, rewrite: Rewrite, target: SpecIx
     } else if let Rewrite::RedirectAllFrom { to } = rewrite {
         tone_if(would_be_dealt, TargetTone::Beneficial)
             .merge(tone_if(is_target_obj(to, target), TargetTone::Harmful))
+    } else if rewrite == Rewrite::RedirectAllToController {
+        let dealer =
+            matches!(matching.source, crate::Filter::OneOf(&of) if is_target_obj(of, target));
+        tone_if(dealer, TargetTone::Harmful)
+    } else if let Rewrite::DealtToPlayer(_) = rewrite {
+        tone_if(would_be_dealt, TargetTone::Beneficial)
     } else if rewrite == Rewrite::DestroyInsteadOnce {
         tone_if(would_be_dealt, TargetTone::Harmful)
     } else {

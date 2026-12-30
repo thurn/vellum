@@ -493,6 +493,8 @@ impl Ability {
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::RedirectNextToController { .. }
+                | Rewrite::RedirectAllToController
+                | Rewrite::DealtToPlayer(_)
                 | Rewrite::AlsoDealtToController
                 | Rewrite::RemoveCountersInstead(_)
                 | Rewrite::MayBeDealtToYou
@@ -524,6 +526,7 @@ impl Ability {
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::InsteadDamagedPlayerExiles
                 | Rewrite::InsteadSacrificePermanents
                 | Rewrite::DealAndClearPriorDamage
                 | Rewrite::DamageLifeFloor(_)
