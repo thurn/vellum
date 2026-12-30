@@ -1,7 +1,7 @@
 //! Boards that put a choice to the human.
 
 use vellum_card_names::names::{
-    AANGS_ICEBERG, ABHORRENT_OCULUS, ACCUMULATED_KNOWLEDGE, ACERERAK_THE_ARCHLICH,
+    AANGS_ICEBERG, ABHORRENT_OCULUS, ACCUMULATED_KNOWLEDGE, ACERERAK_THE_ARCHLICH, ACT_OF_TREASON,
     AJANI_NACATL_PARIAH, AUGUR_OF_AUTUMN, BRUNA_THE_FADING_LIGHT, CAVES_OF_CHAOS_ADVENTURER,
     COUNTERSPELL, CURATOR_OF_DESTINIES, CURRENCY_CONVERTER, DAMN, DARK_MATTER_MANIPULATOR,
     DARK_RITUAL, DAUTHI_VOIDWALKER, DEMONIC_TUTOR, DOOMSDAY, DURESS, ELITE_SPELLBINDER,
@@ -10,12 +10,13 @@ use vellum_card_names::names::{
     JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JADELIGHT_RANGER, KABIRA_OUTRIDER, LAVA_SPIKE,
     LIFE_AND_LIMB, LIGHTNING_BOLT, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT,
     MANA_DRAIN, MANA_TITHE, MIND_TWIST, MISHRAS_BAUBLE, MOTHER_OF_RUNES, MOUNTAIN,
-    NARSET_PARTER_OF_VEILS, NIGHTSHADE_ASSASSIN, OUST, PAINTERS_SERVANT, PLAINS, PREDICT, REPRIEVE,
-    SEACHROME_COAST, SEASON_OF_LOSS, SEASON_OF_THE_BURROW, SINK_INTO_STUPOR, SNAPCASTER_MAGE,
-    SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP,
-    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR,
-    THIRST_FOR_DISCOVERY, THOUGHTSEIZE, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA,
-    UNDERCITY, VISIONARY_AUGMENTER, WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
+    NARSET_PARTER_OF_VEILS, NIGHTSHADE_ASSASSIN, OUST, PAINTERS_SERVANT, PLAINS, PREDICT,
+    RAISE_THE_ALARM, REPRIEVE, SEACHROME_COAST, SEASON_OF_LOSS, SEASON_OF_THE_BURROW,
+    SINK_INTO_STUPOR, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STAR_WHALE, STOCK_UP, STRIP_MINE,
+    SUBTLETY, SUNSET_SABOTEUR, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA,
+    TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY, THOUGHTSEIZE,
+    THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY, VISIONARY_AUGMENTER,
+    WARDEN_OF_THE_GROVE, WIBBLY_WOBBLY_TIMEY_WIMEY, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
     ZADA_HEDRON_GRINDER,
 };
 use vellum_engine::state::CounterKind;
@@ -80,6 +81,37 @@ pub(super) const CHOICES: &[Scenario] = &[
             Action::cast(P1, INVADE_THE_CITY),
             Action::Resolve,
             Action::cast(P1, INVADE_THE_CITY),
+        ]),
+    // Suspend Star Whale and borrow the opponent's Bears before choosing time counters.
+    Scenario::new("time-travel-mixed")
+        .graveyard(P0, &[RAISE_THE_ALARM])
+        .at(7, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                ISLAND_,
+                ISLAND_,
+                ISLAND_,
+                ISLAND_,
+                ISLAND_,
+                ISLAND_,
+                Permanent::new(MOUNTAIN),
+                Permanent::token("Soldier Token").counters(CounterKind::Time, 1),
+            ],
+        )
+        .permanents(
+            P1,
+            &[Permanent::new(GRIZZLY_BEARS).counters(CounterKind::Time, 1)],
+        )
+        .hand(P0, &[STAR_WHALE, ACT_OF_TREASON, WIBBLY_WOBBLY_TIMEY_WIMEY])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::activate(P0, STAR_WHALE, 1),
+            Action::cast(P0, ACT_OF_TREASON),
+            Action::choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
+            Action::Resolve,
+            Action::cast(P0, WIBBLY_WOBBLY_TIMEY_WIMEY),
         ]),
     // One pick includes an avatar, a creature, a planeswalker and a land.
     Scenario::new("proliferate-mixed")

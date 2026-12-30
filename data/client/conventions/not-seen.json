@@ -614,6 +614,12 @@
       "at": "start",
       "shows": "region \"rad counter: 2\""
     },
+    "Time travel": {
+      "recording": "time-travel-mixed",
+      "seat": "you",
+      "at": "prompt:5",
+      "shows": "text \"Time travel\""
+    },
     "Proliferate": {
       "recording": "yawgmoth-thran-physician/yawgmoths-proliferate-can-choose-nothing",
       "seat": "opponent",
