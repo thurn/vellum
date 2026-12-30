@@ -154,12 +154,6 @@ impl Ctx {
                 let one = super::super::words::with_article(singular);
                 format!("{one} for each {}", self.vote_for(option))
             }
-            // "Two +1/+1 counters for each sprout vote".
-            Amount::Times(n, &Amount::Votes(option)) => format!(
-                "{} for each {}",
-                counted(n, singular, plural),
-                self.vote_for(option)
-            ),
             Amount::Times(2, Amount::ThatMany) => format!("twice that many {plural}"),
             Amount::CountersPaid if self.names_number_removed() => {
                 format!("that many {plural}")

@@ -52,10 +52,6 @@ impl Ctx {
             Amount::Count(objects) => {
                 format!("1 {unit} for each {}", self.one_of_counted(*objects))
             }
-            // "You gain 3 life for each harvest vote".
-            Amount::Times(n, &Amount::Votes(option)) => {
-                format!("{n} {unit} for each {}", self.vote_for(option))
-            }
             Amount::Times(n, Amount::Count(objects)) => {
                 format!("{n} {unit} for each {}", self.one_of_counted(**objects))
             }

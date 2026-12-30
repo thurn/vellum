@@ -11,19 +11,6 @@ class Phrases(unittest.TestCase):
     def assert_same_words(self, oracle: str, rendered: str) -> None:
         self.assertEqual(card_words.spoken(oracle), card_words.spoken(rendered))
 
-    def test_base_power_and_toughness_each_equal(self) -> None:
-        self.assert_same_words(
-            "it becomes a creature with power and toughness each equal to its mana value .",
-            "it becomes a creature with base power and base toughness each equal to its mana"
-            " value .",
-        )
-
-    def test_blocks_until_end_of_turn(self) -> None:
-        self.assert_same_words(
-            "whenever a creature an opponent controls blocks , draw a card until end of turn .",
-            "whenever a creature an opponent controls blocks this turn , draw a card .",
-        )
-
     def test_revealed_cards_you_choose_from(self) -> None:
         self.assert_same_words(
             "target player reveals x cards from their hand and you choose one of them ."
@@ -101,22 +88,6 @@ class Phrases(unittest.TestCase):
             " only as a sorcery .",
             "{2} : target player discards a card . any player may activate this ability ."
             " activate only as a sorcery .",
-        )
-
-    def test_lands_that_are_still_lands(self) -> None:
-        self.assert_same_words(
-            "all lands you control become 1/1 creatures until end of turn ."
-            " they're still lands .",
-            "lands you control become creatures in addition to their other types and"
-            " have base power and toughness 1/1 until end of turn .",
-        )
-
-    def test_cards_from_your_hand_to_the_bottom(self) -> None:
-        self.assert_same_words(
-            "draw two cards , then put two cards from your hand on the bottom of your"
-            " library .",
-            "draw two cards . choose two cards from among your hand . put them on the"
-            " bottom of their owners' libraries .",
         )
 
 

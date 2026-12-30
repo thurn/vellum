@@ -2,8 +2,8 @@
 
 use super::colored::MOST_COMMON_COLOR;
 use super::{Ctx, Kind, Noun, alternatives, cast_from_place, combat};
-use crate::effect::{Comparison, Objects, Players};
-use crate::filter::{Filter, Stat, StatValue};
+use crate::effect::{Objects, Players};
+use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::render::words::{colors, keywords, list, number, supertypes, types, with_article};
 use crate::{Supertypes, Types};
@@ -32,23 +32,6 @@ impl Ctx {
                     "that isn't legendary".to_owned(),
                     "that aren't legendary".to_owned(),
                 );
-            }
-            // "1/1 creature".
-            [
-                each,
-                Filter::Stat {
-                    stat: Stat::Power,
-                    cmp: Comparison::Equal,
-                    value: StatValue::Number(power),
-                },
-                Filter::Stat {
-                    stat: Stat::Toughness,
-                    cmp: Comparison::Equal,
-                    value: StatValue::Number(toughness),
-                },
-            ] => {
-                self.add(noun, *each, kind);
-                noun.first_adjective(&format!("{power}/{toughness}"));
             }
             _ => return false,
         }

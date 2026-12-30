@@ -8,7 +8,6 @@ use super::joins::{
 };
 use super::named::after_subject;
 use super::shared_subject::join_shared_subject;
-use super::this_way::chosen_color_life;
 use crate::Join;
 use crate::effect::{Condition, Effect, Objects, Players, PutTo, Taken};
 use crate::filter::Filter;
@@ -66,7 +65,6 @@ impl Ctx {
             .or_else(|| self.whole_shape(effects))
             .or_else(|| self.whole_passage(effects))
             .or_else(|| self.return_after_last_counter(effects))
-            .or_else(|| chosen_color_life(effects))
             .or_else(|| self.optional_cost(effects))
             .or_else(|| self.exile_from_hand_or_battlefield(effects))
             .or_else(|| self.exile_a_card_to_copy(effects))

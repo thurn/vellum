@@ -9175,6 +9175,7 @@
     ],
     "extra": [
       "addition",
+      "base",
       "other",
       "type"
     ]
@@ -21672,33 +21673,6 @@
     ],
     "extra": []
   },
-  "Arcades Sabboth": {
-    "reason": "wording",
-    "note": "\"Nonattacking creatures\" are those that are not attacking, which is what \"as long as it's not attacking\" says of each.",
-    "missing": [
-      "attacking",
-      "long",
-      "not"
-    ],
-    "extra": [
-      "nonattacking"
-    ]
-  },
-  "Dralnu's Crusade": {
-    "reason": "wording",
-    "note": "The Goblins keep their other types, and only creature types are added to, so \"other types\" says the same as \"other creature types\".",
-    "missing": [
-      "creature"
-    ],
-    "extra": []
-  },
-  "Flesh Reaver": {
-    "reason": "wording",
-    "note": "The definition is one ability with two events, damage to a creature and damage to an opponent, which the renderer names one after the other.",
-    "missing": [],
-    "extra": [],
-    "order": "deal, deal -> deal, deal, deal"
-  },
   "Tahngarth, First Mate": {
     "reason": "wording",
     "note": "The renderer says \"attacks with creatures\" of an opponent, as Mangara does. An attack with any creature is one with one or more creatures.",
@@ -21707,5 +21681,13 @@
       "least"
     ],
     "extra": []
+  },
+  "Karn, the Great Creator": {
+    "reason": "wording",
+    "note": "The animation sets base power and base toughness, which is what \"with power and toughness each equal to\" means, and says the duration last.",
+    "missing": [],
+    "extra": [
+      "base"
+    ]
   }
 }

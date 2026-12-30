@@ -94,7 +94,6 @@ impl Ctx {
                 Some(Duration::EndOfTurn),
                 TriggerEvent::CombatDamageBatch
                 | TriggerEvent::Attacks
-                | TriggerEvent::Blocks { .. }
                 | TriggerEvent::Step(_)
                 | TriggerEvent::GainsLife
                 | TriggerEvent::GainsLifeFromSpell(_)
