@@ -19,6 +19,10 @@ from .casting_facts import (
 # (`GrantedKeyword::Cost`, `GrantedKeyword::CostFrom`).
 UNNAMED: tuple[str, str] = ("Cost", "CostFrom")
 
+# The keywords whose given cost XMage offers in the menu of alternative costs that the regular
+# spell ability opens, named as a printed one is ("Cast with Prowl"), and not as a spell ability.
+IN_THE_COST_MENU: tuple[str, str] = ("Evoke", "Prowl")
+
 
 def all_given(cards: Cards) -> set[tuple[str, str]]:
     """The keyword and the mana of each cost that the rules of a game's cards give."""

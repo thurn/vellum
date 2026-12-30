@@ -14471,5 +14471,11 @@
     "card": "Inventory Management",
     "scenario": "Inventory Management offers an Aura no creature that it can't enchant",
     "gap": "XMage first asks which of all the Auras and Equipment to attach, and only then for a creature for each. Vellum asks for a creature, or none, for one of them after another, and the exporter doesn't put those answers in XMage's order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Welcome to . . .",
+    "scenario": "an artifact of one opponent of two becomes a Wall",
+    "gap": "XMage asks for the target of each opponent in turn (ForEachPlayerTargetsAdjuster), and the exporter writes only the targets chosen. The opponent for whom none is chosen has no TARGET_SKIP, so XMage stops with a missing TARGET definition. Forge plays the scenario."
   }
 ]

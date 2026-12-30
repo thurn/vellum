@@ -18360,5 +18360,26 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Welcome to . . .",
+    "scenario": [
+      "generated 138: reach chapter 2 on the battlefield and on to the next ",
+      "upkeep"
+    ],
+    "reason": [
+      "The card's script gives the token haste with PumpKeywords and no ",
+      "PumpDuration, so TokenEffectBase.addPumpUntil never ends it, and the ",
+      "Dinosaur token still has haste in later turns."
+    ],
+    "code": "forge-gui/res/cardsfolder/w/welcome_to_jurassic_park.txt#DBToken",
+    "cr": [
+      "CR 514.2 (https://yawgatog.com/resources/magic-rules/#R5142): ",
+      "\"Second, the following actions happen simultaneously: all damage ",
+      "marked on permanents (including phased-out permanents) is removed and ",
+      "all 'until end of turn' and 'this turn' effects end. This turn-based ",
+      "action doesn't use the stack.\""
+    ]
   }
 ]

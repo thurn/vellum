@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Reads what the kernel's stores keep.
 
-use vellum_card::{Amount, Objects, Players, Types};
+use vellum_card::{Amount, Objects, Players, Subtype, Types};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::creature_types;
 
@@ -15,18 +15,19 @@ impl<L: Layout> Scene<'_, L> {
     /// Whether you dealt combat damage to a player this turn with a source that had, as it dealt
     /// the damage, a creature type that this card has now
     /// ([`vellum_card::Condition::DealtCombatDamageWithTypeOfThis`], see CR 702.76a). Noted as the
-    /// damage was dealt (`State::note_damager_kinds`).
+    /// damage was dealt (`State::note_damager_kinds`). A card that is every creature type shares one
+    /// with any source that had a creature type at all ([`Subtype::any_creature_type`]).
     #[cold]
     #[inline(never)]
     pub(super) fn dealt_damage_with_own_type(&self) -> bool {
         let (numbers, you) = (self.t.subtypes(), self.you());
+        let dealt = |kind| (self.s).dealt_combat_damage_with_kind(self.t, kind, you);
         self.objects(Objects::This).any(|slot| {
-            creature_types(self.s, self.t, slot)
-                .iter(numbers)
-                .filter(|subtype| subtype.card_type().intersects(Types::CREATURE))
-                .any(|subtype| {
-                    (self.s).dealt_combat_damage_with_kind(self.t, subtype.filter(), you)
-                })
+            let types = creature_types(self.s, self.t, slot);
+            types.every_creature_type() && dealt(Subtype::any_creature_type())
+                || (types.iter(numbers))
+                    .filter(|subtype| subtype.card_type().intersects(Types::CREATURE))
+                    .any(|subtype| dealt(subtype.filter()))
         })
     }
 

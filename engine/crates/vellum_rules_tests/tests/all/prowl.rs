@@ -1,6 +1,8 @@
 //! Prowl (see CR 702.76a), on test-only cards: which combat damage turns the cost on for which
 //! card, what it costs, and what asks whether it was paid.
 
+mod given;
+
 use crate::COMMANDER_FORMAT;
 use vellum_card::effect::build::{
     copy_spell_keeping_targets, gain_life, if_then, prevent_all_combat_damage, sequence, target,
@@ -585,8 +587,12 @@ fn in_a_game_of_three_damage_to_one_opponent_is_enough() {
             .supertypes(Supertypes::LEGENDARY)
             .subtypes(Subtypes::of(&[Subtype::Rogue]))],
     );
-    static CARDS: CardTable = CardTable::new(&[&LAND, &GOBLIN_SPELL, &LEADER]);
-    const LIBRARY: &Decklist = &[(98, LAND.name), (1, GOBLIN_SPELL.name)];
+    static CARDS: CardTable = CardTable::new(&[&LAND, &GOBLIN_SPELL, &LEADER, &given::GIVER]);
+    const LIBRARY: &Decklist = &[
+        (97, LAND.name),
+        (1, GOBLIN_SPELL.name),
+        (1, given::GIVER.name),
+    ];
     const COMMANDER: &Decklist = &[(1, LEADER.name)];
     fn decide(t: &GameTable, s: &mut State<Large>, x: &mut Scratch<Large>) -> Decision<Large> {
         match next(s, t, x, &mut Replay) {
@@ -613,6 +619,7 @@ fn in_a_game_of_three_damage_to_one_opponent_is_enough() {
         for (name, zone) in [
             (LAND.name, Zone::Battlefield),
             (GOBLIN_SPELL.name, Zone::Hand),
+            (given::GIVER.name, Zone::Battlefield),
         ] {
             let found = (s.library(caster).iter().copied())
                 .find(|&slot| s.definition_name(&t, slot) == name);
@@ -641,12 +648,15 @@ fn in_a_game_of_three_damage_to_one_opponent_is_enough() {
         assert_eq!(dealt.unwrap(), 2);
         let d = decide(&t, &mut s, &mut x);
         assert_eq!((d.kind, d.player), (DecisionKind::Priority, caster));
-        let prowled = Opt::Cast {
-            slot: spell,
-            face: FaceIx::FRONT,
-            costs: PROWLED,
-        };
-        let offered = (0..d.len()).any(|i| d.candidates.option(Choice::at(i)) == Some(prowled));
-        assert_eq!(offered, turned_on, "{attacker:?} controls the source");
+        // For the prowl cost it prints, and for the one that another card gives it.
+        for costs in [PROWLED, given::GIVEN] {
+            let prowled = Opt::Cast {
+                slot: spell,
+                face: FaceIx::FRONT,
+                costs,
+            };
+            let offered = (0..d.len()).any(|i| d.candidates.option(Choice::at(i)) == Some(prowled));
+            assert_eq!(offered, turned_on, "{attacker:?} controls the source");
+        }
     }
 }

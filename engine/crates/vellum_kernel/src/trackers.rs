@@ -52,6 +52,7 @@ mod this_combat;
 pub(crate) use as_cast::AsCast;
 pub use as_cast::AskedAsCast;
 pub use greatest_cast::GREATEST_CAST_PLACES;
+pub(crate) use history::MOST_KINDS;
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub(crate) use places::HistoryFilters;
 pub use places::{

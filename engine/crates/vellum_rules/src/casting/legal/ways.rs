@@ -427,11 +427,13 @@ impl Ways {
         grants: &'a KeyedGrants,
         meets_condition: &'a dyn Fn(&crate::card::Condition) -> bool,
     ) -> impl Iterator<Item = Castings> + 'a {
-        let granted = self.granted_escape.then(|| {
+        // Granted escape is paid with the face's mana cost too, so a face without one is not cast for
+        // it (see CR 118.6).
+        let granted = (self.granted_escape && face.has_mana_cost).then(|| {
             option_sets::<false>(face, true, || false, |_| false).map(Castings::with_escape)
         });
         let retrace = self.granted_retrace.then(|| {
-            option_sets::<false>(face, false, || false, |_| false).map(Castings::with_retrace)
+            option_sets::<false>(face, false, || false, meets_condition).map(Castings::with_retrace)
         });
         let jump_start = (self.granted_jump_start && face.is_instant_or_sorcery())
             .then(|| grants.jump_start())

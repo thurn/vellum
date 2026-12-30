@@ -20958,5 +20958,16 @@
       "was"
     ],
     "extra": []
+  },
+  "Welcome to . . . // Jurassic Park": {
+    "reason": "wording",
+    "note": "\"They\" is the opponent whom \"for each opponent\" names, and \"becomes a 0/4 Wall artifact creature with defender\" sets the same types, base power and toughness and keyword that the renderer lists one by one.",
+    "missing": [],
+    "extra": [
+      "base",
+      "player",
+      "power",
+      "toughness"
+    ]
   }
 }

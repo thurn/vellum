@@ -64,13 +64,29 @@ static GRANTER: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &RETRACE_INSTANT, &BEAR, &WASTE, &GRANTER]);
+/// A {9} creature with "If it's your turn, you may pay {1} rather than pay this spell's mana cost."
+static CHEAPER: CardDef = vellum_card::card(
+    "Test Retrace Cheaper",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(9))
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .casting(&[CastingOption::Alternative {
+            cost: ManaCost::generic(1),
+            parts: &[],
+            condition: Some(&Condition::TurnOf(Players::You)),
+        }])],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &RETRACE_INSTANT, &BEAR, &WASTE, &GRANTER, &CHEAPER]);
 const DECK: &Decklist = &[
-    (30, LAND.name),
+    (29, LAND.name),
     (2, RETRACE_INSTANT.name),
     (4, BEAR.name),
     (6, WASTE.name),
     (1, GRANTER.name),
+    (1, CHEAPER.name),
 ];
 
 /// The printed retrace option, the first the face lists.
@@ -270,7 +286,7 @@ fn granted_jump_start_casts_two_color_instant_from_graveyard_and_exiles() {
         &JS_GRANTER,
     ]);
     const JS_DECK: &Decklist = &[
-        (30, LAND.name),
+        (29, LAND.name),
         (2, TWO_COLOR_INSTANT.name),
         (2, MONO_INSTANT.name),
         (4, WASTE.name),
@@ -297,4 +313,19 @@ fn granted_jump_start_casts_two_color_instant_from_graveyard_and_exiles() {
     assert_eq!(g.s.object(discard).zone(), Zone::Graveyard);
     g.pass_both();
     assert_eq!(g.s.object(two).zone(), Zone::Exile);
+}
+
+/// See CR 702.81a: retrace is an additional cost, so an alternative cost whose condition holds may
+/// be paid beside the one an effect grants.
+#[test]
+fn granted_retrace_is_paid_beside_a_conditional_alternative_cost() {
+    let mut g = game();
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    let card = g.give(g.me, CHEAPER.name, Zone::Graveyard);
+    let waste = g.give(g.me, WASTE.name, Zone::Hand);
+    let mana_cost = cast_with(card, Castings::NONE.with_retrace());
+    assert!(index_of(&g.current(), mana_cost).is_none(), "{{9}}");
+    g.pick(cast_with(card, Castings::only(0).with_retrace()));
+    assert_eq!(g.s.object(card).zone(), Zone::Stack);
+    assert_eq!(g.s.object(waste).zone(), Zone::Graveyard);
 }

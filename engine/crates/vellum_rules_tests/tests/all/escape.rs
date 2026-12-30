@@ -63,15 +63,38 @@ static GRAVEYARD_SUPPORT: CardDef = vellum_card::card(
         ])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &BLUE, &GREEN, &CREATURE, &REST, &GRAVEYARD_SUPPORT]);
+/// A 2/2 with no mana cost, and one whose mana cost is {0}.
+static COSTLESS: CardDef = vellum_card::card(
+    "Test Escape Costless",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(2, 2)],
+);
+static FREE: CardDef = vellum_card::card(
+    "Test Escape Free",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &BLUE,
+    &GREEN,
+    &CREATURE,
+    &REST,
+    &GRAVEYARD_SUPPORT,
+    &COSTLESS,
+    &FREE,
+]);
 const DECK: &Decklist = &[
-    (28, LAND.name),
+    (26, LAND.name),
     (4, BLUE.name),
     (4, GREEN.name),
     (2, CREATURE.name),
     (1, REST.name),
     (1, GRAVEYARD_SUPPORT.name),
+    (1, COSTLESS.name),
+    (1, FREE.name),
 ];
 const ESCAPE: Castings = Castings::only(0);
 
@@ -185,6 +208,22 @@ fn printed_escape_coexists_with_granted_escape_and_a_graveyard_permission() {
     g.pick(cast_with(slot, ESCAPE));
     assert!(!g.s.cast_from_graveyard_this_turn(support));
     assert_eq!(g.s.zone(ZoneKey::Of(g.me, Zone::Exile)).count(), 5);
+}
+
+/// See CR 118.6: a granted escape cost is the card's mana cost and three cards exiled, and a card
+/// with no mana cost has no such cost to pay. One that costs {0} does.
+#[test]
+fn a_card_with_no_mana_cost_is_not_cast_for_granted_escape() {
+    let (mut g, _) = setup(Zone::Graveyard);
+    g.give(g.me, GRAVEYARD_SUPPORT.name, Zone::Battlefield);
+    let costless = g.give(g.me, COSTLESS.name, Zone::Graveyard);
+    let free = g.give(g.me, FREE.name, Zone::Graveyard);
+    for _ in 0..3 {
+        g.give(g.me, LAND.name, Zone::Graveyard);
+    }
+    let decision = g.current();
+    assert!(index_of(&decision, cast_with(costless, Castings::ESCAPE)).is_none());
+    assert!(index_of(&decision, cast_with(free, Castings::ESCAPE)).is_some());
 }
 
 #[test]
