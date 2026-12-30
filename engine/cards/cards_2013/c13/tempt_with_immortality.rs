@@ -38,8 +38,8 @@ pub static CARD: CardDef = Printed::TemptWithImmortality
                     that_player(),
                     cards_in(Zone::Graveyard, &Players::ThatPlayer, creature()),
                     Prompt::new(Purpose::Choose)
-            .most(1)
-            .places(Place::Battlefield, Place::None),
+                        .most(1)
+                        .places(Place::Battlefield, Place::None),
                 ),
                 return_to_battlefield(those()),
             ]),
