@@ -142,6 +142,11 @@ def coverage_main(arguments: list[str], debug: Path) -> int:
                     exe(debug / "record"),
                 ):
                     message = sweep.message()
+                    if new := corpus.unrecorded_among(sweep.missing):
+                        message += (
+                            f"\nThe corpus has no recording of: {', '.join(new[:20])}. "
+                            "Any other card above has one, but not with this signature."
+                        )
                     report(
                         [
                             Result(

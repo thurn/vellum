@@ -657,65 +657,6 @@ def sweep(
             yield part, without_drafts(result, drafted)
 
 
-# Ceiling on the combined `--cards` argument length for one `record` invocation so a batched
-# multi-crate coverage run stays safely under Windows's 32,767-character CreateProcess limit.
-_MAX_CARDS_CMDLINE = 24_000
-
-
-def _coverage_batches(
-    crates_to_check: list[str],
-    cards: dict[str, list[str]],
-    max_cmdline: int = _MAX_CARDS_CMDLINE,
-) -> list[list[str]]:
-    """Group `crates_to_check` into ordered batches whose combined `--cards` arguments fit under
-    `max_cmdline` characters."""
-    batches: list[list[str]] = []
-    current: list[str] = []
-    current_chars = 0
-    for crate in crates_to_check:
-        crate_chars = sum(len(name) + 1 for name in cards.get(crate, ()))
-        if current and current_chars + crate_chars > max_cmdline:
-            batches.append(current)
-            current = [crate]
-            current_chars = crate_chars
-        else:
-            current.append(crate)
-            current_chars += crate_chars
-    if current:
-        batches.append(current)
-    return batches
-
-
-def _attribute_batch(
-    batch: list[str],
-    cards: dict[str, list[str]],
-    combined: Sweep,
-) -> list[tuple[str, Sweep]]:
-    """Split one batched `Sweep` back into per-crate `Sweep` verdicts in `batch` order."""
-    if len(batch) == 1:
-        return [(batch[0], combined)]
-    slug_to_crate = {
-        slug(name): crate for crate in batch for name in cards.get(crate, ())
-    }
-    missing: dict[str, list[str]] = {crate: [] for crate in batch}
-    faults: dict[str, list[str]] = {crate: [] for crate in batch}
-    for name in combined.missing:
-        owner = slug_to_crate.get(recorded_card(name))
-        if owner is None:
-            for crate in batch:
-                missing[crate].append(name)
-        else:
-            missing[owner].append(name)
-    for fault in combined.faults:
-        owner = slug_to_crate.get(recorded_card(fault))
-        if owner is None:
-            for crate in batch:
-                faults[crate].append(fault)
-        else:
-            faults[owner].append(fault)
-    return [(crate, Sweep(missing[crate], faults[crate], 0)) for crate in batch]
-
-
 def _coverage_signatures(inspector: Path, selected: Path, signatures: Path) -> Sweep:
     # The baseline name covers the inspector and measurement inputs as well as the inventory.
     # Hash the actual selected pack so a new recording or different selection gets checked.
@@ -744,10 +685,11 @@ def coverage(
 
     This is the landing gate's half of the sweep: it computes signatures and never runs the
     interface replay, so interface faults stay in the daily sweep. It records only audited
-    cards: the corpus never names a draft's recording. Multiple crates are recorded and checked
-    together in batches (bounded by `_MAX_CARDS_CMDLINE`) so `record` and `client --signatures`
-    spread work across all granted cores. Retries reuse a completed comparison of the same
-    selected pack and baseline snapshot.
+    cards: the corpus never names a draft's recording.
+
+    Each crate is recorded and compared by itself, so its verdict is out before the next crate
+    is recorded, and a rerun of the crates that failed selects the same packs and reuses their
+    comparisons. `record` and `client --signatures` spread one crate across all granted cores.
     """
     crate_list = list(crates_to_check)
     if not crate_list:
@@ -755,19 +697,24 @@ def coverage(
     with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
         signatures = baseline(inspector, recorder, Path(temp), keep_local=True)
         cards = cards_by_crate(set(crate_list)).audited
-        for batch in _coverage_batches(crate_list, cards):
-            batch_cards = sorted(
-                name for crate in batch for name in cards.get(crate, ())
-            )
-            if len(batch) > 1 and not batch_cards:
-                for crate in batch:
-                    yield crate, Sweep([], [], 0)
+        for crate in crate_list:
+            names = sorted(cards.get(crate, ()))
+            # `record --cards` with no name would record nothing this crate owns.
+            if not names:
+                yield crate, Sweep([], [], 0)
                 continue
-            with pack.pinned(
-                lambda: pack.record(recorder, "--cards", *batch_cards)
-            ) as selected:
-                combined = _coverage_signatures(inspector, selected, signatures)
-            yield from _attribute_batch(batch, cards, combined)
+            with pack.pinned(lambda: pack.record(recorder, "--cards", *names)) as selected:
+                result = _coverage_signatures(inspector, selected, signatures)
+            yield crate, result
+
+
+def unrecorded_among(missing: list[str]) -> list[str]:
+    """The cards of the `missing` recordings that `data/client/corpus.txt` names no recording of.
+    The corpus does name the others, so theirs is a signature it lacks: one that changed, or a
+    scenario that is new."""
+    listed = (paths.REPO / "data/client/corpus.txt").read_text(encoding="utf-8")
+    named = {recorded_card(line) for line in listed.splitlines() if "/" in line}
+    return sorted({recorded_card(m) for m in missing if "/" in m} - named)
 
 
 def run(arguments: list[str], inspector: Path, recorder: Path) -> int:
