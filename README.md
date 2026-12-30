@@ -13,8 +13,10 @@ iOS and Android. The project is free and open source under the Apache License
   design and the boundaries search and the UI build on.
 - [docs/vellum-3d.md](docs/vellum-3d.md) describes the client, its hosts and its
   inspection tools.
-- [docs/modules.md](docs/modules.md) is the design for modules: formats, custom
-  cards and other extensions that change nothing else in the repository.
+- The [module guide](docs/modules.md) covers the supported API and
+  [local commands](docs/modules.md#local-commands) for creating and checking a
+  module. See the [contributor rules](modules/AGENTS.md) and the
+  [module authoring skill](.agents/skills/module/SKILL.md).
 
 ## Install on Linux
 
