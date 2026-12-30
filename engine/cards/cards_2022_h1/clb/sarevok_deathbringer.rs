@@ -14,8 +14,8 @@ pub static CARD: CardDef = Printed::SarevokDeathbringer
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer))
             .only_if(&Condition::Compare(
                 Amount::Tally(Players::EachPlayer, Tally::PermanentsLeft, Span::ThisTurn),
-                Comparison::AtMost,
-                Amount::Fixed(0),
+                Comparison::LessThan,
+                Amount::Fixed(1),
             ))
             .effect(&Effect::LoseLife {
                 player: that_player(),
