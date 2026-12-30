@@ -53,11 +53,12 @@ was not found and fixed in the same session. Newest first.
   check guards against the extra question. Treacherous Vampire's scenarios cover
   paying, declining, and having no card to exile.
 
-- `Narci, Fable Singer` drained for 0 when the Saga left before its final chapter
-  ability resolved. No card in the game said that a departed source's values are
-  read, so the engine kept no last-known information for the Saga. A trigger on a
-  final chapter resolving now says so. Guard: the scenario "Narci reads the mana
-  value of a Saga that left before its final chapter resolved".
+- `Narci, Fable Singer` drained for 0 when the Saga left before its final
+  chapter ability resolved. No card in the game said that a departed source's
+  values are read, so the engine kept no last-known information for the Saga. A
+  trigger on a final chapter resolving now says so. Guard: the scenario "Narci
+  reads the mana value of a Saga that left before its final chapter resolved".
+
 - `Narci, Fable Singer` drained for 0 when the Saga left before its final
   chapter ability resolved. No card in the game said that a departed source's
   values are read, so the engine kept no last-known information for the Saga. A
@@ -117,6 +118,7 @@ was not found and fixed in the same session. Newest first.
   stacks once for each pair. Review found it before the change landed. Guard:
   `each_unpaired_token_dealt_damage_triggers_for_itself_alone` in
   `vellum_rules_tests`.
+
 - A player asked to discard for `Mog, Moogle Warrior`, then another decision,
   tripped an assertion when an observer re-dealt hidden cards. The pick is
   recorded as hidden, but `Effect::hidden_pick` named only choices and piles,
@@ -14132,8 +14134,7 @@ was not found and fixed in the same session. Newest first.
   permanents before. `parts::squad::taps` in `vellum_rules` now has every
   payment of such a spell checked. Guard:
   `a_permanent_is_not_tapped_for_mana_and_for_replicate` in
-  `vellum_rules_tests`.
-  card.
+  `vellum_rules_tests`. card.
 
 - A creature that attacked with Conjurer's Mantle or Shared Animosity and died
   before the trigger resolved had no creature types to compare, so no card
