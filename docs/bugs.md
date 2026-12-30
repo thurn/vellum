@@ -74,6 +74,7 @@ was not found and fixed in the same session. Newest first.
   attacker would set off by attacking (see CR 508.1d). Guard: the combat toll
   tests compare every offered declaration with the reference model under
   one-attacker and two-attacker limits.
+
 - A four-player game panicked while the engine checked its attack options
   against its reference list of declarations, with a Curse or a similar
   permanent in play. The reference asked every rule of every permanent who it
