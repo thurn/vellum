@@ -4052,7 +4052,10 @@ The steps, in order:
    tree while it rechecks, because its gate runs in the ticket tree, so two
    landings waiting here cannot block each other. Then take the hub's short
    `staging` lease, confirm the tip, write the landing record and push. If the
-   tip moves or the remote rejects the push, repeat the replay and its checks on
+   connection drops before the remote answers the push, the landing reads
+   `staging` instead of pushing again. It lands if `staging` holds its commit,
+   and otherwise ends with code 4 and leaves its record for the next landing. If
+   the tip moves or the remote rejects the push, repeat the replay and its checks on
    the new candidate, with up to 20 attempts. A landing that has lost two passes
    this way, or one when its recheck is short, takes a turn unless its recheck
    needs over 4 minutes (see [A landing's turn](#a-landings-turn)). A conflict
@@ -12397,7 +12400,10 @@ to the hub as they are made:
   `unreachable` or `other`. Its `refusal` names up to ten failed checks
   (`checks`) and which of them also fail at the base (`fails_at_base`). A build
   that failed is listed by its product. That of a `conflict` names up to ten of
-  the files the rebase conflicted in (`conflicts`). A landing whose process died
+  the files the rebase conflicted in (`conflicts`). That of an `unreachable`
+  landing says what it was doing when no answer came (`stage`), with the hub's
+  route and the last error when a request to the hub failed. A landing whose
+  process died
   is reported as `cut-off` by the ticket's next landing on the same machine, so
   one with no later landing there leaves no record.
 - The hub's `metrics` table records gate timing under the source `gate-timing`.

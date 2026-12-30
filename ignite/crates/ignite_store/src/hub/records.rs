@@ -335,6 +335,7 @@ mod tests {
                 checks: vec!["unit:a".into()],
                 fails_at_base: Vec::new(),
                 conflicts: Vec::new(),
+                stage: Some("reading the ticket".into()),
             }),
             disk: Some(ignite_core::protocol::hub::DiskObservation::Progress {
                 min_free_bytes: Some(17_000_000_000),

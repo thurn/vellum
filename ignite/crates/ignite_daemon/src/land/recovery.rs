@@ -6,7 +6,7 @@ use super::args::LandArgs;
 use super::by_verdict::Judged;
 use super::env::{CheckVerdict, GateTree};
 use super::replies::refused_by;
-use super::{Landing, Rebase, Rebased, Stop, TicketTree, conflict, line, stop};
+use super::{Landing, Rebase, Rebased, Stop, TicketTree, conflict, line, stop, unanswered};
 use crate::checks::{GateRun, RunOptions};
 use crate::claim::off_checks::Held;
 use crate::server::{Context, error_reply};
@@ -27,7 +27,10 @@ pub(super) fn repairs(ctx: &Context, ticket: &TicketId) -> Result<(bool, Vec<Che
     let detail = match ctx.hub.ticket(ticket) {
         Ok(d) => d,
         Err(e) if ctx.config.revert_first() || ctx.config.effective_train().is_some() => {
-            return Err(Box::new(error_reply(&e)));
+            return Err(unanswered::read(
+                &e,
+                "reading the ticket for checks it must repair",
+            ));
         }
         Err(_) => return Ok((false, Vec::new())),
     };
@@ -207,7 +210,7 @@ impl Landing {
             return Ok(Held::default());
         }
         let (off, all_open) = crate::claim::off_checks::ticket_regressions(ctx, ticket)
-            .map_err(|e| Box::new(error_reply(&e)))?;
+            .map_err(|e| unanswered::read(&e, "reading the regression checks the ticket holds"))?;
         let checks = if args.allow_off { Vec::new() } else { off };
         Ok(Held::new(checks, all_open, args.retire.clone()))
     }

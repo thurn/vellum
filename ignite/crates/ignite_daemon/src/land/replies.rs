@@ -213,7 +213,7 @@ fn refused_for(gated: &GateRun) -> LandRefusal {
     LandRefusal {
         checks,
         fails_at_base: at_base.map(ToString::to_string).collect(),
-        conflicts: Vec::new(),
+        ..LandRefusal::default()
     }
 }
 

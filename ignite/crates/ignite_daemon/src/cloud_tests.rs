@@ -524,9 +524,12 @@ fn a_persistent_proxy_failure_refuses_the_cloud_gate_read_after_bounded_retries(
         error.contains("GET /cloud/v1/regressions/open after "),
         "{error}"
     );
-    assert!(error.contains(" s answered 502: Bad Gateway"), "{error}");
+    assert!(
+        error.contains(" s and 15 tries answered 502: Bad Gateway"),
+        "{error}"
+    );
     let seen = hub.seen.lock().unwrap();
-    assert_eq!(seen.len(), 9);
+    assert_eq!(seen.len(), 15);
     assert!(
         seen.iter()
             .all(|r| r.method == "GET" && r.url == "/cloud/v1/regressions/open")

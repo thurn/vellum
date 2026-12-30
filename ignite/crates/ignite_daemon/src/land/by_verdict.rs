@@ -723,7 +723,7 @@ impl Landing {
             let critical = steps::critical();
             self.records.write(&record).map_err(io)?;
             steps::step(format!("pushing {} to {staging}", short(&replayed)));
-            match ctx.git.push(&held.path, &replayed, &staging) {
+            match self.push_once(ctx, &held.path, &replayed) {
                 Ok(Push::Pushed { .. }) => {
                     record.pushed(ctx.clock.now());
                     self.records.write(&record).map_err(io)?;
@@ -745,7 +745,7 @@ impl Landing {
                 }
                 // The push may have reached the remote: the record stays `pushing` for the next
                 // landing or the daemon's sender to settle.
-                Err(error) => return Err(io(error)),
+                Err(error) => return Err(super::unanswered::push(ctx, &replayed, &error)),
             }
             drop(lease);
             turns.kept.free();

@@ -101,6 +101,7 @@ mod train;
 mod tree;
 mod turn;
 pub(crate) mod turn_cores;
+mod unanswered;
 mod undone;
 mod verification;
 mod watch;
@@ -742,7 +743,7 @@ impl Landing {
             let critical = steps::critical();
             self.records.write(&record).map_err(io)?;
             steps::step(format!("pushing {} to {staging}", short(&rebased.head)));
-            let pushed = ctx.git.push(&gate_tree.path, &rebased.head, &staging);
+            let pushed = self.push_once(ctx, &gate_tree.path, &rebased.head);
             match pushed {
                 Ok(Push::Pushed { .. }) => {
                     record.pushed(ctx.clock.now());
@@ -768,11 +769,9 @@ impl Landing {
                         .map_err(io)?;
                     return Err(io(error));
                 }
-                // The push may have reached the remote before the error, so the record stays
-                // `pushing`: the next landing, or the daemon's sender, finds the commit on the
-                // branch if it did, and closes the ticket without pushing again, or drops the
-                // record and starts over if not.
-                Err(error) => return Err(io(error)),
+                // The push may still have reached the remote, so the record stays `pushing`: the
+                // next landing, or the daemon's sender, looks for the commit on the branch.
+                Err(error) => return Err(unanswered::push(ctx, &rebased.head, &error)),
             }
             drop((lease, queue));
             // The ticket closes and its tree is freed before the release branch moves, which
