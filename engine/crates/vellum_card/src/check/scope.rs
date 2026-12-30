@@ -600,9 +600,12 @@ impl Scope<'_> {
                     after.effect(body)
                 }
             }
-            // Each row is read after what the instructions before the roll moved, and the
-            // answer is what any one of them may have moved.
-            Branches::Table(zero_or_less, rows) => self.table(zero_or_less, rows),
+            // Each row is read after the roll and what the instructions before it moved, and
+            // the answer is what any one of them may have moved.
+            Branches::Table(zero_or_less, rows) => {
+                let moved = self.moved.after(effect);
+                Scope { moved, ..self }.table(zero_or_less, rows)
+            }
             // What is done for each vote an opponent received names them as "that player".
             Branches::Flips([opponent, you, _])
                 if matches!(

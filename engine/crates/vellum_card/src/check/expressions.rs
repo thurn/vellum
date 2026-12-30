@@ -283,10 +283,11 @@ impl Scope<'_> {
                 Some(trigger) if trigger.is_batched_graveyard_departure() => Ok(()),
                 _ => Err(Malformed::Carried),
             },
+            Amount::DieResult if self.moved.has_rolled() => Ok(()),
             Amount::DieResult => match self.ability.trigger() {
                 Some(trigger) if trigger.event.binds_die_result() && !self.casting() => Ok(()),
                 _ => Err(Malformed::NotYet(
-                    "Amount::DieResult outside an ability that triggers on one die",
+                    "Amount::DieResult with no one die rolled or triggered on",
                 )),
             },
             Amount::Carried if self.in_saved_count => Ok(()),

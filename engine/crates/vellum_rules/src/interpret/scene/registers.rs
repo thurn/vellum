@@ -60,6 +60,10 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) noted: TargetPlaces<L>,
     pub(crate) known: L::TargetRow<Known<L>, TARGETS>,
     pub(crate) outcome: Outcome<L>,
+    /// The result of the last single die this resolution rolled, which
+    /// [`vellum_card::Amount::DieResult`] reads after later instructions have replaced the
+    /// outcome.
+    pub(crate) die_result: Option<i64>,
     /// What [`vellum_card::Condition::DealtDamageToPlayer`] reads.
     pub(crate) player_damaged: bool,
     /// What [`vellum_card::Condition::SearchedLibraryThisWay`] reads: a search of this
@@ -257,6 +261,7 @@ impl<L: Layout> Default for Registers<L> {
             noted: TargetPlaces::default(),
             known: L::TargetRow::empty(),
             outcome: Outcome::default(),
+            die_result: None,
             player_damaged: false,
             searched_library: false,
             damaged_players: PlayerSet::NOBODY,

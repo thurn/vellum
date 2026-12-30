@@ -85,6 +85,7 @@ pub(crate) fn instruction<L: Layout>(
         };
         settle_die(run.game(), player, final_result, rolled)?;
         rolled_dice(run, player, final_result)?;
+        run.keep_die_result(final_result);
         let rolled = Outcome::of(Bitboard::EMPTY, u32::from(in_table))?;
         let outcome = if final_result <= 0 {
             if roll.zero_or_less.is_empty() {

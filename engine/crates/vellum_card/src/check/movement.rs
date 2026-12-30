@@ -335,13 +335,15 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
 /// moved: a target by its place, the ability's source, what that is attached to, what the
 /// ability triggered on and what a delayed ability carries. A set named by what is in it ([`Objects::All`] and the like) is
 /// read anew each time, and [`Objects::Those`] follows what moved. This also records whether
-/// an earlier instruction may have filled the group that [`Objects::LookedAt`] reads.
+/// an earlier instruction may have filled the group that [`Objects::LookedAt`] reads and whether
+/// one rolled a die.
 #[derive(Clone, Copy)]
 pub(super) struct Moved(u64);
 
 impl Moved {
     pub(super) const NONE: Moved = Moved(0);
     const LOOKED: Moved = Moved(1 << 32);
+    const ROLLED: Moved = Moved(1 << 33);
     const THIS: u64 = 1 << 31;
     const ATTACHED_TO: u64 = 1 << 30;
     const TRIGGERED_ON: u64 = 1 << 29;
@@ -512,6 +514,10 @@ impl Moved {
         ) {
             return self.or(Moved::LOOKED);
         }
+        // One die leaves its result for `Amount::DieResult`.
+        if matches!(effect, Effect::RollDie(crate::Roll { dice: None, .. })) {
+            return self.or(Moved::ROLLED);
+        }
         match moved_by(effect) {
             Some(objects) => self.with(objects),
             None => self,
@@ -520,6 +526,10 @@ impl Moved {
 
     pub(super) const fn has(self, objects: &Objects) -> bool {
         self.0 & Moved::bit(objects) != 0
+    }
+
+    pub(super) const fn has_rolled(self) -> bool {
+        self.0 & Moved::ROLLED.0 != 0
     }
 
     pub(super) const fn has_looked(self) -> bool {

@@ -84,6 +84,12 @@ was not found and fixed in the same session. Newest first.
   events that count a trigger once per token, because the count matches the
   event that happened and the list matches the trigger.
 
+- A card that reads a die's result after its own roll was refused as malformed
+  when the roll had no results table. The definition check noted "a die has been
+  rolled" for single instructions, and it walks a roll as one with a table of
+  rows. Guard: `a_die_result_is_read_after_the_roll`, which checks a roll with
+  rows and one without.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each

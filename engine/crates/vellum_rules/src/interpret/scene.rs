@@ -699,12 +699,16 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
-    /// The result of the die, or the highest of the dice, that this ability triggered on (see CR
-    /// 706.2), with its sign for an ability that binds one die's
+    /// The result of the die this resolution rolled, or else of the die, or the highest of the
+    /// dice, that this ability triggered on (see CR 706.2), with its sign for an ability that
+    /// binds one die's
     /// ([`vellum_card::TriggerEvent::binds_die_result`]).
     #[cold]
     #[inline(never)]
     fn die_result(&self) -> i64 {
+        if let Some(rolled) = self.registers.die_result {
+            return rolled;
+        }
         let trigger = crate::stack::trigger::ability(self.t, &self.subject.of).trigger();
         if trigger.is_some_and(|trigger| trigger.event.binds_die_result()) {
             self.subject.info.die_result()

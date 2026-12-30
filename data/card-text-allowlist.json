@@ -24964,5 +24964,14 @@
     "diff": [
       "Metalworker: {T} [-: reveal-] {+, Reveal+} any number of artifact cards [-in-] {+from+} your hand {+: add an amount of {C} equal to twice the number of the revealed card+} . [-add {C} {C} for each card revealed this way .-]"
     ]
+  },
+  "Captain Rex Nebula": {
+    "reason": "wording",
+    "note": "Crash Land is a flavor word, which changes nothing about the ability.",
+    "missing": [
+      "crash",
+      "land"
+    ],
+    "extra": []
   }
 }

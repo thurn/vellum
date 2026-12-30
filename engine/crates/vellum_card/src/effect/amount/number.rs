@@ -95,8 +95,11 @@ pub enum Amount {
     Carried,
     /// "That many" of the result of the one die an ability triggered on ([CR 706.2]): "the final
     /// number is the result of the die roll." It keeps its sign, since a modifier can take a result
-    /// below 0, and an instruction that needs a number of things does nothing with one. Only an
-    /// ability whose event [`binds_die_result`](crate::TriggerEvent::binds_die_result) reads it.
+    /// below 0, and an instruction that needs a number of things does nothing with one. The die
+    /// is the one an earlier instruction of this resolution rolled
+    /// ([`Effect::RollDie`](crate::Effect::RollDie) of one die), however many instructions
+    /// came between, as on Captain Rex Nebula; with none, it is the one an ability whose event
+    /// [`binds_die_result`](crate::TriggerEvent::binds_die_result) triggered on, as on
     /// Atomwheel Acrobats.
     ///
     /// [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062

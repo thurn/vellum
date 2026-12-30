@@ -308,6 +308,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.game.state
     }
 
+    /// Keeps the result of one die just rolled for [`vellum_card::Amount::DieResult`].
+    pub(crate) fn keep_die_result(&mut self, result: i64) {
+        self.registers.die_result = Some(result);
+    }
+
     /// The outcome of the instruction carried out last, for a keyword's instruction that
     /// ends by carrying out another.
     pub(crate) fn outcome(&self) -> Outcome<L> {

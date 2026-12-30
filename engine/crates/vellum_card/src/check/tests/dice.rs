@@ -101,6 +101,22 @@ fn a_group_of_dice_that_cannot_be_kept_is_refused() {
     assert_eq!(check_effect(again), Err(Malformed::RollAgain));
 }
 
+/// [`Amount::DieResult`] reads the die an earlier instruction rolled, whether or not the roll
+/// has a results table, and nothing before the roll.
+#[test]
+fn a_die_result_is_read_after_the_roll() {
+    const GAIN: Effect = Effect::GainLife {
+        player: you(),
+        amount: Amount::DieResult,
+    };
+    const PLAIN: Effect = sequence(&[Effect::roll_d(6, &[]), draw(you(), 1), GAIN]);
+    const TABLE: Effect = sequence(&[Effect::roll_d(6, &[row_up(1, DRAW)]), GAIN]);
+    const BEFORE: Effect = sequence(&[GAIN, Effect::roll_d(6, &[])]);
+    assert_eq!(check_effect(PLAIN), Ok(()));
+    assert_eq!(check_effect(TABLE), Ok(()));
+    assert!(matches!(check_effect(BEFORE), Err(Malformed::NotYet(_))));
+}
+
 /// A group's table covers every total the group can come to, which a bonus or the sum of several
 /// dice carries past the die, and has no "roll again".
 #[test]
