@@ -164,6 +164,11 @@ pub enum KeywordEffect {
     /// [`KeywordEffect::ReturnFaceDown`], under the control of the one player named and not of
     /// their owners. Ashcloud Phoenix.
     ReturnFaceDownUnder(Objects, Players),
+    /// "Return [cards] to the battlefield under [player's] control face down and tapped. It's a
+    /// 2/2 [subtype] artifact creature", as on Missy. They enter tapped, with the face the way
+    /// names, which lists their characteristics (CR 708.2a). Only a way whose cards enter
+    /// together, neither manifested nor cloaked, is well-formed.
+    ReturnFaceDownTappedAs(Objects, Players, super::FaceDownWay),
     /// "Return [cards] to the battlefield face down under their owners' control. They're [subtype]
     /// lands" ([CR 708.2a], [CR 708.3]): each enters face down with only the land card type and
     /// `subtype` as its sole subtype, no name, no colors, no mana cost and no other abilities

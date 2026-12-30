@@ -21,6 +21,7 @@ impl KeywordEffect {
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::ReturnFaceDownTappedAs(..)
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Recruit { .. }
@@ -147,6 +148,7 @@ impl KeywordEffect {
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::ReturnFaceDownTappedAs(..)
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }

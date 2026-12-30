@@ -1,20 +1,20 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
+mod face_down;
 mod given;
+mod helpers;
 mod players;
 
-use vellum_card::prelude::{onto_battlefield_under, put_onto_battlefield};
-use vellum_card::{
-    Amount, CardDef, Effect, Filter, KeywordEffect, NextTime, Objects, Players, Zone,
-};
+use vellum_card::{Effect, KeywordEffect, NextTime, Players, Zone};
 
-use super::super::super::operands::{amounts, objects_in, player_count, players, single_in};
-use super::super::super::targets::{Scope, filters_in};
+use super::super::super::operands::{amounts, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
+use face_down::returns_face_down;
 use given::{
     clash, copied, evidence, exile_face_down, exiles_face_down, next_spell, next_spell_cost,
     protection, status, suspend,
 };
+use helpers::{behold, champion, endure, investigate, next_resolve};
 
 #[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
 pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -474,17 +474,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             spells,
             from,
         } => next_resolve(player, spells, from, add),
-        KeywordEffect::ReturnFaceDown(objects) => {
-            add(
-                Kind::Keyword,
-                "return face up".to_owned(),
-                Effect::ReturnToBattlefield(objects),
-            );
-            let down = |o| Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(o)));
-            for (name, objects) in objects_in(objects, &down) {
-                add(Kind::EffectObjects, name, down(objects));
-            }
-        }
+        KeywordEffect::ReturnFaceDown(_)
+        | KeywordEffect::ReturnFaceDownUnder(..)
+        | KeywordEffect::ReturnFaceDownTappedAs(..)
+        | KeywordEffect::ReturnFaceDownLand { .. } => returns_face_down(effect, add),
         KeywordEffect::ReturnConverted(cards) => {
             add(
                 Kind::Keyword,
@@ -494,48 +487,6 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let converted = |o| Effect::Keyword(leak(KeywordEffect::ReturnConverted(o)));
             for (name, cards) in objects_in(cards, &converted) {
                 add(Kind::EffectObjects, name, converted(cards));
-            }
-        }
-        KeywordEffect::ReturnFaceDownUnder(objects, under) => {
-            let down = |objects, under| {
-                Effect::Keyword(leak(KeywordEffect::ReturnFaceDownUnder(objects, under)))
-            };
-            add(
-                Kind::PutController,
-                "under owners".to_owned(),
-                Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(objects))),
-            );
-            for (name, changed) in single_in(under, |under| down(objects, under)) {
-                add(Kind::PutController, name, changed);
-            }
-            add(
-                Kind::Keyword,
-                "return face up".to_owned(),
-                put_onto_battlefield(leak(onto_battlefield_under(objects, under))),
-            );
-            for (name, objects) in objects_in(objects, &|o| down(o, under)) {
-                add(Kind::EffectObjects, name, down(objects, under));
-            }
-        }
-        KeywordEffect::ReturnFaceDownLand { cards, subtype } => {
-            add(
-                Kind::Keyword,
-                "return face down as 2/2".to_owned(),
-                Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards))),
-            );
-            add(
-                Kind::Keyword,
-                "return face up".to_owned(),
-                Effect::ReturnToBattlefield(cards),
-            );
-            let down = |o| {
-                Effect::Keyword(leak(KeywordEffect::ReturnFaceDownLand {
-                    cards: o,
-                    subtype,
-                }))
-            };
-            for (name, objects) in objects_in(cards, &down) {
-                add(Kind::EffectObjects, name, down(objects));
             }
         }
         KeywordEffect::BecomeRenowned(objects) => {
@@ -736,101 +687,5 @@ fn other_players(
     for (name, player) in players(player) {
         let changed = Effect::Keyword(leak(instruction(player)));
         add(Kind::EffectPlayers, name, changed);
-    }
-}
-
-/// Investigate's neighbours are other players and one time fewer or more.
-fn investigate(
-    player: Players,
-    count: u8,
-    token: &'static CardDef,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    let investigate = |player, count| KeywordEffect::Investigate {
-        player,
-        count,
-        token,
-    };
-    other_players(player, |player| investigate(player, count), add);
-    for count in [count.wrapping_sub(1), count.saturating_add(1)] {
-        if count <= 5 {
-            let effect = Effect::Keyword(leak(investigate(player, count)));
-            add(Kind::Amount, format!("investigate {count} times"), effect);
-        }
-    }
-}
-
-/// The neighbours of the replacement of where a player's next spell goes: other players, other
-/// spells, and spells cast from another zone.
-fn next_resolve(
-    player: Players,
-    spells: Filter,
-    from: Zone,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    let to_hand = |player, spells, from| {
-        Effect::Keyword(leak(KeywordEffect::NextResolveToHand {
-            player,
-            spells,
-            from,
-        }))
-    };
-    for (name, player) in players(player) {
-        add(Kind::EffectPlayers, name, to_hand(player, spells, from));
-    }
-    for (name, spells) in filters_in(spells, Scope::for_zone(Zone::Stack)) {
-        add(Kind::EffectObjects, name, to_hand(player, spells, from));
-    }
-    let (name, elsewhere) = if from == Zone::Hand {
-        ("cast from a graveyard", Zone::Graveyard)
-    } else {
-        ("cast from a hand", Zone::Hand)
-    };
-    add(
-        Kind::EffectObjects,
-        name.to_owned(),
-        to_hand(player, spells, elsewhere),
-    );
-}
-
-/// Beholding's neighbours are none at all and one of another quality.
-fn behold(quality: Filter, add: &mut impl FnMut(Kind, String, Effect)) {
-    add(Kind::Keyword, "no behold".to_owned(), Effect::NOTHING);
-    for (name, filter) in filters_in(quality, Scope::for_zone(Zone::Hand)) {
-        let filter = leak(filter);
-        let changed = Effect::Keyword(leak(KeywordEffect::Behold { filter }));
-        add(Kind::EffectObjects, name, changed);
-    }
-}
-
-/// Champion's neighbours are no choice at all and another quality.
-fn champion(quality: Filter, add: &mut impl FnMut(Kind, String, Effect)) {
-    add(Kind::Keyword, "no champion".to_owned(), Effect::NOTHING);
-    for (name, filter) in filters_in(quality, Scope::for_zone(Zone::Battlefield)) {
-        let filter = leak(filter);
-        let changed = Effect::Keyword(leak(KeywordEffect::Champion { filter }));
-        add(Kind::EffectObjects, name, changed);
-    }
-}
-
-/// Endure's neighbours are the N on each side of it and other permanents.
-fn endure(
-    objects: Objects,
-    count: Amount,
-    token: &'static CardDef,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    let endure = |objects, count| {
-        Effect::Keyword(leak(KeywordEffect::Endure {
-            objects,
-            count,
-            token,
-        }))
-    };
-    for (name, count) in amounts(count) {
-        add(Kind::Amount, name, endure(objects, count));
-    }
-    for (name, objects) in objects_in(objects, &|objects| endure(objects, count)) {
-        add(Kind::EffectObjects, name, endure(objects, count));
     }
 }

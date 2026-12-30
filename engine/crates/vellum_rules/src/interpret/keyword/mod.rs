@@ -159,6 +159,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ReturnFaceDownUnder(objects, under) => {
             crate::actions::return_face_down::under(run, objects, under)
         }
+        KeywordEffect::ReturnFaceDownTappedAs(objects, under, way) => {
+            crate::actions::return_face_down::under_tapped(run, objects, under, way)
+        }
         KeywordEffect::ReturnFaceDownLand { cards, subtype } => {
             crate::actions::return_face_down::as_land(run, cards, subtype)
         }

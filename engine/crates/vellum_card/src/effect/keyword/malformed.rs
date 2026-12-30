@@ -16,7 +16,21 @@ impl KeywordEffect {
             KeywordEffect::ReturnFaceDownUnder(
                 _,
                 Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
+            )
+            | KeywordEffect::ReturnFaceDownTappedAs(
+                _,
+                Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
+                _,
             ) => Err(crate::Malformed::Under),
+            KeywordEffect::ReturnFaceDownTappedAs(_, _, way) => {
+                if way.enter_together() {
+                    way.check()
+                } else {
+                    Err(crate::Malformed::NotYet(
+                        "a card returned manifested or cloaked and tapped",
+                    ))
+                }
+            }
             KeywordEffect::ExileOnResolve(
                 Objects::TriggeredOn | Objects::TriggeredOnIn(Zone::Stack),
             )

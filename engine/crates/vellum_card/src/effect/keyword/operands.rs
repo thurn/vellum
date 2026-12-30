@@ -70,7 +70,8 @@ impl KeywordEffect {
                 ..Operands::NONE
             },
             // The player who will control the permanents.
-            KeywordEffect::ReturnFaceDownUnder(objects, under) => Operands {
+            KeywordEffect::ReturnFaceDownUnder(objects, under)
+            | KeywordEffect::ReturnFaceDownTappedAs(objects, under, _) => Operands {
                 others: Some(under),
                 objects: Some(objects),
                 ..Operands::NONE

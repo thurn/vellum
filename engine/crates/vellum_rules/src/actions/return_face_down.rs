@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Puts cards onto the battlefield face down as the manifest module does.
 
-use vellum_card::{Objects, Players, Subtype};
+use vellum_card::{FaceDownWay, Objects, Players, Subtype};
 
 use super::manifest;
 use crate::bitboard::Bitboard;
@@ -62,7 +62,7 @@ fn under_owners<L: Layout>(
         let s = &*game.state;
         // A card in a shared graveyard has no owner until someone takes it.
         let theirs = cards.filter(|slot| s.object(slot).owner().unwrap_or(taker) == owner);
-        returned |= enter(game, theirs, taker, owner, face)?;
+        returned |= enter(game, theirs, taker, owner, face, false)?;
     }
     settle(run, returned)
 }
@@ -77,12 +77,39 @@ pub(crate) fn under<L: Layout>(
     objects: Objects,
     controller: Players,
 ) -> Result<Outcome<L>, Stop> {
+    under_one(run, objects, controller, FaceIx::DOWN, false)
+}
+
+/// [`vellum_card::KeywordEffect::ReturnFaceDownTappedAs`]: as [`under`], but each enters tapped
+/// with the face `way` names (see [CR 708.2a]). It is never on the battlefield face up or
+/// untapped, so nothing sees it enter as its printed card or become tapped (see [CR 708.3]).
+///
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+/// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
+pub(crate) fn under_tapped<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    controller: Players,
+    way: FaceDownWay,
+) -> Result<Outcome<L>, Stop> {
+    under_one(run, objects, controller, way.face(), true)
+}
+
+/// Returns each of `objects` that is not already on the battlefield to it under the control of
+/// the one player `controller` names, with face `face`.
+fn under_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    controller: Players,
+    face: FaceIx,
+    tapped: bool,
+) -> Result<Outcome<L>, Stop> {
     let Some(controller) = run.scene().players(controller).sole() else {
         return Ok(Outcome::NOTHING);
     };
     let cards = run.elsewhere_than(objects, Zone::Battlefield);
     let taker = run.taker();
-    let returned = enter(run.game(), cards, taker, controller, FaceIx::DOWN)?;
+    let returned = enter(run.game(), cards, taker, controller, face, tapped)?;
     settle(run, returned)
 }
 
@@ -95,6 +122,7 @@ fn enter<L: Layout>(
     taker: Seat,
     controller: Seat,
     face: FaceIx,
+    tapped: bool,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let cards = manifest::allowed(game, cards, controller, face)?;
     if cards.is_empty() {
@@ -103,6 +131,7 @@ fn enter<L: Layout>(
     let entry = Entry {
         controller: Some(controller),
         face,
+        tapped,
         ..Entry::default()
     };
     event::move_batch_by(
