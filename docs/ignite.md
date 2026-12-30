@@ -3515,8 +3515,11 @@ force one of its checks (the always set, a check named after an edited file or
 named like a path of the tree, `own_inputs_run_in_gate`,
 `digest_changes_run_in_gate`, `gate_inputs`, a deleted input or an edited rule),
 when the landing fixes a regression of the family, when `[rules] protected`
-names it, and when this machine has no earlier listing of it to judge by. The
-gate's `left` line names the families it did not list. A landing that retires a
+names it, and when this machine has no earlier listing of it to judge by. That
+last reason does not apply to a `nextest` family, whose checks are named after
+test binaries and never after files. On December 29, 2026 a landing in a new
+cloud container spent 24 minutes building a held family's test binaries only to
+list them. The gate's `left` line names the families it did not list. A landing that retires a
 deleted check still lists that check's family whole, and `ignite test` lists any
 family it is asked for.
 
@@ -5174,7 +5177,7 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
   pressure and network retries run at the tip in `ignite-integration`. The
   release can reach workers before those tests finish. The gate's `ignite-tests`
   skips the CLI integration binary. The tip's `ignite-integration-tests` builds
-  all test targets in the same Cargo directory. To request both families, run
+  that binary and the daemon's unit tests in the same Cargo directory. To request both families, run
   `ignite test ignite: ignite-integration:`.
 - The `[express]` section that `ignite check`, `ignite test` and `ignite land`
   use is the one in the `ignite.toml` of the tree they run in (for a landing,

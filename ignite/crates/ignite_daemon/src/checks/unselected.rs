@@ -11,7 +11,7 @@
 use std::collections::BTreeSet;
 
 use ignite_core::inputs::ChangedPaths;
-use ignite_core::manifest::{Family, Stage};
+use ignite_core::manifest::{Adapter, Family, Stage};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::delegation::is_relative_file;
 
@@ -102,7 +102,7 @@ impl Checks {
                         self.latest_listing(name).as_ref(),
                     )
             } else {
-                self.may_hold_edited(name, changes.paths, roots)
+                self.may_hold_edited((name, family), changes.paths, roots)
             };
             if !may_run {
                 run.unselectable.push(name.to_owned());
@@ -114,9 +114,19 @@ impl Checks {
     /// Whether a check of `family` may be named after a file of `changed`, which forces it into
     /// the gate. Only the family's newest listing can say how it names its checks: with none,
     /// or with a name that starts like a path of the tree, a listing has to tell.
-    fn may_hold_edited(&self, family: &str, changed: &[String], roots: &BTreeSet<&str>) -> bool {
-        let Some(latest) = self.latest_listing(family) else {
-            return true;
+    ///
+    /// A `nextest` family needs no listing for this: the adapter names each check after its test
+    /// binary and test, never after a file. A new container keeps no listing, so its landings
+    /// built the test binaries of such a held family only to read those names. On December 29,
+    /// 2026 one landing spent 24 minutes on that build and ran none of the family's checks.
+    fn may_hold_edited(
+        &self,
+        (name, family): (&str, &Family),
+        changed: &[String],
+        roots: &BTreeSet<&str>,
+    ) -> bool {
+        let Some(latest) = self.latest_listing(name) else {
+            return family.adapter != Adapter::Nextest;
         };
         let changed = ignite_core::inputs::ChangedPaths::new(changed);
         latest.checks.iter().any(|listed| {
