@@ -395,7 +395,7 @@ def test_a_timeout_names_the_build_or_the_replay_phase(
 ) -> None:
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
     container = tmp_path / "container"
-    now = [0.0]
+    now: list[float] = [0.0]
     launches: list[list[str]] = []
 
     def advance(seconds: float) -> None:
