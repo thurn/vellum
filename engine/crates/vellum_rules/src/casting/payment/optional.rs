@@ -150,15 +150,6 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return sacrificing::may_pay_and_sacrifice(run, player, cost.mana, chosen, false);
         }
-        [CostPart::This(CostAction::Sacrifice)] => {
-            return sacrificing::may_pay_and_sacrifice(
-                run,
-                player,
-                cost.mana,
-                &ONE_PERMANENT,
-                true,
-            );
-        }
         [
             CostPart::Chosen(
                 CostAction::RemoveCounter(Some(kind)),
