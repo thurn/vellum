@@ -101,6 +101,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::EnteredUncast
         | Condition::ChoseOtherRingBearer
         | Condition::IsExtraTurn
         | Condition::YouDiscarded(_)
@@ -228,6 +229,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::EnteredUncast
         | Condition::ChoseOtherRingBearer
         | Condition::IsExtraTurn
         | Condition::YouDiscarded(_)
@@ -565,6 +567,7 @@ pub fn holds<L: Layout>(
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::EnteredUncast
         | Condition::ChoseOtherRingBearer
         | Condition::EnteredLastTurnUnder { .. }
         | Condition::YouDiscarded(_)

@@ -64,6 +64,14 @@ impl<L: Layout> State<L> {
         (first != self.controller(slot)).then_some(first)
     }
 
+    /// Whether the permanent in `slot` was a spell that any player cast: its controller
+    /// ([`State::was_cast`]), or one who then lost control of the spell
+    /// ([`Memo::SpellTakenFrom`]).
+    #[inline]
+    pub fn was_cast_by_anyone(&self, slot: L::Slot) -> bool {
+        self.was_cast(slot) || (self.memos.find(Kinds::CONTROLLED_BY, slot, taken_from)).is_some()
+    }
+
     /// Who controls the spell in `slot` once `leaving`, who controls it, has left the game: the
     /// last of its other controllers who is still in the game, whose effect that gave them
     /// control still applies (see [CR 800.4a]). None for a spell nobody took, and where none is left.

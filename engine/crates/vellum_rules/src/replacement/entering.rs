@@ -41,7 +41,7 @@ pub(crate) use copying::{copy_question, shown_with_face, values_copied};
 pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::{enters_with_additional, gained_types};
 
-use vellum_card::{Amount, ChosenKind, Objects};
+use vellum_card::{Amount, ChosenKind, Objects, Types};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::enters_with::EntryCounters;
 use vellum_kernel::event::EnteringCopy;
@@ -566,7 +566,10 @@ pub(super) fn entering<L: Layout>(
         }
         crate::coverage::hit(ability);
     }
-    if face.loyalty.is_some() || face.loyalty_x {
+    // See CR 306.5b: "A planeswalker has the intrinsic ability". A copy whose exception took that
+    // card type away has none of these counters.
+    if (face.loyalty.is_some() || face.loyalty_x) && values.types(t).intersects(Types::PLANESWALKER)
+    {
         // A starting loyalty of 0 is no counter at all (see CR 306.5b).
         let count = starting_loyalty(t, values, face, entry.x);
         if !vellum_kernel::Number::is_zero(count) {

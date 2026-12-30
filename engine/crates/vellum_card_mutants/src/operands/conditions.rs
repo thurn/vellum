@@ -160,7 +160,10 @@ fn parts_with(
                 .collect()
         }
         // The permanent is gone by the time the effect reads it, so only its filter could change.
-        Condition::UnattachedFrom(_) | Condition::ReturnedLandHadNonbasicType => Vec::new(),
+        // "If it wasn't cast" has no operand to change.
+        Condition::UnattachedFrom(_)
+        | Condition::ReturnedLandHadNonbasicType
+        | Condition::EnteredUncast => Vec::new(),
         Condition::YouDiscarded(which) => {
             object_condition(which, Condition::YouDiscarded, rebuild, valid)
         }

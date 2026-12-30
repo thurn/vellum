@@ -70,8 +70,14 @@ impl<L: Layout> MatchSubject<'_, L> {
         if matches!(filter, Filter::SameNameAs(Objects::ExiledWithThis)) {
             return self.state.is_current(object) && self.names_an_exiled_card(object.slot);
         }
-        if self.table.can(Capability::ReadsChosen) && filter.reads_chosen() {
-            return self.matches_chosen(object, filter, &words());
+        if self.table.can(Capability::ReadsChosen) {
+            if filter.reads_chosen() {
+                return self.matches_chosen(object, filter, &words());
+            }
+            if filter.compares_own_name() {
+                return self.state.is_current(object)
+                    && self.matches_namesake(object.slot, filter, &words());
+            }
         }
         self.state.is_current(object)
             && filter.matches(
@@ -95,6 +101,30 @@ impl<L: Layout> MatchSubject<'_, L> {
         let (s, t, you) = (self.state, self.table, self.controller);
         let x = self.chosen_x(filter);
         x != 0 && s.is_current(object) && filter.matches_x(s, t, object.slot, you, words, x)
+    }
+
+    /// [`MatchSubject::matches`] for a filter that asks for the name of the ability's source as the
+    /// event happens ([`Filter::compares_own_name`]), which may be a name it copied (see [CR 201.2a]):
+    /// "Two or more objects have the same name if they have at least one name in common".
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    #[cold]
+    #[inline(never)]
+    fn matches_namesake(&self, slot: L::Slot, filter: &Filter, words: &Words) -> bool {
+        let part = |filter: &Filter| self.matches_namesake(slot, filter, words);
+        let (s, t) = (self.state, self.table);
+        if let Filter::SameNameAs(Objects::This) = filter {
+            (self.source)
+                .is_some_and(|source| same_name(s.names_of(t, slot), s.names_of(t, source)))
+        } else if let Filter::Not(filter) = filter {
+            !part(filter)
+        } else if let Filter::All(filters) = filter {
+            filters.iter().all(part)
+        } else if let Filter::AnyOf(filters) = filter {
+            filters.iter().any(part)
+        } else {
+            filter.matches(s, t, slot, self.controller, words)
+        }
     }
 
     /// The value the ability's source chose, as the X that `filter` reads ([`State::chosen_x`]):

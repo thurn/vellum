@@ -308,8 +308,8 @@ impl Duration {
             Duration::AddedCombat => 20,
             Duration::EndOfNextTurn => 21,
             Duration::UntilSourceLeaves => 22,
-            Duration::UntilPlayerCasts => 24,
-            Duration::WhileTopOfLibrary => 23,
+            Duration::UntilPlayerCasts => 23,
+            Duration::WhileTopOfLibrary => 24,
         }
     }
 

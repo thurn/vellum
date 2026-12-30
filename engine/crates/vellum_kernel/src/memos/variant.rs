@@ -188,7 +188,8 @@ impl<L: Layout> Memo<L> {
     /// type its caster chose for its targets. A card in hand or in a graveyard remembers the spell
     /// its owner will exile it for ([`vellum_card::CastingOption::ReducingExileFromHand`],
     /// [`vellum_card::CastingOption::ReducingExileFromGraveyard`]). An Aura card in a graveyard
-    /// remembers the permanent it was put there with (see CR 400.7f).
+    /// remembers the permanent it was put there with (see CR 400.7f). The permanent that a taken
+    /// spell became remembers who cast the spell.
     #[inline]
     pub(super) fn held_in(self, zone: Zone) -> bool {
         // An ability functions, and is used or triggers only so often, wherever its card
@@ -232,6 +233,7 @@ impl<L: Layout> Memo<L> {
             || (matches!(zone, Zone::Hand | Zone::Graveyard)
                 && matches!(self, Memo::ReducedWith(_)))
             || (zone == Zone::Graveyard && matches!(self, Memo::WasAttachedTo(_)))
+            || (zone == Zone::Battlefield && matches!(self, Memo::SpellTakenFrom(_)))
             || (zone == Zone::Exile
                 && matches!(self, Memo::Marks(marks)
                     if ObjectMarks::SUSPEND

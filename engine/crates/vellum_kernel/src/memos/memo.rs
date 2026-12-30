@@ -435,8 +435,10 @@ pub enum Memo<L: Layout = Small> {
     /// memo for each time, in turn: the first is who cast it, or put the copy there. They say
     /// whether its controller cast it ([`State::spell_taken_from`]) and whom it returns to if its
     /// controller leaves the game (see [CR 800.4a]): "any effects which give that player control
-    /// of any objects or players end". Written only by [`State::take_spell`], and they end as the
-    /// spell leaves the stack.
+    /// of any objects or players end". Written by [`State::take_spell`], and they end as the
+    /// spell leaves the stack. The permanent that a spell cast by one player becomes under
+    /// another's control keeps the caster in one, in a game with
+    /// [`crate::Capability::RemembersCast`] ([`State::was_cast_by_anyone`]).
     ///
     /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
     SpellTakenFrom(Seat),

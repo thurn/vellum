@@ -247,7 +247,7 @@ impl Malformed {
                 "`Condition::PutCounterThisTurn` asks only of lore counters put on `Objects::This`"
             }
             Malformed::EnteredOrCast => {
-                "`Condition::EnteredOrCastFromYour` is only the whole `only_if` of an ability that triggers as a permanent enters, or its negation"
+                "`Condition::EnteredOrCastFromYour` or `Condition::EnteredUncast` is only the whole `only_if` of an ability that triggers as a permanent enters, or its negation"
             }
             Malformed::FirstCounters => {
                 "`Condition::FirstCountersThisTurn` is only the whole `only_if` of a `Trigger::counters_put` ability, or its negation, and asks of `Objects::TriggeredOn`; `Condition::FirstCountersOfKindThisTurn` also only of +1/+1 counters"

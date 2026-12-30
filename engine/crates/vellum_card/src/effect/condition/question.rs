@@ -303,6 +303,9 @@ pub enum Condition {
     /// not ask again as it resolves ([`Condition::settled_by_event`]). Kept only in a game with a
     /// card that asks (`vellum_kernel`'s `Memo::EnteredFrom` and `Memo::CastFrom`).
     EnteredOrCastFromYour(crate::Zone),
+    /// "If it wasn't cast": no player cast the permanent an enters trigger is about, not even one
+    /// who then lost control of the spell. It is the whole intervening "if". Preston, the Vanisher.
+    EnteredUncast,
     /// "As long as this is monstrous", "if it isn't monstrous" with [`Condition::Not`]: there
     /// is such an object, and every one is a monstrous permanent ([CR 701.37b]): "Once a
     /// permanent becomes monstrous, it stays monstrous until it leaves the battlefield."

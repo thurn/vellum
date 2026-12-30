@@ -85,6 +85,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Cast(_)
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
+        | Condition::EnteredUncast
         | Condition::ChoseOtherRingBearer
         | Condition::EnteredLastTurnUnder { .. }
         | Condition::YouDiscarded(_)

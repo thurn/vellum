@@ -245,6 +245,7 @@ impl Ctx {
                 let what = self.condition_subject(objects);
                 format!("you cast {what} from {}", cast_zone(zone))
             }
+            Condition::EnteredUncast => "it wasn't cast".to_owned(),
             Condition::EnteredOrCastFromYour(zone) => {
                 let from = cast_zone(zone);
                 format!("it entered from {from} or you cast it from {from}")

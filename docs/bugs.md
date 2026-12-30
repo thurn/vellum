@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   named what an instruction put counters on, so both cards asked what had a
   counter put on it this turn. `Objects::GotCounters` names it. Guard: the
   "can't get" scenario in each card file.
+
 - Abstruse Archaic could copy the ability of a blue source, though it says "from
   a colorless source". Targeting an ability on the stack read only whose it was
   and its source's card types, and took every other part of the filter as met.
@@ -13987,3 +13988,23 @@ was not found and fixed in the same session. Newest first.
   `Duration` variant the number 22 in `Duration::variant`. Each variant has its
   own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
   arms with one number.
+
+- Rapid Augmenter got its +1/+1 counter for a creature spell that its controller
+  had taken from the player who cast it. "If it wasn't cast" was written as "you
+  didn't cast it", and a permanent remembered only whether its controller cast
+  it. The permanent now remembers another caster too, and
+  `Condition::EnteredUncast` asks about any player. Guard: the scenarios of
+  `uncast_entries` in the rules library, which take a spell with Invert
+  Polarity.
+
+- An artifact that entered as a copy of a planeswalker, with an exception that
+  took the planeswalker type away, entered with loyalty counters. The entry read
+  the loyalty printed on the copied face and never the copy's card types. Guard:
+  the scenario of Machine God's Effigy that copies Gideon Blackblade.
+
+- Pirated Copy's "whenever this creature or another creature with the same name"
+  triggered only for itself. The matcher of a trigger's subject answered no to
+  `Filter::SameNameAs` of the ability's source, although no check refused such a
+  trigger. It now compares the two names as the event happens. Guard: the
+  scenarios of Pirated Copy, in one of which an opponent's creature draws a
+  card.

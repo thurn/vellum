@@ -419,8 +419,8 @@ const fn is_each_exiled(trigger: &crate::Trigger) -> bool {
             if ZoneSet::BATTLEFIELD.includes(from))
 }
 
-/// "If it entered from your graveyard or you cast it from your graveyard" is about the permanent
-/// that entered: it is the whole intervening "if" of an enters trigger.
+/// "If it entered from your graveyard or you cast it from your graveyard", or "if it wasn't cast", is
+/// about the permanent that entered: it is the whole intervening "if" of an enters trigger.
 pub(super) const fn entered_or_cast(ability: &Ability) -> Checked {
     let whole = match ability.condition() {
         Some(condition) => condition.settled_by_event(),

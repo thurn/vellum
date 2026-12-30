@@ -38,7 +38,7 @@ pub static CARD: CardDef = Printed::RapidAugmenter
             Duration::EndOfTurn,
         )),
         Ability::triggered(&ANOTHER_CREATURE_ENTERS)
-            .only_if(&Condition::Not(&Condition::Cast(Objects::TriggeredOn)))
+            .only_if(&Condition::EnteredUncast)
             .effect(&sequence(&[
                 add_counters(this(), CounterKind::PlusOne, 1),
                 change_rule(
