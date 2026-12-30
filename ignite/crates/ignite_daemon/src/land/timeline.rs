@@ -388,6 +388,20 @@ impl Timeline {
         }
     }
 
+    /// The lines for the turns in the release queue that the limit ended, as of `now`.
+    fn limit_lines(&self, now: Timestamp) -> impl Iterator<Item = (String, String)> + '_ {
+        let running = self
+            .queue_turn_ends
+            .filter(|until| now >= *until)
+            .map(|_| self.ended.len() + 1);
+        self.limited_passes.iter().copied().chain(running).map(|pass| {
+            line(
+                "queue",
+                format!("in pass {pass}: {}", limit_ended().trim_end()),
+            )
+        })
+    }
+
     /// The lines that account for the landing's time up to `now`, given that the last pass's
     /// gate, or express run, took `gate_s` seconds.
     pub(super) fn lines(&self, now: Timestamp, gate_s: f64) -> Vec<(String, String)> {
@@ -447,16 +461,7 @@ impl Timeline {
                 "from the gate that an earlier run of this landing passed, without running it again",
             ));
         }
-        let running = self
-            .queue_turn_ends
-            .filter(|until| now >= *until)
-            .map(|_| self.ended.len() + 1);
-        for pass in self.limited_passes.iter().copied().chain(running) {
-            lines.push(line(
-                "queue",
-                format!("in pass {pass}: {}", limit_ended().trim_end()),
-            ));
-        }
+        lines.extend(self.limit_lines(now));
         let mut parts = Vec::new();
         if let Some(cut_off) = self.cut_off_s {
             parts.push(format!("{cut_off:.0} s in earlier runs that were cut off"));
