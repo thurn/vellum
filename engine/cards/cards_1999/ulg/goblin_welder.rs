@@ -26,5 +26,39 @@ pub static CARD: CardDef = Printed::GoblinWelder
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const WELDER: &str = Card::GoblinWelder;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Two Welders name the same artifact. The second finds it gone and returns nothing.
+        Scenario::new("The second of two Welders does nothing once the artifact has left")
+            .battlefield(P0, &[WELDER, WELDER, Prop::Equipment])
+            .graveyard(P0, &[Prop::Artifact])
+            .actions(&[
+                ME.activates(WELDER, 0),
+                ME.targets(Prop::Equipment),
+                ME.activates(WELDER, 0),
+                ME.targets(Prop::Equipment),
+                Resolve,
+                ME.has(Zone::Graveyard, Prop::Equipment, 1),
+                ME.controls(Prop::Artifact, 1),
+                Resolve,
+                ME.controls(Prop::Artifact, 1),
+                ME.has(Zone::Graveyard, Prop::Equipment, 1),
+            ]),
+        // With three players, the card comes from the graveyard of the artifact's controller.
+        Scenario::new("An opponent's artifact is exchanged for a card in that graveyard")
+            .seats(3)
+            .battlefield(P0, &[WELDER])
+            .battlefield(P1, &[Prop::Equipment])
+            .graveyard(P1, &[Prop::Artifact])
+            .graveyard(P2, &[Prop::Artifact])
+            .actions(&[
+                ME.activates(WELDER, 0),
+                ME.targets(Prop::Equipment),
+                Resolve,
+                THEM.has(Zone::Graveyard, Prop::Equipment, 1),
+                THEM.controls(Prop::Artifact, 1),
+                ME.controls(Prop::Artifact, 0),
+            ]),
+    ];
 }

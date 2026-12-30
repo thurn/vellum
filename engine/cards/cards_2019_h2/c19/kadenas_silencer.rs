@@ -22,5 +22,30 @@ pub static CARD: CardDef = Printed::KadenasSilencer
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SILENCER: &str = Card::KadenasSilencer;
+    const TURN_UP: Action = Action::TurnFaceUp {
+        player: P0,
+        card: SILENCER,
+    };
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Each of two opponents has a triggered ability on the stack, and both are countered.
+        Scenario::new("Turned face up, it counters the abilities of both opponents")
+            .seats(3)
+            .permanents(P0, &[Permanent::new(SILENCER).face_down()])
+            .battlefield(P0, &[Card::Island, Card::Island])
+            .hand(P1, &[Prop::Artifact])
+            .battlefield(P1, &[Card::Plains])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .actions(&[
+                THEM.casts(Prop::Artifact),
+                Resolve,
+                stack(1),
+                THEM.passes(),
+                TURN_UP,
+                Resolve,
+                stack(0),
+                ME.controls(SILENCER, 1),
+            ]),
+    ];
 }

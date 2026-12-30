@@ -32,5 +32,32 @@ pub static CARD: CardDef = Printed::SuddenSubstitution
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SUBSTITUTION: &str = Card::SuddenSubstitution;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The sorcery is exchanged, and its new controller turns it on the creature of the
+        // player who cast it.
+        Scenario::new("The new controller of the exchanged spell chooses its target")
+            .hand(P0, &[SUBSTITUTION])
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
+            .battlefield(P0, &[Prop::Vanilla])
+            .hand(P1, &[Prop::Sorcery])
+            .battlefield(P1, &[Card::Plains, Prop::GreenCreature])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .actions(&[
+                THEM.casts(Prop::Sorcery),
+                THEM.targets(Prop::Vanilla),
+                THEM.passes(),
+                ME.casts(SUBSTITUTION),
+                ME.targets(Prop::Sorcery),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.targets(Prop::GreenCreature),
+                ME.controls(Prop::GreenCreature, 0),
+                THEM.controls(Prop::Vanilla, 1),
+                Resolve,
+                ME.has(Zone::Library, Prop::GreenCreature, 0),
+                THEM.has(Zone::Library, Prop::GreenCreature, 1),
+            ]),
+    ];
 }

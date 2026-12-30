@@ -40,5 +40,40 @@ pub static CARD: CardDef = Printed::Capricopian
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const CAPRICOPIAN: &str = Card::Capricopian;
+
+    const fn reselects(chooser: Player, new: Player) -> Action {
+        chooser.answers(
+            DecisionKind::AttackTarget,
+            Pick::Player { player: new.seat() },
+        )
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The attacked player sends it to the third player, who may send it back.
+        Scenario::new("Each attacked player in turn may send it to another opponent")
+            .seats(3)
+            .permanents(
+                P0,
+                &[Permanent::new(CAPRICOPIAN).counters(CounterKind::PlusOne, 2)],
+            )
+            .battlefield(P1, &[Card::Island, Card::Island])
+            .battlefield(P2, &[Card::Island, Card::Island])
+            .at(1, P0, TurnStep::BeginningOfCombat)
+            .actions(&[
+                ME.passes(),
+                THEM.passes(),
+                Player(P2).passes(),
+                ME.attacks_with(CAPRICOPIAN),
+                reselects(ME, THEM),
+                ME.passes(),
+                THEM.activates(CAPRICOPIAN, 0),
+                Resolve,
+                reselects(THEM, Player(P2)),
+                ME.counters(CAPRICOPIAN, CounterKind::PlusOne, 3),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(20),
+                Player(P2).life(17),
+            ]),
+    ];
 }
