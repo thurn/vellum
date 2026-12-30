@@ -23627,5 +23627,56 @@
     "extra": [
       "among"
     ]
+  },
+  "Tariel, Reckoner of Souls": {
+    "reason": "wording",
+    "note": "The same creature card is chosen at random from the targeted graveyard and put onto the battlefield under your control; the renderer words the move as returning it.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Druid of the Emerald Grove": {
+    "reason": "wording",
+    "note": "The revealed cards are the two searched for: every row moves them as printed, one tapped and one to hand in the middle row, then shuffles.",
+    "missing": [
+      "most",
+      "other"
+    ],
+    "extra": [
+      "1",
+      "control",
+      "owner",
+      "revealed",
+      "you"
+    ]
+  },
+  "Journey to the Lost City": {
+    "reason": "wording",
+    "note": "\"Exiled this way\" names the four cards just exiled, and the cards put onto the battlefield come in under their owner's control, which is yours.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Myrkul's Edict": {
+    "reason": "wording",
+    "note": "\"The chosen player\" is the opponent just chosen.",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "Thunderwave": {
+    "reason": "wording",
+    "note": "Every creature other than the chosen one is each creature not chosen this way, and with none chosen it is every creature.",
+    "missing": [
+      "chosen",
+      "not"
+    ],
+    "extra": [
+      "other"
+    ]
   }
 }

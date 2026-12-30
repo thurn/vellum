@@ -204,6 +204,12 @@
     "gap": "XMage asks whether to pay {2} before each creature is chosen and pays one creature at a time, while the script chooses the creatures first and then pays once, so XMage leaves a creature tapped."
   },
   {
+    "oracle": "forge",
+    "card": "Druid of the Emerald Grove",
+    "scenario": "generated 24: cast from hand rolling 20",
+    "gap": "Vellum finds one Plains and declines a second in the search that leaves the cards in the library. In Forge's replay of the same answers no card leaves the library, so the script does not drive this search. XMage plays the scenario."
+  },
+  {
     "oracle": "xmage",
     "card": "Elrond of the White Council",
     "scenario": "a fellowship voter with no creature gives none",
@@ -226,6 +232,12 @@
     "card": "Fiery Justice",
     "scenario": "generated 67: cast from hand with no targets",
     "gap": "Forge asks for a divided damage share when Fiery Justice has no damage targets, and the exporter has no share to give."
+  },
+  {
+    "oracle": "forge",
+    "card": "Explore the Underdark",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "Vellum declines the spell's search and takes one land with the initiative's search. Forge's replay puts two lands onto the battlefield, so the script does not make it decline the first search. XMage plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -1116,6 +1128,12 @@
     "scenario": "generated 39: pay exactly for ability 1 from the graveyard",
     "failure": "(Choices of PlayerB) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
     "gap": "XMage asks the damaged player nothing where the script queued a refusal to sacrifice, so the choice is left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Traverse the Outlands",
+    "scenario": "generated 17: search with 2 distinct matching cards in library from hand",
+    "gap": "XMage's search asks for a target that the exporter does not supply (Missing TARGET def). Forge plays the scenario."
   },
   {
     "oracle": "xmage",
