@@ -49,7 +49,9 @@ def targets(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
     if "ignite_cli" not in selected:
         return ["--tests"]
 
-    flags: list[str] = []
+    # Cargo applies a target's name to every selected package, so members that
+    # share a name need its flag once. The dict keeps the first-seen order.
+    flags: dict[tuple[str, ...], None] = {}
     for package in packages:
         if package["name"] not in selected:
             continue
@@ -58,17 +60,16 @@ def targets(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
                 continue
             name = target["name"]
             if target["kind"] == ["lib"]:
-                if "--lib" not in flags:
-                    flags.append("--lib")
+                flags["--lib",] = None
             elif target["kind"] == ["bin"]:
-                flags.extend(["--bin", name])
+                flags["--bin", name] = None
             elif target["kind"] == ["test"]:
                 if (package["name"], name) != ("ignite_cli", "integration"):
-                    flags.extend(["--test", name])
+                    flags["--test", name] = None
             else:
                 # Let Cargo handle unfamiliar kinds rather than losing tests.
                 return ["--tests"]
-    return flags or ["--tests"]
+    return [word for flag in flags for word in flag] or ["--tests"]
 
 
 def integration_command(args: list[str], packages: list[dict[str, Any]]) -> list[str]:
