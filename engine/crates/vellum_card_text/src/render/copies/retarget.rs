@@ -1,6 +1,6 @@
 //! The words of an effect that changes the targets of a spell or ability.
 
-use super::*;
+use super::{Ctx, Filter, Objects, Players};
 
 impl Ctx {
     /// "Change the target of target spell with a single target", "you may choose new targets

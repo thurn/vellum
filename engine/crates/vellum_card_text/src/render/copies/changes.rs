@@ -1,6 +1,6 @@
 //! The words of one change a copy makes to what it copies (CR 707.9).
 
-use super::*;
+use super::{CopyChange, Ctx, given_supertypes, groups, with_article};
 
 impl Ctx {
     /// One change a copy exception makes, as "except" says it: "it's 7/7", "it's an Illusion
