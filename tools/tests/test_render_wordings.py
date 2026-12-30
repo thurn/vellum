@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from vellum_tools import render_diff
+from vellum_tools import card_words, render_diff
 
 
 def assert_same(name: str, oracle: str, rendered: str) -> None:
@@ -224,3 +224,30 @@ def test_a_different_clause_still_differs(
     assert render_diff.normalize(oracle, context, compared=True) != (
         render_diff.normalize(rendered, context, compared=True)
     )
+
+
+def words(oracle: str, rendered: str) -> card_words.Difference:
+    diff = render_diff.compare(
+        "A Card",
+        [render_diff.Face("A Card", oracle)],
+        [render_diff.Face("A Card", rendered)],
+    )
+    return card_words.difference(diff)
+
+
+def test_damage_to_one_of_your_opponents() -> None:
+    assert words(
+        "Whenever a creature deals combat damage to one of your opponents, draw a card.",
+        "Whenever a creature deals combat damage to an opponent, draw a card.",
+    ).same
+    # Choosing "one of your opponents" is not damage dealt to one.
+    assert not words(
+        "Choose one of your opponents. They draw a card.",
+        "Choose an opponent. They draw a card.",
+    ).same
+
+
+def test_mana_counted_in_words() -> None:
+    assert words("Add six {R}.", "Add {R}{R}{R}{R}{R}{R}.").same
+    assert not words("Add six {R}.", "Add {R}{R}{R}{R}{R}.").same
+    assert not words("Add six {R}.", "Add {G}{G}{G}{G}{G}{G}.").same
