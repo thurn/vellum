@@ -6,7 +6,7 @@
 
 use vellum_engine::decision::DecisionKind;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, P2, Permanent, Scenario};
+use vellum_scenario::{P0, P1, P2, P3, P4, P5, Permanent, Scenario};
 use vellum_scenario_types::{Action, Pick, Player, Resolve, advance_to};
 
 use crate::{names, props};
@@ -15,6 +15,7 @@ const MASTER: &str = names::MASTER_OF_CEREMONIES;
 const RACKET: &str = names::PROTECTION_RACKET;
 const WILL: &str = names::WILL_THE_WISE;
 const JUDGMENT: &str = names::ZNDRSPLTS_JUDGMENT;
+const MANEUVER: &str = names::VIRTUSS_MANEUVER;
 const ZURZOTH: &str = names::ZURZOTH_CHAOS_RIDER;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const GIANT: &str = names::HILL_GIANT;
@@ -279,6 +280,44 @@ const RIDES: &[Scenario] = &[
         ]),
 ];
 
+/// The most players a game seats, each named a friend or a foe in turn order.
+const MANEUVERS: &[Scenario] = &[Scenario::new(
+    "Virtus's Maneuver has its controller name five opponents friends or foes",
+)
+.seats(6)
+.at(4, P0, TurnStep::PrecombatMain)
+.library(P0, &[names::PLAINS; 9])
+.library(P1, &[names::ISLAND; 9])
+.library(P2, &[names::FOREST; 9])
+.library(P3, &[names::SWAMP; 9])
+.library(P4, &[names::MOUNTAIN; 9])
+.library(P5, &[names::PLAINS; 9])
+.battlefield(P0, &[names::SWAMP; 3])
+.graveyard(P0, &[ANGEL])
+.battlefield(P1, &[BEARS, GIANT])
+.battlefield(P2, &[BEARS])
+.battlefield(P3, &[BEARS])
+.battlefield(P4, &[BEARS])
+.battlefield(P5, &[BEARS])
+.hand(P0, &[MANEUVER])
+.actions(&[
+    ME.casts(MANEUVER),
+    Resolve,
+    ME.chooses_number(FRIEND),
+    ME.chooses_number(FOE),
+    ME.chooses_number(FOE),
+    ME.chooses_number(FRIEND),
+    ME.chooses_number(FOE),
+    ME.chooses_number(FOE),
+    ME.picks(ANGEL),
+    SECOND.picks(GIANT),
+    ME.has(Zone::Hand, ANGEL, 1),
+    SECOND.controls(BEARS, 1),
+    SECOND.controls(GIANT, 0),
+    Player(P3).controls(BEARS, 1),
+    Player(P5).controls(BEARS, 0),
+])];
+
 /// This module's scenarios by the card that has the ability, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -286,5 +325,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (RACKET, RACKETS),
     (WILL, INVESTIGATIONS),
     (JUDGMENT, JUDGMENTS),
+    (MANEUVER, MANEUVERS),
     (ZURZOTH, RIDES),
 ];
