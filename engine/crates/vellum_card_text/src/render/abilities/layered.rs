@@ -42,6 +42,8 @@ impl Ctx {
     fn layered_subject(&mut self, layer: &LayerSpec) -> (String, bool) {
         let counts_its_own =
             (layer.modifications.iter()).any(crate::render::modify::counts_its_own);
+        // "Each other creature you control that's a Zombie or Mutant", where the card says each.
+        let each_other = self.says_each() && matches!(layer.affected, Objects::Other(_));
         if let Some(each) = self.each_by_own_value(layer.affected, layer.modifications) {
             (each, false)
         } else if let Objects::Other(&Objects::All {
@@ -49,6 +51,7 @@ impl Ctx {
             filter,
         }) = layer.affected
             && !counts_its_own
+            && !each_other
             && crate::render::references::mentions_owner(filter)
         {
             (
@@ -79,7 +82,7 @@ impl Ctx {
             zone: Zone::Battlefield,
             filter,
         }) = layer.affected
-            && counts_its_own
+            && (counts_its_own || each_other)
         {
             // "Each non-Human creature you control gets +1/+1 for each of its creature types", and
             // "each other creature you control has hexproof from each of its colors".

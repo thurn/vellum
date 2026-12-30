@@ -50,10 +50,7 @@ impl Ctx {
         {
             return self.every_object(Zone::Battlefield, filter, true);
         }
-        // "Each other creature you control that's a Zombie or Mutant", where the card says each.
-        if !self.says_each()
-            && let Some(said) = self.others_together(objects)
-        {
+        if let Some(said) = self.others_together(objects) {
             return said;
         }
         self.objects(objects)
