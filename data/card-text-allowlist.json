@@ -22935,5 +22935,13 @@
     "extra": [
       "card"
     ]
+  },
+  "Mists of Lórien": {
+    "reason": "wording",
+    "note": "\"All other permanents with mana value equal to its mana value\" is the same set as \"each other permanent with the same mana value as that permanent\".",
+    "missing": [
+      "same"
+    ],
+    "extra": []
   }
 }

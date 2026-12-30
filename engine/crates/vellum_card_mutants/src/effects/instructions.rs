@@ -441,6 +441,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::CreateTokens { .. }
         | Effect::CreateTokensTogether(..)
+        | Effect::CreateTokensOfEach { .. }
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)

@@ -54,6 +54,11 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             }
         }
         Effect::CreateTokensTogether(player, kinds) => together(player, kinds, add),
+        Effect::CreateTokensOfEach {
+            player,
+            tokens,
+            count,
+        } => of_each(player, tokens, count, add),
         Effect::CreateSizedTokens(sized) => {
             player_count(
                 sized.player,
@@ -161,6 +166,32 @@ fn together(
                 Effect::CreateTokensTogether(player, leak_slice(kinds)),
             );
         }
+    }
+}
+
+/// Other recipients, another count, and each kind left out of "[count] tokens of each".
+fn of_each(
+    player: vellum_card::Players,
+    tokens: &'static [&'static vellum_card::CardDef],
+    count: vellum_card::Amount,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let make = |player, tokens, count| Effect::CreateTokensOfEach {
+        player,
+        tokens,
+        count,
+    };
+    for (name, player) in players(player) {
+        add(Kind::EffectPlayers, name, make(player, tokens, count));
+    }
+    for (name, count) in amounts(count) {
+        add(Kind::Amount, name, make(player, tokens, count));
+    }
+    for (index, token) in tokens.iter().enumerate() {
+        let mut fewer = tokens.to_vec();
+        fewer.remove(index);
+        let name = format!("no {}", token.name);
+        add(Kind::Amount, name, make(player, leak_slice(fewer), count));
     }
 }
 

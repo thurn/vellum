@@ -24,6 +24,20 @@ pub const fn create_tokens_together(
     Effect::CreateTokensTogether(player, kinds)
 }
 
+/// "Create X [first] tokens and X [second] tokens": `count` tokens of each kind in one event, as
+/// Farmer Cotton's Halflings and Food. [`create_tokens_together`] takes printed numbers.
+pub const fn create_tokens_of_each(
+    player: Players,
+    tokens: &'static [&'static CardDef],
+    count: Amount,
+) -> Effect {
+    Effect::CreateTokensOfEach {
+        player,
+        tokens,
+        count,
+    }
+}
+
 /// [`Effect::CreateTokens`] arriving as `arrival` says: "[player] creates [count] tapped
 /// [token] tokens", "... that are tapped and attacking", or "... with [n] [kind] counters on
 /// them". Tokens that enter tapped never became tapped

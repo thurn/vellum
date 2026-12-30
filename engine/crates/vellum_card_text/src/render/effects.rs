@@ -398,6 +398,11 @@ impl Ctx {
             Effect::CreateTokensTogether(player, kinds) => {
                 vec![self.create_tokens_together(player, kinds)]
             }
+            Effect::CreateTokensOfEach {
+                player,
+                tokens,
+                count,
+            } => vec![self.create_tokens_of_each(player, tokens, count)],
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
             Effect::CreateTokensWithCounters(made) => vec![self.create_countered_tokens(made)],
             Effect::CreateTokensBlocking(made) => vec![self.create_blocking_tokens(made)],

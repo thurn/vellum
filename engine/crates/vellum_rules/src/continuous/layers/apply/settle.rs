@@ -3,7 +3,6 @@
 
 use vellum_card::Modification;
 use vellum_kernel::derive::Rederive;
-use vellum_kernel::static_ability;
 
 use super::amounts::{self, defined};
 use super::borrowed::{self, borrow_keywords, borrows_protection};
@@ -42,7 +41,7 @@ pub(in crate::continuous::layers) fn settle<L: Layout>(
         // [CR 613.1b]: https://yawgatog.com/resources/magic-rules/#R6131b
         // "The monarch controls enchanted creature" keeps the player it was listed with.
         LayerChange::Control(listed) if let Some(by) = by => Ok(LayerChange::Control(
-            super::listing::controller::<L>(t, source, listed, by.you),
+            super::super::listing::controller::<L>(t, source, listed, by.you),
         )),
         change @ (LayerChange::Control(_)
         | LayerChange::AddTypes(_)
@@ -104,7 +103,7 @@ pub(in crate::continuous::layers) fn settle<L: Layout>(
 
 /// The change `change`, a [`LayerChange::Read`] naming a part of a static ability of
 /// `source`, makes, its amounts read now by `by`, which reads the ability, and of `member`, the permanent it changes, for one that reads each
-/// ([`static_ability::reads_each`]): a characteristic-defining power ([CR 613.4a]): "Layer 7a: Effects from
+/// ([`vellum_kernel::static_ability::reads_each`]): a characteristic-defining power ([CR 613.4a]): "Layer 7a: Effects from
 /// characteristic-defining abilities that define power and/or toughness are applied", or a
 /// base power and toughness ([CR 613.4b]): "Layer 7b: Effects that set power and/or
 /// toughness to a specific number or value are applied." The layers before are done for
@@ -131,7 +130,7 @@ pub(super) fn read<L: Layout>(
     else {
         unreachable!("only a part whose amounts the layers read is read");
     };
-    let said_by = super::granted::read_by::<L>(t, source, face, ability);
+    let said_by = super::super::granted::read_by::<L>(t, source, face, ability);
     let (Some(spec), Some(by)) = (said_by.layer(), by) else {
         unreachable!("a static ability's part names its ability and its controller");
     };

@@ -167,6 +167,7 @@ impl CardDef {
     }
 
     /// [`CardDef::creates`], or with `emblems_only` [`CardDef::emblems`].
+    #[allow(clippy::too_many_lines, reason = "one branch per way of creating")]
     fn made(&self, emblems_only: bool, visit: &mut dyn FnMut(&'static CardDef)) {
         let visit = std::cell::RefCell::new(visit);
         for face in self.faces {
@@ -219,6 +220,12 @@ impl CardDef {
                         } = *instruction
                     {
                         (visit.borrow_mut())(made);
+                    } else if !emblems_only
+                        && let Effect::CreateTokensOfEach { tokens, .. } = *instruction
+                    {
+                        for &made in tokens {
+                            (visit.borrow_mut())(made);
+                        }
                     } else if !emblems_only && let Effect::CreateSizedTokens(sized) = *instruction {
                         (visit.borrow_mut())(sized.token);
                     } else if !emblems_only

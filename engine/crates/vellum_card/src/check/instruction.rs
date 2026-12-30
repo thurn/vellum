@@ -692,6 +692,7 @@ impl Scope<'_> {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateTokensTogether(..)
+            | Effect::CreateTokensOfEach { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)

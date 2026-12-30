@@ -650,6 +650,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::GainLinkedLife
         | Effect::CreateTokens { .. }
         | Effect::CreateTokensTogether(..)
+        | Effect::CreateTokensOfEach { .. }
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)

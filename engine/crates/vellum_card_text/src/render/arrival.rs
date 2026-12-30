@@ -101,6 +101,21 @@ impl Ctx {
         clause
     }
 
+    /// "Create X 1/1 white Halfling creature tokens and X Food tokens."
+    pub(super) fn create_tokens_of_each(
+        &mut self,
+        player: Players,
+        tokens: &[&'static CardDef],
+        count: Amount,
+    ) -> String {
+        let clause = self.clause(player, ("create", "creates"), |c| {
+            let parts: Vec<_> = tokens.iter().map(|&token| c.tokens(token, count)).collect();
+            list(&parts, "and")
+        });
+        self.plural = true;
+        clause
+    }
+
     /// "Create a Treasure token, a Clue token, and a Food token."
     pub(super) fn create_tokens_together(
         &mut self,

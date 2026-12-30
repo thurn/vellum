@@ -3,9 +3,7 @@
 //!
 //! Implements: none. Dispatches each effect instruction to its module.
 
-use vellum_card::ManaGain;
-use vellum_card::{Amount, Arrival, Effect, Objects};
-use vellum_kernel::memos::AbilityKey;
+use vellum_card::{Effect, Objects};
 
 use crate::actions::{
     airbend, amass, assimilate, attach, choose_cards, coins, counter, destroy, dice, discard,
@@ -16,14 +14,14 @@ use crate::casting::{payment, start};
 use crate::combat::damage;
 use crate::game::{designations, ending, life, linked_life, restart, subgame};
 use crate::interpret::{
-    Outcome, bring, choose, fight, may, named, repeat,
+    Outcome, choose, fight, may, named, repeat,
     run::{Run, exchanged},
 };
 use crate::objects::{copy, linked, one_shot, phasing};
 use crate::stack::delayed_triggers::{self, reflexive};
-use crate::zones::{self, counters, drawing, emblems, library, proliferate, tokens};
+use crate::zones::{self, counters, drawing, emblems, library};
 use crate::{
-    card::Stop, continuous, fixed::Full, keywords::flashback, layout::Layout, mana, replacement,
+    card::Stop, continuous, fixed::Full, keywords::flashback, layout::Layout, replacement,
     state::Zone,
 };
 
@@ -65,57 +63,7 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             Effect::OwnersPut(effect) => self.by_owners(effect)?,
             // See CR 608.2d: "the player announces these while applying the effect."
-            Effect::May { player, effect } => {
-                if self.optional_action_taken_already() {
-                    Outcome::default()
-                } else if let Effect::Discard {
-                    player: discarder,
-                    count: Amount::Fixed(1),
-                } = *effect
-                    && let Some(chooser) = self.one(player)
-                    && self.in_turn_order(discarder).eq([chooser])
-                {
-                    crate::coverage::hit(effect);
-                    let outcome =
-                        self.noting_discards(|run| discard::optional_one(run, chooser))?;
-                    self.optional_taken(outcome)?
-                } else if let Effect::Sacrifice(Objects::Granter) = *effect
-                    && let Some(chooser) = self.one(player)
-                {
-                    crate::coverage::hit(effect);
-                    let outcome = sacrifice::optional_granter(self, chooser)?;
-                    self.optional_taken(outcome)?
-                } else if let Effect::SacrificeChosen {
-                    player: sacrificer,
-                    filter,
-                    count: Amount::Fixed(1),
-                    distinct_types,
-                    other,
-                } = *effect
-                    && distinct_types.is_empty()
-                    && let Some(chooser) = self.one(player)
-                    && self.in_turn_order(sacrificer).eq([chooser])
-                {
-                    crate::coverage::hit(effect);
-                    let outcome = sacrifice::optional_one(self, chooser, filter, other)?;
-                    self.optional_taken(outcome)?
-                } else if let Effect::Mana(ManaGain::OfOneColor {
-                    player: recipient,
-                    amount,
-                    terms,
-                }) = *effect
-                    && let Some(chooser) = self.one(player)
-                    && self.in_turn_order(recipient).eq([chooser])
-                {
-                    crate::coverage::hit(effect);
-                    let outcome =
-                        mana::add_of_one_color_instruction(self, recipient, amount, terms, true)?;
-                    self.optional_taken(outcome)?
-                } else {
-                    may::instruction(self, player, effect)?;
-                    self.registers.outcome
-                }
-            }
+            Effect::May { player, effect } => self.may_instruction(player, effect)?,
             Effect::Unless { .. } | Effect::UnlessAny { .. } => {
                 payment::unless(self, effect)?;
                 self.registers.outcome
@@ -461,70 +409,39 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.registers.outcome
             }
             Effect::SetLife { player, to } => life::set_instruction(self, player, to)?,
-            Effect::CreateTokens {
-                player,
-                token,
-                count,
-                arrival,
-            } => tokens::create_instruction(self, player, token, count, arrival)?,
-            Effect::CreateTokensTogether(by, kinds) => tokens::create_group(self, by, kinds)?,
-            Effect::CreateSizedTokens(sized) => {
-                tokens::create_sized_instruction(self, sized, Arrival::NONE)?
-            }
-            Effect::Bring(bring) => bring::instruction(self, bring)?,
-            Effect::CreateTokensWithCounters(made) => tokens::create_countered(self, made)?,
-            Effect::CreateTokensBlocking(made) => zones::blocking::create(self, &made)?,
-            Effect::CreateTokensAttachedToPlayer {
-                controller,
-                token,
-                amount,
-                attached_to,
-            } => tokens::create_attached_to_player(self, controller, token, amount, attached_to)?,
-            Effect::CreateCopies {
-                player,
-                of,
-                count,
-                except,
-                arrival,
-            } => tokens::create_copies_instruction(self, player, of, count, except, *arrival)?,
-            Effect::BecomeCopy {
-                objects,
-                of,
-                except,
-                duration,
-            } => continuous::become_copy_instruction(self, objects, of, except, duration)?,
-            Effect::AddRandomMissingCounter { objects, kinds } => {
-                counters::random::instruction(self, objects, kinds)?
-            }
-            Effect::AddCounterOfChoice { objects, kinds } => {
-                counters::any::add_of_choice_instruction(self, objects, kinds)?
-            }
-            Effect::AddCounters {
-                objects,
-                kind,
-                count,
-            } => counters::add_instruction(self, objects, kind, count)?,
-            Effect::AddCountersToBoth {
-                first,
-                second,
-                kind,
-                count,
-            } => counters::add_to_both(self, first, second, kind, count)?,
-            Effect::AddCounterKinds { objects, kinds } => {
-                counters::put_kinds(self, objects, kinds)?
-            }
-            Effect::DistributeCounters {
-                objects,
-                kind,
-                count,
-            } => counters::distribute::instruction(self, objects, kind, count)?,
-            Effect::DistributeCountersBy { .. } => counters::distribute::counted(self, effect)?,
-            Effect::AddPlayerCounters {
-                player,
-                kind,
-                count,
-            } => counters::add_player_instruction(self, player, kind, count)?,
-            Effect::Proliferate => proliferate::instruction(self)?,
+            Effect::CreateTokens { .. }
+            | Effect::CreateTokensTogether(..)
+            | Effect::CreateTokensOfEach { .. }
+            | Effect::CreateSizedTokens(..)
+            | Effect::Bring(..)
+            | Effect::CreateTokensWithCounters(..)
+            | Effect::CreateTokensBlocking(..)
+            | Effect::CreateTokensAttachedToPlayer { .. }
+            | Effect::CreateCopies { .. }
+            | Effect::BecomeCopy { .. }
+            | Effect::AddRandomMissingCounter { .. }
+            | Effect::AddCounterOfChoice { .. }
+            | Effect::AddCounters { .. }
+            | Effect::AddCountersToBoth { .. }
+            | Effect::AddCounterKinds { .. }
+            | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersBy { .. }
+            | Effect::AddPlayerCounters { .. }
+            | Effect::Proliferate
+            | Effect::RemoveCounters { .. }
+            | Effect::RemovePlayerCounters { .. }
+            | Effect::RemoveAllCounters(..)
+            | Effect::RemoveAllCountersFrom(..)
+            | Effect::DoubleCounters { .. }
+            | Effect::DoublePlayerCounters { .. }
+            | Effect::MoveCounter { .. }
+            | Effect::MoveOneOfEachMissingCounter { .. }
+            | Effect::MoveSomeCounters { .. }
+            | Effect::PutCountersOf { .. }
+            | Effect::PutOneOfEachTriggeredCounterKind(..)
+            | Effect::PutTriggeredCounters(..)
+            | Effect::AddCountersUpTo { .. }
+            | Effect::EntersWithAdditional { .. } => self.resource_instruction(effect)?,
             Effect::MayPayAnyCounters { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
@@ -555,92 +472,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 let outcome = payment::may_pay_instruction(self, player, cost)?;
                 self.optional_taken(outcome)?
             }
-            Effect::RemoveCounters {
-                objects,
-                kind,
-                count,
-                up_to,
-            } => counters::remove_instruction(self, objects, kind, count, up_to)?,
-            Effect::RemovePlayerCounters {
-                player,
-                kind,
-                count,
-                up_to,
-            } => counters::any::remove_player_instruction(self, player, kind, count, up_to)?,
-            Effect::RemoveAllCounters(objects) => counters::remove_all_instruction(self, objects)?,
-            Effect::RemoveAllCountersFrom(from) => counters::any::remove_all_from(self, from)?,
-            Effect::DoubleCounters { objects, kind } => counters::double(self, objects, kind)?,
-            Effect::DoublePlayerCounters { player, kind } => {
-                counters::double::double_player(self, player, kind)?
-            }
-            Effect::MoveCounter { kind, from, to } => counters::move_one(self, kind, from, to)?,
-            Effect::MoveOneOfEachMissingCounter { from, to } => {
-                counters::moved::one_of_each_missing(self, from, to)?
-            }
-            Effect::MoveSomeCounters { from, to } => {
-                counters::moved::some(self, from, to, counters::moved::Least::One)?
-            }
-            Effect::PutCountersOf { from, to } => counters::put_all_of(self, from, to)?,
-            Effect::PutOneOfEachTriggeredCounterKind(to) => {
-                counters::put_triggered_kinds(self, to)?
-            }
-            Effect::PutTriggeredCounters(to) => counters::put_triggered_counters(self, to)?,
-            Effect::AddCountersUpTo {
-                objects,
-                kind,
-                most,
-            } => counters::up_to::instruction(self, objects, kind, most)?,
-            Effect::EntersWithAdditional {
-                spells,
-                kind,
-                count,
-            } => replacement::enters_with_additional(self, spells, kind, count)?,
             Effect::Monstrosity(count) => crate::actions::monstrosity::instruction(self, count)?,
             Effect::Adapt(n) => crate::actions::adapt::instruction(self, n)?,
             Effect::MarkAbilityUsed => self.mark_ability_used()?,
             Effect::ItBecomes(time) => crate::turn::day_night::instruction(self, time)?,
             Effect::ChangeSpeed { player, by } => crate::game::speed::instruction(self, player, by),
-            Effect::Mana(ManaGain::Choice { player, mana }) => {
-                mana::add_instruction(self, player, mana)?
-            }
-            Effect::Mana(ManaGain::Product { player }) => {
-                mana::add_product_instruction(self, player)?
-            }
-            Effect::Mana(ManaGain::OfKind {
-                player,
-                kind,
-                amount,
-                spent_only,
-            }) => mana::add_of_kind_instruction(self, player, kind, amount, spent_only)?,
-            Effect::Mana(ManaGain::OfOneColor {
-                player,
-                amount,
-                terms,
-            }) => mana::add_of_one_color_instruction(self, player, amount, terms, false)?,
-            Effect::Mana(ManaGain::TwoColors(mana)) => {
-                mana::add_two_colors_instruction(self, *mana)?
-            }
-            Effect::Mana(ManaGain::Kept {
-                player,
-                color,
-                amount,
-                until,
-            }) => mana::add_kept_instruction(self, player, color, amount, until)?,
-            // The definition check holds it to the end of the turn.
-            Effect::Mana(ManaGain::KeptRestricted {
-                player,
-                color,
-                amount,
-                until: _,
-                spent_only,
-            }) => mana::add_kept_restricted_instruction(self, player, color, amount, spent_only)?,
-            Effect::Mana(
-                ManaGain::InAnyCombination { .. }
-                | ManaGain::RestrictedCombination { .. }
-                | ManaGain::KeptRestrictedCombination { .. },
-            ) => mana::add_combination_instruction(self, *effect)?,
-            Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => mana::add_in_colors_of(self, mana)?,
-            Effect::Mana(ManaGain::KeptInColors(mana)) => mana::add_kept_in_colors(self, mana)?,
+            Effect::Mana(gain) => self.mana_instruction(effect, gain)?,
             Effect::Modify {
                 objects,
                 modifications,
@@ -829,25 +666,6 @@ impl<L: Layout> Run<'_, '_, L> {
     pub(crate) fn optional_taken(&mut self, outcome: Outcome<L>) -> Result<Outcome<L>, Full> {
         if outcome.did {
             self.took_optional_action()?;
-        }
-        Ok(outcome)
-    }
-    /// A declined action and an instruction adding zero mana have an empty outcome.
-    #[cold]
-    #[inline(never)]
-    fn mark_ability_used(&mut self) -> Result<Outcome<L>, Full> {
-        let scene = self.scene();
-        let outcome = scene.registers.outcome;
-        if outcome.did
-            && let Some(source) = scene.source()
-            && let Some(ability) = self.resolution().entry.ability()
-            && !self
-                .state()
-                .ability_used_this_turn(source.slot, AbilityKey::numbered(ability.number()))
-        {
-            self.game()
-                .state
-                .mark_ability_used(source.slot, AbilityKey::numbered(ability.number()))?;
         }
         Ok(outcome)
     }

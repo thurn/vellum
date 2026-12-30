@@ -179,6 +179,7 @@ impl Effect {
                 | Effect::SetLife { .. }
                 | Effect::CreateTokens { .. }
                 | Effect::CreateTokensTogether(..)
+                | Effect::CreateTokensOfEach { .. }
                 | Effect::CreateSizedTokens(_)
                 | Effect::CreateTokensWithCounters(_)
                 | Effect::CreateTokensBlocking(_)
@@ -525,6 +526,7 @@ impl Effect {
             | Effect::Delay { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateTokensTogether(..)
+            | Effect::CreateTokensOfEach { .. }
             | Effect::CreateTokensBlocking(_)
             | Effect::CreateTokensAttachedToPlayer { .. }
             | Effect::CreateCopies { .. }
