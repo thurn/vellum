@@ -462,6 +462,8 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
             },
             _,
         ) => i16::from(count),
+        // One card for each keyword found, of which two is a fair share.
+        Taken::OneOfEachThenOne { .. } => 2,
         Taken::OneOfEach(Filter::AnyOf(kinds), PutTo::Hand { .. })
         | Taken::OneOfEachLooked(Filter::AnyOf(kinds)) => kinds.len() as i16,
         // One of the two picks takes a card; only the second names the hand.

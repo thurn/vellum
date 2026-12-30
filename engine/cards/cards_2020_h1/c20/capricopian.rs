@@ -21,12 +21,12 @@ pub static CARD: CardDef = Printed::Capricopian
             .only_if(&Condition::All(&[
                 Condition::During {
                     turn: None,
-                    point: TurnPoint::DeclareAttackers,
+                    point: TurnPoint::Step(TurnStep::DeclareAttackers),
                 },
                 Condition::Is(this(), Filter::AttackingPlayer(&Players::You)),
             ]))
             .effect(&sequence(&[
-                add_counters(CounterKind::PlusOne, 1, this()),
+                add_counters(this(), CounterKind::PlusOne, 1),
                 Effect::Keyword(&KeywordEffect::ReselectAttackedPlayer(this())),
             ])),
     ])

@@ -11,7 +11,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::KadenasSilencer
     .abilities(&[
-        Ability::triggered(&Trigger::when_this(TriggerEvent::TurnedFaceUp)).effect(
+        Ability::triggered(&Trigger::of(TriggerEvent::TurnedFaceUp, Subject::This)).effect(
             &Effect::OnStack(StackEffect::CounterAbilities(Players::EachOpponent)),
         ),
     ])
