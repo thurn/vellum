@@ -35,6 +35,7 @@ pub mod scenarios {
 
     const LATHIEL: &str = Card::LathielTheBounteousDawn;
     const BASE: Scenario = Scenario::new("")
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[LATHIEL, Prop::Vanilla, Prop::GreenCreature]);
 
     pub const SCENARIOS: &[Scenario] = &[
@@ -42,6 +43,7 @@ pub mod scenarios {
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(LATHIEL),
+            ME.done_attacking(),
             advance_to(1, TurnStep::End),
             ME.target_count(1),
             ME.targets(Prop::Vanilla),
@@ -54,6 +56,7 @@ pub mod scenarios {
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(LATHIEL),
+            ME.done_attacking(),
             advance_to(1, TurnStep::End),
             ME.target_count(0),
             Resolve,

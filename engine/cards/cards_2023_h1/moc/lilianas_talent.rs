@@ -51,6 +51,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Liliana's Talent destroys both creatures that damage an opposing planeswalker at once")
+            .at(1, P0, TurnStep::PrecombatMain)
             .hand(P0, &[TALENT])
             .battlefield(P0, SWAMPS)
             .battlefield(P0, &[Prop::Vanilla, Prop::GreenCreature])
@@ -64,6 +65,7 @@ pub mod scenarios {
                 ME.chooses(DecisionKind::AttackTarget, WALKER),
                 ME.attacks_with(Prop::GreenCreature),
                 ME.chooses(DecisionKind::AttackTarget, WALKER),
+                ME.done_attacking(),
                 advance_to(1, TurnStep::CombatDamage),
                 Resolve,
                 Resolve,
