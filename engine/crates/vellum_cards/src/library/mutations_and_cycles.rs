@@ -76,9 +76,11 @@ pub const PINGS_BY_MUTATIONS: &[Scenario] = &[
         ]),
     Scenario::new("Porcuparrot under a creature that mutates again deals 2 damage")
         .interaction(&[MUTANT])
+        // Either land can pay generic mana, so there are Forests enough for both costs
+        // whichever the first one taps.
         .battlefield(
             P0,
-            &[MOUNTAIN, MOUNTAIN, MOUNTAIN, FOREST, FOREST, FOREST, BEARS],
+            &[MOUNTAIN, FOREST, FOREST, FOREST, FOREST, FOREST, BEARS],
         )
         .hand(P0, &[PORCUPARROT, MUTANT])
         .library(P1, &[ISLAND])

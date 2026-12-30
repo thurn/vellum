@@ -422,7 +422,8 @@ const ONTO_THIS: &[Scenario] = &[
     Scenario::new("the Dragon that Brood Keeper made grows twice until end of turn")
         .interaction(&[PACIFISM])
         .hand(P0, &[PACIFISM])
-        .battlefield(P0, &[KEEPER, PLAINS, PLAINS, MOUNTAIN, MOUNTAIN])
+        // Pacifism's generic mana may tap a Mountain, and two must stay for the Dragon.
+        .battlefield(P0, &[KEEPER, PLAINS, PLAINS, MOUNTAIN, MOUNTAIN, MOUNTAIN])
         .actions(&[
             ME.casts(PACIFISM),
             Resolve,
@@ -460,7 +461,8 @@ const ONTO_THIS: &[Scenario] = &[
         .interaction(&[PACIFISM, FINESSE])
         .hand(P0, &[PACIFISM, FINESSE, FINESSE])
         .library(P0, &[ISLAND, ISLAND])
-        .battlefield(P0, &[KEEPER, CHEAP, PLAINS, PLAINS, ISLAND, ISLAND])
+        // Pacifism's generic mana may tap an Island, and two must stay for the Finesses.
+        .battlefield(P0, &[KEEPER, CHEAP, PLAINS, PLAINS, ISLAND, ISLAND, ISLAND])
         .actions(&[
             ME.casts(PACIFISM),
             ME.targets(CHEAP),
