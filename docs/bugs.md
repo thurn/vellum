@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Embiggen gave +2/+2 instead of +3/+3 to a legendary creature that Unnatural
+  Selection had made a creature type no card of the game names. The set of a
+  permanent's subtypes numbers only the types that the game's cards name, so
+  choosing another one removed the old types and recorded nothing. One bit of
+  the set now stands for such a type: it counts as a creature type, and no
+  filter for a named type finds it. Guard:
+  `an_unnamed_creature_type_counts_and_matches_nothing` in `vellum_kernel` and
+  the scenarios of Embiggen in
+  `engine/crates/vellum_cards/src/library/type_words.rs`.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each
@@ -62,6 +72,7 @@ was not found and fixed in the same session. Newest first.
   counters when its creature damaged two blockers. Guard:
   `Trigger::deals_damage` makes `DealtTo::Anything` count the total once, so no
   card can be written the per-recipient way.
+
 - A delayed ability that watches several creatures die "this turn" triggered for
   only one of them, so Ghired's Belligerence populated once however many of the
   creatures it damaged died. The path for a creature that leaves the battlefield

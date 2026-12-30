@@ -195,11 +195,8 @@ pub enum LayerChange<L: Layout = Small> {
     /// changes nothing of a permanent, as [`LayerChange::GrantRetrace`] doesn't. Last, for the
     /// same reason as [`LayerChange::SetSubtype`].
     GrantBeamMeUp,
-    /// Layer 4: "loses all creature types" ([`Modification::LoseCreatureTypes`]), and "becomes the
-    /// creature type of your choice" for a type no card of the game names
-    /// ([`crate::chosen::ANOTHER`], see [CR 205.1a]). Last, as [`LayerChange::SetSubtype`] is.
-    ///
-    /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
+    /// Layer 4: "loses all creature types" ([`Modification::LoseCreatureTypes`]). Last, as
+    /// [`LayerChange::SetSubtype`] is.
     LoseCreatureTypes,
     /// Layer 6: "loses protection" ([`Modification::LoseProtection`]), removing every protection
     /// ability the permanent has then (printed or granted) in timestamp order. Last, for the same
@@ -392,8 +389,14 @@ impl<L: Layout> LayerChange<L> {
                             LayerChange::AddColors(colors)
                         }
                     }
-                    (ChosenKind::CreatureType, ChosenValue::CreatureType(Some(n))) => {
-                        let Some(subtype) = t.subtypes().subtype(n) else {
+                    (ChosenKind::CreatureType, ChosenValue::CreatureType(number)) => {
+                        // A type no card of the game names is given as one that stands for them
+                        // all, which counts as a creature type and which no filter finds.
+                        let subtype = match number {
+                            Some(n) => t.subtypes().subtype(n),
+                            None => t.subtypes().unnamed_creature_type(),
+                        };
+                        let Some(subtype) = subtype else {
                             return Ok(Resolved::Skip);
                         };
                         if set {
@@ -401,9 +404,6 @@ impl<L: Layout> LayerChange<L> {
                         } else {
                             LayerChange::AddSubtype(subtype)
                         }
-                    }
-                    (ChosenKind::CreatureType, ChosenValue::CreatureType(None)) if set => {
-                        LayerChange::LoseCreatureTypes
                     }
                     (ChosenKind::BasicLandType, ChosenValue::BasicLandType(n)) => {
                         let (land_types, subtype) = BasicLandTypes::SUBTYPES[usize::from(n)];

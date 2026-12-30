@@ -22,14 +22,19 @@
 //! subtype") can choose one no card of the game names. Every such type has the same
 //! consequences in the game, since nothing of it reads one, so the choice is among the
 //! creature types the game numbers and one more for all the rest
-//! ([`SubtypeNumbers::creature_types`]): the set stays 128 bits. A choice of a planeswalker type is
-//! made likewise ([`SubtypeNumbers::planeswalker_types`]).
+//! ([`SubtypeNumbers::creature_types`]): the set stays 128 bits. One bit stands for all the rest in
+//! the set of an object that was given such a type, so that it counts as a creature type the object
+//! has, though no test for a named type finds it. A choice of a planeswalker type is made likewise ([`SubtypeNumbers::planeswalker_types`]).
 
 use vellum_card::{CardDef, Subtype, Subtypes, Types, Words};
 
 /// The subtypes a game numbers at most: a bit of [`GameSubtypes`] each, plus one bit for
-/// every nonbasic land type and one bit for every creature type.
-pub const GAME_SUBTYPES: usize = 126;
+/// a creature type no card of the game names, one for every nonbasic land type and one for every
+/// creature type.
+pub const GAME_SUBTYPES: usize = 125;
+
+/// The bit of a creature type that no card of the game names (see CR 205.3m).
+const UNNAMED_CREATURE_TYPE: usize = 125;
 
 /// The bit of every nonbasic land type (see [CR 205.3i]).
 ///
@@ -113,14 +118,15 @@ impl SubtypeNumbers {
         for &(ty, _) in Types::NAMED {
             let index = ty.0.trailing_zeros() as usize;
             if ty.intersects(CREATURE_TYPES) {
-                by_type[index] = by_type[index].with_bit(EVERY_CREATURE_TYPE);
+                by_type[index] =
+                    (by_type[index].with_bit(EVERY_CREATURE_TYPE)).with_bit(UNNAMED_CREATURE_TYPE);
             }
             if ty.intersects(Types::LAND) {
                 by_type[index] = by_type[index].with_bit(EVERY_NONBASIC_LAND_TYPE);
             }
         }
         for (n, &subtype) in subtypes.iter().enumerate() {
-            numbers[subtype.index()] = u8::try_from(n).expect("at most 126 numbers");
+            numbers[subtype.index()] = u8::try_from(n).expect("at most 125 numbers");
             for &(ty, _) in Types::NAMED {
                 if ty.intersects(subtype.card_type()) {
                     let index = ty.0.trailing_zeros() as usize;
@@ -237,6 +243,14 @@ impl SubtypeNumbers {
             .collect()
     }
 
+    /// The bit that `subtype` takes in a set: its number's, or for a creature type no card of the
+    /// game names the one that stands for all of those. None for any other subtype without a number.
+    fn bit(&self, subtype: Subtype) -> Option<usize> {
+        self.number(subtype).or_else(|| {
+            (subtype.card_type().intersects(CREATURE_TYPES)).then_some(UNNAMED_CREATURE_TYPE)
+        })
+    }
+
     /// The test of whether a set has `subtype`: one AND, to ask of many sets.
     #[inline]
     pub fn has(&self, subtype: Subtype) -> HasSubtype {
@@ -244,7 +258,8 @@ impl SubtypeNumbers {
     }
 
     /// A face's printed subtypes by the game's numbers. Every one is numbered, but those of
-    /// a face printing every creature type, which take the one bit.
+    /// a face printing every creature type, which take the one bit, and a creature type that a text
+    /// change put on the face and no card of the game names.
     pub fn of(&self, subtypes: Subtypes) -> GameSubtypes {
         let mut set = GameSubtypes::NONE;
         let subtypes = if subtypes.contains_all(EVERY) {
@@ -254,8 +269,8 @@ impl SubtypeNumbers {
             subtypes
         };
         for subtype in subtypes.iter() {
-            if let Some(n) = self.number(subtype) {
-                set = set.with_bit(n);
+            if let Some(bit) = self.bit(subtype) {
+                set = set.with_bit(bit);
             }
         }
         set
@@ -290,7 +305,8 @@ impl GameSubtypes {
 
     /// Whether the set has the creature type the game numbered `n`, or every creature type.
     /// [`crate::chosen::ANOTHER`], a creature type no card of the game names, is in a set
-    /// only with every creature type.
+    /// only with every creature type: two objects given such a type
+    /// ([`GameSubtypes::unnamed_creature_type`]) may have different ones.
     #[inline]
     pub fn has_creature_type(self, n: u8) -> bool {
         self.has_bit(EVERY_CREATURE_TYPE)
@@ -308,6 +324,13 @@ impl GameSubtypes {
     #[inline]
     pub fn every_creature_type(self) -> bool {
         self.has_bit(EVERY_CREATURE_TYPE)
+    }
+
+    /// Whether the set has a creature type that no card of the game names, given by an effect, apart
+    /// from every creature type (see CR 205.3m).
+    #[inline]
+    pub fn unnamed_creature_type(self) -> bool {
+        self.has_bit(UNNAMED_CREATURE_TYPE)
     }
 
     /// Whether the set has every nonbasic land type (see CR 205.3i).
@@ -340,14 +363,16 @@ impl GameSubtypes {
     /// The number of subtypes in the set, of every card type
     /// (see [CR 205.3a](https://yawgatog.com/resources/magic-rules/#R2053a)): "A card can have one
     /// or more subtypes printed on its type line." One that is every creature type or every
-    /// nonbasic land type counts each of them, numbered by the game or not.
+    /// nonbasic land type counts each of them, numbered by the game or not, and a creature type
+    /// that no card of the game names counts once.
     pub fn count(self, numbers: &SubtypeNumbers) -> usize {
         let every = |subtype: Subtype| {
             (self.every_creature_type() && subtype.card_type().intersects(CREATURE_TYPES))
                 || (self.every_nonbasic_land_type() && is_nonbasic_land_type(subtype))
         };
         let listed = self.iter(numbers).filter(|&s| !every(s)).count();
-        listed + Subtype::ALL.iter().filter(|&&s| every(s)).count()
+        let unnamed = self.unnamed_creature_type() && !self.every_creature_type();
+        listed + usize::from(unnamed) + Subtype::ALL.iter().filter(|&&s| every(s)).count()
     }
 
     /// The subtypes present in either set.
@@ -362,20 +387,21 @@ impl GameSubtypes {
         (self.0[0] & other.0[0]) | (self.0[1] & other.0[1]) != 0
     }
 
-    /// The set with `subtype` added.
+    /// The set with `subtype` added. A creature type no card of the game names, which only a
+    /// player's choice gives, is added as the one member that stands for all of those.
     ///
     /// # Panics
     ///
-    /// In a debug build, when the game's cards never name `subtype`: `CardDef::subtypes`
+    /// In a debug build, when the game's cards never name `subtype` and it is no creature type: `CardDef::subtypes`
     /// finds every subtype a definition's data gives, so only a Rust body could.
     #[inline]
     #[must_use]
     pub fn with(self, numbers: &SubtypeNumbers, subtype: Subtype) -> GameSubtypes {
-        let Some(n) = numbers.number(subtype) else {
+        let Some(bit) = numbers.bit(subtype) else {
             debug_assert!(false, "no card of the game names the subtype {subtype:?}");
             return self;
         };
-        self.with_bit(n)
+        self.with_bit(bit)
     }
 
     /// The set with the subtype the game numbered `n` added.
@@ -419,6 +445,14 @@ impl GameSubtypes {
         (numbers.number(Subtype::Shapeshifter)).map_or(rest, |n| rest.with_bit(n))
     }
 
+    /// The set with a creature type that no card of the game names added (see CR 205.3m), one member
+    /// however many of them an object is given.
+    #[inline]
+    #[must_use]
+    pub(crate) fn with_unnamed_creature_type(self) -> GameSubtypes {
+        self.with_bit(UNNAMED_CREATURE_TYPE)
+    }
+
     /// The set with every nonbasic land type added (see CR 205.3i).
     #[inline]
     #[must_use]
@@ -449,7 +483,7 @@ impl GameSubtypes {
     }
 
     /// The numbered members, in [`Subtype`]'s order; with every creature type, those the
-    /// game numbers.
+    /// game numbers. A creature type no card of the game names is none of them.
     pub fn iter(self, numbers: &SubtypeNumbers) -> impl Iterator<Item = Subtype> + '_ {
         numbers
             .subtypes
@@ -569,8 +603,35 @@ mod tests {
         // the subtypes of other card types.
         let creature_types = every.creature_type_count(&numbers);
         assert_eq!(every.count(&numbers), creature_types);
-        let land = every.with(&numbers, Subtype::Forest);
+        let land = every.with(&numbers, Subtype::Island);
         assert_eq!(land.count(&numbers), creature_types + 1);
+    }
+
+    /// CR 205.3m: a creature type that no card of the game names is one more creature type of the
+    /// object given it, which no test for a type finds and which another creature type replaces.
+    #[test]
+    fn an_unnamed_creature_type_counts_and_matches_nothing() {
+        let numbers = SubtypeNumbers::new(&[&LAND, &KNIGHT]).unwrap();
+        let unnamed = numbers.unnamed_creature_type().unwrap();
+        let set = GameSubtypes::NONE
+            .with(&numbers, Subtype::Island)
+            .with(&numbers, unnamed);
+        assert!(set.unnamed_creature_type());
+        assert_eq!(set.creature_type_count(&numbers), 1);
+        assert_eq!(set.count(&numbers), 2);
+        for subtype in Subtype::ALL {
+            let has = subtype == Subtype::Island;
+            assert_eq!(set.contains(&numbers, subtype), has, "{subtype:?}");
+        }
+        assert!(!set.has_creature_type(crate::chosen::ANOTHER) && !set.every_creature_type());
+        assert!(!set.has_nonbasic_land_type(&numbers));
+        let without = set.without_types(&numbers, Types::CREATURE);
+        assert_eq!(without.count(&numbers), 1);
+        let every = set.with_every_creature_type();
+        let changeling = GameSubtypes::NONE
+            .with(&numbers, Subtype::Island)
+            .with_every_creature_type();
+        assert_eq!(every.count(&numbers), changeling.count(&numbers));
     }
 
     /// CR 205.3i: every nonbasic land type matches every land subtype except the five basic

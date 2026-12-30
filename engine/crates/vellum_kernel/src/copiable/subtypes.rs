@@ -77,13 +77,14 @@ impl<L: Layout> Copiable<L> {
         // A token whose creature type its creator chose has that one.
         let printed = match self.chosen_qualities() {
             Some((_, Some(n))) => printed.with_numbered(n),
-            _ => printed,
+            Some((_, None)) => printed.with_unnamed_creature_type(),
+            None => printed,
         };
         // What a subtype word reads as is of the same card type as the word.
         let with = |subtypes: GameSubtypes, printed, read| match read {
             None => subtypes.with(t.subtypes(), printed),
             Some(Some(n)) => subtypes.with_numbered(n),
-            Some(None) => subtypes,
+            Some(None) => subtypes.with_unnamed_creature_type(),
         };
         (self.additions.iter().enumerate())
             .flat_map(|(place, addition)| self.changes_read(place, addition, t))

@@ -22,8 +22,7 @@ use crate::state::{Continuous, Duration, LayerChange, Subject};
 /// than choices already made as part of casting the spell, activating the ability, or otherwise
 /// putting the spell or ability on the stack, the player announces these while applying the
 /// effect." The change holds the value, so nothing chosen later alters it. `None` when it
-/// changes nothing: an effect on no permanent, which asks nothing, or the addition of a
-/// creature type that no card of the game names.
+/// changes nothing: an effect on no permanent, which asks nothing.
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 #[cold]

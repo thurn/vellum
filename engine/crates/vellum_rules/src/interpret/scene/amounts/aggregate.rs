@@ -292,7 +292,11 @@ impl<L: Layout> Scene<'_, L> {
                 } else {
                     let had = (self.t.subtypes().creature_types())
                         .filter(|&(n, _)| types.iter().any(|types| types.has_creature_type(n)));
-                    had.count().try_into().unwrap_or(i64::MAX)
+                    // One more for a type that an effect gave and the game's cards never name.
+                    let unnamed = types.iter().any(|types| types.unnamed_creature_type());
+                    (had.count() + usize::from(unnamed))
+                        .try_into()
+                        .unwrap_or(i64::MAX)
                 }
             }
             // See CR 205.3j. A changeling has creature types alone, so it adds none. Only the
