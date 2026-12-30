@@ -100,7 +100,7 @@ impl Ctx {
             }
             // "You may sacrifice this enchantment and pay {2}{G}{G}."
             [CostPart::This(CostAction::Sacrifice)] => {
-                let mut what = self.this.to_string();
+                let mut what = self.this.clone();
                 if !cost.mana.is_zero() {
                     let mana = super::super::words::mana_text(cost.mana);
                     what = format!("{what} and pay {mana}");
