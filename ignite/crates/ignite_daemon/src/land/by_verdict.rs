@@ -622,8 +622,8 @@ impl Landing {
                         turns.settled(&mut left_to_replay, &cleared, true);
                         (replay_lines, replay_passes) = (lines, passes);
                     }
-                    recheck::Checked::Moved(now, passed) => {
-                        turns.settled(&mut left_to_replay, &passed, false);
+                    recheck::Checked::Moved(now, cleared) => {
+                        turns.settled(&mut left_to_replay, &cleared, false);
                         last_cause = turns.moved_in_comparison(&tip, &now);
                         continue;
                     }
