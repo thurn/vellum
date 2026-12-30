@@ -54,8 +54,8 @@ pub(crate) use as_cast::AsCast;
 pub use as_cast::AskedAsCast;
 pub use greatest_cast::GREATEST_CAST_PLACES;
 pub(crate) use history::MOST_KINDS;
-pub(crate) use places::HistoryFilters;
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
+pub(crate) use places::HistoryFilters;
 pub use places::{
     CAST_FILTER_PLACES, DISCARDED_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES,
     MATCHING_PLACES, MET_PLACES, MOVE_PLACES, REMOVED_KIND_PLACES, SACRIFICED_FILTER_PLACES,
