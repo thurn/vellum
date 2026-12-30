@@ -18,6 +18,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::RequireBlock { .. } => {
             "with creatures that must be blocked by a matching creature if able".to_owned()
         }
+        Governed::MustBlockBy { .. } => {
+            "with creatures that all matching creatures able to block must block".to_owned()
+        }
         Governed::BeBlocked(_) => "with creatures that can't be blocked".to_owned(),
         Governed::BlockThoughTapped(_) => "with creatures that can block while tapped".to_owned(),
         Governed::PayManaValueInstead(filter) => {
@@ -66,6 +69,15 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::PlayersCreaturesAttackPermanentIfAble(_) => {
             "whose creatures attack a given permanent if able".to_owned()
+        }
+        Governed::PlayersCreaturesAttackYouIfAble => {
+            "whose creatures attack a given player if able".to_owned()
+        }
+        Governed::AttacksIfOthersAttack(_) => {
+            "with creatures that attack if able once another creature attacks".to_owned()
+        }
+        Governed::UnlessOthers { others, .. } => {
+            format!("with creatures that can't attack or block without {others} others")
         }
         Governed::Goaded | Governed::GoadedMatching(_) => "with goaded creatures".to_owned(),
         Governed::Alone { .. } => "with creatures that can't attack or block alone".to_owned(),

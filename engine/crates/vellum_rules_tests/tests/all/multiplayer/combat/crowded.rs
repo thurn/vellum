@@ -81,6 +81,8 @@ const GATED_DECK: &Decklist = &[
     (1, "Test Exile"),
     (1, "Test Flunky"),
     (1, "Test Hermit"),
+    (2, "Test Squad"),
+    (1, "Test Follower"),
 ];
 
 const P1: Opt<Large> = Opt::AttackPlayer(Seat::P1);
@@ -209,7 +211,7 @@ fn seeded_boards_agree_with_the_reference() {
         if roll(2) == 0 {
             creatures.push(g.put(Seat::P0, "Test Bear"));
         }
-        for name in ["Test Flunky", "Test Hermit"] {
+        for name in ["Test Flunky", "Test Hermit", "Test Squad", "Test Follower"] {
             if roll(4) == 0 {
                 creatures.push(g.put(Seat::P0, name));
             }

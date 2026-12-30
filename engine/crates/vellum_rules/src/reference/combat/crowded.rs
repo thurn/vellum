@@ -5,7 +5,7 @@
 //! Implements: none. Checks the declaration of attackers (CR 508.1).
 
 use super::prices::of_target;
-use super::requirements::all_attack_if_any_does;
+use super::requirements::once_any_attacks;
 use super::{creature_requirements, goad_requirements, hosts, pays_to_attack};
 use crate::PlayerSet;
 use crate::card::{ManaCost, Types};
@@ -192,5 +192,5 @@ fn own<L: Layout>(
     } else {
         goad_requirements(s, t, slot, PlayerSet::default(), whose)
     };
-    creature_requirements(s, t, slot, RuleKind::MustAttack) + all_attack_if_any_does(s, t) + toward
+    creature_requirements(s, t, slot, RuleKind::MustAttack) + once_any_attacks(s, t, slot) + toward
 }

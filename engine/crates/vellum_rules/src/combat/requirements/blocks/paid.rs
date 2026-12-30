@@ -90,6 +90,18 @@ impl<L: Layout> BlockBoard<L> {
         })
     }
 
+    /// How many tokens of the stack in `slot`, an undeclared blocker, are counted as blockers that may
+    /// keep each other company: no more than any blocker asks for, and of a stack that costs mana
+    /// of its own to block with, no more than are paid for.
+    pub(super) fn tokens_for_company(&self, s: &State<L>, slot: L::Slot) -> u16 {
+        /// More than any card asks for.
+        const MOST: u64 = 8;
+        let paid = self.paid.iter().filter(|&&payer| payer == slot).count() as u64;
+        let tokens = s.multiplicity(slot).min(MOST);
+        let tokens = if paid > 0 { tokens.min(paid) } else { tokens };
+        u16::try_from(tokens).expect("no more than the constant above")
+    }
+
     /// This board where the player pays for the creatures of `paid` and for no other undeclared
     /// one, of those in `unpaid`.
     fn paying_for(&self, unpaid: Bitboard<L::Slot>, paid: &Paid<L>) -> Self {

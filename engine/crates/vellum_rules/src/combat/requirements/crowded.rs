@@ -9,8 +9,8 @@
 //! from the creatures through the places, found by adding the path that gains the most until none
 //! gains anything. Creatures that obey the same number at each place are counted together.
 //!
-//! A creature that can't attack alone is counted only with another that has a place beside it, and
-//! one that can only attack alone only by itself (see CR 508.1c).
+//! A creature that can't attack alone, or without two others, is counted only with as many that have a
+//! place beside it, and one that can only attack alone only by itself (see CR 508.1c).
 //!
 //! A place that costs something to attack has room for as many as can be paid for, and attacking it
 //! obeys nothing (see CR 508.1d). A creature is offered only while some place of its own can be paid
@@ -24,7 +24,7 @@
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
 use super::hosts::{self, attacked, obeyed_at};
-use super::solitary::{cant_attack_alone, may_join, only_attacks_alone};
+use super::solitary::{company_to_attack, may_join, only_attacks_alone};
 use super::{attack_limit, needs_greater_power_to_attack, toll};
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost;
@@ -76,8 +76,11 @@ struct Place<L: Layout> {
 struct Class<L: Layout> {
     /// How many of its own requirements one obeys at each place. `None` where it can't attack.
     toward: Vec<Option<u32>>,
-    /// Whether one can't attack alone, and whether one can only attack alone.
-    company: (bool, bool),
+    /// The fewest attackers that a declaration with one has ([`company_to_attack`]), and whether one
+    /// can only attack alone.
+    company: (u16, bool),
+    /// How many of the requirements in `toward` count only once some creature attacks ([`toll`]).
+    conditional: u32,
     many: u64,
     members: Bitboard<L::Slot>,
 }
@@ -91,10 +94,10 @@ struct Field<L: Layout> {
     classes: Vec<Class<L>>,
     /// How many more creatures can be declared.
     left: u64,
-    /// Whether nothing is declared yet.
-    empty: bool,
-    /// Whether what is declared is one creature that can't attack alone.
-    lonely: bool,
+    /// How many are declared.
+    count: u64,
+    /// The fewest that a declaration with those has ([`company_to_attack`]).
+    company: u16,
 }
 
 impl<L: Layout> Field<L> {
@@ -106,7 +109,6 @@ impl<L: Layout> Field<L> {
         others: Bitboard<L::Slot>,
         declared: Bitboard<L::Slot>,
     ) -> Result<Field<L>, Full> {
-        let concerned = !t.rules_of(RuleKind::Alone).is_empty();
         let count = s.count_objects(declared);
         let unmet = hosts::unmet(s, t, others);
         let priced = attack_cost::possible(t);
@@ -132,19 +134,23 @@ impl<L: Layout> Field<L> {
             }
             let toward = Self::toward(s, t, &places, slot)?;
             let company = (
-                concerned && cant_attack_alone(s, t, slot),
+                company_to_attack(s, t, slot),
                 only_attacks_alone(s, t, slot),
             );
+            let conditional = toll::conditional(s, t, slot);
             let many = s.multiplicity(slot).min(UNLIMITED);
-            if let Some(class) = (classes.iter_mut())
-                .find(|class| class.toward == toward && class.company == company)
-            {
+            if let Some(class) = (classes.iter_mut()).find(|class| {
+                class.toward == toward
+                    && class.company == company
+                    && class.conditional == conditional
+            }) {
                 class.many = class.many.saturating_add(many).min(UNLIMITED);
                 class.members.insert(slot);
             } else {
                 classes.push(Class {
                     toward,
                     company,
+                    conditional,
                     many,
                     members: Bitboard::single(slot),
                 });
@@ -159,8 +165,12 @@ impl<L: Layout> Field<L> {
                 .unwrap_or(u64::MAX)
                 .saturating_sub(count)
                 .min(UNLIMITED),
-            empty: count == 0,
-            lonely: count == 1 && concerned && declared.any(|slot| cant_attack_alone(s, t, slot)),
+            count,
+            company: (s.battlefield().iter())
+                .filter(|&&slot| declared.contains(slot))
+                .map(|&slot| company_to_attack(s, t, slot))
+                .max()
+                .unwrap_or(0),
         })
     }
 
@@ -197,12 +207,12 @@ impl<L: Layout> Field<L> {
         if let Some(of) = of {
             rest.left = rest.left.checked_sub(many)?;
             rest.classes[of].many = rest.classes[of].many.checked_sub(many)?;
-            let (cant, only) = rest.classes[of].company;
-            rest.lonely = self.empty && many == 1 && cant;
+            let (company, only) = rest.classes[of].company;
+            rest.count = rest.count.saturating_add(many);
+            rest.company = rest.company.max(company);
             if only {
                 rest.left = 0;
             }
-            rest.empty = false;
         }
         let first = host.map_or(0, |host| std::mem::take(&mut rest.hosts[host]));
         Some((i128::from(own) * i128::from(many) + i128::from(first), rest))
@@ -212,7 +222,7 @@ impl<L: Layout> Field<L> {
     /// `None` if no legal declaration has one.
     fn with_one_of(&self, of: usize) -> Option<i128> {
         // One that can only attack alone is no company for another.
-        if !self.empty && self.classes[of].company.1 {
+        if self.count > 0 && self.classes[of].company.1 {
             return None;
         }
         (self.classes[of].toward.iter().enumerate())
@@ -223,33 +233,40 @@ impl<L: Layout> Field<L> {
             .max()
     }
 
+    /// Whether a declared creature needs more beside it than are declared.
+    fn short(&self) -> bool {
+        self.count < u64::from(self.company)
+    }
+
     /// The most requirements that the rest of a legal declaration can obey. `None` if none is legal:
-    /// the one creature declared can't attack alone, and no other has a place.
+    /// a creature declared needs more beside it, and too few others have a place.
     fn goal(&self) -> Option<i128> {
-        // Whether some creature may only be declared with another, or only without one.
+        // Whether some creature declared next would need still more beside it, or none.
         let concerned = || {
-            self.classes
-                .iter()
-                .any(|class| class.company != (false, false))
+            (self.classes.iter()).any(|class| {
+                self.count + 1 < u64::from(class.company.0) || (self.count == 0 && class.company.1)
+            })
         };
-        if !(self.lonely || self.empty && concerned()) {
+        if !(self.short() || concerned()) {
             return Some(self.most());
         }
         let more = (0..self.classes.len())
             .filter_map(|of| self.with_one_of(of))
             .max();
-        if self.lonely {
+        if self.short() {
             more
         } else {
             Some(more.unwrap_or(0).max(0))
         }
     }
 
-    /// The same with `toll` fewer requirements on each creature ([`toll`]).
-    fn less(&self, toll: u32) -> Field<L> {
+    /// The same without the requirements that count only once some creature attacks ([`toll`]).
+    fn unconditional(&self) -> Field<L> {
         let mut field = self.clone();
-        for own in (field.classes.iter_mut()).flat_map(|class| class.toward.iter_mut().flatten()) {
-            *own = own.saturating_sub(toll);
+        for class in &mut field.classes {
+            for own in class.toward.iter_mut().flatten() {
+                *own = own.saturating_sub(class.conditional);
+            }
         }
         field
     }
@@ -423,9 +440,12 @@ pub(super) fn attack_options<L: Layout>(
     let legal = field.goal();
     let goal = legal.unwrap_or(0);
     // Requirements that count only once some creature attacks leave no attack at all legal.
-    let toll = toll::count(s, t);
-    let can_stay_home = || toll > 0 && field.empty && field.less(toll).goal() == Some(0);
-    let done = legal.is_none() || (!field.lonely && (goal == 0 || can_stay_home()));
+    let can_stay_home = || {
+        field.count == 0
+            && toll::conditional_possible(s, t)
+            && field.unconditional().goal() == Some(0)
+    };
+    let done = legal.is_none() || (!field.short() && (goal == 0 || can_stay_home()));
     let mut kept = Bitboard::EMPTY;
     for (of, class) in field.classes.iter().enumerate() {
         if field.with_one_of(of).is_some_and(|most| most >= goal) {
@@ -457,6 +477,8 @@ pub(super) fn attack_options<L: Layout>(
             let fits = class.is_some_and(|class| {
                 (class.toward.iter().zip(&field.places))
                     .any(|(own, place)| own.is_some() && place.room >= many)
+                    // The whole stack may still be too few for what each of them needs.
+                    && (class.company.0 < 3 || many >= u64::from(class.company.0))
             });
             if fits {
                 out.push(Opt::AttackAll(slot))?;

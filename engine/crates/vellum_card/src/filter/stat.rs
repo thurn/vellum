@@ -492,6 +492,17 @@ impl Filter {
         Comparison::MoreThan,
         StatValue::SourcePower,
     ));
+
+    /// "Creatures with power less than this creature's toughness": what
+    /// [`crate::Governed::BlocksOnly`] lets the creature that Ironclaw Curse enchants block, which
+    /// "can't block creatures with power equal to or greater than the enchanted creature's
+    /// toughness". Only that rule of the creature a permanent is attached to reads it, as blockers
+    /// are declared.
+    pub const WEAKER_THAN_BLOCKERS_TOUGHNESS: Filter = Filter::Not(&Filter::stat(
+        Stat::Power,
+        Comparison::AtLeast,
+        StatValue::Amount(&Amount::Toughness(crate::Objects::AttachedTo)),
+    ));
 }
 
 /// "With power greater than its base power".

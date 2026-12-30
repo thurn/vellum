@@ -8,6 +8,10 @@
 //! the main board leaves these creatures out. Once a creature is declared, [`may_join`] says which
 //! others still can be.
 //!
+//! "This creature can't attack alone." and "This creature can't attack unless at least two other
+//! creatures attack." are restrictions of the other kind: [`company_to_attack`] is how many creatures
+//! the whole declaration needs.
+//!
 //! In a game with no card that says it or that a creature can't attack alone, each function here
 //! is one test.
 //!
@@ -57,32 +61,59 @@ pub(in crate::combat) fn may_join<L: Layout>(
         || !(is_solitary(s, t, slot) || declared.any(|other| is_solitary(s, t, other)))
 }
 
-/// Whether `slot` cannot attack alone ([CR 508.1c]).
-///
-/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-#[cold]
-#[inline(never)]
-pub(in crate::combat) fn cant_attack_alone<L: Layout>(
+/// The fewest creatures that a declaration of attackers with the creature in `slot` has, itself
+/// among them (see CR 508.1c): 0 if nothing says so, 2 if it can't attack alone
+/// ([`Governed::Alone`]), and 3 if it can't attack unless two others do ([`Governed::UnlessOthers`]).
+#[inline]
+pub(in crate::combat) fn company_to_attack<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-) -> bool {
-    let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::Alone));
-    rules
-        .iter()
-        .any(|id| matches!(t.rule(id).what, Governed::Alone { attack: true, .. }))
+) -> u16 {
+    if t.rules_of(RuleKind::Alone).is_empty() {
+        0
+    } else {
+        company(s, t, slot, true)
+    }
 }
 
-/// Whether `slot` cannot block alone ([CR 509.1b]).
-///
-/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+/// [`company_to_attack`] of the declaration of blockers (see CR 509.1b).
+#[inline]
+pub(super) fn company_to_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u16 {
+    if t.rules_of(RuleKind::Alone).is_empty() {
+        0
+    } else {
+        company(s, t, slot, false)
+    }
+}
+
+/// [`company_to_attack`], or with `attacks` false [`company_to_block`], in a game with a card that
+/// says something of attacking or blocking alone.
 #[cold]
 #[inline(never)]
-pub(super) fn cant_block_alone<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "no other rule change asks for company"
+)]
+fn company<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, attacks: bool) -> u16 {
     let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::Alone));
-    rules
-        .iter()
-        .any(|id| matches!(t.rule(id).what, Governed::Alone { block: true, .. }))
+    (rules.iter())
+        .map(|id| {
+            let (attack, block, others) = match t.rule(id).what {
+                Governed::Alone { attack, block, .. } => (attack, block, 1),
+                Governed::UnlessOthers {
+                    attack,
+                    block,
+                    others,
+                    ..
+                } => (attack, block, others),
+                _ => return 0,
+            };
+            let says = if attacks { attack } else { block };
+            if says { u16::from(others) + 1 } else { 0 }
+        })
+        .max()
+        .unwrap_or(0)
 }
 
 /// The declarations of one creature that can only attack alone.
@@ -123,9 +154,11 @@ impl<S: SlotId> Solitary<S> {
         self.0.as_ref().map_or(&[], |(board, _)| &board.eligible)
     }
 
-    /// The same with `toll` fewer requirements on each creature ([`AttackBoard::less`]).
-    pub(super) fn less(&self, toll: u32) -> Solitary<S> {
-        Solitary((self.0.as_ref()).map(|(board, hosts)| (board.less(toll), hosts.less(toll))))
+    /// The same without the requirements that `of` counts of each creature ([`AttackBoard::less`]).
+    pub(super) fn less(&self, of: &dyn Fn(S) -> u32) -> Solitary<S> {
+        let less =
+            |(board, hosts): &(AttackBoard<S>, Hosts)| (board.less(of), hosts.less(board, of));
+        Solitary(self.0.as_ref().map(less))
     }
 
     /// The most requirements that such a declaration obeys, or the one with `pick` attacking.

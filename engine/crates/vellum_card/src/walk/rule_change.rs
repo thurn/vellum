@@ -209,6 +209,7 @@ impl crate::RuleChange {
             | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::PlayersCreaturesAttackPermanentIfAble(objects)
+            | Governed::AttacksIfOthersAttack(objects)
             | Governed::AttacksOthersIfAble(objects)
             | Governed::OnlyAttacksAlone(objects)
             | Governed::AssignsCombatDamage {
@@ -218,6 +219,9 @@ impl crate::RuleChange {
                 creatures: objects, ..
             }
             | Governed::UnlessGreaterPower {
+                creatures: objects, ..
+            }
+            | Governed::UnlessOthers {
                 creatures: objects, ..
             }
             | Governed::AttackOrBlock(objects)
@@ -251,6 +255,10 @@ impl crate::RuleChange {
                 if let Some(filter) = by.filter() {
                     filter.walk(visit);
                 }
+            }
+            Governed::MustBlockBy { attackers, blockers } => {
+                attackers.walk(visit);
+                blockers.walk(visit);
             }
             Governed::RequireBlock { attackers, blockers } => {
                 attackers.walk(visit);
@@ -389,6 +397,7 @@ impl crate::RuleChange {
             | Governed::AttackNearest(_)
             | Governed::AttackHighestLifeOpponent
             | Governed::AllAttackIfAnyDoes
+            | Governed::PlayersCreaturesAttackYouIfAble
             | Governed::MoreSpellsThisTurn(_)
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)

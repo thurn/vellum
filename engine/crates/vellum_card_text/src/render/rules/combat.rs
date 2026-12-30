@@ -28,6 +28,14 @@ impl Ctx {
                 let blocker = self.one_of(*blockers);
                 format!("{attacker} must be blocked by {blocker} if able")
             }
+            Governed::MustBlockBy {
+                attackers,
+                blockers,
+            } => {
+                let blockers = self.creatures_matching(*blockers);
+                let attackers = self.objects(attackers);
+                format!("all {blockers} able to block {attackers} do so")
+            }
             Governed::MustBeBlocked(objects) => {
                 format!("{} must be blocked if able", self.objects(objects))
             }
@@ -49,6 +57,12 @@ impl Ctx {
                 } else {
                     self.objects(blockers)
                 };
+                if *attackers == Filter::WEAKER_THAN_BLOCKERS_TOUGHNESS {
+                    return format!(
+                        "{blockers} can't block creatures with power equal to or greater than the \
+                         {blockers}'s toughness"
+                    );
+                }
                 // "Can't block [quality]" is blocking only the creatures without it.
                 if let Filter::Not(Filter::SubtypeWord(word)) = *attackers {
                     let those = plural(word.read(&self.words).name());
@@ -113,9 +127,16 @@ impl Ctx {
                 let attacked = self.objects(attacked);
                 format!("creatures {who} controls attack {attacked} if able")
             }
+            Governed::PlayersCreaturesAttackYouIfAble => {
+                format!("creatures {who} controls attack you if able")
+            }
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
             Governed::AllAttackIfAnyDoes => requirements::all_attack_if_any_does().to_owned(),
+            Governed::AttacksIfOthersAttack(objects) => {
+                let also = self.objects(objects);
+                format!("if a creature you control attacks, {also} also attacks if able")
+            }
             // Only "goad [objects]" starts it, which says it so ([`Self::goad`]).
             Governed::GoadedMatching(objects) => self.goaded(objects),
             Governed::Goaded => "goaded creatures attack each combat if able and attack a player \
@@ -161,6 +182,15 @@ impl Ctx {
                     ),
                     (false, false) => format!("{subject} can do nothing"),
                 }
+            }
+            Governed::UnlessOthers {
+                attack,
+                block,
+                creatures,
+                others,
+            } => {
+                let subject = self.objects(creatures);
+                requirements::unless_others(&subject, (attack, block), others)
             }
             Governed::OnlyAttacksAlone(creatures) => {
                 format!("{} can only attack alone", self.objects(creatures))
@@ -449,18 +479,21 @@ impl Ctx {
     }
 
     /// "During target opponent's next turn, creatures that player controls attack this
-    /// planeswalker if able."
+    /// planeswalker if able.", or "... attack you if able."
     pub(in crate::render) fn attack_next_turn(
         &mut self,
         rule: &RuleChange,
         duration: Duration,
     ) -> Option<String> {
-        let Governed::PlayersCreaturesAttackPermanentIfAble(permanent) = rule.what else {
-            return None;
+        let permanent = match rule.what {
+            Governed::PlayersCreaturesAttackPermanentIfAble(permanent) => Some(permanent),
+            Governed::PlayersCreaturesAttackYouIfAble => None,
+            _ => return None,
         };
         (duration == Duration::DuringTheirNextTurn).then(|| {
             let whose = self.possessive(rule.players);
-            let attacked = self.objects(permanent);
+            let attacked =
+                permanent.map_or_else(|| "you".to_owned(), |permanent| self.objects(permanent));
             format!(
                 "during {whose} next turn, creatures that player controls attack {attacked} if able"
             )

@@ -361,11 +361,16 @@ static ARBITER_BLK2: CardDef = CardDef {
     tokens: &[],
 };
 
+mod company;
 mod exact;
 mod filtered;
 mod repeated;
 
 const POOL: &[&CardDef] = &[
+    &company::SQUAD,
+    &company::FOLLOWER,
+    &company::PIPER,
+    &company::STORM,
     &exact::ONE,
     &exact::ONE_MENACE,
     &exact::ONE_LURED,

@@ -22,6 +22,35 @@ pub(super) fn alone_instead(attack: bool, block: bool, creatures: Objects) -> Ne
     )]
 }
 
+/// "Unless at least [others] other creatures attack" with one more or fewer, and of the other
+/// declarations.
+pub(super) fn other_company(
+    (attack, block): (bool, bool),
+    creatures: Objects,
+    others: u8,
+) -> Neighbours<Governed> {
+    operands::fixed_object(creatures);
+    let of = |attack, block, others| Governed::UnlessOthers {
+        attack,
+        block,
+        creatures,
+        others,
+    };
+    let numbers = costs::unsigned(others)
+        .filter(|&n| n > 0)
+        .map(|n| (format!("others {n}"), of(attack, block, n)));
+    let sides = [(true, false), (false, true), (true, true)]
+        .into_iter()
+        .filter(|&sides| sides != (attack, block))
+        .map(|(attack, block)| {
+            (
+                format!("others attack {attack} block {block}"),
+                of(attack, block, others),
+            )
+        });
+    numbers.chain(sides).collect()
+}
+
 /// Swaps `Objects::This` and `Objects::AttachedTo` for combat rules that the kernel accepts
 /// only on a creature or on the Aura or Equipment attached to it.
 pub(super) fn self_or_attached(
@@ -270,6 +299,22 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             "any blocker suffices".to_owned(),
             G::MustBeBlocked(attackers),
         )],
+        // Every creature able to, or any one creature.
+        G::MustBlockBy { attackers, .. } => {
+            operands::fixed_object(attackers);
+            vec![
+                ("all must block".to_owned(), G::MustBlock(attackers)),
+                (
+                    "one blocker suffices".to_owned(),
+                    G::MustBeBlocked(attackers),
+                ),
+            ]
+        }
+        // Whether or not another creature attacks.
+        G::AttacksIfOthersAttack(o) => {
+            operands::fixed_object(o);
+            vec![("must attack".to_owned(), G::MustAttack(o))]
+        }
         G::MustBeBlocked(o) => {
             let mut out = vec![("must block".to_owned(), G::MustBlock(o))];
             if is_static {
@@ -493,10 +538,12 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         // Only the ability's controller can be the one who chooses. The players whose creatures
         // block are the rule's, whose neighbours are found with it.
         // A player's creatures attacking a permanent has no neighbour either: the permanent is
-        // `Objects::This`, and no other requirement is said of players.
+        // `Objects::This`, and no other requirement is said of players. One to attack "you" names
+        // nobody else.
         G::ChooseBlocks(_)
         | G::ChooseAttackers(_)
-        | G::PlayersCreaturesAttackPermanentIfAble(_) => Vec::new(),
+        | G::PlayersCreaturesAttackPermanentIfAble(_)
+        | G::PlayersCreaturesAttackYouIfAble => Vec::new(),
         // The other half of "attacks or blocks", and another creature.
         G::BlocksAnyIfAble(o) => {
             let mut out = vec![("must attack".to_owned(), G::MustAttack(o))];

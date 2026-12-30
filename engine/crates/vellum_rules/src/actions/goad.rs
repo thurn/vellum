@@ -177,6 +177,7 @@ pub(crate) fn keep_targets<L: Layout>(
     let toward = |player| {
         attacks_player::obeyed_by(s, t, attacker, rules, player)
             + attacks_player::of_hosts(s, t, attacker, Some(player))
+            + attacks_player::of_effects_on_controller(s, t, attacker, player)
             + attacks_others::obeyed_by(s, t, attacker, player)
     };
     if !t.rules_of(RuleKind::AttacksPermanent).is_empty() {

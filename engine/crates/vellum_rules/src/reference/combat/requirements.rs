@@ -8,7 +8,7 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 use vellum_card::{AbilityKind, Governed, Objects, Players, Words};
-use vellum_kernel::effects::Payload;
+use vellum_kernel::effects::{Affects, Payload};
 
 /// Counts each effect and static ability on a creature as a requirement, independently of the
 /// search's rule set. Requirements to attack a particular player are scored by the destination
@@ -136,6 +136,108 @@ pub(super) fn aimed_requirements<L: Layout>(
             }
         })
         .count()
+}
+
+/// How many other creatures must attack for the creature in `slot` to, or with `attacks` false block,
+/// by the restriction that asks for the most (see CR 508.1c and see CR 509.1b).
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "no other rule change asks for company"
+)]
+pub(super) fn others_needed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    attacks: bool,
+) -> usize {
+    let mut most = 0;
+    for id in crate::continuous::combat_rules::combat_rules_on(s, t, slot).iter() {
+        let (says, others) = match t.rule(id).what {
+            Governed::Alone { attack, block, .. } => (if attacks { attack } else { block }, 1),
+            Governed::UnlessOthers {
+                attack,
+                block,
+                others,
+                ..
+            } => (if attacks { attack } else { block }, usize::from(others)),
+            _ => (false, 0),
+        };
+        if says {
+            most = most.max(others);
+        }
+    }
+    most
+}
+
+/// How many requirements the creature in `slot` has to attack that ask nothing until some creature
+/// attacks: those of every creature its controller has, and its own.
+pub(super) fn once_any_attacks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
+    all_attack_if_any_does(s, t)
+        + creature_requirements(s, t, slot, RuleKind::AttacksIfOthersAttack)
+}
+
+/// How many effects ask the creatures of the controller of the one in `slot` to attack `player`, who
+/// controlled the effect, read of the effects themselves.
+pub(super) fn of_controllers_effects<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> u32 {
+    let whose = s.controller(slot);
+    let mut count = 0;
+    for effect in s.effects() {
+        let Payload::RuleBy(id, by) = effect.payload else {
+            continue;
+        };
+        count += u32::from(
+            matches!(t.rule(id).what, Governed::PlayersCreaturesAttackYouIfAble)
+                && effect.affected == Affects::Player(whose)
+                && !effect.duration.awaits_controller()
+                && !effect.duration.awaits_turn()
+                && by as usize == player.index(),
+        );
+    }
+    count
+}
+
+/// The attackers of `attackers`, by number, that the creature in `slot` must each block if able, once
+/// for each ability that says so of creatures like it (see CR 509.1c).
+pub(super) fn matching_blocks<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    attackers: &[L::Slot],
+) -> Vec<usize> {
+    let mut blocks = Vec::new();
+    for &maker in s.battlefield() {
+        for (index, ability) in s.abilities(t, maker) {
+            let Some(rule) = ability.rule() else {
+                continue;
+            };
+            let Governed::MustBlockBy {
+                attackers: about,
+                blockers,
+            } = rule.what
+            else {
+                continue;
+            };
+            let attacker = if about == Objects::This {
+                Some(maker)
+            } else {
+                s.object(maker).attached_to()
+            };
+            let at = attackers.iter().position(|&other| Some(other) == attacker);
+            if let Some(at) = at
+                && ability.kind() == AbilityKind::Static
+                && blockers.matches(s, t, slot, s.controller(maker), &s.words_of(maker))
+                && crate::interpret::static_condition_holds(s, t, maker, index, ability)
+            {
+                blocks.push(at);
+            }
+        }
+    }
+    blocks
 }
 
 /// How many abilities say that all of the active player's creatures attack if one does.

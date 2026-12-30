@@ -813,6 +813,13 @@ pub enum RuleKind {
     /// ([`vellum_card::Governed::AttackLimitAgainst`], see CR 508.1c). Only a static ability makes
     /// it. Asked of the permanents that say it as attackers are declared.
     PlayerAttackersLimited,
+    /// Each creature that a filter accepts must block the attacker this is about if able (see
+    /// CR 509.1c). Only a static ability of the attacker, or of what is attached to it, makes it. Asked
+    /// of each attacker as blockers are declared.
+    MustBlockBy,
+    /// Once another creature is declared as an attacker, the creature this is about attacks if able
+    /// (see CR 508.1d). Only a static ability of the creature, or of what is attached to it, makes it.
+    AttacksIfOthersAttack,
 }
 
 impl RuleKind {
@@ -820,5 +827,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::PlayerAttackersLimited as usize + 1;
+    pub(super) const COUNT: usize = Self::AttacksIfOthersAttack as usize + 1;
 }

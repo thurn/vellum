@@ -38,7 +38,8 @@ pub(super) struct RefAttacker<L: Layout> {
 pub(super) struct RefBlocker<L: Layout> {
     pub(super) slot: L::Slot,
     already_blocking: bool,
-    alone: bool,
+    /// How many other creatures must block for it to.
+    others_needed: usize,
     needs_greater: bool,
     power: i64,
     /// Its requirements to block one attacker: the attacker's index, and whether it already
@@ -184,10 +185,7 @@ impl<L: Layout> BlockEnv<L> {
             {
                 continue;
             }
-            let alone = combat_rules_on(s, t, slot)
-                .common(t.rules_of(RuleKind::Alone))
-                .iter()
-                .any(|id| matches!(t.rule(id).what, Governed::Alone { block: true, .. }));
+            let others_needed = super::requirements::others_needed(s, t, slot, false);
             let needs_greater = combat_rules_on(s, t, slot)
                 .common(t.rules_of(RuleKind::Alone))
                 .iter()
@@ -233,6 +231,10 @@ impl<L: Layout> BlockEnv<L> {
                     }
                 }
             }
+            let slots: Vec<L::Slot> = attackers.iter().map(|atk| atk.slot).collect();
+            for a_idx in super::requirements::matching_blocks(s, t, slot, &slots) {
+                pairs.push((a_idx, o.blocks(slots[a_idx])));
+            }
             let any = super::creature_requirements(s, t, slot, RuleKind::BlocksAnyIfAble);
             let mut options = vec![0u8];
             for mask in 1u8..(1u8 << attackers.len()) {
@@ -244,7 +246,7 @@ impl<L: Layout> BlockEnv<L> {
                 blockers.push(RefBlocker {
                     slot,
                     already_blocking,
-                    alone,
+                    others_needed,
                     needs_greater,
                     power,
                     pairs: pairs.clone(),
@@ -413,16 +415,14 @@ impl<L: Layout> BlockEnv<L> {
     fn score(&self, current: &[u8]) -> Option<(usize, usize)> {
         let mut total_blockers = 0usize;
         let (mut blocker_mask, mut paid) = (0usize, 0usize);
-        let mut sole_alone = false;
+        let mut others_needed = 0;
         let (mut max_power, mut max_need): (Option<i64>, Option<i64>) = (None, None);
         for (i, b) in self.blockers.iter().enumerate() {
             if b.already_blocking || current[i] != 0 {
                 total_blockers += 1;
                 blocker_mask |= 1 << i;
                 paid |= usize::from(!b.cost.is_zero()) << i;
-                if total_blockers == 1 {
-                    sole_alone = b.alone;
-                }
+                others_needed = others_needed.max(b.others_needed);
                 max_power = Some(max_power.map_or(b.power, |m| m.max(b.power)));
                 if b.needs_greater {
                     max_need = Some(max_need.map_or(b.power, |m| m.max(b.power)));
@@ -430,7 +430,7 @@ impl<L: Layout> BlockEnv<L> {
             }
         }
         if total_blockers > self.limit.min(self.paid_for)
-            || (total_blockers == 1 && sole_alone)
+            || (total_blockers > 0 && others_needed > total_blockers - 1)
             || max_need.is_some_and(|n| max_power.is_none_or(|m| m <= n))
         {
             return None;

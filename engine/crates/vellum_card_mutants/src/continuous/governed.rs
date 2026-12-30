@@ -107,6 +107,12 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             block,
             creatures,
         } => combat::alone_instead(attack, block, creatures),
+        G::UnlessOthers {
+            attack,
+            block,
+            creatures,
+            others,
+        } => combat::other_company((attack, block), creatures, others),
         G::AttackItsOwner(o) => combat::ban_on_attacking_its_owner(o),
         G::AttackItsOwnerOrPlaneswalkers(o) => combat::ban_on_owner_and_planeswalkers(o),
         G::CannotRepeatDefender => combat::ban_on_attacking_its_owner(Objects::This),
@@ -324,6 +330,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::IgnoreOpponentHexproof
         | G::MustAttackYouOrPlaneswalkers
         | G::AllAttackIfAnyDoes
+        | G::AttacksIfOthersAttack(_)
         | G::BeAttackedWithPlaneswalkers
         | G::LookAtExiledWithThis
         | G::CastOncePerType(_) => Vec::new(),
@@ -415,6 +422,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         what @ (G::MustBlock(_)
         | G::MustBeBlocked(_)
         | G::RequireBlock { .. }
+        | G::MustBlockBy { .. }
         | G::BeBlocked(_)
         | G::BlockedBy { .. }
         | G::BlocksOnly { .. }
@@ -431,6 +439,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttacksOthersIfAble(_)
         | G::AttacksPermanentIfAble(..)
         | G::PlayersCreaturesAttackPermanentIfAble(_)
+        | G::PlayersCreaturesAttackYouIfAble
         | G::Alone { .. }
         | G::OnlyAttacksAlone(_)
         | G::CombatLimit { .. }

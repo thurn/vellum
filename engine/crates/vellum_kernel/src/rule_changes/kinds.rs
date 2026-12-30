@@ -200,6 +200,7 @@ impl RuleKind {
             RuleKind::MustBlock
                 | RuleKind::MustBeBlocked
                 | RuleKind::RequireBlock
+                | RuleKind::MustBlockBy
                 | RuleKind::BeBlocked
                 | RuleKind::BlockedBy
                 | RuleKind::IgnoresDefender
@@ -210,6 +211,7 @@ impl RuleKind {
                 | RuleKind::AssignsCombatDamage
                 | RuleKind::MustAttack
                 | RuleKind::AttacksPermanent
+                | RuleKind::AttacksIfOthersAttack
                 | RuleKind::Goaded
                 | RuleKind::Alone
                 | RuleKind::CombatLimit
@@ -237,10 +239,11 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 21] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 23] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::RequireBlock,
+        RuleKind::MustBlockBy,
         RuleKind::BeBlocked,
         RuleKind::BlockedBy,
         RuleKind::IgnoresDefender,
@@ -248,6 +251,7 @@ impl RuleKind {
         RuleKind::BlocksOnly,
         RuleKind::MustAttack,
         RuleKind::AttacksPermanent,
+        RuleKind::AttacksIfOthersAttack,
         RuleKind::Goaded,
         RuleKind::Alone,
         RuleKind::BlocksIfAble,
@@ -296,6 +300,8 @@ impl RuleKind {
                     | RuleKind::AllAttackIfAnyDoes
                     | RuleKind::PlayerAttackersLimited
                     | RuleKind::AttackCostPart
+                    | RuleKind::MustBlockBy
+                    | RuleKind::AttacksIfOthersAttack
                     | RuleKind::ReachAgainst
                     | RuleKind::BlocksShadow
                     | RuleKind::BlockThoughTapped

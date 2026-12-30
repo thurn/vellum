@@ -121,6 +121,20 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::RequireBlock)
         }
+        // Of the attacker with the ability, or of the one that the permanent with it is attached to.
+        // The filter is read of each creature as blockers are declared.
+        Governed::MustBlockBy {
+            attackers: Objects::This | Objects::AttachedTo,
+            blockers,
+        } => {
+            if !of_a_permanent(*blockers)
+                || blockers.needs_a_resolution()
+                || blockers.reads_source_power()
+            {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::MustBlockBy)
+        }
         // Of a group too: "Blue creatures you control can't be blocked.", whose filter is read as
         // blockers are declared.
         what @ Governed::BeBlocked(_) => {
@@ -169,6 +183,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             // another source is not.
             let own_power =
                 blockers == Objects::This && *attackers == vellum_card::Filter::NO_STRONGER_THAN_THIS;
+            // So is the toughness of the creature that the permanent with the ability is attached to.
+            if blockers == Objects::AttachedTo
+                && *attackers == vellum_card::Filter::WEAKER_THAN_BLOCKERS_TOUGHNESS
+            {
+                return for_controller(rule, RuleKind::BlocksOnly);
+            }
             if attackers.needs_a_resolution()
                 || (attackers.reads_source_power() && !own_power)
                 || matches!(
@@ -335,7 +355,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         ) => for_controller(rule, RuleKind::AttacksPermanent),
         // Of the creatures of the players an effect names as it resolves, never of a static
         // ability's ([`super::number`]).
+        // The permanent is the source, or the player to attack is the one who controls the effect.
         Governed::PlayersCreaturesAttackPermanentIfAble(Objects::This)
+        | Governed::PlayersCreaturesAttackYouIfAble
             if matches!(rule.players, Players::Target(_)) =>
         {
             Ok(RuleKind::AttacksPermanent)
@@ -363,6 +385,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                 Err(Unchecked::Players)
             }
         }
+        // Of the creature with the ability, or of the one that the permanent with it is attached to.
+        Governed::AttacksIfOthersAttack(Objects::This | Objects::AttachedTo) => {
+            for_controller(rule, RuleKind::AttacksIfOthersAttack)
+        }
         // Of the creature an effect goads, never of a static ability's ([`super::registration::named_by`]).
         Governed::Goaded => for_controller(rule, RuleKind::Goaded),
         // Of the creatures a filter accepts as attackers are declared, or of those that a static
@@ -386,6 +412,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             attack,
             block,
             creatures: Objects::This | Objects::AttachedTo,
+        } if attack || block => for_controller(rule, RuleKind::Alone),
+        Governed::UnlessOthers {
+            attack,
+            block,
+            creatures: Objects::This | Objects::AttachedTo,
+            others: 1..,
         } if attack || block => for_controller(rule, RuleKind::Alone),
         // Of the same creatures, or of the creature an effect names as it resolves.
         Governed::OnlyAttacksAlone(Objects::This | Objects::AttachedTo | Objects::Target(_)) => {
@@ -491,8 +523,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttacksOthersIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
+        | Governed::PlayersCreaturesAttackYouIfAble
+        | Governed::AttacksIfOthersAttack(_)
+        | Governed::MustBlockBy { .. }
         | Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
+        | Governed::UnlessOthers { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::AttackLimitAgainst(..)

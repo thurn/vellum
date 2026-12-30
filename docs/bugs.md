@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Two identical tokens that can't attack alone could not attack together, nor
+  block together, while the engine held them as one stack. The search for a
+  legal declaration listed the stack as a single creature, so it found no
+  company for the first token. `list_tokens` in `combat/requirements/company.rs`
+  and `BlockBoard::tokens_for_company` now count as many tokens as the
+  restriction can ask for. Writing the same restriction for "at least two other
+  creatures" found it. Guard: the tests in `combat/stacks/company.rs` of
+  `vellum_rules_tests`.
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The
@@ -104,6 +113,7 @@ was not found and fixed in the same session. Newest first.
   `escape::a_card_with_no_mana_cost_is_not_cast_for_granted_escape` and
   `retrace::granted_retrace_is_paid_beside_a_conditional_alternative_cost`. The
   options are listed by hand for each grant, so no lint covers the class.
+
 - A game stopped at a target question with no option when a player left while
   "for each opponent, up to one target" was being answered. The caster had
   announced one target for each of two opponents, and one of them left.
@@ -13439,6 +13449,7 @@ was not found and fixed in the same session. Newest first.
   choice that may end. Guard: the scenarios for `Armored Skyhunter` and
   `Inventory Management` in `vellum_cards::library::former_attachments`, which
   decline.
+
 - `Forbidding Spirit`'s "until your next turn, creatures can't attack you or
   planeswalkers you control unless their controller pays {2} for each of those
   creatures" charged nothing: every creature attacked for free. The sum of the

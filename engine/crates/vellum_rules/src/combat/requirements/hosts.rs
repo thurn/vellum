@@ -22,10 +22,11 @@
 //!
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
+use super::company::list_tokens;
 use super::crowded;
 use super::solitary::may_join;
 use super::{
-    Aim, AttackBoard, AttackPick, Chosen, attack_limit, cant_attack_alone, free_places,
+    Aim, AttackBoard, AttackPick, Chosen, attack_limit, company_to_attack, free_places,
     must_attack_count_at, needs_greater_power_to_attack,
 };
 use crate::bitboard::Bitboard;
@@ -163,13 +164,7 @@ impl Hosts {
             return Ok(Hosts { unmet, creatures });
         }
         if L::Multiplicity::SUPPORTED {
-            for at in 0..eligible.len() {
-                let tokens =
-                    usize::try_from(s.multiplicity(eligible[at].slot)).unwrap_or(usize::MAX);
-                for _ in 1..tokens.min(unmet.len()) {
-                    eligible.push(eligible[at]);
-                }
-            }
+            list_tokens(s, eligible, unmet.len());
         }
         for (at, &AttackPick { slot, .. }) in eligible.iter().enumerate() {
             if attack_parts::owes(s, t, slot) {
@@ -256,8 +251,8 @@ impl Hosts {
                 let its = board.eligible[other.at];
                 !creature.funds
                     && !other.funds
-                    && (its.required, its.alone, its.power, its.needs_greater)
-                        == (pick.required, pick.alone, pick.power, pick.needs_greater)
+                    && (its.required, its.company, its.power, its.needs_greater)
+                        == (pick.required, pick.company, pick.power, pick.needs_greater)
                     && other.toward == creature.toward
                     && !is_extra(creature.at)
                     && !is_extra(other.at)
@@ -284,13 +279,14 @@ impl Hosts {
         Ok(best)
     }
 
-    /// The same with `toll` fewer requirements on each creature, wherever it attacks
-    /// ([`AttackBoard::less`]).
-    pub(super) fn less(&self, toll: u32) -> Hosts {
+    /// The same without the requirements that `of` counts of each creature of `board`, wherever it
+    /// attacks ([`AttackBoard::less`]).
+    pub(super) fn less<S: SlotId>(&self, board: &AttackBoard<S>, of: &dyn Fn(S) -> u32) -> Hosts {
         let mut hosts = self.without(None);
         for creature in &mut hosts.creatures {
+            let fewer = of(board.eligible[creature.at].slot);
             for own in creature.toward.iter_mut().flatten() {
-                *own = own.saturating_sub(toll);
+                *own = own.saturating_sub(fewer);
             }
         }
         hosts
@@ -344,7 +340,7 @@ impl<S: SlotId> Joining<S> {
             } else {
                 0
             },
-            alone: cant_attack_alone(s, t, slot),
+            company: company_to_attack(s, t, slot),
             power: s.power(t, slot).to_i64(),
             needs_greater: needs_greater_power_to_attack(s, t, slot),
         };
@@ -402,7 +398,7 @@ fn keep_targets_in_force<L: Layout>(
     for &slot in (s.battlefield().iter()).filter(|&&slot| declared.contains(slot)) {
         chosen = chosen.with(
             0,
-            cant_attack_alone(s, t, slot),
+            company_to_attack(s, t, slot),
             s.power(t, slot).to_i64(),
             needs_greater_power_to_attack(s, t, slot),
         );

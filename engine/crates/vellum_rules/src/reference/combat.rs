@@ -156,6 +156,7 @@ fn goad_requirements<L: Layout>(
                 + u32::try_from(aimed_requirements(s, t, slot, p))
                     .expect("fewer effects than fit in u32")
                 + crate::combat::attacks_player::of_hosts(s, t, slot, Some(p))
+                + requirements::of_controllers_effects(s, t, slot, p)
                 + crate::combat::attacks_others::obeyed_by(s, t, slot, p)
         })
         .max()
@@ -241,12 +242,8 @@ fn enumerate_attacks<L: Layout>(
     let choices: Vec<Vec<Place<L>>> = (eligible.iter())
         .map(|&slot| prices.choices(s, t, slot))
         .collect::<Option<_>>()?;
-    let is_alone = |slot: L::Slot| {
-        combat_rules_on(s, t, slot)
-            .common(t.rules_of(RuleKind::Alone))
-            .iter()
-            .any(|id| matches!(t.rule(id).what, Governed::Alone { attack: true, .. }))
-    };
+    // How many others must attack beside a creature, by each rule that says so.
+    let others_needed = |slot: L::Slot| requirements::others_needed(s, t, slot, true);
     let needs_greater = |slot: L::Slot| {
         combat_rules_on(s, t, slot)
             .common(t.rules_of(RuleKind::Alone))
@@ -264,7 +261,8 @@ fn enumerate_attacks<L: Layout>(
             .iter()
             .any(|id| matches!(t.rule(id).what, Governed::OnlyAttacksAlone(_)))
     };
-    let toll = requirements::all_attack_if_any_does(s, t);
+    // Requirements that count only once some creature attacks.
+    let toll = |slot| requirements::once_any_attacks(s, t, slot);
     let crowded = crowded::counts(s, t, eligible, &needs_greater);
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
@@ -273,7 +271,7 @@ fn enumerate_attacks<L: Layout>(
             return 0;
         }
         creature_requirements(s, t, slot, RuleKind::MustAttack)
-            + toll
+            + toll(slot)
             + goad_requirements(s, t, slot, s.defending_players(), s.defending_players())
     };
 
@@ -313,7 +311,7 @@ fn enumerate_attacks<L: Layout>(
         if chosen.len() > limit {
             continue;
         }
-        if chosen.len() == 1 && is_alone(chosen[0]) {
+        if (chosen.iter()).any(|&slot| others_needed(slot) > chosen.len() - 1) {
             continue;
         }
         if chosen.iter().any(|&slot| needs_greater(slot)) {
@@ -344,7 +342,10 @@ fn enumerate_attacks<L: Layout>(
         if required_free || crowded {
             best = best.max(Some(obeyed));
             // Every creature required at all has these requirements, which no attack at all obeys.
-            let tolls = toll * of_each.iter().filter(|&&of| of > 0).count();
+            let tolls: usize = (chosen.iter().zip(&of_each))
+                .filter(|&(_, &of)| of > 0)
+                .map(|(&slot, _)| toll(slot))
+                .sum();
             best_without_toll = best_without_toll.max(obeyed - tolls);
         }
     }

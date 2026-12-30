@@ -185,7 +185,7 @@ impl Malformed {
                 "`Duration::WhileMonarch` is only for `Effect::Modify`, and names one player, `Players::Target` or `Players::ThatPlayer`"
             }
             Malformed::DuringTheirNextTurn => {
-                "`Duration::DuringTheirNextTurn` is only for `Effect::ChangeRule` with `When::Never` and `Governed::CastSpells`, `Governed::TakeStep` or `Governed::TakePhase`, `Governed::AttackYou`, `Governed::AttackYouOrYourPlaneswalkers` or `Governed::AttackYouOrYourPermanents` of `Players::ThatPlayer`, or of a requirement to attack about a target or `Objects::Those`: nothing else waits for a player's next turn to begin"
+                "`Duration::DuringTheirNextTurn` is only for `Effect::ChangeRule` with `When::Never` and `Governed::CastSpells`, `Governed::TakeStep` or `Governed::TakePhase`, `Governed::AttackYou`, `Governed::AttackYouOrYourPlaneswalkers` or `Governed::AttackYouOrYourPermanents` of `Players::ThatPlayer`, `Governed::PlayersCreaturesAttackPermanentIfAble`, `Governed::PlayersCreaturesAttackYouIfAble`, or of a requirement to attack about a target or `Objects::Those`: nothing else waits for a player's next turn to begin"
             }
             Malformed::LookedAt => "Objects::LookedAt needs a preceding Effect::LookAt",
             Malformed::LastKnown => {

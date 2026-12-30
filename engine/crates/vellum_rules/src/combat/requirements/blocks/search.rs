@@ -10,7 +10,7 @@
 
 use super::additional::{Few, FewBlocks, Placed};
 use super::{
-    BlockBoard, BlockPair, TrackedAttacker, can_block_restricted, cant_block_alone,
+    BlockBoard, BlockPair, TrackedAttacker, can_block_restricted, company_to_block,
     needs_greater_power_to_block,
 };
 use crate::card::Types;
@@ -19,30 +19,26 @@ use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
 use vellum_kernel::Number as _;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// Running count and power summary of blockers chosen in [`BlockSearch`].
 #[derive(Clone, Copy, Default)]
 pub(super) struct BlockerState {
     pub(super) total: u16,
-    pub(super) sole_alone: bool,
+    /// The fewest blockers that a declaration with these has ([`company_to_block`]).
+    pub(super) company: u16,
     pub(super) max_power: Option<i64>,
     pub(super) max_need: Option<i64>,
 }
 
 impl BlockerState {
-    pub(super) fn add(self, count: u16, alone: bool, power: i64, needs_greater: bool) -> Self {
+    pub(super) fn add(self, count: u16, company: u16, power: i64, needs_greater: bool) -> Self {
         if count == 0 {
             return self;
         }
-        let total = self.total + count;
         Self {
-            total,
-            sole_alone: total == 1
-                && if self.total == 0 {
-                    alone
-                } else {
-                    self.sole_alone
-                },
+            total: self.total + count,
+            company: self.company.max(company),
             max_power: Some(self.max_power.map_or(power, |m| m.max(power))),
             max_need: if needs_greater {
                 Some(self.max_need.map_or(power, |m| m.max(power)))
@@ -62,7 +58,8 @@ struct NormalClass {
     /// ([`RuleKind::BlocksAnyIfAble`](crate::state::RuleKind)).
     pairs: Vec<u32>,
     can_block_plain: bool,
-    alone: bool,
+    /// The fewest blockers that a declaration with one has ([`company_to_block`]).
+    company: u16,
     power: i64,
     needs_greater: bool,
     count: u16,
@@ -83,7 +80,8 @@ struct AnyClass {
     /// How many requirements to block each blocker of the class obeys by blocking anything.
     required: u32,
     can_block_plain: bool,
-    alone: bool,
+    /// The fewest blockers that a declaration with one has ([`company_to_block`]).
+    company: u16,
     power: i64,
     needs_greater: bool,
     count: u16,
@@ -97,7 +95,8 @@ pub(super) struct BlockSearch {
     normal: Vec<NormalClass>,
     any: Vec<AnyClass>,
     pub(super) limit: u16,
-    pub(super) has_any_alone: bool,
+    /// The most company that any blocker needs, 0 if none needs any.
+    pub(super) most_company: u16,
     pub(super) has_any_greater: bool,
     pub(super) goal: Option<u32>,
     pub(super) best: Option<u32>,
@@ -151,7 +150,7 @@ pub(super) fn best_block<L: Layout>(
     }
 
     let mut initial = BlockerState::default();
-    let mut has_any_alone = false;
+    let mut most_company = 0u16;
     let mut has_any_greater = false;
     let mut base_any_restricted = vec![0u16; tracked_attackers.len()];
     let mut normal: Vec<NormalClass> = Vec::new();
@@ -179,9 +178,21 @@ pub(super) fn best_block<L: Layout>(
     };
     let mut pairs_fixed = 0u32;
     let mut pairs_at_minimum: Vec<usize> = Vec::new();
-    for (slot, derived) in s.permanents_with_derived() {
+    // Each creature, with whether it is the proposed blocker and how many of its tokens are left. The
+    // other tokens of a stack that the proposed blocker is one of come after it, as its company.
+    let creatures = s.permanents_with_derived().flat_map(|(slot, derived)| {
+        let is_extra = extra_block.is_some_and(|(blocker, _)| blocker == slot);
+        let tokens = if L::Multiplicity::SUPPORTED && board.has_alone_rule {
+            board.tokens_for_company(s, slot)
+        } else {
+            1
+        };
+        let rest = is_extra && tokens > 1 && !s.object(slot).is_blocking();
+        let first = (slot, derived, is_extra, tokens);
+        std::iter::once(first).chain(rest.then(|| (slot, derived, false, tokens - 1)))
+    });
+    for (slot, derived, is_extra_blocker, tokens) in vellum_card::OneAtATime(creatures) {
         let o = s.object(slot);
-        let is_extra_blocker = extra_block.is_some_and(|(eb, _)| eb == slot);
         // Another defending player's blockers are no company for a creature that can't block
         // alone and fill no limit of this player's (see CR 802.4b): `declared` holds only
         // the blockers that count.
@@ -191,15 +202,15 @@ pub(super) fn best_block<L: Layout>(
         let is_blocking = o.is_blocking() || is_extra_blocker;
         if is_blocking {
             pairs_fixed += board.any_required(slot);
-            let alone = board.has_alone_rule && cant_block_alone(s, t, slot);
+            let company = company_to_block(s, t, slot);
             let needs_greater = board.has_alone_rule && needs_greater_power_to_block(s, t, slot);
             let power = if board.has_alone_rule {
                 s.power(t, slot).to_i64()
             } else {
                 0
             };
-            initial = initial.add(1, alone, power, needs_greater);
-            has_any_alone |= alone;
+            initial = initial.add(1, company, power, needs_greater);
+            most_company = most_company.max(company);
             has_any_greater |= needs_greater;
             let pairs = if required_pairs.is_empty() {
                 Vec::new()
@@ -244,7 +255,7 @@ pub(super) fn best_block<L: Layout>(
                         tracked: open,
                         required: 0,
                         can_block_plain: false,
-                        alone,
+                        company,
                         power,
                         needs_greater,
                         declared: true,
@@ -290,14 +301,14 @@ pub(super) fn best_block<L: Layout>(
         if tracked.is_empty() && !can_block_plain {
             continue;
         }
-        let alone = board.has_alone_rule && cant_block_alone(s, t, slot);
+        let company = company_to_block(s, t, slot);
         let needs_greater = board.has_alone_rule && needs_greater_power_to_block(s, t, slot);
         let power = if board.has_alone_rule {
             s.power(t, slot).to_i64()
         } else {
             0
         };
-        has_any_alone |= alone;
+        most_company = most_company.max(company);
         has_any_greater |= needs_greater;
         let pairs = if required_pairs.is_empty() {
             vec![0; board.tracked.len()]
@@ -311,17 +322,18 @@ pub(super) fn best_block<L: Layout>(
             0
         };
         if left > 0 && (chooses || left < tracked.len()) {
-            few.push(FewBlocks {
+            let blocks = FewBlocks {
                 pairs: tracked.iter().map(|&i| pairs[i]).collect(),
                 tracked,
                 required,
                 can_block_plain,
-                alone,
+                company,
                 power,
                 needs_greater,
                 declared: false,
                 left,
-            });
+            };
+            few.extend(std::iter::repeat_n(blocks, usize::from(tokens)));
         } else if left > 0 {
             let mut unrestricted = Vec::new();
             let mut restricted = Vec::new();
@@ -343,11 +355,11 @@ pub(super) fn best_block<L: Layout>(
                     && c.restricted_pairs == restricted_pairs
                     && c.required == required
                     && c.can_block_plain == can_block_plain
-                    && c.alone == alone
+                    && c.company == company
                     && c.power == power
                     && c.needs_greater == needs_greater
             }) {
-                existing.count += 1;
+                existing.count += tokens;
             } else {
                 let unrestricted_mb = unrestricted.iter().map(|&i| tracked_attackers[i].mb).sum();
                 let restricted_mb = restricted.iter().map(|&i| tracked_attackers[i].mb).sum();
@@ -358,10 +370,10 @@ pub(super) fn best_block<L: Layout>(
                     restricted_pairs,
                     required,
                     can_block_plain,
-                    alone,
+                    company,
                     power,
                     needs_greater,
-                    count: 1,
+                    count: tokens,
                     unrestricted_mb,
                     restricted_mb,
                 });
@@ -383,21 +395,21 @@ pub(super) fn best_block<L: Layout>(
                 c.tracked == tracked
                     && c.pairs == class_pairs
                     && c.can_block_plain == can_block_plain
-                    && c.alone == alone
+                    && c.company == company
                     && c.power == power
                     && c.needs_greater == needs_greater
             }) {
-                existing.count += 1;
+                existing.count += tokens;
             } else {
                 let max_mb = tracked.iter().map(|&i| gain(i)).max().unwrap_or(0);
                 normal.push(NormalClass {
                     tracked,
                     pairs: class_pairs,
                     can_block_plain,
-                    alone,
+                    company,
                     power,
                     needs_greater,
-                    count: 1,
+                    count: tokens,
                     max_mb,
                 });
             }
@@ -442,7 +454,7 @@ pub(super) fn best_block<L: Layout>(
         normal,
         any,
         limit,
-        has_any_alone,
+        most_company,
         has_any_greater,
         goal,
         best: None,
@@ -551,8 +563,8 @@ impl BlockSearch {
         }
 
         let tracked_len = self.normal[class_idx].tracked.len();
-        let has_plain =
-            self.normal[class_idx].can_block_plain && (self.has_any_alone || self.has_any_greater);
+        let has_plain = self.normal[class_idx].can_block_plain
+            && (self.most_company > 0 || self.has_any_greater);
         let total_opts = tracked_len + usize::from(has_plain);
 
         if opt_idx == total_opts || left == 0 || rem_limit == 0 {
@@ -568,20 +580,15 @@ impl BlockSearch {
             return;
         }
 
-        let class_alone = self.normal[class_idx].alone;
+        let class_company = self.normal[class_idx].company;
         let class_power = self.normal[class_idx].power;
         let class_needs_greater = self.normal[class_idx].needs_greater;
-        let alone_need = if self.has_any_alone {
-            2u16.saturating_sub(state.total)
-        } else {
-            0
-        };
         let greater_need = u16::from(
             self.has_any_greater
                 && !class_needs_greater
                 && state.max_power.is_none_or(|m| class_power > m),
         );
-        let company_need = alone_need.max(greater_need);
+        let company_need = (self.most_company.saturating_sub(state.total)).max(greater_need);
         if opt_idx < tracked_len {
             let atk = self.normal[class_idx].tracked[opt_idx];
             let pair = self.normal[class_idx].pairs[opt_idx];
@@ -598,7 +605,7 @@ impl BlockSearch {
             for k in (0..=max_k).rev() {
                 counts[atk] += k;
                 self.pairs_chosen += u32::from(k) * pair;
-                let next_state = state.add(k, class_alone, class_power, class_needs_greater);
+                let next_state = state.add(k, class_company, class_power, class_needs_greater);
                 self.search_normal(
                     class_idx,
                     opt_idx + 1,
@@ -618,7 +625,7 @@ impl BlockSearch {
             // Plain attacker option: only useful as company or greater-power anchor.
             let max_k = left.min(rem_limit).min(company_need);
             for k in (0..=max_k).rev() {
-                let next_state = state.add(k, class_alone, class_power, class_needs_greater);
+                let next_state = state.add(k, class_company, class_power, class_needs_greater);
                 self.search_normal(
                     class_idx + 1,
                     0,
@@ -660,7 +667,7 @@ impl BlockSearch {
         }
         let rem_limit = self.limit - state.total;
         let max_k = self.any[any_idx].count.min(rem_limit);
-        let class_alone = self.any[any_idx].alone;
+        let class_company = self.any[any_idx].company;
         let class_power = self.any[any_idx].power;
         let class_needs_greater = self.any[any_idx].needs_greater;
         let restricted_only =
@@ -684,7 +691,7 @@ impl BlockSearch {
                     self.pairs_at_minimum.extend_from_slice(pairs);
                 }
             }
-            let next_state = state.add(k, class_alone, class_power, class_needs_greater);
+            let next_state = state.add(k, class_company, class_power, class_needs_greater);
             self.search_any(
                 any_idx + 1,
                 next_state,
@@ -763,7 +770,7 @@ impl BlockSearch {
     }
 
     /// Evaluates a complete assignment at a leaf, resolving attackers' minimums for `any_number`
-    /// blockers and checking `Alone` and the blocking minimums.
+    /// blockers and checking the company each blocker needs and the blocking minimums.
     #[cold]
     #[inline(never)]
     fn evaluate_leaf(
@@ -773,7 +780,7 @@ impl BlockSearch {
         any_restricted: &[u16],
         any_chosen_restricted_only: &[usize],
     ) {
-        if (state.total == 1 && state.sole_alone)
+        if state.total < state.company
             || state
                 .max_need
                 .is_some_and(|n| state.max_power.is_none_or(|m| m <= n))

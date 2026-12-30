@@ -17,7 +17,9 @@ use super::rule_change::{
 };
 
 pub(crate) mod attack_prices;
+mod barring;
 mod blocked_by;
+mod blockers;
 mod counted_cost;
 mod counter_tax;
 mod defender_against;
@@ -34,8 +36,10 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
+pub(crate) use barring::players_barring;
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::{one_blocker_requirements, refuses_blocker};
+pub(crate) use blockers::{blocks_only_allows, required_blockers, required_by_filter};
 pub(crate) use counter_tax::{
     attacks_for_free, tax_per_counter, tax_per_counter_in_force, tax_per_counter_possible,
 };
@@ -339,92 +343,6 @@ pub(crate) fn any_rule_in_force<L: Layout>(
                 (rules.common(of_kind).iter()).any(|id| said(id, None, holder, &Words::NONE))
             })
         })
-}
-
-/// Whether each blocking restriction on `blocker` allows it to block `attacker`
-/// (see [CR 509.1b]): "If any restrictions are being disobeyed, the declaration of
-/// blockers is illegal." Each rule's filter is read against the attacker's current
-/// characteristics, for the controller and with the words of the permanent whose static ability
-/// makes the rule: the blocker, or each Aura or Equipment attached to it (see CR 109.5). A rule that
-/// a resolved effect started on the blocker is read for the controller of that effect, whom each
-/// such effect keeps ([`Continuous::RuleBy`](crate::state::Continuous::RuleBy)), and the card table
-/// accepts no filter that uses words in one.
-///
-/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-#[cold]
-#[inline(never)]
-pub(crate) fn blocks_only_allows<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    blocker: L::Slot,
-    attacker: L::Slot,
-) -> bool {
-    let of_kind = t.rules_of(RuleKind::BlocksOnly);
-    if of_kind.is_empty() {
-        return true;
-    }
-    !any_rule_in_force(s, t, blocker, of_kind, &mut |id, (_, you), words| {
-        let Governed::BlocksOnly {
-            blockers,
-            attackers,
-        } = t.rule(id).what
-        else {
-            unreachable!("a rule restricting a blocker's attackers");
-        };
-        if *attackers == vellum_card::Filter::NO_STRONGER_THAN_THIS {
-            return s.power(t, attacker) > s.power(t, blocker);
-        }
-        if blockers == Objects::AttachedTo {
-            return !attached_makers(s, t, blocker, id).all(|maker| {
-                attackers.matches(s, t, attacker, s.controller(maker), &s.words_of(maker))
-            });
-        }
-        if !matches!(blockers, Objects::This | Objects::All { .. }) {
-            return (s.object_rule_numbers(s.object_ref(blocker), Rules::NONE.with(id)))
-                .filter_map(|seat| Seat::ALL.get(usize::try_from(seat).ok()?).copied())
-                .any(|you| !attackers.matches(s, t, attacker, you, words));
-        }
-        !attackers.matches(s, t, attacker, you, words)
-    })
-}
-
-/// Each requirement on this attacker names a set of possible blockers. See CR 509.1c:
-/// "The defending player checks each creature they control to see whether it's affected
-/// by any requirements". The declaration decides which of these creatures can actually block.
-#[cold]
-pub(crate) fn required_blockers<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    attacker: L::Slot,
-    defender: Seat,
-    rules: Rules,
-) -> Vec<crate::bitboard::Bitboard<L::Slot>> {
-    let mut sets = Vec::new();
-    for id in rules.common(t.rules_of(RuleKind::RequireBlock)).iter() {
-        let Governed::RequireBlock {
-            attackers,
-            blockers: &Objects::All { filter, .. },
-        } = t.rule(id).what
-        else {
-            unreachable!("only a battlefield filter is registered");
-        };
-        let mut add = |maker| {
-            let candidates = s.permanents().slots().filter(|slot| {
-                s.controller(slot) == defender
-                    && s.derived(slot).types.contains(vellum_card::Types::CREATURE)
-                    && filter.matches(s, t, slot, s.controller(maker), &s.words_of(maker))
-            });
-            if !candidates.is_empty() {
-                sets.push(candidates);
-            }
-        };
-        if attackers == Objects::AttachedTo {
-            attached_makers(s, t, attacker, id).for_each(add);
-        } else {
-            add(attacker);
-        }
-    }
-    sets
 }
 
 /// The Auras and Equipment attached to the creature in `slot` that make the rule `id` about it
@@ -732,96 +650,4 @@ fn forbidden_in_this_phase<L: Layout>(
         };
         of_kind.contains(id) && filter.matches(s, t, slot, you, &vellum_card::Words::NONE)
     })
-}
-
-/// Whom the rule changes of [`RuleKind::CantAttackYou`] keep the creature in `slot` from
-/// attacking (see [CR 508.1c]).
-pub(crate) struct Barring {
-    /// The controllers of the permanents that say it can't attack them or their planeswalkers, and
-    /// its owner, if it says that it can't attack them or theirs.
-    pub(crate) with_planeswalkers: crate::PlayerSet,
-    /// Those of them whose permanents say it can't attack any permanent they control.
-    pub(crate) with_permanents: crate::PlayerSet,
-    /// Its owner, if it says that it can't attack its owner, and the players it attacked this turn,
-    /// if it says that it can't attack them again.
-    pub(crate) alone: crate::PlayerSet,
-}
-
-/// The players the creature in `slot` can't attack ([`Barring`]): those whose permanents' static
-/// abilities make one of `of_kind`, not empty, whose condition holds, and which is about the
-/// creature: its filter, read for that controller, accepts the creature, or it is about the creature
-/// the permanent is attached to. Also the creature's owner, if an ability of its own says so.
-///
-/// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
-/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-#[cold]
-#[inline(never)]
-pub(crate) fn players_barring<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    of_kind: Rules,
-) -> Barring {
-    let lost = s.any_abilities_lost();
-    let mut with_planeswalkers = crate::PlayerSet::default();
-    let mut with_permanents = crate::PlayerSet::default();
-    let mut alone = crate::PlayerSet::default();
-    for (maker, d) in s.permanents_with_derived() {
-        for id in object_rules(s, t, maker).common(of_kind).iter() {
-            let holds = || {
-                (!lost || maker_of(s, t, maker, id).is_some())
-                    && own_condition_holds(s, t, maker, id)
-            };
-            let what = t.rule(id).what;
-            if let Governed::AttackYouOrYourPlaneswalkers(Objects::All { filter, .. }) = what {
-                if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
-                    with_planeswalkers.insert(d.controller);
-                }
-            } else if let Governed::AttackYouOrYourPlaneswalkers(Objects::AttachedTo) = what {
-                // "Enchanted creature can't attack you or planeswalkers you control": "you" is
-                // whoever controls the Aura now (see [CR 109.5]).
-                if s.object(maker).attached_to() == Some(slot) && holds() {
-                    with_planeswalkers.insert(d.controller);
-                }
-            } else if let Governed::AttackYouOrYourPermanents(Objects::All { filter, .. }) = what {
-                if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
-                    with_planeswalkers.insert(d.controller);
-                    with_permanents.insert(d.controller);
-                }
-            } else if let Governed::AttackYou(Objects::All { filter, .. }) = what {
-                if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
-                    alone.insert(d.controller);
-                }
-            } else if let Governed::AttackItsOwner(Objects::This) = what {
-                if maker == slot
-                    && holds()
-                    && let Some(owner) = s.object(slot).owner()
-                {
-                    alone.insert(owner);
-                }
-            } else if let Governed::AttackItsOwnerOrPlaneswalkers(Objects::This) = what {
-                if maker == slot
-                    && holds()
-                    && let Some(owner) = s.object(slot).owner()
-                {
-                    with_planeswalkers.insert(owner);
-                }
-            } else if matches!(what, Governed::CannotRepeatDefender) {
-                // See CR 508.6: the players it was declared attacking this turn, of whom a
-                // planeswalker's controller is none.
-                if maker == slot && holds() {
-                    alone = alone.union(s.players_attacked(slot));
-                }
-            } else if let Governed::AttackNearest(_) = what {
-                // `combat::direction` reads it for the creature's controller.
-            } else {
-                unreachable!("a rule change of the kind that keeps creatures from attacking you");
-            }
-        }
-    }
-    Barring {
-        with_planeswalkers,
-        with_permanents,
-        alone,
-    }
 }

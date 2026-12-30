@@ -151,6 +151,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
         | Governed::RequireBlock { .. }
+        | Governed::MustBlockBy { .. }
         | Governed::BeBlocked(_)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
@@ -162,14 +163,17 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttacksPlayerIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
+        | Governed::PlayersCreaturesAttackYouIfAble
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::AttackLimitAgainst(..)
         | Governed::AllAttackIfAnyDoes
+        | Governed::AttacksIfOthersAttack(_)
         | Governed::GoadedMatching(_)
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
+        | Governed::UnlessOthers { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::BlockedBy { .. }

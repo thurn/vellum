@@ -31,6 +31,32 @@ pub(super) fn all_attack_if_any_does() -> &'static str {
     "if a creature an opponent controls attacks, all creatures that opponent controls attack if able"
 }
 
+/// "[Subject] can't attack unless at least two other creatures attack.", and a sentence of its own that
+/// says the same of blocking ([`Governed::UnlessOthers`]).
+pub(super) fn unless_others(subject: &str, (attack, block): (bool, bool), others: u8) -> String {
+    let sentence = |verb: &str| {
+        if others == 1 {
+            format!("{subject} can't {verb} unless at least one other creature {verb}s")
+        } else {
+            let others = number(others);
+            format!("{subject} can't {verb} unless at least {others} other creatures {verb}")
+        }
+    };
+    let said: Vec<String> = [(attack, "attack"), (block, "block")]
+        .into_iter()
+        .filter(|&(says, _)| says)
+        .map(|(_, verb)| sentence(verb))
+        .collect();
+    let mut text = said.join(".\n");
+    // The second sentence is a paragraph of its own.
+    if let (true, Some(first)) = (said.len() == 2, subject.chars().next()) {
+        let second = said[0].len() + 2;
+        let end = second + first.len_utf8();
+        text.replace_range(second..end, &first.to_uppercase().collect::<String>());
+    }
+    text
+}
+
 impl Ctx {
     /// "Choose up to two target attacking creatures. For each of them, you may reselect which
     /// player or permanent that creature is attacking" (see CR 508.7).

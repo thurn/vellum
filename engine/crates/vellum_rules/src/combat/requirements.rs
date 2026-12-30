@@ -40,22 +40,27 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 mod attack_scores;
 mod blocks;
+mod company;
 mod crowded;
 mod hosts;
+mod if_others;
 mod places;
 mod solitary;
 mod toll;
 
 pub(super) use attack_scores::needs_greater_power_to_attack;
-use attack_scores::{Chosen, attack_greater_power_unmet, best_of, needs_greater_power_to_block};
+use attack_scores::{
+    Chosen, OptionalPick, attack_greater_power_unmet, best_of, needs_greater_power_to_block,
+};
 use blocks::BlockBoard;
+use company::{can_be_completed, declared_short, list_tokens, most_company, pays_for_the_rest};
 pub(super) use hosts::keep_targets;
 use hosts::{Hosts, Joining};
 use places::free_places;
 pub(super) use places::leaves_a_requirement;
 pub use solitary::only_attacks_alone;
-use solitary::{Solitary, cant_block_alone};
-pub(super) use solitary::{cant_attack_alone, may_join};
+use solitary::{Solitary, company_to_block};
+pub(super) use solitary::{company_to_attack, may_join};
 
 /// Populates the legal attacker picks (including `Opt::Done` and banding options) when
 /// [`Capability::CombatRequirements`] is set ([CR 508.1c], [CR 508.1d]).
@@ -113,9 +118,9 @@ pub(super) fn attack_options<L: Layout>(
     } else {
         hosts::unmet(s, t, declared)
     };
-    let toll = toll::count(s, t);
+    let conditional = toll::conditional_possible(s, t);
     let has_requirement = !waived
-        && (toll > 0
+        && (conditional
             || !unmet.is_empty()
             || !(t.rules_of(RuleKind::MustAttack))
                 .union(t.rules_of(RuleKind::Goaded))
@@ -166,7 +171,7 @@ pub(super) fn attack_options<L: Layout>(
             .filter(|&&slot| declared.contains(slot))
         {
             let pick = rules(slot)?;
-            chosen = chosen.with(pick.required, pick.alone, pick.power, pick.needs_greater);
+            chosen = chosen.with(pick.required, pick.company, pick.power, pick.needs_greater);
         }
         let free = if (costs.is_some() && limits_possible(t)) || limits::possible(t) {
             free_places(s, t)?
@@ -184,19 +189,35 @@ pub(super) fn attack_options<L: Layout>(
                 .map(rules)
                 .collect::<Result<_, _>>()?,
         };
+        if L::Multiplicity::SUPPORTED && has_alone {
+            // Tokens of one stack are company for each other.
+            let most = most_company(&board);
+            list_tokens(s, &mut board.eligible, most);
+        }
         let solitary = Solitary::split_from(&mut board, s, t, &unmet, costs)?;
         let hosts = Hosts::of(s, t, unmet, &mut board.eligible, costs)?;
         let goal = (hosts.best(&board, s, t, None, costs)?)
             .max(solitary.best(s, t, None, costs)?)
             .unwrap_or(0);
         let done = chosen.count <= limit
-            && !(chosen.count == 1 && chosen.sole_alone)
+            && !chosen.short_of_company()
             && !chosen.needs_greater_unmet()
             && (chosen.obeyed >= goal
-                || (toll > 0
+                || (conditional
                     && chosen.count == 0
-                    && toll::allows_no_attack(s, t, toll, &board, &hosts, &solitary, costs)?));
-        let paid_company = always_pay.any(|slot| !only_attacks_alone(s, t, slot));
+                    && toll::allows_no_attack(s, t, &board, &hosts, &solitary, costs)?));
+        // The creatures that owe a cost, which are company for the others once they are paid for.
+        let mut payers = Vec::new();
+        if has_alone {
+            for &slot in s.battlefield() {
+                if always_pay.contains(slot) && !only_attacks_alone(s, t, slot) {
+                    payers.push(rules(slot)?);
+                }
+            }
+            if L::Multiplicity::SUPPORTED {
+                list_tokens(s, &mut payers, most_company(&board).max(2));
+            }
+        }
         let allows = |pick: AttackPick<L::Slot>| {
             if only_attacks_alone(s, t, pick.slot) {
                 let best = solitary.best(s, t, Some(pick), costs)?;
@@ -205,24 +226,12 @@ pub(super) fn attack_options<L: Layout>(
             match hosts.best(&board, s, t, Some(pick), costs)? {
                 Some(n) => Ok(n >= goal),
                 // The completions counted add only creatures that can attack for free. One that owes a
-                // cost is company too for a creature that can't attack alone or needs greater power.
-                None if pick.alone
-                    && !pick.needs_greater
-                    && chosen.count == 0
-                    && limit > 1
-                    && goal == 0 =>
-                {
-                    Ok(paid_company && attackable::payable(s, t, pick.slot)?)
-                }
-                None if pick.needs_greater && chosen.count == 0 && limit > 1 && goal == 0 => {
-                    let has_bigger = always_pay.any(|slot| {
-                        !only_attacks_alone(s, t, slot)
-                            && !needs_greater_power_to_attack(s, t, slot)
-                            && s.power(t, slot).to_i64() > pick.power
-                    });
-                    Ok(has_bigger && attackable::payable(s, t, pick.slot)?)
-                }
-                None => Ok::<_, Full>(false),
+                // cost is company too for a creature that can't attack without others or needs
+                // greater power.
+                None => Ok::<_, Full>(
+                    can_be_completed(&board, &payers, pick, goal)
+                        && attackable::payable(s, t, pick.slot)?,
+                ),
             }
         };
         let mut kept = Bitboard::EMPTY;
@@ -254,10 +263,10 @@ pub(super) fn attack_options<L: Layout>(
             }
         }
         // With no attack left to pay for, what is declared obeys as many requirements as it can.
-        let alone = count == 1 && declared.any(|slot| cant_attack_alone(s, t, slot));
+        let short = has_alone && declared_short(s, t, declared, count);
         let greater_unmet = has_alone && attack_greater_power_unmet(s, t, declared);
         (
-            done || (payable.is_empty() && count <= limit && !alone && !greater_unmet),
+            done || (payable.is_empty() && count <= limit && !short && !greater_unmet),
             payable,
         )
     } else {
@@ -457,7 +466,7 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
 }
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements and those
-/// of each group it is in ([`groups`]), those that count once any creature attacks ([`toll`]), if it is goaded those of each player who goaded it, those an effect makes of every creature
+/// of each group it is in ([`groups`]), those that count once any creature attacks ([`toll::conditional`]), if it is goaded those of each player who goaded it, those an effect makes of every creature
 /// ([`attacks_others`]), and of its requirements to attack some players ([`attacks_player`]) those that attacking the
 /// best of the defending players obeys
 /// ([`goad::obeyed_by_attacking`]), or if they are more those that attacking the best permanent
@@ -504,7 +513,7 @@ fn must_attack_count_at<L: Layout>(
     let own = combat_requirement_count(s, t, slot, must_attack.without(toward_players));
     let mut count = u32::try_from(own).expect("fewer requirements than fit in u32")
         + groups::count(s, t, slot, RuleKind::MustAttack)
-        + toll::count(s, t);
+        + toll::conditional(s, t, slot);
     let goaders = s.goaders_of(t, slot);
     let others = attacks_others::count(s, t, slot);
     if !goaders.is_empty()
@@ -517,6 +526,7 @@ fn must_attack_count_at<L: Layout>(
         let toward = |player| {
             attacks_player::obeyed_by(s, t, slot, toward_players, player)
                 + attacks_player::of_hosts(s, t, slot, Some(player))
+                + attacks_player::of_effects_on_controller(s, t, slot, player)
                 + attacks_others::obeyed_by(s, t, slot, player)
         };
         count += match aim {
@@ -539,7 +549,8 @@ fn must_attack_count_at<L: Layout>(
 struct AttackPick<S> {
     slot: S,
     required: u32,
-    alone: bool,
+    /// The fewest attackers that a declaration with it has ([`company_to_attack`]).
+    company: u16,
     power: i64,
     needs_greater: bool,
 }
@@ -558,7 +569,7 @@ impl<S: SlotId> AttackPick<S> {
             0
         };
         let has_alone = !t.rules_of(RuleKind::Alone).is_empty();
-        let alone = has_alone && cant_attack_alone(s, t, slot);
+        let company = company_to_attack(s, t, slot);
         let needs_greater = has_alone && needs_greater_power_to_attack(s, t, slot);
         let power = if has_alone {
             s.power(t, slot).to_i64()
@@ -568,10 +579,15 @@ impl<S: SlotId> AttackPick<S> {
         Ok(AttackPick {
             slot,
             required,
-            alone,
+            company,
             power,
             needs_greater,
         })
+    }
+
+    /// What [`best_of`] counts of it.
+    fn counted(self) -> OptionalPick {
+        (self.required, self.company, self.power, self.needs_greater)
     }
 }
 
@@ -602,7 +618,7 @@ impl<S: SlotId> AttackBoard<S> {
         let mut chosen = self.chosen;
         let mut attackers = self.declared;
         if let Some(pick) = extra {
-            chosen = chosen.with(pick.required, pick.alone, pick.power, pick.needs_greater);
+            chosen = chosen.with(pick.required, pick.company, pick.power, pick.needs_greater);
             attackers.insert(pick.slot);
         }
         // Of a stack listed more than once, one token is the extra attacker.
@@ -611,14 +627,12 @@ impl<S: SlotId> AttackBoard<S> {
         let remaining = (self.eligible.iter().enumerate())
             .filter(|&(at, _)| Some(at) != skipped)
             .map(|(_, &pick)| pick);
-        let counted =
-            |pick: AttackPick<S>| (pick.required, pick.alone, pick.power, pick.needs_greater);
         let best = match costs {
             None => {
                 let optional = match self.free {
-                    None => remaining.map(counted).collect(),
+                    None => remaining.map(AttackPick::counted).collect(),
                     Some(free) => (within(free, remaining.collect()).into_iter())
-                        .map(counted)
+                        .map(AttackPick::counted)
                         .collect(),
                 };
                 best_of(self.limit, chosen, optional)
@@ -654,8 +668,8 @@ fn within<S: SlotId>(free: usize, mut picks: Vec<AttackPick<S>>) -> Vec<AttackPi
 ///
 /// With no free target to attack instead, every requirement is waived, so the question is
 /// only whether a legal completion can be paid for. Adding an attacker never makes one cheaper,
-/// so the declaration itself is the completion to test, or with one more attacker if its one
-/// creature can't attack alone.
+/// so the declaration itself is the completion to test, or with the attackers that its creatures
+/// can't attack without ([`pays_for_the_rest`]).
 ///
 /// With a free target, creatures declared from now on attack it, but those that will tap take
 /// their mana from what pays for the creatures already attacking at a cost.
@@ -681,47 +695,12 @@ fn best_paid_attack<L: Layout>(
         if chosen.count == 0 {
             return Ok(Some(0));
         }
-        if !costs.pays(s, t, paying, attackers)? {
-            return Ok(None);
-        }
-        if chosen.needs_greater_unmet() {
-            if chosen.count >= limit {
-                return Ok(None);
-            }
-            let need = chosen.max_need.expect("unmet need");
-            for other in eligible {
-                if !other.needs_greater && other.power > need {
-                    let mut with_other = attackers;
-                    with_other.insert(other.slot);
-                    if costs.pays(s, t, paying + 1, with_other)? {
-                        return Ok(Some(0));
-                    }
-                }
-            }
-            return Ok(None);
-        }
-        if chosen.count == 1 && chosen.sole_alone {
-            if limit < 2 {
-                return Ok(None);
-            }
-            for other in eligible {
-                if other.needs_greater && chosen.max_power.is_none_or(|m| m <= other.power) {
-                    continue;
-                }
-                let mut with_other = attackers;
-                with_other.insert(other.slot);
-                if costs.pays(s, t, paying + 1, with_other)? {
-                    return Ok(Some(0));
-                }
-            }
-            return Ok(None);
-        }
-        return Ok(Some(0));
+        let others: Vec<_> = eligible.collect();
+        let complete = pays_for_the_rest(s, t, costs, limit, chosen, attackers, paying, &others)?;
+        return Ok(complete.then_some(0));
     }
     if paying == 0 {
-        let optional = eligible
-            .map(|pick| (pick.required, pick.alone, pick.power, pick.needs_greater))
-            .collect();
+        let optional = eligible.map(AttackPick::counted).collect();
         return Ok(best_of(limit, chosen, optional));
     }
     if !costs.pays(s, t, paying, attackers)? {
@@ -730,42 +709,38 @@ fn best_paid_attack<L: Layout>(
 
     let mut classes: Vec<SourceClass<L::Slot>> = Vec::new();
     let mut free = Vec::new();
-    for AttackPick {
-        slot,
-        required,
-        power,
-        needs_greater,
-        ..
-    } in eligible
-    {
+    let mut most_company = chosen.company;
+    for pick in eligible {
+        let (slot, needs) = (pick.slot, (pick.company, pick.needs_greater));
+        most_company = most_company.max(pick.company);
         let Some(source) = costs.tapped_source(s, t, slot) else {
-            free.push((required, false, power, needs_greater));
+            free.push(pick.counted());
             continue;
         };
         if let Some(class) = classes.iter_mut().find(|class| {
             class.source == source
-                && (source != AttackSource::Rich || interchangeable(s, class.members[0].0, slot))
+                && class.needs == needs
+                && (source != AttackSource::Rich || interchangeable(s, class.members[0].slot, slot))
         }) {
-            class.members.push((slot, required, power, needs_greater));
+            class.members.push(pick);
         } else {
             classes.push(SourceClass {
                 source,
-                members: vec![(slot, required, power, needs_greater)],
+                needs,
+                members: vec![pick],
             });
         }
     }
     for class in &mut classes {
         // Given a count to exclude from the funds, take the attackers that obey the most
-        // requirements. At least one attacker already attacks the player, so none of these
-        // creatures would attack alone.
-        vellum_kernel::sorting::by_key(&mut class.members, |&(_, required, _, _)| {
-            std::cmp::Reverse(required)
-        });
+        // requirements.
+        vellum_kernel::sorting::by_key(&mut class.members, |pick| std::cmp::Reverse(pick.required));
     }
-    classes.sort_unstable_by_key(|class| std::cmp::Reverse(class.members[0].1));
+    classes.sort_unstable_by_key(|class| std::cmp::Reverse(class.members[0].required));
     let search = PaidAttackSearch {
         limit,
         free: &free,
+        most_company: usize::from(most_company),
         pays: |attackers| costs.pays(s, t, paying, attackers),
     };
     let mut best = None;
@@ -775,12 +750,16 @@ fn best_paid_attack<L: Layout>(
 
 struct SourceClass<S> {
     source: AttackSource,
-    members: Vec<(S, u32, i64, bool)>,
+    /// The company each member needs, and whether it needs greater power beside it.
+    needs: (u16, bool),
+    members: Vec<AttackPick<S>>,
 }
 
 struct PaidAttackSearch<'a, P> {
     limit: usize,
-    free: &'a [attack_scores::OptionalPick],
+    free: &'a [OptionalPick],
+    /// The most attackers that any creature needs a declaration with it to have.
+    most_company: usize,
     pays: P,
 }
 
@@ -803,33 +782,31 @@ impl<P> PaidAttackSearch<'_, P> {
             return Ok(());
         }
         let mut all = self.free.to_vec();
-        all.extend(classes.iter().flat_map(|class| {
-            class
-                .members
+        all.extend(
+            classes
                 .iter()
-                .map(|&(_, req, power, ng)| (req, false, power, ng))
-        }));
+                .flat_map(|class| class.members.iter().map(|&pick| pick.counted())),
+        );
         let upper = best_of(self.limit, chosen, all);
         for (i, class) in classes.iter().enumerate() {
             let mut chosen = chosen;
             let mut attackers = attackers;
-            for &(slot, required, power, ng) in class.members.iter().take(self.limit - chosen.count)
-            {
-                // An optional attacker can only help if the first attacker needs company or greater power.
-                if required == 0
+            for &pick in class.members.iter().take(self.limit - chosen.count) {
+                // An optional attacker can only help if some attacker needs company or greater power.
+                if pick.required == 0
                     && !chosen.needs_greater_unmet()
-                    && (chosen.count > 1 || !chosen.sole_alone || !self.free.is_empty())
+                    && chosen.count + self.free.len() >= self.most_company
                 {
                     break;
                 }
                 if *best >= upper {
                     return Ok(());
                 }
-                attackers.insert(slot);
+                attackers.insert(pick.slot);
                 if !(self.pays)(attackers)? {
                     break;
                 }
-                chosen = chosen.with(required, false, power, ng);
+                chosen = chosen.with(pick.required, pick.company, pick.power, pick.needs_greater);
                 self.visit(&classes[i + 1..], chosen, attackers, best)?;
             }
         }

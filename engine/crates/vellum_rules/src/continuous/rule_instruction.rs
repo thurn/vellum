@@ -95,7 +95,7 @@ fn started<L: Layout>(
         // read as the rule is applied (see CR 611.2c).
         let on_a_permanent = !run.game().table.player_rules().contains(id)
             && rule.what.started_group().is_none()
-            && !keeps_from_attacking_you(rule);
+            && !is_about_attacking_you(rule);
         on_a_permanent.then(|| rule.what.about()).flatten()
     });
     if let Some(objects) = about {
@@ -153,8 +153,8 @@ fn on_players<L: Layout>(
     if let Some(target) = rule.what.spared_target() {
         return beside_target(run, rule, target, players, duration);
     }
-    let by = if keeps_from_attacking_you(rule) {
-        // Who "you" is, whom the declaration of attackers protects.
+    let by = if is_about_attacking_you(rule) {
+        // Who "you" is, whom the declaration of attackers asks about.
         u32::try_from(run.resolution().entry.controller().index()).ok()
     } else {
         spell_cost::started::amount(run, rule)?
@@ -170,15 +170,16 @@ fn on_players<L: Layout>(
     Outcome::of(Bitboard::EMPTY, 1)
 }
 
-/// Whether `rule` is "creatures [that player] controls can't attack you", an effect on that player:
-/// which creatures those are is read as attackers are declared, so one that arrives later can't
-/// attack either (see CR 611.2c at [`beside_target`]).
-fn keeps_from_attacking_you(rule: &RuleChange) -> bool {
+/// Whether `rule` is "creatures [that player] controls can't attack you", or that they attack you if
+/// able, an effect on that player that keeps who "you" is: which creatures those are is read as attackers are declared, so it is about one that
+/// arrives later too (see CR 611.2c at [`beside_target`]).
+fn is_about_attacking_you(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
         Governed::AttackYou(Objects::All { .. })
             | Governed::AttackYouOrYourPlaneswalkers(Objects::All { .. })
             | Governed::AttackYouOrYourPermanents(Objects::All { .. })
+            | Governed::PlayersCreaturesAttackYouIfAble
     )
 }
 
@@ -312,8 +313,8 @@ fn during_next_turns<L: Layout>(
     rule: &'static RuleChange,
 ) -> Result<Outcome<L>, Full> {
     let players = players_of(run, rule);
-    let by = if keeps_from_attacking_you(rule) {
-        // Who "you" is, whom the declaration of attackers protects.
+    let by = if is_about_attacking_you(rule) {
+        // Who "you" is, whom the declaration of attackers asks about.
         u32::try_from(run.resolution().entry.controller().index()).ok()
     } else {
         spell_cost::started::amount(run, rule)?
