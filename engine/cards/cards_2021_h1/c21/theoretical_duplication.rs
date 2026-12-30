@@ -34,30 +34,27 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("an opponent's creature that enters this turn is copied, even if it leaves")
             .interaction(&[Card::Murder])
-            .hand(P0, &[Card::TheoreticalDuplication, Card::Murder])
-            .hand(P1, &[Card::GrizzlyBears])
+            .hand(P0, &[Card::TheoreticalDuplication])
+            .hand(P1, &[Card::GrizzlyBears, Card::Murder])
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Island])
             .battlefield(
-                P0,
+                P1,
                 &[
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
+                    Card::Forest,
+                    Card::Forest,
                     Card::Swamp,
                     Card::Swamp,
                     Card::Swamp,
                 ],
             )
-            .battlefield(P1, &[Card::Forest, Card::Forest])
             .actions(&[
                 advance_to(2, TurnStep::PrecombatMain),
                 THEM.casts(Card::GrizzlyBears),
                 ME.casts(Card::TheoreticalDuplication),
                 Resolve,
-                THEM.passes(),
-                ME.passes(),
+                Resolve,
                 stack(1),
-                THEM.passes(),
-                ME.casts(Card::Murder),
+                THEM.casts(Card::Murder),
                 Resolve,
                 Resolve,
                 THEM.controls(Card::GrizzlyBears, 0),
