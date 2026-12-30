@@ -425,6 +425,11 @@ impl Ctx {
         except: Option<ExceptIx>,
         duration: crate::continuous::Duration,
     ) -> String {
+        if except.is_none()
+            && let Some(said) = self.each_other_becomes_copy(objects, of, duration)
+        {
+            return said;
+        }
         let plural = self.is_plural(objects);
         let subject = self.objects(objects);
         // "This becomes a copy of target creature card exiled with it".

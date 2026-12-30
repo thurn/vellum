@@ -516,6 +516,9 @@ impl Ctx {
     /// create a token": the number is kept across the draw. Elsewhere the body says "that
     /// many" of the number itself.
     pub(super) fn with_saved_count(&mut self, count: Amount, body: &Effect) -> Vec<String> {
+        if let Some(clauses) = Self::catch_up_draws(count, body) {
+            return clauses;
+        }
         if let Some(clause) = self.drained(count, body) {
             return vec![clause];
         }

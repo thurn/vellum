@@ -27,6 +27,11 @@ impl Ctx {
     /// player" the first time and "that player" after, "its controller".
     #[allow(clippy::too_many_lines, reason = "one arm per Players variant")]
     pub(in super::super) fn player(&mut self, players: Players) -> String {
+        if let Players::Who(&among, &condition) = players
+            && let Some(said) = self.players_with_the_fewest(among, condition)
+        {
+            return said;
+        }
         match players {
             Players::You => "you".to_owned(),
             Players::EachOpponent => "each opponent".to_owned(),

@@ -39,7 +39,14 @@ impl Ctx {
             // "As long as this Equipment is attached to a creature, the first time you would create
             // one or more tokens each turn" does too, and "as long as this creature is attacking,
             // prevent all damage".
+            // "As long as this creature is untapped, all damage that would be dealt to you".
+            let while_untapped =
+                condition == Condition::Is(Objects::This, Filter::Not(&Filter::Tapped));
             if matches!(replaces, Replaced::AllLoyaltyFromDamage(_))
+                || matches!(
+                    (replaces, rewrite),
+                    (Replaced::Damage(_), Rewrite::DealtTo(_))
+                ) && while_untapped
                 || matches!(rewrite, Rewrite::MayCreateCopiesOf(_))
                 || matches!(
                     (replaces, rewrite),
