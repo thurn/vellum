@@ -19,7 +19,7 @@ use crate::state::{
 pub(crate) type Finds<L> = Vec<(Seat, Bitboard<<L as Layout>::Slot>)>;
 
 /// What "that many" stands for as a resolution carries out an instruction.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ThatMany {
     /// What the instructions before it counted, which may be of nothing.
     Counted,
