@@ -52,21 +52,65 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const VAMPIRE: &str = Card::TreacherousVampire;
+    const SEVEN: &[&str] = &[Prop::GreenCreature; 7];
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("exiling the only card in the graveyard keeps the Vampire")
-                .battlefield(P0, &[VAMPIRE])
-                .graveyard(P0, &[Prop::GreenCreature])
-                .actions(&[
-                    advance_to(1, TurnStep::BeginningOfCombat),
-                    ME.passes(),
-                    ME.attacks_with(VAMPIRE),
-                    Resolve,
-                    ME.yes(),
-                    ME.chooses(DecisionKind::ChooseObject, Prop::GreenCreature),
-                    ME.has(Zone::Exile, Prop::GreenCreature, 1),
-                    ME.controls(VAMPIRE, 1),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("exiling a card from the graveyard keeps the Vampire")
+            .battlefield(P0, &[VAMPIRE])
+            .graveyard(P0, &[Prop::GreenCreature, Prop::Artifact])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(VAMPIRE),
+                Resolve,
+                ME.yes(),
+                ME.chooses(DecisionKind::ChooseObject, Prop::GreenCreature),
+                ME.has(Zone::Exile, Prop::GreenCreature, 1),
+                ME.controls(VAMPIRE, 1),
+            ]),
+        Scenario::new("with threshold, sacrificing the Vampire costs its controller 6 life")
+            .battlefield(P0, &[VAMPIRE])
+            .graveyard(P0, SEVEN)
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(VAMPIRE),
+                Resolve,
+                ME.no(),
+                Resolve,
+                ME.life(14),
+                THEM.life(20),
+            ]),
+        Scenario::new("with threshold, another creature dying costs nothing")
+            .interaction(&[Card::Murder])
+            .battlefield(
+                P0,
+                &[
+                    VAMPIRE,
+                    Prop::Vanilla,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .graveyard(P0, SEVEN)
+            .hand(P0, &[Card::Murder])
+            .actions(&[
+                ME.casts(Card::Murder),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.life(20),
+            ]),
+        Scenario::new("with threshold, returning the Vampire to hand costs nothing")
+            .interaction(&[Card::Unsummon])
+            .battlefield(P0, &[VAMPIRE, Card::Island])
+            .graveyard(P0, SEVEN)
+            .hand(P0, &[Card::Unsummon])
+            .actions(&[
+                ME.casts(Card::Unsummon),
+                ME.targets(VAMPIRE),
+                Resolve,
+                ME.life(20),
+            ]),
+    ];
 }

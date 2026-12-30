@@ -49,6 +49,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Call Damage Control",
+    "scenario": "The spell can be cast with an empty graveyard",
+    "gap": "XMage does not offer to cast the spell with no card to target, though CR 700.2d lets a player choose no mode of \"choose up to two\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Cayth, Famed Mechanist",
     "scenario": "generated 17: activate ability 2 on the battlefield with counters on creatures",
     "gap": "XMage asks a CHOICE for which permanents and players proliferate gives another counter, which the exporter does not answer."

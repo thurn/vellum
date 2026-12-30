@@ -765,7 +765,10 @@ def taps(
             )
         ):
             tapped.append(name)
-    return tapped + counter_payments(cards, names=[n for _, n in found], mana=mana)
+    # A mana ability activated as the action itself is not also a payment for it.
+    own = [cast(str, action["card"])] if action["action"] == "Activate" else []
+    named = own + [n for _, n in found]
+    return tapped + counter_payments(cards, names=named, mana=mana)
 
 
 def counter_payments(
