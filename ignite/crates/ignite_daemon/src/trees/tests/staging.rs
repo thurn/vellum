@@ -30,9 +30,7 @@ impl Fixture {
 
     /// [`Fixture::land_other_hook`] without the fetch, for use while the landing itself watches
     /// the tip: two fetches at once fail on the lock of the tracking ref.
-    pub(crate) fn push_other_hook(
-        &self,
-    ) -> impl Fn(&[(&str, &str)], &str) + Send + Sync + 'static {
+    pub(crate) fn push_other_hook(&self) -> impl Fn(&[(&str, &str)], &str) + Send + Sync + 'static {
         let seed = self.seed.clone();
         move |changes, message| {
             for (path, text) in changes {

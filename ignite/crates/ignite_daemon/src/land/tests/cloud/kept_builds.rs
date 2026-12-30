@@ -108,7 +108,10 @@ fn a_failure_compared_with_staging_keeps_the_build_for_the_run_there_and_the_nex
     let times = times.lock().unwrap().clone();
     assert_eq!(times.len(), 4, "{}", reply.text);
     let wrote = "a run wrote the library again";
-    assert!(times.iter().all(|time| *time == times[0]), "{wrote}: {times:?}");
+    assert!(
+        times.iter().all(|time| *time == times[0]),
+        "{wrote}: {times:?}"
+    );
     container.assert_back_on_branch(&head);
 }
 
@@ -123,7 +126,9 @@ fn a_pass_builds_a_library_that_a_landing_changed_after_a_cut_off_turn() {
     let slot = texts.clone();
     // The lease is the landing's own during its turn, so the library changes after it.
     let times = at_each_run(&container, move |n| {
-        slot.lock().unwrap().push(std::fs::read_to_string(&lib).unwrap());
+        slot.lock()
+            .unwrap()
+            .push(std::fs::read_to_string(&lib).unwrap());
         if n == 1 {
             lands("b.txt", "one\n");
             passes(200.0);
