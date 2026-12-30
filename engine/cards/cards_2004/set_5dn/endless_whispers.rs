@@ -65,6 +65,7 @@ pub mod scenarios {
                 THEM.controls(BEARS, 1),
                 ME.passes(),
                 ME.attacks_with(GIANT),
+                THEM.answers(DecisionKind::Blocker, Pick::Done),
                 advance_to(3, TurnStep::End),
                 THEM.life(17),
             ]),

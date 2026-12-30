@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   and remembers the block. Guard:
   `a_creature_an_effect_has_block_blocks_and_obeys_menace` in
   `vellum_rules_tests`' `reassigned` tests.
+
 - With Arboria on the battlefield, a player could not be attacked although they
   had put a creature onto the battlefield during their last turn through another
   player's "each player returns ... from their graveyard" (Exhume, Living
