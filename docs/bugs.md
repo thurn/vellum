@@ -31,6 +31,11 @@ was not found and fixed in the same session. Newest first.
   a double-faced card with a costlier back face was. Guard: none for the class,
   since a filter on the cards a cast may choose among is often right. The limit
   belongs in `CastTerms::spell` or `free_below`.
+- A target limited to what a target player's opponents control offered one
+  target for each player, so only one of two attackers could be chosen.
+  `restricted::most` in `casting/targets/restricted.rs` counts by player for any
+  limit it does not list. Guard: the three-player scenario of
+  `Portal Manipulator` moves two attackers of one player.
 
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped
