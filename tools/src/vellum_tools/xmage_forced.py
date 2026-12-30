@@ -253,6 +253,7 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
                 answer.get("purpose") == "choose"
                 and (
                     returns_as_target(source := top or resolved_last(exporter) or "")
+                    or xmage_classes.returns_as_target(source)
                     or exiles_as_target(source)
                 )
             )

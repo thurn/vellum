@@ -355,3 +355,41 @@ def test_permanents_to_keep_go_to_the_queue_that_the_card_reads(
     for card in ("Bear", "Cat", None):
         xmage_keep.keep_up_to(exporter, "A", card, position)
     assert lines == expected
+
+
+def test_a_silent_graveyard_return_comes_from_the_target_queue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sudden Reclamation's class asks `controller.chooseTarget` for its land, also where
+    every land in the graveyard is the same card and Vellum asks nothing."""
+    name = "Sudden Reclamation"
+    cards = Cards({name: {"faces": [{"name": name, "abilities": []}]}})
+    calls = {"new TargetCardInYourGraveyard(", "controller.chooseTarget("}
+    monkeypatch.setattr(xmage_classes, "uses", lambda _card, call: call in calls)
+    answer: Json = {
+        "kind": "ChooseObject",
+        "purpose": "choose",
+        "player": 0,
+        "pick": {"pick": "Card", "card": "Island"},
+    }
+    spell = cast(Position, SimpleNamespace(stack=[{"name": name, "controller": 0}]))
+    after = cast(Position, SimpleNamespace(stack=[], forced=[answer]))
+    lines: list[str] = []
+    exporter = cast(
+        Exporter,
+        SimpleNamespace(
+            cards=cards,
+            may_choose=None,
+            scry=None,
+            taken=set(),
+            cost_choices=set(),
+            last_answer=(None, ""),
+            actions=[{"action": "Resolve"}, {"action": "PlayLand"}],
+            trace=[spell, after],
+            index=1,
+            player=lambda seat: f"player{'AB'[seat]}",
+            emit=lines.append,
+        ),
+    )
+    xmage_forced.forced(exporter, answer, after)
+    assert lines == ['addTarget(playerA, "Island");']

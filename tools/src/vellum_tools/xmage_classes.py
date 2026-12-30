@@ -235,8 +235,8 @@ def returns_as_target(card: str) -> bool:
     """Whether XMage's class for `card` has each player choose a card of their own graveyard
     with `chooseTarget`, which the test player answers from its target queue, as Exhume's.
     """
-    return uses(card, "new TargetCardInYourGraveyard(") and uses(
-        card, "player.chooseTarget("
+    return uses(card, "new TargetCardInYourGraveyard(") and (
+        uses(card, "player.chooseTarget(") or uses(card, "controller.chooseTarget(")
     )
 
 
