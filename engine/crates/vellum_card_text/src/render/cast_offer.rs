@@ -426,6 +426,10 @@ impl Ctx {
                 Some(kind) => self.spell_of(vec![kind, filter]),
                 None => self.noun(filter, Kind::Spell).indefinite(Kind::Spell),
             };
+            // One spell out of anyone's graveyard: "from a graveyard".
+            if zone == Zone::Graveyard && *players == Players::EachPlayer {
+                return format!("{spell} from a graveyard");
+            }
             let owner = self.possessive(*players);
             return format!("{spell} from {owner} {}", zone_name(zone));
         }
@@ -456,6 +460,10 @@ impl Ctx {
             };
         }
         let named = super::commanders::offered(card).unwrap_or_else(|| self.objects(card));
+        // "At the beginning of your end step, ... you may cast this card from your graveyard."
+        if card == Objects::This && self.in_graveyard && !self.said_buried {
+            return format!("{named} from your graveyard");
+        }
         if self.targets_a_graveyard_card(card) {
             return from_graveyard(named);
         }
