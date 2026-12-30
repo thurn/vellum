@@ -13588,6 +13588,7 @@ was not found and fixed in the same session. Newest first.
   now reads the subtypes of the face-down face. Guard: the Yedora scenario in
   `vellum_cards::library::face_down_lands_and_turns` asserts the Forest type,
   and those of `typed_face_down` assert the Cyberman type.
+
 - A card in exile that its player could play for its cost for as long as it
   stayed there, and also cast without paying its mana cost as "a spell from
   among" some cards, was offered for its cost alone. The rules read one
