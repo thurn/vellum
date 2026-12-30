@@ -265,15 +265,25 @@ fn a_push_whose_answer_is_lost_lands_in_the_same_command_without_a_second_push()
     for mode in [LandMode::Strict, LandMode::Verdict] {
         let (mut container, head) = with_an_edit();
         container.ctx.config.land.mode = mode;
+        // Advance main so both modes must land a new commit for the ticket's edit.
+        let staging = container
+            .f
+            .land_other(&[("b.txt", "theirs\n")], "another landing");
         let pushes = hook_remote(&container, "post-receive", "kill -9 $PPID");
 
         let reply = container.land();
 
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
         assert_eq!(std::fs::read_to_string(pushes).unwrap(), "push\n");
-        assert_eq!(container.ctx.git.tip("main").unwrap(), head);
+        let git = &container.ctx.git;
+        let tip = git.tip("main").unwrap();
+        assert!(git.is_ancestor(&staging, &tip).unwrap());
+        assert_eq!(git.changed(&staging, &tip).unwrap(), ["a.txt"]);
+        assert_eq!(git.changed(&head, &tip).unwrap(), ["b.txt"]);
         assert_eq!(container.gate.passes.lock().unwrap().len(), 1);
-        assert_eq!(container.hub.hub.landings().len(), 1);
+        let landed = container.hub.hub.landings();
+        assert_eq!(landed.len(), 1);
+        assert_eq!(landed[0].work.commits, [tip]);
         assert!(container.landing.records.all().unwrap().is_empty());
     }
 }
