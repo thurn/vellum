@@ -496,6 +496,18 @@ impl Ctx {
                      that player takes an extra turn"
                 )];
             }
+            // "You control that player until Word of Command finishes resolving."
+            crate::ControlSpan::ThisResolution => {
+                let this = &self.this;
+                return vec![format!("you control {who} until {this} finishes resolving")];
+            }
+            crate::ControlSpan::ThatSpellResolving => {
+                return vec![format!(
+                    "if the chosen card is cast as a spell, you control {} while that spell is \
+                     resolving",
+                    if named { "the player" } else { &who }
+                )];
+            }
             crate::ControlSpan::NextTurn if named || who == "target opponent" => "their next turn",
             crate::ControlSpan::NextTurn => "that player's next turn",
             crate::ControlSpan::NextCombatPhase => "their next combat phase",

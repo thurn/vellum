@@ -457,7 +457,14 @@ pub(super) fn plans_from<L: Layout>(
     // Whether what made the mana may say that a plan does not pay.
     let by_source = sources.watched.is_some() || sources.is_limited();
     let remembers = sources.has_memory();
+    let pool = sources.pool(s, player);
+    let spends_all = paying.spends_all_made();
     let mut accepted = |p: PlanRef<'_, L>| {
+        if spends_all
+            && !super::remembered::from_lands::spends_all(sources, p, &pool, cost.total(0))
+        {
+            return false;
+        }
         if by_source
             && !(sources.keeps_limit(p, cost.total(0), snow) && sources.pays_snow(p, cost.total(0)))
             || remembers && p.sequence.is_none() && !sources.keeps_generic(p.remembered, cost)
@@ -474,7 +481,6 @@ pub(super) fn plans_from<L: Layout>(
             false
         }
     };
-    let pool = sources.pool(s, player);
     let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges);
     // A mandatory tap can distinguish plans with identical mana and sacrifices.
     let by_outcome = || !check_all && (!check || (!sources.has_consumed && !sources.has_untap));

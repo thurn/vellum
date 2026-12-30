@@ -44,7 +44,7 @@ impl<L: Layout> SearchControl<L> {
         let Some(&(_, controller)) = makers.last() else {
             return Ok(None);
         };
-        let prev = game.state.begin_search_control(searcher, controller);
+        let prev = game.state.begin_scoped_control(searcher, controller);
         Ok(Some(Self { makers, prev }))
     }
 
@@ -53,7 +53,7 @@ impl<L: Layout> SearchControl<L> {
     #[cold]
     #[inline(never)]
     pub(super) fn abort(self, game: &mut Game<'_, L>) {
-        game.state.end_search_control(self.prev);
+        game.state.end_scoped_control(self.prev);
     }
 
     /// Finishes the controlled search: if any cards were found, exiles them instead of letting the
@@ -79,7 +79,7 @@ impl<L: Layout> SearchControl<L> {
         cards: Bitboard<L::Slot>,
     ) -> Result<bool, Stop> {
         if cards.is_empty() {
-            game.state.end_search_control(self.prev);
+            game.state.end_scoped_control(self.prev);
             return Ok(false);
         }
         let (winner_maker, winner_controller) = self.choose_exiler(game, resolution, searcher)?;
@@ -99,7 +99,7 @@ impl<L: Layout> SearchControl<L> {
                 )?;
             }
         }
-        game.state.end_search_control(self.prev);
+        game.state.end_scoped_control(self.prev);
         Ok(true)
     }
 

@@ -18,6 +18,11 @@
 //! turns out to be. Until then the entry holds it, and it is not among the extra turns that
 //! wait to follow the current turn ([`super::extra_turn`]).
 //!
+//! An entry may be on a spell instead, and applies while that spell resolves
+//! ([`State::begin_control_of_resolution`]). It ends with the spell, whether the spell resolves or
+//! not. That control, one of the rest of a resolution and one of a search are kept in
+//! `Turn::scoped_control`, since each begins and ends within one resolution.
+//!
 //! [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
 //! [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
 //! [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
@@ -31,6 +36,7 @@ use vellum_card::ControlSpan;
 use super::{Affects, ContinuousEffect, Effects, Kinds, LayerChange, Payload};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::object::ObjectRef;
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -48,6 +54,9 @@ pub enum Controlling {
     /// ([`ControlSpan::NextTurnThenExtra`]) still waits for that turn. The entry's player is
     /// the affected player.
     ExtraTurnOnly,
+    /// The entry is on a spell. While that spell resolves, the entry's player controls this one
+    /// ([`vellum_card::ControlSpan::ThatSpellResolving`]).
+    AsItResolves(Seat),
 }
 
 /// Whether `e` holds an extra turn after `player`'s next turn and no control.
@@ -258,34 +267,81 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Starts scoped control of `searcher` by `controller` while `searcher` searches their
-    /// library (see [CR 724.2], see [CR 724.4], [`vellum_card::ControlSpan::WhileSearching`]),
-    /// returning the prior scoped search control so nested searches restore it. A player who
-    /// controls themselves still decides normally (see [CR 724.9]).
+    /// Starts control of `player` by `controller` for part of a resolution (see [CR 724.2]), as
+    /// [`vellum_card::ControlSpan::WhileSearching`] and [`vellum_card::ControlSpan::ThisResolution`]
+    /// do, and shows the controller what that player sees (see [CR 724.4]). It overwrites the
+    /// control before it, which is returned so that a nested one can restore it. A player who
+    /// controls themselves decides normally (see [CR 724.9]).
+    ///
+    /// A controller who is controlled by another player at that moment has this choice made for them
+    /// too (see [CR 724.5]): "While controlling another player, a player makes all choices and decisions
+    /// the controlled player is allowed to make or is told to make by the rules or by any objects."
+    /// So whoever decides for `controller` decides for `player`, who may be `player`: a
+    /// player made to cast Word of Command on the one who commanded it.
     ///
     /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
     /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
+    /// [CR 724.5]: https://yawgatog.com/resources/magic-rules/#R7245
     /// [CR 724.9]: https://yawgatog.com/resources/magic-rules/#R7249
-    pub fn begin_search_control(
+    pub fn begin_scoped_control(
         &mut self,
-        searcher: Seat,
+        player: Seat,
         controller: Seat,
     ) -> Option<(Seat, Seat)> {
-        let prev = self.turn.search_control;
-        if controller == searcher {
-            self.turn.search_control = None;
-        } else {
-            self.turn.search_control = Some((searcher, controller));
-            let seen = self.knowledge[searcher.index()];
-            self.knowledge[controller.index()] |= seen;
+        let prev = self.turn.scoped_control;
+        let decides = self.decider(controller);
+        if controller == player {
+            self.turn.scoped_control = None;
+            return prev;
         }
+        if decides != player {
+            self.turn.scoped_control = Some((player, decides));
+        } else if prev.is_some_and(|(other, _)| other == player) {
+            self.turn.scoped_control = None;
+        }
+        let seen = self.knowledge[player.index()];
+        self.knowledge[controller.index()] |= seen;
+        self.knowledge[decides.index()] |= seen;
         prev
     }
 
-    /// Ends the current scoped search control and restores `prev`, the one active before the
-    /// search began.
-    pub fn end_search_control(&mut self, prev: Option<(Seat, Seat)>) {
-        self.turn.search_control = prev;
+    /// Ends the current control of part of a resolution and restores `prev`, the one before it.
+    pub fn end_scoped_control(&mut self, prev: Option<(Seat, Seat)>) {
+        self.turn.scoped_control = prev;
+    }
+
+    /// `spell` begins to resolve: a control of a player that waits for it applies (see
+    /// [CR 724.2], [`vellum_card::ControlSpan::ThatSpellResolving`]) until the resolution ends it
+    /// ([`State::end_scoped_control`]). With no effects waiting, one AND.
+    ///
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    #[inline]
+    pub fn begin_control_of_resolution(&mut self, spell: Option<ObjectRef<L>>) {
+        if self.effects.kinds.0 & Kinds::CONTROL != 0
+            && let Some(spell) = spell
+        {
+            self.cold_control_of_resolution(spell);
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn cold_control_of_resolution(&mut self, spell: ObjectRef<L>) {
+        let on = Affects::object(spell);
+        // The entries are in the order they began: the last overwrites the others (see CR 724.1a).
+        let last = (self.effects.of(Kinds::CONTROL).iter())
+            .filter(|e| e.affected == on)
+            .filter_map(|e| {
+                if let Payload::Control(by, Controlling::AsItResolves(player)) = e.payload {
+                    Some((player, by))
+                } else {
+                    None
+                }
+            })
+            .last();
+        if let Some((player, by)) = last {
+            self.begin_scoped_control(player, by);
+        }
     }
 
     /// Ends every continuous effect that gives `player`, who has left the game, control of an
@@ -342,8 +398,8 @@ impl<L: Layout> State<L> {
         if self.turn.controller == Some(player) {
             self.turn.controller = None;
         }
-        if matches!(self.turn.search_control, Some((a, b)) if a == player || b == player) {
-            self.turn.search_control = None;
+        if matches!(self.turn.scoped_control, Some((a, b)) if a == player || b == player) {
+            self.turn.scoped_control = None;
         }
     }
 }

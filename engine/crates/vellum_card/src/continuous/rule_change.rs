@@ -67,9 +67,9 @@ pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
 pub use seat_direction::SeatDirection;
 pub use shared::{
-    CANT_BE_COUNTERED, DETAINED, GOADED, IGNORED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS,
-    NEXT_SPELL_LIFE_COST, NEXT_SPELL_OF_TYPE_FREE, NEXT_SPELL_REDUCTION, ONLY_CHOSEN_ATTACK,
-    next_spell_of_type_free_rule, payment_keyword,
+    CANT_BE_COUNTERED, DETAINED, GOADED, IGNORED, MANA_ONLY_FROM_LANDS, NEXT_SPELL_COSTS_LESS,
+    NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST, NEXT_SPELL_OF_TYPE_FREE, NEXT_SPELL_REDUCTION,
+    ONLY_CHOSEN_ATTACK, next_spell_of_type_free_rule, payment_keyword,
 };
 pub(crate) use shared::{next_spell_costs_less_rule, next_spell_has_rule};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost, UNDAUNTED};

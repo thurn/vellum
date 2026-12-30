@@ -457,7 +457,7 @@ mod tests {
         let library = s.zone(ZoneKey::Of(Seat::P1, Zone::Library));
         assert!(!library.is_empty());
 
-        let prev = s.begin_search_control(Seat::P1, Seat::P2);
+        let prev = s.begin_scoped_control(Seat::P1, Seat::P2);
         s.look(&mut sink, Seat::P1, library);
 
         assert_eq!(s.decider(Seat::P1), Seat::P2);
@@ -473,7 +473,7 @@ mod tests {
             assert!(!viewer_other.knows(slot));
         }
 
-        s.end_search_control(prev);
+        s.end_scoped_control(prev);
         assert_eq!(s.decider(Seat::P1), Seat::P1);
     }
 }

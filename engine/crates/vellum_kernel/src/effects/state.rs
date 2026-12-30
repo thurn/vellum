@@ -107,6 +107,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Text(..)
                 | Continuous::RulesText(..)
                 | Continuous::Control { .. }
+                | Continuous::ControlAsItResolves { .. }
                 | Continuous::InPhase(..)
                 | Continuous::Damage(..)
                 | Continuous::DamageTo(..)

@@ -363,7 +363,8 @@ fn locked_by_name<L: Layout>(
 /// ([`mana_locked`]) does not (see [CR 109.2]): "If a spell or ability uses a description of an
 /// object that includes a card type or subtype, but doesn't refer to a specific zone or include
 /// the word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of that card type or
-/// subtype on the battlefield." One test in a game whose cards stop no mana ability.
+/// subtype on the battlefield." A player who may use the mana abilities of lands they control alone
+/// ([`vellum_card::MANA_ONLY_FROM_LANDS`]) can't use a card's either. One test in a game whose cards stop no mana ability.
 ///
 /// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
 #[inline]
@@ -375,6 +376,7 @@ pub(crate) fn card_mana_locked<L: Layout>(
 ) -> bool {
     t.can(Capability::ManaLocks)
         && (all_banned(s, t, player)
+            || crate::mana::plays_from_lands(s, t, player)
             || !locked_by_name(s, t, player, Bitboard::single(slot)).is_empty())
 }
 

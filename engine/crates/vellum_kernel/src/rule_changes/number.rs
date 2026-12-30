@@ -170,6 +170,24 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
     (ability.modes()).is_some_and(|modal| modal.modes.iter().any(|mode| names(mode.effect)))
 }
 
+/// Whether `rule` stops the abilities of the permanents that have or lack some card types, which are
+/// the same ones whoever makes it, so that a resolved effect may start it for a player
+/// ([`vellum_card::MANA_ONLY_FROM_LANDS`]).
+const fn bans_types_for_everyone(rule: &RuleChange) -> bool {
+    matches!(
+        (rule.players, rule.what),
+        (
+            vellum_card::Players::EachPlayer,
+            Governed::ActivateAbilities {
+                sources: vellum_card::AbilitySources::Matching(
+                    Filter::Types(_) | Filter::Not(&Filter::Types(_))
+                ),
+                mana_abilities: true,
+            }
+        )
+    )
+}
+
 /// Whether only a resolved effect says `rule`: a ban on casting or playing the name chosen as it
 /// resolved ([`vellum_card::Named::SpellChosen`]) or on its target's names
 /// ([`vellum_card::Named::FirstTarget`]), a number of further spells this turn
@@ -375,6 +393,7 @@ fn number_for(
             if (kind.reads_its_maker()
                 && kind != RuleKind::CantSearchLibraries
                 && !of_a_resolved_effect(rule)
+                && !bans_types_for_everyone(rule)
                 && !shields_a_group(rule))
                 || super::permanents::holds_out_every_permanent(rule)
                 // The player the resolution itself chose is one that only a requirement to attack

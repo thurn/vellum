@@ -8,14 +8,19 @@
 //! Also an exchange of control of two targets, the second of which "shares a card type with" the
 //! first, as Daring Thief says: which pairs are offered (see CR 601.2c), and what happens when
 //! one of them has changed before the exchange (see CR 608.2b and see CR 701.12a).
+//!
+//! Also control of a player while they play one card and while that spell resolves, as Word of
+//! Command says (see CR 724.2): who answers their questions, and when that ends.
 
 use vellum_card::effect::build::{
-    exchange_control, gain_life, may, modify, nonland, nth_target, permanents, return_to_hand,
-    target, you, yours,
+    cards_in, choose, control_player_as_it_resolves, control_player_until_resolved,
+    exchange_control, gain_life, may, modify, must_play_with_lands_mana, nonland, nth_target,
+    permanents, return_to_hand, sequence, target, target_player, those, you, yours,
 };
 use vellum_card::{
-    Duration, Effect, Filter, Modification, Players, StackEffect, Subtype, Subtypes, Supertypes,
-    TargetChange, TargetSpec,
+    AlsoPays, Duration, Effect, Filter, ManaColor, ManaRestriction, ManaSet, Modification, Players,
+    Prompt, Purpose, StackEffect, Subtype, Subtypes, Supertypes, TargetChange, TargetKind,
+    TargetSpec, ZoneSet,
 };
 
 use super::LAND;
@@ -413,4 +418,170 @@ fn a_borrowed_permanent_may_be_traded() {
     g.pick(Opt::Yes);
     assert_eq!(g.s.controller(golem), g.them);
     assert_eq!(g.s.controller(bear), g.me);
+}
+
+/// "Choose a card in target opponent's hand. You control that player until this finishes resolving.
+/// The player plays that card if able. If it is cast as a spell, you control the player while that
+/// spell is resolving."
+static COMMAND: CardDef = vellum_card::definition::card(
+    "Test Command",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                choose(
+                    you(),
+                    cards_in(Zone::Hand, &target_player(), Filter::Any),
+                    Prompt::new(Purpose::Look).most(1),
+                ),
+                control_player_until_resolved(target_player()),
+                must_play_with_lands_mana(target_player(), those()),
+                control_player_as_it_resolves(target_player()),
+            ]))])],
+);
+
+/// "You may gain 1 life."
+static OFFER: CardDef = vellum_card::definition::card(
+    "Test Offer",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&may(you(), &gain_life(you(), 1)))])],
+);
+
+/// "Counter target spell."
+static REFUSE: CardDef = vellum_card::definition::card(
+    "Test Refuse",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::one(TargetKind::Spell, Filter::Any))
+            .effect(&Effect::Counter(target()))])],
+);
+
+/// "{T}: Add {C}{C}."
+static TWIN_LAND: CardDef = vellum_card::definition::card(
+    "Test Twin Land",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 2))])],
+);
+
+/// "{T}: Add {C}{C}. Spend this mana only to cast artifact spells."
+static WORKSHOP: CardDef = vellum_card::definition::card(
+    "Test Workshop",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[
+            Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 2)).spent_only(
+                &ManaRestriction {
+                    cast: Filter::Types(Types::ARTIFACT),
+                    from: ZoneSet::ALL,
+                    also: AlsoPays::Nothing,
+                    rider: None,
+                },
+            ),
+        ])],
+);
+
+/// An artifact that costs {1}, and one that costs {2}.
+static ONE_DROP: CardDef = vellum_card::definition::card(
+    "Test One Drop",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::generic(1))
+        .types(Types::ARTIFACT)],
+);
+static TWO_DROP: CardDef = vellum_card::definition::card(
+    "Test Two Drop",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::generic(2))
+        .types(Types::ARTIFACT)],
+);
+
+static COMMANDED: CardTable = CardTable::new(&[
+    &LAND, &COMMAND, &OFFER, &REFUSE, &TWIN_LAND, &WORKSHOP, &ONE_DROP, &TWO_DROP,
+]);
+const COMMANDED_DECK: &Decklist = &[
+    (30, LAND.name),
+    (2, COMMAND.name),
+    (4, OFFER.name),
+    (2, REFUSE.name),
+    (1, TWIN_LAND.name),
+    (1, WORKSHOP.name),
+    (1, ONE_DROP.name),
+    (1, TWO_DROP.name),
+];
+
+/// A game in which I have made them cast the sorcery they hold, on my turn.
+fn commanded() -> (Game, Slot) {
+    let mut g = Game::with(&COMMANDED, COMMANDED_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let command = g.give(me, COMMAND.name, Zone::Hand);
+    let offer = g.give(them, OFFER.name, Zone::Hand);
+    g.pick(cast(command));
+    g.pass_both();
+    assert_eq!(g.s.object(offer).zone(), Zone::Stack);
+    (g, offer)
+}
+
+/// I answer what their spell asks as it resolves, and nothing of theirs once it has.
+#[test]
+fn a_commanded_spell_asks_whoever_commanded_it() {
+    let (mut g, offer) = commanded();
+    let (me, them) = (g.me, g.them);
+    // The spell is theirs, and between the two resolutions they decide for themselves.
+    assert_eq!(g.s.stack()[0].controller(), them);
+    assert_eq!(g.s.decider(them), them);
+    let life = g.s.player(them).life();
+    g.pass_both();
+    let d = g.current();
+    assert_eq!((d.player, d.decider), (them, me), "{d:?}");
+    g.pick(Opt::Yes);
+    assert!(g.s.player(them).life() > life);
+    assert_eq!(g.s.object(offer).zone(), Zone::Graveyard);
+    assert_eq!(g.s.decider(them), them);
+    assert!(g.s.effects().is_empty());
+}
+
+/// A commanded spell that is countered never resolves, so the control waiting for it ends with it
+/// and their next spell is their own.
+#[test]
+fn a_countered_spell_takes_the_control_of_its_player_with_it() {
+    let (mut g, _) = commanded();
+    let (me, them) = (g.me, g.them);
+    let refuse = g.give(me, REFUSE.name, Zone::Hand);
+    g.pick(cast(refuse));
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+    assert!(g.s.effects().is_empty());
+    let own = g.give(them, OFFER.name, Zone::Hand);
+    g.main(them);
+    g.pick(cast(own));
+    g.pass_both();
+    let d = g.current();
+    assert_eq!((d.player, d.decider), (them, them), "{d:?}");
+}
+
+/// "Only if mana they produce is spent to ... play that card": a land that makes {C}{C} pays for
+/// {2} and not for {1}, whether or not its mana is restricted, which floats apart from other mana.
+/// A card that can't be paid for that way stays in hand.
+#[test]
+fn a_commanded_player_leaves_no_mana_over() {
+    for land in [&TWIN_LAND, &WORKSHOP] {
+        for (card, is_cast) in [(&ONE_DROP, false), (&TWO_DROP, true)] {
+            let mut g = Game::with(&COMMANDED, COMMANDED_DECK, Profile::EXACT);
+            let (me, them) = (g.me, g.them);
+            let command = g.give(me, COMMAND.name, Zone::Hand);
+            let land = g.give(them, land.name, Zone::Battlefield);
+            let card = g.give(them, card.name, Zone::Hand);
+            g.pick(cast(command));
+            g.pass_both();
+            assert_eq!(g.s.object(land).is_tapped(), is_cast);
+            let zone = if is_cast { Zone::Stack } else { Zone::Hand };
+            assert_eq!(g.s.object(card).zone(), zone);
+        }
+    }
 }

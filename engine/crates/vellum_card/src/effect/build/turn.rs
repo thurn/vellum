@@ -18,6 +18,18 @@ pub const fn control_player_in_combat(player: Players) -> Effect {
     Effect::ControlPlayer(player, ControlSpan::NextCombatPhase)
 }
 
+/// [`Effect::ControlPlayer`]: "you control [player] until this finishes resolving". What the
+/// instruction before acted on stays "that card" for the one after.
+pub const fn control_player_until_resolved(player: Players) -> Effect {
+    Effect::ControlPlayer(player, ControlSpan::ThisResolution)
+}
+
+/// [`Effect::ControlPlayer`]: "if [the card that the instruction before played] is cast as a spell,
+/// you control [player] while that spell is resolving".
+pub const fn control_player_as_it_resolves(player: Players) -> Effect {
+    Effect::ControlPlayer(player, ControlSpan::ThatSpellResolving)
+}
+
 /// [`Effect::ExtraTurn`]: "[player] takes an extra turn after this one".
 pub const fn extra_turn(player: Players) -> Effect {
     Effect::ExtraTurn(player, None)

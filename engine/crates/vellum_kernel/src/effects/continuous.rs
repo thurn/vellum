@@ -42,7 +42,8 @@ impl<L: Layout> Continuous<L> {
             | Continuous::NextTimeOf(permanent, _) => Affects::object(permanent.into()),
             Continuous::Cost(spell, _)
             | Continuous::EntersWith(spell, ..)
-            | Continuous::EntersWithBy(spell, _) => Affects::object(spell.into()),
+            | Continuous::EntersWithBy(spell, _)
+            | Continuous::ControlAsItResolves { spell, .. } => Affects::object(spell.into()),
             Continuous::Move(object, _)
             | Continuous::Cast(object, _)
             | Continuous::Copy(object, _)
@@ -97,6 +98,11 @@ impl<L: Layout> Continuous<L> {
             Continuous::Control {
                 controller, span, ..
             } => Payload::Control(controller, Controlling::Waiting(span)),
+            Continuous::ControlAsItResolves {
+                controlled,
+                controller,
+                ..
+            } => Payload::Control(controller, Controlling::AsItResolves(controlled)),
             Continuous::ExtraTurn(_, trigger, rule) => Payload::ExtraTurn(trigger, rule),
             Continuous::Mana(effect) => Payload::Mana(effect),
             Continuous::RuleWith(_, rule, other) | Continuous::PlayerRuleWith(_, rule, other) => {

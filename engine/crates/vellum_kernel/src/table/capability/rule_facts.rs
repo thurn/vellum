@@ -247,6 +247,11 @@ fn lock_and_hand_facts(rule: &RuleChange) -> Capabilities {
         ) && !spares_mana,
         Capability::ManaLocks,
     ) | Capabilities::when(
+        // All of the mana made has to be spent, so the funds that a payment counts don't say
+        // whether it can be paid.
+        std::ptr::eq(rule, &raw const vellum_card::MANA_ONLY_FROM_LANDS),
+        Capability::MarksMana,
+    ) | Capabilities::when(
         matches!(rule.what, Governed::PlayFromHandOf { .. }),
         Capability::PlaysFromTheirHand,
     ) | Capabilities::when(

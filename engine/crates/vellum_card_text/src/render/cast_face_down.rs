@@ -1,7 +1,7 @@
 //! Rendering for face-down and `CastFace::Played` spell offers.
 
 use super::Ctx;
-use crate::effect::{CastFace, Objects, Players};
+use crate::effect::{CastFace, CastTerms, Objects, Players};
 
 impl Ctx {
     /// "You may choose a creature card in your hand whose mana cost could be paid by some
@@ -67,5 +67,32 @@ impl Ctx {
             );
         }
         clauses
+    }
+
+    /// "The player plays that card if able. While doing so, the player can activate mana abilities
+    /// only if they're from lands that player controls and only if mana they produce is spent to
+    /// activate other mana abilities of lands the player controls and/or to play that card"
+    /// ([`CastTerms::mana_only_from_lands`]).
+    pub(super) fn plays_with_lands_mana(
+        &mut self,
+        player: Players,
+        card: Objects,
+        terms: CastTerms,
+    ) -> Vec<String> {
+        self.may = !terms.mandatory;
+        let able = if terms.mandatory { " if able" } else { "" };
+        let what = if card == Objects::Those {
+            "that card".to_owned()
+        } else {
+            self.objects(card)
+        };
+        let plays = self.clause(player, ("play", "plays"), |_| format!("{what}{able}"));
+        vec![
+            plays.replacen("that player", "the player", 1),
+            "while doing so, the player can activate mana abilities only if they're from lands \
+             that player controls and only if mana they produce is spent to activate other mana \
+             abilities of lands the player controls and/or to play that card"
+                .to_owned(),
+        ]
     }
 }

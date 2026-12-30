@@ -583,6 +583,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     halved_and_legend_copies::BY_CARD,
     gained_keywords_and_replaced_types::BY_CARD,
     search_control::BY_CARD,
+    forced_plays::BY_CARD,
     counter_mana_and_blocks_only::BY_CARD,
     each_may_choose_permanent::BY_CARD,
     each_vote_and_own_escape::BY_CARD,

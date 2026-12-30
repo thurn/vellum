@@ -266,6 +266,11 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
     if terms.counters_for_mana_value.is_some() {
         return Err(Malformed::CastInstead);
     }
+    if terms.mana_only_from_lands {
+        return Err(Malformed::NotYet(
+            "a lasting permission whose mana comes from lands alone",
+        ));
+    }
     if terms.costs_less > 0 {
         return Err(Malformed::NotYet(
             "a lasting permission to cast a spell for less",
@@ -343,6 +348,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         counters_for_mana_value,
         any_mana: _,
         mandatory: _,
+        mana_only_from_lands,
         exiled_instead,
         exiled_if,
         bottomed_instead,
@@ -371,6 +377,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     if (free && (counters_for_mana_value.is_some() || pay_life_mana_value))
         || (pay_life_mana_value && counters_for_mana_value.is_some())
         || (costs_less > 0 && (terms.reduction().is_none() || surcharge.is_some()))
+        || (mana_only_from_lands && (costs_less > 0 || surcharge.is_some()))
         || costs_more > 0
         || costs_more_unless.is_some()
         || colorless_any_color

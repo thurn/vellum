@@ -176,12 +176,21 @@ impl Ctx {
         } else {
             None
         };
+        // "Look at target opponent's hand and choose a card from it. You control that player until
+        // Word of Command finishes resolving."
+        let controlled = match action {
+            Effect::ControlPlayer(controlled, span @ crate::ControlSpan::ThisResolution) => {
+                Some((*controlled, *span))
+            }
+            _ => None,
+        };
         // "You choose a card from it. Exile that card until this creature leaves the
         // battlefield."
         let held = matches!(action, Effect::ExileUntilThisLeaves(Objects::Those));
         if players != from
             || (!exile
                 && !held
+                && controlled.is_none()
                 && !exile_if_chosen
                 && discard_if_chosen.is_none()
                 && !matches!(action, Effect::DiscardCards(Objects::Those)))
@@ -214,6 +223,12 @@ impl Ctx {
         if exile {
             self.done_this_way = Some("exiled");
             return Some(vec![reveal, format!("{choose} and exile that card")]);
+        }
+        if let Some((controlled, span)) = controlled {
+            let choose = choose.strip_prefix("you ").unwrap_or(&choose);
+            let mut said = vec![format!("{reveal} and {choose}")];
+            said.extend(self.control_player(controlled, span));
+            return Some(said);
         }
         if held {
             self.done_this_way = Some("exiled");

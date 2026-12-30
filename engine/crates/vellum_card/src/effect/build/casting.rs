@@ -247,6 +247,35 @@ pub const fn cast_if_able_free(player: Players, card: Objects) -> Effect {
     )
 }
 
+/// [`Effect::MayCast`] that plays and can't be declined: "The player plays that card if able. While
+/// doing so, the player can activate mana abilities only if they're from lands that player controls
+/// and only if mana they produce is spent" ([`CastTerms::mana_only_from_lands`]). A land is played if
+/// the player could play one now ([CR 305.3]): "A player can't play a land, for any reason, if it
+/// isn't their turn." Anything else is cast for its normal costs, whatever its type says about when
+/// ([CR 608.2g]): "If an effect specifically instructs or allows a player to cast a spell during
+/// resolution, they do so by following the steps in rules 601.2a-i". A player who can pay does, with
+/// their lands' mana too. A card that can't be played stays where it is. Word of Command.
+///
+/// [CR 305.3]: https://yawgatog.com/resources/magic-rules/#R3053
+/// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+pub const fn must_play_with_lands_mana(player: Players, card: Objects) -> Effect {
+    const TERMS: &CastTerms = &CastTerms {
+        mandatory: true,
+        ..CastTerms::PLAIN.mana_only_from_lands()
+    };
+    Effect::MayCast {
+        player,
+        card,
+        terms: TERMS,
+        free_below: None,
+        copy: false,
+        face: CastFace::Played,
+        within_x: false,
+        any_number: false,
+        instead: None,
+    }
+}
+
 /// [`Effect::MayCast`] on `terms`: "[player] may cast [card]", "and mana of any type can be spent
 /// to cast that spell" ([`CastTerms::any_mana`]), "without paying its mana cost"
 /// ([`CastTerms::free`]), "If that spell would be put into your graveyard, exile it instead"

@@ -7,7 +7,9 @@ use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::{Chance, Random};
 use vellum_engine::event::Event;
 use vellum_engine::layout::Queue as _;
-use vellum_engine::state::{CastStep, CounterKind, Pending, StackEntry, StackItem};
+use vellum_engine::state::{
+    CastStep, Controlling, CounterKind, Payload, Pending, StackEntry, StackItem,
+};
 use vellum_engine::{
     Choice, DecisionKind, GameTable, Layout, Opt, State, Step, Zone, ZoneKey, view,
 };
@@ -219,6 +221,17 @@ impl<L: Layout> Runner<L> {
         (cards, costs)
     }
 
+    /// Whether the spell on top of the stack gives another player control of its controller while it
+    /// resolves ([`crate::report::Position::commanded`]).
+    pub(super) fn resolves_commanded(&self) -> bool {
+        let top = self.s.stack().last().and_then(StackEntry::spell);
+        top.is_some()
+            && self.s.effects().iter().any(|e| {
+                e.affected.as_object() == top
+                    && matches!(e.payload, Payload::Control(_, Controlling::AsItResolves(_)))
+            })
+    }
+
     /// The position an action begins from, for [`super::trace`]. It takes the coin flips, taps and
     /// mana since the last position from the recorded events.
     #[allow(clippy::too_many_lines)]
@@ -313,6 +326,7 @@ impl<L: Layout> Runner<L> {
             active: turn.active(),
             decider,
             decides_for,
+            commanded: decides_for.is_some() && self.resolves_commanded(),
             kind,
             purpose: prompt.map(|p| p.purpose),
             sole_unless_candidate: self.sole_unless_candidate(step),

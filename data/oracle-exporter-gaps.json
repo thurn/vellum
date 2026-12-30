@@ -15879,5 +15879,23 @@
     "card": "Nine-Fingers Keene",
     "scenario": "generated 2: target the source with removal on the battlefield",
     "gap": "The script queues no answer for XMage's question whether to pay the ward cost of 9 life. Vellum has the opponent pay it and Sink into Stupor resolve, and XMage is left with nothing to resolve after the ward trigger. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Word of Command",
+    "scenario": "A spell is cast for the one X that leaves no mana over under Word of Command",
+    "gap": "Forge's human player sets the cost being paid as they pay it (InputPayManaOfCostPayment), but Forge's AI, which pays for the script, leaves the cost that PlayEffect read before X was chosen. Word of Command's ManaAbilityCantPaidFor then sees nothing for {C} to pay, so Ancient Tomb can't be tapped and Blaze isn't cast. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Word of Command",
+    "scenario": "Word of Command's caster can choose only an X that spends all the mana made",
+    "gap": "Forge's human player sets the cost being paid as they pay it (InputPayManaOfCostPayment), but Forge's AI, which pays for the script, leaves the cost that PlayEffect read before X was chosen. Word of Command's ManaAbilityCantPaidFor then sees nothing for {C} to pay, so Ancient Tomb can't be tapped and Blaze isn't cast. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Word of Command",
+    "scenario": "Word of Command can make the opponent cast Word of Command",
+    "gap": "XMage's class asks the player who commanded the second Word of Command which card to take, and the script gives that answer to the commanded player, as every other choice they make is asked of them. Forge plays the scenario."
   }
 ]

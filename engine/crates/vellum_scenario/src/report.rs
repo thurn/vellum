@@ -71,6 +71,11 @@ pub struct Position {
         skip_serializing_if = "Option::is_none"
     )]
     pub decides_for: Option<Seat>,
+    /// Whether `decider` answers it because the spell that resolves gives them control of the player
+    /// while it does ([`vellum_card::ControlSpan::ThatSpellResolving`]). Then an oracle asks the
+    /// controlled player themselves, in a library search too.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub commanded: bool,
     #[serde(serialize_with = "json::optional_variant")]
     pub kind: Option<DecisionKind>,
     /// What the open decision's prompt is for, by its name ([`Purpose::name`]): a kind says
@@ -447,6 +452,9 @@ pub struct Forced {
         skip_serializing_if = "Option::is_none"
     )]
     pub decides_for: Option<Seat>,
+    /// [`Position::commanded`] of the question.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub commanded: bool,
     #[serde(flatten, with = "json::ActionDef")]
     pub answer: Action,
 }

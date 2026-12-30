@@ -285,6 +285,9 @@ impl Ctx {
             }
             return vec![self.cast_any_number(player, card, terms, free_below)];
         }
+        if terms.mana_only_from_lands {
+            return self.plays_with_lands_mana(player, card, terms);
+        }
         if within_x || face != CastFace::Up {
             return self.cast_face_down(player, card, terms.free, face, within_x);
         }

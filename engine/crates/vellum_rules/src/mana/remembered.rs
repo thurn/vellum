@@ -37,6 +37,8 @@ use crate::table::{Capability, FaceFacts, GameTable, is_restricted_grant, is_tap
 use super::sources::{allowed, can_tap};
 use super::toll::{Toll, energy_of};
 
+pub(in crate::mana) mod from_lands;
+pub(crate) use from_lands::{X_TRIED, plays_from_lands};
 mod keyworded;
 pub use keyworded::Keyworded;
 mod limited;
@@ -134,6 +136,9 @@ pub struct Paying<L: Layout = Small> {
     /// Whether its caster has announced one or more payments of a multikicker or like cost,
     /// which `costs` has only once they are paid ([`Paying::repeating`]).
     repeats: bool,
+    /// Whether every mana that a mana ability makes for it has to be spent on it
+    /// ([`from_lands`]).
+    spends_all_made: bool,
 }
 
 impl<L: Layout> Paying<L> {
@@ -166,6 +171,7 @@ impl<L: Layout> Paying<L> {
         card_at: None,
         costs: Castings::NONE,
         repeats: false,
+        spends_all_made: false,
     };
 
     /// A payment for casting `face` of `card`, which is not yet on the stack.
@@ -253,6 +259,7 @@ impl<L: Layout> Paying<L> {
             symbols: with_x::printed_symbols(t, t.def(card).face(face)),
             spared,
             card_at: Some(slot),
+            spends_all_made: from_lands::is_under_way(s, t),
             ..Paying::card(card, face)
         }
         .for_snow_costs(t, t.def(card).face(face))
@@ -388,6 +395,7 @@ impl<L: Layout> Paying<L> {
                     | asked_about(s, t, (card, face), cast)
                     | counted_as_cast(s, t, (card, face), cast);
                 Paying {
+                    spends_all_made: from_lands::is_under_way(s, t),
                     object,
                     caster: Some(entry.controller()),
                     marks,

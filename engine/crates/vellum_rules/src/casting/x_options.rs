@@ -266,6 +266,10 @@ pub(super) fn x_options_with<L: Layout>(
         let face = t.def(card).face(face);
         return beside_protection(x_options_under_rules(s, t, c, face, least, can_pay)?);
     }
+    if crate::mana::plays_from_lands(s, t, c.player) {
+        let tried = least + crate::mana::X_TRIED;
+        return beside_protection(x_options_with_cost_drops::<L>(least, tried, can_pay)?);
+    }
     beside_protection(affordable_x_options::<L>(least, can_pay)?)
 }
 
@@ -478,6 +482,12 @@ fn x_options_under_rules<L: Layout>(
     let last_drop = SpellCosts::of(s, t, c.player)
         .last_x_cost_drop(s, t, c.player, face)
         .filter(|&last| last > least);
+    // Leaving no mana over allows some values and not one between them.
+    let last_drop = if crate::mana::plays_from_lands(s, t, c.player) {
+        last_drop.max(Some(least + crate::mana::X_TRIED))
+    } else {
+        last_drop
+    };
     let cast_probe = rule_change::CastProbe::new();
     let dynamic_limit = t.can(Capability::DynamicCastLimit);
     let barred = if dynamic_limit {
