@@ -295,6 +295,16 @@ pub enum Duration {
     WhileSameController,
 }
 
+impl Duration {
+    /// Whether a rule change finds the player it names as it begins, from what is resolving.
+    pub const fn names_who_as_it_begins(self) -> bool {
+        matches!(
+            self,
+            Duration::UntilTheirNextTurn(_) | Duration::WhileSameController
+        )
+    }
+}
+
 /// What a [`Duration::WhileSource`] asks of the source, besides staying on the battlefield.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SourceBound {

@@ -52,21 +52,11 @@ fn started<L: Layout>(
     if duration == vellum_card::Duration::WhileTopOfLibrary {
         return about_top_card(run, rule);
     }
-    let duration = if let vellum_card::Duration::UntilTheirNextTurn(players) = duration {
-        // The player is found once, as the effect begins (see CR 611.2a).
-        let Some(player) = run.one(*players) else {
+    let duration = if duration.names_who_as_it_begins() {
+        let Some(duration) = of_who_it_names(run, duration) else {
             return Ok(Outcome::NOTHING);
         };
-        Duration::until_your_next_turn(player)
-    } else if duration == vellum_card::Duration::WhileSameController {
-        // "They" is whoever controls the source as the effect begins (see CR 611.2b at
-        // `bound_source`).
-        let source = run.resolution().entry.source();
-        let Some(source) = source.filter(|&source| run.state().is_current(source)) else {
-            return Ok(Outcome::NOTHING);
-        };
-        let they = run.state().controller(source.slot);
-        Duration::Seated(SeatBound::new(SeatBoundKind::YouControlSource, they))
+        duration
     } else if !matches!(duration, vellum_card::Duration::DuringTheirNextTurn) {
         lasting(duration, run.resolution().entry.controller())
     } else if rule.what.awaits_controllers_turn() {
@@ -160,6 +150,26 @@ fn started<L: Layout>(
         return Ok(Outcome::acted_on(run.state(), about));
     }
     on_players(run, rule, duration)
+}
+
+/// The duration of a rule change that names a player found once, as the effect begins (see
+/// CR 611.2a): "until that player's next turn", and "for as long as they control it", "they"
+/// being whoever controls the source then (see CR 611.2b at `bound_source`). `None` if there is
+/// no such player or source, so that nothing starts.
+fn of_who_it_names<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    duration: vellum_card::Duration,
+) -> Option<Duration> {
+    if let vellum_card::Duration::UntilTheirNextTurn(players) = duration {
+        return run.one(*players).map(Duration::until_your_next_turn);
+    }
+    let source = run.resolution().entry.source()?;
+    if !run.state().is_current(source) {
+        return None;
+    }
+    let they = run.state().controller(source.slot);
+    let bound = SeatBound::new(SeatBoundKind::YouControlSource, they);
+    Some(Duration::Seated(bound))
 }
 
 /// Starts `rule` on each of the players it is for, as an effect of no permanent.
