@@ -5799,6 +5799,15 @@
       "covered": "TargetSpec::permanent"
     }
   ],
+  "Eight-and-a-Half-Tails": [
+    {
+      "published_at": "2016-06-08",
+      "hash": "f109d3b60079",
+      "scenario": [
+        "Eight-and-a-Half-Tails turns its controller's creature spell white"
+      ]
+    }
+  ],
   "Eldrazi Confluence": [
     {
       "published_at": "2024-06-07",
