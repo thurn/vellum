@@ -14,7 +14,10 @@ pub static CARD: CardDef = Printed::KyrenArchive
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&may(
             you(),
-            &Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(top_of_library(&you(), 1))),
+            &Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(top_of_library(
+                &you(),
+                1,
+            ))),
         )),
         Ability::activated(Cost::of(
             mana("{5}"),

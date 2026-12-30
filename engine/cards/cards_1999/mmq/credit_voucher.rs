@@ -10,22 +10,22 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CreditVoucher
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{2}"),
-        &[CostPart::TAP, CostPart::SACRIFICE],
-    ))
-    .effect(&sequence(&[
-        choose_any_number(
-            you(),
-            cards_in(Zone::Hand, &you(), Filter::Any),
-            Prompt::new(Purpose::Choose),
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
+            &sequence(&[
+                choose_any_number(
+                    you(),
+                    cards_in(Zone::Hand, &you(), Filter::Any),
+                    Prompt::new(Purpose::Choose),
+                ),
+                shuffle_into(you(), those()),
+                Effect::Draw {
+                    player: you(),
+                    count: Amount::ThatMany,
+                },
+            ]),
         ),
-        shuffle_into(you(), those()),
-        Effect::Draw {
-            player: you(),
-            count: Amount::ThatMany,
-        },
-    ]))])
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
