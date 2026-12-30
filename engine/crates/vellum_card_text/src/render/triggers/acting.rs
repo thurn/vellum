@@ -274,9 +274,13 @@ impl Ctx {
                 ("whenever", format!("{} or another {other}", self.this))
             }
         };
-        // "Whenever a creature enchanted player controls enters" or "dies".
+        // "Whenever a creature enchanted player controls enters" or "dies". A carried object's
+        // death says whose control it dies under after the verb.
+        let carried_death =
+            trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::Carried(_));
         let controls = if matches!(trigger.event, TriggerEvent::Enters | TriggerEvent::Dies)
             && trigger.whose != Players::EachPlayer
+            && !carried_death
         {
             format!(" {}", self.controls(trigger.whose, true))
         } else {

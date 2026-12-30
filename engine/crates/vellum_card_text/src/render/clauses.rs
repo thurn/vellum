@@ -604,9 +604,9 @@ impl Ctx {
             // "Look at the top card of your library, then exile it face down", which the player who
             // has looked at it may go on doing, as reminder text says.
             (
-                Some(Effect::LookAt {
+                Some(&Effect::LookAt {
                     player: Players::You,
-                    ..
+                    cards: looked,
                 }),
                 Effect::Keyword(
                     keyword @ KeywordEffect::ExileFaceDownLinkedSeenBy {
@@ -614,7 +614,13 @@ impl Ctx {
                         viewer: Players::You,
                     },
                 ),
-            ) => vec![self.exile_face_down(keyword, *cards)],
+            ) => {
+                // A card from each opponent's library is one of "those cards".
+                if let Objects::LibraryTop { players, .. } = looked {
+                    self.plural |= matches!(players, Players::EachOpponent | Players::EachPlayer);
+                }
+                vec![self.exile_face_down(keyword, *cards)]
+            }
             (
                 Some(Effect::MayPayUpTo { .. } | Effect::MayPayAnyTimes { .. }),
                 Effect::Reflexive {

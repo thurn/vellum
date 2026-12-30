@@ -5824,16 +5824,9 @@
     "reason": "wording",
     "note": "\"Those cards\" are the cards exiled this way, and six {R} symbols are six red mana.",
     "missing": [
-      "6",
       "exiled"
     ],
-    "extra": [
-      "{r}",
-      "{r}",
-      "{r}",
-      "{r}",
-      "{r}"
-    ]
+    "extra": []
   },
   "Garruk, Savage Herald": {
     "reason": "wording",
@@ -11104,14 +11097,12 @@
   },
   "Quest for the Holy Relic": {
     "reason": "wording",
-    "note": "The renderer says \"return it ... under its owner's control attached to\" for putting the found card onto the battlefield attached; the card is in your library, so you control it, and it is attached to a creature you choose.",
+    "note": "The Equipment card found is put onto the battlefield attached to a creature you control, which is what putting it there and then attaching it does.",
     "missing": [
-      "attach",
-      "battlefield"
+      "attach"
     ],
     "extra": [
-      "attached",
-      "owner"
+      "attached"
     ],
     "order": "sacrifice, attach, shuffle -> sacrifice, shuffle"
   },
@@ -12128,14 +12119,12 @@
   },
   "Stonehewer Giant": {
     "reason": "wording",
-    "note": "The Equipment card found is put onto the battlefield attached to a creature you control, under its owner's (your) control, and then you shuffle.",
+    "note": "The Equipment card found is put onto the battlefield attached to a creature you control, which is what putting it there and then attaching it does.",
     "missing": [
-      "attach",
-      "battlefield"
+      "attach"
     ],
     "extra": [
-      "attached",
-      "owner"
+      "attached"
     ],
     "order": "attach, shuffle -> shuffle"
   },
@@ -19035,16 +19024,9 @@
   "Avatar Roku, Firebender": {
     "reason": "wording",
     "note": "Six red mana symbols equal six {R}, and until end of combat no phase ends before combat ends.",
-    "missing": [
-      "6"
-    ],
+    "missing": [],
     "extra": [
-      "phase",
-      "{r}",
-      "{r}",
-      "{r}",
-      "{r}",
-      "{r}"
+      "phase"
     ]
   },
   "Fire Nation Turret": {
@@ -20775,14 +20757,11 @@
   },
   "Lobelia, Defender of Bag End": {
     "reason": "wording",
-    "note": "A player who looks at a card and then exiles it face down may go on looking at it (CR 406.3). The Oracle text leaves that to the rule, and the renderer says it. \"One of the cards exiled with\" is \"a card exiled with\".",
+    "note": "\"One of the cards exiled with\" is \"a card exiled with\".",
     "missing": [],
     "extra": [
-      "1",
-      "long",
-      "remain"
-    ],
-    "order": "look, exile, play -> look, exile, look, play"
+      "1"
+    ]
   },
   "Robobrain War Mind": {
     "reason": "wording",
@@ -21546,10 +21525,13 @@
   },
   "The Second Doctor": {
     "reason": "wording",
-    "note": "The renderer says \"each player has\" for \"players have\", and asks \"if you do and each player is each opponent\" within the per-player draw, which is \"each opponent who does\": the restriction starts for each player who drew and is an opponent.",
-    "missing": [],
+    "note": "The renderer says \"each player has\" for \"players have\", and asks \"if you do and each player is an opponent\" within the per-player draw, which is \"each opponent who does\": the restriction starts for each player who drew and is an opponent.",
+    "missing": [
+      "every-opponent"
+    ],
     "extra": [
-      "if-done"
+      "if-done",
+      "opponent"
     ]
   },
   "Impending Flux": {
@@ -21633,14 +21615,10 @@
   },
   "Blink": {
     "reason": "wording",
-    "note": "A chapter line with two numerals is two chapter abilities with the same effect (CR 714.2c), which the renderer prints separately; \"stops being a creature\" is \"isn't a creature\" for the rest of the turn.",
-    "missing": [
-      "not"
-    ],
+    "note": "A chapter line with two numerals is two chapter abilities with the same effect (CR 714.2c), which the renderer prints separately.",
+    "missing": [],
     "extra": [
-      "2/2",
-      "being",
-      "stop"
+      "2/2"
     ],
     "order": "shuffle, investigate, create -> shuffle, investigate, create, shuffle, investigate, create"
   },
@@ -22182,9 +22160,11 @@
   "Blast-Furnace Hellkite": {
     "reason": "wording",
     "note": "A creature attacking \"your opponents\" attacks one of them, since each attacking creature attacks one player.",
-    "missing": [],
+    "missing": [
+      "every-opponent"
+    ],
     "extra": [
-      "1"
+      "opponent"
     ]
   },
   "Hired Giant": {
@@ -22713,10 +22693,9 @@
   },
   "Rasputin, the Oneiromancer": {
     "reason": "wording",
-    "note": "The renderer counts opponents as \"each opponent\" and says \"an amount of {C} equal to the number of dream counters removed this way\" for \"that much {C}\".",
+    "note": "The renderer says \"an amount of {C} equal to the number of dream counters removed this way\" for \"that much {C}\".",
     "missing": [
-      "much",
-      "you"
+      "much"
     ],
     "extra": [
       "amount",
@@ -24159,6 +24138,24 @@
     "extra": [
       "among",
       "card"
+    ]
+  },
+  "Emissary Green": {
+    "reason": "wording",
+    "note": "Two Treasure tokens for each profit vote are twice as many tokens as there are profit votes, and a +1/+1 counter for each security vote is as many counters as there are security votes.",
+    "missing": [
+      "twice"
+    ],
+    "extra": [
+      "2"
+    ]
+  },
+  "Scholar of New Horizons": {
+    "reason": "wording",
+    "note": "The card found is in your own library, so you are its owner and your hand is its owner's hand.",
+    "missing": [],
+    "extra": [
+      "owner"
     ]
   }
 }
