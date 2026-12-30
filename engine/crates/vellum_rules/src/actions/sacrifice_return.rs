@@ -6,8 +6,8 @@
 
 use vellum_card::Objects;
 
+use crate::actions::discard::caused_by;
 use crate::bitboard::Bitboard;
-use crate::continuous::rule_change;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::state::Zone;
@@ -25,7 +25,10 @@ pub(crate) fn instruction<L: Layout>(
     sacrifice: Objects,
     give_back: Objects,
 ) -> Result<Outcome<L>, crate::fixed::Full> {
-    let Some(slot) = run.permanents(sacrifice).slots().sole() else {
+    // What a sacrifice instruction could take: not what can't be sacrificed, nor what this
+    // player's effect can't make its controller sacrifice.
+    let named = run.permanents(sacrifice);
+    let Some(slot) = super::sacrifice::able(run, named).sole() else {
         return Ok(Outcome::NOTHING);
     };
     let Some(card) = run.scene().objects(give_back).sole() else {
@@ -35,14 +38,13 @@ pub(crate) fn instruction<L: Layout>(
     let Some(permanent) = state.permanent_at(slot) else {
         return Ok(Outcome::NOTHING);
     };
-    if state.object(card).zone() != Zone::Graveyard
-        || rule_change::cant_be_sacrificed(state, run.scene().t, slot)
-    {
+    if state.object(card).zone() != Zone::Graveyard {
         return Ok(Outcome::NOTHING);
     }
     let player = state.controller(slot);
+    let you = run.you();
     let (game, _) = run.resolving();
-    super::sacrifice::sacrifice(game, permanent)?;
+    caused_by(game, you, |game| super::sacrifice::sacrifice(game, permanent))?;
     zones::put_onto_battlefield_by(game, player, Bitboard::single(card))?;
     Ok(Outcome::acted_on(run.state(), Bitboard::single(card)))
 }

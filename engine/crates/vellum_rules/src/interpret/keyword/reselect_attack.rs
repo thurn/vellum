@@ -54,13 +54,19 @@ pub(super) fn instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     let chooser = resolution.controller();
     for &slot in game.state.in_game_order(game.table, attacking)?.iter() {
-        let targets = combat::attack_targets(game.state)?;
-        // Keeping what it attacks now stays a choice, which may be a planeswalker.
+        let all = combat::attack_targets(game.state)?;
         let now = attacked_now(game.state, slot);
-        let targets: Vec<Opt<L>> = (targets.as_slice().iter().copied())
-            .filter(|&at| !players_only || !matches!(at, Opt::Defender(Some(_))))
-            .collect();
-        if now.is_some_and(|now| targets.as_slice() == [now]) {
+        // Keeping what it attacks now stays a choice, even a planeswalker.
+        let players: Vec<Opt<L>>;
+        let targets = if players_only {
+            players = (all.as_slice().iter().copied())
+                .filter(|&at| !matches!(at, Opt::Defender(Some(_))) || Some(at) == now)
+                .collect();
+            players.as_slice()
+        } else {
+            all.as_slice()
+        };
+        if now.is_some_and(|now| targets == [now]) {
             continue;
         }
         let aimed = Bitboard::single(slot);
@@ -71,7 +77,7 @@ pub(super) fn instruction<L: Layout>(
             continue;
         }
         let prompt = Prompt::new(Purpose::Attack).part(Part::Aim);
-        let chosen = choices::aim(game, resolution, chooser, aimed, targets.as_slice(), prompt)?;
+        let chosen = choices::aim(game, resolution, chooser, aimed, targets, prompt)?;
         if Some(chosen) == now {
             continue;
         }
