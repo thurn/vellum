@@ -121,6 +121,8 @@ pub struct CloudHub {
     pub history_budget: Duration,
     /// Total budget for one chunked result-cache lookup (see [`LOOKUP_BUDGET`]).
     pub lookup_budget: Duration,
+    /// Total time for the read a landing cannot start without (see [`recovery`]).
+    pub read_limit: Duration,
     /// The pause before the first retry of a claim or a bundle; each later retry waits one
     /// pause longer.
     pub retry_pause: Duration,
@@ -202,6 +204,7 @@ impl CloudHub {
             history_agent: crate::cloud::agent(&session.listener, Some(HISTORY_TIMEOUT)),
             history_budget: HISTORY_BUDGET,
             lookup_budget: LOOKUP_BUDGET,
+            read_limit: recovery::READ_LIMIT,
             session,
             retry_pause: Duration::from_millis(500),
         }

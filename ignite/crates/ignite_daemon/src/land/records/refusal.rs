@@ -18,6 +18,7 @@ use ignite_store::local::handles;
 
 use super::Records;
 use crate::land::replies::{REBASE_CONFLICT, REFUSED_FOR, TIP_MOVED, is_conflict};
+use crate::land::unanswered::FAILED_AT;
 use crate::server::Context;
 use crate::steps;
 
@@ -86,7 +87,7 @@ impl Reason {
 }
 
 /// What `reply` was refused for: the checks it lists for the record, or else the failures it
-/// reports and the files its rebase conflicted in.
+/// reports, the files its rebase conflicted in and the stage at which it got no answer.
 fn checks_of(reply: &Reply) -> LandRefusal {
     let Some(json) = &reply.json else {
         return LandRefusal::default();
@@ -101,6 +102,7 @@ fn checks_of(reply: &Reply) -> LandRefusal {
     LandRefusal {
         checks: named.map(str::to_owned).collect(),
         conflicts: files.map(str::to_owned).collect(),
+        stage: json[FAILED_AT].as_str().map(str::to_owned),
         ..LandRefusal::default()
     }
 }
@@ -110,6 +112,9 @@ fn checks_of(reply: &Reply) -> LandRefusal {
 fn shortened(mut refusal: LandRefusal) -> LandRefusal {
     refusal.checks.truncate(LandRefusal::MOST);
     refusal.conflicts.truncate(LandRefusal::MOST);
+    if let Some(stage) = &mut refusal.stage {
+        *stage = stage.chars().take(LandRefusal::MOST_CHARS).collect();
+    }
     let LandRefusal {
         checks,
         fails_at_base,
@@ -138,10 +143,16 @@ impl Records {
         if let Some(handle) = activity.handle() {
             self.note_end(&ticket, &handle);
         }
-        let refusal = checks_of(reply);
+        let mut refusal = checks_of(reply);
         let Some(reason) = Reason::of(reply, &refusal) else {
             return;
         };
+        // On December 29, 2026 two landings ended `unreachable` 38 seconds apart, and only the
+        // lengths of their waits showed which request had failed. A reply that names no stage
+        // still leaves the landing's last step.
+        if reason == Reason::Unreachable && refusal.stage.is_none() {
+            refusal.stage = activity.view().step;
+        }
         let ended = Ended {
             ticket: &ticket,
             session: work.session,
@@ -243,6 +254,22 @@ mod tests {
         let parsed: LandRefusal = serde_json::from_str(older).unwrap();
         assert_eq!(parsed.checks, ["unit:a"]);
         assert!(parsed.conflicts.is_empty());
+    }
+
+    #[test]
+    fn a_record_keeps_a_bounded_stage_of_a_lost_answer() {
+        let error = ignite_core::traits::Error::Unreachable("x".repeat(400));
+        let reply = crate::land::unanswered::read(&error, "reading the ticket");
+        let refusal = checks_of(&reply);
+        assert_eq!(
+            Reason::of(&reply, &refusal).unwrap().as_str(),
+            "unreachable"
+        );
+        let stage = shortened(refusal).stage.unwrap();
+        assert!(stage.starts_with("reading the ticket: xxx"), "{stage}");
+        assert_eq!(stage.len(), LandRefusal::MOST_CHARS);
+        let older: LandRefusal = serde_json::from_str(r#"{"checks":[]}"#).unwrap();
+        assert_eq!(older.stage, None);
     }
 
     #[test]

@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ignite_core::fakes::FakeClock;
@@ -20,6 +20,7 @@ use crate::checks::{Carried, CheckRun, Excused, GateRun, RunOptions};
 use crate::land::both_sides::Sides;
 use crate::land::env::{CheckVerdict, GateTree, LandGate};
 use crate::land::stale::ReadPaths;
+use crate::land::unanswered::CONFIRM_TRIES;
 use crate::server::Context;
 
 mod held;
@@ -41,8 +42,10 @@ pub struct TestGit {
     pub texts: Mutex<HashMap<Oid, String>>,
     pub push_unreachable: AtomicBool,
     /// Makes the next push reach the remote and then fail as if the connection dropped
-    /// before the remote's answer arrived.
+    /// before the remote's answer arrived. The landing's reads of the tip after it fail too.
     pub push_lands_then_fails: AtomicBool,
+    /// How many of the next reads of the integration branch's tip fail.
+    pub unread_tips: AtomicU32,
     /// Makes every push answer that the tip moved, whatever the tip is.
     pub push_always_rejected: AtomicBool,
     /// Makes every push fail as a hook or a protected branch would refuse it.
@@ -251,6 +254,7 @@ impl Git for TestGit {
         repo.history.push(commit.clone());
         repo.pushes.push((tree.to_path_buf(), commit.clone()));
         if self.push_lands_then_fails.swap(false, Ordering::SeqCst) {
+            self.unread_tips.store(CONFIRM_TRIES, Ordering::SeqCst);
             return Err(Error::Unreachable("connection reset".to_owned()));
         }
         Ok(Push::Pushed {
@@ -292,6 +296,11 @@ impl Git for TestGit {
             && let Some(error) = self.other_tip_failure.lock().unwrap().take()
         {
             return Err(error);
+        }
+        let less = |left: u32| left.checked_sub(1);
+        let (set, get) = (Ordering::SeqCst, Ordering::SeqCst);
+        if held.is_none() && self.unread_tips.try_update(set, get, less).is_ok() {
+            return Err(Error::Unreachable("connection reset".to_owned()));
         }
         Ok(held.unwrap_or_else(|| self.tip_now()))
     }

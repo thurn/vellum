@@ -112,7 +112,8 @@ impl Record {
 /// landing's commands have records of their own.
 pub const LAND_REFUSAL: &str = "land-refusal";
 
-/// What refused a landing: the failed checks, or the files its rebase conflicted in.
+/// What refused a landing: the failed checks, the files its rebase conflicted in, or the request
+/// that the hub or the remote did not answer.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LandRefusal {
     /// Up to [`LandRefusal::MOST`] failed checks. A product that did not build is listed by its
@@ -125,11 +126,18 @@ pub struct LandRefusal {
     /// Up to [`LandRefusal::MOST`] files that the landing's rebase conflicted in.
     #[serde(default)]
     pub conflicts: Vec<String>,
+    /// What an `unreachable` landing was doing when it ended, in up to
+    /// [`LandRefusal::MOST_CHARS`] characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<String>,
 }
 
 impl LandRefusal {
     /// The most checks, and the most conflicted files, a record names.
     pub const MOST: usize = 10;
+
+    /// The most characters of the stage that a record keeps.
+    pub const MOST_CHARS: usize = 300;
 }
 
 /// Disk admission inputs or the lowest free space observed during a verb.

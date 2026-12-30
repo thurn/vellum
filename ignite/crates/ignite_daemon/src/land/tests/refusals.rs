@@ -120,6 +120,22 @@ fn a_landing_that_lands_leaves_no_refusal() {
     assert_eq!(sent(&world), []);
 }
 
+/// The push was applied, but neither its answer nor the branch could be read.
+#[test]
+fn a_landing_that_gets_no_answer_leaves_the_stage() {
+    let (world, handles) = recording();
+    let lost = &world.git.push_lands_then_fails;
+    lost.store(true, std::sync::atomic::Ordering::SeqCst);
+    let refused = resumed::run(&world, landing(&handles).as_str());
+    assert_eq!(refused.exit, Exit::Unreachable, "{}", refused.text);
+    assert!(refused.text.contains("without a second push"));
+    assert_eq!(sent(&world), [reason("unreachable", &[])]);
+    let stage = refusals(&world.hub.hub)[0].refusal.clone().unwrap().stage;
+    let pushed = world.git.tip_now();
+    let expected = format!("pushing {} to staging", super::super::short(&pushed));
+    assert_eq!(stage, Some(expected));
+}
+
 #[test]
 fn a_conflict_and_a_tip_that_keeps_moving_name_their_reason() {
     let (world, handles) = recording();

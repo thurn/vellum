@@ -1,6 +1,7 @@
-//! A landing's read of the integration branch, and what it says when the remote refuses it.
+//! A landing's read of the integration branch, and what it says when the remote refuses it or
+//! gives no answer.
 
-use super::{Commit, Context, Landing, Stop, error_reply, line, render};
+use super::{Commit, Context, Landing, Stop, error_reply, line, render, unanswered};
 
 /// Where in a pass the landing reads the tip.
 #[derive(Clone, Copy)]
@@ -15,20 +16,22 @@ impl Landing {
     pub(super) fn staging_tip(ctx: &Context, stage: Stage) -> Result<Commit, Stop> {
         let staging = &ctx.config.repository.staging;
         ctx.git.tip(staging).map_err(|error| {
-            let mut reply = error_reply(&error);
-            if error.access_refused() {
-                let when = match stage {
-                    Stage::BeforeChecks => "before this pass ran any check",
-                    Stage::BeforePush => "after the checks, before the push",
-                };
-                let stage = format!("reading {staging} {when}");
-                if super::publish::is_cloud(ctx) {
-                    return Box::new(crate::cloud_save::refused_fetch_reply(&error, &stage));
-                }
+            let when = match stage {
+                Stage::BeforeChecks => "before this pass ran any check",
+                Stage::BeforePush => "after the checks, before the push",
+            };
+            let stage = format!("reading {staging} {when}");
+            if !error.access_refused() {
+                return unanswered::remote_read(&error, &stage);
+            }
+            let mut reply = if super::publish::is_cloud(ctx) {
+                crate::cloud_save::refused_fetch_reply(&error, &stage)
+            } else {
+                let mut reply = error_reply(&error);
                 let next = "do not retry until an operator restores this account's access; keep \
                             the patch (git format-patch) if this checkout will not outlive you";
                 let lines = [
-                    line("at", stage),
+                    line("at", &stage),
                     line(
                         "kept",
                         "this attempt pushed nothing, the landing holds no lease, and your \
@@ -37,7 +40,9 @@ impl Landing {
                     line("next", next),
                 ];
                 reply.text = format!("{}\n{}", reply.text, render(&lines));
-            }
+                reply
+            };
+            unanswered::note_stage(&mut reply, &stage);
             Box::new(reply)
         })
     }
