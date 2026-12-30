@@ -142,6 +142,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
+        // What reads each result is mutated as the effect it is.
+        | ChoiceEffect::AssignPair { .. }
         // What the votes do is mutated as the effect it is.
         | ChoiceEffect::Vote { .. }
         | ChoiceEffect::VoteForCards { .. }

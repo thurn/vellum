@@ -90,6 +90,33 @@ def test_a_number_chosen_in_secret_is_queued_as_the_number(
     assert lines == ['setChoice(playerB, "X=3");']
 
 
+def test_a_chosen_die_result_is_yes_for_the_first_die_xmage_kept(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        xmage_rooms.xmage_classes,
+        "uses",
+        lambda _card, text: text == xmage_rooms.ONE_OF_TWO_RESULTS,
+    )
+    for rolls, chosen, said in (
+        ([2, 9], 2, "true"),
+        ([2, 9], 9, "false"),
+        ([1, 2, 9], 2, "true"),
+    ):
+        position: Any = SimpleNamespace(offer={"count": 2}, rolls=[])
+        # An assertion came between the roll and the answer.
+        rolled = SimpleNamespace(rolls=[{"result": result} for result in rolls])
+        lines: list[str] = []
+        exporter: Any = SimpleNamespace(
+            emit=lines.append, trace=[rolled, position, position], index=1
+        )
+        pick: card_facts.Json = {"pick": "Number", "n": chosen}
+        assert xmage_rooms.answered(
+            exporter, "playerA", pick, position, "one-of", "Reckless Endeavor"
+        )
+        assert lines == [f"setChoice(playerA, {said});"]
+
+
 @pytest.mark.parametrize(
     ("source", "marker", "optional"),
     [

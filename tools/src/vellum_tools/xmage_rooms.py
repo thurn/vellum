@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 # How a class has "you and target opponent each secretly choose 1, 2, or 3" ask each of them. The
 # answer is the number itself.
 SECRET_NUMBER = 'getAmount(1, 3, "Choose a number", source, game)'
+# "Roll two d12 and choose one result": a yes or no between the two results.
+ONE_OF_TWO_RESULTS = '"" + firstResult, "" + secondResult, source, game'
 
 
 def answered(
@@ -58,6 +60,18 @@ def answered(
         offer = position.offer
         if source and xmage_classes.uses(source, SECRET_NUMBER):
             exporter.emit(f'setChoice({who}, "X={n}");')
+            return True
+        if source and xmage_classes.uses(source, ONE_OF_TWO_RESULTS):
+            # Yes is the first die XMage kept, once it has ignored the lowest of the others.
+            # The dice are in the trace of the first action after the spell began to resolve,
+            # which is an earlier one where the scenario asserts something first.
+            rolls = next(
+                p.rolls for p in exporter.trace[exporter.index :: -1] if p.rolls
+            )
+            kept = [cast(int, roll["result"]) for roll in rolls]
+            while len(kept) > 2:
+                kept.remove(min(kept))
+            exporter.emit(f"setChoice({who}, {'true' if n == kept[0] else 'false'});")
             return True
         if offer is None or offer["count"] != 2 or n > 1:
             raise Unsupported("a choice among more than two effects")

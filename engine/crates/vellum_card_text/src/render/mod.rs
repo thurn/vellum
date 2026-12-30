@@ -411,6 +411,8 @@ struct Ctx {
     paid_x: bool,
     /// Whether the reflexive ability being written calls what it carries "X" ([`Ctx::paid_x`]).
     carried_x: bool,
+    /// Which of two results "that many" is ([`Ctx::assign_pair`]): "that result".
+    result: Option<&'static str>,
     /// What the reflexive ability being written carries, where it is named by what it is.
     carried_as: Option<crate::effect::Amount>,
     /// Whether the instruction before dealt damage, so that a following
@@ -706,6 +708,7 @@ impl Ctx {
             flipped_until_loss: false,
             paid_x: false,
             carried_x: false,
+            result: None,
             carried_as: None,
             dealt_damage_this_way: false,
             fought: None,

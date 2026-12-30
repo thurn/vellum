@@ -89,6 +89,10 @@ impl Ctx {
                 total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
                 ..
             } => format!("X {plural}"),
+            // "A number of Treasure tokens equal to the other result".
+            Amount::ThatMany if let Some(result) = self.result => {
+                format!("a number of {plural} equal to {result}")
+            }
             // "A Faerie token for each spell and ability countered this way".
             Amount::ThatMany if self.done_this_way == Some("countered") => format!(
                 "{} for each spell and ability countered this way",

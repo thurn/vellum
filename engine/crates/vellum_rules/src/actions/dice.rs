@@ -2,7 +2,8 @@
 //!
 //! Implements: CR 706.1, CR 706.2, CR 706.3, CR 706.6
 
-use vellum_card::{Amount, DieResult, Effect, Players, Roll};
+use vellum_card::{Amount, DieResult, Effect, Players, Prompt, Purpose, Roll};
+use vellum_kernel::chosen::ChosenValue;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -11,7 +12,7 @@ use crate::chance;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::chance::extra_dice_ignore_lowest;
 use crate::replacement::event::Event;
@@ -207,6 +208,10 @@ pub(crate) fn group<L: Layout>(
             groups.push((player, kept));
         }
     }
+    let pair = match groups.as_slice() {
+        [(_, kept)] => <[u8; 2]>::try_from(kept.as_slice()).ok(),
+        _ => None,
+    };
     let mut highest = 0;
     let mut rollers = PlayerSet::NOBODY;
     let mut total = 0;
@@ -239,6 +244,7 @@ pub(crate) fn group<L: Layout>(
         }
     }
     run.keep_highest_rollers(rollers);
+    run.keep_rolled_pair(pair);
     let total = u32::try_from(total).unwrap_or(u32::MAX);
     run.keep_rolled(total);
     let rolled = Outcome::of(Bitboard::EMPTY, total)?;
@@ -264,6 +270,42 @@ pub(crate) fn table<L: Layout>(
         Some(row) => run.carry_out_sequence_after(rolled, row.effect),
         None => Ok(rolled),
     }
+}
+
+/// [`ChoiceEffect::AssignPair`](vellum_card::ChoiceEffect::AssignPair): "Choose one result." The
+/// controller chooses it as the instruction is reached (see CR 608.2d), after what triggers on the
+/// dice has triggered. `first` reads the chosen result as "that many" and then `other` reads the
+/// other one, whatever `first` came to. Two equal results leave nothing to choose, so nobody is
+/// asked. Everyone learns the choice as it is made.
+#[cold]
+#[inline(never)]
+pub(crate) fn assign_pair<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    first: &'static Effect,
+    other: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let Some(pair) = run.take_rolled_pair() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let [high, low] = pair;
+    let chosen = if high == low {
+        high
+    } else {
+        let Some(player) = run.chooser(Players::You) else {
+            return Ok(Outcome::NOTHING);
+        };
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::OneOf);
+        let number = choices::number_among(game, resolution, player, pair, prompt)?;
+        let value = ChosenValue::Number(number);
+        run.game().sink.note(Event::ValueChosen { player, value });
+        number
+    };
+    let rest = if chosen == high { low } else { high };
+    for (result, effect) in [(chosen, first), (rest, other)] {
+        run.carry_out_after(Outcome::of(Bitboard::EMPTY, u32::from(result))?, effect)?;
+    }
+    Ok(run.outcome())
 }
 
 /// The natural results `player` retains of `count` dice with `sides` faces rolled at one time, the

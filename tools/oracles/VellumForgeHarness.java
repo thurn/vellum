@@ -6609,14 +6609,18 @@ public final class VellumForgeHarness {
             return (int) amount;
         }
 
-        /** A number chosen in secret among those left, and then the opponent's guess of it. */
+        /**
+         * A number chosen in secret among those left, and then the opponent's guess of it, or one of
+         * the results of dice ("roll two d12 and choose one result").
+         */
         @Override
         public int chooseNumber(SpellAbility sa, String title, List<Integer> values, Player relatedPlayer) {
             // With one number left, Vellum asks neither player.
             if (values.size() == 1) {
                 return values.get(0);
             }
-            JsonObject chosen = run.takeFollowingFor(player, "choose-number");
+            JsonObject chosen = run.takeFollowingFor(player,
+                    sa != null && sa.hasParam("ChosenSVar") ? "one-of" : "choose-number");
             if (chosen == null) {
                 return super.chooseNumber(sa, title, values, relatedPlayer);
             }

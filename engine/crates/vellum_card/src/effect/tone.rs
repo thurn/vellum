@@ -382,10 +382,13 @@ impl Effect {
                     acc.merge(effect.tone_acc(target, kind))
                 })
             }
-            Effect::Choice(crate::ChoiceEffect::FlipPair {
-                both_heads: one,
-                both_tails: other,
-            })
+            Effect::Choice(
+                crate::ChoiceEffect::FlipPair {
+                    both_heads: one,
+                    both_tails: other,
+                }
+                | crate::ChoiceEffect::AssignPair { first: one, other },
+            )
             | Effect::FirstWilling(_, one, other)
             | Effect::FirstToPay {
                 paid: one,

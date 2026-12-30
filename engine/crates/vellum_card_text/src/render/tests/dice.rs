@@ -104,7 +104,42 @@ fn a_group_says_its_dice_its_bonus_and_what_follows() {
     );
     assert_eq!(
         render(&ROLLER),
-        "{0}: Roll two d20s and ignore all but the highest roll and add 3. Draw a card."
+        "{0}: Roll two d20 and ignore all but the highest roll and add 3. Draw a card."
+    );
+}
+
+/// Two results are "that result" and "the other result" in what reads each.
+#[test]
+fn a_pair_names_the_result_each_instruction_reads() {
+    static PAIR: Effect = Effect::assign_pair(
+        &Effect::GainLife {
+            player: you(),
+            amount: Amount::ThatMany,
+        },
+        &Effect::Draw {
+            player: you(),
+            count: Amount::ThatMany,
+        },
+    );
+    static ROLLER: CardDef = one_face(
+        "Test Roller",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::Choice(
+                ChoiceEffect::RollGroup(crate::effect::GroupRoll {
+                    players: Players::You,
+                    count: Amount::Fixed(2),
+                    sides: 12,
+                    bonus: Amount::Fixed(0),
+                    highest_only: false,
+                    then: &[PAIR],
+                }),
+            ))])],
+    );
+    assert_eq!(
+        render(&ROLLER),
+        "{0}: Roll two d12 and choose one result. You gain life equal to that result. Then draw \
+         a number of cards equal to the other result."
     );
 }
 

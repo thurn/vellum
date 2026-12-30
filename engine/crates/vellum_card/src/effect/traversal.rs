@@ -111,6 +111,10 @@ impl Effect {
                 both_heads,
                 both_tails,
             }) => Branches::Flips([both_heads, both_tails, &Effect::NOTHING]),
+            // Both are done, each reading one of two results.
+            Effect::Choice(super::ChoiceEffect::AssignPair { first, other }) => {
+                Branches::Flips([first, other, &Effect::NOTHING])
+            }
             Effect::Choice(super::ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
                 Branches::Flips(*rewards)
             }
