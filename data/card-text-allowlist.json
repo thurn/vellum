@@ -24584,5 +24584,33 @@
       "{x}",
       "{x}"
     ]
+  },
+  "Phyrexian Splicer": {
+    "reason": "wording",
+    "note": "The keyword is chosen as the ability is activated, so each of the four keywords is a mode that names its own targets and has the same effect.",
+    "diff": [
+      "Phyrexian Splicer: {2} , {T} [-, Choose flying , first strike , trample , or shadow-] : [-target creature with the chosen ability loses it and another target creature gains it until end of turn .-] {+choose one —+}",
+      "Phyrexian Splicer: {+• Target creature with flying loses flying until end of turn . another target creature gains flying until end of turn .+}",
+      "Phyrexian Splicer: {+• Target creature with first strike loses first strike until end of turn . another target creature gains first strike until end of turn .+}",
+      "Phyrexian Splicer: {+• Target creature with trample loses trample until end of turn . another target creature gains trample until end of turn .+}",
+      "Phyrexian Splicer: {+• Target creature with shadow loses shadow until end of turn . another target creature gains shadow until end of turn .+}"
+    ]
+  },
+  "Elephant Grass": {
+    "reason": "wording",
+    "note": "Black creatures can't attack you at all under the clause before it, so the cost only ever falls on nonblack creatures.",
+    "missing": [
+      "nonblack"
+    ],
+    "extra": []
+  },
+  "Netherborn Altar": {
+    "reason": "wording",
+    "note": "Losing 3 life for each soul counter is losing 3 times the number of soul counters, and the instructions happen in the printed order.",
+    "missing": [],
+    "extra": [
+      "time"
+    ],
+    "order": "lose 3 -> lose"
   }
 }
