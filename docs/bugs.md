@@ -39,6 +39,7 @@ was not found and fixed in the same session. Newest first.
   `restricted::most` in `casting/targets/restricted.rs` counts by player for any
   limit it does not list. Guard: the three-player scenario of
   `Portal Manipulator` moves two attackers of one player.
+
 - An ability that only mana of a chosen color may pay for ("{3}, {T}: Draw two
   cards. Spend only mana of the chosen color") was offered for life when the
   color was black and K'rrik, Son of Yawgmoth let its controller pay 2 life for
@@ -13903,6 +13904,7 @@ was not found and fixed in the same session. Newest first.
   (`keep_modified`), and the departed-source condition reads it. Guard:
   `a_modified_creature_that_left_still_deals_its_last_power` in `vellum_cards`'
   `departed_modified` tests.
+
 - A card name that an ability chose while its source was phased out, as when its
   controller casts Teferi's Protection in response, was forgotten, so the
   source's later abilities did not know it. `interpret::named::link_chosen` kept
