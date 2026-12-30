@@ -5890,5 +5890,10 @@
     "label": "`just set check` no longer renders or plays an edited draft, which fails whatever those steps say, when other cards of its batch go on. The draft is still built. In a test batch of one edited draft and one clean card, the steps after the build now take the clean card only. CPU time saved was not measured.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "An `ignite test` that names tests of one Rust package as `family:package::target::name` builds only the test binaries that can hold them: the named integration target (`--test`), the library's unit tests (`--lib`), or both. It used to link every test binary of the package after each edit: `vellum_session_tests` has four that build by default and a named integration test now builds one.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

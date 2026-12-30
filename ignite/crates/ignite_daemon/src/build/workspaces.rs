@@ -233,9 +233,7 @@ pub(super) fn read(
     for (_, mut workspace) in loaded {
         graph.packages.append(&mut workspace.packages);
         graph.left_out.append(&mut workspace.left_out);
-        graph
-            .test_binaries
-            .append(&mut workspace.test_binaries);
+        graph.test_binaries.append(&mut workspace.test_binaries);
     }
     Ok(graph)
 }
