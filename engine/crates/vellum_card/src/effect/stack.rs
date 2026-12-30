@@ -219,6 +219,16 @@ pub enum StackEffect {
     /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
     /// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
     CopyForPaidTargets(ManaCost),
+    /// "For each other opponent, choose that player or a permanent they control, copy that spell,
+    /// and the copy targets the chosen player or permanent" ([CR 707.10c]), of the spell the
+    /// ability triggered on. The opponents left out are those whom the spell targets or who
+    /// control a permanent it targets. Only what the copy could target is offered. A choice that
+    /// it couldn't target makes no copy, so where an opponent has one, choosing nothing stands
+    /// for it. You put the copies on the stack in the order you choose
+    /// ([`crate::Purpose::CopyTargetOrder`]). Zevlor, Elturel Exile.
+    ///
+    /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
+    CopyForOtherOpponents,
     /// Choose any number of other spells and abilities to retarget: "you may choose new targets for
     /// any number of other spells and/or abilities" ([CR 115.7d]): "the player may leave any
     /// number of the targets unchanged, even if those targets would be illegal." The ability's
@@ -262,6 +272,7 @@ impl StackEffect {
             | StackEffect::CounterThenMayCopy { .. }
             | StackEffect::CounterToLibraryEnd(_)
             | StackEffect::CopyForPaidTargets(_)
+            | StackEffect::CopyForOtherOpponents
             | StackEffect::RetargetAnyOthers => false,
         }
     }

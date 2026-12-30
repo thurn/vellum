@@ -7428,6 +7428,12 @@ public final class VellumForgeHarness {
             }
             List<T> picked = pickMany(List.copyOf(options), isOptional || copying ? 0 : 1, 1, "choose " + title);
             if (picked == null) {
+                // "Choose that player or a permanent they control, copy that spell" (Zevlor): Vellum
+                // asks nothing where the copy could target none of them, as then no choice makes a
+                // copy (CR 707.10c). Forge asks all the same, and its AI expects only cards.
+                if (sa != null && sa.getApi() == ApiType.CopySpellAbility && options.get(0) instanceof Player) {
+                    return options.get(0);
+                }
                 return super.chooseSingleEntityForEffect(options, delayedReveal, sa, title, isOptional, targetedPlayer, params);
             }
             return picked.isEmpty() ? null : picked.get(0);

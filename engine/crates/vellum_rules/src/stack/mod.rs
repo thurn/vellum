@@ -154,6 +154,12 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
             let of = vellum_card::Objects::TriggeredOn;
             return crate::objects::copy::targeting_instruction(run, of, to, by).map(Some);
         }
+        StackEffect::CopyForOtherOpponents => {
+            let by = crate::objects::copy::CopiedBy::AbilityController;
+            let to = crate::objects::copy::AimedAt::OtherOpponents;
+            let of = vellum_card::Objects::TriggeredOn;
+            return crate::objects::copy::targeting_instruction(run, of, to, by).map(Some);
+        }
         StackEffect::ExileOtherSpellsAndCounterAbilities => {
             crate::actions::counter::dismiss_instruction(run)?;
         }

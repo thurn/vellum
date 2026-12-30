@@ -132,7 +132,8 @@ impl Scope<'_> {
             {
                 return Err(malformed);
             }
-            if (targets[i].other_than_that || targets[i].shares_card_type_with_that)
+            if (targets[i].other_than_that
+                || !matches!(targets[i].types_of_that, crate::TypesOfThat::Any))
                 && let Err(malformed) = self.objects(&Objects::TriggeredOn)
             {
                 return Err(malformed);

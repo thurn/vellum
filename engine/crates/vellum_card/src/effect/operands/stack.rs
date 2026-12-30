@@ -41,7 +41,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::SetX { target: spells, .. }
         | StackEffect::CounterToLibraryEnd(spells)
         | StackEffect::CounterOntoBattlefield(spells, _) => Operands::of_objects(spells),
-        StackEffect::CopyForPaidTargets(_) => {
+        StackEffect::CopyForPaidTargets(_) | StackEffect::CopyForOtherOpponents => {
             Operands::of_objects(&crate::effect::Objects::TriggeredOn)
         }
         StackEffect::CounterThenMayCopy { spell, condition } => Operands {

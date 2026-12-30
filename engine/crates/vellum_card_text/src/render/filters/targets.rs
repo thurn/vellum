@@ -112,6 +112,10 @@ impl Ctx {
                     let bare = creature
                         .split_once(' ')
                         .map_or(&*creature, |(_, rest)| rest);
+                    // "Only a single opponent or a single permanent an opponent controls".
+                    if players == Players::EachOpponent {
+                        return format!("only a single {player} or a single {bare}");
+                    }
                     return format!("only a single {bare} or {player}");
                 }
                 format!("{creature} or {player}")

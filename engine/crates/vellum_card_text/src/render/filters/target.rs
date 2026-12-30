@@ -172,6 +172,9 @@ impl Ctx {
                 let who = ["that player", "defending player"][usize::from(attacks)];
                 noun.before_with(format!("{who} controls"));
             }
+            if let crate::TypesOfThat::OtherOf(_) = spec.types_of_that {
+                noun.before_graveyard("of the other type".to_owned());
+            }
             if spec.attacking_carried {
                 noun.suffix("that's attacking that player".to_owned());
             }
@@ -302,7 +305,9 @@ impl Ctx {
             format!("{named} their opponents control")
         } else if let Some(of) = spec.attached_to_target {
             format!("{named} attached to that {}", self.host_noun(of))
-        } else if spec.shares_card_type_with.is_some() || spec.shares_card_type_with_that {
+        } else if spec.shares_card_type_with.is_some()
+            || spec.types_of_that == crate::TypesOfThat::Shared
+        {
             format!("{named} that shares a card type with it")
         } else if let Some((Stat::ManaValue, _)) = spec.at_most_target {
             format!("{named} with equal or lesser mana value")

@@ -124,6 +124,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::CopyForEachLegal { .. }
             | crate::StackEffect::CopyForEachPermanentOrPlayer(_)
             | crate::StackEffect::CopyForPaidTargets(_)
+            | crate::StackEffect::CopyForOtherOpponents
             | crate::StackEffect::CopyControlledExceptSelf
             | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
         )

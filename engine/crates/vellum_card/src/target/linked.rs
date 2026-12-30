@@ -5,7 +5,25 @@
 
 use super::TargetSpec;
 use crate::Quality;
+use crate::characteristics::Types;
 use crate::filter::Stat;
+
+/// What a target's card types have to do with those of the object the triggered ability triggered
+/// on ([`crate::Objects::TriggeredOn`]), read as that object is now or as it last was
+/// ([CR 608.2h]): "the effect uses the object's last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TypesOfThat {
+    /// Nothing.
+    Any,
+    /// "That shares a card type with it" ([`TargetSpec::sharing_card_type_with_that`]).
+    Shared,
+    /// "Of the other type", of these two, as "whenever you cast an instant or sorcery spell, ...
+    /// target card of the other type" ([`TargetSpec::of_the_other_type`]): the target has the one
+    /// of them that the object it triggered on has not.
+    OtherOf(Types),
+}
 
 impl TargetSpec {
     /// The same spec for "another target creature that player controls" after "target creature
@@ -122,7 +140,18 @@ impl TargetSpec {
     #[must_use]
     pub const fn sharing_card_type_with_that(self) -> TargetSpec {
         TargetSpec {
-            shares_card_type_with_that: true,
+            types_of_that: TypesOfThat::Shared,
+            ..self
+        }
+    }
+
+    /// The same spec for "target card of the other type", of the two types in `pair` and what the
+    /// triggered ability triggered on ([`TypesOfThat::OtherOf`]). It is part of what makes a target
+    /// legal, so it is tested again as the ability resolves. Gale, Waterdeep Prodigy.
+    #[must_use]
+    pub const fn of_the_other_type(self, pair: Types) -> TargetSpec {
+        TargetSpec {
+            types_of_that: TypesOfThat::OtherOf(pair),
             ..self
         }
     }

@@ -215,6 +215,15 @@ pub(super) fn match_delayed<L: Layout>(
                         ..d.info
                     }
                 }
+            } else if trigger.event.is_cast() && d.info.object.is_none() && !d.info.carries_group()
+            {
+                // "When you next cast an instant or sorcery spell this turn, copy that spell X
+                // times" is about the spell, and the number was settled as the ability was made
+                // (see CR 608.2h).
+                TriggerInfo {
+                    amount: d.info.amount,
+                    ..info
+                }
             } else {
                 d.info
             };

@@ -151,6 +151,9 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             if copies_triggering_spell(effect) {
                 found |= Capability::ReadsDepartedTriggeringSpell.bit();
             }
+            if effect.any(&copies_for_other_opponents) {
+                found |= Capability::ReadsTriggeringController.bit();
+            }
             // A card cast face down is turned face up as a morph is, and is told apart from
             // other face-down objects the same way; so is a manifested or cloaked one, and one
             // turned face down on the battlefield or returned to it face down.
@@ -423,6 +426,15 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
         )
 }
 
+/// Whether `instruction` copies a spell for each opponent other than the one it targets or who
+/// controls its target, which may have left.
+fn copies_for_other_opponents(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::OnStack(vellum_card::StackEffect::CopyForOtherOpponents)
+    )
+}
+
 /// Whether `effect`, or an instruction it holds, copies the spell its ability triggered on.
 fn copies_triggering_spell(effect: &Effect) -> bool {
     effect.any(&|instruction| {
@@ -438,7 +450,8 @@ fn copies_triggering_spell(effect: &Effect) -> bool {
                 } | vellum_card::StackEffect::CopyForEachLegal {
                     of: Objects::TriggeredOn,
                     ..
-                } | vellum_card::StackEffect::CopyForPaidTargets(_),
+                } | vellum_card::StackEffect::CopyForPaidTargets(_)
+                    | vellum_card::StackEffect::CopyForOtherOpponents,
             ) | Effect::BecomeCopy {
                 of: Objects::TriggeredOn,
                 ..

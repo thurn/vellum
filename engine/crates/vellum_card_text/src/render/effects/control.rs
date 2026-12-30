@@ -77,6 +77,11 @@ impl Ctx {
                     "the copy targets that creature".to_owned(),
                 ];
             }
+            StackEffect::CopyForOtherOpponents => {
+                "for each other opponent, choose that player or a permanent they control, copy \
+                 that spell, and the copy targets the chosen player or permanent"
+                    .to_owned()
+            }
             StackEffect::ChangeTargets { of, how } => self.change_targets(of, how),
             StackEffect::RetargetAnyOthers => {
                 "you may choose new targets for any number of other spells and/or abilities"

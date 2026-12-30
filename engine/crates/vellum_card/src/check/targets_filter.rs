@@ -388,7 +388,10 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if !filter.reads_spell_targets() {
         return Ok(());
     }
-    if !trigger.event.is_cast() || trigger.delayed || matches!(trigger.subject, Subject::ThisOr(_))
+    // A delayed trigger's source may have left, so its filter names nothing by the source.
+    if !trigger.event.is_cast()
+        || trigger.delayed && targets_name_source(&filter)
+        || matches!(trigger.subject, Subject::ThisOr(_))
     {
         return Err(Malformed::SpellTargets);
     }
@@ -399,6 +402,32 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
         return Err(Malformed::TwoStatValues);
     }
     whats_read(&filter)
+}
+
+/// Whether a [`Filter::Targets`] in `filter` names its targets by the source of the ability: "this
+/// creature", "other than this" or the player it enchants.
+const fn targets_name_source(filter: &Filter) -> bool {
+    if let Filter::Targets { what, .. } = filter {
+        return !matches!(
+            what,
+            Recipients::Players(Players::You | Players::EachOpponent | Players::EachPlayer)
+                | Recipients::Permanents(Objects::All { .. })
+                | Recipients::Both(_, Objects::All { .. })
+        );
+    }
+    if let Filter::Not(inner) = filter {
+        return targets_name_source(inner);
+    }
+    if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+        let mut i = 0;
+        while i < filters.len() {
+            if targets_name_source(&filters[i]) {
+                return true;
+            }
+            i += 1;
+        }
+    }
+    false
 }
 
 /// Whether each [`Filter::Targets`] in `filter` names what its evaluator reads.

@@ -121,7 +121,8 @@ impl Scope<'_> {
             Effect::OnStack(
                 copy @ (crate::StackEffect::CopyTargeting { .. }
                 | crate::StackEffect::CopyForEachLegal { .. }
-                | crate::StackEffect::CopyForPaidTargets(_)),
+                | crate::StackEffect::CopyForPaidTargets(_)
+                | crate::StackEffect::CopyForOtherOpponents),
             ) => stack_targets::copies_the_trigger(*copy),
             Effect::OnStack(crate::StackEffect::DoubleX(spells)) => {
                 super::trigger::doubles_x(self.ability, spells)

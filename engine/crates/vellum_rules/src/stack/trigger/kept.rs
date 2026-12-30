@@ -17,7 +17,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::EventKind;
 use crate::state::{LastKnown, ObjectRef, StackEntry, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
-use vellum_card::{Amount, Condition, Filter, Node, Objects, Players, SpecIx, Words};
+use vellum_card::{Amount, Condition, Effect, Filter, Node, Objects, Players, SpecIx, Words};
 
 /// What a card asks of an ability's source that has left which [`keep_marked_sources`] keeps. The
 /// caller of [`keep`] tests these too, so that neither list can miss one that the other has.
@@ -690,8 +690,18 @@ fn reads_triggering_object(ability: &Ability) -> bool {
     reads
 }
 
-/// Whether `ability`, of a cast trigger, names the controllers of what the spell targets.
+/// Whether `ability`, of a cast trigger, names the controllers of what the spell targets, or the
+/// opponents other than them.
 fn reads_target_controllers(ability: &Ability) -> bool {
+    let others = |effect: &Effect| {
+        matches!(
+            effect,
+            Effect::OnStack(vellum_card::StackEffect::CopyForOtherOpponents)
+        )
+    };
+    if (ability.data_effects()).any(|effect| effect.any(&others)) {
+        return true;
+    }
     if !(ability.trigger()).is_some_and(vellum_card::Trigger::reads_targets_of_a_cast) {
         return false;
     }
