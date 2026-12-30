@@ -207,6 +207,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     emblems::BY_CARD,
     ring_triggers::BY_CARD,
     proliferating::BY_CARD,
+    random_players_and_counter_each::BY_CARD,
     replaced_searches_and_counters::BY_CARD,
     entering_copies::BY_CARD,
     entry_choices::BY_CARD,

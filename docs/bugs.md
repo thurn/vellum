@@ -14055,3 +14055,10 @@ was not found and fixed in the same session. Newest first.
   payment of such a spell checked. Guard:
   `a_permanent_is_not_tapped_for_mana_and_for_replicate` in
   `vellum_rules_tests`.
+
+- The Caves of Androzani's chapter put no counter on a token picked from a stack
+  of identical tokens. The pick splits one token into its own slot, and the
+  instruction then read only the slots it had offered. It now acts on the slots
+  the picks return. Guard:
+  `some_tokens_of_a_stack_get_another_counter_each_and_the_rest_do_not` in
+  `vellum_rules_tests`.

@@ -27,6 +27,7 @@ pub(crate) mod at_once;
 pub(crate) mod copied_keywords;
 pub(crate) mod distribute;
 pub(crate) mod double;
+pub(crate) mod each;
 pub(crate) mod each_kind;
 pub(crate) mod moved;
 mod noted;

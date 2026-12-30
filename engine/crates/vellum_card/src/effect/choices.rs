@@ -197,6 +197,17 @@ pub enum ChoiceEffect {
     ///
     /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
     OtherOpponentAtRandom,
+    /// "Choose a player at random": one player in the game, the ability's controller included,
+    /// each as likely, whom every player learns. The instructions after it, and a reflexive
+    /// ability they make, name that player as "that player". It is no target. Strax, Sontaran
+    /// Nurse.
+    PlayerAtRandom,
+    /// "For each [permanent `among` accepts], choose a counter on it. You may put an additional
+    /// counter of that kind on that permanent": as the instruction is reached the ability's
+    /// controller picks which of those with counters get one, then a kind for each that has
+    /// more than one ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)). The
+    /// Caves of Androzani.
+    AddOneCounterEach(Filter),
     /// "Choose an opponent with the most life among your opponents": the ability's controller
     /// chooses one of these players, as the instruction is reached ([CR 608.2d]), among those of
     /// them whose life total is the greatest of theirs. No other player's total matters, unlike

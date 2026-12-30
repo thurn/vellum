@@ -47,7 +47,15 @@ impl Ctx {
 
     /// Renders goading ([`Effect::Goad`](crate::Effect::Goad)): "goad target creature".
     pub(in crate::render) fn goad(&mut self, objects: Objects) -> String {
-        format!("goad {}", self.objects(objects))
+        let lead = self.per_lead(objects);
+        let goaded = self.objects(objects);
+        // A later instruction on the same targets says "them", after the lead was said.
+        let lead = if goaded.contains("target ") {
+            lead
+        } else {
+            String::new()
+        };
+        format!("{lead}goad {goaded}")
     }
 
     /// Renders a change to a permanent's prepared designation.

@@ -21737,5 +21737,27 @@
     "extra": [
       "total"
     ]
+  },
+  "The Sea Devils": {
+    "reason": "wording",
+    "note": "A delayed ability that triggers \"whenever\" something happens \"this turn\" lasts until end of turn, which is what \"until end of turn, whenever\" says.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Nyssa of Traken": {
+    "reason": "wording",
+    "note": "The reflexive ability triggers when the sacrifice just asked for happens, so \"when you do\" is when one or more artifacts were sacrificed this way, and its targets and draw are two instructions of one ability.",
+    "missing": [
+      "1",
+      "least",
+      "you"
+    ],
+    "extra": [
+      "when-done"
+    ],
+    "order": "sacrifice, sacrifice, tap, draw -> sacrifice, tap, draw"
   }
 }

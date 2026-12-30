@@ -25,6 +25,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::OpponentAtRandom { .. }
         | ChoiceEffect::OtherOpponentAtRandom
+        | ChoiceEffect::PlayerAtRandom
+        | ChoiceEffect::AddOneCounterEach(_)
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::ResultTable(_)
         | ChoiceEffect::AssignPair { .. }
