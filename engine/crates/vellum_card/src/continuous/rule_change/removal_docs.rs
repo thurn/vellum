@@ -15,6 +15,12 @@
 //! ([`crate::phrases::you_cant_sacrifice`]). An instruction to sacrifice an artifact takes one of
 //! the others, if there is one. Quark, Humble Proprietor.
 //!
+//! A resolving effect may say it of its own source, "It can't be sacrificed this turn.": no player
+//! who controls the permanent can sacrifice it, and it holds even if the permanent loses all its
+//! abilities, because the effect grants none. Slicer, Hired Muscle. Of the permanents the effect
+//! has just acted on ([`crate::Objects::Those`]) it says "You can't sacrifice those creatures this
+//! turn.", which stops only the player who controlled the effect. Call for Aid.
+//!
 //! # `Regenerate`
 //!
 //! With [`crate::When::Never`], "It can't be regenerated this turn." ([CR 701.19c]): such effects

@@ -53,7 +53,7 @@ pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
             }
             | Governed::PlayerBeAttacked
             | Governed::AttackPlayer(_)
-            | Governed::BeSacrificed(Objects::Those)
+            | Governed::BeSacrificed(Objects::This | Objects::Those)
             | Governed::SearchLibraries
             | Governed::ChooseVotes
             | Governed::Block(Objects::Target(_))

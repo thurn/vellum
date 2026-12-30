@@ -100,8 +100,8 @@ fn of_transforming(permanents: Objects) -> Result<RuleKind, Unchecked> {
     }
 }
 
-/// The kind of "can't be sacrificed": of the permanent that says it, of the one that is attached to
-/// ("Equipped creature ... can't be sacrificed"), of those an effect has just acted on ("You can't
+/// The kind of "can't be sacrificed": of the permanent that says it or whose resolving ability does
+/// ("It can't be sacrificed this turn"), of the one that is attached to ("Equipped creature ... can't be sacrificed"), of those an effect has just acted on ("You can't
 /// sacrifice those creatures this turn"), or of those on the battlefield a filter accepts, read for the controller of the one that says it ("You can't sacrifice Treasure
 /// tokens").
 fn of_sacrificing(permanents: Objects) -> Result<RuleKind, Unchecked> {

@@ -40,6 +40,7 @@ fn kept<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -
         }
     }
     says_of_itself(s, t, slot, of_itself)
+        || kept_by_an_effect(s, slot, of_itself)
         || kept_from_its_controller(s, slot, of_kind)
         || crate::continuous::combat_rules::attached_ban(s, t, slot, of_kind)
         || (of_others
@@ -48,6 +49,17 @@ fn kept<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -
                 matches!(t.rule(id).what, Governed::BeSacrificed(Objects::All { filter, .. })
                     if filter.matches(s, t, slot, you, &s.words_of(maker)))
             }))
+}
+
+/// Whether a resolved effect says that the permanent in `slot` can't be sacrificed, whoever controls
+/// it: "It can't be sacrificed this turn." The effect grants no ability, so it lasts through one
+/// that takes all abilities from the permanent.
+fn kept_by_an_effect<L: Layout>(s: &State<L>, slot: L::Slot, of_itself: Rules) -> bool {
+    !of_itself.is_empty()
+        && s.object(slot).on_battlefield()
+        && !(s.effect_rules_on(s.object_ref(slot)))
+            .common(of_itself)
+            .is_empty()
 }
 
 /// Whether a resolved effect keeps the controller of the permanent in `slot` from sacrificing it:
