@@ -15483,5 +15483,11 @@
     "card": "Damping Engine",
     "scenario": "An opponent with the most permanents pays with their own on their turn",
     "gap": "XMage names no command for the special action that sacrifices a permanent to ignore the effect: its rule text is empty, so the script's search for an activated ability of the card finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shorikai, Genesis Engine",
+    "scenario": "generated 73: create Pilot Token and fail to saddle Caustic Bronco with it alone on the battlefield",
+    "gap": "XMage offers the saddle activation with too little power and refuses the payment, so the script's check that the activation is not available fails."
   }
 ]

@@ -22898,5 +22898,42 @@
     "extra": [
       "many"
     ]
+  },
+  "Lucille": {
+    "reason": "wording",
+    "note": "The renderer says \"if you do\" after the defending player's sacrifice, which still reads whether they sacrificed, and spells out the Walker token's characteristics.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "2/2",
+      "black",
+      "named",
+      "zombie"
+    ]
+  },
+  "One with the Kami": {
+    "reason": "wording",
+    "note": "\"A permanent among the enchanted creature or modified creatures you control\" names the same creatures, each once, as \"enchanted creature or another modified creature you control\".",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "among",
+      "permanent"
+    ]
+  },
+  "Smoke Spirits' Aid": {
+    "reason": "wording",
+    "note": "The renderer says \"the card\" for each of the up to X target creatures that the spell attaches a Smoke Blessing to.",
+    "missing": [
+      "target",
+      "up",
+      "x",
+      "you"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }
