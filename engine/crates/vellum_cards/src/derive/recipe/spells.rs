@@ -2,8 +2,8 @@
 //! resolution is an act of their caster: a scry, a surveil, a search of their library.
 
 use vellum_card::{
-    Ability, AbilityKind, Act, Behavior, CardDef, CastingOption, Castings, Colors, Effect, FaceIx, Filter,
-    ManaCost, Node, Seat, Subject, Subtype, TargetKind, TriggerEvent, Zone,
+    Ability, AbilityKind, Act, Behavior, CardDef, CastingOption, Castings, Colors, Effect, FaceIx,
+    Filter, ManaCost, Node, Seat, Subject, Subtype, TargetKind, TriggerEvent, Zone,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
