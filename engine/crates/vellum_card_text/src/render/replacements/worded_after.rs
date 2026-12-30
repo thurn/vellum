@@ -42,6 +42,14 @@ impl Ctx {
                 1,
             ));
         }
+        // "If damage would be dealt to Jared Carthalion while you're the monarch, prevent that
+        // damage".
+        let dealt = format!(" be dealt to {}, ", self.this);
+        if matches!(condition, crate::Condition::Holds(..)) && first.contains(&dealt) {
+            let condition = self.condition(condition);
+            let during = format!(" be dealt to {} while {condition}, ", self.this);
+            return Some(first.replacen(&dealt, &during, 1));
+        }
         if replaces != Replaced::ThisEnters {
             return None;
         }

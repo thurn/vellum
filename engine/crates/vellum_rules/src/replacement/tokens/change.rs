@@ -130,6 +130,7 @@ impl Change {
             | Rewrite::DrawFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::PayLifeAsEnters
+            | Rewrite::LoseLifeAsEnters(_)
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::EntersPrepared

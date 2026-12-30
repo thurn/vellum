@@ -36,6 +36,7 @@ impl Condition {
                 | Condition::WasBlockingAtDeath
                 | Condition::PlayedLandThisTurn
                 | Condition::StartingDeckAtLeast(_)
+                | Condition::CardsAboveInGraveyard(..)
                 | Condition::CameUnderControlThisTurn
                 | Condition::HasAnotherActivatedAbility
                 | Condition::TributeNotPaid

@@ -309,6 +309,9 @@ pub enum Rewrite {
     /// "As this permanent enters, pay any amount of life" ([`Replacement::pay_life_as_enters`]). The
     /// permanent remembers what was paid ([`crate::Amount::EntryLifePaid`]).
     PayLifeAsEnters,
+    /// "As this enters, you lose this much life" ([`Replacement::loses_life_as_enters`]). It
+    /// isn't a trigger. The amount is a fixed number or the controller's life total.
+    LoseLifeAsEnters(&'static Amount),
     /// Transform and set your life total, then lose if this permanent failed to transform.
     TransformAndSetLifeOrLose(u8),
     /// Replace that gain with the same amount of life loss for its recipient.

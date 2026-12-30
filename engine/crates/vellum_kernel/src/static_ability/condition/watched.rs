@@ -39,6 +39,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
+        | Condition::CardsAboveInGraveyard(..)
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)

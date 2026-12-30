@@ -114,6 +114,10 @@ pub enum ClassifiedTrigger {
     /// A permanent goes to a graveyard or to exile ([`TriggerEvent::DiesOrExiled`]). It is
     /// indexed under departures, and the rules' matcher asks where the permanent goes.
     DiesOrExiled,
+    /// A permanent goes to a graveyard or to the command zone
+    /// ([`TriggerEvent::DiesOrPutIntoCommandZone`]). It is indexed under departures, and the
+    /// rules' matcher asks where the permanent goes.
+    DiesOrPutIntoCommandZone,
     /// A permanent leaves the battlefield for any zone but a graveyard
     /// ([`TriggerEvent::LeavesWithoutDying`]). It is indexed under departures, and the rules'
     /// matcher asks where the permanent goes.

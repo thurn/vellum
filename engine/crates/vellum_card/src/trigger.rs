@@ -331,6 +331,16 @@ pub enum TriggerEvent {
     /// them. Syr Vondam, Sunstar Exemplar's. A delayed ability with it waits for the object it
     /// carries, as earthbend's does (see CR 701.66a).
     DiesOrExiled,
+    /// "Dies or is put into the command zone": it goes from the battlefield to a graveyard, or
+    /// to the command zone instead of a hand or library
+    /// ([CR 903.9b](https://yawgatog.com/resources/magic-rules/#R9039b)): "If a commander would
+    /// be put into its owner's hand or library from anywhere, its owner may put it into the
+    /// command zone instead." One that died and then moved from the graveyard by the
+    /// state-based action ([CR 903.9a](https://yawgatog.com/resources/magic-rules/#R9039a))
+    /// triggered once, for the death. It looks back in time
+    /// ([CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)). Reyhan, Last of the
+    /// Abzan.
+    DiesOrPutIntoCommandZone,
     /// A permanent leaves the battlefield for any zone but a graveyard: "leaves the battlefield
     /// without dying". [CR 700.4](https://yawgatog.com/resources/magic-rules/#R7004): "The term
     /// dies means “is put into a graveyard from the battlefield.”" It looks back in time (see

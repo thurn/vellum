@@ -109,6 +109,14 @@ impl Ctx {
             (_, Rewrite::PayLifeAsEnters) => {
                 vec![format!("as {this} enters, pay any amount of life")]
             }
+            (_, Rewrite::LoseLifeAsEnters(amount)) => {
+                let lost = if *amount == Amount::Life(Players::You) {
+                    "life equal to your life total".to_owned()
+                } else {
+                    format!("{} life", self.amount(*amount))
+                };
+                vec![format!("as {this} enters, you lose {lost}")]
+            }
             (Replaced::Planeswalk, Rewrite::OrderPlanarTopTwo) => vec![
                 "if you would planeswalk, instead look at the top two cards of your planar deck, \
                  put one on the bottom of your planar deck and the other on top, then planeswalk"

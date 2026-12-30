@@ -303,6 +303,7 @@ pub(super) fn with_objects(
             | Rewrite::EntersUntapped
             | Rewrite::NoteLifeTotal
             | Rewrite::PayLifeAsEnters
+            | Rewrite::LoseLifeAsEnters(_)
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::DrawInstead

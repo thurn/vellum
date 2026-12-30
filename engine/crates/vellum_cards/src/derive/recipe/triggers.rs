@@ -64,13 +64,17 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
             }
             recipes
         }
-        TriggerEvent::Dies | TriggerEvent::DiesOrExiled | TriggerEvent::Leaves
+        TriggerEvent::Dies
+        | TriggerEvent::DiesOrExiled
+        | TriggerEvent::DiesOrPutIntoCommandZone
+        | TriggerEvent::Leaves
             if matches!(event.subject, Subject::This) =>
         {
             vec![Recipe::RemoveSource, Recipe::Destroy(P1)]
         }
         TriggerEvent::Dies
         | TriggerEvent::DiesOrExiled
+        | TriggerEvent::DiesOrPutIntoCommandZone
         | TriggerEvent::DiesTotalingPower
         | TriggerEvent::Leaves => on(event, |player| {
             Recipe::Destroy(if player == P0 { P1 } else { P0 })

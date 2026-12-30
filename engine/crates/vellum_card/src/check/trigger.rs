@@ -271,6 +271,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::EntersFromOutsideHand
                 | TriggerEvent::Dies
                 | TriggerEvent::DiesOrExiled
+                | TriggerEvent::DiesOrPutIntoCommandZone
                 | TriggerEvent::Leaves
                 | TriggerEvent::LeavesWithoutDying
                 | TriggerEvent::ReturnedToHand

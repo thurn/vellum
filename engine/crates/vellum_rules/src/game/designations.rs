@@ -7,10 +7,13 @@
 //!
 //! Implements: CR 702.131a, CR 702.131b, CR 702.195a, CR 726.1, CR 726.2, CR 727.1, CR 727.2, CR 727.5
 
-use vellum_card::{Keywords, PlayerDesignation, Players, Subtype, Supertypes, Types, Zone};
+use vellum_card::{
+    Keywords, PlayerDesignation, PlayerRules, Players, Subtype, Supertypes, Types, Zone,
+};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
+use crate::continuous::rule_change::player_rule_any;
 use crate::stack::trigger;
 
 use crate::PlayerSet;
@@ -35,6 +38,11 @@ use crate::table::{Capability, GameTable};
 /// currently has the initiative is instructed to take the initiative, this causes the last
 /// triggered ability in 727.2 to trigger but does not create a second initiative
 /// designation."
+///
+/// A player who can't become the monarch doesn't, whoever instructs it, combat damage to the
+/// monarch included (see [CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012)): "When a
+/// rule or effect allows or directs something to happen, and another effect states that it
+/// can't happen, the “can't” effect takes precedence."
 #[cold]
 #[inline(never)]
 pub fn take<L: Layout>(
@@ -43,6 +51,16 @@ pub fn take<L: Layout>(
     designation: PlayerDesignation,
 ) -> Result<(), Full> {
     debug_assert!(game.table.can(Capability::PlayerMarks));
+    if designation == PlayerDesignation::Monarch
+        && player_rule_any(
+            game.state,
+            game.table,
+            player,
+            PlayerRules::CANT_BECOME_MONARCH,
+        )
+    {
+        return Ok(());
+    }
     if let Some(e) = game.state.take_designation(player, designation) {
         if designation == PlayerDesignation::Monarch {
             game.state.crown_moved(game.table);
@@ -253,7 +271,11 @@ fn grant<L: Layout>(
 /// hears who took it. A game with no designation held writes nothing. The game is over, so
 /// nothing is left to trigger on the events.
 pub(crate) fn leave<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>, leaving: PlayerSet) {
-    for e in s.designations_leave(leaving).into_iter().flatten() {
+    for e in s
+        .designations_leave(leaving, PlayerSet::NOBODY)
+        .into_iter()
+        .flatten()
+    {
         sink.push(e);
     }
 }
@@ -269,7 +291,13 @@ pub(crate) fn pass_on<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
 ) -> Result<(), Full> {
-    let taken = s.designations_leave(PlayerSet::only(player));
+    let mut uncrownable = PlayerSet::NOBODY;
+    for other in s.players().in_seat_order() {
+        if player_rule_any(s, t, other, PlayerRules::CANT_BECOME_MONARCH) {
+            uncrownable.insert(other);
+        }
+    }
+    let taken = s.designations_leave(PlayerSet::only(player), uncrownable);
     if taken.iter().any(Option::is_some) {
         s.crown_moved(t);
     }

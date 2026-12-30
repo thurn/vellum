@@ -55,6 +55,11 @@ was not found and fixed in the same session. Newest first.
   Guard: `a_looser_limit_of_a_lent_ability_does_not_replace_once_each_turn` in
   `vellum_rules_tests`.
 
+- A player who can't become the monarch became it when the monarch left the
+  game. The ban was checked only where a player takes the designation, not
+  where it passes on. Guard: the test
+  `a_leaving_monarchs_crown_passes_over_a_player_who_cannot_take_it`.
+
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
   701.50c). No type can require an instruction over several permanents to ask

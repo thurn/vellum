@@ -504,8 +504,8 @@ impl<L: Layout> State<L> {
 
     /// The players in `leaving` leave the game: each designation one of them holds passes to
     /// the active player, or, if the active player is leaving too, to the next player in turn
-    /// order who stays. With nobody left, nobody holds it. Returns the events of the
-    /// designations taken.
+    /// order who stays. The monarch passes over the players in `uncrownable`, who can't become
+    /// it. With nobody left, nobody holds it. Returns the events of the designations taken.
     ///
     /// [CR 726.4](https://yawgatog.com/resources/magic-rules/#R7264): "If the monarch leaves
     /// the game, the active player becomes the monarch at the same time as that player leaves
@@ -522,12 +522,12 @@ impl<L: Layout> State<L> {
     pub fn designations_leave(
         &mut self,
         leaving: PlayerSet,
+        uncrownable: PlayerSet,
     ) -> [Option<Event<L>>; PlayerDesignation::ALL.len()] {
         let mut staying = self.players();
         for player in leaving.in_seat_order() {
             staying.remove(player);
         }
-        let heir = (self.players_in_turn_order(staying)).next();
         for player in leaving.in_seat_order() {
             self.player_marks.forget(player);
         }
@@ -539,6 +539,9 @@ impl<L: Layout> State<L> {
             {
                 return None;
             }
+            let heir = self.players_in_turn_order(staying).find(|&player| {
+                designation != PlayerDesignation::Monarch || !uncrownable.contains(player)
+            });
             self.player_marks.set_holder(designation, heir);
             self.end_uncrowned();
             heir.map(|player| Event::DesignationTaken {

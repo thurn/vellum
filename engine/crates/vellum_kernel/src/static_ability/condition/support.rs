@@ -61,6 +61,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
+        | Condition::CardsAboveInGraveyard(..)
         | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid

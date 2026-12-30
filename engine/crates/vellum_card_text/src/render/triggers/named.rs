@@ -147,6 +147,7 @@ impl Ctx {
             | TriggerEvent::EntersCounting(_)
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
+            | TriggerEvent::DiesOrPutIntoCommandZone
             | TriggerEvent::DiesTotalingPower
             | TriggerEvent::ChoosesRingBearer
             | TriggerEvent::Attacks

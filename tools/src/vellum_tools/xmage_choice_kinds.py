@@ -72,6 +72,10 @@ def exiles_as_target(source: str) -> bool:
         or xmage_classes.uses(
             source, "targetPlayer.chooseTarget(Outcome.Exile, target,"
         )
+        # Arcane Artisan's target player.
+        or xmage_classes.uses(
+            source, "player.chooseTarget(Outcome.Exile, player.getHand(),"
+        )
     )
 
 

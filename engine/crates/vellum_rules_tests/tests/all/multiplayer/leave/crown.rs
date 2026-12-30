@@ -3,6 +3,7 @@
 
 use vellum_card::designations::THE_MONARCH;
 use vellum_card::effect::build::{become_monarch, target_player};
+use vellum_card::{Governed, PlayerRules, RuleChange, When};
 
 use super::*;
 
@@ -32,13 +33,28 @@ static KIDNAPPER: CardDef = vellum_card::card(
 )
 .creating(&[&THE_MONARCH]);
 
-static CROWN_CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &SLIDE, &KIDNAPPER]);
+/// "You can't become the monarch."
+static UNCROWNED: CardDef = vellum_card::card(
+    "Test Uncrowned",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::Player(PlayerRules::CANT_BECOME_MONARCH),
+            when: When::AsUsual,
+        })],
+        ..Face::EMPTY
+    }],
+);
+
+static CROWN_CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &SLIDE, &KIDNAPPER, &UNCROWNED]);
 
 const CROWN_DECK: &Decklist = &[
     (30, "Test Land"),
     (8, "Test Bear"),
     (1, "Test Slide"),
     (1, "Test Kidnapper"),
+    (1, "Test Uncrowned"),
 ];
 
 /// It names the target's controller, where a card names the player its ability triggered on.
@@ -123,4 +139,17 @@ fn control_ends_as_the_monarch_leaves_the_game() {
     g.refresh();
     assert!(g.s.holds_designation(Seat::P0, PlayerDesignation::Monarch));
     assert_eq!(g.s.controller(lent), Seat::P2);
+}
+
+/// See CR 726.4: "the next player in turn order who can become the monarch becomes the monarch".
+/// P0 is the active player and can't.
+#[test]
+fn a_leaving_monarchs_crown_passes_over_a_player_who_cannot_take_it() {
+    let (mut g, _, _) = kidnapping();
+    g.put(Seat::P0, "Test Uncrowned");
+    g.refresh();
+    g.crown(Seat::P1);
+    g.concede(Seat::P1);
+    g.refresh();
+    assert!(g.s.holds_designation(Seat::P2, PlayerDesignation::Monarch));
 }

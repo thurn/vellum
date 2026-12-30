@@ -182,6 +182,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
+            | TriggerEvent::DiesOrPutIntoCommandZone
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::ReturnedToHand
@@ -375,6 +376,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
+            | TriggerEvent::DiesOrPutIntoCommandZone
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::ReturnedToHand

@@ -113,7 +113,8 @@ impl Condition {
             Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => {
                 objects.names_paid() || filter_names_paid(Some(filter))
             }
-            Condition::ShareCardType(objects)
+            Condition::CardsAboveInGraveyard(objects, ..)
+            | Condition::ShareCardType(objects)
             | Condition::AllShareCardType(objects)
             | Condition::ShareColor(objects)
             | Condition::SameColors(objects)

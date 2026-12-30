@@ -109,6 +109,7 @@ impl Trigger {
                 self.event,
                 TriggerEvent::Dies
                     | TriggerEvent::DiesOrExiled
+                    | TriggerEvent::DiesOrPutIntoCommandZone
                     | TriggerEvent::Leaves
                     | TriggerEvent::LeavesWithoutDying
                     | TriggerEvent::ReturnedToHand

@@ -93,6 +93,9 @@ impl Ctx {
             TriggerEvent::Dies | TriggerEvent::HauntedCreatureDies => "dies".to_owned(),
             TriggerEvent::DiesOrExiled if trigger.batched => "die or are put into exile".to_owned(),
             TriggerEvent::DiesOrExiled => self.dies_or_exiled(trigger),
+            TriggerEvent::DiesOrPutIntoCommandZone => {
+                "dies or is put into the command zone".to_owned()
+            }
             TriggerEvent::Leaves if trigger.batched => "leave the battlefield".to_owned(),
             TriggerEvent::Leaves => "leaves the battlefield".to_owned(),
             TriggerEvent::LeavesWithoutDying if trigger.batched => {

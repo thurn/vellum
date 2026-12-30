@@ -53,6 +53,7 @@ impl ClassifiedTrigger {
             | TriggerEvent::DiesTotalingPower
             | TriggerEvent::HauntedCreatureDies => Self::Dies,
             TriggerEvent::DiesOrExiled => Self::DiesOrExiled,
+            TriggerEvent::DiesOrPutIntoCommandZone => Self::DiesOrPutIntoCommandZone,
             TriggerEvent::Leaves => Self::Leaves,
             TriggerEvent::LeavesWithoutDying => Self::LeavesWithoutDying,
             TriggerEvent::ReturnedToHand => Self::ReturnedToHand,
@@ -380,9 +381,11 @@ impl ClassifiedTrigger {
             Self::CombatDamageBatch { .. }
             | Self::CombatDamageToPlayersTogether
             | Self::OpponentsHitTogether => EventKind::CombatDamageBatch,
-            Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying | Self::ReturnedToHand => {
-                EventKind::Leaves
-            }
+            Self::Leaves
+            | Self::DiesOrExiled
+            | Self::DiesOrPutIntoCommandZone
+            | Self::LeavesWithoutDying
+            | Self::ReturnedToHand => EventKind::Leaves,
             Self::ExiledToCraft => EventKind::ExiledToCraft,
             Self::State(_) | Self::PermanentState { .. } => EventKind::State,
             Self::Chapter { .. } => EventKind::Chapter,

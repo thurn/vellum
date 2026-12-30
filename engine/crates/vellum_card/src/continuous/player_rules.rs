@@ -16,7 +16,8 @@ use super::Governed;
 /// bit 31 is not losing for having no life, bit 32 is foretelling on any player's turn,
 /// bit 33 is being dealt damage as though its source had infect, bit 34 is playing with your hand
 /// revealed, bit 35 is being unable to draw cards, bit 38 is being unable to lose life, bit 39 is
-/// damage not causing loss of life, and bit 40 is losing life for unspent mana that is lost.
+/// damage not causing loss of life, bit 40 is losing life for unspent mana that is lost, and bit 41 is
+/// being unable to become the monarch.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u64);
 
@@ -279,6 +280,14 @@ impl PlayerRules {
     ///
     /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
     pub const UNSPENT_MANA_LOSES_LIFE: PlayerRules = PlayerRules(1 << 40);
+
+    /// "You can't become the monarch" (Jared Carthalion, True Heir). Checked where a designation
+    /// is taken, so combat damage dealt to the monarch doesn't make them the monarch either, and
+    /// nothing happens to a monarch already chosen
+    /// ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012)): "When a rule or effect
+    /// allows or directs something to happen, and another effect states that it can't happen,
+    /// the “can't” effect takes precedence."
+    pub const CANT_BECOME_MONARCH: PlayerRules = PlayerRules(1 << 41);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

@@ -5,7 +5,7 @@
 
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::prelude::card;
-use vellum_card::{Players, Replacement};
+use vellum_card::{Amount, Governed, PlayerRules, Players, Replacement, RuleChange, When};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -44,12 +44,35 @@ static GAIN: CardDef = card(
         .abilities(&[Ability::spell().effect(&gain_life(you(), 3))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &LICH, &WORSHIP, &GAIN]);
+/// "As this enters, you lose life equal to your life total."
+static DRAINING: CardDef = card(
+    "Test Draining Lich",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::loses_life_as_enters(
+            &Amount::Life(Players::You),
+        ))])],
+);
+/// "You can't lose life. You don't lose the game for having 0 or less life."
+static UNDRAINABLE: CardDef = card(
+    "Test Undrainable",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::Player(PlayerRules::CANT_LOSE_LIFE),
+            when: When::AsUsual,
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &LICH, &WORSHIP, &GAIN, &DRAINING, &UNDRAINABLE]);
 const DECK: &Decklist = &[
     (40, "Test Land"),
     (4, "Test Lich"),
     (4, "Test Worship"),
     (4, "Test Gain"),
+    (4, "Test Draining Lich"),
+    (4, "Test Undrainable"),
 ];
 
 /// Each gain is replaced once: 3 life is three draws, each of which gains 2 life, and that gain is a
@@ -74,14 +97,25 @@ fn life_gained_for_a_draw_that_replaced_a_gain_is_gained() {
     assert_eq!((g.s.player(me).life(), hand(&g)), (26, 3));
 }
 
+/// Losing life as it enters is a loss like any other, so a player who can't lose life loses none
+/// (see CR 119.8).
+#[test]
+fn a_player_who_cannot_lose_life_loses_none_as_it_enters() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    g.give(me, "Test Undrainable", Zone::Battlefield);
+    let lich = g.give(me, "Test Draining Lich", Zone::Hand);
+    g.pick(cast(lich));
+    g.pass_both();
+    g.decide();
+    assert_eq!(g.s.player(me).life(), 20);
+}
+
 mod next_loss {
     use vellum_card::effect::build::{
         add_player_counters, draw, lose_game, lose_life, permanents, sequence, set_life,
     };
-    use vellum_card::{
-        Amount, CounterKind, Effect, Filter, Governed, KeywordEffect, NextTime, PlayerRules,
-        Purpose, Recipients, RuleChange, When,
-    };
+    use vellum_card::{CounterKind, Effect, Filter, KeywordEffect, NextTime, Purpose, Recipients};
 
     use super::*;
     use crate::facade::{Opt, Outcome, concede};
@@ -295,5 +329,95 @@ mod next_loss {
             assert_eq!(life(&g), if effect_first { 1 } else { 5 });
             assert_eq!(g.s.has_next_losses(), !effect_first);
         }
+    }
+}
+
+mod command_zone {
+    use vellum_card::effect::build::{return_to_hand, target};
+    use vellum_card::phrases::creature_you_control;
+    use vellum_card::{Subject, TargetSpec, Trigger, TriggerEvent};
+
+    use super::*;
+    use crate::COMMANDER_FORMAT;
+    use crate::facade::card::{Castings, FaceIx};
+    use crate::facade::state::{State, TurnStep};
+    use crate::facade::{
+        Choice, GameTable, Large, Opt, Replay, Scratch, Step, apply, next, rederive,
+    };
+
+    /// "Whenever a creature you control dies or is put into the command zone, you gain 3 life."
+    static MOURNER: CardDef = card(
+        "Test Mourner",
+        &[FREE
+            .types(Types::CREATURE)
+            .abilities(&[Ability::triggered(&Trigger::of(
+                TriggerEvent::DiesOrPutIntoCommandZone,
+                Subject::A(creature_you_control()),
+            ))
+            .effect(&gain_life(you(), 3))])],
+    );
+    static BOUNCE: CardDef = card(
+        "Test Bounce",
+        &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&return_to_hand(target()))])],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &MOURNER, &BOUNCE]);
+    const LIBRARY: &Decklist = &[(30, LAND.name), (4, BOUNCE.name)];
+
+    /// A commander that goes to the command zone instead of its owner's hand was put there
+    /// (see CR 903.9b), so the trigger sees it leave.
+    #[test]
+    fn a_commander_sent_to_the_command_zone_instead_of_a_hand_triggers_once() {
+        let commanders: &[(u8, &str)] = &[(1, MOURNER.name)];
+        let t = GameTable::with_commanders(
+            COMMANDER_FORMAT,
+            &CARDS,
+            &[LIBRARY; 2],
+            &[commanders; 2],
+            &[],
+        )
+        .unwrap();
+        let mut s = State::<Large>::deal(&t, 11, Profile::EXACT).unwrap();
+        let mut x = Scratch::new();
+        // Answers the open decision with `want` where it is offered, else with its first option.
+        let mut answer = |s: &mut State<Large>, want: Option<Opt<Large>>| {
+            let d = match next(s, &t, &mut x, &mut Replay) {
+                Step::Decide(d) => d,
+                Step::Over(o) => panic!("the game ended: {o:?}"),
+            };
+            let choice = (0..d.len() as u16)
+                .map(Choice)
+                .find(|&c| want.is_some() && d.candidates.option(c) == want);
+            apply(s, &t, &mut x, &mut Replay, choice.unwrap_or(Choice(0)));
+        };
+        while s.turn().step() != TurnStep::PrecombatMain {
+            answer(&mut s, Some(Opt::Pass));
+        }
+        let me = s.turn().starting_player();
+        let mourner = crate::fixture_slots(s.commanders_of(me))
+            .next()
+            .expect("a commander");
+        let bounce = crate::fixture_slots(s.zone(ZoneKey::Of(me, Zone::Hand)))
+            .chain(s.library(me).iter().copied())
+            .find(|&slot| s.definition_name(&t, slot) == BOUNCE.name)
+            .expect("a bounce spell");
+        s.board().place(mourner, Zone::Battlefield).unwrap();
+        s.board().place(bounce, Zone::Hand).unwrap();
+        rederive(&mut s, &t).unwrap();
+        let life = s.player(me).life();
+        answer(
+            &mut s,
+            Some(Opt::Cast {
+                slot: bounce,
+                face: FaceIx::FRONT,
+                costs: Castings::NONE,
+            }),
+        );
+        for _ in 0..12 {
+            answer(&mut s, Some(Opt::Yes));
+        }
+        assert_eq!(s.object(mourner).zone(), Zone::Command);
+        assert_eq!(s.player(me).life(), life + 3);
     }
 }

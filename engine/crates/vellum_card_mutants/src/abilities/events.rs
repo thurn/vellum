@@ -453,13 +453,15 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // At the next end step instead of immediately after the instruction.
         Event::Reflexive => Event::Step(TurnStep::End),
         // Without the exile.
-        Event::DiesOrExiled if !trigger.delayed => Event::Dies,
+        // Without the command zone as without the exile.
+        Event::DiesOrExiled | Event::DiesOrPutIntoCommandZone if !trigger.delayed => Event::Dies,
         Event::Room(_)
         | Event::ReturnedByThis
         | Event::CumulativeUpkeepPaid
         | Event::CumulativeUpkeepUnpaid
         | Event::PaidAction
         | Event::DiesOrExiled
+        | Event::DiesOrPutIntoCommandZone
         | Event::HauntedCreatureDies
         | Event::DrawsChosenName
         | Event::PutIntoGraveyardByResolving => return None,

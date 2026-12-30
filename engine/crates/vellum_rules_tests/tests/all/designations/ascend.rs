@@ -229,7 +229,10 @@ fn ascend_checks_derived_abilities_and_both_players_can_keep_the_blessing() {
     assert!(
         !game
             .s
-            .designations_leave(vellum_kernel::PlayerSet::only(me))
+            .designations_leave(
+                vellum_kernel::PlayerSet::only(me),
+                vellum_kernel::PlayerSet::NOBODY
+            )
             .into_iter()
             .flatten()
             .any(|event| matches!(

@@ -23888,5 +23888,57 @@
     "extra": [
       "many"
     ]
+  },
+  "Arcane Artisan": {
+    "reason": "wording",
+    "note": "The renderer says \"if it's a creature card\" of the card the instruction before exiled, where the card says \"if a creature card is exiled this way\": both ask about that one card.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Lich": {
+    "reason": "wording",
+    "note": "The renderer says \"if you can't\" as the condition that you control at least that many nontoken permanents, with losing the game otherwise.",
+    "missing": [
+      "can't"
+    ],
+    "extra": [
+      "amount",
+      "control",
+      "least",
+      "otherwise"
+    ]
+  },
+  "Livio, Oathsworn Sentinel": {
+    "reason": "wording",
+    "note": "The renderer says the target's controller may exile it and then puts the counter on it, and calls the returned cards those in any exile with an aegis counter.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [],
+    "order": "exile -> exile, exile"
+  },
+  "Plague Reaver": {
+    "reason": "wording",
+    "note": "The renderer says that the chosen player puts the card from its owner's graveyard onto the battlefield, which is what returning it under that player's control does.",
+    "missing": [],
+    "extra": [
+      "graveyard",
+      "owner"
+    ]
+  },
+  "Reyhan, Last of the Abzan": {
+    "reason": "wording",
+    "note": "\"That creature has a +1/+1 counter on it\" is \"it had one or more\", asked of it as it last was, and \"a number equal to the number of those counters\" is \"that many\".",
+    "missing": [
+      "1",
+      "had",
+      "least",
+      "many"
+    ],
+    "extra": [
+      "+1/+1"
+    ]
   }
 }

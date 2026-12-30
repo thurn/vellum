@@ -725,6 +725,11 @@ pub enum Condition {
     /// controller had at least this many cards, those of a Commander game counting the commander
     /// (`vellum_kernel`'s `State::starting_deck_len`). Whtz, the Bibliophile.
     StartingDeckAtLeast(u16),
+    /// "With this many or more matching cards above it": the first object is a card in its
+    /// owner's graveyard, and at least that many cards matching the filter lie above it, put there
+    /// later ([CR 404.2](https://yawgatog.com/resources/magic-rules/#R4042)): "Each graveyard is
+    /// kept in a single face-up pile." Nether Shadow.
+    CardsAboveInGraveyard(Objects, &'static Filter, u8),
     /// "If you had no cards in hand at the beginning of this turn": each of the players had an empty
     /// hand as the turn began, before its first step ([CR 500.1](https://yawgatog.com/resources/magic-rules/#R5001)). Mindstorm Crown.
     HadNoCardsInHandAtTurnStart(Players),

@@ -4140,5 +4140,27 @@
       "chooses to do something will go on the stack normally; the 'unless' ",
       "part of the ability is dealt with when the ability resolves.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Lich",
+    "scenario": [
+      "generated 41: deal noncombat damage to a player on the battlefield"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "Forge leaves Lich's 'you lose the game' trigger on the stack where the ",
+      "scenario, in which no player can respond, has already resolved it."
+    ],
+    "cr": [
+      "CR 603.3 (https://yawgatog.com/resources/magic-rules/#R6033): \"Once ",
+      "an ability has triggered, its controller puts it on the stack as an ",
+      "object that's not a card the next time a player would receive ",
+      "priority. See rule 117, 'Timing and Priority.' The ability becomes the ",
+      "topmost object on the stack. It has the text of the ability that ",
+      "created it, and no other characteristics. It remains on the stack ",
+      "until it's countered, it resolves, a rule causes it to be removed from ",
+      "the stack, or an effect moves it elsewhere.\""
+    ]
   }
 ]

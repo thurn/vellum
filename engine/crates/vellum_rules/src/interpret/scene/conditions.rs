@@ -603,6 +603,9 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 305.2a: the lands "you" have played this turn.
             Condition::PlayedLandThisTurn => self.s.player(self.you()).lands_played() > 0,
             // See CR 103.2a: what "you" had left after setting aside the sideboard.
+            Condition::CardsAboveInGraveyard(objects, filter, n) => {
+                self.cards_above_in_graveyard(objects, *filter, n)
+            }
             Condition::StartingDeckAtLeast(n) => {
                 self.s.starting_deck_len(self.t, self.you()) >= usize::from(n)
             }

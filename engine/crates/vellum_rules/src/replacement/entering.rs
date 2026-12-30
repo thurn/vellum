@@ -232,6 +232,11 @@ pub(super) fn entering<L: Layout>(
             Rewrite::PayLifeAsEnters => {
                 entry.life_paid = Some(super::paid_entry::pay_any_life(s, t, sink, slot, controller)?);
             }
+            // CR 614.1c: "Effects that read ... 'As [this permanent] enters . . . ' ... are
+            // replacement effects."
+            Rewrite::LoseLifeAsEnters(amount) => {
+                super::paid_entry::lose_as_enters(s, t, sink, slot, controller, *amount)?;
+            }
             // See CR 723.3a: "Some spells and abilities cause a permanent with a prepare
             // spell to become prepared or state that a permanent enters prepared."
             Rewrite::EntersPrepared => entry.preparation = Preparation::Prepared,

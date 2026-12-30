@@ -67,7 +67,10 @@ const fn has_departed(trigger: &Trigger) -> bool {
         && !trigger.batched
         && matches!(
             trigger.event,
-            TriggerEvent::Dies | TriggerEvent::DiesOrExiled | TriggerEvent::Leaves
+            TriggerEvent::Dies
+                | TriggerEvent::DiesOrExiled
+                | TriggerEvent::DiesOrPutIntoCommandZone
+                | TriggerEvent::Leaves
         )
 }
 

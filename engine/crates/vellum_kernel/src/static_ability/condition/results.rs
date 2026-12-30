@@ -70,6 +70,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn
         | Condition::StartingDeckAtLeast(_)
+        | Condition::CardsAboveInGraveyard(..)
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)

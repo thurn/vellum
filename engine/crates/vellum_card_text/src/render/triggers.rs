@@ -232,6 +232,7 @@ impl Ctx {
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
+            | TriggerEvent::DiesOrPutIntoCommandZone
             | TriggerEvent::DiesTotalingPower
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying

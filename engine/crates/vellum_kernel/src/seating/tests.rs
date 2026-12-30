@@ -479,6 +479,6 @@ fn the_monarchs_heir_follows_the_reversed_order() {
         .begin_at(1, Seat::P0, vellum_card::TurnStep::PrecombatMain);
     s.player_marks.set_holder(Monarch, Some(Seat::P0));
     s.reverse_turn_order();
-    let _ = s.designations_leave(PlayerSet::only(Seat::P0));
+    let _ = s.designations_leave(PlayerSet::only(Seat::P0), PlayerSet::NOBODY);
     assert_eq!(s.holder(Monarch), Some(Seat::P3));
 }

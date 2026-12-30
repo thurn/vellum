@@ -49,6 +49,17 @@ impl Scope<'_> {
                 Rewrite::EnterAsCopyThenGain { zone, .. } => {
                     self.enters_as_copy(None, zone, Duration::Indefinite)
                 }
+                Rewrite::LoseLifeAsEnters(amount) => {
+                    if matches!(replacement.replaces, Replaced::ThisEnters)
+                        && matches!(amount, Amount::Fixed(_) | Amount::Life(crate::Players::You))
+                    {
+                        Ok(())
+                    } else {
+                        Err(Malformed::NotYet(
+                            "losing as this enters anything but a number or your life total",
+                        ))
+                    }
+                }
                 // Only a permanent on the battlefield can be attached so.
                 Rewrite::MayAttachTo(_) => Err(Malformed::EntersWith),
                 // The filter is asked of the permanent copied, before this one enters.

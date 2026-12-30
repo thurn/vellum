@@ -51,8 +51,8 @@ impl Scope<'_> {
                         && !trigger.exact_turn
                         && (!trigger.that_phase || carrying.is_none())
                         && (carrying.is_none() || !counts_damage(trigger))
-                        // Nobody is remembered for it: `delay_about` does that.
-                        && !matches!(trigger.whose, Players::ThatPlayer)
+                        // "That player's" step waits for the player it carries, so it needs one.
+                        && (player.is_some() || !matches!(trigger.whose, Players::ThatPlayer))
                         && (trigger.until.is_none()
                             || (trigger.is_paid_action() && object.is_some())
                             || ((trigger_checks::watches_carried(trigger)
@@ -110,7 +110,8 @@ impl Scope<'_> {
 
 /// Whether a delayed ability can carry `player` ([`crate::effect::build::delay_with_player`] or
 /// [`crate::effect::build::delay_for_player`]). The card and the player take the two places of the
-/// ability's information, so at most one card of a graveyard is carried beside a player.
+/// ability's information, so at most one card of a graveyard is carried beside a player: the one a trigger
+/// is about, or the ability's source that its cost sacrificed.
 const fn beside_player(
     player: Option<Players>,
     object: Option<Objects>,
@@ -119,6 +120,11 @@ const fn beside_player(
     player.is_none()
         || matches!(
             (object, carrying),
-            (None | Some(Objects::TriggeredOnIn(Zone::Graveyard)), None)
+            (
+                None | Some(
+                    Objects::TriggeredOnIn(Zone::Graveyard) | Objects::ThisIn(Zone::Graveyard)
+                ),
+                None
+            )
         )
 }

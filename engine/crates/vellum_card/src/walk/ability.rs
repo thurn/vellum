@@ -317,7 +317,8 @@ impl Ability {
                     visit(Node::PlacedCounter(crate::CounterKind::PlusOne));
                     roll.count.walk(visit);
                 }
-                Rewrite::ExileSourceAndSetLife(amount)
+                Rewrite::LoseLifeAsEnters(amount)
+                | Rewrite::ExileSourceAndSetLife(amount)
                 | Rewrite::PlusAmount(amount)
                 | Rewrite::PreventCounted(amount)
                 | Rewrite::PreventCountedPerSource(amount)

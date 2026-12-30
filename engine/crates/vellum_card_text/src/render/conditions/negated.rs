@@ -186,6 +186,9 @@ impl Ctx {
             | Condition::DamageHistory(_) => self.noted_this_turn(condition, false),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
             Condition::PlayedLandThisTurn => "you didn't play a land this turn".to_owned(),
+            Condition::CardsAboveInGraveyard(objects, filter, n) => {
+                self.cards_above(objects, *filter, n, "isn't")
+            }
             Condition::StartingDeckAtLeast(n) => {
                 format!("you had fewer than {n} cards in your starting deck")
             }

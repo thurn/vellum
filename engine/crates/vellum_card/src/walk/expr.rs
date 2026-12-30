@@ -601,6 +601,10 @@ impl Condition {
         visit(Node::Condition(self));
         match self {
             Condition::SharesProducedColor(objects) => objects.walk(visit),
+            Condition::CardsAboveInGraveyard(objects, filter, _) => {
+                objects.walk(visit);
+                filter.walk(visit);
+            }
             Condition::Did
             | Condition::DidEach
             | Condition::PowerBecameThisWay(_)

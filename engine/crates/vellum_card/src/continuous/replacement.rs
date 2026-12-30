@@ -132,6 +132,14 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EntersUnless { cost, may: true })
     }
 
+    /// "As this enters, you lose this much life" (Lich), a replacement effect
+    /// ([CR 614.1c](https://yawgatog.com/resources/magic-rules/#R6141c)): "Effects that read
+    /// '... As [this permanent] enters . . . ,' ... are replacement effects." It isn't a
+    /// trigger, so nothing can respond to the loss.
+    pub const fn loses_life_as_enters(amount: &'static Amount) -> Replacement {
+        Replacement::this_enters(Rewrite::LoseLifeAsEnters(amount))
+    }
+
     /// "This enters with N [kind] counters on it" (Dark Depths), or "with X [kind] counters"
     /// (Chalice of the Void, Walking Ballista), a replacement effect
     /// ([CR 614.1c]): "Effects that read '[This permanent] enters with . . . ,' 'As [this

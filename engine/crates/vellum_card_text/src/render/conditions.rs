@@ -354,6 +354,9 @@ impl Ctx {
             | Condition::DamageHistory(_) => self.noted_this_turn(condition, true),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
             Condition::PlayedLandThisTurn => "you played a land this turn".to_owned(),
+            Condition::CardsAboveInGraveyard(objects, filter, n) => {
+                self.cards_above(objects, *filter, n, "is")
+            }
             Condition::StartingDeckAtLeast(n) => {
                 format!("you had {n} or more cards in your starting deck")
             }
@@ -603,5 +606,16 @@ pub(super) fn adamant_color(cost: crate::mana::ManaCost) -> Option<&'static str>
         "{R}{R}{R}" => Some("red"),
         "{G}{G}{G}" => Some("green"),
         _ => None,
+    }
+}
+
+impl Ctx {
+    /// "This card is in your graveyard with three or more creature cards above it", with `is`
+    /// for the verb or its negation.
+    fn cards_above(&mut self, objects: Objects, filter: Filter, n: u8, is: &str) -> String {
+        let what = self.objects(objects);
+        let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+        let n = super::words::number(n);
+        format!("{what} {is} in your graveyard with {n} or more {cards} above it")
     }
 }

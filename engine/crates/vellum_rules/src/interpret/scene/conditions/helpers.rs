@@ -12,6 +12,7 @@ use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::ObjectMarks;
 
 use super::Scene;
+use crate::bitboard::Bitboard;
 use crate::filter::mana_cost_has_x;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -386,5 +387,30 @@ impl<L: Layout> Scene<'_, L> {
                     self.s.compare_named_step(now.number(), step) == Ordering::Greater
                 }
             }
+    }
+
+    /// Whether the one card `objects` names lies in its owner's graveyard with at least `n` cards
+    /// matching `filter` above it ([`vellum_card::Condition::CardsAboveInGraveyard`]). A card is
+    /// above another if it was put there later
+    /// (see [CR 404.2](https://yawgatog.com/resources/magic-rules/#R4042)): "Each graveyard is kept
+    /// in a single face-up pile."
+    #[cold]
+    #[inline(never)]
+    pub(super) fn cards_above_in_graveyard(&self, objects: Objects, filter: Filter, n: u8) -> bool {
+        let Some(slot) = self.objects(objects).sole() else {
+            return false;
+        };
+        let object = self.s.object(slot);
+        let Some(owner) = (object.zone() == Zone::Graveyard)
+            .then(|| object.owner())
+            .flatten()
+        else {
+            return false;
+        };
+        let above: Bitboard<L::Slot> = (self.s.graveyard(owner).iter().rev().copied())
+            .take_while(|&other| other != slot)
+            .filter(|&other| self.s.card_behind(other).is_some())
+            .collect();
+        self.passing(above, filter).count() >= u32::from(n)
     }
 }

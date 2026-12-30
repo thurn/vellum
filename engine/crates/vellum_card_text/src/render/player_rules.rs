@@ -77,6 +77,10 @@ impl Ctx {
                 "{who} losing unspent mana causes {whom} to lose that much life"
             ));
         }
+        if changes.contains(PlayerRules::CANT_BECOME_MONARCH) {
+            let whom = self.whom_it_rules(players);
+            clauses.push(format!("{whom} can't become the monarch"));
+        }
         let lose = changes.contains(PlayerRules::CANT_LOSE_GAME);
         let win = changes.contains(PlayerRules::CANT_WIN_GAME);
         if let Some(action) = match (lose, win) {

@@ -224,6 +224,9 @@ impl Scope<'_> {
                 Ok(())
             }
             Condition::Paid(kind) => self.paid(*kind),
+            Condition::CardsAboveInGraveyard(objects, filter, _) => {
+                both(self.objects(objects), self.filter(filter))
+            }
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),
             Condition::Is(Objects::Paid(_) | Objects::DestroyedBySpell, filter) => {
                 super::super::costs::paid_kind(filter)

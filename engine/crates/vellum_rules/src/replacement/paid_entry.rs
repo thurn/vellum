@@ -24,6 +24,8 @@ use vellum_kernel::query::Copiable;
 
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
+use vellum_card::{Amount, Players};
+
 use crate::card::{
     AbilityIx, Chosen, CostAction, CostPart, Measure, Part, Prompt, Purpose, Replaced, Rewrite,
 };
@@ -390,6 +392,42 @@ pub(super) fn enter_tapped_for_counters<L: Layout>(
         given?;
     }
     Ok(yes)
+}
+
+/// Has `player` lose `amount` life as the permanent in `slot` enters under their control
+/// ([`Rewrite::LoseLifeAsEnters`]): a fixed number, or their life total, which is nothing when
+/// they have none left (see [CR 119.4]).
+///
+/// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+#[cold]
+#[inline(never)]
+pub(super) fn lose_as_enters<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    amount: Amount,
+) -> Result<(), Full> {
+    let life = s.player(player).life().to_i64();
+    let lost = if let Amount::Fixed(n) = amount {
+        i64::from(n)
+    } else {
+        debug_assert!(
+            amount == Amount::Life(Players::You),
+            "the definition check allows no other amount"
+        );
+        life
+    };
+    let lost = L::Life::try_from_i64(lost.max(0)).ok_or(Full::here())?;
+    if lost > L::Life::ZERO {
+        // The permanent's own replacement causes the loss, not the spell that put it here.
+        sink.enter_source(|| s.object_ref(slot));
+        let done = life::lose(&mut Game::new(s, t, sink), player, lost);
+        sink.leave();
+        done?;
+    }
+    Ok(())
 }
 
 /// Has `player` pay any amount of life as the permanent in `slot` enters under their control

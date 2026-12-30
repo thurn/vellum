@@ -230,6 +230,7 @@ fn kinds(
                 Rewrite::EntersTapped
                 | Rewrite::NoteLifeTotal
                 | Rewrite::PayLifeAsEnters
+                | Rewrite::LoseLifeAsEnters(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst

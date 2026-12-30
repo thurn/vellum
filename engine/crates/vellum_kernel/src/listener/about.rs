@@ -72,6 +72,7 @@ pub(super) fn watched(
         | ClassifiedTrigger::Destroyed
         | ClassifiedTrigger::Leaves
         | ClassifiedTrigger::DiesOrExiled
+        | ClassifiedTrigger::DiesOrPutIntoCommandZone
         | ClassifiedTrigger::LeavesWithoutDying
         | ClassifiedTrigger::ReturnedToHand => (
             About::Either,
