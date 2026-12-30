@@ -6,6 +6,7 @@
 //! graveyard. If both targets are still legal as this ability resolves, that player simultaneously
 //! sacrifices the artifact and returns the artifact card to the battlefield.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! attacking. Only the player this creature is attacking may activate this ability and only during
 //! the declare attackers step. (It can't attack its controller.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
