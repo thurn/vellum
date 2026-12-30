@@ -1,0 +1,124 @@
+//! Sequences of instructions that Oracle text says in one sentence of their own.
+
+use super::Ctx;
+use crate::effect::{Amount, Effect, Objects, Players};
+use crate::{
+    Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification, OpponentsChoice,
+    Subtype, TargetSpec,
+};
+
+/// Each basic land type with the walk that reads it (CR 702.14a).
+const WALKS: [(Subtype, Keywords); 5] = [
+    (Subtype::Plains, Keywords::PLAINSWALK),
+    (Subtype::Island, Keywords::ISLANDWALK),
+    (Subtype::Swamp, Keywords::SWAMPWALK),
+    (Subtype::Mountain, Keywords::MOUNTAINWALK),
+    (Subtype::Forest, Keywords::FORESTWALK),
+];
+
+impl Ctx {
+    /// The words of `effects`, where the card says them unlike its instructions one by one.
+    pub(super) fn printed_sequence(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        self.landwalk_of_sacrificed(effects)
+            .or_else(|| self.one_of_two_exiled(effects))
+            .or_else(|| self.copy_of_opponents_choice(effects))
+    }
+
+    /// "Target creature gains landwalk of each of the land types of the sacrificed land until
+    /// end of turn": one condition for each basic land type, each adding its walk.
+    fn landwalk_of_sacrificed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        if effects.len() != WALKS.len() {
+            return None;
+        }
+        let mut gaining = None;
+        for (effect, (subtype, walk)) in effects.iter().zip(WALKS) {
+            let Effect::If {
+                condition: Condition::Is(Objects::Paid(CostAction::Sacrifice), filter),
+                then:
+                    &Effect::Modify {
+                        objects,
+                        modifications: &[Modification::AddKeywords(added)],
+                        duration: Duration::EndOfTurn,
+                    },
+                otherwise: None,
+            } = *effect
+            else {
+                return None;
+            };
+            if filter != Filter::Subtype(subtype)
+                || added != walk
+                || gaining.is_some_and(|first| first != objects)
+            {
+                return None;
+            }
+            gaining = Some(objects);
+        }
+        let objects = self.objects(gaining?);
+        Some(vec![format!(
+            "{objects} gains landwalk of each of the land types of the sacrificed land until end \
+             of turn"
+        )])
+    }
+
+    /// "Choose two target creatures controlled by the same player. Exile one of those creatures
+    /// and put two +1/+1 counters on the other": the one chosen leaves before the counters are
+    /// put on both, so only the other gets them.
+    fn one_of_two_exiled(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [first, second] = self.targets[..] else {
+            return None;
+        };
+        let [
+            // Mandatory while both targets are legal, and optional with one.
+            Effect::If {
+                then:
+                    Effect::Choose {
+                        player: Players::You,
+                        among: Objects::And(..),
+                        ..
+                    },
+                ..
+            },
+            Effect::Exile(Objects::Those),
+            Effect::AddCounters {
+                objects: Objects::And(..),
+                kind: CounterKind::PlusOne,
+                count: Amount::Fixed(2),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if first != TargetSpec::creature()
+            || second != TargetSpec::creature().controlled_by_target(0)
+        {
+            return None;
+        }
+        self.mentioned[0] = true;
+        self.mentioned[1] = true;
+        Some(vec![
+            "choose two target creatures controlled by the same player".to_owned(),
+            "exile one of those creatures and put two +1/+1 counters on the other".to_owned(),
+        ])
+    }
+
+    /// "An opponent chooses target creature they control. Create a token that's a copy of that
+    /// creature": who chooses is said first, where the target is then copied.
+    fn copy_of_opponents_choice(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [spec] = self.targets[..] else {
+            return None;
+        };
+        if spec.chosen_by_opponent != Some(OpponentsChoice::TheyControl)
+            || !matches!(effects.first(), Some(Effect::CreateCopies { .. }))
+        {
+            return None;
+        }
+        let target = self.target_phrase(TargetSpec {
+            chosen_by_opponent: None,
+            ..spec
+        });
+        self.mentioned[0] = true;
+        let mut clauses = self.sequence_bounding_x(effects);
+        clauses.insert(0, format!("an opponent chooses {target} they control"));
+        Some(clauses)
+    }
+}

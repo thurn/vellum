@@ -24,7 +24,12 @@ impl Ctx {
     /// player to ignore this effect until end of turn." (see CR 116.2d).
     pub(super) fn ignoring_line(&mut self, ability: &Ability) -> Option<String> {
         let (who, choice) = if ability.is_pay_to_ignore_as_enchanted() {
-            ("Its controller", "")
+            // A sacrifice is of a permanent the payer chooses, and the text says whose it is.
+            if ability.cost().parts() == [crate::CostPart::sacrifice(crate::Filter::Any)] {
+                ("That creature's controller", " of their choice")
+            } else {
+                ("Its controller", "")
+            }
         } else if ability.is_sacrifice_to_ignore() {
             ("That player", " of their choice")
         } else {

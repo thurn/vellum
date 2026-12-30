@@ -68,7 +68,9 @@ impl Ctx {
             Effect::ItBecomes(time) => vec![format!("it becomes {}", time_of_day(time))],
             Effect::ChangeSpeed { player, by } => vec![self.speed_change(player, by)],
             // Instructions that hold others.
-            Effect::Sequence(effects) => self.sequence_bounding_x(effects),
+            Effect::Sequence(effects) => self
+                .printed_sequence(effects)
+                .unwrap_or_else(|| self.sequence_bounding_x(effects)),
             Effect::If {
                 condition,
                 then,

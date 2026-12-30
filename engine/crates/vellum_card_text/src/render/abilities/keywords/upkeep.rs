@@ -8,7 +8,11 @@ impl Ctx {
     /// Cumulative upkeep's whole ability (CR 702.24a): a mana cost follows the keyword after a
     /// space, and any other cost or an action after a dash, as a sentence. A lone symbol of two
     /// colors is said as a choice of them, "{G} or {W}".
-    pub(super) fn cumulative_upkeep(&mut self, ability: &Ability, reminder: bool) -> String {
+    pub(in crate::render) fn cumulative_upkeep(
+        &mut self,
+        ability: &Ability,
+        reminder: bool,
+    ) -> String {
         let cost = ability.cost();
         let keyword = if let Behavior::Data(Effect::Keyword(
             crate::KeywordEffect::CumulativeUpkeepAction(upkeep),

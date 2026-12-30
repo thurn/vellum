@@ -14,6 +14,14 @@ impl Ctx {
         let Some(ability) = self.face.and_then(|face| face.grants.get(ix.index())) else {
             return "[granted ability]".to_owned();
         };
+        // "Enchanted creature has "Cumulative upkeep {1}."": this keyword is quoted.
+        if ability.is_cumulative_upkeep() {
+            let mut said = self.cumulative_upkeep(ability, false);
+            if !said.ends_with('.') {
+                said.push('.');
+            }
+            return format!("\"{said}\"");
+        }
         // "Equipped creature has nonbasic landwalk."
         if let Some(walk) = crate::render::blocked_by::landwalk_given(ability, &self.words) {
             return walk;

@@ -98,7 +98,29 @@ impl Ctx {
             && ability.condition().is_some()
             && when.is_none()
             && ability.limit() == Limit::None;
-        text.push_str(&super::paid::who_may_activate(ability, &self.this));
+        // "Any player may activate this ability but only during their draw step", where the step
+        // is that of the player who activates.
+        let their_step = match ability.condition() {
+            Some(Condition::During {
+                turn: Some(Players::You),
+                ..
+            }) if ability.is_for_any_player()
+                && ability.zones() != ZoneSet::STACK
+                && ability.limit() == Limit::None =>
+            {
+                when.as_deref()
+            }
+            _ => None,
+        };
+        if let Some(when) = their_step {
+            let when = when.replace("your", "their");
+            let _ = write!(
+                text,
+                " Any player may activate this ability but only {when}."
+            );
+        } else {
+            text.push_str(&super::paid::who_may_activate(ability, &self.this));
+        }
         match ability.timing() {
             _ if ability.is_for_opponents() => {}
             Timing::Sorcery if one_sentence => {}
@@ -120,6 +142,7 @@ impl Ctx {
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
         match (ability.condition(), ability.limit()) {
+            _ if their_step.is_some() => {}
             // "Activate only during your turn and only if there are at least three Zombie
             // creature cards in your graveyard."
             (Some(&Condition::All([Condition::TurnOf(Players::You), rest])), Limit::None) => {
