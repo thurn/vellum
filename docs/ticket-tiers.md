@@ -40,10 +40,10 @@ change its tier.
 
 Give complex repairs their own tickets. Judge each repair by the criteria below.
 For example, a recording check can reproduce and report an overlap on a phone.
-The ticket that changes how a shared row fits cards on both layouts qualifies
-for high. A missing wording in an existing prompt can use light with inline
-review. Do not give the whole verification pass the tier of a repair it might
-uncover.
+The ticket that repairs it is light too when the overlap is a reproduced layout
+bug, as "Shared player interactions" explains. A missing wording in an existing
+prompt can use light with inline review. Do not give the whole verification pass
+the tier of a repair it might uncover.
 
 ## When high is justified
 
@@ -85,6 +85,15 @@ views both animating the same object. A screenshot with no diagnosis, a shared
 file path or an instruction to compare with Arena is insufficient. Inspecting
 recordings, running the window matrix and filing findings are light. Evaluate
 any required fixes on their actual scope.
+
+**A reproduced layout bug is light.** This covers a card or control that a
+generic UI check (overlap, off-screen, reachability or duplicate objects)
+reports, or that a named board and window size show, even when the fix is in
+layout code that every board uses. The process is settled: add the broken board
+as a fixture or spec moment, fix the layout, and let those checks run over every
+window. For example, a land with two attachments that cannot be clicked in a
+crowded row is light. Use high only when the ticket names a conflict that those
+checks cannot judge, such as two views animating the same object.
 
 ### State shared across components or over time
 

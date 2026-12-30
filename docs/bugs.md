@@ -85,6 +85,7 @@ was not found and fixed in the same session. Newest first.
   `special_actions_from_hand` in `casting/legal/activation/options.rs` now
   offers them in both cases. Guard: the scenario "split second does not stop the
   discard" in the file of `Circling Vultures`.
+
 - A card with no mana cost in a graveyard could be cast for nothing but three
   other cards exiled while an effect gave it escape (`Underworld Breach`,
   `The Master of Keys`), because `graveyard_sets` in
