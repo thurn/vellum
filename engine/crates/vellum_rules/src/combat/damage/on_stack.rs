@@ -158,6 +158,7 @@ pub(super) fn combat_shares<L: Layout>(
             let separated = already.map_or(0, |at| apart[at].1.len() as u64);
             let tokens = game.state().multiplicity(stack.slot) + separated;
             if (2..=ASKED_APART).contains(&tokens) {
+                let tokens = usize::try_from(tokens).expect("the prompt limit fits usize");
                 let tokens_apart = match already {
                     Some(at) => &mut apart[at].1,
                     None => &mut apart.push_mut((stack, Vec::new())).1,
@@ -177,7 +178,7 @@ pub(super) fn combat_shares<L: Layout>(
                     let last = at + 1 == tokens;
                     let one = if last {
                         stack
-                    } else if let Some(&one) = tokens_apart.get(at as usize) {
+                    } else if let Some(&one) = tokens_apart.get(at) {
                         one
                     } else {
                         let slot = split_one(game.state, game.sink, stack.slot)?;
