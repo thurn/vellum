@@ -102,7 +102,7 @@ impl Ctx {
         }
         // "Choose up to one other target artifact. If ..., copy it. If not, ...": both
         // branches speak of the one target, so it is named before them.
-        let chosen = self.copied_object(crate::build::target());
+        let chosen = self.copied_object(crate::effect::build::target());
         let mut text = vec![format!("choose {chosen}")];
         text.extend(self.sequence(effects));
         Some(text)
