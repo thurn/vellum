@@ -9,7 +9,7 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::state::{Continuous, Duration, TurnStep};
-use vellum_kernel::effects::Skip;
+use vellum_kernel::effects::{OneTime, Skip};
 
 /// Starts the effect `next` says on each player or permanent it names. A skipped untap step lasts
 /// until such a step comes (see [CR 614.10a]): "Anything scheduled for the “next” occurrence of
@@ -49,7 +49,7 @@ pub(super) fn instruction<L: Layout>(
             while let Some(permanent) = run.state().next_permanent(&mut left) {
                 let (game, resolution) = run.resolving();
                 for player in game.state.players_in_turn_order(named) {
-                    let keep = Continuous::KeepObjectTapped(permanent, player);
+                    let keep = Continuous::NextTimeOf(permanent, OneTime::SkipUntapOf(player));
                     start(game, resolution, keep, Duration::Indefinite)?;
                 }
             }
@@ -62,7 +62,7 @@ pub(super) fn instruction<L: Layout>(
             while let Some(permanent) = run.state().next_permanent(&mut left) {
                 let (game, resolution) = run.resolving();
                 for player in game.state.players_in_turn_order(named) {
-                    let keep = Continuous::KeepObjectTapped(permanent, player);
+                    let keep = Continuous::NextTimeOf(permanent, OneTime::SkipUntapOf(player));
                     start(game, resolution, keep, Duration::Indefinite)?;
                 }
                 marked.insert(permanent.slot());
@@ -75,8 +75,22 @@ pub(super) fn instruction<L: Layout>(
             let mut named = Bitboard::EMPTY;
             while let Some(permanent) = run.state().next_permanent(&mut left) {
                 let (game, resolution) = run.resolving();
-                let bare = Continuous::NextAdaptAsBare(permanent);
+                let bare = Continuous::NextTimeOf(permanent, OneTime::AdaptAsBare);
                 start(game, resolution, bare, Duration::EndOfTurn)?;
+                named.insert(permanent.slot());
+            }
+            Ok(Outcome::acted_on(run.state(), named))
+        }
+        // "Your next untap step" is that of the player whose ability this is, whoever controls the
+        // permanent then ([`crate::turn`] returns it).
+        NextTime::ReturnAsYouUntap(objects) => {
+            let mut left = run.permanents(objects);
+            let mut named = Bitboard::EMPTY;
+            while let Some(permanent) = run.state().next_permanent(&mut left) {
+                let (game, resolution) = run.resolving();
+                let returns = OneTime::ReturnAsUntaps(resolution.controller());
+                let returns = Continuous::NextTimeOf(permanent, returns);
+                start(game, resolution, returns, Duration::Indefinite)?;
                 named.insert(permanent.slot());
             }
             Ok(Outcome::acted_on(run.state(), named))

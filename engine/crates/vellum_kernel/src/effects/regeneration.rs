@@ -11,12 +11,17 @@
 //! [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
 //! [CR 701.19b]: https://yawgatog.com/resources/magic-rules/#R70119b
 //!
+//! A shield may name an ability that says what follows when that shield is used: "When it
+//! regenerates this way, put a +1/+1 counter on it." The rules carry it out, and it is lost with a
+//! shield that expires unused.
+//!
 //! Implements: none. Stores regeneration shields and consumes them when called by the rules.
 
 use std::cell::Cell;
 
 use crate::layout::Layout;
 use crate::reference::Permanent;
+use crate::stack::{AbilityRef, TriggeredAbility};
 use crate::state::State;
 
 use super::{Affects, ContinuousEffect, Kinds, Payload};
@@ -28,7 +33,7 @@ impl<L: Layout> State<L> {
     pub fn is_shielded(&self, permanent: Permanent<L>) -> bool {
         let affected = Affects::object(permanent.into());
         (self.effects.of(Kinds::REGENERATION).iter())
-            .any(|e| e.payload == Payload::Regeneration && e.affected == affected)
+            .any(|e| matches!(e.payload, Payload::Regeneration(_)) && e.affected == affected)
     }
 
     /// Whether a regeneration shield is on any permanent: one AND.
@@ -37,16 +42,39 @@ impl<L: Layout> State<L> {
         !self.effects.of(Kinds::REGENERATION).is_empty()
     }
 
-    /// Uses up the earliest regeneration shield on `permanent`, as it replaces a destruction
-    /// (see [CR 701.19a]): "The next time [permanent] would be destroyed this turn, instead
-    /// remove all damage marked on it and its controller taps it." Returns whether there was
-    /// one to use up.
+    /// What each regeneration shield on `permanent` does as it is used, in the order the shields
+    /// began: the ability that says so, or `None` for a shield that only regenerates.
+    pub fn regeneration_shields(
+        &self,
+        permanent: Permanent<L>,
+    ) -> impl Iterator<Item = Option<AbilityRef<L, TriggeredAbility>>> + '_ {
+        let affected = Affects::object(permanent.into());
+        (self.effects.of(Kinds::REGENERATION).iter()).filter_map(move |e| {
+            if let Payload::Regeneration(then) = e.payload
+                && e.affected == affected
+            {
+                Some(then)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Uses up the earliest regeneration shield on `permanent` that does `then` as it is used, as
+    /// it replaces a destruction (see [CR 701.19a]): "The next time [permanent] would be destroyed
+    /// this turn, instead remove all damage marked on it and its controller taps it." Returns
+    /// whether there was one to use up.
     ///
     /// [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
-    pub fn use_regeneration_shield(&mut self, permanent: Permanent<L>) -> bool {
+    pub fn use_regeneration_shield(
+        &mut self,
+        permanent: Permanent<L>,
+        then: Option<AbilityRef<L, TriggeredAbility>>,
+    ) -> bool {
         let affected = Affects::object(permanent.into());
-        let shield =
-            |e: &ContinuousEffect<L>| e.payload == Payload::Regeneration && e.affected == affected;
+        let shield = |e: &ContinuousEffect<L>| {
+            e.payload == Payload::Regeneration(then) && e.affected == affected
+        };
         let Some(earliest) = self.effects.of(Kinds::REGENERATION).iter().position(shield) else {
             return false;
         };

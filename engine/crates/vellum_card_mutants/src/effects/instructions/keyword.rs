@@ -365,6 +365,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let adapts = |objects| KeywordEffect::NextTime(NextTime::AdaptAsBare(objects));
             status(objects, adapts, add);
         }
+        KeywordEffect::NextTime(NextTime::ReturnAsYouUntap(objects)) => {
+            let returns = |objects| KeywordEffect::NextTime(NextTime::ReturnAsYouUntap(objects));
+            status(objects, returns, add);
+        }
         KeywordEffect::NextTime(NextTime::SkipUntapStep(player)) => {
             let skips = |player| KeywordEffect::NextTime(NextTime::SkipUntapStep(player));
             other_players(player, skips, add);

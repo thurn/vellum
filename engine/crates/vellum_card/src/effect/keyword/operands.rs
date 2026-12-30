@@ -83,7 +83,9 @@ impl KeywordEffect {
             | KeywordEffect::ManifestShuffled(objects)
             | KeywordEffect::Detain(objects)
             | KeywordEffect::TurnFaceDownAs(objects, _)
-            | KeywordEffect::NextTime(NextTime::AdaptAsBare(objects))
+            | KeywordEffect::NextTime(
+                NextTime::AdaptAsBare(objects) | NextTime::ReturnAsYouUntap(objects),
+            )
             | KeywordEffect::ReturnFaceDown(objects)
             | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
             | KeywordEffect::BecomeRenowned(objects)

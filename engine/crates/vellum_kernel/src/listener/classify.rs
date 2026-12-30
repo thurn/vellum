@@ -157,7 +157,8 @@ pub enum EventlessTrigger {
     Reflexive,
     Room,
     ReturnedByThis,
-    CumulativeUpkeepPaid,
+    /// Its cumulative upkeep is paid or isn't.
+    CumulativeUpkeep,
 }
 
 /// A [`TriggerEvent`] grouped under the single [`EventKind`] that indexes it.
@@ -627,8 +628,8 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::Reflexive => return Err(EventlessTrigger::Reflexive),
             TriggerEvent::ReturnedByThis => return Err(EventlessTrigger::ReturnedByThis),
-            TriggerEvent::CumulativeUpkeepPaid => {
-                return Err(EventlessTrigger::CumulativeUpkeepPaid);
+            TriggerEvent::CumulativeUpkeepPaid | TriggerEvent::CumulativeUpkeepUnpaid => {
+                return Err(EventlessTrigger::CumulativeUpkeep);
             }
             TriggerEvent::Room(_) => return Err(EventlessTrigger::Room),
             TriggerEvent::BecomesBlocked { by } => {

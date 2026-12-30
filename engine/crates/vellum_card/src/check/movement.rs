@@ -160,6 +160,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Choice(_)
         | Effect::CopySpell { .. }
         | Effect::Regenerate(_)
+        | Effect::RegenerateThen { .. }
         | Effect::RemoveAllDamage(_)
         | Effect::Tap(_)
         | Effect::Untap(_)

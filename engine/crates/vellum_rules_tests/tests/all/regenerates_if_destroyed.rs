@@ -217,7 +217,7 @@ fn a_regeneration_shield_is_kept() {
     let (mut g, troll) = game();
     let permanent = g.s.permanent_at(troll).unwrap();
     with_game(&g.t, &mut g.s, &mut g.x, troll, |game, resolution| {
-        let shield = Continuous::Regeneration(permanent);
+        let shield = Continuous::Regeneration(permanent, None);
         continuous::start(game, resolution, shield, Duration::EndOfTurn).unwrap();
     });
     destroy(&mut g, &[troll], Regeneration::Allowed);

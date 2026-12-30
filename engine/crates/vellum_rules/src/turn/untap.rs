@@ -18,7 +18,7 @@ use crate::layout::Layout;
 use crate::objects::phasing;
 use crate::replacement::event::{self, EventKind, ReplacementKind, Sink};
 use crate::stack::trigger;
-use crate::state::{CounterKind, ObjectMarks, State};
+use crate::state::{CounterKind, ObjectMarks, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::counters;
 
@@ -87,6 +87,13 @@ pub(super) fn untap_permanents<L: Layout>(
         untap_restricted(s, t, sink, kept)
     };
     let untapped = untapped.and_then(|()| untap_others(s, t, sink, others));
+    let untapped = untapped.and_then(|()| {
+        if t.can(Capability::SkipsUntap) {
+            return_as_untapped(s, t, sink)
+        } else {
+            Ok(())
+        }
+    });
     sink.apart();
     untapped?;
     if let Some(tapped) = tapped {
@@ -103,6 +110,35 @@ pub(super) fn untap_permanents<L: Layout>(
         });
     }
     Ok(())
+}
+
+/// Returns to their owners' hands the permanents of which an effect says "During your next untap
+/// step, as you untap your permanents, return this land to its owner's hand" for the active
+/// player. It is part of the turn-based action (see [CR 502.3]), which "doesn't use the stack", so
+/// no player can respond. A permanent returns whether or not it could untap.
+///
+/// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+fn return_as_untapped<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let returning = s.take_returning_as_untaps(s.turn().active());
+    // One that is phased out is treated as though it doesn't exist (see CR 702.26b).
+    let returning = returning.filter(|slot| s.permanent_at(slot).is_some());
+    if returning.is_empty() {
+        return Ok(());
+    }
+    let entry = event::Entry::default();
+    event::move_batch(
+        s,
+        t,
+        sink,
+        returning,
+        Zone::Hand,
+        event::Reason::Effect,
+        entry,
+    )
 }
 
 /// The active player's tapped permanents, before anything untaps.

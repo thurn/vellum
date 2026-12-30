@@ -101,6 +101,15 @@ impl Trigger {
         Trigger::of(TriggerEvent::HauntedCreatureDies, Subject::A(Filter::Any));
     /// "When this leaves the battlefield."
     pub const LEAVES: Trigger = Trigger::of(TriggerEvent::Leaves, Subject::This);
+    /// "When you lose control of this" (see [CR 603.10d]): once when another player gains control
+    /// of it, which [`Trigger::control_changes`] says, and once when it leaves the battlefield. The
+    /// ability looks back in time, so "you" is the player who lost control. A permanent that phases
+    /// out isn't lost. Duplicity.
+    ///
+    /// [CR 603.10d]: https://yawgatog.com/resources/magic-rules/#R60310d
+    pub const LOSES_CONTROL: Trigger =
+        Trigger::control_changes(Subject::This, Players::EachPlayer, Players::You)
+            .also(&Trigger::LEAVES);
     /// "Whenever you gain life" ([`TriggerEvent::GainsLife`]): Ajani's Pridemate's and
     /// Heliod, Sun-Crowned's.
     pub const YOU_GAIN_LIFE: Trigger = Trigger::gains_life(Players::You);

@@ -98,6 +98,7 @@ impl Effect {
                 | Effect::CopySpell { .. }
                 | Effect::Destroy { .. }
                 | Effect::Regenerate(_)
+                | Effect::RegenerateThen { .. }
                 | Effect::RemoveAllDamage(_)
                 | Effect::Tap(_)
                 | Effect::Untap(_)
@@ -402,6 +403,7 @@ impl Effect {
             | Effect::CopySpell { .. }
             | Effect::Destroy { .. }
             | Effect::Regenerate(_)
+            | Effect::RegenerateThen { .. }
             | Effect::RemoveAllDamage(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }

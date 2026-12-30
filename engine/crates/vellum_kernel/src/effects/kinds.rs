@@ -58,7 +58,7 @@ impl<L: Layout> Payload<L> {
             Payload::Rule(_) | Payload::RuleBy(..) | Payload::RuleWith(..) => Kinds::RULE,
             Payload::Cast(_) | Payload::CastOncePerType(..) => Kinds::CAST,
             Payload::Cost(_) => Kinds::COST,
-            Payload::Regeneration => Kinds::REGENERATION,
+            Payload::Regeneration(_) => Kinds::REGENERATION,
             Payload::Prevent(_) => Kinds::PREVENTION,
             // A token whose own abilities name words that a text change on its creator changed is
             // one with a changed text.

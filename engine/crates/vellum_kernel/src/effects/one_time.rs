@@ -1,6 +1,7 @@
 //! Effects that wait for the next time something happens and end with it, in the Effects store:
 //! "that player skips their next untap step" (see [CR 614.10a]), "don't untap during that player's
-//! next untap step" (see CR 502.3) and "the next time target creature adapts this turn, it adapts
+//! next untap step" (see CR 502.3), "during your next untap step, as you untap your permanents, return
+//! this land to its owner's hand" (see CR 502.3) and "the next time target creature adapts this turn, it adapts
 //! as though it had no +1/+1 counters on it" (see CR 701.46a).
 //!
 //! [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
@@ -41,6 +42,9 @@ pub enum OneTime {
     AdaptAsBare,
     /// The affected permanent stays tapped through this player's next untap step.
     SkipUntapOf(Seat),
+    /// The affected permanent returns to its owner's hand in this player's next untap step, as
+    /// they untap their permanents.
+    ReturnAsUntaps(Seat),
 }
 
 impl<L: Layout> State<L> {
@@ -100,7 +104,10 @@ impl<L: Layout> State<L> {
     pub fn kept_tapped(&self, player: Seat) -> Types {
         self.kept_tapped_by(player, |what| match what {
             OneTime::KeepTapped(types) | OneTime::KeepAllTapped(types) => types,
-            OneTime::Skip(_) | OneTime::AdaptAsBare | OneTime::SkipUntapOf(_) => Types::NONE,
+            OneTime::Skip(_)
+            | OneTime::AdaptAsBare
+            | OneTime::SkipUntapOf(_)
+            | OneTime::ReturnAsUntaps(_) => Types::NONE,
         })
     }
 
@@ -114,7 +121,8 @@ impl<L: Layout> State<L> {
             OneTime::KeepTapped(_)
             | OneTime::Skip(_)
             | OneTime::AdaptAsBare
-            | OneTime::SkipUntapOf(_) => Types::NONE,
+            | OneTime::SkipUntapOf(_)
+            | OneTime::ReturnAsUntaps(_) => Types::NONE,
         })
     }
 
@@ -140,12 +148,32 @@ impl<L: Layout> State<L> {
     /// (see CR 502.3), whoever controls them now. With no such effect in the game, one AND.
     #[inline]
     pub fn named_kept_tapped(&self, player: Seat) -> Bitboard<L::Slot> {
+        self.named_one_time(OneTime::SkipUntapOf(player))
+    }
+
+    /// The permanents that return to their owners' hands as `player` untaps their permanents in
+    /// their next untap step (see CR 502.3), whoever controls them now. The active player's
+    /// effects end, since they were all about this untap step. With no such effect in the game,
+    /// one AND.
+    pub fn take_returning_as_untaps(&mut self, player: Seat) -> Bitboard<L::Slot> {
+        let what = OneTime::ReturnAsUntaps(player);
+        let named = self.named_one_time(what);
+        if !named.is_empty() {
+            let done = self.effects.end(|e| e.payload != Payload::OneTime(what));
+            self.settle_ended(done);
+        }
+        named
+    }
+
+    /// The permanents an effect does `what` to the next time.
+    #[inline]
+    fn named_one_time(&self, what: OneTime) -> Bitboard<L::Slot> {
         let mut named = Bitboard::EMPTY;
         if self.effects.kinds.0 & Kinds::ONE_TIME == 0 {
             return named;
         }
         for e in self.effects.entries.iter() {
-            if e.payload == Payload::OneTime(OneTime::SkipUntapOf(player))
+            if e.payload == Payload::OneTime(what)
                 && let Some(object) = e.affected.as_object()
             {
                 named.insert(object.slot);

@@ -16,7 +16,7 @@ use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
 use crate::replacement::umbra_armor::{self, Cause};
-use crate::state::{CounterKind, RuleKind, State};
+use crate::state::{AbilityRef, CounterKind, RuleKind, State, TriggeredAbility};
 use crate::table::{Capability, GameTable};
 use vellum_card::prompt::Purpose;
 use vellum_card::{Prompt, Regeneration};
@@ -100,7 +100,7 @@ fn with_shield_counters<L: Layout>(
         if counter {
             remove_shield_counter(s, t, sink, permanent)?;
         } else {
-            regenerate(s, t, sink, permanent)?;
+            regenerate(s, t, sink, permanent, None)?;
         }
     }
     Ok(permanents.slots() & !saved)
@@ -124,7 +124,7 @@ pub(super) fn remove_shield_counter<L: Layout>(
 /// regeneration shield, applies the shield counter's replacement effect to its destruction
 /// ([`Purpose::Replace`]): choosing the permanent applies the counter's, and declining applies
 /// a regeneration shield.
-fn removes_counter<L: Layout>(
+pub(super) fn removes_counter<L: Layout>(
     s: &State<L>,
     sink: &mut Sink<L>,
     slot: L::Slot,
@@ -177,7 +177,7 @@ fn regenerate_any<L: Layout>(
     let mut left = s.permanents_in(shielded);
     event::as_one_event(s, t, sink, |s, sink| {
         while let Some(permanent) = s.next_permanent(&mut left) {
-            regenerate(s, t, sink, permanent)?;
+            regenerate(s, t, sink, permanent, None)?;
         }
         Ok(shielded)
     })
@@ -186,7 +186,10 @@ fn regenerate_any<L: Layout>(
 /// Uses up a shield on `permanent` in place of destroying it (see [CR 701.19a]): "The next time
 /// [permanent] would be destroyed this turn, instead remove all damage marked on it and its
 /// controller taps it. If it's an attacking or blocking creature, remove it from combat."
-/// The tap is the one event: removing damage and leaving combat have none.
+/// The tap is the one event: removing damage and leaving combat have none. The shield is the
+/// earliest that does `then` as it is used, which the caller has happen
+/// ([`super::regeneration_shields`]). Only a game with [`Capability::ReplacesDestruction`] has one
+/// that does something.
 ///
 /// [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
 pub(super) fn regenerate<L: Layout>(
@@ -194,8 +197,9 @@ pub(super) fn regenerate<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     permanent: Permanent<L>,
+    then: Option<AbilityRef<L, TriggeredAbility>>,
 ) -> Result<(), Full> {
-    let used = s.use_regeneration_shield(permanent);
+    let used = s.use_regeneration_shield(permanent, then);
     debug_assert!(used, "a permanent regenerated with no shield");
     regenerate_unshielded(s, t, sink, permanent)
 }

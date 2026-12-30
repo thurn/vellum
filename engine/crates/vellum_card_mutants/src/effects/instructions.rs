@@ -160,6 +160,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::Counter(o) => objects_of(o, Effect::Counter, &mut add),
         Effect::Regenerate(o) => objects_of(o, Effect::Regenerate, &mut add),
+        Effect::RegenerateThen { objects, then } => {
+            objects_of(objects, |objects| Effect::RegenerateThen { objects, then }, &mut add);
+            let plain = Effect::Regenerate(objects);
+            add(Kind::Regeneration, "nothing follows".to_owned(), plain);
+        }
         Effect::RemoveAllDamage(o) => objects_of(o, Effect::RemoveAllDamage, &mut add),
         Effect::Tap(o) => objects_of(o, Effect::Tap, &mut add),
         Effect::Untap(o) => objects_of(o, Effect::Untap, &mut add),

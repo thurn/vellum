@@ -434,6 +434,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Room(_)
         | Event::ReturnedByThis
         | Event::CumulativeUpkeepPaid
+        | Event::CumulativeUpkeepUnpaid
         | Event::DiesOrExiled
         | Event::HauntedCreatureDies
         | Event::DrawsChosenName

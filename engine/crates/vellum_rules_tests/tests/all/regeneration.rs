@@ -46,7 +46,7 @@ fn shielded_bear() -> (GameTable, State, Scratch, Seat, Slot) {
     let bear_ref = s.object_ref(bear);
     let bear_permanent = s.permanent(bear_ref).unwrap();
     with_game(&t, &mut s, &mut x, bear, |game, resolution| {
-        let shield = Continuous::Regeneration(bear_permanent);
+        let shield = Continuous::Regeneration(bear_permanent, None);
         continuous::start(game, resolution, shield, Duration::EndOfTurn).unwrap();
     });
     assert!(s.permanent(bear_ref).is_some_and(|p| s.is_shielded(p)));
@@ -99,7 +99,7 @@ fn regeneration_uses_toughness_before_equipment_detaches() {
     let bear_permanent = s.permanent(bear_ref).unwrap();
     let equipment_permanent = s.permanent_at(equipment).unwrap();
     with_game(&t, &mut s, &mut x, bear, |game, resolution| {
-        let shield = Continuous::Regeneration(bear_permanent);
+        let shield = Continuous::Regeneration(bear_permanent, None);
         continuous::start(game, resolution, shield, Duration::EndOfTurn).unwrap();
         game.state.attach(equipment_permanent, bear_permanent);
         let equipment = game.state().permanents_in(Bitboard::single(equipment));
@@ -191,7 +191,7 @@ fn shield_and_regeneration_choice(choose_counter: bool) -> (super::cast::Game, S
     let creature = their_protector(&mut g, 1);
     let permanent = g.s.permanent_at(creature).unwrap();
     with_game(&g.t, &mut g.s, &mut g.x, creature, |game, resolution| {
-        let shield = Continuous::Regeneration(permanent);
+        let shield = Continuous::Regeneration(permanent, None);
         continuous::start(game, resolution, shield, Duration::EndOfTurn).unwrap();
     });
     assert!(g.s.is_shielded(permanent));

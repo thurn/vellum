@@ -224,7 +224,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 objects,
                 regeneration,
             } => destroy::instruction(self, objects, regeneration)?,
-            Effect::Regenerate(objects) => regenerate::instruction(self, objects)?,
+            Effect::Regenerate(objects) => regenerate::instruction(self, objects, None)?,
+            Effect::RegenerateThen { objects, then } => {
+                regenerate::instruction(self, objects, Some(then))?
+            }
             Effect::RemoveAllDamage(objects) => regenerate::remove_all_damage(self, objects),
             Effect::Tap(objects) => crate::actions::tap::instruction(self, objects)?,
             Effect::Untap(objects) => tap::untap_instruction(self, objects)?,

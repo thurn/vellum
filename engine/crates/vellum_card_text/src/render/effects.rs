@@ -129,6 +129,7 @@ impl Ctx {
             Effect::Regenerate(objects) => {
                 vec![self.acts(("regenerate", "regenerates"), objects, "")]
             }
+            Effect::RegenerateThen { objects, then } => self.regenerates_then(objects, then),
             Effect::RemoveAllDamage(objects) => {
                 let what = self.objects(objects);
                 vec![format!("all damage already dealt to {what} is healed")]

@@ -165,16 +165,20 @@ pub(crate) fn action<L: Layout>(run: &mut Run<'_, '_, L>, upkeep: &'static Upkee
 }
 
 /// Completes a cumulative upkeep resolution: queues [`TriggerEvent::CumulativeUpkeepPaid`]
-/// triggers if paid, or sacrifices the permanent if not.
+/// triggers if paid. If not, queues [`TriggerEvent::CumulativeUpkeepUnpaid`] triggers and sacrifices
+/// the permanent, which may be one that can't be sacrificed.
 fn finish<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
     spent: Option<[L::Mana; mana::KINDS]>,
 ) -> Flow {
     if let Some(spent) = spent {
-        queue_paid(run, player, spent)?;
+        queue_paid(run, TriggerEvent::CumulativeUpkeepPaid, player, spent)?;
         run.carry_out_or_nothing(None)
     } else {
+        // Before the sacrifice, while the permanent still has the ability.
+        let spent = [L::Mana::ZERO; mana::KINDS];
+        queue_paid(run, TriggerEvent::CumulativeUpkeepUnpaid, player, spent)?;
         run.carry_out_or_nothing(Some(&SACRIFICE))
     }
 }
@@ -475,9 +479,11 @@ fn upkeep_mana_colors(ability: &Ability) -> Option<Colors> {
     found
 }
 
-/// Queues every [`TriggerEvent::CumulativeUpkeepPaid`] triggered ability on this permanent.
+/// Queues every triggered ability on this permanent that waits for `event`, its cumulative upkeep
+/// being paid with the mana `spent` or not being paid by `player`.
 fn queue_paid<L: Layout>(
     run: &mut Run<'_, '_, L>,
+    event: TriggerEvent,
     player: Seat,
     spent: [L::Mana; mana::KINDS],
 ) -> Result<(), Full> {
@@ -491,10 +497,10 @@ fn queue_paid<L: Layout>(
         for (index, ability) in s.abilities(t, slot) {
             // "Whenever you pay" is about its controller, who may have changed since the upkeep
             // ability of the player paying triggered.
-            if !ability.trigger().is_some_and(|tr| {
-                tr.event == TriggerEvent::CumulativeUpkeepPaid
-                    && is_for(&tr.whose, player, controller)
-            }) {
+            if !ability
+                .trigger()
+                .is_some_and(|tr| tr.event == event && is_for(&tr.whose, player, controller))
+            {
                 continue;
             }
             let Some((definition, origin)) = crate::casting::ability_origin(s, t, slot, index)

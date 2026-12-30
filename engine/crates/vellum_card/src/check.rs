@@ -77,6 +77,7 @@ mod players_who;
 mod prevention;
 mod prevention_tokens;
 mod random_opponent;
+mod regeneration;
 pub(crate) use prevention::{
     deals_to_spells_target, gains_prevented_life, puts_prevented_counters,
 };

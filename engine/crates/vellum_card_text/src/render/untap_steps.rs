@@ -1,8 +1,9 @@
-//! Permanents that stay tapped through a player's next untap step, by their types.
+//! Permanents that stay tapped through a player's next untap step, by their types, and those that
+//! return to their owners' hands in it.
 
 use super::{Ctx, words};
 use crate::Types;
-use crate::effect::Players;
+use crate::effect::{Objects, Players};
 
 impl Ctx {
     /// "Artifacts and creatures that player controls don't untap during that player's next untap
@@ -46,5 +47,14 @@ impl Ctx {
             "{} don't untap during {whose} next untap step",
             kinds.join(" and ")
         )
+    }
+
+    /// "During your next untap step, as you untap your permanents, return this land to its owner's
+    /// hand" ([`crate::effect::NextTime::ReturnAsYouUntap`]).
+    pub(super) fn returns_as_you_untap(&mut self, objects: Objects) -> String {
+        let returned = self
+            .effect_clauses(&crate::Effect::ReturnToHand(objects))
+            .join(", ");
+        format!("during your next untap step, as you untap your permanents, {returned}")
     }
 }
