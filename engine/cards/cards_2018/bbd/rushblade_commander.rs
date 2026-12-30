@@ -10,10 +10,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RushbladeCommander
     .abilities(&[Ability::static_ability(&LayerSpec {
-            affected: permanents(Filter::All(&[Filter::Subtype(Subtype::Warrior), yours()])),
-            condition: None,
-            modifications: &[Modification::AddKeywords(Keywords::HASTE)],
-        })])
+        affected: permanents(Filter::All(&[Filter::Subtype(Subtype::Warrior), yours()])),
+        condition: None,
+        modifications: &[Modification::AddKeywords(Keywords::HASTE)],
+    })])
     .card();
 
 #[cfg(feature = "scenarios")]

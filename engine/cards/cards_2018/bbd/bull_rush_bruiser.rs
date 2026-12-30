@@ -33,26 +33,27 @@ pub mod scenarios {
     const CHAMPION: &str = Card::BullRushBruiser;
     const WARRIOR: &str = Card::ElvishWarrior;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Bull-Rush Bruiser gains nothing if the other Warrior leaves first")
-            .battlefield(P0, &[CHAMPION, WARRIOR])
-            .battlefield(P1, &[Prop::Flier, Card::Island, Card::Island, Card::Island])
-            .hand(P1, &[Prop::Removal])
-            .actions(&[
-                THEM.passes(),
-                THEM.passes(),
-                ME.attacks_with(CHAMPION),
-                ME.done_attacking(),
-                stack(1),
-                THEM.casts(Prop::Removal),
-                THEM.targets(WARRIOR),
-                Resolve,
-                ME.controls(WARRIOR, 0),
-                // Without first strike, the 3/1 blocker deals its damage at the same time.
-                ME.passes(),
-                THEM.chooses(DecisionKind::Blocker, Prop::Flier),
-                advance_to(1, TurnStep::PostcombatMain),
-                ME.controls(CHAMPION, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Bull-Rush Bruiser gains nothing if the other Warrior leaves first")
+                .battlefield(P0, &[CHAMPION, WARRIOR])
+                .battlefield(P1, &[Prop::Flier, Card::Island, Card::Island, Card::Island])
+                .hand(P1, &[Prop::Removal])
+                .actions(&[
+                    THEM.passes(),
+                    THEM.passes(),
+                    ME.attacks_with(CHAMPION),
+                    ME.done_attacking(),
+                    stack(1),
+                    THEM.casts(Prop::Removal),
+                    THEM.targets(WARRIOR),
+                    Resolve,
+                    ME.controls(WARRIOR, 0),
+                    // Without first strike, the 3/1 blocker deals its damage at the same time.
+                    ME.passes(),
+                    THEM.chooses(DecisionKind::Blocker, Prop::Flier),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    ME.controls(CHAMPION, 0),
+                ]),
+        ];
 }

@@ -22,7 +22,9 @@ pub static CARD: CardDef = Printed::KhorvathBrightflame
         Ability::static_ability(&LayerSpec {
             affected: permanents(Filter::All(&[Filter::Subtype(Subtype::Knight), yours()])),
             condition: None,
-            modifications: &[Modification::AddKeywords(Keywords::FLYING.union(Keywords::HASTE))],
+            modifications: &[Modification::AddKeywords(
+                Keywords::FLYING.union(Keywords::HASTE),
+            )],
         }),
     ])
     .card();

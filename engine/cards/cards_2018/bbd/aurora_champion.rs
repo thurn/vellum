@@ -29,10 +29,11 @@ pub mod scenarios {
     const CHAMPION: &str = Card::AuroraChampion;
     const WARRIOR: &str = Card::ElvishWarrior;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Aurora Champion does not count an opponent's Warrior or itself")
-            .battlefield(P0, &[CHAMPION])
-            .battlefield(P1, &[WARRIOR])
-            .actions(&[ME.attacks_with(CHAMPION), stack(0)]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Aurora Champion does not count an opponent's Warrior or itself")
+                .battlefield(P0, &[CHAMPION])
+                .battlefield(P1, &[WARRIOR])
+                .actions(&[ME.attacks_with(CHAMPION), stack(0)]),
+        ];
 }
