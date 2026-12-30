@@ -594,7 +594,7 @@ fn life_to_counter_a_spell_is_paid_only_while_more_than_five_would_be_left() {
 #[test]
 fn a_rollout_distributes_the_largest_total_it_may() {
     use names::{GRIZZLY_BEARS, LATHIEL_THE_BOUNTEOUS_DAWN as LATHIEL};
-    use vellum_engine::card::TurnStep;
+    use vellum_engine::state::TurnStep;
     use vellum_scenario::prelude::{ME, advance_to};
 
     const END_STEP: Scenario = Scenario::new("Lathiel after attacking")
