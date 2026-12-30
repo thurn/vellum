@@ -25,7 +25,8 @@ impl Ctx {
 
     /// "Target player reveals their hand, then you choose a card other than a basic land card
     /// from it. Search that player's graveyard, hand, and library for all cards with the same
-    /// name as the chosen card and exile them."
+    /// name as the chosen card and exile them." A kind of one word is left out as "a nonland
+    /// card" instead.
     fn chooses_from_hand_then_searches(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             reveal @ Effect::Reveal(Objects::InZoneOf {
@@ -39,7 +40,7 @@ impl Ctx {
                     Objects::InZoneOf {
                         zone: Zone::Hand,
                         players: from,
-                        filter: Filter::Not(left_out),
+                        filter: Filter::Not(left_out @ Filter::All(_)),
                     },
                 prompt,
                 optional: false,
@@ -276,7 +277,7 @@ impl Ctx {
     }
 
     /// "Choose a card at random that was exiled with [this]. Put that card into its owner's
-    /// hand."
+    /// hand." A triggered ability words the same instructions as one sentence.
     fn returns_one_exiled_at_random(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             Effect::ChooseAtRandom(Objects::ExiledWithThis),
@@ -285,6 +286,9 @@ impl Ctx {
         else {
             return None;
         };
+        if self.trigger.is_some() {
+            return None;
+        }
         Some(vec![
             format!("choose a card at random that was exiled with {}", self.this),
             "put that card into its owner's hand".to_owned(),
