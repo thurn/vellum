@@ -109,3 +109,25 @@ fn a_check_manifest_does_not_send_ignite_back_to_clippy() {
         assert!(!reads("ignite/checks/client.toml"), "{patterns:?}");
     }
 }
+
+/// A release train repair on multivac could not name the phone checks: `ignite test` said their
+/// family was unavailable under the current policy, because the machine's `families` list had
+/// never been given it. A Mac with that list selects a phone check by name, and Linux, which
+/// cannot build for the phones, still refuses it.
+#[test]
+fn a_mac_with_a_family_list_selects_a_phone_check_by_name() {
+    let text = ignite_core::test_files::read_to_string("ignite.toml").unwrap();
+    let config = Config::parse("ignite.toml", &text).unwrap();
+    let mut world = world("", &[], FakeHistory::default());
+    let checks = Arc::get_mut(&mut world.checks).unwrap();
+    checks.settings.manifest = repository_manifest();
+    checks.settings.families = config.machine("multivac").unwrap().families.clone();
+    let check = "client-phone-clippy:aarch64-apple-ios";
+
+    checks.settings.os = Os::Macos;
+    let (names, _) = crate::checks::named::selectors(checks, &[check], false).unwrap();
+    assert_eq!(names, [check]);
+
+    checks.settings.os = Os::Linux;
+    assert!(crate::checks::named::selectors(checks, &[check], false).is_err());
+}
