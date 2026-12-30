@@ -37,7 +37,11 @@ pub(crate) struct Skipped<L: Layout> {
 /// run where it can stop. One test of the table in a game with no such card.
 #[inline]
 pub(crate) fn may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    t.replaces_any().replaces(ReplacementKind::BeginStep) && any_offer(s, t)
+    // What follows a cleanup step is another one, or a turn that begins on its own way
+    // ([`super::turn_start_may_ask`]).
+    t.replaces_any().replaces(ReplacementKind::BeginStep)
+        && s.turn().step() != TurnStep::Cleanup
+        && any_offer(s, t)
 }
 
 #[cold]

@@ -130,6 +130,10 @@ impl<L: Layout> State<L> {
                 self.trackers
                     .note_began_untapped_lands(player, lands.into());
             }
+            // A permanent that is phased out is treated as though it doesn't exist (see CR 702.26b).
+            for slot in self.phased_out.iter() {
+                (self.object_mut(slot).flags).set(Flag::BeganTurnUntapped, false);
+            }
             for index in 0..self.battlefield().len() {
                 let slot = self.battlefield()[index];
                 let untapped = !self.object(slot).is_tapped();

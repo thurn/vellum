@@ -402,6 +402,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 life,
                 now.target_life.get(),
                 0,
+                now.once.get(),
             )
         } else {
             parts::spell_payable(s, t, player, slot, face, costs)

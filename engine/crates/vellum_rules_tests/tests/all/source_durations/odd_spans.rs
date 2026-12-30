@@ -6,7 +6,7 @@
 
 use vellum_card::effect::build::{add_counters, change_mana, destroy, gain_life, this, you};
 use vellum_card::{
-    Amount, CastingOption, Comparison, Condition, CounterKind, KeywordEffect, ManaChange,
+    Amount, CastingOption, Comparison, Condition, CostPart, CounterKind, KeywordEffect, ManaChange,
     ManaColor, ManaCost, ManaSet, NextTime, Replacement, Stat, StatValue, Trigger, mana,
 };
 
@@ -43,15 +43,15 @@ const WEAKER: Filter = Filter::stat(Stat::Power, Comparison::AtMost, StatValue::
 static OLD_MAN: CardDef = permanent!(
     "Test Old Man",
     Types::CREATURE,
-    &[Ability::activated(Cost::TAP)
-        .targeting(CREATURE)
-        .effect(&const {
+    &[Ability::activated(Cost::TAP).targeting(CREATURE).effect(
+        &const {
             modify(
                 target(),
                 &[Modification::Control],
                 Duration::WhileSourceTappedAnd(&WEAKER),
             )
-        })],
+        }
+    )],
 );
 
 /// A free instant: "Target creature gets +1/+0 until end of turn."
@@ -114,11 +114,9 @@ static PHOENIX: CardDef = permanent!(
 /// A free instant: "Destroy target creature."
 static DOOM: CardDef = vellum_card::card(
     "Test Doom",
-    &[FREE
-        .types(Types::INSTANT)
-        .abilities(&[Ability::spell()
-            .targeting(CREATURE)
-            .effect(&const { destroy(target()) })])],
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .targeting(CREATURE)
+        .effect(&const { destroy(target()) })])],
 );
 
 static FADED: ManaChange = ManaChange::ColorlessOf {
@@ -139,12 +137,10 @@ static GNOME: CardDef = permanent!(
 static STAR: CardDef = permanent!(
     "Test Star",
     Types::ARTIFACT,
-    &[
-        Ability::activated(Cost::TAP).effect(&Effect::ChangeRule {
-            rule: &RuleChange::SPEND_ANY_TYPE_FOR_ONE_SPELL,
-            duration: Duration::EndOfTurn,
-        })
-    ],
+    &[Ability::activated(Cost::TAP).effect(&Effect::ChangeRule {
+        rule: &RuleChange::SPEND_ANY_TYPE_FOR_ONE_SPELL,
+        duration: Duration::EndOfTurn,
+    })],
 );
 
 const fn sorcery(cost: ManaCost) -> Face {
@@ -152,13 +148,19 @@ const fn sorcery(cost: ManaCost) -> Face {
 }
 const ONE_LIFE: &[Ability] = &[Ability::spell().effect(&gain_life(you(), 1))];
 
-static GREEN: CardDef = vellum_card::card("Test Green", &[sorcery(mana("{G}")).abilities(ONE_LIFE)]);
-static COLORLESS: CardDef =
-    vellum_card::card("Test Colorless", &[sorcery(mana("{C}")).abilities(ONE_LIFE)]);
-static WHITE: CardDef = vellum_card::card("Test White", &[sorcery(mana("{W}")).abilities(ONE_LIFE)]);
+static GREEN: CardDef =
+    vellum_card::card("Test Green", &[sorcery(mana("{G}")).abilities(ONE_LIFE)]);
+static COLORLESS: CardDef = vellum_card::card(
+    "Test Colorless",
+    &[sorcery(mana("{C}")).abilities(ONE_LIFE)],
+);
+static WHITE: CardDef =
+    vellum_card::card("Test White", &[sorcery(mana("{W}")).abilities(ONE_LIFE)]);
 /// {G} or {W}, each of which white mana pays only in part.
-static HYBRID: CardDef =
-    vellum_card::card("Test Hybrid", &[sorcery(mana("{G/U}{W}")).abilities(ONE_LIFE)]);
+static HYBRID: CardDef = vellum_card::card(
+    "Test Hybrid",
+    &[sorcery(mana("{G/U}{W}")).abilities(ONE_LIFE)],
+);
 /// "Kicker {U}".
 static KICKED: CardDef = vellum_card::card(
     "Test Kicked",
@@ -190,14 +192,67 @@ static DRAW_WATCH: CardDef = permanent!(
     ],
 );
 
+/// "Players skip their upkeep steps."
+static NO_UPKEEP: CardDef = permanent!(
+    "Test No Upkeep",
+    Types::ARTIFACT,
+    &[Ability::rule_change(&RuleChange {
+        players: Players::EachPlayer,
+        what: Governed::TakeStep(TurnStep::Upkeep),
+        when: When::Never,
+    })],
+);
+/// "At the beginning of your cleanup step, you gain 1 life."
+static CLEANUP_WATCH: CardDef = permanent!(
+    "Test Cleanup Watch",
+    Types::ARTIFACT,
+    &[
+        Ability::triggered(&Trigger::step(TurnStep::Cleanup, Players::You))
+            .effect(&gain_life(you(), 1))
+    ],
+);
+/// {G} Sorcery. "As an additional cost to cast this spell, sacrifice a creature."
+static ALTAR: CardDef = vellum_card::card(
+    "Test Altar",
+    &[Face {
+        additional_cost: &[CostPart::SACRIFICE_CREATURE],
+        ..sorcery(mana("{G}")).abilities(ONE_LIFE)
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &PLAIN, &SHAPER, &OLD_MAN, &PUMP, &FREEZE, &DREAMER, &PHOENIX, &DOOM, &GNOME, &STAR,
-    &GREEN, &COLORLESS, &WHITE, &HYBRID, &KICKED, &FASTING, &DRAW_WATCH, &SWITCH, &TRINKET,
+    &NO_UPKEEP,
+    &CLEANUP_WATCH,
+    &ALTAR,
+    &LAND,
+    &PLAIN,
+    &SHAPER,
+    &OLD_MAN,
+    &PUMP,
+    &FREEZE,
+    &DREAMER,
+    &PHOENIX,
+    &DOOM,
+    &GNOME,
+    &STAR,
+    &GREEN,
+    &COLORLESS,
+    &WHITE,
+    &HYBRID,
+    &KICKED,
+    &FASTING,
+    &DRAW_WATCH,
+    &SWITCH,
+    &TRINKET,
 ]);
 
 fn game() -> Game {
     let mut deck = vec![(20, LAND.name)];
-    deck.extend((CARDS.iter()).filter(|c| c.name != LAND.name).map(|c| (3, c.name)));
+    deck.extend(
+        (CARDS.iter())
+            .filter(|c| c.name != LAND.name)
+            .map(|c| (3, c.name)),
+    );
     let deck: &'static [_] = Box::leak(deck.into_boxed_slice());
     Game::with(&CARDS, deck, Profile::EXACT)
 }
@@ -250,7 +305,11 @@ fn it_lasts_through_the_next_upkeep_and_no_longer() {
     activate(&mut g, me, shaper, None);
     assert_eq!(power(&mut g, shaper), 5);
     advance_to(&mut g, them, TurnStep::Upkeep, &first);
-    assert_eq!(power(&mut g, shaper), 5, "another player's upkeep ends nothing");
+    assert_eq!(
+        power(&mut g, shaper),
+        5,
+        "another player's upkeep ends nothing"
+    );
     advance_to(&mut g, me, TurnStep::Upkeep, &first);
     assert_eq!(power(&mut g, shaper), 5);
     advance_to(&mut g, me, TurnStep::Draw, &first);
@@ -583,4 +642,59 @@ fn a_step_is_skipped_once() {
         index_of(d, if asked.get() == 1 { Opt::No } else { Opt::Yes }).unwrap()
     });
     assert_eq!((asked.get(), g.s.player(me).life()), (2, life + 2));
+}
+
+/// Where the upkeep is skipped, the turn begins with the question about its draw step.
+#[test]
+fn the_draw_step_after_a_skipped_upkeep_may_be_skipped() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(me, FASTING.name, Zone::Battlefield);
+    g.give(me, NO_UPKEEP.name, Zone::Battlefield);
+    advance_to(&mut g, them, TurnStep::PrecombatMain, &first);
+    let life = g.s.player(me).life();
+    advance_to(&mut g, me, TurnStep::PrecombatMain, &|d| {
+        index_of(d, Opt::Yes).unwrap_or(Choice(0))
+    });
+    assert_eq!(g.s.player(me).life(), life + 2);
+}
+
+/// A cleanup step in which players got priority is followed by another one, in a game where a step may
+/// be skipped too (see CR 514.3a).
+#[test]
+fn a_second_cleanup_step_still_ends_what_lasts_until_end_of_turn() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, FASTING.name, Zone::Battlefield);
+    g.give(me, CLEANUP_WATCH.name, Zone::Battlefield);
+    let creature = g.give(me, PLAIN.name, Zone::Battlefield);
+    let pump = g.give(me, PUMP.name, Zone::Hand);
+    advance_to(&mut g, me, TurnStep::Cleanup, &first);
+    let turn = g.s.turn().number();
+    g.pick(cast(pump));
+    while g.current().kind != DecisionKind::Priority {
+        let d = g.current();
+        g.choose(object_index(&d, creature).unwrap_or(Choice(0)));
+    }
+    g.pass_both();
+    assert_eq!(power(&mut g, creature), 2);
+    advance_to(&mut g, g.them, TurnStep::Upkeep, &first);
+    assert_eq!(g.s.turn().number(), turn + 1);
+    assert_eq!(power(&mut g, creature), 1);
+}
+
+/// It pays the mana cost of a spell with another cost to pay beside it.
+#[test]
+fn it_pays_beside_an_additional_cost_that_is_no_mana() {
+    let (mut g, me) = starred(1);
+    let creature = g.give(me, PLAIN.name, Zone::Battlefield);
+    let altar = g.give(me, ALTAR.name, Zone::Hand);
+    assert!(g.offers_cast(altar));
+    g.pick(cast(altar));
+    while g.current().kind != DecisionKind::Priority {
+        g.choose(Choice(0));
+    }
+    g.pass_both();
+    assert_eq!(g.s.object(altar).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(creature).zone(), Zone::Graveyard);
 }

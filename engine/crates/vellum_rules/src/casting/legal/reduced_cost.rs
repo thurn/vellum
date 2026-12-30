@@ -253,6 +253,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             life,
             now.target_life.get(),
             counters.get(),
+            now.once.get(),
         ) {
             Ok(true) => None,
             Ok(false) => Some(Refusal::Cost),
