@@ -88,6 +88,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
+        | Filter::TurnedUpThisTurn
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

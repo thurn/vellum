@@ -6107,19 +6107,6 @@
       "player"
     ]
   },
-  "Invasion of the Giants": {
-    "reason": "wording",
-    "note": "The renderer writes the fixed {2} discount as {X} where X is 2, and the reveal as a choice that is then revealed.",
-    "missing": [
-      "{2}"
-    ],
-    "extra": [
-      "2",
-      "ability",
-      "resolve",
-      "{x}"
-    ]
-  },
   "King Narfi's Betrayal": {
     "reason": "wording",
     "note": "The renderer says each graveyard as \"for each player\", and the permission until end of turn as \"this turn\".",
@@ -21245,6 +21232,14 @@
     "note": "The renderer places \"with hexproof\" before \"your opponents control\" and leaves implicit that the permission applies to spells and abilities you control.",
     "missing": [
       "you"
+    ],
+    "extra": []
+  },
+  "Ugin's Mastery": {
+    "reason": "wording",
+    "note": "Only a face-down creature can be turned face up, so the renderer leaves \"face-down\" unsaid, as Hustle // Bustle does.",
+    "missing": [
+      "face-down"
     ],
     "extra": []
   }

@@ -174,6 +174,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     you_tap::BY_CARD,
     one_event::BY_CARD,
     turn_totals::BY_CARD,
+    turn_up_events::BY_CARD,
     designations::BY_CARD,
     devotion::BY_CARD,
     do_once::BY_CARD,

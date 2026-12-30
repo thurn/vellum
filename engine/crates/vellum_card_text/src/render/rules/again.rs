@@ -151,6 +151,7 @@ impl Ctx {
             TriggerCause::DamageToYourCreature => {
                 "a creature you control being dealt damage".to_owned()
             }
+            TriggerCause::TurningFaceUp => "turning a face-down permanent face up".to_owned(),
         };
         format!(
             "if {cause} causes a triggered ability of {source} to trigger, that ability triggers \

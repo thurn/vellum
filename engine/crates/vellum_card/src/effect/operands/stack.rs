@@ -10,6 +10,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::CounterOpponentsUnlessPaid(_)
         | StackEffect::CounterOpposingEntries
         | StackEffect::CopyControlledExceptSelf
+        | StackEffect::RetargetAnyOthers
         | StackEffect::ExileOtherSpellsAndCounterAbilities => Operands::NONE,
         StackEffect::ChangeTargets { of, how } => Operands {
             to: match how {

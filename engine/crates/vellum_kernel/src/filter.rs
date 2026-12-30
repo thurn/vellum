@@ -359,6 +359,7 @@ impl Evaluate for Filter {
             | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::EnlistedThisCombat
+            | Filter::TurnedUpThisTurn
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn

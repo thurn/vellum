@@ -399,6 +399,20 @@ impl<L: Layout> Scene<'_, L> {
                     self.s.enlisted_this_combat(attacker) == (filter == Filter::EnlistedThisCombat)
                 })
             }
+            // "If it was turned face up this turn", which is noted of the permanent as it was.
+            Condition::Is(
+                names @ (Objects::This | Objects::TriggeredOn),
+                filter @ (Filter::TurnedUpThisTurn | Filter::Not(&Filter::TurnedUpThisTurn)),
+            ) => {
+                let permanent = if names == Objects::This {
+                    self.subject.of.source
+                } else {
+                    self.subject.info.object
+                };
+                permanent.is_some_and(|permanent| {
+                    self.s.turned_up_this_turn(permanent) == (filter == Filter::TurnedUpThisTurn)
+                })
+            }
             // "If it's attacking the player with the most life", asked again of a source that has
             // left: it was attacking the player its trigger recorded (see CR 508.5).
             Condition::Is(Objects::This, Filter::AttackingPlayer(&players @ Players::MostLife))

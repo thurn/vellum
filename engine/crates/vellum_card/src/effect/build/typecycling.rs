@@ -75,6 +75,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
+        | Filter::TurnedUpThisTurn
         | Filter::ActivatedThisTurn
         | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn

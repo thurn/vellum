@@ -191,6 +191,11 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
             # answer left queued for a lone Army would be taken by the next question, such
             # as the sacrifice that a later spell costs.
             return
+        if exporter.index and exporter.may_choose is not None:
+            # A permanent that the yes before this pick turned face up has its name by this
+            # position, and XMage is asked for it while it is face down still.
+            before = exporter.trace[exporter.index - 1].face_down
+            p = replace(p, face_down=before)
     if (
         asked
         or exporter.may_choose is not None

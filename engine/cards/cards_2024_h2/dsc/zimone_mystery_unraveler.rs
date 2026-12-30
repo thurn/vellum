@@ -8,7 +8,7 @@
 //! down as a 2/2 creature and the other into your graveyard. Turn it face up any time for its mana
 //! cost if it's a creature card.)
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

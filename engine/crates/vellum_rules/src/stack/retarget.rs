@@ -6,15 +6,19 @@
 //! ability) and how its targets change ([`TargetChange`]). The resolving ability's controller
 //! makes every choice. Each target's candidates are those its spec can choose now, read for
 //! the entry as it chose them ([`casting::changed_targets`]), and each new target becomes a
-//! target, so "becomes the target" abilities trigger (see CR 603.2e).
+//! target, so "becomes the target" abilities trigger (see CR 603.2e). An effect about any number
+//! of spells and abilities is [`any`]'s.
 //!
 //! Implements: CR 115.7
 //!
 //! [CR 115.7]: https://yawgatog.com/resources/magic-rules/#R1157
 //! [`StackEffect::ChangeTargets`]: vellum_card::StackEffect::ChangeTargets
 
+mod any;
 mod every;
 mod random;
+
+pub(crate) use any::any_others_instruction;
 
 use vellum_card::{Filter, Objects, TargetChange, Types, Words};
 use vellum_kernel::filter::Evaluate as _;
@@ -52,7 +56,7 @@ pub(crate) fn instruction<L: Layout>(
             change_creature_target(run, place, must_target_this)?
         }
         TargetChange::ChangeEveryTarget => every::change_every_target(run, place)?,
-        TargetChange::ChooseNew => choose_new_targets(run, place)?,
+        TargetChange::ChooseNew => choose_new_targets(run, place, &mut [])?,
         TargetChange::ReselectAtRandomExcluding(excluding) => {
             random::reselect(run, place, Some(excluding))?
         }
@@ -66,6 +70,16 @@ pub(crate) fn instruction<L: Layout>(
             change_all_to(run, place, to)
         }
     };
+    settle(run, &before, changed)
+}
+
+/// Carries out what follows from `changed`, a change of the targets of an entry whose targets were
+/// `before`: what is chosen now becomes a target.
+fn settle<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    before: &NewTargets<L>,
+    changed: Changed<L>,
+) -> Flow {
     let Some((place, new_targets)) = changed else {
         return Ok(());
     };
@@ -75,7 +89,7 @@ pub(crate) fn instruction<L: Layout>(
     // See CR 603.2e: "These trigger only at the time the named event happens—they don’t trigger
     // if that state already exists or retrigger if it persists." Each new target becomes a target
     // now, but not one that another of the targets already was.
-    let new_targets = new_targets.without(&before);
+    let new_targets = new_targets.without(before);
     if !new_targets.is_empty() && game.table.listens_anywhere().hears(EventKind::Targeted) {
         casting::targeted(game.state, game.table, place, &new_targets)?;
     }
@@ -105,14 +119,17 @@ pub(crate) fn is_empty<L: Layout>(set: &TargetSet<L>) -> bool {
     set.objects.is_empty() && set.players.is_empty() && set.abilities == 0
 }
 
-/// Notes `target`, a new target of the entry at `place`, among those that became targets, and moves `place` up past an entry the choice peeled off a batch below it.
+/// Notes `target`, a new target of the entry at `place`, among those that became targets, and moves
+/// `place` up past an entry the choice peeled off a batch below it. Returns the place of an entry
+/// peeled off.
 fn note<L: Layout>(
     s: &State<L>,
     target: Target<L>,
     depth: usize,
     place: &mut usize,
     new_targets: &mut NewTargets<L>,
-) {
+) -> Option<usize> {
+    let mut peeled = None;
     if s.stack().len() > depth {
         let inserted = target
             .as_object()
@@ -124,12 +141,14 @@ fn note<L: Layout>(
         if inserted.is_some_and(|inserted| inserted <= *place) {
             *place += 1;
         }
+        peeled = inserted;
     }
     if let Some(r) = target.as_object() {
         new_targets.objects.insert(r.slot);
     } else if let Some(player) = target.as_player() {
         new_targets.players.insert(player);
     }
+    peeled
 }
 
 /// "Change the target of [spell]" ([CR 115.7a]): "each target can be changed only to another
@@ -258,12 +277,14 @@ fn change_creature_target<L: Layout>(
 /// "You may choose new targets for [spell]" ([CR 115.7d]): "the player may leave any number of
 /// the targets unchanged, even if those targets would be illegal. If the player chooses to
 /// change some or all of the targets, the new targets must be legal". Each target in the
-/// order chosen, kept with the first option or changed to another.
+/// order chosen, kept with the first option or changed to another. `waiting` are the places of
+/// other entries, which move up past an entry a choice peels off a batch below them.
 ///
 /// [CR 115.7d]: https://yawgatog.com/resources/magic-rules/#R1157d
 fn choose_new_targets<L: Layout>(
     run: &mut Run<'_, '_, L>,
     mut place: usize,
+    waiting: &mut [usize],
 ) -> Result<Changed<L>, crate::card::Stop> {
     let you = run.you();
     let prompt = Prompt::new(Purpose::Retarget).most(1);
@@ -292,7 +313,9 @@ fn choose_new_targets<L: Layout>(
         let new = choose_target(game, resolution, you, target, kept, others, prompt, &mut [])?;
         if new != target {
             changed = true;
-            note(game.state, new, depth, &mut place, &mut new_targets);
+            if let Some(peeled) = note(game.state, new, depth, &mut place, &mut new_targets) {
+                any::move_past(waiting, peeled);
+            }
             game.state.set_stack_target(place, at, new);
         }
     }

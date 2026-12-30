@@ -665,6 +665,9 @@ impl Ctx {
         if filter == Filter::EnlistedThisCombat {
             return format!("{what} didn't enlist a creature this combat");
         }
+        if filter == Filter::TurnedUpThisTurn {
+            return format!("{what} wasn't turned face up this turn");
+        }
         if filter == Filter::HasDealtDamage {
             return format!("{what} hasn't dealt damage yet");
         }

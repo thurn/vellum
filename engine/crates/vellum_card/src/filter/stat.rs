@@ -246,6 +246,7 @@ impl Filter {
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
+            | Filter::TurnedUpThisTurn
             | Filter::ActivatedThisTurn
             | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
@@ -656,6 +657,7 @@ impl Filter {
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
+            | Filter::TurnedUpThisTurn
             | Filter::ActivatedThisTurn
             | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn

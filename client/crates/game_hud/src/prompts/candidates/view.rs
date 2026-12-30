@@ -38,7 +38,11 @@ pub(in crate::prompts) fn on_stack(
 ) -> bool {
     matches!(
         prompt.purpose,
-        Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget | Purpose::CopyOrder
+        Purpose::Target
+            | Purpose::Retarget
+            | Purpose::ChangeTarget
+            | Purpose::CopyOrder
+            | Purpose::Choose
     ) && match candidate.option {
         Candidate::Ability { .. } => true,
         Candidate::Object { slot } => (view.objects.iter())

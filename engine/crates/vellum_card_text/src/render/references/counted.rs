@@ -35,6 +35,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::Unblocked
                 | Filter::AttackedThisCombat
                 | Filter::EnlistedThisCombat
+                | Filter::TurnedUpThisTurn
                 | Filter::ActivatedThisTurn
                 | Filter::CouldHaveAttackedThisTurn
                 | Filter::BlockedThisTurn

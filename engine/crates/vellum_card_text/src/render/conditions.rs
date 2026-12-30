@@ -174,6 +174,9 @@ impl Ctx {
             Condition::Is(objects, Filter::EnlistedThisCombat) => {
                 format!("{} enlisted a creature this combat", self.objects(objects))
             }
+            Condition::Is(objects, Filter::TurnedUpThisTurn) => {
+                format!("{} was turned face up this turn", self.objects(objects))
+            }
             Condition::Is(Objects::This, Filter::AttackingPlayer(players)) => {
                 format!("it's attacking {}", super::filters::attacked(*players))
             }

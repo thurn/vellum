@@ -201,6 +201,15 @@ pub enum StackEffect {
     /// the top or bottom of its owner's library instead of into that player's graveyard." The
     /// controller of this effect chooses, not the spell's owner. Hinder.
     CounterToLibraryEnd(Objects),
+    /// Choose any number of other spells and abilities to retarget: "you may choose new targets for
+    /// any number of other spells and/or abilities" ([CR 115.7d]): "the player may leave any
+    /// number of the targets unchanged, even if those targets would be illegal." The ability's
+    /// controller picks among those whose targets could change, whoever controls them, and then
+    /// each picked is changed in that order as [`TargetChange::ChooseNew`] says. The resolving
+    /// spell or ability is not one of them. None of them is targeted. Boltbender.
+    ///
+    /// [CR 115.7d]: https://yawgatog.com/resources/magic-rules/#R1157d
+    RetargetAnyOthers,
 }
 
 impl Ability {

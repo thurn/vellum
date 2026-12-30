@@ -50,6 +50,9 @@ pub(super) fn turned_up<L: Layout>(
     s.turn_face_up(t, permanent);
     note_face_down_play(s, t, by)?;
     layers::refresh(s, t, sink)?;
+    if t.can(Capability::TurnedUpThisTurn) {
+        s.note_turned_up(permanent.into())?;
+    }
     crate::game::designations::check_permanents(s, t, sink)?;
     if t.can(Capability::ActsAsTurnedUp)
         && !act_as_turned_up(s, t, sink, permanent, can_pause_special)?

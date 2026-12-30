@@ -78,7 +78,11 @@ impl Pick {
             // which this state has no way to learn: a choice that offers one is answered by
             // the candidates' buttons.
             (
-                Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget | Purpose::CopyOrder,
+                Purpose::Target
+                | Purpose::Retarget
+                | Purpose::ChangeTarget
+                | Purpose::CopyOrder
+                | Purpose::Choose,
                 PartName::Count | PartName::Pick,
             ) if (decision.candidates.iter())
                 .any(|c| matches!(c.option, Candidate::Ability { .. })) =>

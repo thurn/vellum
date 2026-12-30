@@ -427,4 +427,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Replaced::ThisAttaches`]), so an instruction that attaches one reads its
     /// abilities and may ask a player something.
     ActsAsAttached = 380,
+    /// A card asks whether a permanent turned face up this turn
+    /// ([`vellum_card::Filter::TurnedUpThisTurn`]), so turning one face up records
+    /// [`crate::effects::damage_sources::TurnFact::TurnedUp`].
+    TurnedUpThisTurn = 381,
 }

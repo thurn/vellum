@@ -117,6 +117,7 @@ was not found and fixed in the same session. Newest first.
   `Count::CardsCycled` listens. It now does. Review found it before the cards
   landed. Guard: the scenarios of both card files, whose games have no card that
   triggers on cycling.
+
 - A game stopped with "the keyed slots disagree with the stores" as a turn began
   after a permanent had a note of the last turn on it, such as which ability put
   it onto the battlefield. `Effects::forget_turn_notes` ended the notes and told
@@ -158,6 +159,13 @@ was not found and fixed in the same session. Newest first.
   `remove_counters_among.rs` split a token off only after the player picked.
   Guard: the rules test
   `counters_are_removed_from_one_token_of_a_stack_at_a_time`.
+- Turning a permanent face up in a game with Kaust, Eyes of the Glade panicked:
+  "derived read while dirty". The new note that a permanent turned face up this
+  turn asks who controls it, and `turned_up` in `objects/face_down/turn_up.rs`
+  wrote the note before it refreshed the layer results that the turn had made
+  stale. It now refreshes them first. Found by the first scenario of the new
+  code. Guard: the debug assertion that reported it, which every scenario of
+  `library/turn_up_events.rs` that turns a permanent up now reaches.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

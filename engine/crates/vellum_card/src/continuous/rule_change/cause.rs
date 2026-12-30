@@ -111,6 +111,15 @@ pub enum TriggerCause {
     ///
     /// [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
     ControlledCreatureAttacking,
+    /// A permanent turning face up caused this trigger: "If turning a face-down permanent face up
+    /// causes a triggered ability of a permanent you control to trigger, that ability triggers an
+    /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
+    /// additional times." The permanent is any player's, however it was turned, and the one that
+    /// says this may be the one that turned. An ability that triggers at another time and asks
+    /// whether a permanent was turned face up this turn is not caused by it. Panoptic Projektor.
+    ///
+    /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+    TurningFaceUp,
 }
 
 /// Whose triggered abilities trigger an additional time ([`super::Governed::TriggersAgain`]),
@@ -219,7 +228,8 @@ impl TriggerCause {
             | TriggerCause::CardDrawn
             | TriggerCause::YourCreatureHitsPlayer
             | TriggerCause::DamageToYourCreature
-            | TriggerCause::ControlledCreatureAttacking => None,
+            | TriggerCause::ControlledCreatureAttacking
+            | TriggerCause::TurningFaceUp => None,
         }
     }
 }
