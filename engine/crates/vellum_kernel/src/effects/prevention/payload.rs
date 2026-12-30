@@ -13,7 +13,7 @@ impl<L: Layout> Payload<L> {
     /// ([`crate::State::capture_ability_words`]), or [`AS_PRINTED`] for one that keeps none.
     pub(crate) fn captured_words(&self) -> u8 {
         match *self {
-            Payload::Copy(values) => values.words_kept(),
+            Payload::Copy(values) | Payload::RulesText(values) => values.words_kept(),
             Payload::Mana(effect) => effect.words,
             Payload::Damage(effect) => effect.words,
             Payload::Replacing(effect) | Payload::ReplacingAbout(effect, ..) => effect.words,
@@ -89,6 +89,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::SpellCast(values) => Payload::SpellCast(values.relayout()),
             Payload::SpellResolved(values) => Payload::SpellResolved(values.relayout()),
             Payload::Text(change) => Payload::Text(change),
+            Payload::RulesText(values) => Payload::RulesText(values.relayout()),
             Payload::Control(controller, when) => Payload::Control(controller, when),
             Payload::InPhase(rule, step) => Payload::InPhase(rule, step),
             Payload::RuleWith(rule, other) => Payload::RuleWith(

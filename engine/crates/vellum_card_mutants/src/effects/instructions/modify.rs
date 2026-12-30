@@ -70,6 +70,23 @@ pub(super) fn by_choice(effect: &Effect, add: &mut impl FnMut(Kind, String, Effe
     }
 }
 
+/// The two objects whose rules text an instruction exchanges, each changed in turn, and an exchange
+/// that never ends in place of one that its source keeps going.
+pub(super) fn exchange_rules_text(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::ExchangeRulesText(first, second, duration) = *effect else {
+        return;
+    };
+    for (name, first) in objects(first) {
+        let mutant = Effect::ExchangeRulesText(first, second, duration);
+        add(Kind::EffectObjects, name, mutant);
+    }
+    if duration != Duration::Indefinite {
+        let mutant = Effect::ExchangeRulesText(first, second, Duration::Indefinite);
+        let name = "lasting Indefinite".to_owned();
+        add(Kind::TextChangeDuration, name, mutant);
+    }
+}
+
 /// The objects whose text an instruction changes, and whether the change lasts the turn or
 /// indefinitely, each changed in turn.
 pub(super) fn change_text(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {

@@ -31,6 +31,7 @@ impl<L: Layout> State<L> {
                     visit(ability);
                 }
             }
+            let copiable = self.text_values(slot);
             for (card, face) in copiable.merged_faces(t) {
                 t.def(card)
                     .face(face)

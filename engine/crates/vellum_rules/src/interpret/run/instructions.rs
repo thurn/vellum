@@ -639,6 +639,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeControl(first, second) => {
                 continuous::exchange_instruction(self, first, second)?
             }
+            Effect::ExchangeRulesText(first, second, duration) => {
+                continuous::rules_text::exchange_instruction(self, first, second, duration)?
+            }
             Effect::NoteLifeTotal(_)
             | Effect::LinkPlayer(_)
             | Effect::ForLinkedPlayer(_)

@@ -94,7 +94,9 @@ class ScenarioCardData:
         """The card whose face has the ability a scenario activates of the permanent `card`
         as `ability`, `{how: index}`, with how and index on that card: an ability of a card
         under a merged permanent, `{"Merged": [place, i]}`, is that card's own ability `i`
-        (CR 702.140e), and `{"Lent": [row, k]}` is the `lender`'s. Any other is as given.
+        (CR 702.140e), and `{"Lent": [row, k]}` is the `lender`'s. A creature that exchanged its
+        text box has the other's abilities as one card under it does (CR 612.5), and the card
+        they are printed on is found as a lender is. Any other is as given.
         """
         ((how, index),) = cast(Json, ability).items()
         if how == "Lent":
@@ -106,6 +108,12 @@ class ScenarioCardData:
             return card, how, cast(int, index)
         place, i = cast(list[int], index)
         pile = self.piles.get(card, [])
+        if not self.piles:
+            # Without a mutate cast, the ability is of the text the creature took from another.
+            others = [n for n in self.shapes if self.card_of(n) != self.card_of(card)]
+            written = lender(card, others, self.abilities, self.grants)
+            if place == 0 and written[1:] == ("Own", i):
+                return written
         if place >= len(pile):
             raise Unsupported(f"no card {place} under {card}")
         return pile[place], "Own", i

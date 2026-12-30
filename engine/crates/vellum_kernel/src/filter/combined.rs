@@ -734,7 +734,8 @@ pub(super) fn has_casting_ability<L: Layout>(
     {
         return false;
     }
-    prints(s.definition(slot).face(t))
+    // Exchanged text took the place of what its face prints.
+    (s.exchanged_text(slot).is_none() && prints(s.definition(slot).face(t)))
         || (s.merged_faces_now(t, slot))
             .any(|(card, face)| prints(Definition::<L>::of_face(card, face).face(t)))
 }

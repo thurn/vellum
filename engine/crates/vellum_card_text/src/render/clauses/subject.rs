@@ -227,6 +227,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ExchangeLifeBetween(_)
         | Effect::SetLife { .. }
         | Effect::ExchangeControl(..)
+        | Effect::ExchangeRulesText(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DamageTargetAndCreatures { .. }
         | Effect::DealDamageToPlayerOrPlaneswalker { .. }

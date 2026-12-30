@@ -392,6 +392,20 @@ impl GameSubtypes {
         self.with_bit(EVERY_CREATURE_TYPE)
     }
 
+    /// The set, that of a type line, as it is once an exchange of text boxes took the changeling
+    /// printed below it. A face that prints changeling keeps no word of its type line but its other
+    /// card types' ([`SubtypeNumbers::of`]), and every such creature is a Shapeshifter, so it is one
+    /// here where the game numbers that type. Any other set is as it was.
+    #[must_use]
+    pub fn without_printed_changeling(self, numbers: &SubtypeNumbers) -> GameSubtypes {
+        if !self.every_creature_type() {
+            return self;
+        }
+        let every = GameSubtypes::NONE.with_every_creature_type();
+        let rest = GameSubtypes([self.0[0] & !every.0[0], self.0[1] & !every.0[1]]);
+        (numbers.number(Subtype::Shapeshifter)).map_or(rest, |n| rest.with_bit(n))
+    }
+
     /// The set with every nonbasic land type added (see CR 205.3i).
     #[inline]
     #[must_use]

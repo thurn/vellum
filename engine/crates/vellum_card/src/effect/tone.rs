@@ -451,6 +451,7 @@ impl Effect {
             | Effect::ExchangeLifeBetween(_)
             | Effect::SetLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::ExchangeRulesText(..)
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

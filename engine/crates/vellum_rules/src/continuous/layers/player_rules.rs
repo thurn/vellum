@@ -14,7 +14,7 @@ use crate::filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement::event::{Listens, Replaces};
-use crate::state::{AbilityMask, AttackTarget, Derived, Flag, Rules, State};
+use crate::state::{AbilityMask, AttackTarget, Derived, Rules, State};
 use crate::table::{Capability, GameTable};
 
 /// The kinds of events permanents listen to or replace, leaving out those that `rows`
@@ -92,7 +92,7 @@ pub(super) fn listening_and_rules<L: Layout>(
                     player_rules_of(s, t, i, what, false, made, &mut rules);
                 }
             }
-            if merges && s.object(s.battlefield()[i]).flags().has(Flag::Copy) {
+            if merges && s.has_text_beyond_face(s.battlefield()[i]) {
                 merged_player_rules(s, t, i, &mut rules);
             }
         },
@@ -136,7 +136,7 @@ fn rules_of_makers<L: Layout>(
         if !made.is_empty() {
             player_rules_of(s, t, i, what, false, made, &mut rules);
         }
-        if merges && s.object(slot).flags().has(Flag::Copy) {
+        if merges && s.has_text_beyond_face(slot) {
             merged_player_rules(s, t, i, &mut rules);
         }
         rules
@@ -165,7 +165,7 @@ fn merged_player_rules<L: Layout>(
         return;
     }
     let slot = s.battlefield()[i];
-    for (card, face) in s.copiable(slot).merged_faces(t) {
+    for (card, face) in s.text_values(slot).merged_faces(t) {
         let what = Definition::of_face(card, face);
         let made = what.player_rules(t);
         if !made.is_empty() {

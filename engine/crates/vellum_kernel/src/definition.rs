@@ -276,7 +276,7 @@ impl<L: Layout> State<L> {
         t: &'a GameTable,
         slot: L::Slot,
     ) -> impl Iterator<Item = GrantRef<L>> + 'a {
-        let given = self.copiable(slot).given_abilities(t);
+        let given = self.text_values(slot).given_abilities(t);
         given
             .filter(|&(card, face, grant)| {
                 crate::listener::kept_with_grants(&t.def(card).face(face).grants[grant.index()])

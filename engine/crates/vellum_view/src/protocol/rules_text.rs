@@ -323,12 +323,13 @@ pub(super) fn object_rules<L: Layout>(
     slot: L::Slot,
 ) -> (Option<String>, Option<String>) {
     let object = obs.object(slot);
-    let words = obs.words_of(slot);
+    let words = super::exchanged_text::words_of_the_face(obs, slot);
     let changed = obs
         .card(slot)
         .and_then(|card| changed(t, card, object.face(), &words));
     let (mut text, mut type_line) =
         changed.map_or((None, None), |(text, line)| (Some(text), Some(line)));
+    text = super::exchanged_text::shown(t, obs, slot).or(text);
     let mut copy_subtypes = None;
     if object.flags().has(Flag::Copy)
         && !object.face().is_face_down()
@@ -370,8 +371,8 @@ pub(super) fn object_rules<L: Layout>(
         let types = d.types;
         let subtypes = d.subtypes;
         let keywords = d.keywords;
-        let prior_subtypes =
-            copy_subtypes.unwrap_or_else(|| t.subtypes().of(face.subtypes.read(&words)));
+        let prior = copy_subtypes.unwrap_or_else(|| t.subtypes().of(face.subtypes.read(&words)));
+        let prior_subtypes = obs.subtypes_without_text(t, slot, prior);
         if supertypes != face.supertypes || types != face.types || subtypes != prior_subtypes {
             // Omit arbitrary deck-numbered creature or nonbasic land subtypes when the permanent
             // has all of them (CR 702.73a, CR 205.3i).
@@ -452,12 +453,7 @@ pub(super) fn granted_text<L: Layout>(
     }
     let mut lines = Vec::new();
     if !object.is_phased_out() {
-        let printed = (!object.face().is_face_down())
-            .then(|| obs.card(slot))
-            .flatten()
-            .map_or(Keywords::NONE, |card| {
-                t.def(card).face(object.face()).keywords
-            });
+        let printed = super::exchanged_text::own_keywords(t, obs, slot);
         let suspected = obs.shown().marks(slot).contains(ObjectMarks::SUSPECTED);
         let has = obs.derived(slot).keywords;
         let gained = has.minus(printed).minus(if suspected {

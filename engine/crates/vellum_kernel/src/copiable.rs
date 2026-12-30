@@ -17,6 +17,7 @@ mod mana_cost;
 mod meld;
 mod name;
 mod reading;
+mod rules_text;
 mod split;
 mod subtypes;
 mod supertypes;

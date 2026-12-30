@@ -371,6 +371,7 @@ impl Effect {
                 ..
             }
             | Effect::ExchangeControl(objects, to)
+            | Effect::ExchangeRulesText(objects, to, _)
             | Effect::Fight(objects, to)
             | Effect::MutualDamage { first: objects, second: to, .. }
             | Effect::BecomeCopy {

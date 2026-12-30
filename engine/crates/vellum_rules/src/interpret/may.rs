@@ -523,6 +523,12 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, Bitboard::EMPTY)
         }
+        Effect::ExchangeRulesText(first, second, _) => {
+            if !crate::continuous::rules_text::can_exchange(run, first, second) {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, Bitboard::EMPTY)
+        }
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })
         | Effect::RollAgain

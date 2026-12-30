@@ -375,6 +375,7 @@ impl Effect {
             | Effect::ExchangeLifeAndToughness { .. }
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
+            | Effect::ExchangeRulesText(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_) | Effect::DealDamageByEach { .. }
@@ -633,6 +634,7 @@ impl Effect {
             | Effect::ExchangeLifeAndToughness { .. }
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
+            | Effect::ExchangeRulesText(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageToPlayerOrPlaneswalker { .. }

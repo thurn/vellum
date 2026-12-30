@@ -126,6 +126,7 @@ impl<L: Layout> Store<L> for Effects<L> {
             match e.payload {
                 Payload::Copy(values)
                 | Payload::EntryChoice(values)
+                | Payload::RulesText(values)
                 | Payload::SpellCast(values)
                 | Payload::SpellResolved(values) => values.fits::<M>()?,
                 Payload::Layer(change) => change.fits::<M>()?,

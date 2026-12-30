@@ -68,6 +68,19 @@ pub const fn exchange_control(first: Objects, second: Objects) -> Effect {
     Effect::ExchangeControl(first, second)
 }
 
+/// [`Effect::ExchangeRulesText`]: "[duration], exchange the text boxes of [first] and [second]". Each
+/// permanent loses its rules text and has the rules text the other had, abilities and keywords
+/// alike, and nothing else of it changes. The texts are those of the moment of the exchange, and
+/// neither changes when only one of the permanents is still there
+/// ([CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a)): "if the entire
+/// exchange can't be completed, no part of the exchange occurs." One of the two leaving later does
+/// not end the effect on the other. Exchange of Words.
+///
+/// The same operand twice is one of two permanents, as in [`exchange_control`].
+pub const fn exchange_rules_text(first: Objects, second: Objects, duration: Duration) -> Effect {
+    Effect::ExchangeRulesText(first, second, duration)
+}
+
 /// [`Effect::ExchangeLife`]: "exchange life totals with [player]", of the controller and that player
 /// ([CR 701.12c]): "When life totals are exchanged, each player gains or loses the amount of
 /// life necessary to equal the other player's previous life total." Nothing happens when

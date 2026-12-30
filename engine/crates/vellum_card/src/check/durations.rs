@@ -38,6 +38,7 @@ const fn lasting(effect: &Effect) -> Option<Duration> {
         Effect::Modify { duration, .. }
         | Effect::ModifyByChoice(crate::effect::ByChoice { duration, .. })
         | Effect::ChangeText { duration, .. }
+        | Effect::ExchangeRulesText(_, _, duration)
         | Effect::ChangeRule { duration, .. }
         | Effect::ChangeMana { duration, .. }
         | Effect::BecomeCopy { duration, .. }

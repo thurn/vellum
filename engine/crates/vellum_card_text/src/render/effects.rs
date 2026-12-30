@@ -173,6 +173,9 @@ impl Ctx {
             Effect::EquipPlaneswalker(to) => vec![self.equips_planeswalker(to)],
             Effect::ExchangeControl(first, second) => (self.exchange_with_chosen(second))
                 .unwrap_or_else(|| vec![self.exchange_control(first, second)]),
+            Effect::ExchangeRulesText(first, second, duration) => {
+                self.exchange_rules_text(first, second, duration)
+            }
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::ExchangeLifeAndPower { player, object } => {
                 vec![self.life_and_stat_exchange(player, object, "power")]

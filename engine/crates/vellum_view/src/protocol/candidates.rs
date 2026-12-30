@@ -517,7 +517,7 @@ pub(super) fn face_ability<L: Layout>(
             (grant.card, face, FaceAbility::Grant(index))
         }
         ObjectAbility::Merged(place, i) => {
-            let (card, face) = obs.copiable(slot)?.merged_face(place)?;
+            let (card, face) = obs.text_values(slot)?.merged_face(place)?;
             (card, face, FaceAbility::Own(i))
         }
         ObjectAbility::CardGrant(k) => {

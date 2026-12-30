@@ -37,6 +37,20 @@ fn each_of_its_own<L: Layout>(
             visit(ability);
         }
     }
+    each_beyond_face(copiable, t, lost, visit);
+}
+
+/// The part of [`each_of_its_own`] that is on no face up: what a permanent with exchanged text has
+/// ([`State::exchanged_text`]), whose own face has given its abilities away.
+fn each_beyond_face<L: Layout>(
+    copiable: Copiable<L>,
+    t: &GameTable,
+    lost: L::AbilityMask,
+    visit: &mut dyn FnMut(&'static Ability),
+) {
+    if lost.beyond_mana() {
+        return;
+    }
     for (card, face) in copiable.merged_faces(t) {
         t.def(card)
             .face(face)
@@ -53,6 +67,19 @@ fn each_of_its_own<L: Layout>(
 fn keeps_its_own<L: Layout>(copiable: Copiable<L>, t: &GameTable, lost: L::AbilityMask) -> bool {
     let mut toxic = false;
     each_of_its_own(copiable, t, lost, &mut |ability| {
+        toxic |= ability.toxic_value().is_some();
+    });
+    toxic
+}
+
+/// Whether one of the abilities of exchanged text ([`each_beyond_face`]) is toxic.
+fn has_toxic_beyond_face<L: Layout>(
+    text: Copiable<L>,
+    t: &GameTable,
+    lost: L::AbilityMask,
+) -> bool {
+    let mut toxic = false;
+    each_beyond_face(text, t, lost, &mut |ability| {
         toxic |= ability.toxic_value().is_some();
     });
     toxic
@@ -97,13 +124,15 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn row_has_toxic(&self, t: &GameTable, slot: L::Slot, d: &Derived<L>) -> bool {
         let granted = d.granted;
-        keeps_its_own(self.copiable(slot), t, d.lost)
-            || (self.grant_rows().iter().enumerate()).any(|(k, row)| {
-                granted.has_row(k)
-                    && row
-                        .ability(t)
-                        .is_some_and(|given| given.toxic_value().is_some())
-            })
+        (self.exchanged_text(slot)).map_or_else(
+            || keeps_its_own(self.copiable(slot), t, d.lost),
+            |text| has_toxic_beyond_face(text, t, d.lost),
+        ) || (self.grant_rows().iter().enumerate()).any(|(k, row)| {
+            granted.has_row(k)
+                && row
+                    .ability(t)
+                    .is_some_and(|given| given.toxic_value().is_some())
+        })
     }
 
     /// Whether an object that has left had toxic, as `row` says it last existed (see CR 608.2h).

@@ -52,7 +52,7 @@ fn chapters<'a, L: Layout>(
         Some((card, face, TriggeredAbility::of(index), numbers))
     });
     let exceptions = (t.can(Capability::GivesTriggers) && !s.lost_beyond_mana(slot))
-        .then(|| s.copiable(slot))
+        .then(|| s.text_values(slot))
         .into_iter()
         .flat_map(|values| values.given_abilities(t))
         .filter_map(move |(card, face, index)| {

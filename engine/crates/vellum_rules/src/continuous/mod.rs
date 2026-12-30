@@ -29,6 +29,7 @@ pub(crate) mod morph_cost;
 mod multiply;
 pub mod rule_change;
 mod rule_instruction;
+pub(crate) mod rules_text;
 mod settled_protection;
 pub(crate) mod spell_cost;
 pub(crate) mod text;

@@ -32,6 +32,14 @@ was not found and fixed in the same session. Newest first.
   It now does, for the two purposes that ask so. Guard: the test
   `an_answer_for_a_player_who_left_is_not_given_to_another` in
   `vellum_rules_tests`.
+- A spell that a card under a mutated permanent makes cost more ("Spells your
+  opponents cast that target this creature cost {2} more to cast") was offered
+  with that permanent as a target to a player who could not pay the tax.
+  `TargetPrices::of` in `continuous/spell_cost/raises.rs` read only the top
+  card's rule changes, though the payment read those of the cards under it. Two
+  creatures that exchange text boxes made the fault easy to reach, and a review
+  found it. Both now read the same rule changes, and "An exchanged tax on
+  targeting is counted before a target is offered" checks the offer.
 
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the

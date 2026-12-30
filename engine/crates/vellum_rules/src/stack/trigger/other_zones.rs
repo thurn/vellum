@@ -18,8 +18,8 @@ use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{EventKind, Listens, MatchedEvent, Reason};
 use crate::state::{
-    AbilityController, AbilityMask, AbilityRef, CounterKind, Flag, GrantRow, GrantSource,
-    ObjectRef, State, TriggeredAbility, Zone,
+    AbilityController, AbilityMask, AbilityRef, CounterKind, GrantRow, GrantSource, ObjectRef,
+    State, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
 use vellum_card::{Modification, PlayerDesignation};
@@ -67,10 +67,10 @@ pub(super) fn match_given<L: Layout>(
 ) -> Result<(), Full> {
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
-        if !s.object(slot).flags().has(Flag::Copy) || s.lost_beyond_mana(slot) {
+        if !s.has_text_beyond_face(slot) || s.lost_beyond_mana(slot) {
             continue;
         }
-        let values = s.copiable(slot);
+        let values = s.text_values(slot);
         for (card, face, grant) in values.given_abilities(t) {
             let given = TriggeredAbility::of(FaceAbility::Grant(grant));
             let of = of_permanent(s, slot, card, face, given);
@@ -344,10 +344,10 @@ pub(super) fn look_back_given<L: Layout>(
         let waiting = s.triggers().len();
         for i in 0..s.battlefield().len() {
             let slot = s.battlefield()[i];
-            if !s.object(slot).flags().has(Flag::Copy) || s.lost_beyond_mana(slot) {
+            if !s.has_text_beyond_face(slot) || s.lost_beyond_mana(slot) {
                 continue;
             }
-            for (card, face, grant) in s.copiable(slot).given_abilities(t) {
+            for (card, face, grant) in s.text_values(slot).given_abilities(t) {
                 let given = TriggeredAbility::of(FaceAbility::Grant(grant));
                 let of = of_permanent(s, slot, card, face, given);
                 let a = ability(t, &of);
@@ -387,10 +387,10 @@ pub(super) fn look_back_merged<L: Layout>(
     let object = s.object_ref(left);
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
-        if !s.object(slot).flags().has(Flag::Copy) || s.lost_beyond_mana(slot) {
+        if !s.has_text_beyond_face(slot) || s.lost_beyond_mana(slot) {
             continue;
         }
-        let values = s.copiable(slot);
+        let values = s.text_values(slot);
         let words = s.words_of(slot);
         for (card, face) in values.merged_faces(t) {
             let of = of_permanent(s, slot, card, face, TriggeredAbility::default());

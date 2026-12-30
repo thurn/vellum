@@ -11,7 +11,7 @@ use crate::filter::{Evaluate, Filter};
 use crate::ids::{Seat, SlotId};
 use crate::invariants::{At, Violation};
 use crate::layout::Layout;
-use crate::state::{Characteristics, Flag, GrantRef, LayerChange, Permanents, State};
+use crate::state::{Characteristics, GrantRef, LayerChange, Permanents, State};
 use crate::table::{Capability, GameTable};
 
 use super::{check, lending};
@@ -106,7 +106,7 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
             }
         }
     }
-    if s.object(slot).flags().has(Flag::Copy) {
+    if s.has_text_beyond_face(slot) {
         for grant in s.copy_grants(t, slot) {
             grants.push((grant, s.words_of(slot)));
         }

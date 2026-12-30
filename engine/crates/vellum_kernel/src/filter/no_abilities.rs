@@ -78,13 +78,15 @@ impl<L: Layout> State<L> {
         if every_lost {
             return true;
         }
+        // An exchange takes the way to cast the card away with the rest of its text.
+        let casting = self.exchanged_text(slot).is_none() && prints_casting_ability(face);
         let kept = (0u8..)
             .zip(face.abilities)
             .any(|(n, _)| !lost.contains(vellum_card::AbilityIx::new(n)));
         !kept
-            && (beyond_mana_lost || !prints_casting_ability(face))
+            && (beyond_mana_lost || !casting)
             && self.definition(slot).facts(t).land_mana == 0
-            && !self.copiable(slot).merged_faces(t).any(|(card, face)| {
+            && !self.text_values(slot).merged_faces(t).any(|(card, face)| {
                 !beyond_mana_lost
                     || (t.def(card).face(face).abilities.iter()).any(super::is_mana_ability)
             })

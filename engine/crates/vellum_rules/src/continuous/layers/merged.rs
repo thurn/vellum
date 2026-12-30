@@ -19,7 +19,7 @@ use crate::definition::Definition;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{Listens, Replaces};
-use crate::state::{AbilityMask, Flag, State};
+use crate::state::{AbilityMask, State};
 use crate::static_ability::Inputs;
 use crate::table::GameTable;
 
@@ -47,7 +47,7 @@ pub(super) fn list<L: Layout>(
     let slot = s.battlefield()[i];
     let mut listed = Ok(());
     let mut merged = false;
-    for (card, face, omits_pt) in s.copiable(slot).merged_faces_with_pt_omission(t) {
+    for (card, face, omits_pt) in s.text_values(slot).merged_faces_with_pt_omission(t) {
         merged = true;
         for (ability, n) in t.def(card).face(face).abilities.iter().zip(0u8..) {
             let Some(spec) = ability.layer() else {
@@ -84,12 +84,19 @@ pub(super) fn ability<L: Layout>(
     slot: L::Slot,
     a: &Apply<L>,
 ) -> &'static Ability {
+    let at = usize::from(a.order & !MERGED);
+    // The text of a Room with both doors unlocked has two faces of one card.
     let face = s
-        .copiable(slot)
+        .text_values(slot)
         .merged_faces(t)
-        .find_map(|(card, face)| (card == a.source).then_some(face))
+        .filter(|&(card, _)| card == a.source)
+        .map(|(_, face)| face)
+        .find(|&face| {
+            let ability = t.def(a.source).face(face).abilities.get(at);
+            ability.is_some_and(|ability| ability.layer().is_some())
+        })
         .unwrap_or(FaceIx::FRONT);
-    &t.def(a.source).face(face).abilities[usize::from(a.order & !MERGED)]
+    &t.def(a.source).face(face).abilities[at]
 }
 
 /// Whether the merged permanent at battlefield position `at` still has the abilities of the
@@ -101,14 +108,15 @@ pub(super) fn has_so_far<L: Layout>(s: &Rederive<'_, L>, at: usize) -> bool {
 }
 
 /// The faces of the cards under the merged permanent in `slot`, as definitions, if it is one:
-/// only a copy effect makes a merged permanent's values ([`State::merge`]).
+/// only a copy effect makes a merged permanent's values ([`State::merge`]), and an exchange of text
+/// boxes gives a permanent another's text in the same form ([`State::exchanged_text`]).
 fn faces<'s, L: Layout>(
     s: &'s State<L>,
     t: &'s GameTable,
     slot: L::Slot,
 ) -> impl Iterator<Item = Definition<L>> + 's {
-    let copy = s.object(slot).flags().has(Flag::Copy);
-    copy.then(|| s.copiable(slot).merged_faces(t))
+    (s.has_text_beyond_face(slot))
+        .then(|| s.text_values(slot).merged_faces(t))
         .into_iter()
         .flatten()
         .map(|(card, face)| Definition::of_face(card, face))

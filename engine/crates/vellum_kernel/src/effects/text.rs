@@ -106,12 +106,18 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn words_in_order(&self, slot: L::Slot, of_all: bool) -> Words {
+        // Text taken in an exchange has its own words, and an earlier change of this object's text
+        // was a change of the text that it gave away.
+        if let Some((since, text)) = self.latest_rules_text(slot) {
+            let taken = self.captured(text.words_kept()).unwrap_or(Words::NONE);
+            return self.words_after(slot, of_all, taken, Some(since));
+        }
         let created = if self.object(slot).flags.has(Flag::Copy) {
             self.captured(self.copiable(slot).words_kept())
         } else {
             None
         };
-        self.words_after(slot, of_all, created.unwrap_or(Words::NONE))
+        self.words_after(slot, of_all, created.unwrap_or(Words::NONE), None)
     }
 
     /// The words that the type line of the object in `slot` is read through: [`State::words_of`]
@@ -124,20 +130,38 @@ impl<L: Layout> State<L> {
             return Words::NONE;
         }
         let of_all = matches!(self.object(slot).zone, Zone::Battlefield | Zone::Stack);
-        self.words_after(slot, of_all, Words::NONE)
+        self.words_after(slot, of_all, Words::NONE, None)
     }
 
-    /// `words`, then the changes that [`State::words_in_order`] composes.
+    /// The text changes on the object in `slot` alone, without those of every spell and permanent:
+    /// what its rules text keeps wherever an exchange puts it ([`State::rules_text`]).
+    pub(super) fn words_of_its_own(&self, slot: L::Slot) -> Words {
+        if self.effects.kinds.0 & Kinds::TEXT == 0 {
+            return Words::NONE;
+        }
+        self.words_in_order(slot, false)
+    }
+
+    /// `words`, then the changes that [`State::words_in_order`] composes: of those on the object
+    /// alone, the ones that began after `since`, the place of the exchange that gave it its text.
     #[cold]
     #[inline(never)]
-    fn words_after(&self, slot: L::Slot, of_all: bool, mut words: Words) -> Words {
+    fn words_after(
+        &self,
+        slot: L::Slot,
+        of_all: bool,
+        mut words: Words,
+        since: Option<(u16, usize)>,
+    ) -> Words {
         let changes = || {
             (self.effects.entries.iter().enumerate()).filter_map(|(at, e)| {
                 let Payload::Text(change) = e.payload else {
                     return None;
                 };
                 let applies = match e.affected {
-                    Affects::Object { slot: on, .. } => on == slot,
+                    Affects::Object { slot: on, .. } => {
+                        on == slot && since.is_none_or(|since| (e.timestamp, at) > since)
+                    }
                     Affects::Game => of_all,
                     Affects::Player(_) | Affects::Set(_) => false,
                 };
@@ -246,6 +270,7 @@ impl<L: Layout> State<L> {
                 | Payload::Prevent(_)
                 | Payload::Copy(_)
                 | Payload::EntryChoice(_)
+                | Payload::RulesText(_)
                 | Payload::Control(..)
                 | Payload::ExtraTurn(..)
                 | Payload::InPhase(..)

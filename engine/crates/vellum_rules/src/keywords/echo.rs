@@ -163,9 +163,15 @@ pub fn came_under_control<L: Layout>(
 /// Whether the permanent in `slot` has an echo ability now.
 #[allow(
     clippy::disallowed_methods,
-    reason = "echo is printed on the face the permanent has; no card grants it"
+    reason = "echo is printed on the face the permanent has, or in the text it took; no card grants it"
 )]
 fn has_echo<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    if let Some(text) = s.exchanged_text(slot) {
+        return (text.merged_faces(t)).any(|(card, face)| {
+            let abilities = t.def(card).face(face).abilities;
+            abilities.iter().any(vellum_card::Ability::is_echo)
+        });
+    }
     let face = s.copiable(slot).face(t);
     face.abilities.iter().any(vellum_card::Ability::is_echo)
 }
