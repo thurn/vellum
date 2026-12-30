@@ -143,5 +143,16 @@ pub mod scenarios {
                 advance_to(2, TurnStep::PrecombatMain),
                 ME.has_subtype(TOKEN, Subtype::Merfolk, true),
             ]),
+        // Yavimaya makes the Countryside a Forest, so its restricted ability shares a color
+        // with mana that no printed ability makes.
+        Scenario::new("Abundant Countryside as a Forest floats its restricted mana at once")
+            .interaction(&[Card::YavimayaCradleOfGrowth])
+            .battlefield(P0, &[COUNTRYSIDE, Card::YavimayaCradleOfGrowth])
+            .actions(&[
+                ME.activates(COUNTRYSIDE, 1),
+                ME.chooses_color(Colors::RED),
+                ME.tapped(COUNTRYSIDE, 1),
+                ME.mana(ManaColor::Red, 1),
+            ]),
     ];
 }
