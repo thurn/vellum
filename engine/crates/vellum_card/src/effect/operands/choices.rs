@@ -30,7 +30,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::ResultTable(_)
         | ChoiceEffect::AssignPair { .. }
-        | ChoiceEffect::FlipUntilLossOrStop { .. } => Operands::NONE,
+        | ChoiceEffect::FlipUntilLossOrStop { .. }
+        // The votes were counted already, and `then` has operands of its own.
+        | ChoiceEffect::ForEachVote { .. } => Operands::NONE,
         ChoiceEffect::ChooseForEachPlayer { players, among, .. }
         | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
         | ChoiceEffect::Counters(CounterChoice::PutCounterSacrificeRest {

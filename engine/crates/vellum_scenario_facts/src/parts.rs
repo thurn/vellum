@@ -202,6 +202,9 @@ pub(crate) fn take_fact(take: Taken) -> Value {
 pub struct KeyedFacts {
     pub keyword: String,
     pub mana: String,
+    /// How many other cards an escape that an effect gives exiles.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exiles: Option<u8>,
 }
 
 /// The beam me up that `face`'s static abilities give cards in a graveyard, its mana left empty as
@@ -223,6 +226,7 @@ fn card_keyword_facts(face: &Face) -> impl Iterator<Item = KeyedFacts> {
             Some(KeyedFacts {
                 keyword: keyword.to_owned(),
                 mana,
+                exiles: None,
             })
         })
 }
@@ -252,9 +256,11 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     | GrantedKeyword::MiracleReduced(_)
                     | GrantedKeyword::Escape(_)
                     | GrantedKeyword::Flashback
+                    | GrantedKeyword::EscapeAt(_)
                     | GrantedKeyword::ManaValue => variant(&grant.keyword),
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),
+                exiles: None,
             })
         })
         .chain(card_keyword_facts(face))
@@ -276,6 +282,7 @@ fn card_flashback_facts(face: &Face) -> Vec<KeyedFacts> {
                 costs.borrow_mut().push(KeyedFacts {
                     keyword: "Flashback".to_owned(),
                     mana: mana_text(*cost).unwrap_or_default(),
+                    exiles: None,
                 });
             }
             false
@@ -284,22 +291,30 @@ fn card_flashback_facts(face: &Face) -> Vec<KeyedFacts> {
     costs.into_inner()
 }
 
-/// The escape that `face`'s effects give a card in a graveyard for its mana cost, its mana left
-/// empty as the mana cost of the card cast.
+/// The escape that `face`'s effects give a card in a graveyard: its mana, left empty where it is
+/// the mana cost of the card cast.
 fn card_escape_facts(face: &Face) -> Option<KeyedFacts> {
     let effects = face.abilities.iter().flat_map(Ability::data_effects);
-    let mut effects = effects.into_iter();
-    effects
-        .any(|effect| {
-            effect.any(&|part| {
-                matches!(part, Effect::Modify { modifications, .. }
-                    if matches!(modifications, [vellum_card::Modification::GrantEscapeFor(_)]))
-            })
-        })
-        .then(|| KeyedFacts {
-            keyword: "Escape".to_owned(),
-            mana: String::new(),
-        })
+    let found = std::cell::Cell::new(None);
+    for effect in effects {
+        effect.any(&|part| {
+            if let Effect::Modify { modifications, .. } = part
+                && let [modification] = modifications
+                && let Some(grant) = vellum_card::KeyedGrant::of_escape(modification)
+            {
+                found.set(Some(grant));
+            }
+            found.get().is_some()
+        });
+    }
+    found.get().map(|grant| KeyedFacts {
+        keyword: "Escape".to_owned(),
+        mana: mana_text(grant.cost).unwrap_or_default(),
+        exiles: match grant.keyword {
+            GrantedKeyword::Escape(n) | GrantedKeyword::EscapeAt(n) => Some(n),
+            _ => None,
+        },
+    })
 }
 
 /// A keyword with an additional cost that a rule change gives spells ([`vellum_card::AddedKeyword`]).

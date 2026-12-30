@@ -574,6 +574,7 @@ impl Ctx {
             }
             ChoiceEffect::BidLife => bidding(),
             &ChoiceEffect::Vote { options, then } => self.votes(options, then),
+            &ChoiceEffect::ForEachVote { option, then } => self.for_each_vote(option, then),
             &ChoiceEffect::SecretVote { options, then } => self.secret_votes(options, then),
             &ChoiceEffect::JoinMana { then } => self.joined_mana(then),
             ChoiceEffect::RedistributeLifeTotals => redistributing(),

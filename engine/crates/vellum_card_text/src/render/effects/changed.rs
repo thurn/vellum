@@ -17,6 +17,9 @@ impl Ctx {
         if let &[Modification::GrantEscapeFor(exiles)] = modifications {
             return self.gains_escape(objects, exiles, duration);
         }
+        if let &[Modification::GrantEscapeAt { mana, exile }] = modifications {
+            return vec![self.gains_escape_at(objects, (mana, exile), duration)];
+        }
         if let Some(said) = self.borrowed_at_once(objects, modifications, duration) {
             return vec![said];
         }

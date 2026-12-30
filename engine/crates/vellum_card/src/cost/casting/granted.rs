@@ -61,6 +61,9 @@ pub enum GrantedKeyword {
     /// Flashback for a cost with colored mana, which an effect gives a card in a graveyard
     /// ([`crate::FlashbackCost::Mana`]).
     Flashback,
+    /// Escape for a mana cost of its own and exiling this many other cards, which
+    /// [`crate::Modification::GrantEscapeAt`] gives a card in a graveyard.
+    EscapeAt(u8),
 }
 
 /// A keyword and its cost that a rule change gives some spells
@@ -133,6 +136,29 @@ impl KeyedGrant {
         }
     }
 
+    /// The escape that `modification` gives a card in a graveyard, if it gives one: for the
+    /// card's mana cost ([`crate::Modification::GrantEscapeFor`]) or for its own
+    /// ([`crate::Modification::GrantEscapeAt`]).
+    pub const fn of_escape(modification: &crate::Modification) -> Option<KeyedGrant> {
+        if let crate::Modification::GrantEscapeFor(n) = *modification {
+            Some(KeyedGrant::escape_for(n))
+        } else if let crate::Modification::GrantEscapeAt { mana, exile } = *modification {
+            Some(KeyedGrant {
+                keyword: GrantedKeyword::EscapeAt(exile),
+                cost: mana,
+                parts: &[],
+            })
+        } else {
+            None
+        }
+    }
+
+    /// Whether it is the cast face's own mana cost, so that a face with none can't be cast for it
+    /// (see CR 118.6).
+    pub const fn is_printed_mana_cost(self) -> bool {
+        matches!(self.keyword, GrantedKeyword::Escape(_))
+    }
+
     /// Granted miracle ([`GrantedKeyword::Miracle`]) for `cost`.
     pub const fn miracle(cost: ManaCost) -> KeyedGrant {
         KeyedGrant {
@@ -189,6 +215,10 @@ impl KeyedGrant {
                 cost: self.cost,
                 parts: self.parts,
             },
+            GrantedKeyword::EscapeAt(n) => CastingOption::Escape {
+                cost: self.cost,
+                parts: super::option::escape_exiles(n),
+            },
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
             GrantedKeyword::Evoke => CastingOption::Evoke {
                 cost: self.cost,
@@ -212,7 +242,7 @@ impl KeyedGrant {
     pub const fn kind(self) -> Option<CastingKind> {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
-            GrantedKeyword::Escape(_) => Some(CastingKind::Escape),
+            GrantedKeyword::Escape(_) | GrantedKeyword::EscapeAt(_) => Some(CastingKind::Escape),
             GrantedKeyword::Flashback => Some(CastingKind::Flashback),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
             GrantedKeyword::Evoke => Some(CastingKind::Evoke),
@@ -251,6 +281,7 @@ impl KeyedGrant {
             | GrantedKeyword::Evidence(_)
             | GrantedKeyword::Escape(_)
             | GrantedKeyword::Flashback
+            | GrantedKeyword::EscapeAt(_)
             | GrantedKeyword::ManaValue => None,
         }
     }
@@ -294,6 +325,7 @@ impl KeyedGrant {
             | GrantedKeyword::MiracleReduced(_)
             | GrantedKeyword::Escape(_)
             | GrantedKeyword::Flashback
+            | GrantedKeyword::EscapeAt(_)
             | GrantedKeyword::ManaValue => [3, 1, 2, 0],
         }
     }
@@ -535,16 +567,17 @@ impl KeyedGrants {
         })
     }
 
-    /// The number of each [`KeyedGrant::escape_for`] that this game's cards give, with how many
-    /// cards it exiles.
-    pub fn escapes(&self) -> impl Iterator<Item = (u8, u8)> + '_ {
-        self.iter().filter_map(|(number, grant)| {
-            if let GrantedKeyword::Escape(n) = grant.keyword {
-                Some((number, n))
-            } else {
-                None
-            }
-        })
+    /// Whether a card of this game has an effect that gives a card in a graveyard escape
+    /// ([`KeyedGrant::of_escape`]).
+    pub fn gives_escape(&self) -> bool {
+        self.iter()
+            .any(|(_, grant)| grant.kind() == Some(CastingKind::Escape))
+    }
+
+    /// The number of `grant`, if this game has a card that gives it.
+    pub fn number_of(&self, grant: KeyedGrant) -> Option<u8> {
+        self.iter()
+            .find_map(|(number, given)| (given == grant).then_some(number))
     }
 
     /// The place of the [`KeyedGrant::flashback`] for `cost`, if a card of this game gives it.

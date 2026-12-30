@@ -2,11 +2,11 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::Duration;
 use crate::ability::Ability;
 use crate::effect::{Amount, CastTerms, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::{Duration, Span, Tally};
 
 /// How many spells a permission allows, where neither [`Ctx::one_from_among_them`] nor
 /// [`Ctx::so_many_of_them`] says it. No card
@@ -205,10 +205,22 @@ impl Ctx {
         let Some(
             &condition @ (Condition::PutCounterThisTurn(..)
             | Condition::AttackedWith(..)
-            | Condition::AttackedWithThis(_)),
+            | Condition::AttackedWithThis(_)
+            | Condition::Compare(
+                Amount::Tally(Players::You, Tally::CreaturesAttacked, Span::ThisTurn),
+                ..,
+            )),
         ) = terms.only_if
         else {
             return None;
+        };
+        // "You attacked with three or more creatures", where the tally's own words name the creatures
+        // first.
+        let condition = if let Condition::Compare(_, comparison, least) = condition {
+            let declared = Amount::Tally(Players::You, Tally::AttackersDeclared, Span::ThisTurn);
+            Condition::Compare(declared, comparison, least)
+        } else {
+            condition
         };
         let condition = self.condition(condition);
         let turn = condition.strip_suffix(" this turn").unwrap_or(&condition);

@@ -428,6 +428,9 @@ impl Ctx {
                     "and"
                 )
             ),
+            Modification::GrantEscapeAt { mana, exile } => {
+                format!("{has} {}", self.escape_ability(mana, exile))
+            }
             // "Nonland permanent cards in your graveyard have retrace", as Six says.
             Modification::GrantRetrace => format!("{has} retrace"),
             // "... has jump-start", as Niv-Mizzet, Supreme says.

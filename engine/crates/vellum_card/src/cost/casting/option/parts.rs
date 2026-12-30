@@ -18,16 +18,18 @@ use crate::mana::ManaCost;
 pub static ESCAPE_EXILES: [CostPart; 1] = [CostPart::exile_other(3, Zone::Graveyard, Filter::Any)];
 
 /// The part of a granted escape cost that exiles `n` other cards
-/// ([`crate::Modification::GrantEscapeFor`]).
+/// ([`crate::Modification::GrantEscapeFor`], [`crate::Modification::GrantEscapeAt`]).
 ///
 /// # Panics
 ///
 /// For a number no card says yet.
 pub const fn escape_exiles(n: u8) -> &'static [CostPart] {
     const TWO: [CostPart; 1] = [CostPart::exile_other(2, Zone::Graveyard, Filter::Any)];
+    const FOUR: [CostPart; 1] = [CostPart::exile_other(4, Zone::Graveyard, Filter::Any)];
     match n {
         2 => &TWO,
         3 => &ESCAPE_EXILES,
+        4 => &FOUR,
         _ => panic!("add the number of cards this escape exiles"),
     }
 }

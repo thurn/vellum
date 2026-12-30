@@ -239,8 +239,8 @@ pub enum Continuous<L: Layout = Small> {
     NextTimeOf(Permanent<L>, OneTime),
     /// Gives a card in a graveyard jump-start until it moves or the duration ends (see CR 702.133a).
     CardJumpStart(ObjectRef<L>),
-    /// Gives a card in a graveyard escape that exiles this many other cards, until it moves or
-    /// the duration ends (see CR 702.138a).
+    /// Gives a card in a graveyard the escape with this number among the game's keyed grants
+    /// ([`vellum_card::KeyedGrants`]), until it moves or the duration ends (see CR 702.138a).
     CardEscape(ObjectRef<L>, u8),
     CastOncePerType(Seat, ObjectRef<L>),
     /// Goes on applying a static ability whose permanent has left the battlefield

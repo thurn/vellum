@@ -52,9 +52,11 @@ impl Effect {
                 cost,
                 ..
             } => Branches::Unless(effect, cost),
-            // Its instructions name the player whose draw they replace as "that player".
+            // Its instructions name the player whose draw they replace as "that player", and those
+            // for each vote its voter.
             Effect::ForEachPlayer { effect, .. }
             | Effect::ForLinkedPlayer(effect)
+            | Effect::Choice(super::ChoiceEffect::ForEachVote { then: effect, .. })
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => Branches::ForEachPlayer(effect),

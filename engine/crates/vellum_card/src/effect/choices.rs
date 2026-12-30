@@ -603,6 +603,12 @@ pub enum ChoiceEffect {
         options: &'static [&'static str],
         then: &'static super::Effect,
     },
+    /// "For each money vote, [effect]", within a vote: `then` once for each vote for the option at
+    /// this place, whose voter is [`super::Players::ThatPlayer`] ([`super::Effect::for_each_vote`]).
+    ForEachVote {
+        option: u8,
+        then: &'static super::Effect,
+    },
     /// [`ChoiceEffect::Vote`] where every vote is revealed at once ([`super::Effect::secret_vote`]).
     SecretVote {
         options: &'static [&'static str],

@@ -34,6 +34,22 @@ def all_given(cards: Cards) -> set[tuple[str, str]]:
     }
 
 
+def escape_threshold(cards: Cards, costs: int) -> int:
+    """The cards a graveyard must hold, the one cast among them, for a cast with escape that pays
+    `costs`. The escape that a resolved effect gives exiles as many others as its card says, and
+    any other escape of the card pool that an effect gives exiles three."""
+    if costs & UNLISTED_WAY != GIVEN_COST_FROM:
+        return 4
+    exiled = {
+        cast(int, cost["exiles"])
+        for faces in cards.faces.values()
+        for face in faces
+        for cost in cast(list[Json], face.get("gives_keyed", []))
+        if cost.get("exiles") is not None
+    }
+    return 1 + max(exiled, default=2)
+
+
 def refuse_madness_choice(cards: Cards) -> None:
     """Refuses, for XMage, the pick of which of two madness abilities exiles a card. Vellum names
     the card for its own and the giver for the other, where XMage lists both under the card's name,

@@ -43,6 +43,23 @@ impl ChoiceEffect {
         )
     }
 
+    /// The one instruction done once the players have voted ([`ChoiceEffect::Vote`],
+    /// [`ChoiceEffect::SecretVote`], [`ChoiceEffect::VoteForCards`]) or paid
+    /// ([`ChoiceEffect::JoinMana`]), or for each vote ([`ChoiceEffect::ForEachVote`]).
+    #[must_use]
+    pub const fn after_votes(&self) -> Option<&'static Effect> {
+        if let ChoiceEffect::Vote { then, .. }
+        | ChoiceEffect::SecretVote { then, .. }
+        | ChoiceEffect::VoteForCards { then, .. }
+        | ChoiceEffect::ForEachVote { then, .. }
+        | ChoiceEffect::JoinMana { then } = *self
+        {
+            Some(then)
+        } else {
+            None
+        }
+    }
+
     /// The instructions that follow the reveal of a [`ChoiceEffect::SecretPlayerVote`] or a
     /// [`ChoiceEffect::SecretBinary`], in the order of its fields. A place it does not use does
     /// nothing.
@@ -76,6 +93,18 @@ impl Effect {
     /// [CR 701.38b]: https://yawgatog.com/resources/magic-rules/#R70138b
     pub const fn vote(options: &'static [&'static str], then: &'static Effect) -> Effect {
         Effect::Choice(ChoiceEffect::Vote { options, then })
+    }
+
+    /// "For each [option] vote, [then]" ([`ChoiceEffect::ForEachVote`]), in what a vote's `then`
+    /// does: once for each vote for the option at `option`, in the order the votes were cast.
+    /// [`Players::ThatPlayer`] in it is that vote's voter, so a player with several votes for the
+    /// option ([CR 701.38d]) is named once for each. An amount that only needs how many there were
+    /// reads [`crate::Amount::Votes`]. The definition check allows it only within such a vote.
+    /// Expropriate.
+    ///
+    /// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
+    pub const fn for_each_vote(option: u8, then: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::ForEachVote { option, then })
     }
 
     /// "Each player secretly votes for [options], then those votes are revealed", then `then` with

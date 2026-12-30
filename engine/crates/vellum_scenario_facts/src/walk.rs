@@ -87,6 +87,7 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             out.push(instruction("Vote", shape));
             walk(then, shape, out);
         }
+        Effect::Choice(ChoiceEffect::ForEachVote { then, .. }) => walk(then, shape, out),
         // Players vote or choose in secret, then what the answers do.
         Effect::Choice(choice) if let Some(outcomes) = choice.after_reveal() => {
             out.push(instruction("SecretChoice", shape));

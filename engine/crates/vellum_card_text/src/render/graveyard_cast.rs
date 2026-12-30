@@ -3,8 +3,9 @@
 //! end of turn instead".
 
 use super::Ctx;
+use super::filters::Kind;
 use super::lent;
-use super::words::{duration_suffix, list};
+use super::words::{capitalized, duration_suffix, list};
 use crate::characteristics::Types;
 use crate::continuous::Duration;
 use crate::continuous::FlashbackCost;
@@ -74,6 +75,39 @@ impl Ctx {
             format!("{what} {gains} {name} until end of turn"),
             format!("{whose} {name} cost is equal to its mana cost"),
         ]
+    }
+
+    /// "'Escape—{3}{B}, Exile four other cards from your graveyard.'": an escape with a mana cost
+    /// of its own, as an effect gives it.
+    pub(super) fn escape_ability(&mut self, mana: crate::ManaCost, exiles: u8) -> String {
+        let paid = self.cost_actions(Cost::of_parts(escape_exiles(exiles)));
+        let mana = super::words::mana_text(mana);
+        format!("\"Escape—{mana}, {}.\"", capitalized(&list(&paid, ", ")))
+    }
+
+    /// "Until end of turn, each creature card in your graveyard gains 'Escape—{3}{B}, Exile four
+    /// other cards from your graveyard.'"
+    pub(super) fn gains_escape_at(
+        &mut self,
+        cards: Objects,
+        (mana, exiles): (crate::ManaCost, u8),
+        duration: Duration,
+    ) -> String {
+        let kind = Kind::Card(None);
+        let card = if let Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            filter,
+        } = cards
+        {
+            let card = self.noun(filter, kind).each_one(kind);
+            format!("each {card} in your graveyard")
+        } else {
+            self.objects(cards)
+        };
+        let escape = self.escape_ability(mana, exiles);
+        let lasting = duration_suffix(duration, &self.this);
+        format!("{}, {card} gains {escape}", lasting.trim_start())
     }
 
     /// "Target creature card in your graveyard gains escape until end of turn. The escape cost

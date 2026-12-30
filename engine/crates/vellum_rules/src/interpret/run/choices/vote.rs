@@ -209,6 +209,35 @@ pub(super) fn instruction<L: Layout>(
     Ok(run.registers.outcome)
 }
 
+/// "For each [option] vote, [then]" ([`ChoiceEffect::ForEachVote`]), as [`instruction`] carries out
+/// what follows its vote: `then` once for each vote for the option at `option`, in the order they
+/// were cast, with its voter as "that player". One player's several votes for the option are each a
+/// vote ([CR 701.38d]). The outcome is that of the last.
+///
+/// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
+#[cold]
+#[inline(never)]
+pub(super) fn for_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    option: u8,
+    then: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let ballot = run.registers.ballot.as_deref();
+    let voters: Vec<Seat> = (ballot.into_iter().flat_map(|ballot| &ballot.votes))
+        .filter(|vote| vote.choice == VoteChoice::Option(option))
+        .map(|vote| vote.voter)
+        .collect();
+    run.registers.outcome = Outcome::NOTHING;
+    let outer = run.registers.that_player;
+    let done = voters.into_iter().try_for_each(|voter| {
+        run.registers.that_player = Some(voter);
+        run.carry_out(then)
+    });
+    run.registers.that_player = outer;
+    done?;
+    Ok(run.registers.outcome)
+}
+
 /// One vote that a player casts.
 pub(super) struct Vote {
     pub(super) voter: Seat,

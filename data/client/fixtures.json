@@ -603,6 +603,12 @@
       "where": ["mana floating"]
     },
     {
+      "name": "parley-lands",
+      "board": "parley-lands",
+      "until": "first priority decision for seat 0",
+      "where": ["mana floating"]
+    },
+    {
       "name": "parley-six",
       "board": "parley-six",
       "until": "first priority decision for seat 0",

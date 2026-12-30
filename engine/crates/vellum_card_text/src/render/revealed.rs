@@ -235,6 +235,56 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Each player reveals the top card of their library. For each nonland card revealed this way,
+    /// you investigate. Then each player draws a card": a parley ability whose reward is to
+    /// investigate or to create tokens.
+    pub(super) fn parleyed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            reveal @ Effect::Reveal(Objects::LibraryTop {
+                players: Players::EachPlayer,
+                count: Amount::Fixed(1),
+            }),
+            reward,
+            draws @ Effect::Draw {
+                player: Players::EachPlayer,
+                count: Amount::Fixed(1),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let nonland = |count: &Amount| *count == crate::phrases::NONLAND_REVEALED_COUNT;
+        let reward = if let &Effect::CreateTokens {
+            player: Players::You,
+            token,
+            count,
+            arrival,
+        } = reward
+            && nonland(&count)
+        {
+            format!(
+                "create {}",
+                self.created_tokens(token, Amount::Fixed(1), arrival)
+            )
+        } else if let Effect::Keyword(crate::KeywordEffect::InvestigateTimes {
+            player: Players::You,
+            times,
+            ..
+        }) = reward
+            && nonland(times)
+        {
+            "investigate".to_owned()
+        } else {
+            return None;
+        };
+        let mut clauses = self.effect(reveal);
+        clauses.push(format!(
+            "for each nonland card revealed this way, you {reward}"
+        ));
+        clauses.push(format!("then {}", self.effect(draws).join(". ")));
+        Some(clauses)
+    }
+
     /// The clauses of a sequence that reveals the top card of your library, puts it into your
     /// hand, and then has one player or another lose life equal to its mana value, or `None` for
     /// any other sequence.

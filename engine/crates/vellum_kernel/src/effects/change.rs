@@ -482,7 +482,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::GrantJumpStart => LayerChange::GrantJumpStart,
-            Modification::GrantEscapeFor(_) => {
+            Modification::GrantEscapeFor(_) | Modification::GrantEscapeAt { .. } => {
                 unreachable!("a resolving effect gives the card escape by itself")
             }
             Modification::GrantBeamMeUp { .. } => LayerChange::GrantBeamMeUp,
@@ -618,6 +618,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
         | Modification::GrantEscapeFor(_)
+        | Modification::GrantEscapeAt { .. }
         | Modification::GrantBeamMeUp { .. }
         | Modification::GrantMiracle(_)
         | Modification::GrantMiracleReduced(_)

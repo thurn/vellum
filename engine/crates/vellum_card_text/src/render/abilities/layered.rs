@@ -164,6 +164,7 @@ impl Ctx {
                 [Modification::GrantFlashback { .. }
                     | Modification::GrantJumpStart
                     | Modification::GrantEscapeFor(_)
+                    | Modification::GrantEscapeAt { .. }
                     | Modification::GrantBeamMeUp { .. }
                     | Modification::GrantMiracleReduced(_)
                     | Modification::GrantToCards(_)

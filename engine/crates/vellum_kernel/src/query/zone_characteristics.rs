@@ -421,7 +421,7 @@ impl<L: Layout> State<L> {
             || self.reaches_elsewhere()
                 && (self.card_in(self.object_ref(slot), Graveyard))
                     .is_some_and(|card| self.escape_from(t, card).is_some())
-            || self.resolved_escape(t, slot).is_some()
+            || self.resolved_escapes(t, slot) != 0
     }
 
     /// The first effect that gives this graveyard card retrace now (see [CR 702.81a]): "Retrace is a

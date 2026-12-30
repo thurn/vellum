@@ -376,6 +376,9 @@ fn rewrite_after_vote(
 ) -> Option<Effect> {
     match choice {
         ChoiceEffect::Vote { options, then } => inner(then).map(|then| Effect::vote(options, then)),
+        ChoiceEffect::ForEachVote { option, then } => {
+            inner(then).map(|then| Effect::for_each_vote(option, then))
+        }
         ChoiceEffect::SecretVote { options, then } => {
             inner(then).map(|then| Effect::secret_vote(options, then))
         }

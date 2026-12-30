@@ -33,7 +33,8 @@ pub struct ReachableReuse<'a> {
 /// (`hit::has_press_square`). A compact table card marked `SMALL_TARGET` must have a reachable
 /// area of at least one logical point on each side.
 /// Cards are judged only on a frame where nothing on the table moves: a card passing over another
-/// covers it for a moment, which leaves no card out of reach. A control that only a moving or held
+/// covers it for a moment, which leaves no card out of reach, and so does a card that an animation
+/// holds still between two moves (`StateBits::PAUSED`). A control that only a moving or held
 /// card covers is likewise left unjudged for that frame. A hand card the pointer has up out
 /// of the fan is judged where it rests in the fan (`Frame::lifted`), as the pointer's hit test
 /// finds it: a press on a card the raised card covers moves the pointer there first, which lowers
@@ -67,10 +68,11 @@ pub fn reachable_with(
     let mut faults = Vec::new();
     // Built on the first card at rest when no shared index was supplied.
     let mut owned_overlaps: Option<Overlaps> = None;
-    let still = !frame
-        .resolved
-        .iter()
-        .any(|element| element.state.has(StateBits::MOVING) || element.state.has(StateBits::HELD));
+    let still = !frame.resolved.iter().any(|element| {
+        [StateBits::MOVING, StateBits::HELD, StateBits::PAUSED]
+            .iter()
+            .any(|&bit| element.state.has(bit))
+    });
     for index in pressable(frame) {
         let element = &frame.resolved[index as usize];
         if element.role == Role::Card {

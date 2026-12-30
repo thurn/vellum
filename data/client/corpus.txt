@@ -7163,6 +7163,7 @@ parallel-lives/generated-5-create-tokens-on-the-battlefield
 parallel-lives/two-parallel-lives-make-four-tokens-without-asking
 parley
 parley-empty
+parley-lands
 parley-six
 party-and-coven
 path-of-peril/casting-path-of-peril-for-free-retains-the-mana-value-limit

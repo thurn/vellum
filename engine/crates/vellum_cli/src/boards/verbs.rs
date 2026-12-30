@@ -431,6 +431,28 @@ pub(super) const VERBS: &[Scenario] = &[
             Action::activate(P0, SELVALA_EXPLORER_RETURNED, 0),
             Action::Resolve,
         ]),
+    // Lands on both sides, where the revealed cards wait.
+    Scenario::new("parley-lands")
+        .seats(2)
+        .hand(P0, &[FOREST])
+        .battlefield(
+            P0,
+            &[
+                SELVALA_EXPLORER_RETURNED,
+                PLAINS,
+                ISLAND,
+                FOREST,
+                PLAINS,
+                ISLAND,
+            ],
+        )
+        .battlefield(P1, &[PLAINS, ISLAND, FOREST, PLAINS])
+        .library(P0, &[COUNTERSPELL, PLAINS])
+        .library(P1, &[ISLAND, PLAINS])
+        .actions(&[
+            Action::activate(P0, SELVALA_EXPLORER_RETURNED, 0),
+            Action::Resolve,
+        ]),
     Scenario::new("parley-six")
         .seats(6)
         .hand(P0, &[FOREST])

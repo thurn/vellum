@@ -151,16 +151,17 @@ pub(super) fn start_jump_start<L: Layout>(
     Ok(Outcome::acted_on(run.state(), cards))
 }
 
-/// Gives each graveyard card in `objects` escape that exiles `exiles` other cards for
-/// `duration` (see CR 702.138a).
+/// Gives each graveyard card in `objects` the escape `escape` for `duration` (see CR 702.138a).
 #[cold]
 #[inline(never)]
 pub(super) fn start_escape<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-    exiles: u8,
+    escape: vellum_card::KeyedGrant,
     duration: Duration,
 ) -> Result<Outcome<L>, Full> {
+    let number = (run.game().table.keyed_grants().number_of(escape))
+        .expect("the game's table numbers each escape that its cards give");
     let cards = run
         .scene()
         .objects(objects)
@@ -168,7 +169,7 @@ pub(super) fn start_escape<L: Layout>(
     for &slot in run.in_game_order(cards)?.iter() {
         let (game, resolution) = run.resolving();
         let (card, _, _) = resolution.text();
-        let given = Continuous::CardEscape(game.state.object_ref(slot), exiles);
+        let given = Continuous::CardEscape(game.state.object_ref(slot), number);
         game.state.start_effect(card, given, duration)?;
     }
     Ok(Outcome::acted_on(run.state(), cards))
