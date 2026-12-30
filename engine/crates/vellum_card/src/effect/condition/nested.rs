@@ -56,6 +56,7 @@ impl Condition {
                 | Condition::Cast(_)
                 | Condition::CastFrom(..)
                 | Condition::EnteredOrCastFromYour(_)
+                | Condition::EnteredUncast
                 | Condition::YouDiscarded(_)
                 | Condition::Monstrous(_)
                 | Condition::AttackingBattle(_)

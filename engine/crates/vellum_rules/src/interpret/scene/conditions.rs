@@ -156,6 +156,13 @@ impl<L: Layout> Scene<'_, L> {
                 // did. What was cast from elsewhere is asked of the spell, whoever cast it.
                 !objects.is_empty() && objects.all(|slot| self.s.cast_from_own(slot) == Some(zone))
             }
+            // "If it wasn't cast", by any player. See CR 707.10: "a copy of a spell isn't cast".
+            // What has left since held this as the ability triggered, and how it entered does not
+            // change (see CR 603.4: "it checks the stated condition again as it resolves").
+            Condition::EnteredUncast => {
+                let entered = self.objects(Objects::TriggeredOn);
+                entered.all(|slot| !self.s.was_cast_by_anyone(slot))
+            }
             // "If it entered from your graveyard or you cast it from your graveyard": the
             // permanent remembers where it came from, in a game with a card that asks
             // (`vellum_kernel`'s `Capability::RemembersEntryZone`). Read as the ability triggers;

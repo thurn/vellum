@@ -52,6 +52,7 @@ impl Condition {
             | Condition::FirstOfTurn(_)
             | Condition::EnteredOrCastFromYour(_)
             | Condition::DamageHistory(_)
+            | Condition::EnteredUncast
             | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::ItIs(_) => false,
             Condition::During { turn, .. } => match turn {

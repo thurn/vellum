@@ -77,6 +77,19 @@ impl Filter {
         })
     }
 
+    /// Whether this asks for an object with the same name as the ability's source, itself or through a
+    /// filter it is made of: "another creature with the same name". The matcher of a trigger's
+    /// subject compares the two names.
+    pub fn compares_own_name(&self) -> bool {
+        if let Filter::Not(filter) = self {
+            filter.compares_own_name()
+        } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Self::compares_own_name)
+        } else {
+            matches!(self, Filter::SameNameAs(crate::Objects::This))
+        }
+    }
+
     /// Whether this asks for a counter on an object, itself or through a filter it is made of.
     pub fn asks_for_counters(&self) -> bool {
         if let Filter::Not(filter) = self {

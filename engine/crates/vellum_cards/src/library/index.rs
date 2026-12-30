@@ -216,6 +216,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     one_per_graveyard::BY_CARD,
     exile_for_life::BY_CARD,
     linked_exile_faces::BY_CARD,
+    uncast_entries::BY_CARD,
     uncycled_cards::BY_CARD,
     unpreventable_instruction::BY_CARD,
     used_modes::BY_CARD,

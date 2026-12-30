@@ -736,7 +736,9 @@ impl Condition {
                 players.walk(visit);
                 objects.walk(visit);
             }
-            Condition::EnteredOrCastFromYour(_) => Objects::TriggeredOn.walk(visit),
+            Condition::EnteredOrCastFromYour(_) | Condition::EnteredUncast => {
+                Objects::TriggeredOn.walk(visit);
+            }
             Condition::WasControlledBy(objects, players)
             | Condition::AnyWasControlledBy(objects, players) => {
                 objects.walk(visit);

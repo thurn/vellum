@@ -59,6 +59,21 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
         && !paid_power::reads(a)
 }
 
+/// Whether `part` of the cost of `a` takes two or more objects by an action that `a` never refers to,
+/// so that nothing is kept of them and what another part took is still the one object kept.
+pub(super) fn is_unnamed_group(a: &Ability, part: &CostPart) -> bool {
+    let CostPart::Chosen(action, Chosen { measure, .. }) = *part else {
+        return false;
+    };
+    let mut unnamed = matches!(measure, Measure::Count(2..));
+    a.walk(&mut |node| {
+        if let vellum_card::Node::Objects(vellum_card::Objects::Paid(paid)) = node {
+            unnamed &= *paid != action;
+        }
+    });
+    unnamed
+}
+
 /// Whether every reference of `a` to what a cost took names what `action` was done to.
 pub(super) fn names_only(a: &Ability, action: CostAction) -> bool {
     let mut named = true;

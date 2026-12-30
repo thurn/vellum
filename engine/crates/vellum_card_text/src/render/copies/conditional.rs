@@ -179,6 +179,29 @@ pub(in crate::render) fn with_type_counters(
     )
 }
 
+/// The words for a name the exceptions begin with, and the exceptions after it: "its name is
+/// Mishra's Warform and" before "it's a 4/4 Construct artifact creature in addition to ...".
+pub(super) fn name_first(changes: &[CopyChange]) -> (String, &[CopyChange]) {
+    match changes {
+        [CopyChange::Name(name), rest @ ..] => (format!("its name is {name} and "), rest),
+        _ => (String::new(), changes),
+    }
+}
+
+/// The exceptions of a permanent that enters as a copy, as one phrase. One about the copy's size is
+/// set off by a comma, as Oracle sets it, and a condition on one is set off after the "and": "and,
+/// if it's a creature, ...". "It's an artifact" says by itself that it has no other card type, since
+/// one that keeps them is an artifact "in addition to its other types".
+pub(super) fn entering(clauses: &[String]) -> String {
+    joined(clauses)
+        .replace(
+            " and its power and toughness",
+            ", and its power and toughness",
+        )
+        .replace(" and if it's a creature", " and, if it's a creature")
+        .replace(" and it loses all other card types", "")
+}
+
 /// The clauses of an exception, as one phrase: "it's a 4/4 and it has haste". Three or more that begin
 /// with what the copy isn't are a list with one subject, as Oracle writes them: "it isn't legendary,
 /// is an artifact in addition to its other types, and has myriad".

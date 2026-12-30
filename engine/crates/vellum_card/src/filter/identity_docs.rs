@@ -49,7 +49,9 @@
 //! at least one name in common". Names are copiable values, which no text-changing effect
 //! touches, and a split card off the stack has both. An object with no name shares none. Only a
 //! resolution reads it ([`Filter::compares_names`]), or the matcher of a
-//! cast ([`Filter::compares_with_cards`]) or an entry ([`Filter::is_named_as_exiled`]).
+//! cast ([`Filter::compares_with_cards`]) or an entry ([`Filter::is_named_as_exiled`]), or, with
+//! [`crate::Objects::This`], the matcher of one object a trigger is about
+//! ([`Filter::compares_own_name`]).
 //!
 //! # `SharesNameWithAnother`
 //!

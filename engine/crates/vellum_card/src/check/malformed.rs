@@ -183,7 +183,7 @@ pub enum Malformed {
     /// trigger about each permanent that becomes tapped ([`crate::TriggerEvent::BecomesTapped`]),
     /// or of anything but that permanent ([`Objects::TriggeredOn`]).
     FirstTap,
-    /// [`Condition::EnteredOrCastFromYour`] anywhere but as the whole intervening "if" of an
+    /// [`Condition::EnteredOrCastFromYour`] or [`Condition::EnteredUncast`] anywhere but as the whole intervening "if" of an
     /// enters trigger ([`crate::TriggerEvent::Enters`]) that is not about "one or more".
     EnteredOrCast,
     /// [`Condition::ChoseOtherRingBearer`] anywhere but as the whole intervening "if" of a

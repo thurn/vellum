@@ -88,7 +88,8 @@ macro_rules! with_first_capabilities {
             /// land type or name), so the engine computes the chosen value where the face is read. Set
             /// by "the chosen player" ([`vellum_card::Players::Chosen`]), by "the chosen number"
             /// ([`vellum_card::Amount::ChosenNumber`]) and by a filter of a chosen value
-            /// ([`vellum_card::Filter::Chosen`]). A permanent that chose a value and that an ability
+            /// ([`vellum_card::Filter::Chosen`]). Set too by a trigger about an object with the same name
+            /// as its source ([`vellum_card::Filter::compares_own_name`]). A permanent that chose a value and that an ability
             /// waiting or on the stack has as its source keeps its last-known information as it leaves
             /// the battlefield.
             ReadsChosen = 124,

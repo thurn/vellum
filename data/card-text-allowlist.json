@@ -19413,16 +19413,6 @@
       "chosen"
     ]
   },
-  "Rapid Augmenter": {
-    "reason": "wording",
-    "note": "The renderer writes \"if you didn't cast it\" for the negated cast condition where Oracle text says \"if it wasn't cast\".",
-    "missing": [
-      "wasn't"
-    ],
-    "extra": [
-      "not"
-    ]
-  },
   "Cloud's Limit Break": {
     "reason": "wording",
     "note": "\"Controlled by different players\" and \"with different controllers\" mean the same thing: no two targeted creatures may have the same controller.",
@@ -21604,5 +21594,21 @@
       "legola"
     ],
     "extra": []
+  },
+  "March of Progress": {
+    "reason": "wording",
+    "note": "Copying the one target, or each artifact creature you control with overload, is a copy for each creature chosen this way. The renderer names what is copied directly.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Mizzix, Replica Rider": {
+    "reason": "wording",
+    "note": "The renderer calls the copy just made \"it\" and a permanent card, and only a permanent spell is one.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
   }
 }

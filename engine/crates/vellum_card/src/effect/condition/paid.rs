@@ -44,6 +44,7 @@ impl Condition {
             | Condition::MostCommonColor(_)
             | Condition::ItIs(_)
             | Condition::EnteredOrCastFromYour(_)
+            | Condition::EnteredUncast
             | Condition::FirstOfTurn(_)
             | Condition::MeldPair(_)
             | Condition::FirstCastThisTurn { .. }

@@ -263,7 +263,7 @@ impl Scope<'_> {
             | Condition::Paired(objects)
             | Condition::PairedWithSoulbond(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
-            Condition::EnteredOrCastFromYour(_) => both(
+            Condition::EnteredOrCastFromYour(_) | Condition::EnteredUncast => both(
                 trigger::entered_or_cast(self.ability),
                 self.objects(&Objects::TriggeredOn),
             ),

@@ -27,20 +27,18 @@ pub(super) fn cast_from<L: Layout>(
     }
 }
 
-/// Whether the spell in `slot`, which leaves the stack, is one its controller cast, in a game
-/// whose permanents remember it. Read before the move, which ends the spell's memos. A copy of
-/// a spell, which is a token, was not cast (see CR 707.10), though a copy of a card that was
-/// cast remembers it (see CR 707.12). A spell another player took was not cast by its
-/// controller, whom "if you cast it" asks about.
+/// What the permanent that the spell in `slot` becomes remembers of who cast it, in a game whose
+/// permanents remember it: [`Memo::Cast`] if its controller did, whom "if you cast it" asks about,
+/// and the caster of a spell another player took. Read before the move, which ends the spell's
+/// memos. A copy of a spell, which is a token, was not cast (see CR 707.10), though a copy of a card
+/// that was cast remembers it (see CR 707.12).
 #[inline]
-pub(super) fn was_cast_by_controller<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-) -> bool {
-    t.can(Capability::RemembersCast)
-        && (!s.object(slot).is_token() || s.was_cast(slot))
-        && s.spell_taken_from(slot).is_none()
+pub(super) fn who_cast<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Memo<L>> {
+    let cast = t.can(Capability::RemembersCast) && (!s.object(slot).is_token() || s.was_cast(slot));
+    cast.then(|| {
+        s.spell_taken_from(slot)
+            .map_or(Memo::Cast, Memo::SpellTakenFrom)
+    })
 }
 
 /// What held as the spell in `slot` became cast, for an enters ability that asks "if you cast it
@@ -97,11 +95,11 @@ pub(super) fn remember<L: Layout>(
     slot: L::Slot,
     from: Zone,
     cast_from: Option<Zone>,
-    cast: bool,
+    cast: Option<Memo<L>>,
 ) -> Result<(), Full> {
     // A permanent spell that resolves becomes the permanent (see CR 608.3).
-    if cast {
-        s.remember(slot, Memo::Cast)?;
+    if let Some(memo) = cast {
+        s.remember(slot, memo)?;
     }
     if let Some(zone) = cast_from {
         s.remember(slot, Memo::CastFrom(zone))?;

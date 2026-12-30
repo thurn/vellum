@@ -21,7 +21,9 @@ mod other_abilities;
 mod place;
 mod spells;
 pub(in crate::render) use conditional::with_type_counters;
-use conditional::{given_supertypes, joined, subtype_and_card_types, tapped_attacking_before};
+use conditional::{
+    entering, given_supertypes, name_first, subtype_and_card_types, tapped_attacking_before,
+};
 
 /// What one of the forms a permanent may become as it enters is called where its controller
 /// chooses one ([`crate::Rewrite::EntersAsForm`]): "3/3 with flying", "1/6 Wall with defender".
@@ -149,7 +151,8 @@ impl Ctx {
                 | CopyChange::IfNotCreature(_)
                 | CopyChange::AddKeywords(_) => None,
             });
-            let whole = c.whole_exception(changes, count);
+            let (name, unnamed) = name_first(changes);
+            let whole = c.whole_exception(unnamed, count);
             let pt = if whole.is_some() { None } else { pt };
             // Offspring makes "a 1/1 token copy" (CR 702.175a); another card's same copy is
             // "a token that's a copy of that creature, except it's 1/1".
@@ -169,8 +172,9 @@ impl Ctx {
             };
             let exceptions = c.created_exceptions(changes, pt.is_some(), count != Amount::Fixed(1));
             if let Some(whole) = whole {
-                text.push_str(", except it's ");
-                text.push_str(&whole);
+                for part in [", except ", &name, "it's ", &whole] {
+                    text.push_str(part);
+                }
             } else if !exceptions.is_empty() {
                 text.push_str(", except ");
                 text.push_str(&exceptions.join(" and "));
@@ -598,15 +602,7 @@ impl Ctx {
         if excepted.is_empty() {
             clause
         } else {
-            // A second exception about the copy's size is set off by a comma, as Oracle sets it.
-            // And a condition on one is set off after the "and": "and, if it's a creature, ...".
-            let excepted = joined(&excepted)
-                .replace(
-                    " and its power and toughness",
-                    ", and its power and toughness",
-                )
-                .replace(" and if it's a creature", " and, if it's a creature");
-            format!("{clause}, except {excepted}")
+            format!("{clause}, except {}", entering(&excepted))
         }
     }
 

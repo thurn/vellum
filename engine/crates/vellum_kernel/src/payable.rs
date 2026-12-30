@@ -19,6 +19,8 @@ mod alternatives;
 mod cast_parts;
 #[cfg(test)]
 mod echo_tests;
+#[cfg(test)]
+mod group_tests;
 mod modes;
 pub(crate) mod outlets;
 mod paid_object;
@@ -263,7 +265,10 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// card discarded from a hand too, where the effect only asks what kind of card it was, "If the
 /// discarded card was a Zombie card", or its mana value, and so for a permanent returned to its
 /// owner's hand. It keeps the one card a cost exiles from the top of a library too
-/// ([`CostPart::ExileTop`]), where the cost has no chosen part.
+/// ([`CostPart::ExileTop`]), where the cost has no chosen part. A part that takes two or more
+/// objects by an action the effect never names may stand beside the one part, since the entry records
+/// only a part's sole object: "Sacrifice two artifact tokens, Exile an artifact or creature card from
+/// your graveyard: Create a token that's a copy of the exiled card".
 ///
 /// Of a part that sacrifices any number of permanents, or exiles any number of cards from a
 /// graveyard ([`Measure::AtLeast`]), it keeps only how many, with the source where the cost
@@ -276,7 +281,9 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     if a.kind() != AbilityKind::Activated || paid_power::reads(a) {
         return false;
     }
-    let mut chosen = a.cost().parts().iter().filter_map(|part| match *part {
+    let named = |part: &&CostPart| !paid_object::is_unnamed_group(a, part);
+    let parts = a.cost().parts().iter().filter(named);
+    let mut chosen = parts.filter_map(|part| match *part {
         CostPart::Chosen(
             action,
             Chosen {
