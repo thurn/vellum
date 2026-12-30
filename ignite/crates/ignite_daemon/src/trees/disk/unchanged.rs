@@ -18,6 +18,8 @@ impl Targets {
     /// What `dirs` hold now, or `None` if they could not be read, which never counts as
     /// unchanged.
     pub(in crate::trees) fn read(dirs: &[PathBuf]) -> Option<Targets> {
+        #[cfg(test)]
+        crate::trees::tests::note_target_walk();
         let mut found = BTreeSet::new();
         let mut pending: Vec<_> = dirs.iter().map(|dir| (dir.clone(), 0)).collect();
         while let Some((dir, depth)) = pending.pop() {

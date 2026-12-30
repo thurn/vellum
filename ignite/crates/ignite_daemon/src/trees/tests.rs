@@ -52,6 +52,21 @@ pub(super) fn size_scans() -> Vec<PathBuf> {
     SIZE_SCANS.with_borrow(|scans| scans.clone().unwrap())
 }
 
+thread_local! {
+    static TARGET_WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+pub(super) fn note_target_walk() {
+    TARGET_WALKS.set(TARGET_WALKS.get() + 1);
+}
+
+/// The walks that look for changed targets which `run` makes on this thread.
+pub(crate) fn count_target_walks<T>(run: impl FnOnce() -> T) -> (T, usize) {
+    let before = TARGET_WALKS.get();
+    let result = run();
+    (result, TARGET_WALKS.get() - before)
+}
+
 pub(crate) fn count_size_scans<T>(run: impl FnOnce() -> T) -> (T, Vec<PathBuf>) {
     SIZE_SCANS.with_borrow_mut(|scans| *scans = Some(Vec::new()));
     let result = run();

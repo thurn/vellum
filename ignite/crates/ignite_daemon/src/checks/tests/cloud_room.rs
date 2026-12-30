@@ -11,7 +11,7 @@ use super::*;
 use crate::build::{BuildManager, BuildSettings, DiskRoom, TreeFacts};
 use crate::steps::{Kind, Steps, Work};
 use crate::trees::RoomReclaim;
-use crate::trees::tests::count_size_scans;
+use crate::trees::tests::{count_size_scans, count_target_walks};
 
 const GB: u64 = ignite_core::capacity::BYTES_PER_GB;
 const FREE: u64 = 1_800_000_000;
@@ -518,6 +518,29 @@ fn a_cloud_landing_reclaims_an_idle_target_beside_a_running_build_without_disk_s
 
 /// One request for room trims the target and then discards the lint target inside it. The
 /// gate above measures on other threads, so this asks for the room directly to count walks.
+/// A request looks at the trim record before and after it takes the tree's lock. Changed
+/// targets are walked for the first look only, and once more to record the new trim.
+#[test]
+fn a_request_for_room_walks_changed_targets_once_before_trimming() {
+    let f = RebasingGate::new(3 * GB, false, false);
+    let trees = &f.build_tree.trees;
+    let request = |free| {
+        count_target_walks(|| {
+            trees
+                .reclaim_for_room(&f.tree, (free, 100 * GB), &BTreeSet::new(), || false)
+                .unwrap()
+        })
+    };
+    request(50 * GB);
+    fs::create_dir_all(f.build_tree.repo.join("target/debug/added")).unwrap();
+
+    let (result, walks) = request(GB);
+    assert!(matches!(result, RoomReclaim::Cleaned(0)));
+    assert_eq!(walks, 2);
+    // The new record holds these targets, so the next request walks them once and stops.
+    assert_eq!(request(GB).1, 1);
+}
+
 #[test]
 fn a_request_for_room_walks_a_discarded_target_only_as_part_of_the_trim() {
     let f = RebasingGate::new(3 * GB, false, false);
