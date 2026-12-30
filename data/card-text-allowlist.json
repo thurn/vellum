@@ -24957,5 +24957,12 @@
       "you"
     ],
     "extra": []
+  },
+  "Metalworker": {
+    "reason": "wording",
+    "note": "\"Add {C}{C} for each card revealed this way\" and an amount of {C} equal to twice the number of the revealed cards are the same mana, and revealing as a cost of a mana ability cannot be told from revealing as it resolves.",
+    "diff": [
+      "Metalworker: {T} [-: reveal-] {+, Reveal+} any number of artifact cards [-in-] {+from+} your hand {+: add an amount of {C} equal to twice the number of the revealed card+} . [-add {C} {C} for each card revealed this way .-]"
+    ]
   }
 }

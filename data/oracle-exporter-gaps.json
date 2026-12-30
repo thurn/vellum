@@ -97,6 +97,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Assembly Hall",
+    "scenario": "generated 2: activate ability 0 on the battlefield",
+    "gap": "XMage asks for the revealed card as a target of the resolving ability, and the exporter answers it as a plain choice, so XMage finds no target. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Battle at the Helvault",
     "scenario": "generated 11: cast from hand with filter partners",
     "gap": "XMage asks the caster one 0..1 target for each player. The player chooses a creature of their own and none of the opponent's, and the exporter does not say to skip the opponent's, so the test player finds no answer. Forge plays the scenario."
@@ -734,6 +740,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Mercadian Lift",
+    "scenario": "generated 15: remove two winch counters for ability 1 on the battlefield",
+    "gap": "XMage asks yes or no and then chooses the card without targeting it, and the exporter's answer is left over as a target. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Minn, Wily Illusionist",
     "scenario": "generated 29: destroy a matching permanent on the battlefield",
     "gap": "XMage's test player rejects the scripted answers to the choices Minn's triggers raise (\"Found wrong choice command\"). Forge plays the scenario."
@@ -1253,6 +1265,12 @@
     "card": "Reality Twist",
     "scenario": "Islands still make blue mana, and Plains make red",
     "gap": "XMage's test player pays with the mana that a land's ability prints (ComputerPlayer.playManaHandling reads getNetMana), before a replacement changes its type, so it finds nothing to pay {R} with for Lightning Bolt. The exporter leaves these taps to it. XMage lists the spell as playable with the changed mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rishadan Pawnshop",
+    "scenario": "generated 8: spend one mana after ability 0 on the battlefield",
+    "gap": "XMage words the ability \"The owner of target nontoken permanent you control shuffles it into their library\", so the exporter's command by Oracle text finds no ability. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
