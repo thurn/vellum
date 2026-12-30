@@ -68,5 +68,4 @@ pub static CARD: CardDef = Printed::CouncilGuardian
             ),
         ]),
     ))])
-    .flavor_words(&[FlavorWord::new(0, "Will of the council")])
     .card();

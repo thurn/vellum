@@ -30,5 +30,4 @@ pub static CARD: CardDef = Printed::MessengerJays
             },
         ]),
     ))])
-    .flavor_words(&[FlavorWord::new(0, "Council's dilemma")])
     .card();

@@ -23,6 +23,5 @@ pub static CARD: CardDef = Printed::LieutenantsOfTheGuard
             create_tokens_arriving(you(), &SOLDIER, Amount::Votes(1), Arrival::NONE),
         ]),
     ))])
-    .flavor_words(&[FlavorWord::new(0, "Council's dilemma")])
     .card()
     .creating(&[&SOLDIER]);

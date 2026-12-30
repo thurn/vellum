@@ -12,23 +12,21 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TrenchGorger
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[when_enters(&sequence(&[
-        may(
-            you(),
-            &Effect::Search {
+    // A search that exiles nothing was still done, so the size is set inside the option.
+    .abilities(&[when_enters(&may(
+        you(),
+        &sequence(&[
+            Effect::Search {
                 player: Players::You,
                 filter: Filter::Types(Types::LAND),
                 count: Amount::Fixed(u8::MAX),
                 found: Found::Exile,
             },
-        ),
-        if_then(
-            if_you_do(),
-            &modify(
+            modify(
                 this(),
                 &[Modification::SetBasePt(&Amount::ThatMany, &Amount::ThatMany)],
                 Duration::Indefinite,
             ),
-        ),
-    ]))])
+        ]),
+    ))])
     .card();
