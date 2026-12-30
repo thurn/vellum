@@ -24630,5 +24630,37 @@
     "extra": [
       "other"
     ]
+  },
+  "Erg Raiders": {
+    "reason": "wording",
+    "note": "The condition after 'unless' is said before the damage as 'if it didn't come under your control this turn'; both deal the damage only when it did not.",
+    "missing": [
+      "came",
+      "unless"
+    ],
+    "extra": [
+      "come"
+    ]
+  },
+  "Sabertooth Cobra": {
+    "reason": "wording",
+    "note": "The renderer names the damaged player as the one the delayed ability is about, and words the payment as Quenchable Fire's does. The same player gets both poison counters and may pay.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "controller",
+      "planeswalker"
+    ]
+  },
+  "Crashing Boars": {
+    "reason": "wording",
+    "note": "The renderer says 'this combat' for every block requirement a combat trigger makes. The definition gives it the duration end of turn, so it lasts as long as the card says.",
+    "missing": [
+      "turn"
+    ],
+    "extra": [
+      "combat"
+    ]
   }
 }

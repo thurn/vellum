@@ -16503,5 +16503,30 @@
     "card": "Volcanic Wind",
     "scenario": "generated 10: cast from hand with a shield counter",
     "gap": "Forge never plays the cast that the exporter scripts for this divided spell, whose total is the number of creatures, so the stack stays empty. XMage's export cannot work the total out either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shocker",
+    "scenario": "generated 25: deal noncombat damage with Psionic Gift on the battlefield",
+    "gap": "Forge discards a whole hand without asking which card goes first, where Vellum asks, so the script's answer is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shocker",
+    "scenario": "generated 49: stay back while another creature hits on the battlefield",
+    "gap": "Forge discards a whole hand without asking which card goes first, where Vellum asks, so the script's answer is reported as never asked for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thing from the Deep",
+    "scenario": "generated 20: attack a player with less life",
+    "failure": "(Choices of PlayerA) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "With no Island to sacrifice, XMage asks nothing where the script queued a refusal, so the choice is left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Endless Wurm",
+    "scenario": "generated 34: wait for a step twice on the battlefield",
+    "gap": "After the scripted yes to sacrificing an enchantment at the first upkeep, XMage's test player no longer finds Endless Wurm when told to attack with it. Forge plays the scenario as Vellum does. The cause is not established."
   }
 ]
