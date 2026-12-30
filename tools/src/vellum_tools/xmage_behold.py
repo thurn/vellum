@@ -51,12 +51,22 @@ def sacrifices_to_kick(option: Json) -> bool:
 
 
 def reveals_up_to_one(card: str, option: Json) -> bool:
-    """Whether `option` is the optional cost of revealing a Dragon card from hand, which XMage
-    pays by choosing up to one card (`RevealDragonFromHandCost`) with no yes or no before it. The
-    card's own name is the answer that reveals it, and the skip is the answer that doesn't, asked
-    only of a player with a Dragon card."""
-    return option["keyword"] == "Additional" and xmage_classes.uses(
-        card, "new RevealDragonFromHandCost("
+    """Whether `option` is an optional cost that XMage pays by choosing up to one card with no yes
+    or no before it: revealing a Dragon card from hand (`RevealDragonFromHandCost`), or exiling a
+    card from the graveyard with a target of none or one. The card's own name is the answer that
+    pays it, and the skip is the answer that doesn't, asked only of a player with such a card.
+    """
+    return option["keyword"] == "Additional" and (
+        xmage_classes.uses(card, "new RevealDragonFromHandCost(")
+        or exiles_up_to_one(card)
+    )
+
+
+def exiles_up_to_one(card: str) -> bool:
+    """Whether XMage's class for `card` has an optional cost of exiling a card from its
+    controller's graveyard as a target of none or one (Redemptor Dreadnought's)."""
+    return xmage_classes.uses(card, "new ExileFromGraveCost(") and xmage_classes.uses(
+        card, "new TargetCardInYourGraveyard(0, 1,"
     )
 
 

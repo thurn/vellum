@@ -555,6 +555,12 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::Replicate => {
                 p.replicate_mode(d, pick)
             }
+            // The fewest counters that the spell can be paid for with, where it is worth its mana.
+            DecisionKind::Mode if d.prompt.purpose == Purpose::RemoveCountersForReduction => pick
+                .choose_fixed(d, |c| match c.option() {
+                    Some(Opt::Number(n)) => Some(-n.quantity()),
+                    _ => None,
+                }),
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayMoreForCounters => {
                 let spend = obs
                     .zone(vellum_engine::ZoneKey::Of(p.me, Zone::Hand))

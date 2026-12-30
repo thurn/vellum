@@ -279,7 +279,13 @@ pub(super) fn perform<L: Layout>(
     if pay_or_ask(s, t, sink, c, paying.part, paying.left - 1)? {
         return Ok(());
     }
-    super::pay(s, t, sink, c, paying.part + 1)
+    // The parts printed on the spell come after one paid any number of times.
+    let next = if super::squad::is(paying.part) {
+        0
+    } else {
+        paying.part + 1
+    };
+    super::pay(s, t, sink, c, next)
 }
 
 /// Whether the permanents `player` controls hold at least `x` counters for every

@@ -451,6 +451,20 @@ pub enum CastingOption {
     /// tap symbol of that creature's
     /// ([CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026)).
     ReducingTap { filter: crate::Filter, less: u8 },
+    /// "As an additional cost to cast this spell, you may remove any number of [kind] counters from
+    /// among [filter] you control. This spell costs {generic} less to cast for each counter removed
+    /// this way." `counter` is the removal of one of them ([`CostPart::remove_counter_from`]), and
+    /// is all of its cost. The caster announces how many counters, zero included ([CR 601.2b]),
+    /// which settles what comes off the total cost ([CR 601.2f]): "Then the resulting
+    /// total cost becomes 'locked in.'" They leave the permanents, each picked by the caster,
+    /// as the cost is paid ([CR 601.2h]), so mana abilities must leave that many. More of them may
+    /// be removed than there is generic mana to take off. Hierophant Bio-Titan.
+    ///
+    /// [`CostPart::remove_counter_from`]: crate::CostPart::remove_counter_from
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    RemoveCountersForReduction { counter: &'static Cost, generic: u8 },
     /// Disguise whose cost is reduced by {1} for each of a number of things: "Disguise {5}{R}.
     /// This cost is reduced by {1} for each instant and sorcery card in your graveyard."
     /// (Fugitive Codebreaker). It is [`CastingOption::Disguise`] in every other way. `less` is
@@ -535,6 +549,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::RemoveCountersForReduction { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Awaken { .. }
             | CastingOption::Rewritten { .. }
@@ -613,6 +628,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::RemoveCountersForReduction { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Awaken { .. }
             | CastingOption::Evoke { .. }

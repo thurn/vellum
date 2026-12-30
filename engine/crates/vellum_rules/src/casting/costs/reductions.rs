@@ -47,6 +47,8 @@ pub(super) fn optional_spell_cost<L: Layout>(
     }
 
     let cost = crate::casting::replicate::add_cost::<L::Mana>(face, cost, c.replicates.to_u64())?;
+    let removed = c.replicates.to_u64();
+    let less = less.and(crate::casting::counters_for_less::taken_off(face, removed));
     let costs = crate::casting::replicate::announced(t, face, costs);
     let cost = rule_change::reduced_spell_cost(s, t, player, spell, face, costs, x, cost, &less)?;
     let generic = fit_generic::<L>(&cost)?;

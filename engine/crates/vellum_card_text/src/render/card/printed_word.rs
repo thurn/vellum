@@ -10,7 +10,10 @@ use crate::definition::{Face, FlavorWord, WordPlace};
 /// word follows its chapter symbols: "I, II — Heavenly Strike — Tap ...". A word of a later
 /// sentence starts a paragraph there: "Draw two cards.\nLandfall — If ...".
 pub(super) fn with_flavor_word(face: &Face, index: usize, text: String) -> String {
-    let words = || (face.flavor_words.iter()).filter(|f| f.ability.index() == index);
+    let words = || {
+        (face.flavor_words.iter())
+            .filter(|f| f.ability.index() == index && f.place != WordPlace::Cost)
+    };
     let text = words().fold(text, with_later_word);
     match words().find(|f| f.place == WordPlace::Opening) {
         // "• Sultai — Whenever ...": the anchor word its ability belongs to (see CR 614.12c).
@@ -27,6 +30,17 @@ pub(super) fn with_flavor_word(face: &Face, index: usize, text: String) -> Strin
     }
 }
 
+/// The paragraph `line` of the face's casting option at `index`, after its flavor word if it has one
+/// ([`WordPlace::Cost`]).
+pub(super) fn with_cost_word(face: &Face, index: usize, line: String) -> String {
+    let word = (face.flavor_words.iter())
+        .find(|f| f.place == WordPlace::Cost && f.ability.index() == index);
+    match word {
+        Some(flavor) => format!("{} — {line}", flavor.word),
+        None => line,
+    }
+}
+
 /// The sentence that follows the one that makes a copy, and belongs to its paragraph.
 const NEW_TARGETS: &str = ". You may choose new targets for the copy.";
 
@@ -34,7 +48,7 @@ const NEW_TARGETS: &str = ". You may choose new targets for the copy.";
 /// it begins a later sentence than the first.
 fn with_later_word(text: String, flavor: &FlavorWord) -> String {
     let sentence = match flavor.place {
-        WordPlace::Opening => return text,
+        WordPlace::Opening | WordPlace::Cost => return text,
         // "You may choose new targets for the copy" goes on from the sentence that copies.
         WordPlace::Last => {
             let body = text.strip_suffix(NEW_TARGETS).unwrap_or(&text);

@@ -206,6 +206,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Mortarion, Daemon Primarch",
+    "scenario": "Mortarion makes no more Warriors than the life lost this turn",
+    "gap": "XMage asks for X with its own announcement, without a yes-or-no question first. The exporter queues the answers to Vellum's two questions and has none for the announcement. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Overencumbered",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "The enchanted player controls four artifacts and three lands, so Vellum asks nothing. XMage opens the mana payment anyway, and its test player taps all three lands toward a cost it can't finish."

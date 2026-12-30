@@ -199,6 +199,9 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
     if let Err(error) = names_one_type(face) {
         return Err(error);
     }
+    if let Err(error) = check_counters_for_reduction(face) {
+        return Err(error);
+    }
     let mut kickers = 0u8;
     let (mut any_number, mut reduced) = (0u8, false);
     let mut i = 0;
@@ -291,6 +294,50 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
             }
         }
         i += 1;
+    }
+    Ok(())
+}
+
+/// A cost lowered by counters ([`CastingOption::RemoveCountersForReduction`]) removes one counter of
+/// a kind each time, and takes at least {1} off a mana cost with no {X}, since the count is
+/// announced after X. It is the only cost the cast announces a number for, and no printed cost of the
+/// face is lowered by a chosen object, which shares the total cost.
+const fn check_counters_for_reduction(face: &Face) -> Checked {
+    let (mut counted, mut others) = (0u8, false);
+    let mut i = 0;
+    while i < face.casting.len() {
+        if let CastingOption::RemoveCountersForReduction { counter, generic } = face.casting[i] {
+            counted += 1;
+            if generic == 0
+                || !face.has_mana_cost
+                || face.cost.x > 0
+                || !super::costs::no_mana(counter)
+                || !matches!(
+                    counter.parts(),
+                    [CostPart::Chosen(
+                        crate::CostAction::RemoveCounter(Some(_)),
+                        crate::cost::Chosen {
+                            measure: crate::Measure::Count(1),
+                            ..
+                        }
+                    )]
+                )
+            {
+                return Err(Malformed::Cost);
+            }
+        }
+        others |= matches!(
+            face.casting[i],
+            CastingOption::Replicate { .. }
+                | CastingOption::Multikicker(_)
+                | CastingOption::Squad(_)
+                | CastingOption::SquadCost(_)
+                | CastingOption::Reduced { .. }
+        ) || face.casting[i].any_number().is_some();
+        i += 1;
+    }
+    if counted > 1 || (counted == 1 && others) {
+        return Err(Malformed::Cost);
     }
     Ok(())
 }

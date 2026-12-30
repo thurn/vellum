@@ -131,6 +131,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingExileFromGraveyard { .. }
                 | CastingOption::ReducingTap { .. }
+                | CastingOption::RemoveCountersForReduction { .. }
                 | CastingOption::FlashUntilCleanup
                 | CastingOption::FromExile
                 | CastingOption::Retrace

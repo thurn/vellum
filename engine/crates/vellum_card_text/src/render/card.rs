@@ -449,7 +449,8 @@ fn opening_paragraphs(
         if !omitted_alternative(costs, index, option)
             && let Some(line) = casting_line(ctx, face.types, option, true)
         {
-            lines.push(reduction::with_earlier_sacrifices(ctx, face, option, line));
+            let line = reduction::with_earlier_sacrifices(ctx, face, option, line);
+            lines.push(printed_word::with_cost_word(face, index, line));
         }
     }
     if combined {

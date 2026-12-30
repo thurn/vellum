@@ -232,7 +232,9 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Multikicker(_) | CastingOption::Squad(_) => {
                     Capability::Replicate.bit()
                 }
-                CastingOption::Replicate { .. } | CastingOption::SquadCost(_) => {
+                CastingOption::Replicate { .. }
+                | CastingOption::SquadCost(_)
+                | CastingOption::RemoveCountersForReduction { .. } => {
                     Capability::Replicate.bit()
                         | Capabilities::when(
                             option.parts().iter().any(CostPart::requires_permanent),

@@ -93,7 +93,16 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
             effect = SELF_REFERENCE.split(effect, maxsplit=1)[0]
             name = cards.printed_name(cards.written_on(card, how))
             first = cut_card_name(effect, name).split()[:EFFECT_WORDS]
-            return " ".join([f"{text}{rest}:", *first]).split(". ")[0]
+            line = " ".join([f"{text}{rest}:", *first]).split(". ")[0]
+            word = next(
+                (word_prefix(p, own) for p in found if p.endswith(f" \u2014 {own}")),
+                None,
+            )
+            return (
+                line
+                if word in (None, GRANTING_WORD)
+                else f"<i>{word}</i> &mdash; {line}"
+            )
         words = {word_prefix(p, oracle) for p in found if oracle in p}
         word = words.pop() if len(words) == 1 else None
         return (

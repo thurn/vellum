@@ -21610,5 +21610,35 @@
     "extra": [
       "card"
     ]
+  },
+  "The Lady of Otaria": {
+    "reason": "wording",
+    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4), and the renderer says it of a land that its controller controlled too.",
+    "missing": [
+      "battlefield",
+      "controlled",
+      "graveyard",
+      "was"
+    ],
+    "extra": [
+      "control",
+      "died"
+    ]
+  },
+  "Convergence of Dominion": {
+    "reason": "wording",
+    "note": "\"The mana in that ability's activation cost\" and \"the mana in that cost\" are the same mana, since the sentence before it names the cost of activating those abilities.",
+    "missing": [
+      "activation"
+    ],
+    "extra": []
+  },
+  "Redemptor Dreadnought": {
+    "reason": "wording",
+    "note": "At most one card is exiled as the spell is cast, so the total power of the cards exiled with it is the power of the exiled card.",
+    "missing": [],
+    "extra": [
+      "total"
+    ]
   }
 }

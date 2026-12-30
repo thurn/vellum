@@ -210,6 +210,22 @@ impl<L: Layout> PermanentCost<L> {
         )
     }
 
+    /// Whether the counters that lower the cost of a spell with delve, convoke or improvise are left
+    /// to pay it, where the caller has found that those keywords cover its mana. What they spend
+    /// keeps its counters, so the spell is offered where the counters that no mana ability could take
+    /// are enough.
+    #[cold]
+    #[inline(never)]
+    fn keeps_counters_beside_objects(&self, s: &State<L>, t: &GameTable) -> Result<bool, Full> {
+        let (player, slot, face, costs) = (self.player, self.slot, self.face, self.costs);
+        Ok(super::payment_keywords::of(s, t, player, slot, face)
+            .intersects(super::legal::OBJECT_PAYMENT_KEYWORDS)
+            && !outlets::offered(s, t, player)
+            && parts::squad::counters_mana_leaves(s, t, player, slot, face, costs)
+                >= self.squad_times
+            && self.rest_is_payable(s, t)?)
+    }
+
     /// [`Self::payable`] with at most `activations` outlet activations before the payment.
     fn payable_within(
         &self,
@@ -356,8 +372,9 @@ impl<L: Layout> PermanentCost<L> {
     /// them first.
     fn takes_counters(&self, s: &State<L>, t: &GameTable) -> bool {
         t.can(Capability::PricedMana)
-            && splice::cost_parts(s, t, self.slot, self.face, self.costs)
-                .any(CostPart::removes_counters_among)
+            && (self.squad_times > 0 && parts::squad::removes_counters(self.face)
+                || splice::cost_parts(s, t, self.slot, self.face, self.costs)
+                    .any(CostPart::removes_counters_among))
     }
 }
 
@@ -402,7 +419,8 @@ fn takes_cards<L: Layout>(
 
 /// Checks the full cost with the same alternative `choice` that contributed to `mana`.
 /// Mana abilities must leave enough life for symbols paid with life (`life`) and
-/// for the targets being tried (`target_life`).
+/// for the targets being tried (`target_life`), and `counters` counters for a cost that removing
+/// them lowers ([`super::counters_for_less`]).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -420,10 +438,22 @@ pub(super) fn whole_cost_payable<L: Layout>(
     choice: Option<u8>,
     life: u16,
     target_life: u8,
+    counters: u64,
 ) -> Result<bool, Full> {
     let life = life.saturating_add(target_life.into());
     // No mode is chosen yet, so nothing is owed for escalate.
-    let Some(other) = PermanentCost::of(s, t, player, slot, face, costs, choice) else {
+    let other = PermanentCost::of(s, t, player, slot, face, costs, choice).or_else(|| {
+        (counters > 0).then_some(PermanentCost {
+            player,
+            slot,
+            face,
+            costs,
+            chosen: None,
+            x_objects: 0,
+            squad_times: 0,
+        })
+    });
+    let Some(other) = other.map(|other| other.with_squad(counters)) else {
         return parts::spell_payable(s, t, player, slot, face, costs);
     };
     let paying = Paying::casting(s, t, slot, face_index)
@@ -438,7 +468,8 @@ pub(super) fn whole_cost_payable<L: Layout>(
     let paying = mana.paying(t, paying);
     Ok(other.payable(s, t, mana.by_mana(), exclude, paying)?
         || t.can(Capability::PaysWithObjects)
-            && other.payable_with_objects(s, t, face_index, mana, exclude, paying)?)
+            && (other.payable_with_objects(s, t, face_index, mana, exclude, paying)?
+                || counters > 0 && other.keeps_counters_beside_objects(s, t)?))
 }
 
 /// Finds plans for the spell or ability `c` casts, on top of the stack, that leave the other

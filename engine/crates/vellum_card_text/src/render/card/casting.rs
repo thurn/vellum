@@ -8,7 +8,9 @@ use super::Ctx;
 use super::face_down_line;
 use crate::CounterKind;
 use crate::characteristics::Types;
-use crate::cost::{CastingOption, Cost, CostKeyword, CostPart, Measure, ReducingKeyword};
+use crate::cost::{
+    CastingOption, Cost, CostAction, CostKeyword, CostPart, Measure, ReducingKeyword,
+};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
@@ -86,6 +88,20 @@ pub(super) fn casting_line(
             let tapped = format!("tap any number of {}", ctx.untapped_you_control(filter));
             let each = format!("{} tapped", given_up(filter));
             (true, reducing_line(&tapped, less, &each))
+        }
+        CastingOption::RemoveCountersForReduction { counter, generic } => {
+            let [CostPart::Chosen(CostAction::RemoveCounter(Some(kind)), chosen)] = counter.parts()
+            else {
+                unreachable!("the card table refuses any other cost of this option");
+            };
+            let among = ctx
+                .noun(chosen.filter, Kind::Permanent)
+                .plural(Kind::Permanent);
+            let removed = format!(
+                "remove any number of {} counters from among {among} you control",
+                kind.name()
+            );
+            (true, reducing_line(&removed, generic, "counter removed"))
         }
         CastingOption::Awaken { cost, counters } => {
             let price = mana_text(cost);
