@@ -42,6 +42,7 @@ pub mod scenarios {
             .battlefield(P0, &LANDS)
             .battlefield(P1, &[Prop::Vanilla, Prop::Flier])
             .actions(&[
+                ME.passes(),
                 THEM.attacks_with(Prop::Vanilla),
                 THEM.answers(DecisionKind::AttackTarget, Pick::Player { player: P0 }),
                 THEM.attacks_with(Prop::Flier),
@@ -73,6 +74,7 @@ pub mod scenarios {
             )
             .battlefield(P1, &[Prop::Vanilla])
             .actions(&[
+                ME.passes(),
                 THEM.attacks_with(Prop::Vanilla),
                 THEM.chooses(DecisionKind::AttackTarget, Prop::Planeswalker),
                 THEM.passes(),
@@ -91,6 +93,7 @@ pub mod scenarios {
             .battlefield(P0, &LANDS)
             .battlefield(P1, &[Prop::Vanilla])
             .actions(&[
+                ME.passes(),
                 THEM.attacks_with(Prop::Vanilla),
                 THEM.passes(),
                 ME.casts(PORTAL),
