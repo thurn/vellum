@@ -21,5 +21,17 @@ pub static CARD: CardDef = Printed::FracturedPowerstone
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const STONE: &str = Card::FracturedPowerstone;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Rolling the planar die with Ichor Elixir does nothing outside Planechase",
+    )
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[STONE, Card::IchorElixir])
+    .actions(&[
+        ME.activates(STONE, 1),
+        Resolve,
+        ME.tapped(STONE, 1),
+        ME.life(20),
+    ])];
 }

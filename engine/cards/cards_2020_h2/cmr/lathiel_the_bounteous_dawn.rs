@@ -53,6 +53,32 @@ pub mod scenarios {
             ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
             ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
         ]),
+        Scenario::new("Lathiel splits a chosen total between two creatures")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(LATHIEL).counters(CounterKind::PlusOne, 1),
+                    Permanent::new(Prop::Vanilla),
+                    Permanent::new(Prop::GreenCreature),
+                ],
+            )
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(LATHIEL),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.passes(),
+                ME.target_count(2),
+                ME.targets(Prop::Vanilla),
+                ME.targets(Prop::GreenCreature),
+                ME.chooses_number(3),
+                ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 2 }),
+                Resolve,
+                ME.counters(Prop::Vanilla, CounterKind::PlusOne, 2),
+                ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 1),
+            ]),
         BASE.titled("Lathiel may distribute no counters").actions(&[
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),

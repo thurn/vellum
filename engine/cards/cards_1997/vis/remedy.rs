@@ -22,5 +22,30 @@ pub static CARD: CardDef = Printed::Remedy
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const REMEDY: &str = Card::Remedy;
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Remedy's shield is used up across two damage events",
+    )
+    .at(1, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[REMEDY, BOLT, BOLT])
+    .battlefield(
+        P0,
+        &[Card::Plains, Card::Plains, Card::Mountain, Card::Mountain],
+    )
+    .actions(&[
+        ME.casts(REMEDY),
+        ME.target_count(1),
+        ME.targets_player(P0),
+        Resolve,
+        ME.casts(BOLT),
+        ME.targets_player(P0),
+        Resolve,
+        ME.life(20),
+        ME.casts(BOLT),
+        ME.targets_player(P0),
+        Resolve,
+        ME.life(19),
+    ])];
 }
