@@ -20,10 +20,8 @@ static SPELLS: ManaRestriction = ManaRestriction {
 };
 
 /// "The total power of attacking creatures", whoever controls them.
-const ATTACKING_POWER: Amount = Amount::Power(permanents(Filter::All(&[
-    Filter::Attacking,
-    creature(),
-])));
+const ATTACKING_POWER: Amount =
+    Amount::Power(permanents(Filter::All(&[Filter::Attacking, creature()])));
 
 pub static CARD: CardDef = Printed::KlauthUnrivaledAncient
     .keywords(Keywords::FLYING.union(Keywords::HASTE))
@@ -43,31 +41,33 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("the mana is split among colors, casts a spell after combat and then empties")
-            .battlefield(P0, &[KLAUTH, Prop::Equipment])
-            .hand(P0, &[Prop::GreenWhiteCreature])
-            .actions(&[
-                ME.attacks_with(KLAUTH),
-                Resolve,
-                color(Colors::GREEN),
-                color(Colors::WHITE),
-                color(Colors::RED),
-                color(Colors::BLUE),
-                ME.mana(ManaColor::Green, 1),
-                ME.mana(ManaColor::Red, 1),
-                advance_to(1, TurnStep::PostcombatMain),
-                ME.mana(ManaColor::Green, 1),
-                ME.can_activate(Prop::Equipment, false),
-                ME.casts(Prop::GreenWhiteCreature),
-                stack(1),
-                ME.mana(ManaColor::Green, 0),
-                Resolve,
-                ME.controls(Prop::GreenWhiteCreature, 1),
-                advance_to(1, TurnStep::End),
-                ME.mana(ManaColor::Blue, 1),
-                advance_to(2, TurnStep::Upkeep),
-                ME.mana(ManaColor::Blue, 0),
-            ]),
+        Scenario::new(
+            "the mana is split among colors, casts a spell after combat and then empties",
+        )
+        .battlefield(P0, &[KLAUTH, Prop::Equipment])
+        .hand(P0, &[Prop::GreenWhiteCreature])
+        .actions(&[
+            ME.attacks_with(KLAUTH),
+            Resolve,
+            color(Colors::GREEN),
+            color(Colors::WHITE),
+            color(Colors::RED),
+            color(Colors::BLUE),
+            ME.mana(ManaColor::Green, 1),
+            ME.mana(ManaColor::Red, 1),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.mana(ManaColor::Green, 1),
+            ME.can_activate(Prop::Equipment, false),
+            ME.casts(Prop::GreenWhiteCreature),
+            stack(1),
+            ME.mana(ManaColor::Green, 0),
+            Resolve,
+            ME.controls(Prop::GreenWhiteCreature, 1),
+            advance_to(1, TurnStep::End),
+            ME.mana(ManaColor::Blue, 1),
+            advance_to(2, TurnStep::Upkeep),
+            ME.mana(ManaColor::Blue, 0),
+        ]),
         Scenario::new("an attacker returned in response no longer counts")
             .battlefield(P0, &[KLAUTH, Prop::GreenWhiteCreature])
             .battlefield(P1, &[Card::Island, Card::Island, Card::Island])
