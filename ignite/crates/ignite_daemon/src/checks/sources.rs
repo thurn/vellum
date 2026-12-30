@@ -523,6 +523,12 @@ pub(crate) fn read_stats(
 
     let mut number = 0;
     let mut fetch = |path: &str| {
+        // A sweep of deferred checks stops for a train, and a large record has 170 pages.
+        if tip.is_some() && crate::steps::stop_requested() {
+            return Err(Error::Unreachable(format!(
+                "the round stopped while it read {family}, after {number} pages"
+            )));
+        }
         number += 1;
         let _waiting = crate::steps::waiting(format!(
             "the hub for GET /checks/stats ({family}, page {number})"

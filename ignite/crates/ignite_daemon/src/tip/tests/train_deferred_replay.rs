@@ -225,3 +225,80 @@ fn a_deferred_listing_stops_and_yields_when_a_replay_waits() {
     assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
     assert!(verifier.next_candidate(&fleet.linux).unwrap().is_none());
 }
+
+/// A sweep reads a family's record when the family's turn comes. On December 30 the record of
+/// one family, with 1.4 million checks, took 874 seconds to read, and a sweep read it before it
+/// ran any check, though that family was the last to run.
+#[test]
+fn a_sweep_runs_an_overdue_family_before_it_reads_the_record_of_a_later_one() {
+    let (fleet, expensive, old) = promoting();
+    let mut verifier = fleet.local();
+    ship(&fleet, &mut verifier);
+    let work = fleet.world.work.clone();
+    // The hub knows no costs, so 51 checks make batches of 50 and 1. The second one's check has
+    // waited longest.
+    let now = fleet.world.clock.now();
+    let zetas: Vec<TipCheck> = (0..51)
+        .map(|i| {
+            let mut check = old.clone();
+            check.check = name(&format!("zeta:{i:02}"));
+            check.key.check = check.check.clone();
+            check
+        })
+        .collect();
+    {
+        let mut scoring = work.scoring.lock().unwrap();
+        let records = &mut scoring.as_mut().unwrap().checks;
+        let template = records.iter().find(|r| r.check == old.check).unwrap();
+        let template = template.clone();
+        records.extend(zetas.iter().enumerate().map(|(i, check)| {
+            let mut record = template.clone();
+            record.check = check.check.clone();
+            let hours = if i == 50 { 10. } else { 5. };
+            record.last_result = Some(now.plus_seconds(-hours * 3600.));
+            record
+        }));
+    }
+    let mut checks = vec![expensive.clone()];
+    checks.extend(zetas.iter().cloned());
+    work.set_checks(&commit(CUT), checks);
+    let ages = VerdictAges {
+        measured_at: now,
+        families: [(&expensive, 26.), (&old, 11.)]
+            .map(|(check, hours)| FamilyVerdictAge {
+                family: check.family.clone(),
+                check: check.check.clone(),
+                newest: now.plus_seconds(-hours * 3600.),
+                checks: 1,
+            })
+            .to_vec(),
+    };
+    fleet
+        .db
+        .lock()
+        .unwrap()
+        .execute(
+            "INSERT OR REPLACE INTO meta(key, value) VALUES ('family_verdict_ages', ?1)",
+            [serde_json::to_string(&ages).unwrap()],
+        )
+        .unwrap();
+    work.scored_families.lock().unwrap().clear();
+    let read_before = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let (seen, reads) = (read_before.clone(), work.clone());
+    work.before_batches.lock().unwrap().insert(
+        expensive.family.clone(),
+        std::sync::Arc::new(move || {
+            *seen.lock().unwrap() = Some(reads.scored_families.lock().unwrap().clone());
+        }),
+    );
+    let before = work.runs().len();
+    round(&fleet, &mut verifier);
+    let ran = ran_at(&fleet, CUT, before);
+    assert_eq!(ran.len(), 52);
+    assert_eq!(ran[0], expensive.check);
+    assert_eq!(*read_before.lock().unwrap(), Some(Vec::new()));
+    // The record of `zeta` is read once its turn comes, and puts its older batch first.
+    assert_eq!(ran[1], zetas[50].check);
+    let zeta = std::collections::BTreeSet::from([old.family]);
+    assert_eq!(*work.scored_families.lock().unwrap(), [zeta]);
+}

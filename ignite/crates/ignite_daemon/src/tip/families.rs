@@ -174,7 +174,10 @@ struct Round<'a> {
     claim_scopes: BTreeMap<&'a str, (Os, bool)>,
     /// The result key of each check to run, which the hub looks up for a stored result.
     keys: HashMap<&'a CheckName, &'a ResultKey>,
+    /// The families to run. A [`RunPhase::Deferred`] sweep queues them with no batches and cuts
+    /// each family's when its turn comes (see [`Round::cut_deferred`]).
     queue: Mutex<VecDeque<FamilyBatches>>,
+    to_run: &'a [&'a TipCheck],
     /// Families that require at least one exclusive (capacity-one) resource on this machine.
     exclusive: HashSet<String>,
     families: Vec<String>,
@@ -304,7 +307,15 @@ impl Round<'_> {
         failed: &(impl Fn(&str, &[ResultKey]) + Sync),
     ) {
         let _entered = activity.map(crate::steps::Activity::enter);
-        while let Some((family, batches)) = take() {
+        while let Some((family, mut batches)) = take() {
+            if self.phase == RunPhase::Deferred {
+                batches = self.cut_deferred(&family);
+                // Reading a large family's record takes minutes, and a train may need the
+                // machine by now.
+                if self.should_stop() {
+                    break;
+                }
+            }
             let left = match self.lookup(&family, &batches) {
                 Lookup::Elsewhere => continue,
                 Lookup::Left(left) => Some(left),
@@ -322,6 +333,30 @@ impl Round<'_> {
             }
             lock(&self.runs).extend(runs);
         }
+    }
+
+    /// The batches of `family` in a sweep, the longest wait for a verdict first. The family's
+    /// costs and record are read here, so that no other family waits for them.
+    fn cut_deferred(&self, family: &str) -> Vec<(u32, Vec<CheckName>)> {
+        let checks: Vec<&TipCheck> = self
+            .to_run
+            .iter()
+            .copied()
+            .filter(|check| check.family == family)
+            .collect();
+        let work = &self.verifier.work;
+        let claim = work.tip_claim_seconds().get(family).copied();
+        let costs = |family: &str| {
+            let costs = family_costs(self.ctx, self.tip, family, claim);
+            lock(&self.costs).insert(family.to_owned(), costs.clone());
+            costs
+        };
+        let cut = batches(&self.verifier.listed, &checks, &costs, &work.single_batch());
+        let numbered = cut.into_iter().map(|(_, batch, names)| (batch, names));
+        let mut queued = (family.to_owned(), numbered.collect());
+        self.verifier
+            .sweep_batches(self.ctx, self.tip, &checks, &mut queued);
+        queued.1
     }
 
     /// The next family to run, or `None` when none is left or the round should stop.
@@ -875,18 +910,20 @@ impl TipVerifier {
             lock(&cut_by).insert(family.to_owned(), costs.clone());
             costs
         };
-        let mut queue = by_family(batches(
-            &self.listed,
-            to_run,
-            &costs,
-            &self.work.single_batch(),
-        ));
+        let mut queue = if phase == RunPhase::Deferred {
+            let families = self.sweep_families(ctx, tip, to_run).into_iter();
+            families.map(|family| (family, Vec::new())).collect()
+        } else {
+            let single = self.work.single_batch();
+            by_family(batches(&self.listed, to_run, &costs, &single))
+        };
         if phase == RunPhase::Train {
             self.rank_train_queue(ctx, to_run, tip, &mut queue);
         }
-        self.carried_first(&mut queue);
-        if phase.yields() {
-            super::train::oldest_first(&mut queue, to_run);
+        if phase == RunPhase::Held {
+            super::train::callers_order(&mut queue, to_run);
+        } else {
+            self.carried_first(&mut queue);
         }
         if phase == RunPhase::Train {
             self.publish_portable(ctx, &queue, to_run);
@@ -906,6 +943,7 @@ impl TipVerifier {
                 .map(|check| (&check.check, &check.key))
                 .collect(),
             queue: Mutex::new(queue.into()),
+            to_run,
             exclusive: super::run_plan::exclusive_resources(ctx, &self.host, self.work.as_ref())
                 .into_keys()
                 .collect(),

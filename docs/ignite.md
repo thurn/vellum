@@ -6845,6 +6845,17 @@ generation it has passed.
   until trains ended them. `client-corpus-coverage` (43 checks), `client-test`
   (1,903) and `rust` (10,211) had waited an hour or two less, never had a turn,
   and all five families went over 24 hours without a verdict.
+- A sweep orders the families by upkeep's hourly measure, and reads the hub's
+  check record of a family, and its costs, only when the family's turn comes.
+  The record orders the family's batches, so a family with one batch needs none.
+  Records are read before the first check runs only for families that upkeep has
+  not measured and, when several families have waited more than half the bound,
+  for those, whose costs the rule above needs. A read stops at its next page when a train needs the machine.
+  Until December 30, 2026 a sweep read the record of every family before it ran
+  a check. On multivac that day the record of `script`, with 1,419,499 checks,
+  took 863 and 874 seconds in two sweeps, and a train ended the first with
+  313,486 checks still owed. `client-test` and four other families went over 24
+  hours without a verdict.
 - It runs in the `tip` class on the cores train verification leaves free. Before
   each family and batch, once its listing is made, and each minute while a batch
   runs, it asks the hub whether a train needs its platform: a new cut, a

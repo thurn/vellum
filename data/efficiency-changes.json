@@ -6150,5 +6150,10 @@
     "label": "`ignite test` refuses a `rust:` name that no engine package could hold, such as a test of another workspace or a card's name, before listing the family. It listed the whole family, which compiled all 44 card crates: 16 of the 198 builds of 44 or more crates in the 24 hours to 12:35 PM Pacific on December 30, 2026, about 4 CPU-hours.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A sweep of deferred checks reads a family's check record and costs when the family's turn comes, not every family's before the first check. On December 30, 2026 the record of `script` took 863 and 874 seconds to read in two sweeps on one machine, and five families went over 24 hours without a verdict.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]
