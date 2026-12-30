@@ -8,6 +8,7 @@
 //! Treasure token.
 //! Sacrifice five Treasures: Put five +1/+1 counters on Jolene.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

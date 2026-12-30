@@ -15507,5 +15507,17 @@
     "card": "Game Plan",
     "scenario": "Too little help returns Game Plan to its owner's hand with nothing tapped",
     "gap": "The Forge harness can't begin a cast that its caster then can't pay for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Audacious Swap",
+    "scenario": "generated 16: cast with options 1 from hand with a stolen creature",
+    "gap": "Each engine shuffles the library in its own order, and the opponent's holds different cards, so which card is exiled from its top after the permanent is shuffled in differs from Vellum's. The exporter has no way to script the order a shuffle gives. The card's hand-written scenarios use libraries of one card name."
+  },
+  {
+    "oracle": "forge",
+    "card": "Audacious Swap",
+    "scenario": "generated 16: cast with options 1 from hand with a stolen creature",
+    "gap": "Each engine shuffles the library in its own order, and the opponent's holds different cards, so which card is exiled from its top after the permanent is shuffled in differs from Vellum's. The exporter has no way to script the order a shuffle gives. The card's hand-written scenarios use libraries of one card name."
   }
 ]

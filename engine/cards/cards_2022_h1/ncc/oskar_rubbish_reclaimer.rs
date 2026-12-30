@@ -5,6 +5,7 @@
 //! This spell costs {1} less to cast for each different mana value among cards in your graveyard.
 //! Whenever you discard a nonland card, you may cast it from your graveyard.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

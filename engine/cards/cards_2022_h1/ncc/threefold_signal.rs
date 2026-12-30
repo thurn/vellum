@@ -7,6 +7,7 @@
 //! for each time you paid its replicate cost. You may choose new targets for the copies. A copy of
 //! a permanent spell becomes a token.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

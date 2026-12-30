@@ -7,6 +7,7 @@
 //! down. Cast it on a later turn for its foretell cost.)
 //! Whenever you cast your second spell each turn, goad target creature an opponent controls.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
