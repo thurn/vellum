@@ -1,7 +1,17 @@
 //! "When damage is prevented this way" ([`Effect::PreventDamage`]'s `then`) and "for each color"
 //! ([`Effect::ForEachColor`]): the shape each instruction needs.
 
+mod sources;
+mod targets;
+
+pub(crate) use targets::deals_to_spells_target;
+pub(super) use targets::spells_targets;
+
+use sources::{all_from_sources, of_spent_color};
+use targets::{about_a_target, deals_on, names_dealing};
+
 use super::{Checked, Malformed};
+use crate::Filter;
 use crate::ability::Behavior;
 use crate::continuous::{Replaced, Replacement, Rewrite};
 use crate::definition::{CardDef, Face};
@@ -12,7 +22,6 @@ use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::prompt::Purpose;
 use crate::trigger::TriggerEvent;
-use crate::{ChosenKind, Filter};
 
 /// Whether the engine deals the damage of `effect` as it says. Excess damage goes to the controller
 /// of a permanent, so to no player's. Damage that can't be prevented is neither divided nor dealt to
@@ -78,8 +87,8 @@ const fn names_only_a_type(filter: &Filter) -> bool {
 /// one target. Or it belongs to a shield about one target ([`about_a_target`]): on all or the next
 /// of the damage it deals, for as much life, or on an amount it is dealt, for as many counters. A [`Prevention::AllFromSources`]
 /// or [`Prevention::AllFromAnySource`] is about damage to you and the permanents of a filter, or a
-/// [`Prevention::AllFromAnySource`] about damage to everything. The body of an [`Effect::ForEachColor`] is
-/// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
+/// [`Prevention::AllFromAnySource`] about damage to everything.
+/// The body of an [`Effect::ForEachColor`] has a shape of its own ([`for_each_color`]).
 #[allow(
     clippy::wildcard_enum_match_arm,
     reason = "only these two instructions have a shape to check"
@@ -87,6 +96,10 @@ const fn names_only_a_type(filter: &Filter) -> bool {
 pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
     let face = scope.face;
     match effect {
+        Effect::PreventDamage {
+            from: Some(Filter::SharesColorWithActivationMana),
+            ..
+        } => of_spent_color(scope.ability, effect),
         Effect::PreventDamage {
             prevention: Prevention::AllFrom(_) | Prevention::NextFrom(..) | Prevention::AllThen(_),
             ..
@@ -166,24 +179,35 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
                 Err(Malformed::PreventionRider)
             }
         }
-        Effect::ForEachColor(Effect::Sequence(
-            [
-                Effect::Choose {
-                    among: Objects::All { .. },
-                    prompt,
-                    optional: false,
-                    hidden: false,
-                    ..
-                },
-                Effect::AddCounters {
-                    objects: Objects::Those,
-                    count: Amount::Fixed(_),
-                    ..
-                },
-            ],
-        )) if matches!(prompt.purpose, Purpose::ChooseOfColor) => Ok(()),
-        Effect::ForEachColor(_) => Err(Malformed::ForEachColor),
+        Effect::ForEachColor(body) => for_each_color(body),
         _ => Ok(()),
+    }
+}
+
+/// The body of an [`Effect::ForEachColor`] is a choice and the counters put on what was chosen
+/// ([`Malformed::ForEachColor`]).
+const fn for_each_color(body: &Effect) -> Checked {
+    if let Effect::Sequence(
+        [
+            Effect::Choose {
+                among: Objects::All { .. },
+                prompt,
+                optional: false,
+                hidden: false,
+                ..
+            },
+            Effect::AddCounters {
+                objects: Objects::Those,
+                count: Amount::Fixed(_),
+                ..
+            },
+        ],
+    ) = body
+        && matches!(prompt.purpose, Purpose::ChooseOfColor)
+    {
+        Ok(())
+    } else {
+        Err(Malformed::ForEachColor)
     }
 }
 
@@ -292,107 +316,6 @@ const fn all_then(effect: &Effect) -> Checked {
         Err(Malformed::NotYet(
             "`Prevention::AllThen` but for counters on the target it shields, or life for the damage that the permanents of a filter would deal",
         ))
-    }
-}
-
-/// [`Prevention::AllFromSources`] and [`Prevention::AllFromAnySource`] shield you and the
-/// permanents of a filter, or everything, with a `from` filter that needs no resolution. The
-/// latter may also shield a target from sources of a color or type, or of the color of your choice.
-const fn all_from_sources(effect: &Effect) -> Checked {
-    let Effect::PreventDamage {
-        to,
-        prevention,
-        from,
-        side,
-        then,
-        ..
-    } = effect
-    else {
-        return Ok(());
-    };
-    let to_them = matches!(side, PreventSide::To) && then.is_none();
-    // "That creature ... by colorless sources": the shield is on the target and can't tell who
-    // cast the spell, so its filter may only read what the source is. A color of your choice is
-    // kept with the shield.
-    if to_them
-        && matches!(
-            effect,
-            Effect::PreventDamage {
-                to: Recipients::Permanents(Objects::Target(_))
-                    | Recipients::Both(Players::Target(_), Objects::Target(_)),
-                prevention: Prevention::AllFromAnySource,
-                from: Some(
-                    Filter::Colorless
-                        | Filter::Colored
-                        | Filter::ColorWords(_)
-                        | Filter::Types(_)
-                        | Filter::Chosen(ChosenKind::Color)
-                ),
-                ..
-            }
-        )
-    {
-        return Ok(());
-    }
-    // "Prevent all damage that sources of the color of your choice would deal this turn": one shield
-    // for everything, which keeps the color.
-    if to_them
-        && to.are_everything()
-        && matches!(
-            effect,
-            Effect::PreventDamage {
-                prevention: Prevention::AllFromAnySource,
-                from: Some(Filter::Chosen(ChosenKind::Color)),
-                combat_only: false,
-                ..
-            }
-        )
-    {
-        return Ok(());
-    }
-    // Each shield is on you, whom its filters read as "you", and outlasts the resolution.
-    let yours = matches!(
-        to,
-        Recipients::Players(Players::You)
-            | Recipients::Permanents(Objects::All {
-                zone: Zone::Battlefield,
-                ..
-            })
-            | Recipients::Both(
-                Players::You,
-                Objects::All {
-                    zone: Zone::Battlefield,
-                    ..
-                }
-            )
-    );
-    // "Prevent all damage that would be dealt this turn by non-Human sources": a shield on each
-    // player and one on each for the permanents they control, so that none ends as another player
-    // leaves the game. The filter must not say "you", which each player's shield would read as that
-    // player.
-    let everyone = matches!(prevention, Prevention::AllFromAnySource)
-        && to.are_everything()
-        && matches!(to, Recipients::Both(_, Objects::InZoneOf { .. }))
-        && matches!(from, Some(from) if names_only_a_type(from));
-    // "Prevent all damage that creatures would deal to players this turn": a shield on each
-    // player. As above, the filter must not say "you".
-    let all_players = matches!(
-        prevention,
-        Prevention::AllFromSources | Prevention::AllFromAnySource
-    ) && matches!(to, Recipients::Players(Players::EachPlayer))
-        && matches!(from, Some(from) if names_only_a_type(from));
-    match from {
-        Some(from) if (yours || everyone || all_players) && to_them => {
-            // Only a shield on a target, or one for everything, keeps what was chosen.
-            if from.needs_a_resolution() || from.reads_chosen() {
-                Err(Malformed::ShieldFilter)
-            } else {
-                Ok(())
-            }
-        }
-        _ => Err(Malformed::NotYet(
-            "`Prevention::AllFromSources` or `Prevention::AllFromAnySource` without a `from`, or for anything but damage to you and the permanents of a filter, or to everything from sources of given characteristics",
-        )),
     }
 }
 
@@ -565,74 +488,6 @@ pub(crate) const fn puts_prevented_counters(ability: &crate::Ability) -> bool {
     )
 }
 
-/// Whether `effect`, a prevention of the spell or activated `ability`, shields or is against its one
-/// target and `rider` follows it: "The next time target creature would deal damage this turn, prevent
-/// that damage" or "prevent all damage target spell would deal this turn", and "you gain life equal
-/// to the damage prevented this way". Or "prevent the next 3 damage that would be dealt to target
-/// creature this turn", and "for each 1 damage prevented this way, put a +1/+1 counter on that
-/// creature".
-const fn about_a_target(ability: &crate::Ability, effect: &Effect, rider: &crate::Ability) -> bool {
-    let Effect::PreventDamage {
-        to: Recipients::Permanents(Objects::Target(target)),
-        prevention,
-        from: None,
-        side,
-        ..
-    } = effect
-    else {
-        return false;
-    };
-    let [spec] = ability.targets() else {
-        return false;
-    };
-    let one = target.index() == 0
-        && spec.count == 1
-        && matches!(
-            ability.kind(),
-            crate::AbilityKind::Spell | crate::AbilityKind::Activated
-        );
-    let permanent = matches!(spec.kind, crate::TargetKind::Permanent);
-    one && match side {
-        PreventSide::By => {
-            (permanent || matches!(spec.kind, crate::TargetKind::Spell))
-                && matches!(prevention, Prevention::All | Prevention::NextTime)
-                && gains_prevented_life(rider)
-        }
-        PreventSide::To => {
-            permanent
-                && matches!(prevention, Prevention::Next(_) | Prevention::NextAmount(_))
-                && !matches!(prevention, Prevention::NextAmount(Amount::Divided { .. }))
-                && puts_prevented_counters(rider)
-        }
-        PreventSide::ToAndBy | PreventSide::ByToPlayers => false,
-    }
-}
-
-/// Whether `ability` is "if damage is prevented this way, [this] deals that much damage to any
-/// target": what a shield of the face's spell does for a target of that spell
-/// ([`crate::effect::build::deals_prevented_damage`],
-/// [`crate::effect::build::deals_prevented_damage_to_target`]).
-pub(crate) const fn deals_to_spells_target(ability: &crate::Ability) -> bool {
-    deals_to_target(ability, 0) || deals_to_target(ability, 1)
-}
-
-/// [`deals_to_spells_target`] of the target at the place `spec`.
-const fn deals_to_target(ability: &crate::Ability, spec: usize) -> bool {
-    matches!(
-        ability.replacement(),
-        Some(Replacement {
-            replaces: Replaced::None,
-            rewrite: Rewrite::Also,
-        })
-    ) && matches!(
-        ability.body(),
-        Behavior::Data(Effect::DealDamage {
-            to: Recipients::Both(Players::Target(player), Objects::Target(permanent)),
-            amount: Amount::Carried,
-        }) if player.index() == spec && permanent.index() == spec
-    )
-}
-
 /// A card of several faces has at most one ability that [`deals_to_spells_target`]: a shield against
 /// a chosen source finds it by its card alone ([`CardDef::deals_prevented`]).
 pub(super) const fn card(card: &CardDef) -> Checked {
@@ -649,124 +504,6 @@ pub(super) const fn card(card: &CardDef) -> Checked {
     } else {
         Ok(())
     }
-}
-
-/// The targets of the face's ability whose shield deals the damage: its spell ability, or an
-/// activated ability whose prevention has a `then`. None without either.
-#[allow(
-    clippy::wildcard_enum_match_arm,
-    reason = "only a prevention has a rider"
-)]
-pub(super) const fn spells_targets(face: &Face) -> &'static [crate::TargetSpec] {
-    let mut i = 0;
-    while i < face.abilities.len() {
-        let ability = &face.abilities[i];
-        let shields = match ability.kind() {
-            crate::AbilityKind::Spell => true,
-            crate::AbilityKind::Activated => matches!(
-                ability.body(),
-                Behavior::Data(Effect::PreventDamage { then: Some(_), .. })
-            ),
-            _ => false,
-        };
-        if shields {
-            return ability.targets();
-        }
-        i += 1;
-    }
-    &[]
-}
-
-/// Whether `ability` of `face` is one that [`deals_to_spells_target`].
-const fn names_dealing(face: &Face, ability: AbilityIx) -> bool {
-    ability.index() < face.abilities.len()
-        && deals_to_spells_target(&face.abilities[ability.index()])
-}
-
-/// The checks of a prevention whose `then`, `rider`, [`deals_to_spells_target`]: the spell `ability`
-/// shields its first target from an amount of damage and deals it to its second; or shields its
-/// controller and their permanents and deals it to its only target; or the spell or activated
-/// ability shields its controller alone and deals it to its only target. The shield of its controller
-/// and their permanents may be against any one source of its controller's choice, which keeps neither
-/// a filter for the source to pass again nor which ability deals the damage: the face has only one
-/// that could.
-const fn deals_on(scope: super::Scope<'_>, rider: &crate::Ability, effect: &Effect) -> Checked {
-    let ability = scope.ability;
-    let shields_yours = matches!(
-        effect,
-        Effect::PreventDamage {
-            to,
-            prevention: Prevention::Next(_) | Prevention::NextAmount(_),
-            from,
-            side: PreventSide::To,
-            combat_only: false,
-            ..
-        } if to.is_you_and_yours()
-            && (from.is_none()
-                || matches!(from, Some(Filter::Any)) && scope.face.deals_prevented() == 1)
-            || matches!(to, Recipients::Players(Players::You)) && from.is_none()
-    );
-    if shields_yours && deals_to_target(rider, 0) && one_target(ability) {
-        return Ok(());
-    }
-    let shields_the_first = matches!(
-        effect,
-        Effect::PreventDamage {
-            to: Recipients::Permanents(Objects::Target(first)),
-            prevention: Prevention::Next(_) | Prevention::NextAmount(_),
-            from: None,
-            side: PreventSide::To,
-            ..
-        } if first.index() == 0
-            && !matches!(
-                effect,
-                Effect::PreventDamage {
-                    prevention: Prevention::NextAmount(Amount::Divided { .. }),
-                    ..
-                }
-            )
-    );
-    if shields_the_first && deals_to_target(rider, 1) && two_targets(ability) {
-        Ok(())
-    } else {
-        Err(Malformed::PreventionRider)
-    }
-}
-
-/// Whether `ability` is a spell or activated ability with one target, "any target" or "target
-/// player or planeswalker".
-const fn one_target(ability: &crate::Ability) -> bool {
-    matches!(
-        ability.kind(),
-        crate::AbilityKind::Spell | crate::AbilityKind::Activated
-    ) && matches!(
-        ability.targets(),
-        [crate::TargetSpec {
-            kind: crate::TargetKind::PermanentOrPlayer,
-            count: 1,
-            ..
-        }]
-    )
-}
-
-/// Whether `ability` is a spell with two targets, one permanent and one player or permanent.
-const fn two_targets(ability: &crate::Ability) -> bool {
-    matches!(ability.kind(), crate::AbilityKind::Spell)
-        && matches!(
-            ability.targets(),
-            [
-                crate::TargetSpec {
-                    kind: crate::TargetKind::Permanent,
-                    count: 1,
-                    ..
-                },
-                crate::TargetSpec {
-                    kind: crate::TargetKind::PermanentOrPlayer,
-                    count: 1,
-                    ..
-                },
-            ]
-        )
 }
 
 /// Whether `ability` of `face` is written with [`crate::Trigger::REFLEXIVE`].

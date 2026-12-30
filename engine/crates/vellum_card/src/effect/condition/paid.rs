@@ -40,6 +40,7 @@ impl Condition {
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
             | Condition::IsExtraTurn
+            | Condition::MostCommonColor(_)
             | Condition::ItIs(_)
             | Condition::EnteredOrCastFromYour(_)
             | Condition::FirstOfTurn(_)

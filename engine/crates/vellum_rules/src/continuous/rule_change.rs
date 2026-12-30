@@ -382,6 +382,9 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)

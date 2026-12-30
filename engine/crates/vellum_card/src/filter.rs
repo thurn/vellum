@@ -172,6 +172,20 @@ pub enum Filter {
     SharesColorWith(&'static Filter),
     /// Shares a color with the top card of "your" library ([`shares_color_with_library_top`]).
     SharesColorWithLibraryTop,
+    /// "Shares a color with the most common color among all permanents or a color tied for most
+    /// common", counted as [`crate::Condition::MostCommonColor`] counts. A colorless object shares
+    /// none ([CR 105.2c]): "A colorless object has no color."
+    ///
+    /// [CR 105.2c]: https://yawgatog.com/resources/magic-rules/#R1052c
+    SharesMostCommonColor,
+    /// "Shares a color with the spell most recently cast this turn", whoever cast it and whatever
+    /// became of it. Nothing does before the turn's first spell or after a colorless one. A copy
+    /// that was not cast isn't one of them (see CR 707.10).
+    SharesColorWithLastSpellCast,
+    /// "Shares a color with the mana spent on this activation cost": the source of
+    /// [`crate::Effect::PreventDamage`] in an activated ability. Colorless mana has no color, and
+    /// no mana was spent on a copy of the ability.
+    SharesColorWithActivationMana,
     /// Shares a land type with some permanent the inner filter accepts, read for the same "you":
     /// Hiveheart Shaman's "a basic land card that doesn't share a land type with a land you
     /// control", under [`Filter::Not`]. Every subtype of a land counts, not the basic ones alone

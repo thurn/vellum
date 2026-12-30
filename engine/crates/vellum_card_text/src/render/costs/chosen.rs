@@ -58,6 +58,10 @@ impl Ctx {
                 unreachable!("said by `counters_among`, `put_counters` or `exiles`")
             }
         };
+        // "Sacrifice enchanted creature".
+        if chosen.is_host() {
+            return Some(format!("{verb} {}", self.attached_to()));
+        }
         let kind = match chosen.zone {
             Zone::Stack => Kind::Spell,
             Zone::Battlefield | Zone::Nowhere => Kind::Permanent,

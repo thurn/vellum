@@ -337,6 +337,9 @@ impl Scope<'_> {
             | Filter::CouldEnchant(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => self.objects(objects),
+            Filter::SharesColorWithActivationMana => Err(Malformed::NotYet(
+                "the mana spent on an activation outside a shield against a chosen source",
+            )),
             // Only the spell that made the ability trigger is read, on the stack or as it last was.
             Filter::CouldBeTargetedBy(spell @ crate::Objects::TriggeredOn) => self.objects(spell),
             Filter::CouldBeTargetedBy(_) => Err(Malformed::NotYet(
@@ -449,6 +452,8 @@ impl Scope<'_> {
             | Filter::HasNonManaActivatedAbility
             | Filter::HasTapAbility
             | Filter::SharesColorWithLibraryTop
+            | Filter::SharesMostCommonColor
+            | Filter::SharesColorWithLastSpellCast
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic

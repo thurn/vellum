@@ -45,6 +45,9 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::Colored
         | Filter::OwnedByController
         | Filter::Tapped

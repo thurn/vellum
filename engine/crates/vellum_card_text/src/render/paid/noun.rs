@@ -160,6 +160,14 @@ impl Ctx {
                 .or_else(|| additional.into_iter().find_map(taken))
                 .or_else(|| keyed.filter_map(taken).find_map(card_type))
         });
+        // "Sacrifice enchanted creature": afterwards "the sacrificed creature".
+        if let (Some(verb), Some(Filter::OneOf(Objects::AttachedTo))) =
+            (base.strip_suffix(" permanent"), filter)
+        {
+            let host = self.attached_to();
+            let noun = host.strip_prefix("enchanted ").unwrap_or("permanent");
+            return format!("{verb} {noun}");
+        }
         // A creature type sacrificed as a cost was "the sacrificed creature".
         let creature_type = matches!(filter, Some(Filter::SubtypeWord(word))
             if word.read(&self.words).card_type().contains(Types::CREATURE));

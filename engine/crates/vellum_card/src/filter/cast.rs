@@ -89,6 +89,18 @@ impl Filter {
         }
     }
 
+    /// Whether this is "that share a color with the spell most recently cast this turn", itself or
+    /// in a conjunction ([`Filter::SharesColorWithLastSpellCast`]), which a rule change that stops
+    /// spells being cast compares with the colors a spell would have
+    /// ([`crate::Governed::CastSpells`] with [`crate::When::Never`]).
+    pub fn is_of_last_spells_color(&self) -> bool {
+        if let Filter::All(filters) = self {
+            filters.iter().any(Self::is_of_last_spells_color)
+        } else {
+            matches!(self, Filter::SharesColorWithLastSpellCast)
+        }
+    }
+
     /// Visits each zone a spell may be cast from to pass this, as "spells you cast from your
     /// graveyard" asks: [`Filter::InZone`] in the `spells` of a [`crate::Governed::SpellCosts`],
     /// itself, in a conjunction, or as one of the alternatives of "from graveyards or from
@@ -453,6 +465,9 @@ impl Filter {
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
             | Filter::SharesColorWithLibraryTop
+            | Filter::SharesMostCommonColor
+            | Filter::SharesColorWithLastSpellCast
+            | Filter::SharesColorWithActivationMana
             | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)

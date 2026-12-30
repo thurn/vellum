@@ -3,13 +3,13 @@
 //!
 //! Implements: none. Notes and reads the kinds of thing that card conditions ask about.
 
-use vellum_card::{Filter, Span, Types, Words};
+use vellum_card::{Colors, Filter, Span, Types, Words};
 
 use super::Count;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Number as _, Queue as _};
+use crate::layout::{Layout, Number as _, Queue as _, Table as _};
 use crate::memos::Memo;
 use crate::player_set::PlayerSet;
 use crate::state::State;
@@ -149,6 +149,33 @@ impl<L: Layout> State<L> {
         }
         let kinds = L::Count::try_from_i64(kinds).ok_or(Full::here())?;
         self.note_kinds(t, Count::SpellTypesCast, None, player, kinds, false)?;
+        Ok(())
+    }
+
+    /// Notes `colors` as those of the spell most recently cast this turn, which `player` has just
+    /// cast ([`Count::LastSpellColors`]), in place of the one before. Nothing, in a game no card of
+    /// which asks ([`GameTable::tally_place`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the count's place is past those the layout keeps.
+    pub fn note_last_spell_colors(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        colors: Colors,
+    ) -> Result<(), Full> {
+        let Some(place) = t.tally_place(Count::LastSpellColors, Span::ThisTurn) else {
+            return Ok(());
+        };
+        for (seat, row) in self.trackers.counts.as_mut_slice().iter_mut().enumerate() {
+            let kept = (row.as_mut().get_mut(usize::from(place))).ok_or(Full::here())?;
+            *kept = if seat == player.index() {
+                L::Count::from(colors.0)
+            } else {
+                L::Count::ZERO
+            };
+        }
         Ok(())
     }
 

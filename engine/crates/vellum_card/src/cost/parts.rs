@@ -1,5 +1,6 @@
 //! The constructors of cost parts, and the tables a `const fn` points a cost at.
 
+mod enchanted;
 mod granter;
 mod reveal;
 

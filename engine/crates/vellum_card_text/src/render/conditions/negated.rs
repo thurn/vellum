@@ -1,7 +1,7 @@
 //! The words of a condition that must not hold: "if you don't control an artifact".
 
 use super::super::Ctx;
-use super::super::words::{be, number, starting};
+use super::super::words::{be, color_words, number, starting};
 use super::designations::{holding, time_of_day};
 use super::turn_history::cast_zone;
 use super::turns::{first_of_turn, invert_comparison};
@@ -196,6 +196,10 @@ impl Ctx {
             Condition::CompletedDungeonNamed(players, name) => {
                 self.completed_dungeon(players, name, true)
             }
+            Condition::MostCommonColor(color) => format!(
+                "{} is neither the most common color among all permanents nor tied for most common",
+                color_words(color)
+            ),
             Condition::CastSpellOfColor(players, colors) => {
                 self.cast_spell_of_color(players, colors, false)
             }

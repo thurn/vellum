@@ -1,7 +1,7 @@
 //! Wording for a condition that an object is of a kind or has a status: "if it's a land
 //! card", "if this creature isn't saddled".
 
-use super::super::filters::Kind;
+use super::super::filters::{Kind, MOST_COMMON_COLOR};
 use super::super::words::{be, list, was, with_article};
 use super::{Ctx, kind_of, whole_zone};
 use crate::cost::CostAction;
@@ -232,6 +232,11 @@ impl Ctx {
             let it = self.naming(objects, "it".to_owned());
             let by = self.met_earlier(*by);
             return Some(format!("{by} dealt damage to {it} this turn"));
+        }
+        // "If that permanent shares a color with the most common color among all permanents ...".
+        if filter == Filter::SharesMostCommonColor {
+            let it = self.objects(objects);
+            return Some(format!("{it} shares a color with {MOST_COMMON_COLOR}"));
         }
         let said = match filter {
             Filter::DealtDamageThisTurn => "was dealt damage this turn",

@@ -90,6 +90,7 @@ mod combat_roles;
 mod commander_casts;
 mod commander_colors;
 mod commander_modes;
+mod common_colors;
 mod companions;
 mod completed_dungeons;
 mod constrained_choices;

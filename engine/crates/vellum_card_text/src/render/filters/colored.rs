@@ -7,6 +7,18 @@ use crate::filter::Filter;
 use crate::render::words::{colors, list};
 use crate::words::Words;
 
+/// What [`Filter::SharesMostCommonColor`] compares colors with, in Oracle's words.
+pub(in crate::render) const MOST_COMMON_COLOR: &str =
+    "the most common color among all permanents or a color tied for most common";
+
+/// Says of `noun` "that shares a color with [something]", or "that share" of several.
+pub(super) fn shares_a_color(noun: &mut Noun, with: &str) {
+    noun.numbered_suffix(
+        format!("that shares a color with {with}"),
+        format!("that share a color with {with}"),
+    );
+}
+
 impl Ctx {
     /// Says "that's both red and white" of a spell that `filters` ask two colors of, in their
     /// order, and returns whether they do.

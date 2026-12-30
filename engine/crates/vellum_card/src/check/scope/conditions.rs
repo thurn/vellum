@@ -62,7 +62,11 @@ impl Scope<'_> {
                     "Condition::CycledThisNameAtLeast of more than Condition::CYCLES_COUNTED",
                 ))
             }
+            Condition::MostCommonColor(colors) if colors.0.count_ones() != 1 => Err(
+                Malformed::NotYet("Condition::MostCommonColor of anything but one color"),
+            ),
             Condition::Did
+            | Condition::MostCommonColor(_)
             | Condition::DidEach
             | Condition::PowerBecameThisWay(_)
             | Condition::DealtDamageToPlayer

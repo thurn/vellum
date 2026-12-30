@@ -135,7 +135,7 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
     chosen: &Chosen,
     words: Words,
 ) -> Bitboard<L::Slot> {
-    let x = this_colors(s, t, itself, chosen);
+    let (x, host_only) = (this_colors(s, t, itself, chosen), chosen.is_host());
     match chosen.zone {
         Zone::Battlefield if let CostAction::BeamUp { not_granter } = action => {
             let returned = eligible::<L, CAST_OR_ACTIVATE>(
@@ -156,7 +156,11 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             .filter(|&slot| {
                 !(chosen.other && slot == itself)
                     && s.controller(slot) == player
-                    && chosen.filter.matches_x(s, t, slot, player, &words, x)
+                    && if host_only {
+                        s.object(itself).attached_to() == Some(slot)
+                    } else {
+                        chosen.filter.matches_x(s, t, slot, player, &words, x)
+                    }
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
                     && (action != CostAction::Untap || can_untap_to_pay(s, t, slot))
                     && !(action == CostAction::Sacrifice && if CAST_OR_ACTIVATE {

@@ -1,5 +1,6 @@
 //! What "not [filter]" says: "nonland", "untapped", "you don't control".
 
+use super::colored::MOST_COMMON_COLOR;
 use super::{Ctx, Kind, Noun, alternatives, cast_from_place, combat};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -268,6 +269,10 @@ impl Ctx {
                 "that doesn't share a color with that card".to_owned(),
                 "that don't share a color with that card".to_owned(),
             ),
+            Filter::SharesMostCommonColor => noun.numbered_suffix(
+                format!("that doesn't share a color with {MOST_COMMON_COLOR}"),
+                format!("that don't share a color with {MOST_COMMON_COLOR}"),
+            ),
             Filter::CastFrom(zone) if zone != Zone::Hand => {
                 noun.suffix(format!("that wasn't cast from {}", cast_from_place(zone)));
             }
@@ -429,6 +434,8 @@ impl Ctx {
             | Filter::ChosenNumberIs(_)
             | Filter::Targets { .. }
             | Filter::SharesColorWithThis
+            | Filter::SharesColorWithLastSpellCast
+            | Filter::SharesColorWithActivationMana
             | Filter::InZone(_)
             | Filter::Unblocked
             | Filter::Blocking

@@ -167,6 +167,10 @@ pub(super) fn combined<L: Layout>(
         Filter::SharesColorWithLibraryTop => {
             s.shares_color_with_library_top(t, s.colors(t, slot), you)
         }
+        Filter::SharesMostCommonColor => s.colors(t, slot).intersects(s.most_common_colors(t)),
+        Filter::SharesColorWithLastSpellCast => {
+            s.colors(t, slot).intersects(s.last_spell_colors(t))
+        }
         Filter::SharesColorWith(other) => compared(s, t, other, (you, words, wide), |p| {
             s.colors(t, slot).0 & s.colors(t, p).0 != 0
         }),
@@ -360,6 +364,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
+        | Filter::SharesColorWithActivationMana
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_) => false,

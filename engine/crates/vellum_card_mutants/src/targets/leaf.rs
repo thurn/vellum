@@ -160,6 +160,7 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesMostCommonColor
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic
@@ -268,6 +269,11 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::SharesColorWithObjects(_) => {
             vec![("shares no type".to_owned(), Filter::Not(leak(filter)))]
         }
+        // Any color, and none.
+        Filter::SharesColorWithLastSpellCast | Filter::SharesColorWithActivationMana => vec![
+            ("filter anything".to_owned(), Filter::Any),
+            ("filter colorless".to_owned(), Filter::Colorless),
+        ],
         Filter::SharesCreatureTypeWithThis => vec![(
             "filter types Artifact".to_owned(),
             Filter::Types(Types::ARTIFACT),

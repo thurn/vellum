@@ -489,6 +489,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     zone_triggers::BY_CARD,
     zones::BY_CARD,
     duskmourn_clauses::BY_CARD,
+    common_colors::BY_CARD,
     source_colors::BY_CARD,
     source_damage::BY_CARD,
     spark_clauses::BY_CARD,

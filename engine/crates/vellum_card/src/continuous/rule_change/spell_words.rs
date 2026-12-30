@@ -44,6 +44,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         Filter::Types(types) if types == Types::INSTANT => "instants",
         Filter::Types(types) if types == Types::CREATURE => "creature spells",
         Filter::FaceDown => "face-down spells",
+        Filter::SharesColorWithLastSpellCast => "spells that share a color with the last one cast",
         Filter::Types(_)
         | Filter::Supertypes(_)
         | Filter::Historic
@@ -188,6 +189,8 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)

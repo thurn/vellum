@@ -69,6 +69,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
             value: StatValue::Number(_),
         }
         | Filter::Greatest(Stat::ManaValue, _)
+        | Filter::SharesMostCommonColor
         // What a permanent is attached to, which no layer changes, and the source's host.
         | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
         | Filter::SharesColorWithObjects(Objects::AttachedTo)
@@ -115,6 +116,8 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasDisguise | Filter::HasMadness | Filter::HasMorph | Filter::HasTapAbility | Filter::RepresentedByCard
         // Read only of what an ability affects (`affected::read_beside_this`).
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb

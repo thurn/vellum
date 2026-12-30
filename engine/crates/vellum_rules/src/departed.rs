@@ -154,6 +154,9 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
         | Filter::SharesColorWithLibraryTop
+        | Filter::SharesMostCommonColor
+        | Filter::SharesColorWithLastSpellCast
+        | Filter::SharesColorWithActivationMana
         | Filter::SharesLandTypeWith(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)

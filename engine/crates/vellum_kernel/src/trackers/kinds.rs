@@ -550,6 +550,11 @@ kinds! {
         /// spell or ability that caused one or more players to guess or to group cards or
         /// permanents into a pile this turn".
         GuessesAndPiles = "spells and abilities that asked for a guess or a pile this turn" => None,
+        /// The colors of the spell most recently cast this turn, one bit each, kept for the player
+        /// who cast it, while every other player has none ([`State::note_last_spell_colors`]).
+        /// `vellum_card`'s `Filter::SharesColorWithLastSpellCast` reads it
+        /// ([`State::last_spell_colors`]).
+        LastSpellColors = "colors of the spell most recently cast this turn, if they cast it, one bit each" => None,
     }
 }
 

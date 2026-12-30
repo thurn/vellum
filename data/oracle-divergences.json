@@ -19317,5 +19317,51 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tsabo's Assassin",
+    "scenario": "a creature Tsabo's Assassin destroys can't be regenerated",
+    "reason": [
+      "XMage's TsabosAssasinEffect destroys the creature with ",
+      "DestroyTargetEffect(), whose noRegen argument is false, although the ",
+      "card says a creature destroyed this way can't be regenerated. The ",
+      "regeneration shield on Drudge Skeletons replaces the destruction, so ",
+      "it stays on the battlefield."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/TsabosAssassin.java#apply",
+    "cr": [
+      "CR 701.19c (https://yawgatog.com/resources/magic-rules/#R70119c): ",
+      "\"Neither activating an ability that creates a regeneration shield nor ",
+      "casting a spell that creates a regeneration shield is the same as ",
+      "regenerating a permanent. Effects that say that a permanent can't be ",
+      "regenerated don't preclude such abilities from being activated or such ",
+      "spells from being cast; rather, they cause regeneration shields to not ",
+      "be applied.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Protective Sphere",
+    "scenario": [
+      "a source that changes color after Protective Sphere resolved deals its ",
+      "damage"
+    ],
+    "reason": [
+      "Forge's replacement effect asks only whether the source is the chosen ",
+      "card (ValidSource Card.ChosenCardStrict), and never again whether it ",
+      "shares a color with the mana spent. Hill Giant became blue after red ",
+      "mana was spent, but its damage is still prevented."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/protective_sphere.txt#RPrevent",
+    "cr": [
+      "CR 609.7b (https://yawgatog.com/resources/magic-rules/#R6097b): \"Some ",
+      "effects from resolved spells and abilities prevent or replace damage ",
+      "from sources with certain properties, such as a creature or a source ",
+      "of a particular color. When the source would deal damage, the 'shield' ",
+      "rechecks the source's properties. If the properties no longer match, ",
+      "the damage isn't prevented or replaced. If for any reason the shield ",
+      "prevents no damage or replaces no damage, the shield isn't used up.\""
+    ]
   }
 ]

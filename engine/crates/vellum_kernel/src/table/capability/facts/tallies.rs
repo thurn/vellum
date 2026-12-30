@@ -3,7 +3,7 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, Condition, Governed, Node, Players, Span, ZoneSet,
+    Ability, AbilityKind, Amount, Condition, Filter, Governed, Node, Players, Span, ZoneSet,
 };
 
 use super::super::{Capabilities, Capability};
@@ -87,6 +87,8 @@ pub(super) fn tally_reader<'a>(
         ) = node
         {
             read_this_turn(reads, Count::CombatDamageDealtKinds);
+        } else if let Node::Filter(Filter::SharesColorWithLastSpellCast) = node {
+            read_this_turn(reads, Count::LastSpellColors);
         } else if let Node::Players(Players::OpponentsWhoAttackedYou) = node {
             *seen = true;
             read_this_turn(reads, Count::AttackedPlayers);
@@ -116,9 +118,7 @@ pub(super) fn tally_reader<'a>(
         } else if let Node::Amount(Amount::GreatestDamageThisTurn) = node {
             read_this_turn(reads, Count::GreatestDamage);
         } else if let Node::Condition(Condition::BentAll(_)) = node {
-            if !reads.contains(&(Count::Bends, Span::ThisTurn)) {
-                reads.push((Count::Bends, Span::ThisTurn));
-            }
+            read_this_turn(reads, Count::Bends);
         } else if let Node::Amount(amount @ Amount::Tally(_, tally, span)) = node {
             *seen = true;
             // A count of its own, which the turns between leave as it is.

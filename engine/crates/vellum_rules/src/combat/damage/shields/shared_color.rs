@@ -1,4 +1,5 @@
-//! A shield against a chosen source that shares a color with other objects.
+//! A shield against a chosen source that shares a color with other objects, or with the mana spent
+//! on the ability that makes the shield.
 //!
 //! Implements: none. The parent module declares the rules.
 
@@ -27,6 +28,30 @@ pub(super) fn source_sharing_color<L: Layout>(
     let colors = named.fold(Colors::NONE, |colors, slot| {
         colors.union(s.colors(table, slot))
     });
+    shield_from(run, colors, ShieldScope::ToAnything)
+}
+
+/// "Prevent all damage that would be dealt to you this turn by a source of your choice that shares
+/// a color with the mana spent on this activation cost" ([`Filter::SharesColorWithActivationMana`]).
+/// The record of the ability has a bit for each color spent (see CR 602.2b), and none for colorless
+/// mana or on a copy, which was not activated.
+#[cold]
+#[inline(never)]
+pub(super) fn source_of_spent_color<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+) -> Result<Outcome<L>, Stop> {
+    let spent = Colors(run.resolution().entry.activation_spent());
+    shield_from(run, spent, ShieldScope::To)
+}
+
+/// Has the player choose a source of one of `colors`, and shields `scope` from it for the turn. The
+/// shield keeps the colors, so it prevents only what the source deals while it has one of them (see
+/// CR 609.7b). With no color, no source can be chosen.
+fn shield_from<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    colors: Colors,
+    scope: ShieldScope,
+) -> Result<Outcome<L>, Stop> {
     if colors.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -35,7 +60,7 @@ pub(super) fn source_sharing_color<L: Layout>(
     };
     let shield = Shield {
         limit: ShieldLimit::All,
-        scope: ShieldScope::ToAnything,
+        scope,
         filter: ShieldFilter::SourceOfColors(source, colors),
     };
     shield_you(run, shield)
