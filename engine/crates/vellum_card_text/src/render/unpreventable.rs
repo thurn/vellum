@@ -33,7 +33,11 @@ impl Ctx {
 
     /// "Lava Burst deals X damage to any target. If Lava Burst would deal damage to a creature,
     /// that damage can't be prevented or dealt instead to another permanent or player."
-    pub(super) fn deal_unstoppable_damage(&mut self, to: Recipients, amount: Amount) -> Vec<String> {
+    pub(super) fn deal_unstoppable_damage(
+        &mut self,
+        to: Recipients,
+        amount: Amount,
+    ) -> Vec<String> {
         let mut clauses = self.deal_damage(to, amount);
         let this = self.this.clone();
         clauses.push(format!(

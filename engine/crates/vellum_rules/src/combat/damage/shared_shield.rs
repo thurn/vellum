@@ -14,9 +14,9 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use crate::continuous::layers;
 use crate::fixed::Full;
-use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::layout::Layout;
+use crate::replacement::Preventable;
 use crate::replacement::event::Recipient;
 use crate::state::ObjectRef;
 use crate::zones::tokens::stack::split_one;

@@ -28,20 +28,21 @@ pub static CARD: CardDef = Printed::Suppress
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The hand returns at the end step of that player's next turn")
-            .at(1, P0, TurnStep::PrecombatMain)
-            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp])
-            .hand(P0, &[Card::Suppress])
-            .hand(P1, &[Card::GrizzlyBears])
-            .actions(&[
-                ME.casts(Card::Suppress),
-                ME.targets_player(THEM),
-                Resolve,
-                THEM.has(Zone::Exile, Card::GrizzlyBears, 1),
-                advance_to(2, TurnStep::End),
-                Resolve,
-                THEM.has(Zone::Hand, Card::GrizzlyBears, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The hand returns at the end step of that player's next turn")
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp])
+                .hand(P0, &[Card::Suppress])
+                .hand(P1, &[Card::GrizzlyBears])
+                .actions(&[
+                    ME.casts(Card::Suppress),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.has(Zone::Exile, Card::GrizzlyBears, 1),
+                    advance_to(2, TurnStep::End),
+                    Resolve,
+                    THEM.has(Zone::Hand, Card::GrizzlyBears, 1),
+                ]),
+        ];
 }

@@ -7,8 +7,8 @@ mod instruction;
 
 use instruction::prevention_filter;
 use vellum_card::{
-    ColorWords, Colors, Filter, Follow, Governed, Objects, Players, Prevention, Recipients, Replaced, Replacement,
-    Rewrite, Words,
+    ColorWords, Colors, Filter, Follow, Governed, Objects, Players, Prevention, Recipients,
+    Replaced, Replacement, Rewrite, Words,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::filter::Evaluate as _;
@@ -24,8 +24,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
-    ChosenSource, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider, RuleKind, ShieldAt, ShieldFilter,
-    ShieldFollow, ShieldScope, State, Zone, ZoneKey,
+    ChosenSource, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider, RuleKind, ShieldAt,
+    ShieldFilter, ShieldFollow, ShieldScope, State, Zone, ZoneKey,
 };
 use crate::table::GameTable;
 
@@ -539,9 +539,10 @@ pub(super) fn candidate<L: Layout>(
         ShieldFilter::Follows(follow) => {
             shield_follows::change(s, t, &shield, follow, preventable)?
         }
-        ShieldFilter::Source(chosen) if gains_for::<L>(t, shield.source, chosen).is_some() => {
-            (Change::PreventLinked, shown_of(s, t, shield.source, shield.player)?)
-        }
+        ShieldFilter::Source(chosen) if gains_for::<L>(t, shield.source, chosen).is_some() => (
+            Change::PreventLinked,
+            shown_of(s, t, shield.source, shield.player)?,
+        ),
         ShieldFilter::Any
         | ShieldFilter::CreatedBy(_)
         | ShieldFilter::Source(_)

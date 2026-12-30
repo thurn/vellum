@@ -278,7 +278,8 @@ impl Effects {
                 to: Recipients::Permanents(objects),
                 ..
             } => e.removal = removed(objects),
-            Effect::DealDamage { to, .. } | Effect::DealDamageUnpreventable { to, .. }
+            Effect::DealDamage { to, .. }
+            | Effect::DealDamageUnpreventable { to, .. }
             | Effect::DealDamageUnstoppable { to, .. } => {
                 e.removal = damaged(to);
             }

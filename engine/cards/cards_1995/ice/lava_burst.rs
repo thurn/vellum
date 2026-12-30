@@ -11,35 +11,33 @@ use crate::prelude::*;
 use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::LavaBurst
-    .abilities(&[Ability::spell()
-        .target(&TargetSpec::any_target())
-        .effect(&Effect::DealDamageUnstoppable {
+    .abilities(&[Ability::spell().target(&TargetSpec::any_target()).effect(
+        &Effect::DealDamageUnstoppable {
             to: Recipients::target(SpecIx::new(0)),
             amount: Amount::X,
-        })])
+        },
+    )])
     .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("A creature's prevention shield does not stop it")
-            .interaction(&[Card::SamiteHealer])
-            .battlefield(
-                P0,
-                &[Card::Mountain, Card::Mountain, Card::Mountain],
-            )
-            .hand(P0, &[Card::LavaBurst])
-            .battlefield(P1, &[Card::SamiteHealer, Card::GrizzlyBears])
-            .actions(&[
-                ME.casts(Card::LavaBurst),
-                ME.x(2),
-                ME.targets(Card::GrizzlyBears),
-                THEM.activates(Card::SamiteHealer, 0),
-                THEM.targets(Card::GrizzlyBears),
-                Resolve,
-                THEM.has(Zone::Graveyard, Card::GrizzlyBears, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A creature's prevention shield does not stop it")
+                .interaction(&[Card::SamiteHealer])
+                .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Mountain])
+                .hand(P0, &[Card::LavaBurst])
+                .battlefield(P1, &[Card::SamiteHealer, Card::GrizzlyBears])
+                .actions(&[
+                    ME.casts(Card::LavaBurst),
+                    ME.x(2),
+                    ME.targets(Card::GrizzlyBears),
+                    THEM.activates(Card::SamiteHealer, 0),
+                    THEM.targets(Card::GrizzlyBears),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Card::GrizzlyBears, 1),
+                ]),
+        ];
 }

@@ -7,7 +7,6 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
-use vellum_card::Types;
 use crate::card::{Ability, AbilityKind, Effect};
 use crate::continuous::rule_change;
 use crate::fixed::Full;
@@ -21,6 +20,7 @@ use crate::state::{
     CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldFollow, ShieldLimit, State, Subject,
 };
 use crate::table::{Capability, GameTable};
+use vellum_card::Types;
 
 mod alike;
 mod by_maker;

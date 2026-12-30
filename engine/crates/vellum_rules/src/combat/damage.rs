@@ -12,13 +12,13 @@ use super::stacks;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
-use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement;
+use crate::replacement::Preventable;
 use crate::replacement::Prevented;
 use crate::replacement::event::{Dealers, Recipient};
 use crate::state::{AttackTarget, ObjectRef, State};
@@ -112,8 +112,17 @@ pub(crate) fn dealt<L: Layout>(
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<(L::Count, Recipient<L>, bool), Full> {
-    dealt_gaining::<L, true>(game, source, to, amount, combat, Preventable::Yes, shielded, together)
-        .map(|(amount, to, shielded, _)| (amount, to, shielded))
+    dealt_gaining::<L, true>(
+        game,
+        source,
+        to,
+        amount,
+        combat,
+        Preventable::Yes,
+        shielded,
+        together,
+    )
+    .map(|(amount, to, shielded, _)| (amount, to, shielded))
 }
 
 /// [`dealt`], which also returns the player the damage's lifelink gives life to, and gives it
@@ -194,7 +203,15 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
     together: Option<&mut Prevented<L>>,
 ) -> Result<(Gained<L>, Dealers<L>), Full> {
     let replaced = replaced_stacked(
-        game, source, to, per_token, mult, combat, Preventable::Yes, shielded, together,
+        game,
+        source,
+        to,
+        per_token,
+        mult,
+        combat,
+        Preventable::Yes,
+        shielded,
+        together,
     )?;
     if replaced.amount.is_zero() {
         let none = (L::Count::ZERO, replaced.to, replaced.shielded, None);
@@ -231,7 +248,13 @@ fn replaced_stacked<L: Layout>(
     // A redirection of the next damage counts that of every token too.
     let whole = game.state().has_prevention_shields()
         || (mult > 1 && game.state().has_damage_effects())
-        || replacement::puts_counters(game.state(), game.table(), to, combat, preventable.of(game.state(), game.table(), to));
+        || replacement::puts_counters(
+            game.state(),
+            game.table(),
+            to,
+            combat,
+            preventable.of(game.state(), game.table(), to),
+        );
     let proposal = replacement::Damage {
         source,
         to,

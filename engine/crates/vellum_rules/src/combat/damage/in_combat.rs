@@ -7,9 +7,9 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Gained, Recipient, dealt_gaining, dealt_stacked, tokens_of};
 use crate::fixed::Full;
-use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::layout::Layout;
+use crate::replacement::Preventable;
 use crate::replacement::Prevented;
 use crate::replacement::event::Dealers;
 use crate::state::ObjectRef;
@@ -36,12 +36,26 @@ pub(crate) fn dealt_in_combat<L: Layout>(
         (true, true) => {
             return dealt_stacked::<L, false>(game, source, to, amount, mult, true, was, together);
         }
-        (false, false) => {
-            dealt_gaining::<L, true>(game, source, to, amount, true, Preventable::Yes, was, together)
-        }
-        (false, true) => {
-            dealt_gaining::<L, false>(game, source, to, amount, true, Preventable::Yes, was, together)
-        }
+        (false, false) => dealt_gaining::<L, true>(
+            game,
+            source,
+            to,
+            amount,
+            true,
+            Preventable::Yes,
+            was,
+            together,
+        ),
+        (false, true) => dealt_gaining::<L, false>(
+            game,
+            source,
+            to,
+            amount,
+            true,
+            Preventable::Yes,
+            was,
+            together,
+        ),
     };
     Ok((gained?, Dealers::ONE))
 }

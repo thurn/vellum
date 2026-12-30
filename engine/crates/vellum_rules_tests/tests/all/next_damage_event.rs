@@ -5,12 +5,14 @@
 
 use vellum_card::effect::build::{
     creature as a_creature, gain_life, redirect_next_combat_damage_by_this,
-    redirect_next_event_from_chosen_source, redirect_next_event_to_any_target, redirect_next_event_to_this, you,
+    redirect_next_event_from_chosen_source, redirect_next_event_to_any_target,
+    redirect_next_event_to_this, you,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CounterKind, DamageMatch, Effect, Face, Filter, ManaCost,
-    ObjectAbility, Objects, Players, Recipients, Replacement, SpecIx, TargetSpec, Types, Zone as CardZone,
+    ObjectAbility, Objects, Players, Recipients, Replacement, SpecIx, TargetSpec, Types,
+    Zone as CardZone,
 };
 
 use super::LAND;
@@ -158,8 +160,8 @@ static BURST: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &PLAIN, &MIRROR, &BEACON, &CLUMSY, &QUAKE, &BUBBLE, &VORTEX, &DOUBLER, &REMEDY, &GAIN, &THICKET,
-    &BURST,
+    &LAND, &PLAIN, &MIRROR, &BEACON, &CLUMSY, &QUAKE, &BUBBLE, &VORTEX, &DOUBLER, &REMEDY, &GAIN,
+    &THICKET, &BURST,
 ]);
 const DECK: &Decklist = &[
     (27, LAND.name),

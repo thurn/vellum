@@ -10,10 +10,7 @@ use crate::card::Effect;
     clippy::too_many_lines,
     reason = "the exhaustive match classifies each effect instruction"
 )]
-pub(super) fn prevention_filter<T>(
-    effect: &'static Effect,
-    read: FilterOf<T>,
-) -> Option<T> {
+pub(super) fn prevention_filter<T>(effect: &'static Effect, read: FilterOf<T>) -> Option<T> {
     let find = |effect| prevention_filter(effect, read);
     match *effect {
         Effect::PreventDamage {

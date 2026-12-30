@@ -105,10 +105,7 @@ pub(super) fn candidate<L: Layout>(
             Recipient::Player(player),
         ) => player == you,
         (
-            Some(
-                Recipients::Both(..)
-                | Recipients::Permanents(Objects::Target(_) | Objects::This),
-            ),
+            Some(Recipients::Both(..) | Recipients::Permanents(Objects::Target(_) | Objects::This)),
             Recipient::Permanent(r),
         ) => at.effect.protected() == Some(r) && s.is_current(r),
         _ => false,

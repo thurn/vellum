@@ -17,11 +17,11 @@ use crate::combat::damage;
 use crate::combat::damage::excess::Excess;
 use crate::combat::damage::{Gathered, OneGain};
 use crate::fixed::Full;
-use crate::replacement::Preventable;
 use crate::game::Game;
 use crate::game::life;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
+use crate::replacement::Preventable;
 use crate::replacement::event::{Dealers, EventKind, MatchedEvent, Recipient};
 use crate::stack::trigger;
 use crate::stack::trigger::damage::{AtOnce, SourceTotal};
@@ -416,7 +416,14 @@ fn deal_each_to_itself<L: Layout>(
             at_once.before(game.state, game.table, source, itself);
             let together = prevented.as_mut();
             let (dealt, to, _, lifelink) = damage::dealt_gaining::<L, false>(
-                game, source, itself, n, false, Preventable::Yes, false, together,
+                game,
+                source,
+                itself,
+                n,
+                false,
+                Preventable::Yes,
+                false,
+                together,
             )?;
             let game = run.game();
             at_once.add(game.state, game.table, source, to, dealt)?;

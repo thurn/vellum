@@ -464,7 +464,8 @@ pub(crate) fn grant<L: Layout>(
         name.into()
     } else if trigger.is_some_and(|trigger| trigger.chosen_type) {
         // As above, with no type chosen there is nothing to wait for.
-        let Some(value @ (ChosenValue::PlaneswalkerType(_) | ChosenValue::Color(_))) = chosen else {
+        let Some(value @ (ChosenValue::PlaneswalkerType(_) | ChosenValue::Color(_))) = chosen
+        else {
             return Ok(Outcome::NOTHING);
         };
         value.number().into()

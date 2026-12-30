@@ -6,8 +6,8 @@
 //! Implements: none. The damage module declares the rule of the order in which effects apply.
 
 use super::{
-    Preventable,
-    Applied, Candidate, Change, Damage, Key, Prevented, rewritten, shown, source_controller,
+    Applied, Candidate, Change, Damage, Key, Preventable, Prevented, rewritten, shown,
+    source_controller,
 };
 use crate::card::Rewrite;
 use crate::fixed::Full;

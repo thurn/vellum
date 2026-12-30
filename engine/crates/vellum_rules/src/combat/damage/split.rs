@@ -10,8 +10,8 @@ use super::{Bitboard, OneGain, Outcome, Recipient, Run, excess, note_hit, note_p
 use crate::PlayerSet;
 use crate::continuous::layers;
 use crate::fixed::Full;
-use crate::replacement::Preventable;
 use crate::layout::{Layout, Queue};
+use crate::replacement::Preventable;
 use crate::state::ObjectRef;
 
 /// The scratch list of [`instruction`] holds this many recipients in `Small` and grows in

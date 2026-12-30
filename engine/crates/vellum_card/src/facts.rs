@@ -631,8 +631,9 @@ impl Effect {
         if self.only_adds_mana() {
             changed |= Quantities::MANA;
         }
-        if let Effect::DealDamage { to, .. } | Effect::DealDamageUnpreventable { to, .. }
-            | Effect::DealDamageUnstoppable { to, .. } = self
+        if let Effect::DealDamage { to, .. }
+        | Effect::DealDamageUnpreventable { to, .. }
+        | Effect::DealDamageUnstoppable { to, .. } = self
             && may_be_opponent(to)
         {
             changed |= Quantities::OPPONENT_LIFE;
