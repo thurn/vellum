@@ -35,18 +35,19 @@ pub mod scenarios {
     ];
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Revival Experiment returns a twin for a second type")
+        Scenario::new("Revival Experiment returns a card of two types once")
+            .interaction(&[Card::SolemnSimulacrum])
             .battlefield(P0, LANDS)
-            .graveyard(P0, &[SIMULACRUM, SIMULACRUM])
+            .graveyard(P0, &[SIMULACRUM])
             .hand(P0, &[REVIVAL])
             .actions(&[
                 ME.casts(REVIVAL),
                 Resolve,
                 ME.picks_up_to(SIMULACRUM),
                 ME.picks_up_to(SIMULACRUM),
-                ME.has(Zone::Battlefield, SIMULACRUM, 2),
+                ME.has(Zone::Battlefield, SIMULACRUM, 1),
                 ME.has(Zone::Exile, REVIVAL, 1),
-                ME.life(14),
+                ME.life(17),
             ]),
     ];
 }

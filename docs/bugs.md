@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "The greatest power among creatures sacrificed this way" read the power each
+  card had in the graveyard, so a creature with counters or an anthem counted
+  only its printed power. The greatest value of what was sacrificed is now kept
+  as it was before the sacrifice, as the totals already were. Guard: the
+  Shadowgrange Archfiend scenario, which sacrifices a creature with counters.
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
   701.50c). No type can require an instruction over several permanents to ask
