@@ -21,8 +21,7 @@ const HUMAN_ENTERS: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::KylerSigardianEmissary
     .abilities(&[
-        Ability::triggered(&HUMAN_ENTERS)
-        .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+        Ability::triggered(&HUMAN_ENTERS).effect(&add_counters(this(), CounterKind::PlusOne, 1)),
         Ability::static_ability(&LayerSpec {
             affected: Objects::Other(&permanents(Filter::All(&[
                 Filter::Subtype(Subtype::Human),

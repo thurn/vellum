@@ -14,8 +14,8 @@ const GAINED: Amount = Amount::Tally(Players::You, Tally::LifeGained, Span::This
 const LOST: Amount = Amount::Tally(Players::You, Tally::LifeLost, Span::ThisTurn);
 
 pub static CARD: CardDef = Printed::WillowduskEssenceSeer
-    .abilities(&[
-        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
             .as_a_sorcery()
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
@@ -32,8 +32,8 @@ pub static CARD: CardDef = Printed::WillowduskEssenceSeer
                     then: &GAINED,
                     otherwise: &LOST,
                 },
-            }),
-    ])
+            })],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

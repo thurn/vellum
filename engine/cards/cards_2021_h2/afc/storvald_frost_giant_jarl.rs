@@ -18,7 +18,10 @@ static ONE_OR_BOTH: Modal = Modal::choose(
         Mode::new(
             &modify(
                 target(),
-                &[Modification::SetBasePt(&Amount::Fixed(7), &Amount::Fixed(7))],
+                &[Modification::SetBasePt(
+                    &Amount::Fixed(7),
+                    &Amount::Fixed(7),
+                )],
                 Duration::EndOfTurn,
             ),
             &[TargetSpec::creature()],
@@ -26,7 +29,10 @@ static ONE_OR_BOTH: Modal = Modal::choose(
         Mode::new(
             &modify(
                 target(),
-                &[Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1))],
+                &[Modification::SetBasePt(
+                    &Amount::Fixed(1),
+                    &Amount::Fixed(1),
+                )],
                 Duration::EndOfTurn,
             ),
             &[TargetSpec::creature()],

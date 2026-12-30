@@ -29,10 +29,7 @@ pub static CARD: CardDef = Printed::SefrisOfTheHiddenWays
         Ability::triggered(&Trigger::completes_dungeon(Players::You))
             .target(&TargetSpec::one(
                 TargetKind::GraveyardCard,
-                Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Whose(&Players::You),
-                ]),
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ))
             .effect(&return_to_battlefield(target())),
     ])

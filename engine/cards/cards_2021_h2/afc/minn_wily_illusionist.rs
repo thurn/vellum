@@ -34,35 +34,35 @@ const ILLUSION_DIES: Trigger = Trigger::of(
     ])),
 );
 
-pub static CARD: CardDef = Printed::MinnWilyIllusionist
-    .abilities(&[
-        Ability::triggered(&const { Trigger::draws_nth(Players::You, 2) })
-            .effect(&create_tokens(you(), &ILLUSION, 1)),
-        Ability::triggered(&ILLUSION_DIES)
-        .effect(&sequence(&[
-            may_choose_hidden(
-                you(),
-                cards_in(
-                    Zone::Hand,
-                    &you(),
-                    Filter::All(&[
-                        Filter::Types(Types::PERMANENT),
-                        Filter::stat(
-                            Stat::ManaValue,
-                            Comparison::AtMost,
-                            StatValue::Amount(&Amount::Power(Objects::TriggeredOn)),
-                        ),
-                    ]),
+pub static CARD: CardDef =
+    Printed::MinnWilyIllusionist
+        .abilities(&[
+            Ability::triggered(&const { Trigger::draws_nth(Players::You, 2) })
+                .effect(&create_tokens(you(), &ILLUSION, 1)),
+            Ability::triggered(&ILLUSION_DIES).effect(&sequence(&[
+                may_choose_hidden(
+                    you(),
+                    cards_in(
+                        Zone::Hand,
+                        &you(),
+                        Filter::All(&[
+                            Filter::Types(Types::PERMANENT),
+                            Filter::stat(
+                                Stat::ManaValue,
+                                Comparison::AtMost,
+                                StatValue::Amount(&Amount::Power(Objects::TriggeredOn)),
+                            ),
+                        ]),
+                    ),
+                    Prompt::new(Purpose::Look)
+                        .most(1)
+                        .places(Place::Battlefield, Place::None),
                 ),
-                Prompt::new(Purpose::Look)
-                    .most(1)
-                    .places(Place::Battlefield, Place::None),
-            ),
-            put_onto_battlefield(&onto_battlefield(those())),
-        ])),
-    ])
-    .card()
-    .creating(&[&ILLUSION]);
+                put_onto_battlefield(&onto_battlefield(those())),
+            ])),
+        ])
+        .card()
+        .creating(&[&ILLUSION]);
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

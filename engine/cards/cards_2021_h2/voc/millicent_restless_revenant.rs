@@ -10,7 +10,7 @@
 // Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-use vellum_card::{DealtTo, Dealing, Subject, TriggerEvent};
+use vellum_card::{Dealing, DealtTo, Subject, TriggerEvent};
 
 const NONTOKEN_SPIRIT: Filter = Filter::All(&[
     Filter::Subtype(Subtype::Spirit),
