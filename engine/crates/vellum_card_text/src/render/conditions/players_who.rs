@@ -14,21 +14,32 @@ use crate::render::words::number;
 /// What is said of the life total of a player it is less than half of the starting one of.
 const BELOW_HALF: &str = "life total is less than half their starting life total";
 
-/// "Three or more poison counters", of a condition that asks for that many of each player.
-fn counters_held(condition: Condition) -> Option<String> {
-    let Condition::Compare(
-        Amount::PlayerCounters(Players::You, kind),
-        Comparison::AtLeast,
-        Amount::Fixed(least @ 2..),
-    ) = condition
-    else {
+/// What follows "opponent" and "opponents" for a condition that has its own phrase: "being
+/// attacked", or "who has three or more poison counters" and "who have" them.
+fn set_phrase(condition: Condition) -> Option<(String, String)> {
+    if condition == IS_BEING_ATTACKED {
+        return Some(("being attacked".to_owned(), "being attacked".to_owned()));
+    }
+    if condition == IS_BELOW_HALF_LIFE {
+        let whose = format!("whose {BELOW_HALF}");
+        return Some((whose.clone(), whose));
+    }
+    let Condition::Compare(left, comparison, Amount::Fixed(n)) = condition else {
         return None;
     };
-    Some(format!(
-        "{} or more {} counters",
-        number(least),
-        kind.name()
-    ))
+    match (left, comparison, n) {
+        // A speed is at most 4, so one below it is not max speed (see CR 702.179e: "A player has
+        // max speed if their speed is 4").
+        (Amount::Speed(Players::You), Comparison::LessThan, 4) => Some((
+            "who doesn't have max speed".to_owned(),
+            "who don't have max speed".to_owned(),
+        )),
+        (Amount::PlayerCounters(Players::You, kind), Comparison::AtLeast, 2..) => {
+            let held = format!("{} or more {} counters", number(n), kind.name());
+            Some((format!("who has {held}"), format!("who have {held}")))
+        }
+        _ => None,
+    }
 }
 
 impl Ctx {
@@ -204,35 +215,8 @@ impl Ctx {
         if condition == Condition::All(&[]) {
             return (one, many);
         }
-        if condition == IS_BEING_ATTACKED {
-            return (
-                format!("{one} being attacked"),
-                format!("{many} being attacked"),
-            );
-        }
-        if condition == IS_BELOW_HALF_LIFE {
-            return (
-                format!("{one} whose {BELOW_HALF}"),
-                format!("{many} whose {BELOW_HALF}"),
-            );
-        }
-        // A speed is at most 4, so one below it is not max speed (see CR 702.179e: "A player has
-        // max speed if their speed is 4").
-        if condition
-            == Condition::Compare(
-                Amount::Speed(Players::You),
-                Comparison::LessThan,
-                Amount::Fixed(4),
-            )
-        {
-            return (
-                format!("{one} who doesn't have max speed"),
-                format!("{many} who don't have max speed"),
-            );
-        }
-        if let Some(held) = counters_held(condition) {
-            let who = |one_or_many, has| format!("{one_or_many} who {has} {held}");
-            return (who(one, "has"), who(many, "have"));
+        if let Some((has, have)) = set_phrase(condition) {
+            return (format!("{one} {has}"), format!("{many} {have}"));
         }
         let said = self.condition(condition);
         // "Opponent who was dealt combat damage", "opponents who were".
