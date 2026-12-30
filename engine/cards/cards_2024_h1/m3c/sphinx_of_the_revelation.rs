@@ -20,10 +20,7 @@ pub static CARD: CardDef = Printed::SphinxOfTheRevelation
         }),
         Ability::activated(Cost::of(
             mana("{W}{U}{U}"),
-            &[
-                CostPart::TAP,
-                CostPart::PayCountersX(CounterKind::Energy),
-            ],
+            &[CostPart::TAP, CostPart::PayCountersX(CounterKind::Energy)],
         ))
         .effect(&Effect::Draw {
             player: you(),
