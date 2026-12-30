@@ -16059,5 +16059,17 @@
     "card": "Bog Witch",
     "scenario": "discarding a card turns one black mana into three",
     "gap": "The oracle script cannot activate Bog Witch's mana ability, whose cost has mana and a discard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nicol Bolas",
+    "scenario": "generated 31: deal noncombat damage with Psionic Gift on the battlefield",
+    "gap": "Forge's harness never asks for the discard of the damaged player's whole hand, so the exporter's answer to Vellum's discard choice is left over and the scenario fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nicol Bolas",
+    "scenario": "generated 71: deal combat damage with a different creature on the battlefield",
+    "gap": "Forge's harness never asks for the discard of the damaged player's whole hand, so the exporter's answer to Vellum's discard choice is left over and the scenario fails."
   }
 ]

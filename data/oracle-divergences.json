@@ -23049,5 +23049,39 @@
       "Once a token is on the battlefield, changing its name doesn't change ",
       "its subtype(s), and vice versa.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aspect of Wolf",
+    "scenario": "generated 10: cast from hand with three creatures",
+    "reason": [
+      "XMage passes the two values in the wrong order, so the power rounds up ",
+      "and the toughness rounds down."
+    ],
+    "code": "Mage.Sets/src/mage/cards/a/AspectOfWolf.java#AspectOfWolf",
+    "cr": [
+      "CR 107.1a (https://yawgatog.com/resources/magic-rules/#R1071a): \"You ",
+      "can't choose a fractional number, deal fractional damage, gain ",
+      "fractional life, and so on. If a spell or ability could generate a ",
+      "fractional number, the spell or ability will tell you whether to round ",
+      "up or down.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aspect of Wolf",
+    "scenario": "generated 15: cast from hand with extra Forests",
+    "reason": [
+      "XMage passes the two values in the wrong order, so the power rounds up ",
+      "and the toughness rounds down."
+    ],
+    "code": "Mage.Sets/src/mage/cards/a/AspectOfWolf.java#AspectOfWolf",
+    "cr": [
+      "CR 107.1a (https://yawgatog.com/resources/magic-rules/#R1071a): \"You ",
+      "can't choose a fractional number, deal fractional damage, gain ",
+      "fractional life, and so on. If a spell or ability could generate a ",
+      "fractional number, the spell or ability will tell you whether to round ",
+      "up or down.\""
+    ]
   }
 ]
