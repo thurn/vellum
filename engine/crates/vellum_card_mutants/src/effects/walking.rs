@@ -89,7 +89,11 @@ pub(super) fn row_children(
 }
 
 /// The neighbours of what each part of a [`CoinFlips`] does.
-pub(super) fn coin_flip_children(flips: CoinFlips, at: &str, out: &mut Vec<(String, Kind, String, Effect)>) {
+pub(super) fn coin_flip_children(
+    flips: CoinFlips,
+    at: &str,
+    out: &mut Vec<(String, Kind, String, Effect)>,
+) {
     let rebuilt = |changed: CoinFlips| Effect::flip_coins(Box::leak(Box::new(changed)));
     let won: Rebuild = Rc::new(move |per_win| rebuilt(CoinFlips { per_win, ..flips }));
     visit_child(flips.per_win, &format!("{at}, flips won"), &won, out);
