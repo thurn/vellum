@@ -100,6 +100,34 @@ impl Scope<'_> {
             {
                 Err(Malformed::WhileSource)
             }
+            // "For as long as they control it" is of a rule change, whose controller is read as
+            // the effect begins, and follows the source of the resolving ability.
+            Effect::ChangeRule {
+                duration: Duration::WhileSameController,
+                ..
+            } if matches!(
+                self.ability.kind(),
+                AbilityKind::Spell | AbilityKind::Static
+            ) =>
+            {
+                Err(Malformed::WhileSource)
+            }
+            Effect::Modify {
+                duration: Duration::WhileSameController,
+                ..
+            }
+            | Effect::PermitCast {
+                duration: Duration::WhileSameController,
+                ..
+            }
+            | Effect::PermitCastFreeFor {
+                duration: Duration::WhileSameController,
+                ..
+            }
+            | Effect::ChangeMana {
+                duration: Duration::WhileSameController,
+                ..
+            } => Err(Malformed::WhileSource),
             // A shield that lasts while the source remains needs a permanent as its source too.
             // Only a shield on a target or on the source itself keeps that duration: one on a
             // player or a group would end with the turn.

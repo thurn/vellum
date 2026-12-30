@@ -57,6 +57,15 @@ fn started<L: Layout>(
             return Ok(Outcome::NOTHING);
         };
         Duration::until_your_next_turn(player)
+    } else if duration == vellum_card::Duration::WhileSameController {
+        // "They" is whoever controls the source as the effect begins (see CR 611.2b at
+        // `bound_source`).
+        let source = run.resolution().entry.source();
+        let Some(source) = source.filter(|&source| run.state().is_current(source)) else {
+            return Ok(Outcome::NOTHING);
+        };
+        let they = run.state().controller(source.slot);
+        Duration::Seated(SeatBound::new(SeatBoundKind::YouControlSource, they))
     } else if !matches!(duration, vellum_card::Duration::DuringTheirNextTurn) {
         lasting(duration, run.resolution().entry.controller())
     } else if rule.what.awaits_controllers_turn() {

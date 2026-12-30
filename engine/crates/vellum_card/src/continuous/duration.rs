@@ -284,6 +284,15 @@ pub enum Duration {
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileTopOfLibrary,
+    /// "For as long as they control it": it lasts while the player who controls the source of
+    /// the resolving ability as the effect begins goes on controlling it, and ends for good when
+    /// control next changes or the source leaves the battlefield ([CR 611.2b]): "If the 'for as
+    /// long as' duration never starts, the effect does nothing." Said after another player has
+    /// gained control of the source, unlike [`SourceBound::YOU_CONTROL`], whose player is the
+    /// ability's controller. Only [`crate::Effect::ChangeRule`] takes it. Vislor Turlough.
+    ///
+    /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+    WhileSameController,
 }
 
 /// What a [`Duration::WhileSource`] asks of the source, besides staying on the battlefield.
