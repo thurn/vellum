@@ -21239,5 +21239,13 @@
     "extra": [
       "among"
     ]
+  },
+  "Glaring Spotlight": {
+    "reason": "wording",
+    "note": "The renderer places \"with hexproof\" before \"your opponents control\" and leaves implicit that the permission applies to spells and abilities you control.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }
