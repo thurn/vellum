@@ -505,12 +505,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Skullsnatcher",
-    "scenario": "generated 13: activate ability 0 after blockers from hand",
-    "gap": "XMage asks for the targets of the combat damage trigger while the damaged player's graveyard is empty; Vellum asks nothing, so the script has no answer."
-  },
-  {
-    "oracle": "xmage",
     "card": "Skycloud Egg",
     "scenario": "generated 2: tap ability 0 for mana on the battlefield",
     "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
@@ -4894,12 +4888,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Nashi, Moon Sage's Scion",
-    "scenario": "generated 17: cast the card a trigger exiled on the battlefield",
-    "gap": "XMage offers the exiled card as an ordinary cast whose cost it replaces with the life. The exporter scripts every such cast of Vellum's as \"Cast without paying its mana cost\", which XMage does not offer for this card."
-  },
-  {
-    "oracle": "xmage",
     "card": "Kotose, the Silent Spider",
     "scenario": "Kotose's controller casts one of three exiled copies with black mana",
     "gap": "XMage asks for the cards with the same name in the graveyard, the hand and the library one zone after another, even where a zone holds none. Vellum asks once for all three zones, so the exporter has no answer for each zone. Forge plays the scenario."
@@ -5515,13 +5503,6 @@
     "card": "Endless Detour",
     "scenario": "Endless Detour moves a spell to the bottom of its owner's library",
     "gap": "XMage's test player does not use the target command for a spell chosen by the target that takes a spell, a permanent or a card in a graveyard."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Coiling Stalker",
-    "scenario": "generated 14: activate ability 0 after blockers from hand",
-    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
-    "gap": "The scenario ends in the declare blockers step, but XMage's test plays on into combat damage, where Coiling Stalker's trigger asks for a target. The scenario has no answer for a decision after its last step. Forge plays it."
   },
   {
     "oracle": "xmage",
@@ -11021,12 +11002,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Throat Slitter",
-    "scenario": "generated 32: activate ability 0 after blockers from hand",
-    "gap": "XMage asks for the combat damage trigger's target and the script names none, so XMage stops with a missing target."
-  },
-  {
-    "oracle": "xmage",
     "card": "Toshiro Umezawa",
     "scenario": "generated 31: destroy a creature on the battlefield",
     "gap": "XMage asks both whether to use the trigger and whether to cast the card. The script's answers do not drive the recast, and XMage ends with actions unplayed."
@@ -11084,18 +11059,6 @@
     "card": "Loam Dweller",
     "scenario": "generated 6: cast two matching spells on the battlefield",
     "gap": "XMage asks whether to use the optional trigger before it asks for the land, and the exporter queues no answer to the first question, so XMage keeps the Plains in hand. Forge plays the scenario successfully."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Mistblade Shinobi",
-    "scenario": "generated 21: activate ability 0 after blockers from hand",
-    "gap": "XMage plays on into combat damage after the scenario's last step in declare blockers and asks for the trigger's target, which the exporter does not queue. Forge plays the scenario successfully."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Okiba-Gang Shinobi",
-    "scenario": "generated 25: activate ability 0 after blockers from hand",
-    "gap": "XMage plays on into combat damage after the scenario's last step in declare blockers and asks which cards to discard, which the exporter does not answer. Forge plays the scenario successfully."
   },
   {
     "oracle": "xmage",
