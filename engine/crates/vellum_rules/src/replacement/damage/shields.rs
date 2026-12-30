@@ -15,7 +15,8 @@ use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::{accepts, accepts_source_x};
 use super::{
-    Candidate, Change, Damage, Key, Recipient, ability_of, accepts_source, affected, body_of, shield_follows,
+    Candidate, Change, Damage, Key, Recipient, ability_of, accepts_source, affected, body_of,
+    shield_follows,
 };
 use crate::continuous::rule_change;
 use crate::departed::departed_matches;

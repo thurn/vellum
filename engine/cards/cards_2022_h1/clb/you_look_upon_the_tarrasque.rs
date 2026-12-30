@@ -57,33 +57,34 @@ pub static CARD: CardDef = Printed::YouLookUponTheTarrasque
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("The opponent's creatures must block the creature that gets +5/+5")
-            .battlefield(
-                P0,
-                &[
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Prop::Vanilla,
-                ],
-            )
-            .hand(P0, &[Card::YouLookUponTheTarrasque])
-            .battlefield(P1, &[Card::WindDrake])
-            .at(1, P0, TurnStep::PrecombatMain)
-            .actions(&[
-                ME.casts(Card::YouLookUponTheTarrasque),
-                ME.deciding(DecisionKind::Mode, 2),
-                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
-                ME.targets(Prop::Vanilla),
-                Resolve,
-                ME.passes(),
-                ME.attacks_with(Prop::Vanilla),
-                advance_to(1, TurnStep::PostcombatMain),
-                THEM.has(Zone::Graveyard, Card::WindDrake, 1),
-                THEM.life(20),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The opponent's creatures must block the creature that gets +5/+5")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Prop::Vanilla,
+                    ],
+                )
+                .hand(P0, &[Card::YouLookUponTheTarrasque])
+                .battlefield(P1, &[Card::WindDrake])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .actions(&[
+                    ME.casts(Card::YouLookUponTheTarrasque),
+                    ME.deciding(DecisionKind::Mode, 2),
+                    ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.passes(),
+                    ME.attacks_with(Prop::Vanilla),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.has(Zone::Graveyard, Card::WindDrake, 1),
+                    THEM.life(20),
+                ]),
+        ];
 }

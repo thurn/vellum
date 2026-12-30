@@ -18,6 +18,7 @@ was not found and fixed in the same session. Newest first.
   The single-card choice already asked. No type tells "an opponent" from "each
   opponent", because `Players::EachOpponent` says both. Guard: the Guided
   Passage scenario `AN_OPPONENT_CHOOSES_EACH_KIND` in the rules library.
+
 - Goblin Welder, while being written, returned nothing when the artifact's
   controller couldn't be made to sacrifice it, and first sacrificed it despite
   such a rule. A new instruction that sacrifices has to ask what
@@ -39,12 +40,13 @@ was not found and fixed in the same session. Newest first.
   permanent was still on the battlefield. No type tells an operand about a
   permanent that left from one about a permanent that stayed. Guard:
   `the_owner_of_a_creature_that_died_is_found` in `vellum_rules_tests`.
+
 - A mode of a modal spell that prevented damage to "you and creatures you
-  control" protected only the player, so the creatures died in combat. The shield
-  looked its filter up in the ability's instructions and never in its modes. Both
-  are reached through one `Ability`, so a type does not tell them apart. Guard:
-  the generated scenarios of You Look Upon the Tarrasque, which both oracles
-  play.
+  control" protected only the player, so the creatures died in combat. The
+  shield looked its filter up in the ability's instructions and never in its
+  modes. Both are reached through one `Ability`, so a type does not tell them
+  apart. Guard: the generated scenarios of You Look Upon the Tarrasque, which
+  both oracles play.
 
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
