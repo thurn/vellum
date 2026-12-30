@@ -340,7 +340,10 @@ fn pay_for_a_trigger(def: &'static CardDef, i: usize, ability: &Ability, out: &m
     ] {
         let mut opening = opening_for(def, ability, label);
         if paid {
-            add_mana_lands(&mut opening, P0, cost);
+            // Casting the card may tap these lands for its generic mana first.
+            for _ in 0..=def.front().cost.generic {
+                add_mana_lands(&mut opening, P0, cost);
+            }
         }
         if !reach(def, i, ability, &mut opening) {
             return;
