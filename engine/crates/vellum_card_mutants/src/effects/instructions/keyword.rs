@@ -91,7 +91,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         // Its instructions have neighbours of their own.
         | KeywordEffect::NextTime(NextTime::LoseGame { .. })
         // It already does nothing.
-        | KeywordEffect::RollPlanarDie => {}
+        | KeywordEffect::RollPlanarDie
+        // Its number is printed on the card, and the card has no other choice to change.
+        | KeywordEffect::ShuffleIntoTop { .. } => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
         KeywordEffect::Champion { filter } => champion(*filter, add),
         KeywordEffect::WishUnrevealed { filter, to } => {

@@ -74,6 +74,7 @@ impl Ctx {
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }

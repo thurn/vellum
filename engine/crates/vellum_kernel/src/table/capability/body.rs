@@ -470,6 +470,7 @@ fn exiles_face_down(instruction: &Effect) -> bool {
         instruction,
         Effect::Keyword(
             vellum_card::KeywordEffect::ExileFaceDown(_)
+                | vellum_card::KeywordEffect::ShuffleIntoTop { .. }
                 | vellum_card::KeywordEffect::ExileFaceDownLinked(_)
                 | vellum_card::KeywordEffect::ExileFaceDownSeenBy { .. }
                 | vellum_card::KeywordEffect::ExileFaceDownLinkedSeenBy { .. }

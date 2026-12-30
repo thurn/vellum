@@ -13,6 +13,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     match *kw {
         // It can no longer block.
         KeywordEffect::ExileFaceDown(objects)
+        | KeywordEffect::ShuffleIntoTop { card: objects, .. }
         | KeywordEffect::ExileFaceDownLinked(objects)
         | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. }
         | KeywordEffect::ExileFaceDownLinkedSeenBy { cards: objects, .. }

@@ -178,6 +178,11 @@ impl Ctx {
                 let cards = discarded.trim_start_matches("discard ").to_owned();
                 (("discard", "discards"), cards)
             }
+            // "You may pay {3} and sacrifice it."
+            [CostPart::This(CostAction::Sacrifice)] if !cost.mana.is_zero() => {
+                let mana = super::super::words::mana_text(cost.mana);
+                (("pay", "pays"), format!("{mana} and sacrifice it"))
+            }
             // "You may pay {1} and discard a card" or "... and sacrifice an artifact".
             [part @ CostPart::Chosen(CostAction::Discard | CostAction::Sacrifice, _)]
                 if !cost.mana.is_zero() =>

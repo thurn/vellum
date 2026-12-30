@@ -685,11 +685,16 @@ impl Ctx {
         Some(self.clause(Players::You, ("return", "returns"), |c| {
             let kind = Kind::Card(None);
             let noun = c.noun(filter, kind);
-            let cards = c.count_of(count, &noun.singular(kind), &noun.plural(kind));
+            // The most there can be is no limit at all: "any number of".
+            let cards = if count == crate::Amount::Fixed(u8::MAX) {
+                format!("any number of {}", noun.plural(kind))
+            } else {
+                let counted = c.count_of(count, &noun.singular(kind), &noun.plural(kind));
+                format!("up to {counted}")
+            };
             let stat = stat.name();
             format!(
-                "up to {cards} with total {stat} {total} or less from your graveyard to the \
-                 battlefield"
+                "{cards} with total {stat} {total} or less from your graveyard to the battlefield"
             )
         }))
     }

@@ -247,6 +247,7 @@ mod given_and_tapped_costs;
 mod given_embalm;
 pub mod given_rules;
 mod given_unearth;
+mod graveyard_identities;
 pub mod goad_while_they_control;
 pub mod granted_cascade;
 mod granted_keywords;

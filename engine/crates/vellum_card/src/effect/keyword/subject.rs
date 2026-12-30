@@ -47,6 +47,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::CopyEachAndOfferCast(_) => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }

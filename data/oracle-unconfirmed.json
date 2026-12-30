@@ -3840,5 +3840,22 @@
       "'until end of turn'). If no duration is stated, it lasts until the end ",
       "of the game.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Triumph of Saint Katherine",
+    "scenario": [
+      "A library of five cards is shuffled whole with the dead warrior"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "With five cards in the library, Forge leaves neither the card nor the ",
+      "five in the library; XMage and CR 609.3 shuffle all six back."
+    ],
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

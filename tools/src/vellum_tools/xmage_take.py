@@ -521,7 +521,15 @@ def opponent_picks_revealed(
 def queue_sacrifice_target(
     exporter: Exporter, who: str, p: Position, card: str | None, source: str | None
 ) -> bool:
-    """Some optional sacrifices ask directly for one target instead of a choice."""
+    """Some optional sacrifices ask directly for one target instead of a choice, and one that
+    pays mana and sacrifices the source asks only yes or no."""
+    if source and all(
+        xmage_classes.uses(source, name)
+        for name in ("DoIfCostPaid", "CompositeCost", "new SacrificeSourceCost()")
+    ):
+        answer = "false" if card is None else "true"
+        exporter.emit(f"setChoice({who}, {answer});")
+        return True
     if not source or not xmage_classes.uses(
         source, "player.chooseTarget(Outcome.Sacrifice, target, source, game)"
     ):
