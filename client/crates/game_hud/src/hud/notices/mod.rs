@@ -229,8 +229,15 @@ impl NoticeFloats {
                         layer.forget_prepared(id, |prepared| prepared != key);
                     }
                     layer.prepare(id, key, || match run.notice {
-                        Notice::DieRoll { result, .. } if id == floats::DIE_RESULT => {
-                            view::die_result(result).name("die result").passes(true)
+                        Notice::DieRoll {
+                            result,
+                            natural,
+                            result_row,
+                            ..
+                        } if id == floats::DIE_RESULT => {
+                            view::die_result(result, natural, result_row, words)
+                                .name("die result")
+                                .passes(true)
                         }
                         _ => Self::view(
                             self,

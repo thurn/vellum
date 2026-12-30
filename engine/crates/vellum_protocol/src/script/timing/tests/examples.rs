@@ -697,6 +697,8 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
                 player: you,
                 sides: 20,
                 result: 14,
+                natural: None,
+                result_row: None,
             }),
             &table,
             vec![],

@@ -667,9 +667,11 @@ fn the_table_sets_and_the_stage_dwells_and_announces() {
         announce(Notice::DieRoll {
             player: Side::YOU,
             sides: 20,
-            result: 14
+            result: 14,
+            natural: Some(19),
+            result_row: Some([10, 19]),
         }),
-        "announce rolled you 14 on d20"
+        "announce rolled you 14 on d20 (natural 19) row 10..=19"
     );
 }
 

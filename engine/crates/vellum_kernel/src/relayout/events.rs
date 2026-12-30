@@ -365,6 +365,7 @@ impl<L: Layout> Relayout for Event<L> {
                 sides,
                 result,
                 natural,
+                result_row,
                 source,
                 leads,
             } => Event::DieRolled {
@@ -372,6 +373,7 @@ impl<L: Layout> Relayout for Event<L> {
                 sides,
                 result,
                 natural,
+                result_row,
                 source: source.map(|source| source.relayout()),
                 leads,
             },

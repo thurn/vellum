@@ -636,6 +636,8 @@ fn a_notice_lays_nothing_out_once_shown() {
             player: Side::YOU,
             sides: 20,
             result: 14,
+            natural: None,
+            result_row: None,
         },
     };
     for notice in [turn(Side::YOU), die] {
@@ -655,11 +657,13 @@ fn a_notice_lays_nothing_out_once_shown() {
 /// shows its number only once it has landed. A second roll straight after shows its own number.
 #[test]
 fn a_d20_shows_its_number_once_it_lands_on_its_rollers_side() {
-    let roll = |player, result| Act::Announce {
+    let roll = |player, result, natural, result_row| Act::Announce {
         notice: Notice::DieRoll {
             player,
             sides: 20,
             result,
+            natural,
+            result_row,
         },
     };
     let die = |frame: &Frame| {
@@ -674,7 +678,10 @@ fn a_d20_shows_its_number_once_it_lands_on_its_rollers_side() {
     };
     for (roller, side) in [(Side::YOU, 1.0), (Side::OPPONENT, -1.0)] {
         let (mut client, steps) = client(scripted(
-            vec![vec![roll(roller, 15)], vec![roll(roller, 7)]],
+            vec![
+                vec![roll(roller, 8, Some(15), Some([1, 9]))],
+                vec![roll(roller, 7, None, None)],
+            ],
             |_| {},
         ));
         assert!(steps[0].1 <= steps[1].0, "the second die waits: {steps:?}");
@@ -683,9 +690,20 @@ fn a_d20_shows_its_number_once_it_lands_on_its_rollers_side() {
             let thrown = client.frame(at(3));
             let start = die(thrown);
             assert!(!shown(thrown, result), "the number shows in flight");
+            let details = ["Modified to 8", "Result row 1–9"];
+            for detail in details {
+                assert!(!shown(thrown, detail), "{detail} shows in flight");
+            }
             let landed = client.frame(at(30));
             let rest = die(landed);
-            assert!(shown(landed, result), "the number stands over the die");
+            assert!(
+                shown(landed, result),
+                "the natural number stands over the die"
+            );
+            let has_details = result == "15";
+            for detail in details {
+                assert_eq!(shown(landed, detail), has_details, "{detail}");
+            }
             assert!((rest.y - HEIGHT / 2.0) * side > 0.0, "it landed at {rest}");
             assert!((start.y - rest.y) * side > 0.0, "from {start} to {rest}");
             let still = client.frame(at(85));

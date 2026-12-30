@@ -507,6 +507,8 @@ pub enum Event<L: Layout = Small> {
         result: u8,
         /// The natural result shown on the top face of the die before modifiers (see CR 706.2).
         natural: u8,
+        /// Inclusive bounds of the result table row selected by a single die, if any.
+        result_row: Option<[u8; 2]>,
         source: Option<ObjectRef<L>>,
         /// Whether it is the first, and highest, of the dice one instruction rolled, which a
         /// trigger on "one or more dice" hears alone (see CR 603.2c). One die leads itself.

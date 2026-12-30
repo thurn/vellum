@@ -272,6 +272,12 @@ pub enum GameEvent {
         player: Side,
         sides: u8,
         result: u8,
+        /// The natural face when it differs from the result. Older recordings only have the result.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        natural: Option<u8>,
+        /// The inclusive bounds of the result table row that applies.
+        #[serde(rename = "resultRow", default, skip_serializing_if = "Option::is_none")]
+        result_row: Option<[u8; 2]>,
         /// The object whose ability rolled it, if any.
         source: Option<ObjectId>,
     },

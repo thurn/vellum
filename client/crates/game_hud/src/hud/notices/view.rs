@@ -138,18 +138,40 @@ fn die() -> Element {
     die
 }
 
-/// The number a d20 came up, in a float of its own over the die.
-pub(super) fn die_result(result: u8) -> Element {
+/// The face of a settled d20, with its modified result and applicable row if present.
+pub(super) fn die_result(
+    result: u8,
+    natural: Option<u8>,
+    result_row: Option<[u8; 2]>,
+    words: &Words,
+) -> Element {
+    let modified = natural.map(|_| words.format(&Msg::hud_notices_die_modified(i64::from(result))));
+    let row = result_row.map(|[low, high]| {
+        let range = match high {
+            u8::MAX => format!("{low}+"),
+            high if low == high => low.to_string(),
+            _ => format!("{low}–{high}"),
+        };
+        words.format(&Msg::hud_notices_die_row(range))
+    });
     column()
         .background([0; 4])
         .border(([0; 4], 0.0))
         .align_items(Align::Center)
         .child(
-            text(&result.to_string())
+            text(&natural.unwrap_or(result).to_string())
                 .style(type_style::DIE_RESULT)
                 .color(color::TURN_BANNER_TITLE)
                 .drop_shadow(vec![Shadow::new(0.0, 2.0, 2.0, [0, 0, 0, 230])]),
         )
+        .children(modified.as_deref().map(die_detail))
+        .children(row.as_deref().map(die_detail))
+}
+
+fn die_detail(words: &str) -> Element {
+    text(words)
+        .color(color::GOLD)
+        .drop_shadow(vec![Shadow::new(0.0, 2.0, 2.0, [0, 0, 0, 255])])
 }
 
 /// A banner with `title` in the title style, and `detail` below it if any.

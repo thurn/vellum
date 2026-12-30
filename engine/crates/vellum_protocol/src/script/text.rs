@@ -508,7 +508,18 @@ impl Display for Notice {
                 player,
                 sides,
                 result,
-            } => write!(f, "rolled {} {result} on d{sides}", wire(player)),
+                natural,
+                result_row,
+            } => {
+                write!(f, "rolled {} {result} on d{sides}", wire(player))?;
+                if let Some(natural) = natural {
+                    write!(f, " (natural {natural})")?;
+                }
+                if let Some([low, high]) = result_row {
+                    write!(f, " row {low}..={high}")?;
+                }
+                Ok(())
+            }
             Notice::Game { number } => write!(f, "game {number}"),
         }
     }

@@ -70,11 +70,15 @@ pub(crate) fn instruction<L: Layout>(
         };
         let final_result = i64::from(natural) - subtract;
         let event_result = u8::try_from(final_result.max(0)).unwrap_or(u8::MAX);
+        let row = (final_result > 0)
+            .then(|| Effect::die_row(roll.results, event_result))
+            .flatten();
         run.game().settle(Event::DieRolled {
             player,
             sides: roll.sides,
             result: event_result,
             natural,
+            result_row: row.map(|row| [row.low, row.high]),
             source,
             leads: true,
         })?;
@@ -86,7 +90,7 @@ pub(crate) fn instruction<L: Layout>(
             } else {
                 run.carry_out_sequence_after(rolled, roll.zero_or_less)?
             }
-        } else if let Some(row) = Effect::die_row(roll.results, event_result) {
+        } else if let Some(row) = row {
             run.carry_out_sequence_after(rolled, row.effect)?
         } else {
             rolled
@@ -148,6 +152,7 @@ fn several<L: Layout>(
                 sides: roll.sides,
                 result,
                 natural: result,
+                result_row: None,
                 source,
                 leads,
             })?;
@@ -213,6 +218,7 @@ pub(crate) fn group<L: Layout>(
                 sides,
                 result: u8::try_from(result.max(0)).unwrap_or(u8::MAX),
                 natural,
+                result_row: None,
                 source,
                 // The highest comes first: "if any of those results was 10 or higher" reads it.
                 leads: place == 0,
