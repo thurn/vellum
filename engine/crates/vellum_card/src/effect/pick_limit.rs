@@ -60,6 +60,15 @@ pub enum PickLimit {
     ///
     /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
     MostOfEach,
+    /// One object for each different value of this quality among the set, whatever the count:
+    /// "for each different power among creatures on the battlefield, choose a creature with that
+    /// power". A player may choose none of no value: each pick offers only the objects whose
+    /// value no picked one has, and the choice ends when every value has one
+    /// (see [CR 608.2d]). Signed values differ as they are, so a power of -1 is its own. An
+    /// object that alone has its value is taken unasked.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    OnePerValue(Quality),
     /// Any number up to the count, none included, and no more than the player can pay this mana
     /// for each of, in all: "may choose any number of tapped nongreen creatures they control and
     /// pay {2} for each creature chosen this way". The next instruction asks for the payment.
@@ -67,10 +76,10 @@ pub enum PickLimit {
 }
 
 impl PickLimit {
-    /// Whether this is [`PickLimit::Distinct`] by a quality an object may have several values
+    /// Whether this is [`PickLimit::Distinct`] or [`PickLimit::OnePerValue`] by a quality an object may have several values
     /// of, which a choice can't compare.
     pub(crate) const fn many_valued(self) -> bool {
-        if let PickLimit::Distinct(quality) = self {
+        if let PickLimit::Distinct(quality) | PickLimit::OnePerValue(quality) = self {
             !matches!(
                 quality,
                 Quality::Name | Quality::Power | Quality::ManaValue | Quality::Controller
@@ -84,7 +93,10 @@ impl PickLimit {
     pub const fn is_up_to(self) -> bool {
         !matches!(
             self,
-            PickLimit::Exactly | PickLimit::OneOfEachInOrder | PickLimit::MostOfEach
+            PickLimit::Exactly
+                | PickLimit::OneOfEachInOrder
+                | PickLimit::MostOfEach
+                | PickLimit::OnePerValue(_)
         )
     }
 }

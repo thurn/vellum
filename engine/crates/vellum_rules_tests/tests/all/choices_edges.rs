@@ -636,3 +636,220 @@ fn an_answer_for_a_player_who_left_is_not_given_to_another() {
     let life = g.life_after();
     assert_eq!((life[0], life[2]), (23, 23));
 }
+
+/// Choosing creatures with different powers: one for each power, or any number of them.
+mod powers {
+    use super::*;
+    use vellum_card::effect::build::{destroy, except_those, modify, permanents};
+    use vellum_card::{CostPart, Duration, Keywords, Modification, Objects};
+
+    const CREATURES: Filter = Filter::Types(Types::CREATURE);
+
+    macro_rules! creature {
+        ($name:ident, $text:literal, $power:literal) => {
+            static $name: CardDef = vellum_card::definition::card(
+                $text,
+                &[Face::EMPTY
+                    .types(Types::CREATURE)
+                    .power_toughness($power, 9)],
+            );
+        };
+    }
+    creature!(LOW, "Test Minus One", -1);
+    creature!(TWO, "Test Two", 2);
+    creature!(THREE, "Test Three", 3);
+
+    static JUDGE: CardDef = vellum_card::definition::card(
+        "Test Judge",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+                Effect::ChooseCards {
+                    player: you(),
+                    among: permanents(CREATURES),
+                    count: Amount::Fixed(u8::MAX),
+                    limit: PickLimit::OnePerValue(Quality::Power),
+                    prompt: Prompt::new(Purpose::Choose),
+                },
+                destroy(except_those(&permanents(CREATURES))),
+            ]))])],
+    );
+    static VANGUARD: CardDef = vellum_card::definition::card(
+        "Test Banner",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+                vellum_card::effect::build::choose_distinct(
+                    you(),
+                    permanents(CREATURES),
+                    Quality::Power,
+                    Prompt::new(Purpose::Choose),
+                ),
+                modify(
+                    Objects::Those,
+                    &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+                    Duration::EndOfTurn,
+                ),
+            ]))])],
+    );
+
+    static ZEAL: CardDef = vellum_card::definition::card(
+        "Test Zeal",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(5, 5)
+            .abilities(&[
+                Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE])).effect(&sequence(&[
+                    vellum_card::effect::build::choose_distinct(
+                        you(),
+                        permanents(CREATURES),
+                        Quality::Power,
+                        Prompt::new(Purpose::Choose),
+                    ),
+                    modify(
+                        Objects::Those,
+                        &[Modification::plus_pt_by(
+                            &Amount::Power(Objects::This),
+                            &Amount::Power(Objects::This),
+                        )],
+                        Duration::EndOfTurn,
+                    ),
+                ])),
+            ])],
+    );
+
+    static CARDS: CardTable =
+        CardTable::new(&[&LAND, &LOW, &TWO, &THREE, &JUDGE, &VANGUARD, &ZEAL]);
+    const DECK: &Decklist = &[
+        (12, LAND.name),
+        (6, LOW.name),
+        (6, TWO.name),
+        (6, THREE.name),
+        (2, JUDGE.name),
+        (2, VANGUARD.name),
+        (2, ZEAL.name),
+    ];
+
+    fn pod() -> Pod {
+        let decks = vec![DECK; 3];
+        let sideboards: Vec<&Decklist> = vec![&[]; 3];
+        let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &decks, &sideboards).unwrap();
+        let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+        s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+        Pod {
+            t,
+            s,
+            x: Scratch::recording(),
+        }
+    }
+
+    /// The next question that isn't priority, or `None` once the stack is empty.
+    fn question(g: &mut Pod) -> Option<Decision<Large>> {
+        loop {
+            match g.step() {
+                Step::Decide(d) if d.kind != DecisionKind::Priority => return Some(d),
+                Step::Decide(_) if g.s.stack().is_empty() => return None,
+                Step::Decide(_) => g.choose(Choice::at(0)),
+                Step::Over(o) => panic!("unexpected game over: {o:?}"),
+            }
+        }
+    }
+
+    /// The objects a pick offers: a pick that must be taken lists them as objects, and one that
+    /// may end as options beside the end.
+    fn offered(d: &Decision<Large>) -> Vec<Slot> {
+        (0..d.len())
+            .filter_map(|i| {
+                let c = Choice::at(i);
+                (d.candidates.object(c)).or_else(|| match d.candidates.option(c) {
+                    Some(Opt::Object(slot)) => Some(slot),
+                    _ => None,
+                })
+            })
+            .collect()
+    }
+
+    fn pick(g: &mut Pod, d: &Decision<Large>, slot: Slot) {
+        let at = (0..d.len()).map(Choice::at).find(|&c| {
+            d.candidates.object(c) == Some(slot)
+                || d.candidates.option(c) == Some(Opt::Object(slot))
+        });
+        g.choose(at.expect("offered"));
+    }
+
+    fn ends(d: &Decision<Large>) -> bool {
+        find_option(d, |opt| matches!(opt, Opt::Done)).is_some()
+    }
+
+    fn alive(g: &Pod, slot: Slot) -> bool {
+        g.s.object(slot).zone() == Zone::Battlefield
+    }
+
+    #[test]
+    fn one_creature_of_each_shared_power_is_chosen_and_the_rest_destroyed() {
+        let mut g = pod();
+        let judge = g.put(Seat::P0, JUDGE.name, Zone::Battlefield);
+        let low = [Seat::P0, Seat::P1].map(|p| g.put(p, LOW.name, Zone::Battlefield));
+        let two = [Seat::P1, Seat::P2].map(|p| g.put(p, TWO.name, Zone::Battlefield));
+        let three = g.put(Seat::P2, THREE.name, Zone::Battlefield);
+        g.activate(judge);
+
+        // The lone 3 is taken unasked. A -1 and a 2 each have two creatures to choose from,
+        // and neither question can be ended.
+        let d = question(&mut g).expect("a first choice");
+        let shown = offered(&d);
+        assert!(!ends(&d) && !shown.contains(&three));
+        assert_eq!(shown.len(), 4);
+        pick(&mut g, &d, low[1]);
+
+        let d = question(&mut g).expect("a second choice");
+        let shown = offered(&d);
+        assert!(!ends(&d));
+        assert_eq!(shown.len(), 2, "no other -1 power creature is offered");
+        assert!(two.iter().all(|slot| shown.contains(slot)));
+        pick(&mut g, &d, two[0]);
+
+        assert!(question(&mut g).is_none());
+        assert!(alive(&g, low[1]) && alive(&g, two[0]) && alive(&g, three));
+        assert!(!alive(&g, low[0]) && !alive(&g, two[1]));
+    }
+
+    #[test]
+    fn any_number_of_different_powers_may_be_none_and_never_two_of_one() {
+        let mut g = pod();
+        let banner = g.put(Seat::P0, VANGUARD.name, Zone::Battlefield);
+        let two = [Seat::P0, Seat::P1].map(|p| g.put(p, TWO.name, Zone::Battlefield));
+        let three = g.put(Seat::P2, THREE.name, Zone::Battlefield);
+        g.activate(banner);
+
+        let d = question(&mut g).expect("a choice");
+        assert!(ends(&d), "choosing none is allowed");
+        pick(&mut g, &d, two[1]);
+        let d = question(&mut g).expect("another choice");
+        assert_eq!(offered(&d), [three]);
+        let done = find_option(&d, |opt| matches!(opt, Opt::Done)).expect("may end");
+        g.choose(done);
+        assert!(question(&mut g).is_none());
+
+        let strikes = |slot| g.s.keywords(&g.t, slot).contains(Keywords::DOUBLE_STRIKE);
+        assert!(strikes(two[1]));
+        assert!(!strikes(two[0]) && !strikes(three));
+    }
+
+    #[test]
+    fn a_source_that_left_still_gives_the_power_it_had() {
+        let mut g = pod();
+        let zeal = g.put(Seat::P0, ZEAL.name, Zone::Battlefield);
+        let two = g.put(Seat::P1, TWO.name, Zone::Battlefield);
+        // A free ability to hold priority with, so the game stays in this turn once the
+        // bonus is given.
+        g.put(Seat::P0, VANGUARD.name, Zone::Battlefield);
+        g.activate(zeal);
+        assert!(!alive(&g, zeal), "sacrificed as the cost");
+
+        let d = question(&mut g).expect("a choice");
+        pick(&mut g, &d, two);
+        assert!(question(&mut g).is_none());
+        assert_eq!(g.s.power(&g.t, two), 7);
+    }
+}
