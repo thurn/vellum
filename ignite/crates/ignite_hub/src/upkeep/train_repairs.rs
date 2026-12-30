@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt::Write as _;
 
+use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
 use ignite_core::protocol::tickets::{
@@ -317,6 +318,22 @@ pub(super) fn same_check(a: &ResultKey, b: &ResultKey) -> bool {
     a.check == b.check && a.platform == b.platform
 }
 
+/// Whether `evidence` shows that `result`, seen failing on `platform`, now passes. A
+/// `<family>:listing` name stands for a family that could not be listed and is never recorded
+/// as a pass: it passes once the platform's listing completes without naming it.
+pub(super) fn passed(platform: Os, result: &ResultKey, evidence: &[Evidence]) -> bool {
+    if result.check.as_str().ends_with(":listing") {
+        return evidence.iter().any(|e| {
+            e.platform == platform
+                && e.listing_complete
+                && !e.failed_listings.contains(&result.check)
+                && !e.listing_failures.contains_key(&result.check)
+        });
+    }
+    let has = |keys: &[ResultKey]| keys.iter().any(|key| same_check(key, result));
+    !evidence.iter().any(|e| has(&e.failed)) && evidence.iter().any(|e| has(&e.passed))
+}
+
 /// Whether a repair ticket's evidence still holds the train, passed on the current head, or
 /// only cleared because one or more of its checks were switched off for the train.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -349,22 +366,7 @@ pub(super) fn clearance(
         let Some(result) = sighting.result.as_ref() else {
             return Clearance::Active;
         };
-        let passed = if result.check.as_str().ends_with(":listing") {
-            evidence.iter().any(|e| {
-                e.platform == sighting.platform
-                    && e.listing_complete
-                    && !e.failed_listings.contains(&result.check)
-                    && !e.listing_failures.contains_key(&result.check)
-            })
-        } else {
-            !evidence
-                .iter()
-                .any(|e| e.failed.iter().any(|r| same_check(r, result)))
-                && evidence
-                    .iter()
-                    .any(|e| e.passed.iter().any(|r| same_check(r, result)))
-        };
-        if passed {
+        if passed(sighting.platform, result, evidence) {
             continue;
         }
         if switched_off.contains(&result.check) {
