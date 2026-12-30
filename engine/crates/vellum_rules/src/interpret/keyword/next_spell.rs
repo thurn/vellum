@@ -43,7 +43,9 @@ use crate::layout::Layout;
 use crate::replacement::damage::ability_of;
 use crate::replacement::lasting::next_resolve;
 use crate::stack::trigger;
+use vellum_kernel::memos::ObjectMarks;
 use crate::state::{
+    ObjectRef,
     AbilityRef, Continuous, Duration, LastingReplacement, LastingReplacementAt, PendingTrigger,
     RuleId, State, Subject, TriggerInfo, TriggeredAbility, Zone,
 };
@@ -634,6 +636,8 @@ fn take_cascade<L: Layout>(
     while let Some((source, timestamp)) = matches_at(s) {
         s.use_up_lasting_replacement(source, timestamp);
         cascade_triggers(s, t, player, spell)?;
+        // Nothing else says this spell has cascade (see CR 702.85a).
+        s.mark(ObjectRef::from(spell).slot, ObjectMarks::SPELL_CASCADE)?;
     }
     Ok(())
 }

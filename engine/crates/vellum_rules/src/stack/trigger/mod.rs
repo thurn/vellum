@@ -39,7 +39,7 @@ pub(crate) mod destroyed;
 mod doors;
 mod draw;
 mod entered;
-mod exile_grants;
+pub(crate) mod exile_grants;
 mod exiled;
 mod exiled_plays;
 mod exploits;

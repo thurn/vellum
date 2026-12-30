@@ -116,6 +116,12 @@ impl ObjectMarks {
     pub const DISCARDED_IN_CLEANUP: ObjectMarks =
         ObjectMarks::RETURNS_TO_HAND.union(ObjectMarks::ACTIVATED_THIS_TURN);
 
+    /// The spell on the stack was given cascade by something other than the face it is cast as
+    /// or an effect on its card (see CR 702.85a), recorded as it becomes cast for
+    /// [`vellum_card::Filter::HasCascade`]. It shares the bit of
+    /// [`ObjectMarks::SKIPS_NEXT_UNTAP`], which only a permanent has.
+    pub const SPELL_CASCADE: ObjectMarks = ObjectMarks::of(1 << 0);
+
     /// The statuses the layers read: renowned, saddled, suspected, harnessed and having dealt
     /// damage.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED

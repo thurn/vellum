@@ -14253,3 +14253,10 @@ was not found and fixed in the same session. Newest first.
   the picks return. Guard:
   `some_tokens_of_a_stack_get_another_counter_each_and_the_rest_do_not` in
   `vellum_rules_tests`.
+
+- The First Doctor got no counter when a spell had cascade from Quandrix,
+  Zhulodok, Bloodbraid Marauder's delirium or a "your next spell has cascade"
+  effect such as TARDIS's. `Filter::HasCascade` read only the printed face and
+  the grants on the card. A spell given cascade any other way is now marked as
+  it becomes cast. Guard: the scenarios of The First Doctor with Quandrix,
+  Bloodbraid Marauder and TARDIS in `vellum_cards`' rules library.

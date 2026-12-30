@@ -27,6 +27,11 @@ const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
 /// A 2/2 creature.
 const CUB: &str = props::GREEN_CREATURE.card;
+const QUANDRIX: &str = names::QUANDRIX_THE_PROOF;
+const MARAUDER: &str = names::BLOODBRAID_MARAUDER;
+const TARDIS: &str = names::TARDIS;
+const BOLT: &str = names::LIGHTNING_BOLT;
+const DIVINATION: &str = names::DIVINATION;
 
 const WHILE_TAPPED: &[Scenario] = &[
     Scenario::new("Zygon Infiltrator copies a token, and the copy goes on while it stays tapped")
@@ -128,6 +133,48 @@ const WITH_CASCADE: &[Scenario] =
             .actions(&[
                 ME.casts(ELF),
                 ME.chooses(DecisionKind::TriggerOrder, FIRST),
+                ME.counters(FIRST, CounterKind::PlusOne, 1),
+            ]),
+        Scenario::new("The First Doctor grows as a spell is cast with cascade that Quandrix gives")
+            .interaction(&[QUANDRIX, BOLT])
+            .battlefield(P0, &[FIRST, QUANDRIX, MOUNTAIN])
+            .hand(P0, &[BOLT])
+            .library(P0, &[FOREST, FOREST])
+            .actions(&[
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                ME.chooses(DecisionKind::TriggerOrder, FIRST),
+                ME.targets(FIRST),
+                ME.counters(FIRST, CounterKind::PlusOne, 1),
+            ]),
+        Scenario::new("The First Doctor grows as Bloodbraid Marauder gives itself cascade")
+            .interaction(&[MARAUDER, BOLT, DIVINATION])
+            .battlefield(P0, &[FIRST, MOUNTAIN, MOUNTAIN])
+            .hand(P0, &[MARAUDER])
+            .graveyard(P0, &[FOREST, BOLT, CUB, DIVINATION])
+            .library(P0, &[FOREST, FOREST])
+            .actions(&[
+                ME.casts(MARAUDER),
+                ME.chooses(DecisionKind::TriggerOrder, FIRST),
+                ME.counters(FIRST, CounterKind::PlusOne, 1),
+            ]),
+        Scenario::new("The First Doctor grows as a spell is cast with the cascade TARDIS gives")
+            .interaction(&[TARDIS, DIVINATION])
+            .battlefield(P0, &[TARDIS, FIRST, ISLAND, ISLAND, ISLAND])
+            .hand(P0, &[DIVINATION])
+            .library(P0, &[FOREST, FOREST, FOREST, FOREST])
+            .actions(&[
+                ME.activates(TARDIS, 1),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(TARDIS),
+                advance_to(1, TurnStep::DeclareAttackers),
+                Resolve,
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.casts(DIVINATION),
+                ME.chooses(DecisionKind::TriggerOrder, FIRST),
+                ME.targets(FIRST),
                 ME.counters(FIRST, CounterKind::PlusOne, 1),
             ]),
     ];

@@ -224,6 +224,8 @@ impl<L: Layout> Memo<L> {
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)
+            || (zone == Zone::Stack
+                && matches!(self, Memo::Marks(marks) if ObjectMarks::SPELL_CASCADE.contains(marks)))
             || (zone == Zone::Command
                 && matches!(
                     self,

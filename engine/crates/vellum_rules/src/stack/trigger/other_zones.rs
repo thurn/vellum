@@ -497,7 +497,7 @@ pub(super) fn match_away<L: Layout>(
     clippy::disallowed_methods,
     reason = "a spell has the abilities of the face it is cast as, by their place on it"
 )]
-fn visit_given_to_spell<L: Layout>(
+pub(super) fn visit_given_to_spell<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,

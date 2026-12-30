@@ -7,7 +7,7 @@
 
 use vellum_card::{Ability, Castings, Governed};
 
-use super::other_zones::Visit;
+use super::other_zones::{Visit, visit_given_to_spell};
 use crate::bitboard::Bitboard;
 use crate::card::FaceAbility;
 use crate::continuous::rule_change::{self, Spelled};
@@ -15,11 +15,14 @@ use crate::continuous::spell_cost::{cast_from_its_zone, is_the_first};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
-use crate::state::{AbilityController, AbilityRef, RuleKind, State, TriggeredAbility, Zone};
+use crate::state::{
+    AbilityController, AbilityRef, ObjectRef, RuleKind, State, TriggeredAbility, Zone,
+};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::elsewhere::spell_kind;
 use vellum_kernel::listener::exiled_kind;
+use vellum_kernel::memos::ObjectMarks;
 
 /// The cards in exile that an effect gave an ability, and the spells that a permanent gives one. A
 /// game with neither asks two capabilities and one rule-change set.
@@ -168,6 +171,48 @@ pub(super) fn visit<L: Layout>(
             };
             visit(s, trigger, of, None)?;
         }
+    }
+    Ok(())
+}
+
+/// Records on `spell`, as it becomes cast, that a permanent or one of its own static abilities
+/// gives it cascade, so that "a spell with cascade" ([`vellum_card::Filter::HasCascade`]) finds it
+/// (see [CR 702.85a]: "Cascade is a triggered ability that functions only while the spell with
+/// cascade is on the stack."). It is read before the cast is matched, since the listener that asks
+/// may be matched before the granted cascade is visited.
+///
+/// [CR 702.85a]: https://yawgatog.com/resources/magic-rules/#R70285a
+#[inline]
+pub(crate) fn note_cascade<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    spell: ObjectRef<L>,
+) -> Result<(), Full> {
+    if t.can(Capability::GivesItsSpellTriggers)
+        || !t.rules_of(RuleKind::GrantCastAbility).is_empty()
+    {
+        note_given(s, t, spell.slot)?;
+    }
+    Ok(())
+}
+
+#[cold]
+#[inline(never)]
+fn note_given<L: Layout>(s: &mut State<L>, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+    let Some(player) = s.controller_or_owner(slot) else {
+        return Ok(());
+    };
+    let mut cascades = false;
+    let mut look = |_: &mut State<L>, _: &_, of, _| {
+        cascades |= super::ability(t, &of).is_cascade();
+        Ok(())
+    };
+    if t.can(Capability::GivesItsSpellTriggers) {
+        visit_given_to_spell(s, t, EventKind::Cast, slot, player.into(), &mut look)?;
+    }
+    visit(s, t, EventKind::Cast, slot, player.into(), &mut look)?;
+    if cascades {
+        s.mark(slot, ObjectMarks::SPELL_CASCADE)?;
     }
     Ok(())
 }
