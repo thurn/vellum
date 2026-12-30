@@ -566,7 +566,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ReattachEachToChosenOpponent(_)
         | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
-        | Effect::PhaseOutUntilThisLeaves(_)
+        | Effect::PhaseOutUntilThisLeaves { .. }
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }
         | Effect::ExileUntilThisLeaves(_)

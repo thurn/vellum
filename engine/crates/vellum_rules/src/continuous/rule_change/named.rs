@@ -300,7 +300,15 @@ pub(in super::super) fn stop_the_targets_names<L: Layout>(
         Some(scene.s.names_of(scene.t, slot))
     });
     let mut did = Outcome::NOTHING;
-    for name in names.into_iter().flatten().flatten() {
+    let names = names.unwrap_or_default();
+    // Of the names of all cards of a kind, those that some card of the game has.
+    let table = scene.t;
+    let others = (table.names().iter())
+        .filter(|_| names.has_all_of_a_kind())
+        .filter_map(|&number| table.name_kept_as(u32::try_from(number).ok()?.checked_add(1)?))
+        .filter(|&name| names.include(name) && !names.own().any(|own| own == name));
+    let names: Vec<_> = names.own().chain(others).collect();
+    for name in names {
         let (game, resolution) = run.resolving();
         if let Some(kept) = game.table.number_to_keep(name) {
             change_rule_by(game, resolution, rule, Some(kept), players, duration)?;

@@ -235,7 +235,11 @@ pub(super) fn life_neighbours(what: Governed) -> Neighbours<Governed> {
             .filter(move |&other| other != color)
             .map(|other| (format!("life for {other:?}"), other))
     };
-    if let G::LifeForMana(color) = what {
+    if let G::SpendOnlyAs { color } = what {
+        others(color)
+            .map(|(name, color)| (name, G::SpendOnlyAs { color }))
+            .collect()
+    } else if let G::LifeForMana(color) = what {
         (others(color))
             .map(|(name, other)| (name, G::LifeForMana(other)))
             .collect()

@@ -28,7 +28,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Exile(_)
             | Effect::Airbend(_)
             | Effect::ExileUntilThisLeaves(_)
-            | Effect::PhaseOutUntilThisLeaves(_)
+            | Effect::PhaseOutUntilThisLeaves { .. }
             | Effect::ExileLinked(_)
             | Effect::Sacrifice(_)
             | Effect::Keep(_)

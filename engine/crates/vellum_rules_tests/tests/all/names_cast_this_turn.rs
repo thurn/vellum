@@ -105,18 +105,18 @@ fn copied(readers: usize) -> Game {
     g.pass_both();
     let copy = (g.s.stack().iter().rev()).find_map(StackEntry::spell);
     let copy = copy.expect("the copy is on the stack").slot;
-    assert_eq!(g.s.names_of(&g.t, copy), [Some(COPY_NAME), None]);
+    assert!(g.s.names_of(&g.t, copy).own().eq([COPY_NAME]));
     g
 }
 
 #[test]
 fn a_copy_that_was_not_cast_adds_no_name() {
     let g = copied(1);
-    let noted = |name| g.s.shares_name_with_cast(&g.t, [Some(name), None]);
+    let noted = |name| g.s.shares_name_with_cast(&g.t, [Some(name), None].into());
     assert!(noted(NOTHING.name));
     assert!(noted(RENAMER.name));
     assert!(!noted(COPY_NAME));
-    assert!(!g.s.shares_name_with_cast(&g.t, [None, None]));
+    assert!(!g.s.shares_name_with_cast(&g.t, [None, None].into()));
 }
 
 /// A split card in a hand has both halves' names, but the spell cast has only its own half's (see
@@ -155,8 +155,8 @@ fn only_the_half_that_was_cast_is_offered_of_a_split_card() {
 #[test]
 fn a_game_whose_cards_do_not_ask_notes_no_name() {
     let g = copied(0);
-    assert!(!g.s.shares_name_with_cast(&g.t, [Some(NOTHING.name), None]));
-    assert!(!g.s.shares_name_with_cast(&g.t, [Some(RENAMER.name), None]));
+    assert!(!g.s.shares_name_with_cast(&g.t, [Some(NOTHING.name), None].into()));
+    assert!(!g.s.shares_name_with_cast(&g.t, [Some(RENAMER.name), None].into()));
 }
 
 /// Each name is noted of the player who cast the spell, and it is still the name of a spell cast this
@@ -165,7 +165,7 @@ fn a_game_whose_cards_do_not_ask_notes_no_name() {
 fn a_name_is_the_casters_and_outlasts_their_leaving() {
     let mut g = copied(1);
     let opponent = g.s.next_player(g.me);
-    let name = [Some(NOTHING.name), None];
+    let name = [Some(NOTHING.name), None].into();
     assert!(g.s.player_cast_name(&g.t, g.me, name));
     assert!(!g.s.player_cast_name(&g.t, opponent, name));
     g.s.end_effects_of_departed(&g.t, g.me);

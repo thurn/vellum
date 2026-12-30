@@ -61,7 +61,8 @@ pub use self::mana_cost::{
     face_cost_has_color, mana_cost_has_color, mana_cost_has_phyrexian, mana_cost_has_x,
     mana_cost_is,
 };
-pub use self::names::{Names, same_name};
+pub(crate) use self::names::AllNames;
+pub use self::names::{Names, different_names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::own_abilities::{
@@ -253,7 +254,7 @@ impl Evaluate for Filter {
             // to a card in that zone that is a commander." The candidates are the zone's already.
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
-            Filter::Named(name) => s.permanent_name(t, slot) == name,
+            Filter::Named(name) => s.is_named(t, slot, name),
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
             Filter::ManaCostHasX => mana_cost_has_x(s, t, slot),

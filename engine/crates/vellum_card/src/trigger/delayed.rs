@@ -34,6 +34,32 @@ impl Trigger {
         }
     }
 
+    /// "When this creature becomes untapped or you lose control of this creature", of the source of
+    /// the ability that says it: a delayed trigger that fires once (see CR 603.7b). A source that
+    /// leaves the battlefield is no longer controlled, so that is losing control of it too.
+    /// Coffin Queen.
+    pub const NEXT_UNTAPPED_OR_LOST: Trigger =
+        Trigger::BECOMES_UNTAPPED
+            .also(
+                &const {
+                    Trigger::control_changes(Subject::This, Players::EachPlayer, Players::You)
+                        .next()
+                },
+            )
+            .next();
+
+    /// Whether it is a delayed trigger that waits, once, for its own source to become untapped or
+    /// to change control ([`Trigger::NEXT_UNTAPPED_OR_LOST`]).
+    pub const fn waits_on_its_source(&self) -> bool {
+        self.delayed
+            && self.until.is_none()
+            && matches!(self.subject, Subject::This)
+            && matches!(
+                self.event,
+                TriggerEvent::BecomesUntapped | TriggerEvent::ControlChanges { .. }
+            )
+    }
+
     /// "When that creature dies this turn", of the creature an [`crate::Effect::Delay`] carries
     /// ([`crate::effect::build::delay_with`]), however it dies. The creature is one object, so one
     /// that left and returned is not watched (see CR 400.7), and [`crate::Objects::TriggeredOn`]

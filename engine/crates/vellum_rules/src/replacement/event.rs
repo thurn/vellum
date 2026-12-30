@@ -416,6 +416,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         let entering = moves.iter().filter(|each| each.2 == Zone::Battlefield);
         super::lasting::use_up(s, sink, entering.map(|each| each.0).collect());
     }
+    if !sink.exiled_by.is_empty() {
+        super::exiled_by::keep(s, t, &sink.exiled_by)?;
+    }
     leaving::look_back(
         s,
         t,

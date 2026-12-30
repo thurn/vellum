@@ -403,6 +403,15 @@ fn watching<L: Layout>(
     {
         return None;
     }
+    // The source is one object: the permanent that left and returned is another (see CR 400.7).
+    if trigger.waits_on_its_source()
+        && let MatchedEvent::Untapped { object } | MatchedEvent::ControlChanged { object, .. } = *e
+    {
+        return (waiting.of.source == Some(object)).then_some(Trigger {
+            subject: Subject::A(Filter::Any),
+            ..*trigger
+        });
+    }
     if !matches!(trigger.subject, Subject::Carried(_)) {
         return Some(*trigger);
     }

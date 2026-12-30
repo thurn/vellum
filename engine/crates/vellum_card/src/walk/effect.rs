@@ -108,7 +108,7 @@ impl Effect {
                 | Effect::AttachToPlayer { .. }
                 | Effect::ExiledInstead { .. }
                 | Effect::PhaseOut(_)
-                | Effect::PhaseOutUntilThisLeaves(_)
+                | Effect::PhaseOutUntilThisLeaves { .. }
                 | Effect::Goad(_)
                 | Effect::SetPrepared { .. }
                 | Effect::Exile(_)
@@ -413,7 +413,7 @@ impl Effect {
             | Effect::AttachToPlayer { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
-            | Effect::PhaseOutUntilThisLeaves(_)
+            | Effect::PhaseOutUntilThisLeaves { .. }
             | Effect::Goad(_)
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)

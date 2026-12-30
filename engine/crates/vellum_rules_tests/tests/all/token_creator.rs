@@ -226,7 +226,7 @@ fn casts(g: &mut Game, name: &str, targets: &[Slot]) -> Slot {
 fn sizes(g: &mut Game, name: &str) -> Vec<(Slot, i64, i64)> {
     g.current();
     (g.s.battlefield().iter())
-        .filter(|&&slot| g.s.names_of(&g.t, slot).contains(&Some(name)))
+        .filter(|&&slot| g.s.names_of(&g.t, slot).include(name))
         .map(|&slot| {
             let derived = g.s.derived(slot);
             (slot, derived.power.into(), derived.toughness.into())

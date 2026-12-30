@@ -20,6 +20,9 @@ pub struct CardTable {
     /// Each name's first card, built on first use by [`CardTable::get`]. Never iterated: the order
     /// the engine sees is [`CardTable::cards`]'s.
     by_name: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static CardDef>>,
+    /// Each back face's name and its card, built on first use by [`CardTable::card_named`], in a
+    /// game where some object has the names of all cards of a kind.
+    by_back_face: std::sync::OnceLock<std::collections::HashMap<&'static str, &'static CardDef>>,
     /// The shortcut entries written for these cards ([`vellum_card::ShortcutDef`]): the loops the
     /// session runs as shortcuts and the agents run in their trial runs.
     shortcuts: &'static [&'static vellum_card::ShortcutDef],
@@ -99,6 +102,7 @@ impl CardTable {
             from_store,
             base: None,
             by_name: std::sync::OnceLock::new(),
+            by_back_face: std::sync::OnceLock::new(),
             shortcuts: &[],
         }
     }
@@ -163,6 +167,33 @@ impl CardTable {
             })
             .get(name)
             .copied()
+    }
+
+    /// The card that has the name `name`, of its front face, of a half of a split card or of the back
+    /// face of a double-faced card. A token's name is no card's.
+    #[cold]
+    #[inline(never)]
+    pub fn card_named(&self, name: &str) -> Option<&'static CardDef> {
+        self.named(name).or_else(|| {
+            let double_faced = |cards: &[&'static CardDef]| {
+                (cards.iter().copied())
+                    .filter(|card| card.shape.is_double_faced())
+                    .map(|card| (card.face_name(FaceIx::BACK), card))
+                    .collect::<std::collections::HashMap<_, _>>()
+            };
+            if let Some(base) = self.base {
+                return (double_faced(self.cards()).get(name).copied())
+                    .or_else(|| base.card_named(name));
+            }
+            self.by_back_face
+                .get_or_init(|| {
+                    let mut backs = double_faced(self.from_store());
+                    backs.extend(double_faced(self.cards()));
+                    backs
+                })
+                .get(name)
+                .copied()
+        })
     }
 
     /// The cards written in files, which tests, generators and sweeps walk.

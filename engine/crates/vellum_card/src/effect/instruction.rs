@@ -156,7 +156,9 @@ pub enum Effect {
     /// "[Permanents] phase out". Its rules are on the docs of `build::phase_out`.
     PhaseOut(Objects),
     /// "[Permanents] phase out until this leaves the battlefield" (`build::phase_out_until_this_leaves`).
-    PhaseOutUntilThisLeaves(Objects),
+    /// With `tapped`, "tap [them] as [they phase] in this way"
+    /// (`build::phase_out_until_this_leaves_tapped`).
+    PhaseOutUntilThisLeaves { objects: Objects, tapped: bool },
     /// "Untap [permanents]" (CR 701.26b).
     Untap(Objects),
     /// "Exile [objects]" (see CR 701.13a, quoted on `build::exile`).

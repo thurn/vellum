@@ -18667,5 +18667,27 @@
       "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
       "replacement effects.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Celestial Dawn",
+    "scenario": "green mana pays {C} and white mana doesn't",
+    "reason": [
+      "Forge reads \"spend other mana only as though it were colorless mana\" ",
+      "as a restriction alone: it intersects what green mana pays, {G}, with ",
+      "colorless, which leaves nothing, so green mana pays no {C}."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/mana/ManaConversionMatrix.java",
+      "#getPossibleColorUses"
+    ],
+    "cr": [
+      "CR 609.4b (https://yawgatog.com/resources/magic-rules/#R6094b): \"If ",
+      "an effect allows a player to spend mana 'as though it were mana of any ",
+      "[type or color],' this affects only how the player may pay a cost. It ",
+      "doesn't change that cost, and it doesn't change what mana was actually ",
+      "spent to pay that cost. The same is true for effects that say 'mana of ",
+      "any type can be spent.'\""
+    ]
   }
 ]

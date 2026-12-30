@@ -56,12 +56,15 @@ pub(crate) fn instruction<L: Layout>(
 /// they remember the source ([`Memo::PhasedOutUntil`]), and the move that takes the source off the
 /// battlefield does ([`phase_in_released`]), unless they can't phase in then. If the source has left already, nothing phases out, as
 /// nothing is exiled until then either (see CR 610.3b). A source that is itself phased out has
-/// not left (see CR 702.26d). The outcome is the permanents named, all phased out now.
+/// not left (see CR 702.26d). With `tapped`, "tap that creature as it phases in this way": each
+/// remembers that too ([`Memo::PhasesInTapped`]), and [`State::phase_in`] taps it before anything
+/// can see it, so no event says that it became tapped. The outcome is the permanents named, all phased out now.
 #[cold]
 #[inline(never)]
 pub(crate) fn until_this_leaves_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
+    tapped: bool,
 ) -> Result<Outcome<L>, Full> {
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
@@ -74,6 +77,9 @@ pub(crate) fn until_this_leaves_instruction<L: Layout>(
     for slot in outcome.objects.sorted(|slot| slot) {
         let until = Memo::PhasedOutUntil(Link::to(source));
         run.game().state.remember(slot, until)?;
+        if tapped {
+            run.game().state.remember(slot, Memo::PhasesInTapped)?;
+        }
     }
     Ok(outcome)
 }

@@ -145,6 +145,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledThisTurnBy(_)
             | Memo::SurveilledBy(_)
             | Memo::MilledThisTurn
+            | Memo::PhasesInTapped
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -440,6 +441,7 @@ impl<L: Layout> Memo<L> {
             }
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
             Memo::AmountAsCast(asked, amount) => Memo::AmountAsCast(asked, number(amount)),
+            Memo::PhasesInTapped => Memo::PhasesInTapped,
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
             Memo::ExiledBy(player) => Memo::ExiledBy(player),
             Memo::ExiledThisTurnBy(player) => Memo::ExiledThisTurnBy(player),
@@ -492,6 +494,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CreatedBy(_)
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)
+            | Memo::PhasesInTapped
             | Memo::ControlledBy(_)
             | Memo::FaceDownUnder(_)
             | Memo::Morphed

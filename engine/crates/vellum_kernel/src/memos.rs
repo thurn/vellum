@@ -760,13 +760,27 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::PHASED_OUT_UNDER, slot, under)
     }
 
-    /// Ends the [`Memo::PhasedOutUntil`] of the permanents in `slots` as they phase in, or as what
+    /// The phased-out permanents that are tapped as they phase in ([`Memo::PhasesInTapped`]). With
+    /// nothing in the game that waits for another permanent to leave, one AND.
+    #[inline]
+    pub(crate) fn phases_in_tapped(&self) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
+            return Bitboard::EMPTY;
+        }
+        (self.memos.of(Kinds::EXILED_UNTIL).iter())
+            .filter(|e| matches!(e.memo, Memo::PhasesInTapped))
+            .map(|e| e.slot)
+            .collect()
+    }
+
+    /// Ends the [`Memo::PhasedOutUntil`] and [`Memo::PhasesInTapped`] of the permanents in `slots` as they phase in, or as what
     /// they waited for leaves while they can't.
     pub fn forget_phased_out_until(&mut self, slots: Bitboard<L::Slot>) {
         if self.memos.kinds.0 & Kinds::EXILED_UNTIL != 0 {
-            let done = self
-                .memos
-                .end(|e| !(matches!(e.memo, Memo::PhasedOutUntil(_)) && slots.contains(e.slot)));
+            let done = self.memos.end(|e| {
+                !(matches!(e.memo, Memo::PhasedOutUntil(_) | Memo::PhasesInTapped)
+                    && slots.contains(e.slot))
+            });
             self.settle_ended(done);
         }
     }

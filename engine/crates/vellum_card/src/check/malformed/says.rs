@@ -104,7 +104,7 @@ impl Malformed {
                 "`Modification::LoseAbility(ix)` belongs in a static ability whose `LayerSpec` affects `Objects::This`, and its index must name one of the face's own `.abilities(...)`"
             }
             Malformed::NameOrControl => {
-                "`Modification::SetName` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::This` or `Objects::AttachedTo`, and `Modification::ControlBy` in an `Effect::Modify`"
+                "`Modification::SetName` or `Modification::AllNames` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::This` or `Objects::AttachedTo`, and `Modification::ControlBy` in an `Effect::Modify`"
             }
             Malformed::EntryChoice => {
                 "`Modification::CopyEntryChoice` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::AttachedTo`"
@@ -201,7 +201,7 @@ impl Malformed {
                 "`Effect::Delay` or `Effect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive`, and `Rider::Triggers` or `Rider::WheneverCast` of a face's own mana ability, must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`) or, with `delay_about`, waits for that player's next step or next spell, which no `Effect::Delay` may name"
             }
             Malformed::Carried => {
-                "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), `Objects::Carried` also in a \"becomes attached\", \"one or more ... enter\", \"blocks or becomes blocked by one or more creatures\" or \"one or more ... are put into exile\" trigger, and `Amount::Carried` also in a damage, excess noncombat damage, scry, life-gain, \"whenever you attack\" \"one or more\" counters-put, `UntapsInUntapStep` or `DiesTotalingPower` trigger: name the object or the amount directly here"
+                "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), `Objects::Carried` also in a \"becomes attached\", \"one or more ... enter\", \"blocks or becomes blocked by one or more creatures\" or \"one or more ... are put into exile\" trigger or in `Replacement::exiles_dying`, and `Amount::Carried` also in a damage, excess noncombat damage, scry, life-gain, \"whenever you attack\" \"one or more\" counters-put, `UntapsInUntapStep` or `DiesTotalingPower` trigger: name the object or the amount directly here"
             }
             Malformed::PlayersWho => {
                 "`Recipients::PlayersWho` works only in `Effect::DealDamage`: name the players directly here"

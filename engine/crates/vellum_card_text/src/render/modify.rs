@@ -430,6 +430,7 @@ impl Ctx {
                 | Modification::GrantToCards(_)
                 | Modification::GrantEncoreForManaValue
                 | Modification::SetName(_)
+                | Modification::AllNames(_)
                 | Modification::CopyEntryChoice
                 | Modification::ReadColorWordsAsChosen
                 | Modification::ControlBy(_)
@@ -569,6 +570,8 @@ impl Ctx {
                 format!("{} {}", verb("gains", "gain"), super::lent::flashback(cost))
             }
             Modification::SetName(name) => format!("{} named {name}", verb("is", "are")),
+            // Only a static ability adds the names of all cards of a kind (`abilities`).
+            Modification::AllNames(_) => format!("{} more names", verb("has", "have")),
             Modification::CopyEntryChoice => {
                 format!(
                     "{} a copy of {}",

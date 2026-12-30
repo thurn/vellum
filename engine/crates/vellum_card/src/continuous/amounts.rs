@@ -82,6 +82,7 @@ impl Modification {
             | Modification::GrantToCards(_)
             | Modification::GrantEncoreForManaValue
             | Modification::SetName(_)
+            | Modification::AllNames(_)
             | Modification::ControlBy(_)
             | Modification::AddEveryCreatureType
             | Modification::CopyCreatureTypesFrom(_)

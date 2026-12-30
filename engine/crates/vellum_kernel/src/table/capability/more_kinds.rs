@@ -539,6 +539,10 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::Ability::choose_commander_color`]), so the game asks for it, and the
             /// colors of a commander read it ([`crate::State::defined_commander_color`]).
             ChoosesCommanderColor = 362,
+            /// A card adds the names of all cards of a kind to those of a permanent
+            /// ([`vellum_card::Modification::AllNames`]), so comparing a permanent's name looks for
+            /// such an ability ([`crate::State::names_of`]).
+            AddsAllNames = 368,
             $($later)*
         }
     };

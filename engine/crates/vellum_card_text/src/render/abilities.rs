@@ -391,6 +391,11 @@ impl Ctx {
             }
             Modification::ReadColorWordsAsChosen => return super::chosen::color_words(),
             Modification::SetName(name) => format!("{is} named {name}"),
+            Modification::AllNames(cards) => {
+                let kind = Kind::Card(None);
+                let cards = self.noun(*cards, kind).plural(kind);
+                format!("{has} all names of {cards} in addition to {its} name")
+            }
             Modification::CopyEntryChoice => format!("{is} a copy of {}", self.chosen_permanent()),
             Modification::ControlBy(player) => {
                 return Part::Clause(

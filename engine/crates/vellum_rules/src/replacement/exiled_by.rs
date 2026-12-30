@@ -12,7 +12,7 @@
 //! [`Rewrite::ExileLinked`]: vellum_card::Rewrite::ExileLinked
 //! [`ReplacementKind::ExileLink`]: vellum_kernel::event::ReplacementKind::ExileLink
 
-use vellum_card::{AbilityIx, ObjectAbility, Rewrite};
+use vellum_card::{AbilityIx, Node, ObjectAbility, Objects, Rewrite};
 use vellum_kernel::event::ExiledBy;
 use vellum_kernel::memos::LinkKind;
 
@@ -44,13 +44,48 @@ pub(super) fn note<L: Layout>(
 ) {
     let (card, face, ability) = super::ability_card(s, t, permanent, ability);
     sink.exiled_by.push(ExiledBy {
-        exiled,
+        exiled: s.object_ref(exiled),
+        tokens: s.multiplicity(exiled),
         source: s.object_ref(permanent),
         card,
         face,
         ability,
         controller: s.controller(permanent),
     });
+}
+
+/// Keeps what each permanent of the batch exiled this way is now, before anything moves, where the
+/// rest of the ability reads it: "put a number of +1/+1 counters equal to that creature's power on
+/// this creature" (see [CR 608.2h]). The effect uses its power as it last existed on the battlefield.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(super) fn keep<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    exiled_by: &[ExiledBy<L>],
+) -> Result<(), Full> {
+    for by in exiled_by {
+        if reads_the_exiled(t, by)
+            && let Some(permanent) = s.permanent(by.exiled)
+        {
+            s.record_last_known(permanent)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether what the ability of `by` does names the permanent it exiled ([`Objects::Carried`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the ability is one printed on the face it was read from"
+)]
+fn reads_the_exiled<L: Layout>(t: &GameTable, by: &ExiledBy<L>) -> bool {
+    let ability = TriggeredAbility::own(by.ability).of_face(t.def(by.card).face(by.face));
+    let mut reads = false;
+    ability.walk(&mut |node| reads |= matches!(node, Node::Objects(Objects::Carried)));
+    reads
 }
 
 /// Once the batch has moved, links each card exiled this way to the permanent whose ability
@@ -67,7 +102,7 @@ pub(super) fn finish<L: Layout>(
     let exiled_by = std::mem::take(&mut sink.exiled_by);
     let mut turns = false;
     for by in &exiled_by {
-        if s.object(by.exiled).zone() != Zone::Exile {
+        if s.object(by.exiled.slot).zone() != Zone::Exile {
             continue;
         }
         match rewrite_of(t, by) {
@@ -82,7 +117,7 @@ pub(super) fn finish<L: Layout>(
             _ => {}
         }
         let mut game = Game::new(&mut *s, t, &mut *sink);
-        let exiled: Bitboard<L::Slot> = std::iter::once(by.exiled).collect();
+        let exiled: Bitboard<L::Slot> = std::iter::once(by.exiled.slot).collect();
         crate::objects::linked::link(&mut game, exiled, by.source, LinkKind::ExiledWith)?;
         let of = AbilityRef {
             source: Some(by.source),
@@ -91,7 +126,11 @@ pub(super) fn finish<L: Layout>(
             ability: TriggeredAbility::own(by.ability),
             controller: by.controller.into(),
         };
-        carry_out(&mut game, of, TriggerInfo::default())?;
+        // "That creature's power": the permanent as it was (see CR 608.2h).
+        let info = TriggerInfo::new(Some(by.exiled), by.controller, L::Count::default());
+        for _ in 0..by.tokens {
+            carry_out(&mut game, of, info)?;
+        }
     }
     if turns {
         take_turns(s, t, &exiled_by)?;
@@ -118,7 +157,7 @@ fn when_you_do<L: Layout>(
             controller: by.controller.into(),
         },
         info: TriggerInfo::new(
-            Some(s.object_ref(by.exiled)),
+            Some(s.object_ref(by.exiled.slot)),
             by.controller,
             L::Count::default(),
         ),
@@ -158,7 +197,7 @@ fn take_turns<L: Layout>(
     for player in s.players_in_turn_order(s.players()) {
         for by in exiled_by {
             if by.controller == player
-                && s.object(by.exiled).zone() == Zone::Exile
+                && s.object(by.exiled.slot).zone() == Zone::Exile
                 && gives_turn(t, by)
             {
                 // It lasts until its turn begins or is skipped.

@@ -20,6 +20,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::replacement::event::EventKind;
 use crate::resolution::Resolution;
 use crate::stack::trigger;
 use crate::state::{
@@ -30,6 +31,7 @@ use crate::table::{Capability, GameTable};
 
 pub(crate) mod per_counter;
 pub(crate) mod returned;
+mod source;
 mod step;
 mod with_player;
 pub(crate) use step::{drop_skipped_phases, fire_step};
@@ -115,6 +117,10 @@ fn waits_for_your_turn(trigger: &Trigger) -> bool {
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 #[cold]
 #[inline(never)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one pass over what an ability may wait for"
+)]
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     ability: AbilityIx,
@@ -220,6 +226,9 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         amount
     };
+    if source::is_too_late(game.state, game.table, &of) {
+        return Ok(run.outcome());
+    }
     let turn = only_turn(game.state, trigger::ability(game.table, &of).trigger());
     if let Some(host) = departed {
         let ability = trigger::ability(game.table, &of);
@@ -754,8 +763,13 @@ fn fire_earthbend<L: Layout>(
 pub(crate) fn fire_on_leaving<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+    leaving: impl Iterator<Item = (L::Slot, Zone)> + Clone,
 ) -> Result<(), Full> {
+    // Every ability that waits for its source may see it change control.
+    let watched = t.listens_anywhere().hears(EventKind::ControlChanged);
+    if watched {
+        source::end_idle(s, t, leaving.clone().map(|(slot, _)| slot).collect());
+    }
     for (left, to) in leaving {
         let object = s.object_ref(left);
         let silent = trigger::death_is_silent(s, t, left, to);
@@ -775,6 +789,10 @@ pub(crate) fn fire_on_leaving<L: Layout>(
         // trigger event occurs—unless it has a stated duration, such as “this turn.”").
         let grouped: Vec<_> = (s.delayed().iter())
             .filter(|d| d.info.carries_group() && s.carried_group(d.info).contains(left))
+            .copied()
+            .collect();
+        let losing: Vec<_> = (s.delayed().iter())
+            .filter(|d| watched && source::loses_it(s, t, d, object))
             .copied()
             .collect();
         let due = |d: &DelayedTrigger<L>| {
@@ -803,7 +821,8 @@ pub(crate) fn fire_on_leaving<L: Layout>(
                     // Last: of an ability that watches the object attack, it names who is attacked.
                     && is_for(&trigger.whose, whose, d.of.controller.seat())
             } else {
-                d.of.source == Some(object) && trigger.is_this(TriggerEvent::Leaves)
+                d.of.source == Some(object)
+                    && (trigger.is_this(TriggerEvent::Leaves) || losing.contains(d))
             }
         };
         // A silenced ability cannot see this object leave again (see CR 400.7).

@@ -306,6 +306,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_)
             | Memo::Prepared(_)
+            | Memo::PhasesInTapped
             | Memo::PartOf(_) => None,
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)

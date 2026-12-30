@@ -30,7 +30,7 @@ use crate::combat;
 use crate::continuous::combat_rules::{
     attacks_for_free, combat_rules_for, combat_rules_on, defender_stops, tax_per_counter_possible,
 };
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, SpendsToActivate};
 use crate::decision::{Candidates, Opt};
 use crate::ids::Seat;
 use crate::invariants::{At, Violation};
@@ -385,15 +385,24 @@ fn combat_payment<L: Layout>(
     phyrexian: ManaCost,
     exclude: Bitboard<L::Slot>,
 ) -> Option<bool> {
-    let any = s.battlefield().iter().any(|&slot| {
+    let says = |slot| {
         let controller = s.controller(slot);
-        s.abilities(t, slot).any(|(_, a)| {
-            a.rule().is_some_and(|rule| {
-                matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
-                    && crate::filter::is_for(&rule.players, player, controller)
+        (s.abilities(t, slot).filter_map(|(_, a)| a.rule()))
+            .filter(|rule| crate::filter::is_for(&rule.players, player, controller))
+            .filter_map(|rule| {
+                if let Governed::SpendOnlyAs { color } = rule.what {
+                    Some(SpendsToActivate::OnlyAs(color))
+                } else {
+                    matches!(rule.what, Governed::SpendAsAnyColorForAnything)
+                        .then_some(SpendsToActivate::AnyColor)
+                }
             })
-        })
-    });
+            .max()
+    };
+    let spends = (s.battlefield().iter())
+        .filter_map(|&slot| says(slot))
+        .max()
+        .unwrap_or(SpendsToActivate::AsPrinted);
     // What the cost asks for in life comes beside any symbol that life pays.
     let outright = phyrexian.generic;
     if !combat::attack_cost::can_pay_outright(s, t, player, outright.into()) {
@@ -401,7 +410,7 @@ fn combat_payment<L: Layout>(
     }
     let mut known = true;
     let pays = |left: ManaCost, life: u16| {
-        let cost = if any { left.as_any_color() } else { left };
+        let cost = spends.matched(left);
         let answer = reference_payment(
             s,
             t,

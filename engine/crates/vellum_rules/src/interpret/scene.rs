@@ -70,8 +70,9 @@ pub(crate) struct Known<L: Layout> {
     /// Its copiable values (see [CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)),
     /// which a copy of it made after it left has.
     pub(crate) copiable: Option<Copiable<L>>,
-    /// The name an effect had set for it ([`State::name_set`]), which is no copiable value.
-    pub(crate) name_set: Option<&'static str>,
+    /// The names that effects had set or added for it ([`State::names_by_effects`]), which are no
+    /// copiable values.
+    pub(crate) names: Names,
     pub(crate) power: L::Pt,
     pub(crate) toughness: L::Pt,
     pub(crate) colors: Colors,
@@ -88,15 +89,9 @@ pub(crate) struct Known<L: Layout> {
 }
 
 impl<L: Layout> Known<L> {
-    /// The names it had, as [`State::names_of`] reads them of an object that has not moved: the
-    /// one an effect set, which was then its only one (see CR 612.8), or else those among its
-    /// copiable values.
+    /// The names it had, as [`State::names_of`] reads them of an object that has not moved.
     pub(crate) fn names(&self, t: &GameTable) -> Names {
-        match (self.name_set, self.copiable) {
-            (Some(name), _) => [Some(name), None],
-            (None, Some(copiable)) => copiable.names(t),
-            (None, None) => [None, None],
-        }
+        (self.names).or_own(|| (self.copiable).map_or([None, None], |copiable| copiable.names(t)))
     }
 }
 
@@ -586,7 +581,7 @@ impl<L: Layout> Scene<'_, L> {
             controller: self.controller_now(slot),
             owner: self.s.object(slot).owner(),
             copiable: Some(self.s.copiable(slot)),
-            name_set: self.s.name_set(self.t, slot),
+            names: self.s.names_by_effects(self.t, slot),
             power: self.s.power(self.t, slot),
             toughness: self.s.toughness(self.t, slot),
             colors: self.s.colors(self.t, slot),

@@ -419,6 +419,7 @@ fn read<L: Layout>(
         | Modification::GrantToCards(_)
         | Modification::GrantEncoreForManaValue
         | Modification::SetName(_)
+        | Modification::AllNames(_)
         | Modification::CopyEntryChoice
         | Modification::ReadColorWordsAsChosen
         | Modification::ControlBy(_)

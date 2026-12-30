@@ -81,8 +81,8 @@ pub enum Unmatched {
     /// matched for the player the ability's Aura enchants, and a step for the controller of what
     /// the source is attached to.
     Whose,
-    /// It is delayed and waits for an event other than the beginning of a step or phase, or
-    /// its own source leaving the battlefield.
+    /// It is delayed and waits for an event that the delayed-trigger store does not match, such as
+    /// its source becoming monstrous.
     Delayed,
     /// A cast number was set on another kind of event, is zero, or counts the spells a filter
     /// accepts where the trigger has none.

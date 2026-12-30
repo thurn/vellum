@@ -1,0 +1,77 @@
+//! "When this creature becomes untapped or you lose control of this creature, exile that creature":
+//! the delayed abilities that wait for something to happen to their own source
+//! ([`vellum_card::Trigger::NEXT_UNTAPPED_OR_LOST`]).
+//!
+//! Implements: none. The parent module declares the rules of delayed triggers (CR 603.7).
+
+use vellum_card::{Players, TriggerEvent};
+
+use crate::bitboard::Bitboard;
+use crate::filter::is_for;
+use crate::layout::Layout;
+use crate::stack::trigger;
+use crate::state::{AbilityRef, DelayedTrigger, ObjectRef, State, TriggeredAbility, Zone};
+use crate::table::GameTable;
+
+/// Whether the delayed ability `of` waits for something to happen to its own source.
+pub(super) fn waits_on_it<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> bool {
+    !of.ability.is_earthbend()
+        && (trigger::ability(t, of).trigger())
+            .is_some_and(vellum_card::Trigger::waits_on_its_source)
+}
+
+/// Whether `of`, about to be created, waits for its own source, which has left the battlefield.
+/// Nothing can happen to that source any more, so no ability is created. Coffin Queen's ruling: "If
+/// Coffin Queen leaves the battlefield before its ability resolves, the delayed trigger condition
+/// can never be fulfilled, so the creature will not be exiled."
+pub(super) fn is_too_late<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> bool {
+    waits_on_it(t, of)
+        && !of.source.is_some_and(|source| {
+            s.is_current(source) && s.object(source.slot).zone() == Zone::Battlefield
+        })
+}
+
+/// Whether `d` triggers as its source, the permanent `leaving`, leaves the battlefield: its
+/// controller controlled that permanent, and no longer does.
+pub(super) fn loses_it<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    d: &DelayedTrigger<L>,
+    leaving: ObjectRef<L>,
+) -> bool {
+    let you = d.of.controller.seat();
+    let from = s.controller(leaving.slot);
+    d.of.source == Some(leaving)
+        && waits_on_it(t, &d.of)
+        && (trigger::ability(t, &d.of).trigger()).is_some_and(|trigger| {
+            trigger.events().any(|event| {
+                matches!(event.event, TriggerEvent::ControlChanges { from: losing }
+                    if event.whose == Players::EachPlayer && is_for(&losing, from, you))
+            })
+        })
+}
+
+/// Ends the abilities that wait for something to happen to their own source and can do nothing any
+/// more as the permanents of `leaving` leave the battlefield together: what they carry leaves, or
+/// their source does under another player's control. Coffin Queen's ruling: "If the creature put
+/// onto the battlefield leaves the battlefield, the tracking effect ends".
+pub(super) fn end_idle<L: Layout>(s: &mut State<L>, t: &GameTable, leaving: Bitboard<L::Slot>) {
+    let left = |s: &State<L>, object: Option<ObjectRef<L>>| {
+        object.filter(|&object| leaving.contains(object.slot) && s.is_current(object))
+    };
+    let idle: Vec<_> = (s.delayed().iter())
+        .filter(|d| waits_on_it(t, &d.of))
+        .filter(|d| {
+            left(s, d.info.object).is_some()
+                || left(s, d.of.source).is_some_and(|source| !loses_it(s, t, d, source))
+        })
+        .copied()
+        .collect();
+    if !idle.is_empty() {
+        s.retain_delayed(|d| !idle.contains(d));
+    }
+}

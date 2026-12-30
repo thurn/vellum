@@ -103,8 +103,11 @@ pub struct LinkedCopy<L: Layout = Small> {
 /// so this names the card and face that print the ability.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ExiledBy<L: Layout = Small> {
-    /// The permanent that would have died.
-    pub exiled: L::Slot,
+    /// The permanent that would have died, as it was on the battlefield.
+    pub exiled: ObjectRef<L>,
+    /// How many identical tokens that permanent stands for ([`crate::State::multiplicity`]), each of
+    /// which would have died.
+    pub tokens: u64,
     /// The permanent with the ability, and the ability.
     pub source: ObjectRef<L>,
     pub card: L::Card,

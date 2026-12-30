@@ -86,6 +86,22 @@ impl Monocolored {
         bits
     }
 
+    /// As many symbols, each of the color at `color`, at most [`Monocolored::MOST`].
+    #[must_use]
+    pub const fn all_of(self, color: usize) -> Monocolored {
+        let symbols = self.symbols();
+        let mut all = Monocolored {
+            counts: [0; 5],
+            ..self
+        };
+        all.counts[color] = if symbols > Monocolored::MOST {
+            Monocolored::MOST
+        } else {
+            symbols
+        };
+        all
+    }
+
     pub const fn is_empty(self) -> bool {
         self.symbols() == 0
     }

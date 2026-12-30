@@ -238,6 +238,7 @@ impl<L: Layout> State<L> {
                 | Memo::AssimilatedWith(_)
                 | Memo::PhasedOutUnder(_)
                 | Memo::PhasedOutUntil(_)
+                | Memo::PhasesInTapped
                 | Memo::PartOf(_)
                 | Memo::ExileViewers(_)
                 | Memo::FaceDownUnder(_)

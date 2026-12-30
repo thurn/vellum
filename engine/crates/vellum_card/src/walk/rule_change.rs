@@ -375,6 +375,7 @@ impl crate::RuleChange {
             | Governed::CountedAsNamedBySpell { .. }
             | Governed::Ignored
             | Governed::SpendAsAnyColorForAnything
+            | Governed::SpendOnlyAs { .. }
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
             | Governed::IgnoreOpponentHexproof

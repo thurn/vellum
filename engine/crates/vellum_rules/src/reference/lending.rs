@@ -320,8 +320,9 @@ fn lent_by_permanents<L: Layout>(
         }
         let accepted = parts.iter().all(|part| {
             if *part == NOT_ITS_NAME {
-                s.permanent_name(t, donor).is_empty()
-                    || s.permanent_name(t, donor) != s.permanent_name(t, from)
+                (s.permanent_name(t, donor).is_empty()
+                    || s.permanent_name(t, donor) != s.permanent_name(t, from))
+                    && !s.share_an_added_name(t, donor, from)
             } else if *part == OTHER {
                 donor != from
             } else {

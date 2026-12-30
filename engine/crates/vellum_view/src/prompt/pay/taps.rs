@@ -551,6 +551,13 @@ fn unpaid<L: Layout>(
                 _ if snow && rest.snow() > 0 => rest = rest.with_snow(rest.snow() - 1),
                 (Some(kind), _) if rest.symbols[kind] > 0 => rest.symbols[kind] -= 1,
                 (Some(COLORLESS), _) if rest.colorless_pays_colored() => pay_colored(&mut rest),
+                // Colored mana spent as though it were colorless mana.
+                (Some(kind), _)
+                    if rest.symbols[COLORLESS] > 0
+                        && (rest.hybrid.only_color()).is_some_and(|c| usize::from(c) != kind) =>
+                {
+                    rest.symbols[COLORLESS] -= 1;
+                }
                 (_, Some(pair)) => rest.hybrid = rest.hybrid.without_one(pair),
                 _ if rest.hybrid.has_monocolored() => pay_monocolored(&mut rest, kind),
                 _ => rest.generic = rest.generic.saturating_sub(1),

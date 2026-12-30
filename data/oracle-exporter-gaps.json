@@ -14537,5 +14537,11 @@
     "card": "Sliver Gravemother",
     "scenario": "granted encore makes a copy for each of three opponents and sacrifices those left",
     "gap": "The card descriptions list no granted ability for the encore that Sliver Gravemother gives. The harness could not play it either: Forge's declaration of attackers never completes once an encore copy must attack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oloro, Ageless Ascetic",
+    "scenario": "generated 69: reach P0's upkeep before drawing on the battlefield",
+    "gap": "Oloro's payment is offered here in the upkeep, for the life that its other ability gained in the same step. XMage asks whether to pay as a choice that its test commands cannot script at the upkeep step, so {1} is never paid. XMage agrees on the same payment in a main phase, which the card's own scenarios play."
   }
 ]

@@ -656,6 +656,7 @@ impl RuleKind {
                 | Governed::Equip(_)
                 | Governed::SpendAnyTypeToCast(_)
                 | Governed::SpendAsAnyColorForAnything
+                | Governed::SpendOnlyAs { .. }
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::MaximumHandSize(_)
                 | Governed::ExtraLandPlays(_)

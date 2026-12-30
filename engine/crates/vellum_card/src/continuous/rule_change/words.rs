@@ -617,6 +617,7 @@ impl RuleChange {
                 what @ (Governed::SpendAnyTypeToCast(_)
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::SpendAsAnyColorForAnything
+                | Governed::SpendOnlyAs { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::SpendAnyTypeToActivate(_)
                 | Governed::SpendColorAsAnyColor(..)),

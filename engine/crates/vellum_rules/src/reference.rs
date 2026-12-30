@@ -501,6 +501,13 @@ fn check_ability_payments<L: Layout>(
                     }
                 };
                 reference_pays(&units.iter().map(any).collect::<Vec<_>>(), base)
+            } else if let SpendsToActivate::OnlyAs(color) = spends {
+                // Mana of the color may be of any color, and any other mana is colorless.
+                let own = 1u8 << color.index();
+                let read = |&unit: &u8| {
+                    (if unit & own != 0 { 31 } else { 0 }) | (if unit & !own != 0 { 32 } else { 0 })
+                };
+                reference_pays(&units.iter().map(read).collect::<Vec<_>>(), base)
             } else {
                 reference_pays(units, ways[0])
             };
@@ -556,7 +563,9 @@ fn reference_spends_to_activate<L: Layout>(
             let Some(rule) = a.rule().filter(|_| a.kind() == AbilityKind::Static) else {
                 continue;
             };
-            let says = if matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
+            let says = if let vellum_card::Governed::SpendOnlyAs { color } = rule.what {
+                SpendsToActivate::OnlyAs(color)
+            } else if matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
                 || matches!(rule.what, vellum_card::Governed::SpendAsAnyColor(filter)
                     if filter.matches(s, t, source, controller, &words))
             {

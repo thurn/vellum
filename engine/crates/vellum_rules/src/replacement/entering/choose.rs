@@ -512,7 +512,7 @@ pub(super) fn name_from_hands<L: Layout>(
         n != ANOTHER
             && ChosenValue::<L>::of_number(ChosenKind::CardName, n)
                 .and_then(|value| value.card_name(t))
-                .is_some_and(|name| names.contains(&Some(name)))
+                .is_some_and(|name| names.include(name))
     };
     let prompt = Prompt::new(Purpose::CardNameOfKind);
     let d = catalog::decision_among(t, player, ChosenKind::CardName, prompt, about, is_its_name)?;

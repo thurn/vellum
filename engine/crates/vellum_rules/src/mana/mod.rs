@@ -34,6 +34,7 @@ mod limits;
 mod lookahead;
 mod manual;
 mod monocolored;
+mod only_as;
 mod outlet;
 mod paid_life;
 mod pay;

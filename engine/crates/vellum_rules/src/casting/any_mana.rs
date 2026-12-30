@@ -11,15 +11,15 @@
 //!
 //! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
 
-use vellum_card::Governed;
 use vellum_card::mana::SymbolCount;
+use vellum_card::{Governed, ManaColor};
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::reference::Spell;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{color_for_life, exiled, payment_keywords};
 use crate::card::{Face, FaceIx, Keywords, ManaCost};
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, SpendsToActivate};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -39,6 +39,10 @@ pub(crate) enum Spends {
     SnowAnyColor,
     /// Mana as though it were mana of any color: only `{C}` still asks for its own mana.
     AnyColor,
+    /// Mana of this color as though it were mana of any color, and other mana only as though it were
+    /// colorless mana. It limits the permissions before it (see CR 101.2), and not the one after it, since
+    /// colorless mana is of a type too.
+    OnlyAs(ManaColor),
     /// Mana of any type, for `{C}` too.
     AnyType,
 }
@@ -62,6 +66,8 @@ impl Spends {
             Spends::AsPrinted
         } else if s.paid_with_any_type(object) {
             Spends::AnyType
+        } else if let Some(color) = s.paid_only_as(object) {
+            Spends::OnlyAs(color)
         } else if s.paid_with_any_color(object) {
             Spends::AnyColor
         } else if s.paid_with_snow_as_any_color(object) {
@@ -84,8 +90,12 @@ impl Spends {
         face: &Face,
     ) -> Spends {
         if says_so(s, t, player, face, RuleKind::SpendAnyTypeToCast) {
-            Spends::AnyType
-        } else if rule_change::spends_for_anything(s, t, player).is_changed()
+            return Spends::AnyType;
+        }
+        let anything = rule_change::spends_for_anything(s, t, player);
+        if let SpendsToActivate::OnlyAs(color) = anything {
+            Spends::OnlyAs(color)
+        } else if anything.is_changed()
             || says_so(s, t, player, face, RuleKind::SpendAsAnyColorToCast)
         {
             Spends::AnyColor
@@ -153,6 +163,7 @@ impl Spends {
             Spends::Colorless => CostChange::ColorlessAnyColor,
             Spends::SnowAnyColor => CostChange::SnowAnyColor,
             Spends::AnyColor => CostChange::AnyColor,
+            Spends::OnlyAs(color) => CostChange::OnlyAs(color),
             Spends::AnyType => CostChange::AnyType,
         };
         if !s.has_cost_change(spell.into(), change) {
@@ -177,6 +188,7 @@ impl Spends {
         match self {
             Spends::AnyType => cost.as_any_type(),
             Spends::Colorless => cost.paid_with_colorless(),
+            Spends::OnlyAs(color) => cost.paid_only_as(color),
             Spends::AnyColor => {
                 let (colored, left) = cost.in_any_color();
                 left.map_generic(|generic| generic.saturating_add(colored))
@@ -191,16 +203,17 @@ impl Spends {
         paying.spending_snow_as_any_color(t, self == Spends::SnowAnyColor)
     }
 
-    /// Whether [`Spends::on`] turns colored symbols into generic mana, which hides them from the
+    /// Whether [`Spends::on`] turns colored symbols into generic mana or into symbols of another
+    /// color, which hides them from the
     /// creatures and cards that pay for the spell too ([`super::for_objects`]).
     pub(super) fn hides_symbols(self) -> bool {
-        matches!(self, Spends::AnyColor | Spends::AnyType)
+        matches!(self, Spends::AnyColor | Spends::OnlyAs(_) | Spends::AnyType)
     }
 
     /// How many symbols of `cost` [`Spends::on`] turns into generic mana.
     pub(super) fn hidden<N, S: SymbolCount>(self, cost: ManaCost<N, S>) -> u64 {
         match self {
-            Spends::AsPrinted | Spends::Colorless | Spends::SnowAnyColor => 0,
+            Spends::AsPrinted | Spends::Colorless | Spends::SnowAnyColor | Spends::OnlyAs(_) => 0,
             Spends::AnyColor => cost.in_any_color().0,
             // {S} is no type of mana, so it still asks for mana of a snow source.
             Spends::AnyType => {
@@ -221,8 +234,9 @@ impl Spends {
         let (symbols, left) = match self {
             Spends::AsPrinted | Spends::SnowAnyColor => return Ok(cost),
             // As for a total cost, one whose Phyrexian symbols are not yet chosen keeps them.
-            Spends::Colorless if cost.phyrexian() != 0 => return Ok(cost),
+            Spends::Colorless | Spends::OnlyAs(_) if cost.phyrexian() != 0 => return Ok(cost),
             Spends::Colorless => return Ok(cost.paid_with_colorless()),
+            Spends::OnlyAs(color) => return Ok(cost.paid_only_as(color)),
             Spends::AnyColor => cost.in_any_color(),
             Spends::AnyType => (
                 self.hidden(cost),

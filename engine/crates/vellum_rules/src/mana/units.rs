@@ -10,7 +10,7 @@ use vellum_kernel::{Number, Slot};
 use super::remembered::RESTRICTED;
 use super::solver::Plan;
 use super::sources::Sources;
-use super::{KINDS, colorless, monocolored};
+use super::{KINDS, colorless, monocolored, only_as};
 use crate::card::ManaCost;
 use crate::fixed::Full;
 use crate::layout::{Layout, Small, Table, UnsignedNumber};
@@ -330,7 +330,8 @@ fn pays_hybrid(
 
 /// [`pays_hybrid`] for a cost with monocolored hybrid symbols ([CR 107.4e]): "a monocolored
 /// hybrid symbol such as {2/B} can be paid with either one black mana or two mana of any type".
-/// Or for one whose colored symbols colorless mana may pay. The cost is paid when one of the plain
+/// Or for one whose colored symbols colorless mana may pay, or whose {C} symbols colored mana may.
+/// The cost is paid when one of the plain
 /// costs it can be paid as is.
 ///
 /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
@@ -557,6 +558,10 @@ fn pay_hybrid_unit<S: SymbolCount>(
         remaining.hybrid = remaining.hybrid.without_one(pair);
         return true;
     }
+    if only_as::may_take(remaining, kind) {
+        remaining.symbols[colorless::COLORLESS] -= S::from(1);
+        return true;
+    }
     monocolored::pay_unit(remaining, kind)
         || (remaining.generic.is_zero() && super::snow::pay_symbol(remaining))
 }
@@ -570,6 +575,7 @@ fn helps_hybrid<S: SymbolCount>(remaining: ManaCost<impl UnsignedNumber, S>, kin
     remaining.hybrid.has_monocolored()
         || remaining.snow() > 0
         || first_pair_with(remaining.hybrid, kind).is_some()
+        || only_as::may_take(&remaining, kind)
 }
 
 /// The first hybrid pair with a half of `kind` (see CR 107.4e).

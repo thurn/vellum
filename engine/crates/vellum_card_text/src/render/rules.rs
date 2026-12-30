@@ -605,6 +605,13 @@ impl Ctx {
             Governed::SpendAsAnyColorForAnything => {
                 return format!("{who} may spend mana as though it were mana of any color");
             }
+            Governed::SpendOnlyAs { color } => {
+                let color = crate::render::words::mana_color(color);
+                return format!(
+                    "{who} may spend {color} mana as though it were mana of any color. {who} may \
+                     spend other mana only as though it were colorless mana"
+                );
+            }
             // "You may spend mana as though it were mana of any color to cast Case spells."
             Governed::SpendAsAnyColorToCast(filter) => {
                 return self.spends_as_any_color(&who, filter);
