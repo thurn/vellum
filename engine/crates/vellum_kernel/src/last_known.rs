@@ -315,6 +315,12 @@ impl<L: Layout> LastKnown<L> {
         self.damaged_and_bearer.ring_bearer()
     }
 
+    /// Whether it was a blocking creature as it left (see CR 509.1g, CR 608.2h).
+    #[inline]
+    pub fn was_blocking(&self) -> bool {
+        self.damaged_and_bearer.blocking()
+    }
+
     /// Whether two rows say the same of the objects they are about, whichever those are:
     /// two triggers of one ability on two such objects are alike in what they read.
     #[inline]
@@ -470,6 +476,7 @@ impl<L: Layout> State<L> {
                 self.combat_damaged(slot),
                 self.players_damaged_this_game(slot),
                 self.ring_bearer(self.controller(slot)) == Some(slot),
+                o.is_blocking(),
             ),
             combat_history: self.combat_history(slot),
             modes_chosen: 0,

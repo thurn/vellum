@@ -96,6 +96,7 @@ impl Ctx {
                 format!("{} has another activated ability", self.this)
             }
             Condition::TributeNotPaid => "tribute wasn't paid".to_owned(),
+            Condition::WasBlockingAtDeath => "it was blocking".to_owned(),
             Condition::ChoseOtherRingBearer => self.chose_other_ring_bearer(true),
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, true),

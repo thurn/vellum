@@ -559,6 +559,15 @@ pub enum Condition {
     ///
     /// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
     TributeNotPaid,
+    /// "If it was blocking": the permanent whose departure triggered the ability was a
+    /// blocking creature as it left ([CR 608.2h]): "the effect uses the object's last known
+    /// information." A creature removed from combat first was not blocking ([CR 506.4]). Asked
+    /// as the ability triggers and again as it resolves ([CR 603.4]). Guildsworn Prowler.
+    ///
+    /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
+    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    WasBlockingAtDeath,
     /// "If this creature has another activated ability" ([CR 602.1]): "Activated abilities have a
     /// cost and an effect. They are written as “[Cost]: [Effect.] [Activation instructions (if
     /// any).]”" The source of the activated ability that asks has at least one more, of its own

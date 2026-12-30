@@ -36,6 +36,7 @@ impl Condition {
             | Condition::CastAnotherOfThisName
             | Condition::CastAnother(_)
             | Condition::EchoDue
+            | Condition::WasBlockingAtDeath
             | Condition::PlayedLandThisTurn
             | Condition::StartingDeckAtLeast(_)
             | Condition::CameUnderControlThisTurn
