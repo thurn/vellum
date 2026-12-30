@@ -5,7 +5,7 @@ use vellum_engine::{GameTable, Layout, Observation};
 use vellum_messages::{Arg, Msg};
 
 use super::super::WayKeyword;
-use super::super::costs::{cost_text, total_loyalty};
+use super::super::costs::{cost_text, cycling_cost, total_loyalty};
 
 use super::face_ability;
 
@@ -24,6 +24,9 @@ pub(super) fn activated_cost<L: Layout>(
         cost = vellum_card::Cost::mana(ManaCost::NONE);
     }
     cost.mana = activation_mana(t, obs, slot, ability).unwrap_or(cost.mana);
+    if ability.is_cycling() {
+        return Some(cycling_cost(cost));
+    }
     cost = total_loyalty(t, obs, slot, cost);
     Some(cost_text(
         &cost,

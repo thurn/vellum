@@ -19,7 +19,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::layout::{Layout, Number as _, Queue, UnsignedNumber as _, index};
+use crate::layout::{Layout, Queue, UnsignedNumber as _, index};
 use crate::replacement::event::Sink;
 use crate::state::{CastKind, CastStep, Casting, State, Target};
 use crate::table::{Capability, GameTable};
@@ -232,9 +232,7 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("an X answer");
             };
             s.announce_x(x);
-            if x.is_zero() && super::super::cost_choice::offered_free(s, t, top(s)).is_some() {
-                c.pay_nothing();
-            }
+            super::super::costs::apply_free_x(s, t, &mut c, x);
             super::super::costs::lock_reduction(s, t, &mut c)?;
             c.step = if c.pays_nothing() {
                 CastStep::TargetCount

@@ -6,7 +6,7 @@
 //! Whenever you draw your second card each turn, create a 2/2 red and white Dinosaur Cat creature
 //! token.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -60,6 +60,38 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, TACTICS, 1),
                 Resolve,
                 ME.can_activate(TACTICS, false),
+            ]),
+        Scenario::new("Cycling a land for free leaves the next cycling cost unchanged")
+            .interaction(&[Card::RemoteIsle, TACTICS])
+            .battlefield(P0, &[GAVI, ISLAND, ISLAND, ISLAND])
+            .hand(P0, &[Card::RemoteIsle, TACTICS])
+            .library(P0, &[ISLAND; 4])
+            .actions(&[
+                ME.activates(Card::RemoteIsle, 2),
+                ME.tapped(ISLAND, 0),
+                Resolve,
+                ME.activates(TACTICS, CYCLING),
+                ME.tapped(ISLAND, 3),
+                Resolve,
+                Resolve,
+                ME.controls(DINOSAUR_CAT_TOKEN, 1),
+            ]),
+        Scenario::new("Paying for a positive X instead of cycling for free")
+            .interaction(&[FLAGSHIP])
+            .battlefield(
+                P0,
+                &[GAVI, Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+            )
+            .hand(P0, &[FLAGSHIP])
+            .library(P0, &[ISLAND; 4])
+            .actions(&[
+                ME.activates(FLAGSHIP, CYCLING),
+                ME.x(1),
+                ME.tapped(Card::Plains, 4),
+                Resolve,
+                ME.has(Zone::Hand, ISLAND, 0),
+                Resolve,
+                ME.has(Zone::Hand, ISLAND, 1),
             ]),
         Scenario::new("A card cycled for its printed cost was the first of the turn")
             .interaction(&[WRAITH, TACTICS])

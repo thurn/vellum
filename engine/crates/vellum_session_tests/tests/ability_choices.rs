@@ -176,3 +176,106 @@ fn two_alike_activations_of_a_copied_stage_are_one_way() {
     let label = "Thespian's Stage: {2}, {T}";
     assert_eq!(ways.matches(label).count(), 1, "{ways}");
 }
+
+/// The cost under a cycling choice and the text on its ability must agree, even
+/// when another way to use the same card (playing the land) is available.
+#[test]
+fn cycling_a_land_quotes_the_current_cost_then_restores_the_printed_cost() {
+    use vellum_cards::names::{FLUCTUATOR, GAVI_NEST_WARDEN, REMOTE_ISLE};
+
+    const LAND: Scenario = MAIN
+        .hand(P0, &[REMOTE_ISLE, REMOTE_ISLE])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    for scenario in [
+        LAND.battlefield(P0, &[GAVI_NEST_WARDEN, ISLAND, ISLAND]),
+        LAND.battlefield(P0, &[FLUCTUATOR, ISLAND, ISLAND]),
+    ] {
+        let mut play = Play::scenario(&scenario);
+        let land = play.named(REMOTE_ISLE, ZoneName::Hand, Side::YOU)[0];
+        let ways = play.on(land).expect("can play or cycle the land");
+        assert!(ways.contains("Play Remote Isle"), "{ways}");
+        assert!(
+            ways.contains("Remote Isle: {0}, Discard this card"),
+            "{ways}"
+        );
+        let cycling =
+            |c: &Candidate| matches!(c, Candidate::Activate { slot, .. } if *slot == land);
+        let option = play
+            .decision()
+            .candidates
+            .iter()
+            .find(|c| cycling(&c.option))
+            .unwrap();
+        assert_eq!(option.text.as_deref(), Some("Cycling {0}"));
+        play.choose(cycling);
+        let other = play.named(REMOTE_ISLE, ZoneName::Hand, Side::YOU)[0];
+        let next = play.on(other).expect("can still play or cycle");
+        let reduced = !play
+            .named(FLUCTUATOR, ZoneName::Battlefield, Side::YOU)
+            .is_empty();
+        let cost = if reduced { "{0}" } else { "{2}" };
+        assert!(
+            next.contains(&format!("Remote Isle: {cost}, Discard this card")),
+            "{next}"
+        );
+    }
+}
+
+#[test]
+fn cycling_for_life_shows_the_free_way_and_still_offers_the_life_payment() {
+    use vellum_cards::names::{GAVI_NEST_WARDEN, STREET_WRAITH};
+
+    let mut play = Play::scenario(
+        &MAIN
+            .battlefield(P0, &[GAVI_NEST_WARDEN])
+            .hand(P0, &[STREET_WRAITH, STREET_WRAITH])
+            .library(P0, &[ISLAND; 6])
+            .library(P1, &[ISLAND; 6]),
+    );
+    let card = play.named(STREET_WRAITH, ZoneName::Hand, Side::YOU)[0];
+    let activation = play
+        .decision()
+        .candidates
+        .iter()
+        .find(|c| matches!(c.option, Candidate::Activate { slot, .. } if slot == card))
+        .unwrap();
+    assert_eq!(
+        english(&activation.label),
+        "Street Wraith: {0}, Discard this card"
+    );
+    assert_eq!(activation.text.as_deref(), Some("Cycling {0}"));
+    play.choose(|c| matches!(c, Candidate::Activate { slot, .. } if *slot == card));
+    let prompt = play.prompt();
+    assert!(
+        prompt.contains("{0}") && prompt.contains("2 life"),
+        "{prompt}"
+    );
+}
+
+/// The same X chooser offers the free activation and the printed cost for positive X.
+#[test]
+fn cycling_with_x_previews_the_mana_each_value_will_tap() {
+    use vellum_cards::names::{GAVI_NEST_WARDEN, PLAINS, VALORS_FLAGSHIP};
+
+    let mut play = Play::scenario(
+        &MAIN
+            .battlefield(P0, &[GAVI_NEST_WARDEN, PLAINS, PLAINS, PLAINS, PLAINS])
+            .hand(P0, &[VALORS_FLAGSHIP])
+            .library(P0, &[ISLAND; 6])
+            .library(P1, &[ISLAND; 6]),
+    );
+    let card = play.named(VALORS_FLAGSHIP, ZoneName::Hand, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Activate { slot, .. } if *slot == card));
+    let payments: Vec<_> = play
+        .decision()
+        .candidates
+        .iter()
+        .flat_map(|candidate| &candidate.payments)
+        .map(|p| (p.x, p.cost.as_deref(), p.taps.len()))
+        .collect();
+    assert_eq!(
+        payments,
+        [(Some(0), Some("{0}"), 0), (Some(1), Some("{3}{W}"), 4)]
+    );
+}
