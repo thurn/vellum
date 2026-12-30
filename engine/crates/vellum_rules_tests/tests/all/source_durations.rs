@@ -3,6 +3,8 @@
 //! remains tapped"; see CR 611.2b) and "until end of combat" (see CR 500.5a), shown with test
 //! cards that have Sower of Temptation's, Icefall Regent's and Kill Switch's abilities.
 
+mod odd_spans;
+
 use vellum_card::effect::build::{modify, sequence, target};
 use vellum_card::{
     Ability, AbilityIx, CardDef, Cost, Duration, Effect, Face, Governed, Modification,
