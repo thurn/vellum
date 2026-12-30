@@ -5987,6 +5987,14 @@
     ],
     "order": "lose 1, sacrifice -> sacrifice, lose 1"
   },
+  "Halfdane": {
+    "reason": "wording",
+    "note": "The renderer says Halfdane \"has base power\" and \"base toughness\" of the target's, which is what \"become equal to\" does until the end of your next upkeep.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
   "Hand of Vecna": {
     "reason": "wording",
     "note": "The creature is chosen as the ability resolves, as the card's ruling says, so the definition says that choice as an instruction of its own.",

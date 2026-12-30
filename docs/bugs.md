@@ -6,6 +6,23 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- In a game where a replacement effect may ask a player something as a card is
+  drawn or moves (one with a commander or a dredge card), an effect "until your
+  next upkeep", "until your next end step" or "until its controller's next untap
+  step" outlasted that step. Such a game begins its steps on a second path that
+  can stop at a question, and that path did not end these effects. Both paths
+  now begin a step in one function (`enter_step` in `vellum_rules`). Guard:
+  `it_lasts_through_the_next_upkeep_and_no_longer` in `vellum_rules_tests`,
+  whose card table takes the second path.
+
+- When a permanent untapped and was tapped again while its ability "for as long
+  as this creature remains tapped" was on the stack, the effect began anyway,
+  because only the permanent's state at the resolution was looked at. CR 611.2b
+  says that such an effect does nothing. The ability on the stack now notes that
+  its source untapped (`TriggerModes::source_untapped`). Guard:
+  `a_source_untapped_and_tapped_again_in_response_starts_nothing` in
+  `vellum_rules_tests`.
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false

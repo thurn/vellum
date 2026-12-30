@@ -34,6 +34,13 @@ pub static CARD: CardDef = Printed::RasputinDreamweaver
             .effect(&add_counters(this(), CounterKind::Dream, 1)),
         Ability::rule_change(&const { RuleChange::counters_at_most(CounterKind::Dream, 7) }),
     ])
+    .wordings(&[
+        Wording::of(0).short_name(),
+        Wording::of(1).short_name(),
+        Wording::of(2).short_name(),
+        Wording::of(3).short_name().refers(&[(0, Reference::It)]),
+        Wording::of(4).short_name(),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
