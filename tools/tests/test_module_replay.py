@@ -237,10 +237,10 @@ def test_the_boundary_reads_each_manifest_once_and_sees_a_changed_module(
         (
             True,
             [
-                *("merge-base", "diff", "ls-files", "log"),
+                *("merge-base", "diff", "ls-files"),
                 # The base checkout that the adaptation is compared with.
                 *("clone", "sparse-checkout", "checkout", "--literal-pathspecs"),
-                "rev-parse",
+                *("log", "rev-parse"),
             ],
             # The base once to check it out, then each side's changed core crates.
             3,
