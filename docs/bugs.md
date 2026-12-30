@@ -13561,9 +13561,6 @@ was not found and fixed in the same session. Newest first.
 
 - An attacker whose planeswalker or battle had left combat could not be blocked:
   `can_block` returned false for `AttackTarget::Removed` and
-
-- An attacker whose planeswalker or battle had left combat could not be blocked:
-  `can_block` returned false for `AttackTarget::Removed` and
   `AttackTarget::RemovedPlaneswalker`, although CR 506.4c says it "may be
   blocked". `defenders::attacks` and the landwalk check in `evasion` did the
   same. They now name the player who controlled the planeswalker, or the one
@@ -13587,6 +13584,7 @@ was not found and fixed in the same session. Newest first.
   now reads the subtypes of the face-down face. Guard: the Yedora scenario in
   `vellum_cards::library::face_down_lands_and_turns` asserts the Forest type,
   and those of `typed_face_down` assert the Cyberman type.
+
 - A card in exile that its player could play for its cost for as long as it
   stayed there, and also cast without paying its mana cost as "a spell from
   among" some cards, was offered for its cost alone. The rules read one
