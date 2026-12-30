@@ -5,6 +5,7 @@
 //! At the beginning of combat on your turn, choose an opponent at random. Ruhan attacks that player
 //! this combat if able.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

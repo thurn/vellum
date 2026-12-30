@@ -7,6 +7,7 @@
 //! Exchange control of target noncreature spell and target creature. Then the spell's controller
 //! may choose new targets for it.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -1,8 +1,7 @@
 //! Sacrificing one permanent while a card returns in its place
 //! ([`vellum_card::Effect::SacrificeAndReturn`]).
 //!
-//! Implements: none. It sacrifices as [`super::sacrifice`] does and returns the card as
-//! [`crate::zones`] puts cards onto the battlefield.
+//! Implements: none. It composes the sacrifice and the move onto the battlefield.
 
 use vellum_card::Objects;
 

@@ -7,6 +7,7 @@
 //! lifelink, menace, reach, trample, and vigilance. Put one of the chosen cards onto the
 //! battlefield, the other chosen cards into your hand, and the rest into your graveyard.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
