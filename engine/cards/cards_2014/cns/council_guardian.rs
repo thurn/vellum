@@ -11,24 +11,24 @@
 use crate::prelude::*;
 
 const BLUE_LEADS: Condition = Condition::All(&[
-        Condition::Compare(Amount::Votes(0), Comparison::AtLeast, Amount::Votes(1)),
-        Condition::Compare(Amount::Votes(0), Comparison::AtLeast, Amount::Votes(2)),
-        Condition::Compare(Amount::Votes(0), Comparison::AtLeast, Amount::Votes(3)),
+    Condition::Compare(Amount::Votes(0), Comparison::AtLeast, Amount::Votes(1)),
+    Condition::Compare(Amount::Votes(0), Comparison::AtLeast, Amount::Votes(2)),
+    Condition::Compare(Amount::Votes(0), Comparison::AtLeast, Amount::Votes(3)),
 ]);
 const BLACK_LEADS: Condition = Condition::All(&[
-        Condition::Compare(Amount::Votes(1), Comparison::AtLeast, Amount::Votes(0)),
-        Condition::Compare(Amount::Votes(1), Comparison::AtLeast, Amount::Votes(2)),
-        Condition::Compare(Amount::Votes(1), Comparison::AtLeast, Amount::Votes(3)),
+    Condition::Compare(Amount::Votes(1), Comparison::AtLeast, Amount::Votes(0)),
+    Condition::Compare(Amount::Votes(1), Comparison::AtLeast, Amount::Votes(2)),
+    Condition::Compare(Amount::Votes(1), Comparison::AtLeast, Amount::Votes(3)),
 ]);
 const RED_LEADS: Condition = Condition::All(&[
-        Condition::Compare(Amount::Votes(2), Comparison::AtLeast, Amount::Votes(0)),
-        Condition::Compare(Amount::Votes(2), Comparison::AtLeast, Amount::Votes(1)),
-        Condition::Compare(Amount::Votes(2), Comparison::AtLeast, Amount::Votes(3)),
+    Condition::Compare(Amount::Votes(2), Comparison::AtLeast, Amount::Votes(0)),
+    Condition::Compare(Amount::Votes(2), Comparison::AtLeast, Amount::Votes(1)),
+    Condition::Compare(Amount::Votes(2), Comparison::AtLeast, Amount::Votes(3)),
 ]);
 const GREEN_LEADS: Condition = Condition::All(&[
-        Condition::Compare(Amount::Votes(3), Comparison::AtLeast, Amount::Votes(0)),
-        Condition::Compare(Amount::Votes(3), Comparison::AtLeast, Amount::Votes(1)),
-        Condition::Compare(Amount::Votes(3), Comparison::AtLeast, Amount::Votes(2)),
+    Condition::Compare(Amount::Votes(3), Comparison::AtLeast, Amount::Votes(0)),
+    Condition::Compare(Amount::Votes(3), Comparison::AtLeast, Amount::Votes(1)),
+    Condition::Compare(Amount::Votes(3), Comparison::AtLeast, Amount::Votes(2)),
 ]);
 
 pub static CARD: CardDef = Printed::CouncilGuardian
@@ -39,7 +39,9 @@ pub static CARD: CardDef = Printed::CouncilGuardian
                 BLUE_LEADS,
                 &modify(
                     this(),
-                    &[Modification::AddProtection(Protection::Colors(Colors::BLUE))],
+                    &[Modification::AddProtection(Protection::Colors(
+                        Colors::BLUE,
+                    ))],
                     Duration::Indefinite,
                 ),
             ),
@@ -47,7 +49,9 @@ pub static CARD: CardDef = Printed::CouncilGuardian
                 BLACK_LEADS,
                 &modify(
                     this(),
-                    &[Modification::AddProtection(Protection::Colors(Colors::BLACK))],
+                    &[Modification::AddProtection(Protection::Colors(
+                        Colors::BLACK,
+                    ))],
                     Duration::Indefinite,
                 ),
             ),
@@ -63,7 +67,9 @@ pub static CARD: CardDef = Printed::CouncilGuardian
                 GREEN_LEADS,
                 &modify(
                     this(),
-                    &[Modification::AddProtection(Protection::Colors(Colors::GREEN))],
+                    &[Modification::AddProtection(Protection::Colors(
+                        Colors::GREEN,
+                    ))],
                     Duration::Indefinite,
                 ),
             ),

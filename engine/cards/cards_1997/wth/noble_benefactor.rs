@@ -10,11 +10,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::NobleBenefactor
-    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&for_each_player(
-        each_player(),
-        &may(
-            that_player(),
-            &search(that_player(), Filter::Any, Found::ToHand),
-        ),
-    ))])
+    .abilities(
+        &[Ability::triggered(&Trigger::DIES).effect(&for_each_player(
+            each_player(),
+            &may(
+                that_player(),
+                &search(that_player(), Filter::Any, Found::ToHand),
+            ),
+        ))],
+    )
     .card();

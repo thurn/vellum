@@ -55,4 +55,3 @@ pub static CARD: CardDef = Printed::DoomsdaySpecter
         ]),
     ])
     .card();
-

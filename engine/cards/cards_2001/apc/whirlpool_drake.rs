@@ -39,4 +39,3 @@ pub static CARD: CardDef = Printed::WhirlpoolDrake
             .refers(&[(1, Reference::The(ReferenceNoun::Card))]),
     ])
     .card();
-

@@ -25,7 +25,10 @@ pub static CARD: CardDef = Printed::TrenchGorger
             },
             modify(
                 this(),
-                &[Modification::SetBasePt(&Amount::ThatMany, &Amount::ThatMany)],
+                &[Modification::SetBasePt(
+                    &Amount::ThatMany,
+                    &Amount::ThatMany,
+                )],
                 Duration::Indefinite,
             ),
         ]),

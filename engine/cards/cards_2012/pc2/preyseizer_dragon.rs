@@ -18,13 +18,12 @@ pub static CARD: CardDef = Printed::PreyseizerDragon
     .abilities(&[
         Ability::devour(2),
         Ability::triggered(&Trigger::ATTACKS)
-        .recipient_first()
-        .target(&TargetSpec::any_target())
-        .effect(&Effect::DealDamage {
-            to: Recipients::target(SpecIx::new(0)),
-            amount: Amount::Counters(Objects::This, CounterKind::PlusOne),
-        }),
+            .recipient_first()
+            .target(&TargetSpec::any_target())
+            .effect(&Effect::DealDamage {
+                to: Recipients::target(SpecIx::new(0)),
+                amount: Amount::Counters(Objects::This, CounterKind::PlusOne),
+            }),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It), (2, Reference::Name)])])
     .card();
-
