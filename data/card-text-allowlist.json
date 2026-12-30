@@ -13689,10 +13689,9 @@
   },
   "Michiko Konda, Truth Seeker": {
     "reason": "wording",
-    "note": "The renderer calls the opponent's damage source a permanent and \"that player\" its controller; the filter matches any source that player controls, including a spell.",
+    "note": "Both \"its controller\" and \"that player\" refer to the opponent who controlled the source when it dealt damage to you.",
     "missing": [
-      "player",
-      "source"
+      "player"
     ],
     "extra": [
       "controller"

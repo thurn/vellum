@@ -1,5 +1,5 @@
-//! An optional payment that offers a discard or mana takes exactly those two ways, and one of an
-//! amount of generic mana asks for nothing beside it.
+//! A choice of mana payments requires fixed, nonzero costs. A discard can replace one payment.
+//! An amount of generic mana must be the entire cost.
 
 use crate::check::Malformed;
 use crate::check::costs::may_pay_cost;
@@ -28,7 +28,8 @@ fn a_discard_or_mana_is_accepted_in_either_order() {
 fn other_choices_of_costs_are_refused() {
     for cost in [
         Cost::of_parts(const { &[CostPart::OneOf(&[DISCARD, DISCARD])] }),
-        Cost::of_parts(const { &[CostPart::OneOf(&[TWO, TWO])] }),
+        Cost::of_parts(const { &[CostPart::OneOf(&[TWO, NOTHING])] }),
+        Cost::of_parts(const { &[CostPart::OneOf(&[TWO, X])] }),
         Cost::of_parts(const { &[CostPart::OneOf(&[DISCARD, NOTHING])] }),
         Cost::of_parts(const { &[CostPart::OneOf(&[DISCARD, X])] }),
         Cost::of_parts(const { &[CostPart::OneOf(&[DISCARD, LIFE])] }),

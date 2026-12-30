@@ -120,26 +120,26 @@ fn rooms() -> &'static BTreeSet<&'static str> {
     })
 }
 
-/// Whether `name` is a creature type. A player who chooses one names no card, though a card may be
-/// called the same: Shapeshifter is a card and a creature type.
-fn is_creature_type(name: &str) -> bool {
-    (Subtype::ALL.iter())
-        .any(|kind| kind.name() == name && kind.card_type().contains(Types::CREATURE))
+/// A creature or land type can share a name with a card, as Shapeshifter and Desert do.
+fn is_subtype_choice(name: &str) -> bool {
+    let types = Types::CREATURE.union(Types::LAND);
+    Subtype::ALL
+        .iter()
+        .any(|kind| kind.name() == name && kind.card_type().intersects(types))
 }
 
-/// Whether these fields are the pick of a dungeon's room by its name ([`rooms`]) or of a creature
-/// type ([`is_creature_type`]). A card on the
+/// A named pick can choose a room or a subtype. A card on the
 /// table is another kind of pick. A card to copy is picked by name as a room is, so one that a
 /// room is named after would be read as the room: the card that offers it lists its name
 /// ([`CardDef::copies_by_name`]).
 fn picks_a_room_or_type(fields: &serde_json::Map<String, Value>) -> bool {
     let field = |field| fields.get(field).and_then(Value::as_str);
     field("pick") == Some("Named")
-        && field("name").is_some_and(|name| rooms().contains(name) || is_creature_type(name))
+        && field("name").is_some_and(|name| rooms().contains(name) || is_subtype_choice(name))
 }
 
 /// The strings in a scenario's setup and actions, without the names of the rooms and
-/// creature types chosen.
+/// subtypes chosen.
 fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
     fn walk(value: &Value, into: &mut BTreeSet<String>) {
         match value {

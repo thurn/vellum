@@ -28,6 +28,7 @@ use vellum_telemetry::{Consent, FakeClock, Headers, Kind, Telemetry, Urls, ident
 use super::{Finish, Parts, Saver, Source, surface_app_feed};
 use crate::bugs::Bugs;
 use crate::session;
+use crate::test_modes::installed_modes;
 use crate::tier::Tiered;
 
 #[path = "../../../../../test_data.rs"]
@@ -55,6 +56,20 @@ struct PlayedMatch {
     telemetry: Arc<Telemetry>,
     clock: Arc<FakeClock>,
     frame_ns: u64,
+}
+
+fn automatic_tier() -> crate::tier::Pending {
+    let tier = crate::tier::Pending::default();
+    *tier.borrow_mut() = Some(Tiered {
+        setting: "automatic".to_owned(),
+        slowest_ms: Some(5.0),
+        median_ms: Some(4.0),
+        took_ms: 25.0,
+        probe_frames: Some(5),
+        interval_ms: 1000.0 / 60.0,
+        tier: "baseline".to_owned(),
+    });
+    tier
 }
 
 impl PlayedMatch {
@@ -88,34 +103,29 @@ impl PlayedMatch {
                 let dirs = dirs.clone();
                 let inbox = inbox.clone();
                 move || {
-                    session::Live::new(Some(dirs.clone()), inbox.clone())
-                        .offering(&["random".to_owned()])
-                        .on_calling_thread(crate::sync::BUDGET)
-                        .uploading(replays.clone())
-                        .calibrating(
-                            None,
-                            Some(analytics.clone()),
-                            Box::new(|| {
-                                Some(vellum_search::calibrate::Calibration {
-                                    steps_per_second: 250_000.0,
-                                    level: 60,
-                                })
-                            }),
-                        )
+                    session::Live::showing(
+                        Some(dirs.clone()),
+                        inbox.clone(),
+                        installed_modes(),
+                        Some,
+                    )
+                    .offering(&["random".to_owned()])
+                    .on_calling_thread(crate::sync::BUDGET)
+                    .uploading(replays.clone())
+                    .calibrating(
+                        None,
+                        Some(analytics.clone()),
+                        Box::new(|| {
+                            Some(vellum_search::calibrate::Calibration {
+                                steps_per_second: 250_000.0,
+                                level: 60,
+                            })
+                        }),
+                    )
                 }
             },
             inbox,
         );
-        let tier = crate::tier::Pending::default();
-        *tier.borrow_mut() = Some(Tiered {
-            setting: "automatic".to_owned(),
-            slowest_ms: Some(5.0),
-            median_ms: Some(4.0),
-            took_ms: 25.0,
-            probe_frames: Some(5),
-            interval_ms: 1000.0 / 60.0,
-            tier: "baseline".to_owned(),
-        });
         let feed = surface_app_feed(
             Source::Live(commands),
             None,
@@ -128,7 +138,7 @@ impl PlayedMatch {
                 telemetry: hooks,
                 audio: None,
                 saver: Some(saver),
-                tier,
+                tier: automatic_tier(),
                 swap: None,
                 quit_marker: None,
                 console: None,
@@ -163,6 +173,7 @@ impl PlayedMatch {
         }
     }
 
+    #[track_caller]
     fn receive(&mut self, until: impl Fn(&Input) -> bool) -> Input {
         let deadline = Instant::now() + HANG;
         loop {
@@ -170,7 +181,10 @@ impl PlayedMatch {
                 .inputs
                 .recv_timeout(deadline.saturating_duration_since(Instant::now()))
                 .expect("live session input");
-            assert!(!matches!(input, Input::GameStopped(_)), "{input:?}");
+            assert!(
+                !matches!(input, Input::GameStopped(_) | Input::Failure(_)),
+                "{input:?}"
+            );
             let done = until(&input);
             self.frames.handle(input.clone());
             if done {

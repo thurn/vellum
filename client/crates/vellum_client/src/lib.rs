@@ -38,5 +38,7 @@ pub mod recovery;
 pub mod session;
 pub mod settings;
 pub mod sync;
+#[cfg(test)]
+mod test_modes;
 pub mod tier;
 mod updates;
