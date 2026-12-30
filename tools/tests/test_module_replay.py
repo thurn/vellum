@@ -228,3 +228,86 @@ def test_the_boundary_reads_each_manifest_once_and_sees_a_changed_module(
     second = modules.run(tmp_path, "module:boundary")
     assert second.outcome == "fail", second.message
     assert "stale generated registry" in second.message
+
+
+@pytest.mark.parametrize(
+    ("adapts", "commands", "traversals"),
+    [
+        (False, ["merge-base", "diff", "ls-files", "log", "rev-parse"], 0),
+        (
+            True,
+            [
+                *("merge-base", "diff", "ls-files", "log"),
+                # The base checkout that the adaptation is compared with.
+                *("clone", "sparse-checkout", "checkout", "--literal-pathspecs"),
+                "rev-parse",
+            ],
+            # The base once to check it out, then each side's changed core crates.
+            3,
+        ),
+    ],
+)
+def test_the_gate_listing_asks_git_for_each_fact_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    adapts: bool,
+    commands: list[str],
+    traversals: int,
+) -> None:
+    root = tmp_path / "tree"
+    root.mkdir()
+    (root / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["engine/crates/*", "modules/*/rules"]\n'
+    )
+    local = 'version = "0.1.0"\n'
+    (root / "Cargo.lock").write_text(
+        f'version = 4\n[[package]]\nname = "vellum_module"\n{local}'
+        f'[[package]]\nname = "vellum_module_demo_rules"\n{local}'
+        'dependencies = ["vellum_module"]\n'
+    )
+    crate(root, "engine/crates/vellum_module", "vellum_module", "", "")
+    (root / "data").mkdir()
+    (root / "data/modules.json").write_text(
+        '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],'
+        '"switched_off":[]}'
+    )
+    directory = root / "modules"
+    directory.mkdir()
+    sync.scaffold(directory, "demo", ("rules",))
+    sync.write(sync.changes(directory))
+    author = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+    modules.git(root, "init", "-q")
+    modules.git(root, "add", ".")
+    modules.git(root, *author, "commit", "-qm", "test: base")
+    monkeypatch.setenv("IGNITE_BASE", modules.git(root, "rev-parse", "HEAD").strip())
+
+    (root / "engine/crates/vellum_module/src/lib.rs").write_text("pub fn f() {}\n")
+    trailer: tuple[str, ...] = ()
+    if adapts:
+        (directory / "demo/rules/src/lib.rs").write_text("//! Adapted.\n")
+        trailer = ("-m", "Adapts-Modules: demo: the API changed")
+    modules.git(root, "add", ".")
+    modules.git(root, *author, "commit", "-qm", "test: change", *trailer)
+
+    run: Callable[..., object] = subprocess.run
+    walk: Callable[..., object] = modules.graph.workspace_crates
+    git_commands: list[str] = []
+    walks: list[Path] = []
+
+    def recording(command: list[str], *args: object, **options: object) -> object:
+        if command[0] == "git":
+            # `git -C <tree> <command> ...`
+            git_commands.append(command[3])
+        return run(command, *args, **options)
+
+    def walking(tree: Path) -> object:
+        walks.append(tree)
+        return walk(tree)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", recording)
+        patch.setattr(modules.graph, "workspace_crates", walking)
+        listed = [check.check for check in modules.listing(root, "gate")]
+    assert "module:boundary" in listed
+    assert git_commands == commands
+    assert len(walks) == traversals

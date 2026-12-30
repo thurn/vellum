@@ -106,17 +106,30 @@ def check(
 
     A caller that supplies a materialized base must use the current gate commit.
     One that already has `git_changes.changed_paths` of `root` against `base` passes
-    it as `changes`, and the tree is not scanned again.
+    it as `changes`. It vouches that `base` is the full ID of an ancestor of `HEAD` and
+    that any `base_tree` is a checkout of `base` it has just made, so Git is not asked
+    again and neither tree is scanned again.
     Dependency validation runs Cargo resolution and unit planning without builds.
     """
     ref = base or os.environ.get("IGNITE_BASE")
     if not ref:
         raise ValueError("IGNITE_BASE names no landing base")
-    base = rule_files.git(root, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
-    rule_files.git(root, "merge-base", "--is-ancestor", base, "HEAD")
-    root = root.resolve()
+    listed = changes is not None
     if changes is None:
+        base = rule_files.git(
+            root, "rev-parse", "--verify", f"{ref}^{{commit}}"
+        ).strip()
+        rule_files.git(root, "merge-base", "--is-ancestor", base, "HEAD")
         changes = git_changes.changed_paths(root, base)
+    else:
+        base = ref
+    root = root.resolve()
+
+    def base_checkout() -> Path:
+        if listed and base_tree is not None:
+            return base_tree
+        return require_base_tree(base_tree, base)
+
     changed = set(changes)
     declared = declared_modules(root, base)
 
@@ -165,7 +178,7 @@ def check(
             )
         )
         if needs_graph:
-            old = require_base_tree(base_tree, base)
+            old = base_checkout()
             if generated:
                 registry_outputs(old)
             if not (old / "modules" / module_id / "module.toml").is_file():
@@ -184,7 +197,7 @@ def check(
         raise ValueError(
             f"{TRAILER} must name exactly the edited modules: {', '.join(sorted(ids))}"
         )
-    old = require_base_tree(base_tree, base)
+    old = base_checkout()
     if generated:
         registry_outputs(old)
     before = {item.id: item for item in manifest.discover(old / "modules")}

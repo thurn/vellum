@@ -5835,5 +5835,10 @@
     "label": "Automatic cloud dispatch waits 30 minutes, then one hour, then two hours, before it sends a ticket again to an account whose containers refused the same calibration twice or more in a row. Other accounts and fleet machines may take the ticket at once. On December 29, 2026, ten containers in 58 minutes were started for one ticket and each found the same incompatible package.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "The module boundary check's gate listing, which every landing replay runs, no longer asks Git again for facts it already has. A diff that edits no module ran 8 Git commands and now runs 5. A core change that adapts a module ran 14 and now runs 9, and no longer scans the base tree it has just checked out. Both walk the workspace as often as before, 0 and 3 times.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
