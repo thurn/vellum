@@ -21814,5 +21814,25 @@
       "1",
       "least"
     ]
+  },
+  "The Rani": {
+    "reason": "wording",
+    "note": "The token is what \"that token\" names, and a player who is one of your opponents is an opponent of yours.",
+    "missing": [
+      "1",
+      "every-opponent"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Vislor Turlough": {
+    "reason": "wording",
+    "note": "You choose the opponent, who then gains control of it, which is having an opponent gain control of it.",
+    "missing": [],
+    "extra": [
+      "chosen",
+      "player"
+    ]
   }
 }

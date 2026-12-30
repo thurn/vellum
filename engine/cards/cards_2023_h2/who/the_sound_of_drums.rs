@@ -38,5 +38,28 @@ pub static CARD: CardDef = Printed::TheSoundOfDrums
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("moving the Aura moves the goad and the doubled damage")
+            .interaction(&[Card::AuraGraft])
+            .hand(P0, &[Card::TheSoundOfDrums, Card::AuraGraft])
+            .battlefield(P0, &[Card::Mountain; 5])
+            .battlefield(P0, &[Card::Island; 2])
+            .battlefield(P0, &[Prop::Vanilla])
+            .battlefield(P1, &[Card::GrizzlyBears])
+            .library(P0, &[Card::Mountain, Card::Mountain])
+            .library(P1, &[Card::Mountain, Card::Mountain])
+            .actions(&[
+                ME.casts(Card::TheSoundOfDrums),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.casts(Card::AuraGraft),
+                ME.targets(Card::TheSoundOfDrums),
+                Resolve,
+                advance_to(2, TurnStep::DeclareAttackers),
+                // The Bears now have to attack, for twice their power.
+                THEM.attacking(Card::GrizzlyBears, 1),
+                advance_to(2, TurnStep::PostcombatMain),
+                ME.life(16),
+            ]),
+    ];
 }

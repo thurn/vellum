@@ -35,6 +35,7 @@ mod attacking_groups;
 mod awaken;
 mod bans_and_partial_prevention;
 pub mod barred_attacks;
+pub mod goad_while_they_control;
 mod barred_by_the_source;
 mod barred_counters;
 mod barred_hands;

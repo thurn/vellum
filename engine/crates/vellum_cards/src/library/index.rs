@@ -70,6 +70,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     attacking_groups::BY_CARD,
     bans_and_partial_prevention::BY_CARD,
     barred_attacks::BY_CARD,
+    goad_while_they_control::BY_CARD,
     barred_by_the_source::BY_CARD,
     counted_attack_bans::BY_CARD,
     counted_this_turn::BY_CARD,

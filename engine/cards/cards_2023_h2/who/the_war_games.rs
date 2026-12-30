@@ -56,5 +56,41 @@ pub static CARD: CardDef = Printed::TheWarGames
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const WARRIOR: &str = "Warrior Token";
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("each player's Warriors arrive goaded, and are not once the Saga is gone")
+            .interaction(&[Card::Disenchant])
+            .hand(P0, &[Card::TheWarGames, Card::Disenchant])
+            .battlefield(P0, &[Card::Plains; 6])
+            .library(P0, &[Card::Plains, Card::Plains])
+            .library(P1, &[Card::Plains, Card::Plains])
+            .actions(&[
+                ME.casts(Card::TheWarGames),
+                Resolve,
+                Resolve,
+                ME.controls(WARRIOR, 3),
+                THEM.controls(WARRIOR, 3),
+                ME.casts(Card::Disenchant),
+                ME.targets(Card::TheWarGames),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.done_attacking(),
+                advance_to(2, TurnStep::DeclareAttackers),
+                THEM.attacking(WARRIOR, 0),
+            ]),
+        Scenario::new("each player's Warriors have to attack while the Saga remains")
+            .hand(P0, &[Card::TheWarGames])
+            .battlefield(P0, &[Card::Plains; 4])
+            .library(P0, &[Card::Plains, Card::Plains])
+            .library(P1, &[Card::Plains, Card::Plains])
+            .actions(&[
+                ME.casts(Card::TheWarGames),
+                Resolve,
+                Resolve,
+                advance_to(2, TurnStep::DeclareAttackers),
+                THEM.attacking(WARRIOR, 3),
+            ]),
+    ];
 }
