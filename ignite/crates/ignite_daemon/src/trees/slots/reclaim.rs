@@ -15,6 +15,7 @@ use ignite_core::traits::Result;
 use ignite_store::local::{rows, trees as store};
 
 use super::super::{Kind, Locked, Trees, disk, reset, store_error};
+use super::cleanup::CleanupLock;
 use super::{invalidate_artifacts, try_exclusive, uses_ordinary_slot};
 use crate::build::DiskRoom;
 
@@ -61,6 +62,82 @@ impl Trees {
         let _step = crate::steps::during(format!("clearing idle outputs in {id} for disk space"));
         self.finish_reclaim(candidate, "disk space")?;
         Ok(Some(id))
+    }
+
+    /// Clears a free ticket tree's outputs or, once no free tree is left to clear, trims a leased
+    /// one that no command uses. Returns the tree it cleaned, and never one named in `spare`.
+    pub(crate) fn make_idle_room(
+        &self,
+        tree: &TreeId,
+        volume: &Path,
+        ceiling: u64,
+        spare: &BTreeSet<String>,
+    ) -> Result<Option<TreeId>> {
+        match self.reclaim_idle_for_room(tree, volume, spare)? {
+            Some(id) => Ok(Some(id)),
+            None => self.trim_idle_lease(tree, volume, ceiling, spare),
+        }
+    }
+
+    /// Cleans the outputs of one leased ticket tree toward `ceiling`, by file size, when they
+    /// exceed it and nothing uses the tree. The lease stays with its holder.
+    ///
+    /// Trees seeded from each other share blocks that no tree's private bytes include, and a
+    /// tree is otherwise cleaned only before its own next build. On December 30, 2026 two leased
+    /// trees that were not building held 157 GB each, of which each counted under 27 GB as its
+    /// own, and the other trees' builds filled the volume.
+    fn trim_idle_lease(
+        &self,
+        tree: &TreeId,
+        volume: &Path,
+        ceiling: u64,
+        spare: &BTreeSet<String>,
+    ) -> Result<Option<TreeId>> {
+        let mut leased = {
+            let locked = self.lock();
+            let mut rows = store::all(&locked.db).map_err(|error| store_error(&error))?;
+            rows.retain(|row| {
+                row.id != tree.as_str()
+                    && !spare.contains(&row.id)
+                    && row.kind == Kind::Ticket.as_str()
+                    && row.state == store::State::Leased.as_str()
+                    && self.occupied(&locked, row)
+                    && !disk::id_of(row).is_ok_and(|id| locked.build_space.active.contains_key(&id))
+                    && ignite_os::clones::same_volume(volume, Path::new(&row.path))
+            });
+            rows
+        };
+        leased.sort_by(|a, b| a.last_used.cmp(&b.last_used).then_with(|| a.id.cmp(&b.id)));
+        for row in leased {
+            let id = disk::id_of(&row)?;
+            // Holding the lock first keeps a build from starting while the outputs are measured.
+            let CleanupLock::Acquired(mut guard) = self.probe_cleanup_lock(&id, &row, "")? else {
+                continue;
+            };
+            let dirs = self.directories(&self.lock(), &row);
+            let measured = disk::Measurement::read(&dirs, None)?;
+            if measured.logical <= ceiling {
+                continue;
+            }
+            let released = self.clean_build_outputs(
+                &id,
+                &dirs,
+                &measured.fingerprints,
+                (
+                    measured.logical,
+                    ceiling,
+                    disk::Size::Logical,
+                    disk::CleanupMode::DiskPressure,
+                ),
+                &mut guard,
+            )?;
+            // The next build in the tree measures what is left.
+            self.lock().build_space.sizes.remove(&id);
+            if released > 0 {
+                return Ok(Some(id));
+            }
+        }
+        Ok(None)
     }
 
     /// Reclaims idle ticket trees when a multi-tree build exceeds its ceiling under disk pressure,
@@ -110,7 +187,7 @@ impl Trees {
         (has_headroom, size, mode, volume, bytes)
     }
 
-    /// Clears up to [`MAX_IDLE_CLEARS`] free ticket trees on `volume` while available space is
+    /// Cleans up to [`MAX_IDLE_CLEARS`] idle ticket trees on `volume` while available space is
     /// below `ceiling`, so an active build or tip round does not stall on disk-pressure cleanup
     /// while unrelated idle trees hold the volume's space.
     pub(super) fn reclaim_idle_for_headroom(
@@ -128,7 +205,7 @@ impl Trees {
             && available.is_some_and(|free| free < ceiling)
             && !stopped()
         {
-            match self.reclaim_idle_for_room(tree, volume, &cleared) {
+            match self.make_idle_room(tree, volume, ceiling, &cleared) {
                 Ok(Some(id)) => {
                     cleared.insert(id.to_string());
                     available = probe.available(volume);

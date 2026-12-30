@@ -325,7 +325,7 @@ impl Trees {
     }
 
     /// Cleans and records the outputs while the caller holds the exclusive command lock.
-    fn clean_build_outputs(
+    pub(super) fn clean_build_outputs(
         &self,
         tree: &TreeId,
         dirs: &[PathBuf],

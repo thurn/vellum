@@ -127,6 +127,45 @@ fn tip_round_in_busy_landing_tree_clears_idle_ticket_tree_instead_of_waiting() {
     assert!(!tip.wait_intervals().contains_key("tree-cleanup"));
 }
 
+/// Two leased trees that no command used once held most of the volume in blocks they shared,
+/// and stayed whole while other trees' builds ran out of space.
+#[test]
+fn a_build_on_a_short_disk_trims_only_an_idle_leased_tree_over_the_ceiling() {
+    let f = Fixture::with_landing(3, 1, 1);
+    let [idle, busy, small] = ["T.1", "T.2", "T.3"].map(|ticket| f.lease(ticket, false));
+    let large = "x".repeat(100 * 1024);
+    write(&idle.path, "out/compiled", &large);
+    write(&busy.path, "out/compiled", &large);
+    write(&small.path, "out/compiled", "small");
+    let reader = crate::checks::cargo_runner(&busy.path, "rust", "out", true);
+    let landing = f
+        .trees
+        .lease_landing("tip-round", &f.tip())
+        .unwrap()
+        .unwrap();
+    write(&landing.path, "out/compiled", &"x".repeat(80 * 1024));
+
+    let trimmed = idle.path.join("out/compiled");
+    let room = FakeRoom {
+        free: Box::new(move || Some(if trimmed.exists() { 40 } else { 80 } * 1024)),
+    };
+    let landing_reader = crate::checks::cargo_runner(&landing.path, "rust", "out", true);
+    f.trees
+        .prepare_build(&landing.tree, LANDING_CEILING, 0, &room, &|| false)
+        .unwrap();
+    drop((reader, landing_reader));
+
+    assert!(!idle.path.join("out/compiled").exists());
+    assert!(busy.path.join("out/compiled").is_file(), "a check uses it");
+    assert!(
+        small.path.join("out/compiled").is_file(),
+        "under the ceiling"
+    );
+    let status = f.trees.status().unwrap();
+    let row = status.trees.iter().find(|row| row.tree == idle.tree);
+    assert_eq!(row.unwrap().state, "leased");
+}
+
 #[test]
 fn tip_round_in_busy_landing_tree_defers_under_moderate_pressure_and_trims_unused_caches() {
     let f = Fixture::with_landing(0, 2, 1);

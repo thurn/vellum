@@ -13,7 +13,7 @@ use ignite_core::traits::{Error, Result};
 use super::super::growth::{FlightKey, gb};
 use super::super::{BuildManager, DISK_ADMISSION_PREFIX, lock};
 use super::Refusal;
-use crate::trees::{OutsideCleanup, RoomReclaim, Trees, room_candidate_bytes};
+use crate::trees::{OutsideCleanup, RoomReclaim, Trees, ceiling_bytes, room_candidate_bytes};
 
 /// A mixed cloud gate can be running a check as a different family asks to build. Give that
 /// check time to drop its shared lock, while bounding the wait for a persistent tree occupant.
@@ -87,7 +87,8 @@ impl IdleCleanup {
     }
 
     pub(super) fn clear_one(&mut self, trees: &Trees, tree: &TreeId, volume: &Path) {
-        match trees.reclaim_idle_for_room(tree, volume, &self.cleared) {
+        let (_, settings) = trees.build_volume();
+        match trees.make_idle_room(tree, volume, ceiling_bytes(&settings), &self.cleared) {
             Ok(Some(id)) => {
                 self.cleared.insert(id.to_string());
             }

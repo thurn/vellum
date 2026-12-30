@@ -1784,8 +1784,12 @@ Rules for trees:
 - When no other build can free space, the daemon first cleans the requesting
   tree. If the estimate still exceeds free space on a fleet machine, even with a
   build slot available, it clears the build directories of up to three free
-  ticket trees on the same volume, oldest first. It skips busy trees, leases and
-  landing trees. It reads free space again after each tree and stops as soon as
+  ticket trees on the same volume, oldest first. When no free tree is left, it
+  instead cleans leased ticket trees that no command uses and whose files exceed
+  the build ceiling, down to 80% of it. It counts file sizes there, because
+  trees seeded from each other share blocks that neither counts as its own. The
+  lease stays with its holder. Three trees is the limit for both kinds together.
+  It skips busy trees and landing trees. It reads free space again after each tree and stops as soon as
   the build fits. A cloud build cleans only its own checkout and configured
   caches. After cleanup the build starts even below the estimate, unless its
   measured growth alone exceeds free space. In that case it fails before
