@@ -73,15 +73,7 @@ fn update(
     let lost = rank(conn, op)?;
     let pushes = only_pushes(op);
     let releasing = matches!(op, LeaseOp::Release { .. });
-    if holder.is_empty() {
-        return Err(StoreError::Rejected("holder must have a value".to_owned()));
-    }
-    if !releasing && ttl_s == 0 {
-        return Err(StoreError::Rejected("ttl_s must be positive".to_owned()));
-    }
-    if payload.is_some_and(|p| !p.is_object()) {
-        return Err(StoreError::Rejected("payload must be an object".to_owned()));
-    }
+    check(op)?;
 
     let current = load(conn, name)?;
     let active = current.as_ref().is_some_and(|c| c.expires_at > now);
@@ -184,6 +176,23 @@ fn update(
     save(conn, &next)?;
     advance(conn, name)?;
     Ok(LeaseReply::Held(next))
+}
+
+/// Refuses an operation that names no holder, holds for no time or says something that is no
+/// object.
+fn check(op: &LeaseOp) -> Result<()> {
+    let (holder, ttl_s, payload, ..) = parts(op);
+    let refused = |why: &str| Err(StoreError::Rejected(why.to_owned()));
+    if holder.is_empty() {
+        return refused("holder must have a value");
+    }
+    if !matches!(op, LeaseOp::Release { .. }) && ttl_s == 0 {
+        return refused("ttl_s must be positive");
+    }
+    if payload.is_some_and(|p| !p.is_object()) {
+        return refused("payload must be an object");
+    }
+    Ok(())
 }
 
 /// An operation's holder, `ttl_s` (0 for a release), payload, expected revision and
