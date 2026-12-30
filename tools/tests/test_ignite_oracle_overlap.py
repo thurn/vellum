@@ -429,7 +429,7 @@ def test_generated_xmage_scenarios_have_separate_constant_pools(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     _, results = random_scenarios(monkeypatch, tmp_path, 1, set())
-    sources = tmp_path / "java"
+    sources: Path = tmp_path / "java"
 
     def check_xmage(prepared: oracle_exports.Exports, _log: Path) -> dict[str, object]:
         classes = oracle_runner.write_xmage_tests(
