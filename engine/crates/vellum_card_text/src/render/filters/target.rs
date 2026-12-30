@@ -31,6 +31,11 @@ impl Ctx {
         &mut self,
         effect: &crate::Effect,
     ) -> Vec<String> {
+        if let Some(chosen) = self.chosen_first() {
+            let mut clauses = self.effect(effect);
+            clauses.insert(0, chosen);
+            return clauses;
+        }
         let spec = match self.targets[..] {
             [spec] if spec.counts_kicks() => spec,
             [spec] if spec.counts_payments() => return self.effect_for_each_payment(effect),
@@ -318,6 +323,8 @@ impl Ctx {
             format!("{named} their opponents control")
         } else if let Some(of) = spec.attached_to_target {
             format!("{named} attached to that {}", self.host_noun(of))
+        } else if spec.shares_among.is_some() {
+            format!("{named} that shares one of those types with it")
         } else if spec.shares_card_type_with.is_some()
             || spec.types_of_that == crate::TypesOfThat::Shared
         {

@@ -112,6 +112,21 @@ impl TargetSpec {
         }
     }
 
+    /// "Another target permanent that shares one of those types with it", after a target whose
+    /// filter names `types`: [`TargetSpec::sharing_card_type_with`], counting only those types,
+    /// so an artifact land and a land share none of "artifact or creature" ([CR 205.2b]). Asked
+    /// as targets are chosen and again as the spell resolves ([CR 608.2b]). Legerdemain.
+    ///
+    /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn sharing_one_of(self, earlier: u8, types: Types) -> TargetSpec {
+        TargetSpec {
+            shares_among: Some(types),
+            ..self.sharing_card_type_with(earlier)
+        }
+    }
+
     /// The same spec for "target [kind] other than that creature": the object the triggered
     /// ability triggered on ([`crate::Objects::TriggeredOn`]) can't be chosen while it is where
     /// it was ([CR 400.7]): "An object that moves from one zone to another becomes a new object".

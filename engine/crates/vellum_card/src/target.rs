@@ -16,6 +16,7 @@ mod only;
 
 use crate::characteristics::Types;
 use crate::cost::{CastingKind, CastingKinds};
+use crate::effect::Condition;
 use crate::effect::{Amount, Players, Quality};
 use crate::filter::{Filter, Stat};
 
@@ -139,6 +140,9 @@ pub struct TargetSpec {
     pub controlled_by_opponent_of_target: Option<u8>,
     /// "That shares a card type with it" ([`TargetSpec::sharing_card_type_with`]).
     pub shares_card_type_with: Option<u8>,
+    /// "Shares one of those types with it": the only card types that
+    /// [`TargetSpec::shares_card_type_with`] counts ([`TargetSpec::sharing_one_of`]).
+    pub shares_among: Option<Types>,
     /// What its card types have to do with those of what the ability triggered on
     /// ([`TypesOfThat`]).
     pub types_of_that: TypesOfThat,
@@ -150,6 +154,9 @@ pub struct TargetSpec {
     /// "That target Wall blocked this turn" ([`TargetSpec::blocked_this_turn_by_target`]): the index
     /// of the earlier spec whose target is the blocker.
     pub blocked_this_turn_by_target: Option<u8>,
+    /// "Who has ... as you activate this ability": asked only as this target is chosen
+    /// ([`TargetSpec::only_as_chosen`]).
+    pub only_as_chosen: Option<&'static Condition>,
     /// "Chosen at random": the game draws this target instead of its controller choosing it
     /// ([`TargetSpec::at_random`]).
     pub random: bool,
@@ -194,9 +201,11 @@ impl TargetSpec {
             controlled_by_target: None,
             controlled_by_opponent_of_target: None,
             shares_card_type_with: None,
+            shares_among: None,
             types_of_that: TypesOfThat::Any,
             at_most_target: None,
             blocked_this_turn_by_target: None,
+            only_as_chosen: None,
             random: false,
         }
     }

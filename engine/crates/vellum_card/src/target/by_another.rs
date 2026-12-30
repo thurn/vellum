@@ -1,7 +1,7 @@
 //! Targets that a player other than the ability's controller chooses.
 
 use super::TargetSpec;
-use crate::{Filter, Players, Types};
+use crate::{Amount, Condition, Filter, Players, Types};
 
 /// What an opponent who chooses a target "of an opponent's choice" may choose among.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -10,6 +10,9 @@ pub enum OpponentsChoice {
     TheyControl,
     /// Whatever the spec's kind and filter allow: "any target of an opponent's choice".
     Any,
+    /// Whatever the spec's kind and filter allow, chosen by the player who controls the
+    /// permanent chosen for the ability's first target: "that opponent chooses target creature".
+    ControllerOfFirst,
 }
 
 /// Which player other than its controller chooses a triggered ability's target, and what they may
@@ -34,9 +37,59 @@ pub enum CarriedChoice {
     /// The player the ability carries chooses, among their opponents who control more
     /// permanents of these types than they do.
     OpponentsControllingMore(Types),
+    /// The player the ability carries chooses, among their opponents for whom the amount is
+    /// greater than it is for them.
+    OpponentsWithMore(&'static Amount),
 }
 
 impl TargetSpec {
+    /// "You choose target creature an opponent controls, and that opponent chooses target
+    /// creature": the second target, chosen by the controller of the first one as the ability is
+    /// put on the stack ([CR 601.2c], [CR 602.2b]). The first spec is the ability's controller's.
+    /// The ability stays its controller's, so hexproof and protection are read for them, and both
+    /// specs may choose the same creature, since each is its own use of the word "target"
+    /// ([CR 115.3]). Mogg Assassin.
+    ///
+    /// [CR 115.3]: https://yawgatog.com/resources/magic-rules/#R1153
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    #[must_use]
+    pub const fn chosen_by_controller_of_first() -> TargetSpec {
+        TargetSpec {
+            chosen_by_opponent: Some(OpponentsChoice::ControllerOfFirst),
+            ..TargetSpec::creature()
+        }
+    }
+
+    /// "Target opponent who has ... as you activate this ability": a player is a legal target
+    /// only if `condition` holds as targets are chosen ([CR 601.2c], [CR 602.2b]), read with
+    /// the ability's controller as "you" and the player as "that player". It is not asked again
+    /// as the ability resolves. Keeper of the Dead.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    #[must_use]
+    pub const fn only_as_chosen(self, condition: &'static Condition) -> TargetSpec {
+        TargetSpec {
+            only_as_chosen: Some(condition),
+            ..self
+        }
+    }
+
+    /// "[That player] chooses target player who has more [of something] than they do and is
+    /// their opponent": as [`TargetSpec::their_opponent_controlling_more`], but comparing
+    /// `amount`, read with each of the two players as "you". Asked again as the ability resolves
+    /// ([CR 608.2b]). Oath of Lieges, Oath of Scholars.
+    ///
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn opponent_of_carried_with_more(amount: &'static Amount) -> TargetSpec {
+        TargetSpec {
+            chosen_by_carried: Some(CarriedChoice::OpponentsWithMore(amount)),
+            ..TargetSpec::player()
+        }
+    }
+
     /// "[That player] chooses target creature one of their opponents controls": the player the
     /// triggered ability carries chooses the target, among the creatures their opponents control
     /// ([CR 115.1]): "Some spells and abilities require their controller to choose one or more

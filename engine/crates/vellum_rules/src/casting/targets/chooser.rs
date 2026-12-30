@@ -22,6 +22,11 @@ use vellum_card::prompt::Purpose;
 /// while there is anything to choose.
 fn choosers<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> PlayerSet {
     let set = target_options(s, t, c);
+    if target_spec(s, t, top(s), c.spec)
+        .is_some_and(|spec| spec.chosen_by_opponent == Some(OpponentsChoice::ControllerOfFirst))
+    {
+        return controller_of_first(s, c.player);
+    }
     let theirs = target_spec(s, t, top(s), c.spec)
         .is_some_and(|spec| spec.chosen_by_opponent == Some(OpponentsChoice::TheyControl));
     let none = set.objects.is_empty() && set.players.is_empty();
@@ -34,6 +39,24 @@ fn choosers<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> PlayerSet
             !none
         }
     })
+}
+
+/// "That opponent": the player who controls the permanent chosen for the first target. Once
+/// they have left the game, another opponent of `caster` chooses (see CR 800.4g).
+fn controller_of_first<L: Layout>(s: &State<L>, caster: Seat) -> PlayerSet {
+    let first = (top(s).targets.iter())
+        .find(|target| target.spec().index() == 0)
+        .and_then(|target| target.as_object());
+    match first {
+        Some(object) => {
+            let opponents = s.opponents_of(caster);
+            Some(s.controller(object.slot))
+                .filter(|&of| s.is_current(object) && opponents.contains(of))
+                .or_else(|| opponents.in_seat_order().next())
+                .map_or(PlayerSet::NOBODY, PlayerSet::only)
+        }
+        None => PlayerSet::NOBODY,
+    }
 }
 
 /// Has the opponent who is to choose the current target choose it, first asking the caster

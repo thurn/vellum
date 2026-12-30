@@ -13,7 +13,8 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{
     Ability, CardDef, Colors, Cost, Face, Filter, Keywords, LayerSpec, Modification, Objects,
-    Protection, Subject, Subtype, SubtypeWords, Subtypes, TargetSpec, Trigger, TriggerEvent, Types,
+    Players, Protection, Subject, Subtype, SubtypeWords, Subtypes, TargetSpec, Trigger,
+    TriggerEvent, Types,
 };
 use vellum_kernel::format::Format;
 
@@ -107,8 +108,26 @@ static WARDED: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &BEAR, &KNIGHT, &PLAGUE, &KILLER, &GRUDGE, &WARDED]);
+/// "{0}: You choose target creature an opponent controls, and that opponent chooses target
+/// creature. Destroy both."
+static DUEL: CardDef = vellum_card::card(
+    "Test Duel",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::activated(Cost::NONE)
+            .targeting(&[
+                TargetSpec::permanent(Filter::Whose(&Players::EachOpponent)),
+                TargetSpec::chosen_by_controller_of_first(),
+            ])
+            .effect(&destroy(target()))],
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BEAR, &KNIGHT, &PLAGUE, &KILLER, &GRUDGE, &WARDED, &DUEL,
+]);
 const DECK: &Decklist = &[
     (20, LAND.name),
     (8, BEAR.name),
@@ -117,6 +136,7 @@ const DECK: &Decklist = &[
     (4, KILLER.name),
     (4, GRUDGE.name),
     (4, WARDED.name),
+    (4, DUEL.name),
 ];
 
 /// A game of two or more players, set up position by position.
@@ -364,4 +384,22 @@ fn any_target_of_an_opponents_choice_reads_hexproof_for_the_controller() {
         // Its controller and the chooser are both targets too.
         assert!(has(Opt::Player(Seat::P0)) && has(Opt::Player(Seat::P1)));
     }
+}
+
+/// CR 800.4a: the opponent who is to choose the second target leaves and takes the first one
+/// with them, so the activation is taken back and nobody is left waiting on them.
+#[test]
+fn the_activation_is_taken_back_once_that_opponent_leaves_with_the_first_target() {
+    let mut g = Pod::of(&CARDS, DECK, 3);
+    let duel = g.put(Seat::P0, DUEL.name);
+    let first = g.put(Seat::P1, BEAR.name);
+    g.put(Seat::P2, BEAR.name);
+    g.activate(duel);
+    let d = g.decide();
+    choose_object(&mut g, &d, first);
+    let d = g.decide();
+    assert_eq!((d.kind, d.player), (DecisionKind::Target, Seat::P1));
+    concede(&mut g.s, &g.t, &mut g.x, Seat::P1);
+    let d = g.decide();
+    assert_eq!((d.kind, d.player), (DecisionKind::Priority, Seat::P0));
 }
