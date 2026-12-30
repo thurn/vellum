@@ -429,7 +429,12 @@ pub(crate) fn instruction<L: Layout>(
         // "Attach ... to target permanent or player": a player target takes the Auras, and no
         // Equipment can be attached to one (see CR 301.5).
         if let Objects::Target(spec) = to
-            && run.scene().players(Players::Target(spec)).in_seat_order().next().is_some()
+            && run
+                .scene()
+                .players(Players::Target(spec))
+                .in_seat_order()
+                .next()
+                .is_some()
         {
             return Ok(to_player(run, objects, Players::Target(spec))?);
         }

@@ -281,10 +281,10 @@ fn leaving_evidence<L: Layout>(
 ) -> Bitboard<L::Slot> {
     let mut parts = ordered_parts(s, t, itself(entry), face, costs).skip(usize::from(paying.part));
     let counts = matches!(parts.next(), Some(CostPart::Chosen(_, chosen))
-        if chosen.zone == Zone::Graveyard && matches!(
-            chosen.measure,
-            Measure::Count(_) | Measure::ExactlyX | Measure::CountOf(_)
-        ));
+    if chosen.zone == Zone::Graveyard && matches!(
+        chosen.measure,
+        Measure::Count(_) | Measure::ExactlyX | Measure::CountOf(_)
+    ));
     let mut later =
         ordered_parts(s, t, itself(entry), face, costs).skip(usize::from(paying.part) + 1);
     if !counts || !later.any(super::graveyard::collects) {

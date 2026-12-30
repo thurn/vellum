@@ -5,9 +5,7 @@
 use vellum_card::Amount;
 
 use crate::bitboard::Bitboard;
-use crate::card::{
-    Chosen, CostAction, CostPart, Face, Filter, Measure, Objects, Purpose, Words,
-};
+use crate::card::{Chosen, CostAction, CostPart, Face, Filter, Measure, Objects, Purpose, Words};
 use crate::continuous::rule_change::{cant_be_sacrificed, crew_power};
 use crate::filter::{Evaluate, same_name};
 use crate::ids::Seat;
