@@ -135,6 +135,8 @@ impl Condition {
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::DealtCombatDamageToCreatureThisTurn(objects)
             | Condition::DamagedAnotherCreatureThisTurn(objects)
+            | Condition::FoughtThisTurn(objects)
+            | Condition::ReceivedExcessThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)

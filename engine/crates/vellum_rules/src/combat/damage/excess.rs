@@ -240,6 +240,9 @@ impl<L: Layout> Shared<L> {
             super::excess_this_turn::note_shared(s, t, dealt.permanent)?;
             crate::stack::trigger::dealt_excess(s, t, dealt.permanent, past, false)?;
         }
+        if super::excess_this_turn::asks(t) {
+            super::excess_this_turn::withdraw_unexceeded(s, t);
+        }
         Ok(())
     }
 }

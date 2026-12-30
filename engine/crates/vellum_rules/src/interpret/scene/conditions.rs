@@ -7,7 +7,7 @@ use vellum_card::mana::devotion_symbols;
 use vellum_card::{ColorWords, Colors, Condition, Filter, Objects, Players};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
-use vellum_kernel::memos::{AbilityKey, ObjectMarks};
+use vellum_kernel::memos::{AbilityKey, Met, ObjectMarks};
 
 use crate::casting;
 use crate::filter::matches_outside;
@@ -247,6 +247,11 @@ impl<L: Layout> Scene<'_, L> {
             Condition::DamagedAnotherCreatureThisTurn(names) => self
                 .objects(names)
                 .any(|slot| self.s.damaged_another_creature(slot)),
+            Condition::FoughtThisTurn(names) => {
+                (self.objects(names)).any(|slot| self.s.has_met_for_all(self.t, slot, Met::Fought))
+            }
+            Condition::ReceivedExcessThisTurn(names) => (self.objects(names))
+                .any(|slot| self.s.has_met_for_all(self.t, slot, Met::ReceivedExcess)),
             // A permanent stays renowned until it leaves the battlefield (see CR 702.112b).
             Condition::Renowned(names) => {
                 let objects = self.objects(names);

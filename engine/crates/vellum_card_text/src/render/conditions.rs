@@ -281,6 +281,8 @@ impl Ctx {
             Condition::DamagedAnotherCreatureThisTurn(objects) => {
                 self.damaged_another_creature(objects, true)
             }
+            Condition::FoughtThisTurn(objects) => self.fought(objects, true),
+            Condition::ReceivedExcessThisTurn(objects) => self.received_excess(objects, true),
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, true)
             }

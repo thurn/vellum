@@ -732,6 +732,9 @@ fn deal_keeping<L: Layout>(
     if batches {
         batch::announce(s, t, sink, &dealt_to)?;
     }
+    if damage::excess_this_turn::asks(t) {
+        damage::excess_this_turn::withdraw_unexceeded(s, t);
+    }
     Ok(())
 }
 

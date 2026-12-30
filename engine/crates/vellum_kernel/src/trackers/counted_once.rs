@@ -34,7 +34,8 @@ impl HistoryFilters {
 impl<L: Layout> State<L> {
     /// Counts the permanent in `slot`, which deals `player` combat damage, among the sources that
     /// did this turn, for each filter that counts them and accepts it, read for its controller
-    /// ([`Met::DealtCombatDamage`]). Each token of a stack is a source of its own (see CR 120.1:
+    /// ([`Met::DealtCombatDamage`]), and among its controller's creatures that dealt any player
+    /// combat damage ([`Met::DealtCombatDamageToPlayer`]). Each token of a stack is a source of its own (see CR 120.1:
     /// "An object that deals damage is the source of that damage.").
     #[cold]
     #[inline(never)]
@@ -46,10 +47,27 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         let controller = self.controller(slot);
         for &(met, place) in t.tallies().met_counts() {
-            if let Met::DealtCombatDamage(filter) = met
-                && filter.matches(self, t, slot, controller, &Words::NONE)
-            {
-                self.count_once(t, slot, (met, place), player)?;
+            match met {
+                Met::DealtCombatDamage(filter)
+                    if filter.matches(self, t, slot, controller, &Words::NONE) =>
+                {
+                    self.count_once(t, slot, (met, place), player)?;
+                }
+                // Counted for the creature's controller, whichever player it damaged.
+                Met::DealtCombatDamageToPlayer => {
+                    self.count_once(t, slot, (met, place), controller)?;
+                }
+                Met::DealtCombatDamage(_)
+                | Met::DamagedBy(_)
+                | Met::Blocked(_)
+                | Met::Attacked(_)
+                | Met::EnteredUnder
+                | Met::PutCounterOn
+                | Met::PutPlusOneCounterOn
+                | Met::BecameTapped
+                | Met::Fought
+                | Met::ReceivedExcess
+                | Met::SpellDamage(_) => {}
             }
         }
         Ok(())
@@ -118,6 +136,12 @@ impl<L: Layout> State<L> {
                 row.get(usize::from(place)).copied()
             })
             .unwrap_or(L::Count::ZERO)
+    }
+
+    /// How many creatures dealt a player combat damage this turn while `player` controlled them,
+    /// each once ([`vellum_card::Tally::CombatSourcesToPlayers`]).
+    pub fn combat_sources_to_players(&self, t: &GameTable, player: Seat) -> L::Count {
+        self.counted_once(t, Met::DealtCombatDamageToPlayer, player)
     }
 
     /// How many sources that `sources` accepted as they dealt the damage dealt `player` combat

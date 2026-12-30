@@ -58,6 +58,14 @@ pub enum Met {
     SpellDamage(&'static Filter),
     /// It became tapped ([`Condition::FirstTimeTappedThisTurn`]), remembered for every player.
     BecameTapped,
+    /// It fought ([`Condition::FoughtThisTurn`]), remembered for every player.
+    Fought,
+    /// It was dealt excess damage ([`Condition::ReceivedExcessThisTurn`]), remembered for every
+    /// player.
+    ReceivedExcess,
+    /// It dealt combat damage to some player ([`vellum_card::Tally::CombatSourcesToPlayers`]). The
+    /// players it is remembered for are those who controlled it then.
+    DealtCombatDamageToPlayer,
 }
 
 impl Met {
@@ -179,7 +187,27 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn became_tapped(&self, t: &GameTable, slot: L::Slot) -> bool {
-        self.has_met(t, slot, Met::BecameTapped, self.turn().active())
+        self.has_met_for_all(t, slot, Met::BecameTapped)
+    }
+
+    /// Has the permanent in `slot` remember `met`, which is true of it whoever asks
+    /// ([`Met::Fought`], [`Met::ReceivedExcess`]), in a game with a card that asks.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_met_by_all(&mut self, t: &GameTable, slot: L::Slot, met: Met) -> Result<(), Full> {
+        self.note_met(t, slot, &|_, asked, _| asked == met)
+    }
+
+    /// Whether `met`, which is remembered for every player, is true of the permanent in `slot`
+    /// ([`State::note_met_by_all`]). It asks for a player still in the game, since one who left is
+    /// remembered by nothing that happened later, even in their own turn (see CR 800.4a).
+    pub fn has_met_for_all(&self, t: &GameTable, slot: L::Slot, met: Met) -> bool {
+        (self.players().in_seat_order().next())
+            .is_some_and(|player| self.has_met(t, slot, met, player))
     }
 
     /// Has the permanent in `slot` remember the question `met`, one of the game's, for `player`

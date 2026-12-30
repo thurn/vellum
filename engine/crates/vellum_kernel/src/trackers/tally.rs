@@ -93,6 +93,7 @@ impl Count {
             | Tally::SacrificedMatching(_)
             | Tally::CreatedMatching(_)
             | Tally::SpellsPaidFrom(_)
+            | Tally::CombatSourcesToPlayers
             | Tally::CombatVictimsByName(_) => None,
         }
     }
@@ -195,6 +196,7 @@ impl TurnFlag {
             | Tally::SacrificedMatching(_)
             | Tally::CreatedMatching(_)
             | Tally::SpellsPaidFrom(_)
+            | Tally::CombatSourcesToPlayers
             | Tally::CombatVictimsByName(_) => None,
         }
     }
@@ -267,6 +269,13 @@ impl<L: Layout> State<L> {
         if let Tally::SpellsPaidFrom(subtype) = tally {
             return if span == Span::ThisTurn {
                 self.spells_paid_from(t, subtype, player).to_i64()
+            } else {
+                0
+            };
+        }
+        if tally == Tally::CombatSourcesToPlayers {
+            return if span == Span::ThisTurn {
+                self.combat_sources_to_players(t, player).to_i64()
             } else {
                 0
             };

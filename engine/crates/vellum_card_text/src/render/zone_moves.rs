@@ -134,6 +134,15 @@ impl Ctx {
         }
     }
 
+    /// "Left your graveyard", "left a graveyard", of what [`ZoneMoves::left_graveyard`] counts.
+    fn left_whose_graveyard(&mut self, players: Players) -> String {
+        if players == Players::EachPlayer {
+            "left a graveyard".to_owned()
+        } else {
+            format!("left {} graveyard", self.possessive(players))
+        }
+    }
+
     /// "The number of Zubera that died this turn", "the number of artifacts that were put into
     /// graveyards from the battlefield this turn".
     pub(super) fn moves_amount(
@@ -144,6 +153,10 @@ impl Ctx {
     ) -> String {
         let (noun, kind) = self.what_moved(moves);
         let what = noun.some_of_each(kind);
+        if moves.is_from_graveyard() {
+            let left = self.left_whose_graveyard(players);
+            return format!("the number of {what} that {left} {when}");
+        }
         if moves.controlled {
             let under = self.moved_under(players);
             return format!("the number of {what} that died{under} {when}");
@@ -190,6 +203,10 @@ impl Ctx {
     pub(super) fn moved_one(&mut self, players: Players, moves: ZoneMoves, when: &str) -> String {
         let (noun, kind) = self.what_moved(moves);
         let what = noun.singular_counted(kind);
+        if moves.is_from_graveyard() {
+            let left = self.left_whose_graveyard(players);
+            return format!("{what} that {left} {when}");
+        }
         if moves.controlled {
             let under = self.moved_under(players);
             return format!("{what} that died{under} {when}");
@@ -232,6 +249,10 @@ impl Ctx {
                 false,
             ),
         };
+        if moves.is_from_graveyard() {
+            let left = self.left_whose_graveyard(players);
+            return format!("{what} {left} {when}");
+        }
         if moves.controlled {
             let under = self.moved_under(players);
             return format!("{what} died{under} {when}");
@@ -263,6 +284,9 @@ impl Ctx {
     ) -> String {
         let (noun, kind) = self.what_moved(moves);
         let what = format!("{} {}", how_many(comparison, n), noun.some_of_each(kind));
+        if moves.is_from_graveyard() {
+            return format!("{who} had {what} leave their graveyard {when}");
+        }
         if moves.controlled {
             return format!("{who} had {what} die under their control {when}");
         }

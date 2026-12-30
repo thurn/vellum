@@ -39,6 +39,9 @@ impl Condition {
                 | Condition::ActivationCostHasTap
                 | Condition::RemovedLoyaltyAtLeast(_)
                 | Condition::ReceivedCounterThisTurn(_)
+                // Said of one object, which may have died since. A set of permanents is read again.
+                | Condition::FoughtThisTurn(Objects::This | Objects::TriggeredOn)
+                | Condition::ReceivedExcessThisTurn(Objects::This | Objects::TriggeredOn)
                 // What damaged it this turn stays true, and once it has died nothing else says it.
                 | Condition::Is(
                     Objects::TriggeredOn,

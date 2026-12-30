@@ -8,9 +8,13 @@ use super::super::super::{Neighbours, leak};
 /// The neighbours of a count of moves between zones: from any zone and not one, a creature exiled
 /// or put into a hand and not one that died, for its owner and not its controller, and of other
 /// objects. Summed over every player, whose move it was makes no difference.
+///
+/// A count of cards that left a graveyard is of those put into one instead, and of other cards.
 pub(super) fn other(who: Players, moves: ZoneMoves) -> Neighbours<ZoneMoves> {
     let elsewhere = false;
-    let from = if moves.from.is_some() {
+    let from = if moves.is_from_graveyard() {
+        moves.from
+    } else if moves.from.is_some() {
         None
     } else {
         Some(Zone::Battlefield)
@@ -33,7 +37,18 @@ pub(super) fn other(who: Players, moves: ZoneMoves) -> Neighbours<ZoneMoves> {
             "from the battlefield too".to_owned(),
             ZoneMoves { elsewhere, ..moves },
         ),
-        (format!("to {to:?}"), ZoneMoves { to, ..moves }),
+        (
+            format!("to {to:?}"),
+            ZoneMoves {
+                from: if moves.is_from_graveyard() {
+                    None
+                } else {
+                    moves.from
+                },
+                to,
+                ..moves
+            },
+        ),
         (
             "counted for its other player".to_owned(),
             ZoneMoves {

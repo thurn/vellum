@@ -1,5 +1,6 @@
 //! Which players had a creature or planeswalker dealt excess damage this turn, for
-//! `vellum_card`'s `Condition::DealtExcessDamage`. A game with no card that asks notes nothing.
+//! `vellum_card`'s `Condition::DealtExcessDamage`, and which permanents were dealt it, for
+//! `Condition::ReceivedExcessThisTurn`. Both read `Count::ExcessDamaged`. A game with no card that asks notes nothing.
 //!
 //! Each source's damage is compared with what was lethal just before it, which counts the damage
 //! that the sources before it dealt in the same event, so the parts of a combat or of a fight need
@@ -8,7 +9,8 @@
 //!
 //! Implements: none. The damage module declares CR 120.10.
 
-use vellum_card::{Keywords, Span, Types};
+use vellum_card::{Ability, Condition, Keywords, Objects, Span, Types};
+use vellum_kernel::memos::Met;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -18,7 +20,8 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::Recipient;
+use crate::replacement::event::{MatchedEvent, Recipient};
+use crate::stack::trigger;
 use crate::state::{Count, ObjectRef, State};
 use crate::table::GameTable;
 
@@ -76,17 +79,19 @@ impl Watched {
         })
     }
 
-    /// Notes for the permanent's controller that `amount` was dealt, if some of it was excess.
+    /// Notes for the permanent's controller, and of `to`, the permanent or the tokens of it that
+    /// were dealt the damage, that `amount` was dealt, if some of it was excess.
     /// Nothing if nothing was `watched`.
     #[inline]
     pub(super) fn dealt<L: Layout>(
         watched: Option<Self>,
         game: &mut Game<'_, L>,
+        to: Recipient<L>,
         amount: L::Count,
     ) -> Result<(), Full> {
         match watched {
             Some(watched) if amount.to_u64() > watched.most => {
-                note(game.state, game.table, watched.player)
+                note(game.state, game.table, watched.player, to)
             }
             Some(_) | None => Ok(()),
         }
@@ -104,10 +109,21 @@ fn asked_of<L: Layout>(s: &State<L>, t: &GameTable, to: Recipient<L>) -> Option<
         .then(|| s.controller(slot))
 }
 
-/// Notes that a creature or planeswalker `player` controls was dealt excess damage.
+/// Notes that the creature or planeswalker `to`, which `player` controls, was dealt excess damage.
 #[cold]
 #[inline(never)]
-fn note<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat) -> Result<(), Full> {
+fn note<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    to: Recipient<L>,
+) -> Result<(), Full> {
+    if let Recipient::Permanent(permanent) = to
+        && let Some(permanent) = s.permanent(permanent)
+        && t.tallies().met().contains(&Met::ReceivedExcess)
+    {
+        s.note_met_by_all(t, permanent.slot(), Met::ReceivedExcess)?;
+    }
     let noted = s.counted(t, Count::ExcessDamaged, Span::ThisTurn, player);
     if noted.is_zero() {
         s.count(t, Count::ExcessDamaged, player)?;
@@ -125,7 +141,7 @@ pub(super) fn note_shared<L: Layout>(
     if asks(t)
         && let Some(player) = asked_of(s, t, Recipient::Permanent(permanent))
     {
-        note(s, t, player)?;
+        note(s, t, player, Recipient::Permanent(permanent))?;
     }
     Ok(())
 }
@@ -163,8 +179,55 @@ pub(crate) fn note_combat<L: Layout>(
             && let Some(player) = asked_of(s, t, to)
             && s.types(t, permanent.slot).contains(Types::CREATURE)
         {
-            note(s, t, player)?;
+            note(s, t, player, to)?;
         }
     }
     Ok(())
+}
+
+/// Whether an ability that triggers on damage waits to be told whether its creature was dealt
+/// excess damage: its whole intervening "if" is [`Condition::ReceivedExcessThisTurn`] of that
+/// creature.
+fn asks_of_its_creature(ability: &Ability) -> bool {
+    matches!(
+        ability.condition(),
+        Some(Condition::ReceivedExcessThisTurn(Objects::TriggeredOn))
+    )
+}
+
+/// Whether `ability` triggers, for now, on `e`, a part of the damage that several sources deal at once,
+/// before all of it is dealt. All of it is one event (see CR 510.2): "all combat damage that's been
+/// assigned is dealt simultaneously." So a later part can make the damage excess, and once all of it
+/// is dealt [`withdraw_unexceeded`] takes back each ability whose creature was dealt none.
+#[cold]
+#[inline(never)]
+pub(crate) fn awaits_the_rest<L: Layout>(
+    s: &State<L>,
+    ability: &Ability,
+    e: &MatchedEvent<L>,
+) -> bool {
+    let (MatchedEvent::Damage { combat, .. } | MatchedEvent::DealtDamage { combat, .. }) = *e
+    else {
+        return false;
+    };
+    (combat || s.deals_at_once()) && asks_of_its_creature(ability)
+}
+
+/// Takes back the abilities that [`awaits_the_rest`] let trigger, of a creature that all the damage
+/// together dealt no excess damage. Nothing has gone on the stack since (see CR 603.3).
+#[cold]
+#[inline(never)]
+pub(crate) fn withdraw_unexceeded<L: Layout>(s: &mut State<L>, t: &GameTable) {
+    if !t.tallies().met().contains(&Met::ReceivedExcess) {
+        return;
+    }
+    for index in (0..s.triggers().len()).rev() {
+        let waiting = &s.triggers()[index];
+        let unexceeded = waiting.info.object.is_some_and(|dealt| {
+            s.is_current(dealt) && !s.has_met_for_all(t, dealt.slot, Met::ReceivedExcess)
+        });
+        if unexceeded && asks_of_its_creature(trigger::ability(t, &waiting.of)) {
+            s.take_trigger(index);
+        }
+    }
 }

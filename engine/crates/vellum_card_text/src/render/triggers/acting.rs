@@ -230,6 +230,10 @@ impl Ctx {
             {
                 ("whenever", "a source you control".to_owned())
             }
+            Subject::A(crate::Filter::OneOf(&crate::Objects::PutOntoBattlefieldWithThis)) => (
+                "when",
+                format!("the creature put onto the battlefield with {}", self.this),
+            ),
             Subject::A(filter) => {
                 let kind = subject_kind(trigger.event, filter);
                 let named = super::parts::named_before_the_verb(trigger.event, filter);

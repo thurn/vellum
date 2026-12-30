@@ -261,7 +261,9 @@ fn cards_of<L: Layout>(
 /// printed characteristics (see [CR 712.6a]): "While a double-faced card is outside the game or in
 /// a zone other than the battlefield or stack, it has only the characteristics of its front face."
 /// So a creature card that was no creature on the battlefield is a creature card, and a land that
-/// an effect made a creature is not. A copy of a spell ceases to exist, so it never counts.
+/// an effect made a creature is not. A card that left a graveyard is read the same way, before it
+/// moves, for the player whose graveyard it left ([`ZoneMoves::left_graveyard`]), and for every
+/// player where they share one. A copy of a spell ceases to exist, so it never counts.
 ///
 /// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
 fn moves_of<L: Layout>(
@@ -285,7 +287,12 @@ fn moves_of<L: Layout>(
     };
     for &(slot, from, dest, _, _) in moves {
         let left_out = elsewhere && from == Zone::Battlefield;
-        if dest != to || left_out || zone.is_some_and(|zone| zone != from) {
+        let elsewhere_to = if counted.is_from_graveyard() {
+            dest == Zone::Graveyard
+        } else {
+            dest != to
+        };
+        if elsewhere_to || left_out || zone.is_some_and(|zone| zone != from) {
             continue;
         }
         let token = s.object(slot).is_token() || L::TOKEN_POOL.contains(slot);
@@ -305,6 +312,15 @@ fn moves_of<L: Layout>(
             }
         }
         for (player, card) in cards_of(s, t, slot) {
+            if counted.is_from_graveyard() && s.shares_zones() {
+                // The shared graveyard is every player's, as `note_left_graveyards` says.
+                for player in s.players().in_seat_order() {
+                    if matches_outside(filter, card, player, &Words::NONE, 0) {
+                        add(player, L::Count::ONE)?;
+                    }
+                }
+                continue;
+            }
             if matches_outside(filter, card, player, &Words::NONE, 0) {
                 add(player, L::Count::ONE)?;
             }

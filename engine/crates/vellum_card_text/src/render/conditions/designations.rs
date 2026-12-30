@@ -55,6 +55,29 @@ impl Ctx {
         format!("{what} {dealt} combat damage to a creature this turn")
     }
 
+    /// "You control a creature that fought this turn", "this creature fought this turn", or with
+    /// `did` false, "you don't control a creature that fought this turn" and "didn't fight".
+    pub(super) fn fought(&mut self, objects: Objects, did: bool) -> String {
+        if let Some(controls) = self.controls_one(objects) {
+            let controls = if did {
+                controls
+            } else {
+                controls.replacen("control", "don't control", 1)
+            };
+            return format!("{controls} that fought this turn");
+        }
+        let what = self.objects(objects);
+        let fought = if did { "fought" } else { "didn't fight" };
+        format!("{what} {fought} this turn")
+    }
+
+    /// "That creature was dealt excess damage this turn", or with `was` false, "wasn't dealt" any.
+    pub(super) fn received_excess(&mut self, objects: Objects, was: bool) -> String {
+        let what = self.objects(objects);
+        let was = if was { "was" } else { "wasn't" };
+        format!("{what} {was} dealt excess damage this turn")
+    }
+
     /// "This creature dealt damage to another creature this turn", or with `did` false, "didn't
     /// deal" any.
     pub(super) fn damaged_another_creature(&mut self, objects: Objects, did: bool) -> String {

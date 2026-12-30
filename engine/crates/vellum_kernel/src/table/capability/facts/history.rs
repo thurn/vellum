@@ -213,6 +213,17 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             {
                 found.met.push(Met::BecameTapped);
             }
+            Node::Condition(Condition::FoughtThisTurn(_)) if !found.met.contains(&Met::Fought) => {
+                found.met.push(Met::Fought);
+            }
+            Node::Condition(Condition::ReceivedExcessThisTurn(_))
+                if !found.met.contains(&Met::ReceivedExcess) =>
+            {
+                found.met.push(Met::ReceivedExcess);
+            }
+            Node::Amount(&Amount::Tally(_, Tally::CombatSourcesToPlayers, _)) => {
+                found.count_once(Met::DealtCombatDamageToPlayer);
+            }
             Node::Filter(&filter) => {
                 Met::add_asked(filter, &mut found.met);
                 if let Filter::ControlledByDealtCombatDamageBy { sources, .. } = filter {

@@ -21737,5 +21737,40 @@
     "extra": [
       "total"
     ]
+  },
+  "Boxing Ring": {
+    "reason": "wording",
+    "note": "\"With mana value equal to its mana value\" and \"with the same mana value\" compare the same two mana values.",
+    "missing": [
+      "same"
+    ],
+    "extra": []
+  },
+  "Mike, the Dungeon Master": {
+    "reason": "wording",
+    "note": "\"Partner—Friends forever\" is the later wording of the \"friends forever\" ability, and either lets two commanders that both have it be paired.",
+    "missing": [
+      "partner"
+    ],
+    "extra": []
+  },
+  "Syrix, Carrier of the Flame": {
+    "reason": "wording",
+    "note": "The ability works only in the graveyard, so \"while it is in your graveyard, you may cast it\" and \"you may cast this card from your graveyard\" allow the same cast.",
+    "missing": [],
+    "extra": [
+      "while"
+    ]
+  },
+  "Zangief, the Red Cyclone": {
+    "reason": "wording",
+    "note": "\"During your turn\" and \"as long as it's your turn\" are the same condition on the same static ability. A player who sacrifices a permanent chooses which one, whether or not the text adds \"of their choice\".",
+    "missing": [
+      "long"
+    ],
+    "extra": [
+      "choice",
+      "during"
+    ]
   }
 }

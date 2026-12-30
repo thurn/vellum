@@ -148,6 +148,9 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
             "a creature spell {who} cast {when} was countered by a spell or ability an opponent controlled"
         ),
         Tally::OpponentsAttacked => format!("{who} attacked an opponent {when}"),
+        Tally::CombatSourcesToPlayers => {
+            format!("a creature {who} controlled dealt combat damage to a player {when}")
+        }
         Tally::DistinctCreaturesDealtDamageTo => format!(
             "{who}{} dealt damage by a creature {when}",
             has_done(you, span, "was", "been")
@@ -302,6 +305,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::NoncreatureDestroyedByOpponent
         | Tally::CreatureSpellCounteredByOpponent
         | Tally::DistinctCreaturesDealtDamageTo
+        | Tally::CombatSourcesToPlayers
         | Tally::SacrificedMatching(_)
         | Tally::GreatestCastManaValue(_)
         | Tally::PowerDied(_)

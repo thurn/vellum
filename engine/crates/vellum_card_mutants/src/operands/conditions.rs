@@ -206,6 +206,12 @@ fn parts_with(
             rebuild,
             valid,
         ),
+        Condition::FoughtThisTurn(which) => {
+            object_condition(which, Condition::FoughtThisTurn, rebuild, valid)
+        }
+        Condition::ReceivedExcessThisTurn(which) => {
+            object_condition(which, Condition::ReceivedExcessThisTurn, rebuild, valid)
+        }
         Condition::DamagedAnotherCreatureThisTurn(which) => object_condition(
             which,
             Condition::DamagedAnotherCreatureThisTurn,

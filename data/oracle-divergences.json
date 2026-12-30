@@ -20244,5 +20244,47 @@
       "player, planeswalkers they control, and battles they protect may be ",
       "attacked.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wave of Rats",
+    "scenario": "Wave of Rats returns after it dealt combat damage to a player",
+    "reason": [
+      "The condition looks for the dead creature with getPermanent, which ",
+      "finds only what is on the battlefield, so the ability never triggers"
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/w/WaveOfRats.java",
+      "#WaveOfRatsDealtDamageToPlayerCondition"
+    ],
+    "cr": [
+      "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): ",
+      "\"Some zone-change triggers look back in time. These are ",
+      "leaves-the-battlefield abilities, abilities that trigger when a player ",
+      "sacrifices a permanent, abilities that trigger when a card leaves a ",
+      "graveyard, and abilities that trigger when an object that all players ",
+      "can see is put into a hand or library.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wave of Rats",
+    "scenario": "Wave of Rats that returned does not return again when it dies",
+    "reason": [
+      "The condition looks for the dead creature with getPermanent, which ",
+      "finds only what is on the battlefield, so the ability never triggers"
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/w/WaveOfRats.java",
+      "#WaveOfRatsDealtDamageToPlayerCondition"
+    ],
+    "cr": [
+      "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): ",
+      "\"Some zone-change triggers look back in time. These are ",
+      "leaves-the-battlefield abilities, abilities that trigger when a player ",
+      "sacrifices a permanent, abilities that trigger when a card leaves a ",
+      "graveyard, and abilities that trigger when an object that all players ",
+      "can see is put into a hand or library.\""
+    ]
   }
 ]

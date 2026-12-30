@@ -17,6 +17,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::filter::{
     creature_types, same_name, shares_one_of, subtypes_share_creature_type,
 };
+use vellum_kernel::memos::LinkKind;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// The subject of a triggered ability, read from the state at the time it triggers.
@@ -51,6 +52,9 @@ impl<L: Layout> MatchSubject<'_, L> {
             }
             Subject::Carried(_) => return false,
             Subject::A(Filter::Any) => return true,
+            Subject::A(Filter::OneOf(Objects::PutOntoBattlefieldWithThis)) => {
+                return self.state.is_current(object) && self.put_with_source(object.slot);
+            }
             Subject::A(filter) => filter,
             Subject::Another(filter) => {
                 if self.source == Some(object.slot)
@@ -102,6 +106,23 @@ impl<L: Layout> MatchSubject<'_, L> {
             && self
                 .source
                 .is_some_and(|source| self.state.paired_with(source) == Some(object.slot))
+    }
+
+    /// Whether an ability of the source put the permanent in `slot` onto the battlefield
+    /// ([`Objects::PutOntoBattlefieldWithThis`]): "the creature put onto the battlefield with [this
+    /// permanent]" (see [CR 607.2a]). The permanent remembers the source, so one that left and
+    /// returned another way is not that creature (see CR 400.7).
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    #[cold]
+    #[inline(never)]
+    fn put_with_source(&self, slot: L::Slot) -> bool {
+        self.source.is_some_and(|source| {
+            let source = self.state.object_ref(source);
+            (self.state)
+                .linked(LinkKind::PutOntoBattlefieldWith, source)
+                .contains(slot)
+        })
     }
 
     /// [`MatchSubject::matches`] for a filter that reads a value the ability's source chose

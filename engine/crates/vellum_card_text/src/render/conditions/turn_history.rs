@@ -196,6 +196,10 @@ impl Ctx {
         }
         if let Condition::DealtCombatDamageByThis(players) = condition {
             let source = self.objects(Objects::This);
+            if players == Players::EachPlayer {
+                let dealt = if positive { "dealt" } else { "didn't deal" };
+                return format!("{source} {dealt} combat damage to a player this turn");
+            }
             return self.dealt_combat_damage_by(players, &source, positive);
         }
         if let Condition::DealtCombatDamageWith { players, sources } = condition {

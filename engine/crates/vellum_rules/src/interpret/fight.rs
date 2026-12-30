@@ -7,6 +7,7 @@ mod by_each;
 mod to_any;
 
 use vellum_card::{Objects, Recipients, Stat, Types};
+use vellum_kernel::memos::Met;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -213,6 +214,9 @@ fn fight_slots<L: Layout>(
         prevented.put(run.game())?;
     }
     excess.keep(run);
+    if stat.is_none() && run.game().table.tallies().met().contains(&Met::Fought) {
+        note_fight(run, fought)?;
+    }
     if stat.is_none() && run.game().table.listens_anywhere().hears(EventKind::Fights) {
         offer_fight(run, fought)?;
     }
@@ -222,6 +226,24 @@ fn fight_slots<L: Layout>(
 
 /// What one source dealt, how much of it, and all of it for the triggers that count it.
 type DealtOnce<L> = (Recipient<L>, <L as Layout>::Count, SourceTotal<L>);
+
+/// Has each creature in `fought` remember that it fought this turn
+/// ([`vellum_card::Condition::FoughtThisTurn`]), even if it dealt no damage (see CR 701.14a). Out of
+/// line: only a game with a card that asks comes here.
+#[cold]
+#[inline(never)]
+fn note_fight<L: Layout>(run: &mut Run<'_, '_, L>, fought: Bitboard<L::Slot>) -> Result<(), Full> {
+    let game = run.game();
+    for slot in game
+        .state
+        .in_game_order(game.table, fought)?
+        .iter()
+        .copied()
+    {
+        game.state.note_met_by_all(game.table, slot, Met::Fought)?;
+    }
+    Ok(())
+}
 
 /// Offers the fight to the abilities that trigger as a creature fights: once for each creature in
 /// `fought`, so once for one that fought itself. A creature fights even if it dealt no damage or

@@ -384,6 +384,12 @@ impl Ctx {
                 "{} for each creature that died under your control this turn",
                 super::super::words::with_article(singular)
             ),
+            // Excess's "create a Treasure token for each creature you controlled that dealt combat
+            // damage to a player this turn."
+            Amount::Tally(Players::You, Tally::CombatSourcesToPlayers, Span::ThisTurn) => format!(
+                "{} for each creature you controlled that dealt combat damage to a player this turn",
+                super::super::words::with_article(singular)
+            ),
             // Kutzil's Flanker's "put a +1/+1 counter on this creature for each creature that left
             // the battlefield under your control this turn".
             Amount::Tally(Players::You, Tally::CreaturesLeft, Span::ThisTurn) => format!(

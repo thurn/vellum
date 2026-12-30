@@ -51,6 +51,7 @@ use super::{LAND, begin};
 
 mod causes;
 mod groups;
+mod remembered;
 
 /// An ability for a resolution whose test reads none of it.
 static NO_ABILITY: Ability = Ability::spell();

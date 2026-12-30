@@ -396,7 +396,7 @@ fn apply<L: Layout, const GAIN: bool>(
     {
         *by = dealers;
     }
-    excess_this_turn::Watched::dealt(watched, game, amount)?;
+    excess_this_turn::Watched::dealt(watched, game, taker, amount)?;
     if let Some(dealer) = by_color {
         by_color::note(game, dealer, amount)?;
     }

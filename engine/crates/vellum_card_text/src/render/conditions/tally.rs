@@ -522,6 +522,9 @@ impl Ctx {
                 "{many} creature spells {who} cast {when} were countered by a spell or ability an opponent controlled"
             ),
             Tally::OpponentsAttacked => format!("{who} attacked {many} opponents {when}"),
+            Tally::CombatSourcesToPlayers => {
+                format!("{many} creatures {who} controlled dealt combat damage to a player {when}")
+            }
             Tally::DistinctCreaturesDealtDamageTo => format!(
                 "{who}{} dealt damage by {many} creatures {when}",
                 has_done(you, span, "was", "been")

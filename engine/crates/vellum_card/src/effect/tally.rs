@@ -316,6 +316,15 @@ pub enum Tally {
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     DistinctCreaturesDealtDamageTo,
+    /// The creatures the player controlled that dealt combat damage to a player, any player, each
+    /// once however often it did: Excess's "each creature you controlled that dealt combat damage
+    /// to a player this turn". Each is counted for the player who controlled it as it dealt the
+    /// damage, whatever became of it since ([CR 120.1]): "An object that deals damage is the source
+    /// of that damage." One that left and returned is another creature (see CR 400.7), and damage
+    /// to a planeswalker or a battle is dealt to no player. Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    CombatSourcesToPlayers,
     /// The opponents the player attacked, each once however many combats or creatures it was:
     /// Battlefront's "the number of opponents you attacked this turn", as Own the Day and Kurn,
     /// Son of Mogh say ([CR 508.6]): "A player has “attacked [a player]” if the first player
@@ -477,7 +486,8 @@ pub struct ZoneMoves {
     /// Whether what left the battlefield is left out, where `from` is `None`: "from anywhere other
     /// than the battlefield".
     pub elsewhere: bool,
-    /// The zone it was put into: a graveyard, or a hand from the battlefield.
+    /// The zone it was put into: a graveyard, or a hand from the battlefield. [`Zone::Nowhere`]
+    /// is any other zone than the graveyard it left ([`ZoneMoves::left_graveyard`]).
     pub to: Zone,
     /// Whether it counts for the player who controlled it as it left the battlefield, rather than
     /// for its owner, whose hand or graveyard it was put into.
@@ -538,12 +548,34 @@ impl ZoneMoves {
         }
     }
 
+    /// The cards the filter accepts that left the player's graveyard, for whatever zone: Syrix,
+    /// Carrier of the Flame's "if a creature card left your graveyard this turn". Each is judged
+    /// as the card it was in the graveyard. A token is no card (see CR 111.6), and never counts.
+    pub const fn left_graveyard(filter: &'static Filter) -> ZoneMoves {
+        ZoneMoves {
+            filter,
+            from: Some(Zone::Graveyard),
+            elsewhere: false,
+            to: Zone::Nowhere,
+            controlled: false,
+        }
+    }
+
+    /// Whether this counts what left a graveyard ([`ZoneMoves::left_graveyard`]).
+    pub const fn is_from_graveyard(self) -> bool {
+        matches!(self.to, Zone::Nowhere)
+    }
+
     /// Whether a game keeps this count: of moves into a graveyard, by controller only from the
-    /// battlefield, where an object has one, and of moves from the battlefield into a hand.
+    /// battlefield, where an object has one, of moves from the battlefield into a hand, and of
+    /// moves from a graveyard to anywhere.
     pub const fn is_kept(self) -> bool {
         let left_battlefield = matches!(self.from, Some(Zone::Battlefield));
         if self.elsewhere && (self.from.is_some() || self.controlled) {
             return false;
+        }
+        if self.is_from_graveyard() {
+            return matches!(self.from, Some(Zone::Graveyard)) && !self.controlled;
         }
         if matches!(self.to, Zone::Graveyard) {
             left_battlefield || !self.controlled
@@ -656,6 +688,7 @@ impl Tally {
                             | Tally::NoncreatureDestroyedByOpponent
                             | Tally::CreatureSpellCounteredByOpponent
                             | Tally::DistinctCreaturesDealtDamageTo
+                            | Tally::CombatSourcesToPlayers
                             | Tally::OpponentsAttacked
                             | Tally::SpellsCastManaValue
                             | Tally::GreatestCastManaValue(_)

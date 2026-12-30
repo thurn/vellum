@@ -73,7 +73,10 @@ pub(super) fn tally_reader<'a>(
             read_this_turn(reads, Count::AttackersDeclaredThisCombat);
         } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
             read_this_turn(reads, Count::SacrificedKinds);
-        } else if let Node::Condition(Condition::DealtExcessDamage(_)) = node {
+        } else if let Node::Condition(
+            Condition::DealtExcessDamage(_) | Condition::ReceivedExcessThisTurn(_),
+        ) = node
+        {
             read_this_turn(reads, Count::ExcessDamaged);
         } else if let Node::Condition(&Condition::FirstCastThisTurn { besides_this, .. }) = node {
             read_this_turn(reads, Count::SpellKindsCast);

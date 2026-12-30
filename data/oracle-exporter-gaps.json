@@ -6492,6 +6492,12 @@
     "gap": "The XMage script waits for Grizzly Bears by name. The original spell cast from hand already has that name, so it tries to cast Wash Away before Double Major makes the only legal target. Forge plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Syrix, Carrier of the Flame",
+    "scenario": "Syrix is cast from the graveyard after another Phoenix dies",
+    "gap": "Forge asks its player whether to use the triggered ability and then whether to cast the card, where Vellum and XMage ask once. The harness scripts only the cast, so the cast is never offered and the game runs to its end. XMage plays the scenario."
+  },
+  {
     "oracle": "xmage",
     "card": "Zabaz, the Glimmerwasp",
     "scenario": "generated 127: activate ability 4 and on to the next upkeep on the battlefield with filter partners",

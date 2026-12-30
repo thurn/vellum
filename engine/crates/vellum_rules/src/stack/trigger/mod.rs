@@ -10,6 +10,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityIx, FaceIx, Trigger, TriggerEvent, Words};
+use crate::combat::damage::excess_this_turn;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -555,7 +556,8 @@ fn holds_carrying<L: Layout>(
         return Ok(holds);
     }
     let a = ability(t, &pending.of);
-    let holds = crate::interpret::condition_holds_through(s, t, pending, a, words);
+    let holds = crate::interpret::condition_holds_through(s, t, pending, a, words)
+        || (excess_this_turn::asks(t) && excess_this_turn::awaits_the_rest(s, a, e));
     if holds {
         if let TriggerEvent::BecomesAttached { .. } = trigger.event {
             permanents::carry_attachment(s, pending, e)?;

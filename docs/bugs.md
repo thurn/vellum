@@ -19,6 +19,14 @@ was not found and fixed in the same session. Newest first.
   and remembers the block. Guard:
   `a_creature_an_effect_has_block_blocks_and_obeys_menace` in
   `vellum_rules_tests`' `reassigned` tests.
+- In a game of three or more, once a player left during their own turn, a
+  creature that became tapped after that was not remembered as having become
+  tapped that turn. `State::has_met` was asked for the active player, but
+  `State::note_met` remembers a fact only for the players still in the game.
+  Facts that are true whoever asks are now read through
+  `State::has_met_for_all`, for a player still in the game. Guard: the scenario
+  "Boxing Ring counts a fight in the turn of a player who has left the game" in
+  its card file, which reads a fight the same way.
 
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference

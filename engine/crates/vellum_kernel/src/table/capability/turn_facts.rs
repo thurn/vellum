@@ -148,7 +148,10 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
         return TurnFlag::of_tally(tally)
             .map_or(Capabilities::NONE, |flag| flag.capability().bit());
     }
-    if matches!(tally, Tally::CombatVictimsByName(_)) {
+    if matches!(
+        tally,
+        Tally::CombatVictimsByName(_) | Tally::CombatSourcesToPlayers
+    ) {
         return Capability::CombatDamageDealt.bit();
     }
     if span == Span::ThisGame {

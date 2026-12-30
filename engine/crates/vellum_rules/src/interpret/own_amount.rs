@@ -307,6 +307,8 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::DamagedAnotherCreatureThisTurn(_)
+        | Condition::FoughtThisTurn(_)
+        | Condition::ReceivedExcessThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)

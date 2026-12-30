@@ -122,7 +122,8 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 Tally::CreaturesAttacked | Tally::OpponentsAttacked => {
                     Some(Tally::AttackersDeclared)
                 }
-                Tally::DamageSources => Some(Tally::CreaturesAttacked),
+                // A creature that attacked and dealt no damage, to a player or at all.
+                Tally::DamageSources | Tally::CombatSourcesToPlayers => Some(Tally::CreaturesAttacked),
                 // A creature that is no token, and no token that is no creature.
                 Tally::TokensCreated => Some(Tally::CreaturesEntered),
                 // A token of any kind.

@@ -262,6 +262,9 @@ impl Ctx {
             Tally::CreatureSpellCounteredByOpponent => format!(
                 "the number of creature spells {who} cast {when} that were countered by a spell or ability an opponent controlled"
             ),
+            Tally::CombatSourcesToPlayers => format!(
+                "the number of creatures {who} controlled that dealt combat damage to a player {when}"
+            ),
             Tally::DistinctCreaturesDealtDamageTo => {
                 format!("the number of creatures that dealt damage to {who} {when}")
             }
