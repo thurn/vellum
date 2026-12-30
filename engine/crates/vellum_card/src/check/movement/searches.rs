@@ -47,8 +47,17 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
             ..
         } => !matches!(count, Amount::Fixed(2)),
         // "A card named [first] and/or a card named [second]", put onto the battlefield, and
-        // "a card named [first], [second], and [third]", put into the searcher's hand.
+        // "a card named [first], [second], and [third]" or "a basic land card and a card named
+        // [second]", put into the searcher's hand.
         Effect::SearchZones {
+            zones: [Zone::Library, Zone::Graveyard],
+            filter: Filter::AnyOf([_, _]),
+            count: Amount::Fixed(2),
+            found: Found::OneOfEach(PutTo::Hand { reveal: true }),
+            either: false,
+            ..
+        }
+        | Effect::SearchZones {
             zones: [Zone::Library, Zone::Graveyard],
             filter: Filter::AnyOf([_, _, _]),
             count: Amount::Fixed(3),
