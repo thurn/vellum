@@ -106,8 +106,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             Recipe::Attack(P0),
             Recipe::Attack(P1),
         ],
-        // Damage to a player: a burn spell, or an attack by either side.
-        Replaced::DamageTo(_) => vec![Recipe::DamagePlayer, Recipe::Attack(P0), Recipe::Attack(P1)],
+        // Damage to a player: a burn spell, or an attack by either side. It makes them lose life too.
+        Replaced::DamageTo(_) | Replaced::LifeReducedToZeroOrLess | Replaced::LoseLife(_) => {
+            vec![Recipe::DamagePlayer, Recipe::Attack(P0), Recipe::Attack(P1)]
+        }
         // Damage to the card itself: a burn spell, or combat with the card in it.
         Replaced::DamageToThis | Replaced::NoncombatDamageToThis => vec![
             Recipe::DamageCreature,
@@ -137,9 +139,6 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         }
         // Damage makes a player lose life, in a turn of either player.
         Replaced::LosingGame(_) => vec![Recipe::LethalDamage],
-        Replaced::LifeReducedToZeroOrLess | Replaced::LoseLife(_) => {
-            vec![Recipe::DamagePlayer, Recipe::Attack(P0), Recipe::Attack(P1)]
-        }
         // A creature of the player's explores as it enters.
         Replaced::CounteredByYou => vec![Recipe::Act(P0, Act::CountersSpell)],
         Replaced::Explore(_) => [Act::ExploresLand, Act::ExploresNonland]
