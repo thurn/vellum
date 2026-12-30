@@ -66,5 +66,19 @@ pub mod scenarios {
                 ME.controls(Prop::Flier, 1),
                 ME.controls(PRISM, 1),
             ]),
+        // Both of {2}{W}'s generic mana come from the Prism, so the Mountain stays untapped.
+        Scenario::new("Pentad Prism's counters leave a land untapped for the next spell")
+            .permanents(P0, TWO)
+            .battlefield(P0, &[Card::Plains, Card::Mountain])
+            .hand(P0, &[Card::DalkovanPackbeasts, Card::LightningBolt])
+            .actions(&[
+                ME.casts(Card::DalkovanPackbeasts),
+                ME.counters(PRISM, CounterKind::Charge, 0),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+            ]),
     ];
 }

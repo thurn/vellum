@@ -46,3 +46,27 @@ pub static CARD: CardDef = Printed::TreacherousVampire
     .flavor_words(&[FlavorWord::new(2, "Threshold")])
     .grants(&[Ability::triggered(&Trigger::DIES).effect(&lose_life(you(), 6))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const VAMPIRE: &str = Card::TreacherousVampire;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("exiling the only card in the graveyard keeps the Vampire")
+                .battlefield(P0, &[VAMPIRE])
+                .graveyard(P0, &[Prop::GreenCreature])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(VAMPIRE),
+                    Resolve,
+                    ME.yes(),
+                    ME.chooses(DecisionKind::ChooseObject, Prop::GreenCreature),
+                    ME.has(Zone::Exile, Prop::GreenCreature, 1),
+                    ME.controls(VAMPIRE, 1),
+                ]),
+        ];
+}

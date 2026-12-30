@@ -765,7 +765,42 @@ def taps(
             )
         ):
             tapped.append(name)
-    return tapped
+    return tapped + counter_payments(cards, names=[n for _, n in found], mana=mana)
+
+
+def counter_payments(
+    cards: Cards, *, names: list[str], mana: list[JsonObject]
+) -> list[JsonObject]:
+    """The mana made by removing a counter rather than by tapping, as Pentad Prism's, one
+    entry for each mana. Vellum's taps don't list these sources, and left to itself Forge's AI
+    keeps the counters and taps a land that the script needs later.
+    """
+    return [
+        {
+            "card": source,
+            "color": SYMBOLS[cast(str, made["color"])].strip("{}"),
+            "restricted": made["restricted"],
+            "untapped": True,
+        }
+        for made in mana
+        if (source := cast(str, made["source"])) not in names
+        and removes_counter_for_mana(cards, source)
+        for _ in range(cast(int, made.get("amount", 1)))
+    ]
+
+
+def removes_counter_for_mana(cards: Cards, name: str) -> bool:
+    """Whether every mana ability of `name` costs only a counter removed from itself."""
+    costs = [
+        cast(list[JsonObject], cast(JsonObject, a.get("cost", {})).get("parts", []))
+        for a in cards.abilities(name)
+        if a["kind"] == "Mana" and not cast(JsonObject, a.get("cost", {})).get("mana")
+    ]
+    return bool(costs) and all(
+        [(part["action"], part.get("of")) for part in parts]
+        == [("RemoveCounter", "This")]
+        for parts in costs
+    )
 
 
 def payment(

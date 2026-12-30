@@ -20,3 +20,31 @@ pub static CARD: CardDef = Printed::MoltensteelDragon
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DRAGON: &str = Card::MoltensteelDragon;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Springjack Pasture's ability that sacrifices Goats makes nothing with none of them.
+        Scenario::new("life pays both Phyrexian symbols beside Springjack Pasture")
+            .battlefield(
+                P0,
+                &[
+                    Card::SpringjackPasture,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .hand(P0, &[DRAGON])
+            .actions(&[
+                ME.casts(DRAGON),
+                Resolve,
+                ME.controls(DRAGON, 1),
+                ME.life(16),
+            ]),
+    ];
+}

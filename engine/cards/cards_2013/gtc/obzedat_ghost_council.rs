@@ -35,3 +35,25 @@ pub static CARD: CardDef = Printed::ObzedatGhostCouncil
     ])
     .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const OBZEDAT: &str = Card::ObzedatGhostCouncil;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Obzedat leaves at the end step after attacking")
+                .battlefield(P0, &[OBZEDAT])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(OBZEDAT),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.yes(),
+                    ME.has(Zone::Exile, OBZEDAT, 1),
+                ]),
+        ];
+}
