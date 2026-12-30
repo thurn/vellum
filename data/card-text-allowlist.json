@@ -23517,5 +23517,13 @@
     "extra": [
       "other"
     ]
+  },
+  "Ingenious Artillerist": {
+    "reason": "wording",
+    "note": "\"That much\" is the number of artifacts that entered, which is what the definition counts.",
+    "missing": [
+      "much"
+    ],
+    "extra": []
   }
 }
