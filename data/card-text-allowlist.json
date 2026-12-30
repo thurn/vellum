@@ -1746,8 +1746,7 @@
     "reason": "wording",
     "note": "\"Put your choice of a counter from among first strike, vigilance, deathtouch, and lifelink\" and \"put a first strike, vigilance, deathtouch, or lifelink counter\" both have the controller choose one of the four kinds as the ability resolves.",
     "missing": [
-      "among",
-      "choice"
+      "among"
     ],
     "extra": []
   },
