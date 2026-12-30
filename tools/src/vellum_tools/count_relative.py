@@ -1,10 +1,11 @@
 """`just count-gate --relative [<base>]` counts the base commit and this checkout on the same
 host, and judges the change between them. With no base it uses the commit the work started
 from, where this branch meets the landing branch ([`started_from`]). It needs no calibrated
-verifier. It runs only on a Linux host (`vm_host.NATIVE`), where a second checkout can be built
-without sending it into a VM. It counts twice, so it takes longer than the calibrated gate. Both
-sides build from one folder that receives each side's files in turn (`bench.run_count`), so the
-second side compiles only the crates that differ and the crates that depend on them. Tip verification still judges the calibrated bars on the fleet's verifiers.
+verifier. It runs only on a Linux host (`vm_host.NATIVE`), which needs no VM. It counts twice,
+so it takes longer than the calibrated gate. The base's sources come from git's objects, with no
+second checkout. Both sides build from one folder that receives each side's files in turn
+(`bench.run_count`), so the second side compiles only the crates that differ and the crates that
+depend on them. Tip verification still judges the calibrated bars on the fleet's verifiers.
 
 A cloud container normally shares cygnus's calibration (`sharers` in count-gate.toml, and
 calibration.py) and gets the calibrated verdict. A plain `just count-gate` on a Linux host whose
@@ -15,9 +16,7 @@ runs the relative comparison by itself, so a ticket, a skill or a guide can say 
 
 from __future__ import annotations
 
-import shutil
 import subprocess
-import tempfile
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -116,39 +115,15 @@ def started_from() -> str | None:
     return None
 
 
-def base_worktree(base: str) -> Path:
-    """A detached worktree of `base` in a temporary directory, which the caller removes."""
+def base_commit(base: str) -> vm_host.Commit:
+    """The commit that `base` names."""
     sha = subprocess.run(
         ["git", "-C", str(paths.REPO), "rev-parse", "--verify", f"{base}^{{commit}}"],
         capture_output=True,
         text=True,
         check=True,
     ).stdout.strip()
-    tree = Path(tempfile.mkdtemp(prefix="count-base-")) / "vellum"
-    subprocess.run(
-        [
-            "git",
-            "-C",
-            str(paths.REPO),
-            "worktree",
-            "add",
-            "--quiet",
-            "--detach",
-            str(tree),
-            sha,
-        ],
-        check=True,
-    )
-    return tree
-
-
-def remove_worktree(tree: Path) -> None:
-    subprocess.run(
-        ["git", "-C", str(paths.REPO), "worktree", "remove", "--force", str(tree)],
-        capture_output=True,
-        check=False,
-    )
-    shutil.rmtree(tree.parent, ignore_errors=True)
+    return vm_host.Commit(sha)
 
 
 def relative_gate(base: str | None) -> int:
@@ -180,9 +155,9 @@ def relative_gate(base: str | None) -> int:
     build: list[str] = parallel_gate_build(gate)
     body: str = parallel_gate_body(gate, bench.count_jobs())
     try:
-        tree = base_worktree(base)
+        commit = base_commit(base)
     except subprocess.CalledProcessError as error:
-        bench.log(f"could not check out {base}: {error}")
+        bench.log(f"could not find the commit {base}: {error}")
         return 2
 
     def count_checkout() -> tuple[int, str]:
@@ -190,15 +165,12 @@ def relative_gate(base: str | None) -> int:
         return bench.run_count(build, bench.GATE_NAME, body=body)
 
     candidate = None
-    try:
-        # Let the checkout whose file times match the restored pack seed the
-        # mirror first. The script checks ownership again under the lock.
-        if bench.native_count_owns_target(build, bench.GATE_NAME, paths.REPO):
-            candidate = count_checkout()
-        bench.log(f"counting {base} in {tree}")
-        code, out_before = bench.run_count(build, bench.GATE_NAME, body=body, root=tree)
-    finally:
-        remove_worktree(tree)
+    # Let the checkout whose file times match the restored pack seed the
+    # mirror first. The script checks ownership again under the lock.
+    if bench.native_count_owns_target(build, bench.GATE_NAME, paths.REPO):
+        candidate = count_checkout()
+    bench.log(f"counting {base}")
+    code, out_before = bench.run_count(build, bench.GATE_NAME, body=body, root=commit)
     if code != 0:
         return vm_host.vm_failed(code, bench.VM)
     code, out_after = count_checkout() if candidate is None else candidate

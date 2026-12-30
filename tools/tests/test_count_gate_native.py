@@ -222,9 +222,6 @@ def test_relative_count_reuses_the_absolute_build(
     monkeypatch.setattr(count_gate, "measured_commit", lambda _: None)
     monkeypatch.setattr(bench.paths, "REPO", candidate)
     monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
-    monkeypatch.setattr(count_relative, "base_worktree", lambda _: base)
-    removed: list[Path] = []
-    monkeypatch.setattr(count_relative, "remove_worktree", removed.append)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("IGNITE_CORES", "1")
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
@@ -302,6 +299,12 @@ elif program.name == "lucca_counts":
 
     base_count = 1000 if base_channel == candidate_channel else 997
     (base / "engine/result").write_text(run_output(base_count).splitlines()[0])
+    # The base's files come from git's objects, so they are committed and then removed.
+    git(base, "add", ".")
+    git(base, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+    git(base, "branch", "base")
+    git(candidate, "fetch", "-q", str(base), "base:base")
+    shutil.rmtree(base)
     result = candidate / "engine/result"
     result.write_text(run_output(900).splitlines()[0])
     # This checkout already built the target, as the cloud pack leaves it.
@@ -367,7 +370,6 @@ elif program.name == "lucca_counts":
             f"{base_count / 10:,.0f} instructions per step before, "
             f"{candidate_count / 10:,.0f} after" in verdicts[2]
         )
-    assert removed == [base, base]
 
     # The calibrated worker also builds and counts each side once when it needs a base.
     log.write_text("")
@@ -391,7 +393,6 @@ elif program.name == "lucca_counts":
         "candidate cargo bench",
         "base cargo bench",
     ]
-    assert removed == [base, base, base]
 
 
 def test_an_over_budget_count_without_a_base_cannot_pass(
@@ -985,7 +986,7 @@ def test_native_count_reuses_candidate_before_preparing_the_checkout(
     cached_base: bool,
 ) -> None:
     repo: Path = tmp_path / "candidate"
-    base_tree: Path = tmp_path / "base"
+    base_tree = bench.vm_host.Commit("base")
     stored: Path = tmp_path / "bench-counts"
     stored.mkdir()
     (stored / "candidate").write_text(run_output(measured))
@@ -1003,29 +1004,19 @@ def test_native_count_reuses_candidate_before_preparing_the_checkout(
     monkeypatch.setattr(count_gate, "measured_commit", lambda root: root.name)
     monkeypatch.setattr(count_gate, "report_drift", lambda *_: None)
     monkeypatch.setattr(count_relative, "started_from", lambda: "base")
-    worktrees: list[str] = []
-    removed: list[Path] = []
-    preparations: list[Path] = []
-
-    def checkout(commit: str) -> Path:
-        worktrees.append(commit)
-        return base_tree
+    preparations: list[object] = []
 
     def run_count(
-        *args: object, root: Path, key: str, **kwargs: object
+        *args: object, root: object, key: str, **kwargs: object
     ) -> tuple[int, str]:
         preparations.append(root)
-        assert key == root.name
+        assert key == ("base" if root == base_tree else "candidate")
         return 0, (stored / key).read_text() if root == repo else run_output(1000)
 
-    monkeypatch.setattr(count_relative, "base_worktree", checkout)
-    monkeypatch.setattr(count_relative, "remove_worktree", removed.append)
     monkeypatch.setattr(bench, "run_count", run_count)
 
     assert count_gate.count_gate(gate_args()) == verdict
     assert preparations == ([] if cached_base else [base_tree])
-    assert worktrees == ([] if cached_base else ["base"])
-    assert removed == ([] if cached_base else [base_tree])
 
 
 def test_a_failed_guest_cannot_publish_partial_output(

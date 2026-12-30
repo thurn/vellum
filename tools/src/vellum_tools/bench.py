@@ -392,9 +392,10 @@ def bench(args: argparse.Namespace) -> int:
 # The Lima VM for Gungraun; on Windows, a WSL distribution of the same name.
 
 
-def toolchain(root: Path | None = None) -> str:
-    root = paths.REPO if root is None else root
-    data = tomllib.loads((root / "rust-toolchain.toml").read_text())
+def toolchain(root: Path | vm_host.Commit | None = None) -> str:
+    pin = vm_host.read_source(root or paths.REPO, "rust-toolchain.toml")
+    # An older base can carry its own Rust pin, or predate the pin entirely.
+    data = tomllib.loads(pin or (paths.REPO / "rust-toolchain.toml").read_text())
     return str(data["toolchain"]["channel"])
 
 
@@ -737,22 +738,21 @@ def run_count(
     *,
     body: str | None = None,
     capture: bool = True,
-    root: Path | None = None,
+    root: Path | vm_host.Commit | None = None,
     key: str | None = None,
 ) -> tuple[int, str]:
     """Counts with `cargo` in the checkout `root`, by default this one. Gate runs stream the
-    selected checkout to the guest, including detached base worktrees. With a `key`, prints the stored count
+    selected checkout or commit to the guest. With a `key`, prints the stored count
     of that name if there is one ([`reusing`])."""
     root = paths.REPO if root is None else root
     if root != paths.REPO and not vm_host.NATIVE and name != GATE_NAME:
         log("only a Linux host counts a checkout other than this one")
         return 2, ""
-    engine = root / "engine"
-    lock = root / "Cargo.lock"
     # A relative count can compare against a commit that had a separate engine workspace.
-    if root != paths.REPO and not lock.is_file():
-        lock = engine / "Cargo.lock"
-    runner = locked_version(lock.read_text(), "gungraun")
+    lock = vm_host.read_source(root, "Cargo.lock") or vm_host.read_source(
+        root, "engine/Cargo.lock"
+    )
+    runner = locked_version(lock or "", "gungraun")
     if runner is None:
         log("no gungraun in Cargo.lock")
         return 2, ""
@@ -762,8 +762,6 @@ def run_count(
     mounted = name != GATE_NAME and (
         vm_host.NATIVE or (not system.WINDOWS and vm_host.vm_sees(paths.ENGINE, VM))
     )
-    # An older base can carry its own Rust pin, or predate the pin entirely.
-    pin_root = root if (root / "rust-toolchain.toml").is_file() else paths.REPO
     # On a native Linux host seeded from a cloud pack, Cargo must see the pack's aliased
     # CARGO_HOME so registry crate fingerprints match the prebuilt count-gate target.
     cargo_home = None
@@ -775,7 +773,7 @@ def run_count(
         vm_host.lima_free_kib() if not vm_host.NATIVE and not system.WINDOWS else None
     )
     script = count_script(
-        provision_script(toolchain(pin_root), runner),
+        provision_script(toolchain(root), runner),
         cargo,
         name,
         str(root),
@@ -786,7 +784,7 @@ def run_count(
         cargo_home=cargo_home,
         host_free_kib=host_free_kib,
     )
-    where = str(engine) if mounted else "/"
+    where = str(root / "engine") if mounted and isinstance(root, Path) else "/"
     command = (
         vm_command(script, workdir=where)
         if vm_host.NATIVE or system.WINDOWS
