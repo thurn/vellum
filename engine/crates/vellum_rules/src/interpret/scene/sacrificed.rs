@@ -99,7 +99,10 @@ impl<L: Layout> Scene<'_, L> {
             Stat::Toughness => 1,
             Stat::ManaValue => 2,
             // No amount asks the greatest of these.
-            Stat::PowerPlusToughness | Stat::BasePower => return 0,
+            Stat::PowerPlusToughness
+            | Stat::BasePower
+            | Stat::BaseToughness
+            | Stat::PowerParity => return 0,
         };
         (self.registers.sacrificed.as_ref())
             .and_then(|kept| kept.greatest[index])

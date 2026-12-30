@@ -12,7 +12,7 @@ use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::state::{Zone, ZoneKey};
-use crate::{OPTIONS, Opt};
+use crate::decision::{OPTIONS, Opt};
 
 /// The permanent types (see CR 110.4).
 const PERMANENT_TYPES: [Types; 6] = [
