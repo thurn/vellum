@@ -13,7 +13,7 @@ use crate::prelude::*;
 /// "Any number of target attacking creatures their opponents control": the player is the first
 /// target.
 const ATTACKERS: TargetSpec = TargetSpec::permanent(Filter::All(&[creature(), Filter::Attacking]))
-    .any_number()
+    .range(0, u8::MAX)
     .controlled_by_opponent_of_target(0);
 
 pub static CARD: CardDef = Printed::PortalManipulator
@@ -50,7 +50,7 @@ pub mod scenarios {
                 Player(P2).passes(),
                 ME.casts(PORTAL),
                 Resolve,
-                ME.targets_player(P2),
+                ME.targets_player(Player(P2)),
                 ME.targets(Prop::Vanilla),
                 ME.targets(Prop::Flier),
                 Resolve,
@@ -78,7 +78,7 @@ pub mod scenarios {
                 THEM.passes(),
                 ME.casts(PORTAL),
                 Resolve,
-                ME.targets_player(P0),
+                ME.targets_player(Player(P0)),
                 ME.targets(Prop::Vanilla),
                 Resolve,
                 advance_to(2, TurnStep::PostcombatMain),
@@ -95,7 +95,7 @@ pub mod scenarios {
                 THEM.passes(),
                 ME.casts(PORTAL),
                 Resolve,
-                ME.targets_player(P1),
+                ME.targets_player(Player(P1)),
                 Resolve,
                 advance_to(2, TurnStep::PostcombatMain),
                 ME.life(18),
