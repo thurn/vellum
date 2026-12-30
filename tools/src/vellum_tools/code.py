@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
 
 from . import paths
@@ -23,6 +24,8 @@ from .rust_items import Item, bounded, outline, parse
 OUTLINE_CHARS: int = 12_000
 ITEM_CHARS: int = 12_000
 USES_CHARS: int = 8_000
+# The list of a name that was asked for under the wrong owner, which is less likely to help.
+GUESS_CHARS: int = 1_500
 USES_PER_FILE: int = 3
 LINE_CHARS: int = 160
 # A name with more definitions than this gets a list of them instead of their text.
@@ -146,14 +149,10 @@ def definitions(root: Path, symbol: str, within: str | None) -> list[tuple[Path,
         )
         named = set(grep(root, "-lw", name, within))
         files |= set(both) & named
-    found: list[tuple[str, Path, Item]] = []
-    for file in sorted(files):
-        for parent, item in walk(parse(read(root / file))):
-            if item.name != name or item.kind == "impl":
-                continue
-            if owner or item.kind != "variant":
-                found.append((parent, root / file, item))
-    if owner:
+    found = named_in(root, files, name)
+    if not owner:
+        found = [f for f in found if f[2].kind != "variant"]
+    else:
         exact = [f for f in found if f[0] == owner]
         found = exact or [
             f for f in found if owner in (f[1].stem, f[1].parent.name) and not f[0]
@@ -161,25 +160,66 @@ def definitions(root: Path, symbol: str, within: str | None) -> list[tuple[Path,
     return [(path, item) for _, path, item in found]
 
 
+def named_in(
+    root: Path, files: Iterable[str], name: str
+) -> list[tuple[str, Path, Item]]:
+    """The items called `name` in `files`, each with the name of the item that holds it."""
+    return [
+        (parent, root / file, item)
+        for file in sorted(files)
+        for parent, item in walk(parse(read(root / file)))
+        if item.name == name and item.kind != "impl"
+    ]
+
+
+def elsewhere(root: Path, symbol: str, within: str | None) -> list[tuple[Path, Item]]:
+    """The items `symbol` may mean when `definitions` finds none: variants given without their
+    enum, or items whose owner was guessed wrong. Prefers the items with the most of the given
+    owners in their path or their parent, such as the crate in `vellum_card::OneAtATime`.
+    """
+    *owners, name = symbol.split("::")
+    files = set(grep(root, "-lwE", DEFINES + name, within))
+    if not files:
+        # A variant has no keyword to search for.
+        files = set(grep(root, "-lwE", rf"^[[:space:]]+{name}", within))
+    ranked: dict[int, list[tuple[Path, Item]]] = defaultdict(list)
+    for parent, path, item in named_in(root, files, name):
+        places = {parent, path.stem, *Path(relative(root, path)).parts}
+        ranked[sum(owner in places for owner in owners)].append((path, item))
+    return ranked[max(ranked)] if ranked else []
+
+
 def show(root: Path, cwd: Path, symbol: str, within: str | None, full: bool) -> str:
     place = re.fullmatch(r"(.+\.rs):(\d+)(?:-\d+)?", symbol)
     if place:
         return at_line(root, find_file(root, cwd, place[1]), int(place[2]), full)
     found = definitions(root, symbol, within)
+    note = ""
+    if not found:
+        found = elsewhere(root, symbol, within)
+        name = symbol.split("::")[-1]
+        note = (
+            f"code: no item {symbol}, but {name} is defined here:\n"
+            if name != symbol
+            else f"code: {name} is a variant:\n"
+        )
     if not found:
         raise CodeError(
             f"no definition of {symbol}: a macro may generate it, "
             f"so try just code uses {symbol.split('::')[-1]}"
         )
     if len(found) <= DEFINITIONS:
-        return "\n".join(text_of(root, path, item, full) for path, item in found)
+        return note + "\n".join(text_of(root, path, item, full) for path, item in found)
     lines = [
         f"{relative(root, path)}:{item.line}: {item.signature[:LINE_CHARS]}"
         for path, item in found
     ]
-    listed = bounded(lines, USES_CHARS, "narrow with --in <path>")
+    listed = bounded(
+        lines, GUESS_CHARS if note else USES_CHARS, "narrow with --in <path>"
+    )
     return (
-        f"== {symbol} has {len(found)} definitions; name one with "
+        f"{note}== {symbol.split('::')[-1] if note else symbol} has {len(found)} "
+        "definitions; name one with "
         f"Owner::name, <file>:<line> or --in <path>\n{listed}"
     )
 

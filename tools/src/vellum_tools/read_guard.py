@@ -1,26 +1,40 @@
-"""A Claude Code hook that answers an oversized read of a Rust file with the file's outline.
+"""A Claude Code hook that answers oversized reads of Rust files with an outline.
 
 Workers read ranges of several hundred lines to find a few definitions, and every later request
 of the session reads those lines again. This hook runs before each Bash and Read call
-(`.claude/settings.json`, `PreToolUse`). When a call would print over `LIMIT` bytes of one Rust
-file with `cat`, `sed -n`, `head`, `tail` or the Read tool, the hook refuses it and gives the
-outline of those lines, so the next request can ask `just code show` for the definitions it
-needs. `FULL_READ=1` in a shell command turns the hook off for that command.
+(`.claude/settings.json`, `PreToolUse`) and sizes what the call prints of Rust files with `cat`,
+`sed -n`, `head`, `tail` or the Read tool. It refuses the call, and gives an outline so that the
+next request can ask `just code show` for the definitions it needs, in three cases:
 
-It judges each read of a command alone, so several narrow reads sent together pass. It lets
-through whatever it cannot size: a pipe, a redirect, a variable, a glob or a here-document. It
-also lets through lines with fewer than `ITEMS` items, where an outline would not help.
+- The call prints over `LIMIT` bytes of one file, in one range or several.
+- The call prints over `CALL_LIMIT` bytes of all its Rust files together.
+- With what the session has already read of a file, the call passes `LIMIT` bytes of it. The
+  count of a file starts again when the file changes and after a refusal, so a session is told
+  once for each `LIMIT` bytes. A read of at most `SHORT` lines, such as an edit needs, is
+  counted but never refused for this reason.
 
-It uses only the standard library, so it runs with the system `python3`, without starting `uv`.
-An error in it never stops a call.
+The first time a session reads or searches a Rust file without having used `just code`, the hook
+lets the call through and adds a note about the command. A subagent is counted apart from the
+session that started it. Some subagents, such as Explore, never load `AGENTS.md`, so the note is
+the only place they hear of it.
+
+`FULL_READ=1` in a shell command turns the hook off for that command. The hook lets through
+whatever it cannot size: a pipe, a redirect, a variable, a glob or a here-document. It also lets
+through files with fewer than `ITEMS` items in the lines read, where an outline would not help.
+
+What each session has read is a small file in the system's temporary directory. The hook uses
+only the standard library, so it runs with the system `python3`, without starting `uv`. An error
+in it never stops a call.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import sys
+import tempfile
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -33,12 +47,28 @@ from vellum_tools.rust_items import bounded, outline, parse
 
 # About 5,000 tokens of Rust.
 LIMIT: int = 12_000
+# About 10,000 tokens, for all the Rust files of one call.
+CALL_LIMIT: int = 24_000
+SHORT: int = 30
 OUTLINE_CHARS: int = 5_000
 ITEMS: int = 3
 OVERRIDE: str = "FULL_READ=1"
 # The most lines the Read tool returns when it is given no limit.
 READ_LINES: int = 2_000
 OPERATORS: str = ";&|()<>\n"
+# A command that prints or searches a Rust file by name, whether or not its output is sized.
+TOUCHES: re.Pattern[str] = re.compile(
+    r"\b(?:cat|sed -n|head|tail|grep|rg|awk)\b[^|;&\n]*\.rs\b"
+)
+USES_CODE: re.Pattern[str] = re.compile(r"\bjust code\b")
+NOTE: str = (
+    "`AGENTS.md`, the instructions of this repository, says to read Rust with `just code` in "
+    "the main session and in subagents, because it costs far less than line ranges: "
+    "`just code outline <file>` lists a file's items, `just code show <name> <Owner::name> "
+    "<file.rs:line> ...` prints whole definitions, and `just code uses <name> ...` lists where "
+    "a name occurs. Use it for your next reads. Keep `sed -n` and the Read tool for the short "
+    "range that an edit needs."
+)
 RANGE: re.Pattern[str] = re.compile(r"(\d+)(?:,(\d+|\$))?p")
 
 # A file and the first and last line read from it; no last line means the end of the file. Python
@@ -110,68 +140,194 @@ def shell_reads(command: str, cwd: Path) -> list[Read]:
     return found
 
 
-def refusal(read: Read) -> str | None:
-    """Why this read is refused, with the outline of its lines, or None to let it through."""
-    name, first, last = read
-    path = Path(name)
-    if not path.is_file():
+class Session:
+    """What one session, or one subagent, has read so far, kept between runs of the hook."""
+
+    def __init__(self, event: dict[str, object]) -> None:
+        name = f"{event.get('session_id') or ''}-{event.get('agent_id') or ''}"
+        self.path: Path | None = None
+        self.told: bool = False
+        # For each file, its modification time and the lines read since then.
+        self.files: dict[str, tuple[int, list[list[int]]]] = {}
+        if name == "-":
+            return
+        directory = Path(tempfile.gettempdir()) / "vellum-read-guard"
+        self.path = directory / (re.sub(r"[^\w-]", "_", name) + ".json")
+        try:
+            stored = json.loads(self.path.read_text(encoding="utf-8"))
+            self.told = bool(stored["told"])
+            self.files = {f: (int(t), list(r)) for f, (t, r) in stored["files"].items()}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+
+    def save(self) -> None:
+        path = self.path
+        if path is None:
+            return
+        try:
+            path.parent.mkdir(exist_ok=True)
+            # Calls sent together run this hook at the same time, so replace the file whole.
+            with tempfile.NamedTemporaryFile(
+                "w", dir=path.parent, delete=False, encoding="utf-8"
+            ) as out:
+                json.dump({"told": self.told, "files": self.files}, out)
+            Path(out.name).replace(path)
+        except OSError:
+            pass
+
+
+class File:
+    """One Rust file that a call reads, and the ranges the call reads of it."""
+
+    def __init__(self, name: str) -> None:
+        self.name: str = name
+        self.path: Path = Path(name)
+        self.changed: int = self.path.stat().st_mtime_ns
+        self.text: str = self.path.read_text(encoding="utf-8")
+        self.sizes: list[int] = [len(line.encode()) + 1 for line in self.text.split("\n")]
+        self.ranges: list[list[int]] = []
+
+    def add(self, first: int, last: int | None) -> None:
+        end = len(self.sizes) if last is None else min(last, len(self.sizes))
+        if first <= end:
+            self.ranges.append([max(first, 1), end])
+
+    def lines(self, before: list[list[int]] | None = None) -> set[int]:
+        spans = [*self.ranges, *(before or [])]
+        return {n for first, last in spans for n in range(first, last + 1)}
+
+    def size(self, before: list[list[int]] | None = None) -> int:
+        """The bytes of the lines read, counting a line once."""
+        lines = self.lines(before)
+        return sum(self.sizes[n - 1] for n in lines if n <= len(self.sizes))
+
+    def outline(self) -> list[str]:
+        """The items in the lines this call reads."""
+        items = parse(self.text)
+        found: dict[str, None] = {}
+        for first, last in sorted(self.ranges):
+            found.update(dict.fromkeys(outline(items, first, last)))
+        return list(found)
+
+
+def refuse(why: str, files: list[File]) -> str | None:
+    """The refusal with the outlines of the lines the call reads, or None when they hold too
+    few items for an outline to help."""
+    listed = [(file, file.outline()) for file in files]
+    if sum(len(items) for _, items in listed) < ITEMS:
         return None
-    text = path.read_text(encoding="utf-8")
-    lines = text.split("\n")
-    last = len(lines) if last is None else min(last, len(lines))
-    size = sum(len(line.encode()) + 1 for line in lines[first - 1 : last])
-    if size <= LIMIT:
-        return None
-    listed = outline(parse(text), first, last)
-    if len(listed) < ITEMS:
-        return None
-    body = bounded(listed, OUTLINE_CHARS, f"just code outline {path.name}")
+    share = OUTLINE_CHARS // len(listed)
+    body = "\n".join(
+        f"{file.name}\n" + bounded(items, share, f"just code outline {file.path.name}")
+        for file, items in listed
+    )
     return (
-        f"Not run: lines {first}-{last} of {name} are {size:,} bytes, and every later "
-        "request would read them again. Their outline is below. Print the definitions you "
-        "need with `just code show <name> <Owner::name> <file.rs:line> ...`, or read a range "
-        f"under {LIMIT:,} bytes. If you need all of it, put `{OVERRIDE}` before a shell "
-        f"read. Send the rest of this command again.\n{body}"
+        f"Not run: {why}, and every later request would read them again. Their outline is "
+        "below. Print the definitions you need with `just code show <name> <Owner::name> "
+        "<file.rs:line> ...`, or read only the range that an edit needs. If you need all of "
+        f"it, put `{OVERRIDE}` before a shell read. Send the rest of this command again.\n"
+        f"{body}"
     )
 
 
-def decide(event: dict[str, object]) -> str | None:
-    given = event.get("tool_input")
-    if not isinstance(given, dict):
-        return None
-    cwd = Path(str(event.get("cwd") or "."))
-    reads: list[Read] = []
-    if event.get("tool_name") == "Bash":
-        reads = shell_reads(str(given.get("command") or ""), cwd)
-    elif event.get("tool_name") == "Read":
-        name = str(given.get("file_path") or "")
-        if name.endswith(".rs"):
-            first = max(int(given.get("offset") or 1), 1)
-            count = int(given.get("limit") or READ_LINES)
-            reads = [(str(cwd / name), first, first + count - 1)]
-    for read in reads:
-        reason = refusal(read)
+def judge(files: list[File], session: Session) -> str | None:
+    """Why this call is refused, or None. Counts what a call that passes reads."""
+    for file in files:
+        if file.size() > LIMIT:
+            reason = refuse(
+                f"the lines of {file.name} are {file.size():,} bytes", [file]
+            )
+            if reason is not None:
+                return reason
+    total = sum(file.size() for file in files)
+    if total > CALL_LIMIT:
+        reason = refuse(
+            f"the lines of these {len(files)} Rust files are {total:,} bytes together",
+            files,
+        )
         if reason is not None:
             return reason
+    for file in files:
+        changed, before = session.files.get(file.name, (0, []))
+        if changed != file.changed or file.size() > LIMIT:
+            continue
+        size = file.size(before)
+        if size > LIMIT and len(file.lines()) > SHORT:
+            reason = refuse(
+                f"with these lines, this session would have read {size:,} bytes of "
+                f"{file.name} in pieces",
+                [file],
+            )
+            if reason is not None:
+                del session.files[file.name]
+                return reason
+    for file in files:
+        changed, before = session.files.get(file.name, (0, []))
+        kept = before if changed == file.changed else []
+        session.files[file.name] = (file.changed, [*kept, *file.ranges])
     return None
 
 
+def decide(event: dict[str, object]) -> tuple[str | None, str | None]:
+    """The refusal of a call, and the note to add to a call that passes."""
+    given = event.get("tool_input")
+    if not isinstance(given, dict):
+        return None, None
+    cwd = Path(str(event.get("cwd") or "."))
+    reads: list[Read] = []
+    touches = uses_code = False
+    if event.get("tool_name") == "Bash":
+        command = str(given.get("command") or "")
+        uses_code = USES_CODE.search(command) is not None
+        touches = "<<" not in command and TOUCHES.search(command) is not None
+        try:
+            reads = shell_reads(command, cwd)
+        except ValueError:
+            # A command that `shlex` cannot split, such as one with an open quote.
+            reads = []
+    elif event.get("tool_name") == "Read":
+        name = str(given.get("file_path") or "")
+        if name.endswith(".rs"):
+            touches = True
+            first = max(int(given.get("offset") or 1), 1)
+            count = int(given.get("limit") or READ_LINES)
+            reads = [(str(cwd / name), first, first + count - 1)]
+    if not (touches or uses_code or reads):
+        return None, None
+    files: dict[str, File] = {}
+    for name, first, last in reads:
+        name = os.path.normpath(name)
+        if name not in files:
+            if not Path(name).is_file():
+                continue
+            files[name] = File(name)
+        files[name].add(first, last)
+    session = Session(event)
+    reason = judge(list(files.values()), session)
+    note = None
+    if touches and not uses_code and not session.told and reason is None:
+        note = NOTE
+    session.told = True
+    session.save()
+    return reason, note
+
+
 def main() -> int:
-    """Read the hook event from stdin and print a refusal as hook JSON when one applies."""
+    """Read the hook event from stdin and print a refusal or a note as hook JSON when one applies."""
     try:
         event = json.load(sys.stdin)
-        reason = decide(event) if isinstance(event, dict) else None
+        reason, note = decide(event) if isinstance(event, dict) else (None, None)
     except (ValueError, OSError, TypeError, IndexError, RecursionError):
         return 0
+    output: dict[str, str] = {"hookEventName": "PreToolUse"}
     if reason is not None:
-        output = {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": reason,
-            }
-        }
-        print(json.dumps(output, ensure_ascii=False))
+        output["permissionDecision"] = "deny"
+        output["permissionDecisionReason"] = reason
+    elif note is not None:
+        output["additionalContext"] = note
+    else:
+        return 0
+    print(json.dumps({"hookSpecificOutput": output}, ensure_ascii=False))
     return 0
 
 

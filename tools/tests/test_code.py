@@ -120,6 +120,24 @@ def test_show_outlines_an_item_that_is_too_long(
     assert "Clone," in code.show(tree, tree, "Players", None, True)
 
 
+def test_show_finds_a_name_given_with_the_wrong_owner_or_none(tree: Path) -> None:
+    wrong = code.show(tree, tree, "table::count", None, False)
+    assert wrong.startswith("code: no item table::count, but count is defined here:")
+    assert "pub(crate) const fn count(" in wrong
+    variant = code.show(tree, tree, "Pair", None, False)
+    assert variant.endswith("    Pair(u8, u8),")
+
+
+def test_show_prefers_the_definition_under_a_given_owner(tree: Path) -> None:
+    for name in ("b", "c"):
+        path = tree / f"engine/crates/{name}/src/lib.rs"
+        path.parent.mkdir(parents=True)
+        path.write_text(f"fn go_{name}() {{}}\nstruct Same;\n", encoding="utf-8")
+    shown = code.show(tree, tree, "b::Same", None, False)
+    assert "engine/crates/b/src/lib.rs:2-2" in shown
+    assert "engine/crates/c" not in shown
+
+
 def test_a_name_with_no_definition_is_refused(tree: Path) -> None:
     with pytest.raises(code.CodeError, match="no definition of Nobody"):
         code.show(tree, tree, "Nobody", None, False)
