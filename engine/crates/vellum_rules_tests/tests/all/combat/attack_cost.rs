@@ -469,6 +469,21 @@ fn next_rng(rng: &mut u64) -> u64 {
     *rng
 }
 
+/// The reference that enumerates declarations reads a cost to attack beside a rule about other
+/// players, such as a Curse's, which it can't ask who it is for.
+#[test]
+fn the_reference_reads_a_cost_to_attack_beside_a_rule_about_the_enchanted_player() {
+    let mut deck = DECK.to_vec();
+    deck.push((1, "Hex"));
+    let mut g = game_of(&deck, 1);
+    g.put(g.attacker, "Watcher");
+    g.put(g.attacker, "Isle");
+    g.put(g.defender(), "Toll");
+    g.put(g.defender(), "Hex");
+    to_attackers(&mut g);
+    crate::facade::reference::check_references(&g.s, &g.t).expect("the references agree");
+}
+
 /// On seeded boards of creatures that make mana, with and without vigilance, creatures that
 /// must attack or can't attack alone, lands, one or two costs to attack and sometimes a
 /// planeswalker to attack instead: the attackers offered are exactly those of the legal
