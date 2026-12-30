@@ -1068,7 +1068,6 @@ repository: `ignite start`, a build tree, and `ignite land`. They use
    `just module adoption-link <reviewed commit ID> <landed commit ID>` to get
    the link the reviewer can use when closing the pull request.
 
-
 ## Coverage
 
 Whether the API holds for the modules we expect. "Fast" means that the game can
