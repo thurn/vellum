@@ -17,7 +17,7 @@ const MILLED_ARTIFACT: Objects = Objects::Matching(
     &Objects::Milled,
     Filter::All(&[
         Filter::Types(Types::ARTIFACT),
-        Filter::stat(Stat::ManaValue, Comparison::AtLeast, StatValue::Fixed(2)),
+        Filter::stat(Stat::ManaValue, Comparison::AtLeast, StatValue::Number(2)),
         mana_value_at_most(3),
     ]),
 );

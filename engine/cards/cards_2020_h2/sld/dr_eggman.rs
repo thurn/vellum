@@ -36,7 +36,17 @@ pub static CARD: CardDef = Printed::DrEggman
                                     .most(1)
                                     .places(Place::Battlefield, Place::None),
                             ),
-                            put_onto_battlefield(&onto_battlefield_under(those(), you())),
+                            put_onto_battlefield(&PutOnto {
+                                objects: those(),
+                                under: None,
+                                tapped: false,
+                                linked: false,
+                                attacking: None,
+                                counters: &[],
+                                changed: &[],
+                                attacking_if: None,
+                                counters_if: None,
+                            }),
                         ]),
                     ],
                 ),

@@ -21,7 +21,9 @@ static RETURN_YOURS: Effect = sequence(&[
     choose(
         you(),
         YOUR_CREATURE_CARDS,
-        Prompt::new(Purpose::Choose).places(Place::Battlefield, Place::None),
+        Prompt::new(Purpose::Choose)
+            .most(1)
+            .places(Place::Battlefield, Place::None),
     ),
     return_to_battlefield(those()),
 ]);
@@ -35,7 +37,9 @@ pub static CARD: CardDef = Printed::TemptWithImmortality
                 choose(
                     that_player(),
                     cards_in(Zone::Graveyard, &Players::ThatPlayer, creature()),
-                    Prompt::new(Purpose::Choose).places(Place::Battlefield, Place::None),
+                    Prompt::new(Purpose::Choose)
+            .most(1)
+            .places(Place::Battlefield, Place::None),
                 ),
                 return_to_battlefield(those()),
             ]),

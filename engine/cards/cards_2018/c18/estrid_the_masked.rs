@@ -51,5 +51,6 @@ pub static CARD: CardDef = Printed::EstridTheMasked
         ])),
         Ability::commander_keyword(CommanderKeyword::CanBeYourCommander),
     ])
+    .wordings(&[Wording::of(0).says_each()])
     .card()
     .creating(&[&MASK]);
