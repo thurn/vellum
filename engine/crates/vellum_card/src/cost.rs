@@ -564,13 +564,17 @@ impl Cost {
             | CostAction::PutOnTop
             | CostAction::BeamUp { .. }
             | CostAction::ReturnToHand => {
-                self.kinds & kinds::THIS != 0
-                    && self
-                        .parts
-                        .iter()
-                        .any(|part| matches!(part, CostPart::This(done) if *done == action))
+                self.kinds & kinds::THIS != 0 && self.lists_for_this(action)
             }
         }
+    }
+
+    /// Whether one of its parts does `action` to the object it is on. Out of line, so that
+    /// [`Self::does`] stays small enough to compile to one test of a bit where a caller names the
+    /// action: as one function, it was called 235,000 times in the champion's benchmark.
+    #[inline(never)]
+    fn lists_for_this(&self, action: CostAction) -> bool {
+        (self.parts.iter()).any(|part| matches!(part, CostPart::This(done) if *done == action))
     }
 
     /// Whether paying it untaps the object it is on ({Q}, CR 107.6). Such an ability can be

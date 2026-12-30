@@ -71,13 +71,13 @@ pub(super) fn prepare_move<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    proposal: replacement::Move<L>,
+    mut m: replacement::Move<L>,
     batch: &[L::Slot],
     auras: bool,
     shuffled: &mut Option<Bitboard<L::Slot>>,
     [topped, bottomed]: [&mut Option<Bitboard<L::Slot>>; 2],
 ) -> Result<Option<PreparedMove<L>>, Full> {
-    let replacement::Move { slot, from, to, .. } = proposal;
+    let replacement::Move { slot, from, to, .. } = m;
     // see CR 111.8: "A token that has left the battlefield can't move to another zone or
     // come back onto the battlefield. If such a token would change zones, it remains in
     // its current zone instead." A token on the stack is a copy of a spell, which leaves
@@ -99,8 +99,8 @@ pub(super) fn prepare_move<L: Layout>(
             t,
             slot,
             from,
-            proposal.entry.controller,
-            proposal.entry.face,
+            m.entry.controller,
+            m.entry.face,
         )
     {
         return Ok(None);
@@ -112,13 +112,13 @@ pub(super) fn prepare_move<L: Layout>(
     if auras
         && to == Zone::Battlefield
         && from != Zone::Stack
-        && proposal.entry.attach.is_none()
-        && replacement::has_nothing_to_enchant(s, t, sink, slot, proposal.entry)?
+        && m.entry.attach.is_none()
+        && replacement::has_nothing_to_enchant(s, t, sink, slot, m.entry)?
     {
         stay(s, slot);
         return Ok(None);
     }
-    let mut m = replacement::moving(s, t, sink, proposal, batch)?;
+    replacement::moving(s, t, sink, &mut m, batch)?;
     if m.to == Zone::Battlefield && !m.entry.cost_paid && t.can(Capability::ChoosesAsEnters) {
         let Some(paid) = replacement::paying_to_enter(s, t, sink, m)? else {
             return Ok(None);

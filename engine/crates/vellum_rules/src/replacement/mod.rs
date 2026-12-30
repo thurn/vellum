@@ -176,9 +176,9 @@ pub(crate) fn moving<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    mut proposal: Move<L>,
+    proposal: &mut Move<L>,
     batch: &[L::Slot],
-) -> Result<Move<L>, Full> {
+) -> Result<(), Full> {
     let statics = s
         .replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Move));
@@ -187,18 +187,17 @@ pub(crate) fn moving<L: Layout>(
             .next()
             .is_some()
         || crate::zones::command::replaces(s, proposal.slot, proposal.to)
-        || own_move::may_replace(s, t, &proposal)
+        || own_move::may_replace(s, t, proposal)
         || own_move::may_enter_unpaid(t, proposal.to)
         || finality::exiles(s, t, proposal.slot, proposal.from, proposal.to)
-        || lasting::may_redirect(s, t, &proposal)
+        || lasting::may_redirect(s, t, proposal)
     {
-        return moving_with_replacements(s, t, sink, proposal, (statics, batch));
-    }
-    if proposal.to == Zone::Battlefield {
-        let copied = entering_as(s, t, sink, &mut proposal, batch)?;
+        *proposal = moving_with_replacements(s, t, sink, *proposal, (statics, batch))?;
+    } else if proposal.to == Zone::Battlefield {
+        let copied = entering_as(s, t, sink, proposal, batch)?;
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
     }
-    Ok(proposal)
+    Ok(())
 }
 
 /// A replacement effect that applies to a move, by where it comes from: what [CR 614.5] counts

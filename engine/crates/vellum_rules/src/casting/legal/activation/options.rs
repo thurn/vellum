@@ -11,7 +11,7 @@ use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::{State, Zone, ZoneKey};
+use crate::state::{State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
 
 use super::super::others::{
@@ -71,8 +71,7 @@ fn special_activation_options<L: Layout, const TARGETS: bool>(
         if t.can(Capability::GivesCardAbilities) {
             card_grants::options(s, t, now, (false, true), out)?;
         }
-        let hand = s.zone(ZoneKey::Of(now.player, Zone::Hand));
-        let cards = hand.filter(|slot| t.activates_in(s.definition(slot).key(), Zone::Hand));
+        let cards = elsewhere::printed(s, t, now.player, Zone::Hand);
         return special_actions_from_hand(s, t, now, cards, out);
     }
     activation_options_for::<L, TARGETS, true>(s, t, now, out)?;
@@ -142,9 +141,8 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
     };
     // See CR 113.6b: "An ability that states which zones it functions in functions only from
     // those zones." Leave out cards with only battlefield abilities before collapsing the hand.
-    let hand = s.zone(ZoneKey::Of(player, Zone::Hand));
-    let mut objects =
-        permanents | hand.filter(|slot| t.activates_in(s.definition(slot).key(), Zone::Hand));
+    let hand = elsewhere::printed(s, t, player, Zone::Hand);
+    let mut objects = permanents | hand;
     if t.can_either(
         Capability::ActivatesFromGraveyardOrExile,
         Capability::LibraryTop,

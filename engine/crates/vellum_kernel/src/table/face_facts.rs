@@ -455,8 +455,12 @@ pub(super) struct PriorityFacts {
     activations: ZoneSet,
 }
 
-pub(super) fn priority_facts(defs: &[&CardDef]) -> Vec<PriorityFacts> {
-    defs.iter().map(|def| PriorityFacts::of(def)).collect()
+pub(super) fn priority_facts(defs: &[&CardDef]) -> (Vec<PriorityFacts>, ZoneSet) {
+    let facts: Vec<_> = defs.iter().map(|def| PriorityFacts::of(def)).collect();
+    let zones = facts
+        .iter()
+        .fold(ZoneSet::NONE, |zones, card| zones.union(card.activations));
+    (facts, zones)
 }
 
 impl PriorityFacts {
@@ -492,6 +496,13 @@ impl GameTable {
             || self.can(Capability::ColorsSpentOnAnySpell)
             || (self.can(Capability::GrantsSunburst)
                 && self.def(card).face(face).types.intersects(Types::PERMANENT))
+    }
+
+    /// Whether any card in this game has a printed activation in `zone` (see CR 113.6b).
+    /// Granted abilities and exceptions are checked separately, as for [`Self::activates_in`].
+    #[inline]
+    pub fn any_activates_in(&self, zone: Zone) -> bool {
+        self.activation_zones.contains(zone)
     }
 
     /// Whether any face has an activated ability that functions in `zone` (see CR 113.6b).

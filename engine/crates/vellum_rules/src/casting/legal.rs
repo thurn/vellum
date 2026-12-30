@@ -463,7 +463,10 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // An emerge, harmonize or offering cost is paid with some permanent's reduction (see CR
     // 702.119a, see CR 702.180a and see CR 702.48a).
     // So is a spell whose caster may give up any number of objects for a lower cost.
+    // Any-number and counter reductions are printed casting options. Granted emerge
+    // and harmonize can apply to a face without options, but are recorded in `costs`.
     if t.can(Capability::UsesPermanentToCast)
+        && (!costs.is_empty() || !face.casting.is_empty())
         && let Some(reduces) = reduced_cost::Reduction::of(s, t, player, slot, face, costs)
     {
         if !matches!(reduces, reduced_cost::Reduction::Both(_))

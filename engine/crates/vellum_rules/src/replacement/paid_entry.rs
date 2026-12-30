@@ -252,12 +252,13 @@ fn declined<L: Layout>(
     if m.from == Zone::Graveyard {
         return Ok(None);
     }
-    let instead = Move {
+    let mut instead = Move {
         to: Zone::Graveyard,
         entry: Entry::default(),
         ..m
     };
-    super::moving(s, t, sink, instead, &[]).map(Some)
+    super::moving(s, t, sink, &mut instead, &[])?;
+    Ok(Some(instead))
 }
 
 /// A land put onto the battlefield asks through the record of answers (see CR 614.12a).

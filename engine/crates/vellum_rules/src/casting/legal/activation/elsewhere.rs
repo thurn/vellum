@@ -1,5 +1,4 @@
-//! The activated abilities of objects that are neither permanents nor cards in the player's hand:
-//! those of cards in a graveyard or exile, and those of spells on the stack.
+//! Activated abilities outside the battlefield, including cards in hand and spells on the stack.
 //!
 //! Implements: none. Lists activations under the rules its parent module declares.
 
@@ -15,6 +14,22 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{StackEntry, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
+
+/// Cards with their own activated abilities in this zone (see CR 113.6b). Skip the
+/// whole zone if no face in the game has one. Grants and exceptions are checked separately.
+#[inline]
+pub(super) fn printed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    zone: Zone,
+) -> Bitboard<L::Slot> {
+    if !t.any_activates_in(zone) {
+        return Bitboard::EMPTY;
+    }
+    s.zone(ZoneKey::Of(player, zone))
+        .filter(|slot| t.activates_in(s.definition(slot).key(), zone))
+}
 
 /// The cards `player` owns in the graveyard, exile and command zone, in a game with an ability
 /// that works in one of these zones (see [CR 113.6b]): "An ability that states which zones it
@@ -35,9 +50,7 @@ pub(super) fn seldom_used_zones<L: Layout>(
     let mut ordinary = Bitboard::EMPTY;
     if t.can(Capability::ActivatesFromGraveyardOrExile) {
         for zone in [Zone::Graveyard, Zone::Exile] {
-            ordinary |= s
-                .zone(ZoneKey::Of(player, zone))
-                .filter(|slot| t.activates_in(s.definition(slot).key(), zone));
+            ordinary |= printed(s, t, player, zone);
         }
         cards |= s.emblems_of(player);
         if s.has_command_zone_cards() {
