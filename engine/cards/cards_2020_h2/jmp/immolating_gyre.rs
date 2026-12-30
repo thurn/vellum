@@ -9,12 +9,16 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::ImmolatingGyre.abilities(&[
-    Ability::spell().where_x().effect(&Effect::DealDamage {
+pub static CARD: CardDef = Printed::ImmolatingGyre
+    .abilities(&[Ability::spell().where_x().effect(&Effect::DealDamage {
         to: Recipients::Permanents(permanents(Filter::All(&[
             Filter::Types(Types::CREATURE.union(Types::PLANESWALKER)),
             Filter::Not(&Filter::Whose(&Players::You)),
         ]))),
-        amount: Amount::Count(&cards_in(Zone::Graveyard, &Players::You, instant_or_sorcery())),
-    }),
-]).card();
+        amount: Amount::Count(&cards_in(
+            Zone::Graveyard,
+            &Players::You,
+            instant_or_sorcery(),
+        )),
+    })])
+    .card();

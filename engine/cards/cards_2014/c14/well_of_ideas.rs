@@ -10,8 +10,12 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::WellOfIdeas.abilities(&[
-    when_enters(&draw(you(), 2)),
-    Ability::triggered(&Trigger::step(TurnStep::Draw, Players::EachPlayer)).only_if(&Condition::Not(&Condition::TurnOf(Players::You))).effect(&draw(that_player(), 1)),
-    Ability::triggered(&Trigger::step(TurnStep::Draw, Players::You)).effect(&draw(you(), 2)),
-]).card();
+pub static CARD: CardDef = Printed::WellOfIdeas
+    .abilities(&[
+        when_enters(&draw(you(), 2)),
+        Ability::triggered(&Trigger::step(TurnStep::Draw, Players::EachPlayer))
+            .only_if(&Condition::Not(&Condition::TurnOf(Players::You)))
+            .effect(&draw(that_player(), 1)),
+        Ability::triggered(&Trigger::step(TurnStep::Draw, Players::You)).effect(&draw(you(), 2)),
+    ])
+    .card();

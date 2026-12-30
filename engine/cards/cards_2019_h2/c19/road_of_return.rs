@@ -15,9 +15,15 @@ pub static CARD: CardDef = Printed::RoadOfReturn
     .abilities(&[Ability::modal(&Modal::choose_one(&[
         Mode::new(
             &return_to_hand(target()),
-            &[TargetSpec::graveyard_card(Filter::All(&[Filter::Types(Types::PERMANENT), yours()]))],
+            &[TargetSpec::graveyard_card(Filter::All(&[
+                Filter::Types(Types::PERMANENT),
+                yours(),
+            ]))],
         ),
         Mode::new(&PUT_YOUR_COMMANDER_INTO_YOUR_HAND, &[]),
     ]))])
-    .casting(&[CastingOption::Entwine { cost: mana("{2}"), parts: &[] }])
+    .casting(&[CastingOption::Entwine {
+        cost: mana("{2}"),
+        parts: &[],
+    }])
     .card();

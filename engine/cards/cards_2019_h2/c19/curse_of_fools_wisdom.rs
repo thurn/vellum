@@ -11,8 +11,14 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::CurseOfFoolsWisdom.abilities(&[
-    Ability::spell().target(&TargetSpec::player()),
-    Ability::triggered(&Trigger::draws(Players::Enchanted)).effect(&sequence(&[lose_life(that_player(), 2), gain_life(you(), 2)])),
-    Ability::madness(),
-]).casting(&[CastingOption::Madness(mana("{3}{B}"))]).card();
+pub static CARD: CardDef = Printed::CurseOfFoolsWisdom
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::player()),
+        Ability::triggered(&Trigger::draws(Players::Enchanted)).effect(&sequence(&[
+            lose_life(that_player(), 2),
+            gain_life(you(), 2),
+        ])),
+        Ability::madness(),
+    ])
+    .casting(&[CastingOption::Madness(mana("{3}{B}"))])
+    .card();

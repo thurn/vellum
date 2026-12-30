@@ -10,10 +10,15 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SanctumOfEternity.abilities(&[
-    Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
-    Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
-        .during_your_turn()
-        .target(&TargetSpec::permanent(Filter::All(&[Filter::Commander, Filter::Owned(&Players::You)])))
-        .effect(&return_to_hand(target())),
-]).card();
+pub static CARD: CardDef = Printed::SanctumOfEternity
+    .abilities(&[
+        Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
+            .during_your_turn()
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Commander,
+                Filter::Owned(&Players::You),
+            ])))
+            .effect(&return_to_hand(target())),
+    ])
+    .card();

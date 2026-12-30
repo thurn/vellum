@@ -12,11 +12,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BurntOffering
     .additional_cost(&[CostPart::sacrifice(creature())])
-    .abilities(&[Ability::spell().effect(&Effect::Mana(ManaGain::InAnyCombination {
-        player: you(),
-        amount: Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
-        colors: Colors::BLACK.union(Colors::RED),
-    }))])
+    .abilities(&[
+        Ability::spell().effect(&Effect::Mana(ManaGain::InAnyCombination {
+            player: you(),
+            amount: Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
+            colors: Colors::BLACK.union(Colors::RED),
+        })),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -10,14 +10,29 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::LeshracsSigil.abilities(&[
-    Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Colors(Colors::GREEN))).effect(&sequence(&[
-        may_pay(you(), mana("{B}{B}")),
-        if_then(if_you_do(), &sequence(&[
-            look_at(you(), hand_of(&that_player())),
-            choose(you(), cards_in(Zone::Hand, &that_player(), Filter::Any), Prompt::new(Purpose::Look).most(1).places(Place::Graveyard, Place::None)),
-            discard_cards(those()),
+pub static CARD: CardDef = Printed::LeshracsSigil
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(
+            Players::EachOpponent,
+            Filter::Colors(Colors::GREEN),
+        ))
+        .effect(&sequence(&[
+            may_pay(you(), mana("{B}{B}")),
+            if_then(
+                if_you_do(),
+                &sequence(&[
+                    look_at(you(), hand_of(&that_player())),
+                    choose(
+                        you(),
+                        cards_in(Zone::Hand, &that_player(), Filter::Any),
+                        Prompt::new(Purpose::Look)
+                            .most(1)
+                            .places(Place::Graveyard, Place::None),
+                    ),
+                    discard_cards(those()),
+                ]),
+            ),
         ])),
-    ])),
-    Ability::activated(Cost::mana(mana("{B}{B}"))).effect(&return_to_hand(this())),
-]).card();
+        Ability::activated(Cost::mana(mana("{B}{B}"))).effect(&return_to_hand(this())),
+    ])
+    .card();

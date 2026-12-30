@@ -9,9 +9,11 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SongOfTheWorldsoul.abilities(&[
-    Ability::triggered(&Trigger::casts(Players::You, Filter::Any)).effect(&populate()),
-]).card();
+pub static CARD: CardDef = Printed::SongOfTheWorldsoul
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::You, Filter::Any)).effect(&populate()),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
@@ -22,7 +24,16 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "Song of the Worldsoul copies a creature token when its controller casts a spell",
     )
-    .battlefield(P0, &[CARD_NAME, Card::Forest, Card::Forest, Card::Plains, Card::Plains])
+    .battlefield(
+        P0,
+        &[
+            CARD_NAME,
+            Card::Forest,
+            Card::Forest,
+            Card::Plains,
+            Card::Plains,
+        ],
+    )
     .hand(P0, &[Card::CallOfTheConclave, Card::CallOfTheConclave])
     .interaction(&[Card::CallOfTheConclave])
     .actions(&[

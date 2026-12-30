@@ -16,7 +16,13 @@ pub static CARD: CardDef = Printed::ConstantMists
         parts: &[CostPart::sacrifice(Filter::Types(Types::LAND))],
     }])
     .abilities(&[Ability::spell().effect(&prevent_damage(
-        Recipients::Both(Players::EachPlayer, Objects::All { zone: Zone::Battlefield, filter: Filter::Any }),
+        Recipients::Both(
+            Players::EachPlayer,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Any,
+            },
+        ),
         Prevention::All,
         None,
         PreventSide::To,
@@ -30,19 +36,22 @@ pub mod scenarios {
 
     const CARD_NAME: &str = Card::ConstantMists;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Constant Mists bought back sacrifices a land and returns to hand")
-        .battlefield(P0, &[Card::Forest, Card::Forest, Card::Mountain])
-        .hand(P0, &[CARD_NAME])
-        .actions(&[
-            Action::Cast {
-                player: P0,
-                card: CARD_NAME,
-                face: FaceIx::FRONT,
-                costs: Castings::only(0),
-            },
-            ME.picks(Card::Mountain),
-            Resolve,
-            ME.has(Zone::Hand, CARD_NAME, 1),
-            ME.has(Zone::Graveyard, Card::Mountain, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Constant Mists bought back sacrifices a land and returns to hand")
+                .battlefield(P0, &[Card::Forest, Card::Forest, Card::Mountain])
+                .hand(P0, &[CARD_NAME])
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: CARD_NAME,
+                        face: FaceIx::FRONT,
+                        costs: Castings::only(0),
+                    },
+                    ME.picks(Card::Mountain),
+                    Resolve,
+                    ME.has(Zone::Hand, CARD_NAME, 1),
+                    ME.has(Zone::Graveyard, Card::Mountain, 1),
+                ]),
+        ];
 }

@@ -9,10 +9,20 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Reprocess.abilities(&[
-    Ability::spell().effect(&sequence(&[
-        choose_any_number(you(), permanents(Filter::All(&[Filter::Types(Types::ARTIFACT.union(Types::CREATURE).union(Types::LAND)), yours()])), Prompt::new(Purpose::Sacrifice)),
+pub static CARD: CardDef = Printed::Reprocess
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        choose_any_number(
+            you(),
+            permanents(Filter::All(&[
+                Filter::Types(Types::ARTIFACT.union(Types::CREATURE).union(Types::LAND)),
+                yours(),
+            ])),
+            Prompt::new(Purpose::Sacrifice),
+        ),
         sacrifice(those()),
-        Effect::Draw { player: you(), count: Amount::ThatMany },
-    ])),
-]).card();
+        Effect::Draw {
+            player: you(),
+            count: Amount::ThatMany,
+        },
+    ]))])
+    .card();

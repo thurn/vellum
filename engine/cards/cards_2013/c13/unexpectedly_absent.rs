@@ -9,9 +9,14 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::UnexpectedlyAbsent.abilities(&[
-    Ability::spell().target(&TargetSpec::permanent(nonland())).effect(&put_into_library(target(), LibraryPosition::Below(&Amount::X))),
-]).card();
+pub static CARD: CardDef = Printed::UnexpectedlyAbsent
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::permanent(nonland()))
+        .effect(&put_into_library(
+            target(),
+            LibraryPosition::Below(&Amount::X),
+        ))])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
@@ -19,26 +24,28 @@ pub mod scenarios {
 
     const CARD_NAME: &str = Card::UnexpectedlyAbsent;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Unexpectedly Absent puts the permanent just beneath the top X cards")
-        .battlefield(P0, &[Card::Plains; 3])
-        .hand(P0, &[CARD_NAME])
-        .battlefield(P1, &[Prop::Vanilla])
-        .library(P1, &[Card::Forest, Card::Mountain])
-        .actions(&[
-            ME.casts(CARD_NAME),
-            ME.x(1),
-            Resolve,
-            THEM.library_top(&[Card::Forest, Prop::Vanilla, Card::Mountain]),
-        ]),
-    Scenario::new("Unexpectedly Absent puts the permanent on the bottom of a short library")
-        .battlefield(P0, &[Card::Plains; 5])
-        .hand(P0, &[CARD_NAME])
-        .battlefield(P1, &[Prop::Vanilla])
-        .library(P1, &[Card::Forest])
-        .actions(&[
-            ME.casts(CARD_NAME),
-            ME.x(3),
-            Resolve,
-            THEM.library_top(&[Card::Forest, Prop::Vanilla]),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Unexpectedly Absent puts the permanent just beneath the top X cards")
+            .battlefield(P0, &[Card::Plains; 3])
+            .hand(P0, &[CARD_NAME])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P1, &[Card::Forest, Card::Mountain])
+            .actions(&[
+                ME.casts(CARD_NAME),
+                ME.x(1),
+                Resolve,
+                THEM.library_top(&[Card::Forest, Prop::Vanilla, Card::Mountain]),
+            ]),
+        Scenario::new("Unexpectedly Absent puts the permanent on the bottom of a short library")
+            .battlefield(P0, &[Card::Plains; 5])
+            .hand(P0, &[CARD_NAME])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P1, &[Card::Forest])
+            .actions(&[
+                ME.casts(CARD_NAME),
+                ME.x(3),
+                Resolve,
+                THEM.library_top(&[Card::Forest, Prop::Vanilla]),
+            ]),
+    ];
 }
