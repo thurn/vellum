@@ -33,6 +33,7 @@ pub mod scenarios {
 
     // A creature card discarded into exile is not in the graveyard to be returned.
     pub const SCENARIOS: &[Scenario] = &[Scenario::new("a creature card exiled instead stays")
+        .interaction(&[Card::RestInPeace])
         .permanents(
             P0,
             &[
