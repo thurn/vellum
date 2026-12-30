@@ -687,10 +687,7 @@ pub enum Players {
     /// money, you and that player each create a Treasure token". Master of Ceremonies.
     YouAndThatPlayer,
     /// "You and defending player" ([CR 508.5]): "If an ability of an attacking creature refers
-    /// to a defending player, or a spell or ability refers to both an attacking creature and a
-    /// defending player, then unless otherwise specified, the defending player it's referring to
-    /// is the player the creature was attacking, or the controller of the planeswalker or the
-    /// protector of the battle the creature was attacking." Cait, Cage Brawler.
+    /// to a defending player". Cait, Cage Brawler.
     ///
     /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
     YouAndDefendingPlayer,

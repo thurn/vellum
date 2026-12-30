@@ -16,12 +16,13 @@ use crate::layout::Layout;
 use crate::zones::counters::any;
 
 /// `player` removes `count` counters of `kind` from among the permanents they control that
-/// `chosen` accepts, or does not ([CR 118.12]): "Some effects say that a player may take an
-/// action. ... If the player does, ..." A player whose permanents hold fewer counters than that
-/// can't pay and is not asked ([CR 118.3]): "A player can't pay a cost without having the
-/// necessary resources to pay it fully." Each counter is taken from a permanent the player picks,
-/// and one permanent may give several. The outcome records whether they were removed, for a
-/// following "when you do".
+/// `chosen` accepts, or does not ([CR 118.12]): what a player may do is paid as the ability
+/// resolves, and a following clause "checks whether the player chose to pay an optional cost or
+/// started to pay a mandatory cost, regardless of what events actually occurred." A player whose
+/// permanents hold fewer counters than that can't pay and is not asked ([CR 118.3]): "A player
+/// can't pay a cost without having the necessary resources to pay it fully." Each counter is
+/// taken from a permanent the player picks, and one permanent may give several. The outcome
+/// records whether they were removed, for a following "when you do".
 ///
 /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
