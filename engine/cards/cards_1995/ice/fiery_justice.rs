@@ -12,7 +12,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::FieryJustice
     .abilities(&[Ability::spell()
         .targeting(&[TargetSpec::any_target().range(0, 5), TargetSpec::opponent()])
-        .effect(&sequence(&[deal_divided(5), gain_life(nth_target_player(1), 5)]))])
+        .effect(&sequence(&[
+            deal_divided(5),
+            gain_life(nth_target_player(1), 5),
+        ]))])
     .card();
 
 #[cfg(feature = "scenarios")]
