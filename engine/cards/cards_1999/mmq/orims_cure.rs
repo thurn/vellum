@@ -36,9 +36,10 @@ pub mod scenarios {
     };
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Orim's Cure taps a chosen creature instead of costing mana")
+        Scenario::new("Orim's Cure taps its one untapped creature in response to damage")
             .interaction(&[Card::WalkingCorpse, Card::LightningBolt])
-            .battlefield(P0, &[Card::Plains, Card::GrizzlyBears, Card::WalkingCorpse])
+            .permanents(P0, &[Permanent::new(Card::GrizzlyBears).tapped()])
+            .battlefield(P0, &[Card::Plains, Card::WalkingCorpse])
             .hand(P0, &[Card::OrimsCure])
             .battlefield(P1, &[Card::Mountain])
             .hand(P1, &[Card::LightningBolt])
@@ -48,7 +49,6 @@ pub mod scenarios {
                 THEM.targets(Card::GrizzlyBears),
                 CURE,
                 ME.targets(Card::GrizzlyBears),
-                ME.picks(Card::WalkingCorpse),
                 ME.tapped(Card::WalkingCorpse, 1),
                 ME.tapped(Card::Plains, 0),
                 ME.controls(Card::GrizzlyBears, 1),
