@@ -303,7 +303,8 @@ impl Details {
 mod tests {
     use std::sync::Arc;
 
-    use ignite_core::fakes::FakeClock;
+    use ignite_core::fakes::{FakeClock, FakeHub};
+    use ignite_core::ids::MachineId;
     use ignite_core::time::Timestamp;
 
     use super::LandingResume;
@@ -312,9 +313,6 @@ mod tests {
     /// Core blockers and unrecognized waits keep separate explanations in the hub.
     #[test]
     fn a_wait_keeps_only_its_own_explanations_in_its_record() {
-        use ignite_core::fakes::FakeHub;
-        use ignite_core::ids::MachineId;
-
         let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
         let steps = Steps::new(clock.clone());
         let test = steps.begin(Kind::Verb("test".to_owned()), Work::default());
@@ -380,10 +378,12 @@ mod tests {
         );
     }
 
+    /// The run that verifies a staging failure for a landing is its own verb on its own thread,
+    /// in the landing's class. Its slot wait is in its record alone, and the landing's record
+    /// says it waited for that run's answer.
     #[test]
-    fn a_build_slot_wait_names_the_verb_and_product_that_needed_it() {
-        use ignite_core::fakes::FakeHub;
-        use ignite_core::ids::MachineId;
+    fn a_verification_runs_slot_wait_and_the_landing_it_blocks_are_recorded_apart() {
+        use ignite_core::protocol::Class;
 
         let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
         let steps = Steps::new(clock.clone());
@@ -394,42 +394,45 @@ mod tests {
             MachineId::new("machine").unwrap(),
             clock.clone(),
         );
-        let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
-        let test = steps.begin(Kind::Verb("test".to_owned()), Work::default());
-        {
-            let _land = land.enter();
-            let _wait = waiting("a build slot for landing-1 before building api");
-            clock.advance(20.0);
-            {
+        let [land, test] = ["land", "test"].map(|verb| {
+            let class = Some(Class::Land);
+            let work = Work {
+                class,
+                ..Work::default()
+            };
+            steps.begin(Kind::Verb(verb.to_owned()), work)
+        });
+        let entered = land.enter();
+        let answer = waiting("the fleet's answer about unit:lock on staging (Tverify)");
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
                 let _test = test.enter();
-                let _wait = waiting("a build slot for tree-2 before building tests");
+                let _slot = waiting("a build slot for tree-2 before building tests");
                 clock.advance(30.0);
-            }
-        }
-        clock.advance(60.0);
+            });
+        });
+        clock.advance(20.0);
+        drop(answer);
+        drop(entered);
         cache.record_waits_and_disk(&land.test_snapshot(), "version");
         cache.record_waits_and_disk(&test.test_snapshot(), "version");
 
-        let records = hub.stored_records();
-        assert_eq!(records.len(), 2);
-        assert_eq!(records[0].family.as_deref(), Some("land:build-slot"));
+        let waits: Vec<_> = hub
+            .stored_records()
+            .into_iter()
+            .map(|row| (row.family.unwrap(), row.class, row.wall_s))
+            .collect();
         assert_eq!(
-            records[0].waiting_for.as_deref(),
-            Some("50 s: a build slot for landing-1 before building api")
+            waits,
+            [
+                ("land:verification".to_owned(), Class::Land, 50.0),
+                ("test:build-slot".to_owned(), Class::Land, 30.0),
+            ]
         );
-        assert_eq!(records[1].family.as_deref(), Some("test:build-slot"));
-        assert_eq!(
-            records[1].waiting_for.as_deref(),
-            Some("30 s: a build slot for tree-2 before building tests")
-        );
-        assert!(records.iter().all(|row| row.at.millis() == 50_000));
     }
 
     #[test]
     fn hub_waits_over_15s_and_listing_waits_over_a_minute_are_recorded() {
-        use ignite_core::fakes::FakeHub;
-        use ignite_core::ids::MachineId;
-
         let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
         let steps = Steps::new(clock.clone());
         let hub = Arc::new(FakeHub::default());
@@ -585,7 +588,6 @@ mod tests {
 
     #[test]
     fn an_interrupted_request_keeps_only_the_intervals_seen_by_each_daemon() {
-        use ignite_core::fakes::FakeHub;
         use ignite_core::ids::{Handle, MachineId};
         use ignite_store::local::verb_waits;
 
@@ -649,7 +651,6 @@ mod tests {
     #[test]
     fn core_waits_end_before_work_and_survive_repeated_checkpoints_once() {
         use crate::steps::waiting_for_cores;
-        use ignite_core::fakes::FakeHub;
         use ignite_core::ids::{Handle, MachineId};
         use ignite_store::local::verb_waits;
 
