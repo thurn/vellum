@@ -31,6 +31,7 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::{ResultKey, verdict_settings};
 use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::TrainId;
 
 use super::Rebased;
 use super::format::Formatted;
@@ -46,6 +47,8 @@ const KEEP_SECONDS: f64 = 7.0 * 24.0 * 3600.0;
 #[derive(Debug, Serialize, Deserialize)]
 struct Progress {
     handle: Handle,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    train: Option<TrainId>,
     /// When the landing's first run began.
     began: Timestamp,
     /// The first gate of the ticket, including preceding attempts on this machine.
@@ -230,8 +233,11 @@ impl Records {
         ticket: &TicketId,
         handle: &Handle,
         now: Timestamp,
+        train: Option<TrainId>,
     ) -> (Option<Earlier>, Option<Refusal>, Option<Timestamp>) {
-        let previous = read(&self.progress_path(ticket));
+        let previous = read(&self.progress_path(ticket)).filter(|p| {
+            p.train == train && (p.handle == *handle || self.can_retry(&p.handle, handle))
+        });
         let first_gate = previous
             .as_ref()
             .filter(|p| p.handle == *handle || now.seconds_since(p.began) <= KEEP_SECONDS)
@@ -276,6 +282,7 @@ impl Records {
             ticket,
             &Progress {
                 handle: handle.clone(),
+                train,
                 began: now,
                 first_gate,
                 gate: None,

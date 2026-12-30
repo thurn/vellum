@@ -121,7 +121,7 @@ fn database() -> (Connection, TicketId) {
     (db, id)
 }
 
-fn repair() -> (World, TicketId, Pin) {
+pub(super) fn repair() -> (World, TicketId, Pin) {
     let mut w = release_world(
         vec![("rel:build", vec!["ignite/lib.rs", "b.txt"])],
         vec![],
@@ -203,7 +203,7 @@ fn repair() -> (World, TicketId, Pin) {
     (w, id, pin)
 }
 
-fn compete(w: &World, pin: &Pin) -> Commit {
+pub(super) fn compete(w: &World, pin: &Pin) -> Commit {
     let next = {
         let mut repo = w.git.repo.lock().unwrap();
         let next = repo.commit(

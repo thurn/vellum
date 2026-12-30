@@ -166,6 +166,7 @@ fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
         assert!(first_gate.is_string());
         assert_eq!(timeline["first_gate_at"], first_gate);
         assert_eq!(timeline["retry"]["gap_s"], 33.0);
+        assert_eq!(timeline["started_at"], timeline["retry"]["resumed_at"]);
         assert_eq!(timeline["retry"]["breakdown"]["repair_s"], 20.0);
         assert_eq!(timeline["retry"]["breakdown"]["unattributed_s"], 13.0);
         let commands = timeline["retry"]["breakdown"]["commands"]
@@ -238,7 +239,7 @@ fn a_landing_after_a_stopped_one_accounts_for_the_repair_between_them() {
     world
         .landing
         .records
-        .begin_run(&ticket, &first, world.clock.now());
+        .begin_run(&ticket, &first, world.clock.now(), None);
     world.clock.advance(30.0);
     handles.finish_stopped(&first, Reply::text(Exit::CheckFailed, "stopped"));
     let stopped = world.clock.now();

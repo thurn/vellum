@@ -182,7 +182,7 @@ fn a_landing_that_was_cut_off_is_reported_by_the_next_one() {
     let ticket: TicketId = "t.1".parse().unwrap();
     let first = landing(&handles);
     let records = &world.landing.records;
-    records.begin_run(&ticket, &first, world.clock.now());
+    records.begin_run(&ticket, &first, world.clock.now(), None);
     world.clock.advance(30.0);
     handles.finish(&first, Reply::text(Exit::CheckFailed, "its process died"));
     let died = world.clock.now();

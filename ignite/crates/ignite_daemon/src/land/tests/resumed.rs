@@ -339,3 +339,102 @@ fn a_command_that_exits_during_restart_serves_one_landing() {
         1
     );
 }
+
+/// Work after a successful landing belongs to the new claim, even if the same
+/// worker gets the same checkout back.
+#[test]
+fn a_successful_reclaim_starts_a_new_landing_timeline() {
+    let world = world();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "first")]);
+    let landed = run(&world, "L-1");
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+    let first = landed.json.unwrap()["landing"]["first_gate_at"].clone();
+
+    world.clock.advance(60.0);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "second")]);
+    let landed = run(&world, "L-2");
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+    let timing = &landed.json.unwrap()["landing"];
+    assert_ne!(timing["first_gate_at"], first);
+    assert!(timing["retry"].is_null());
+    assert_eq!(timing["cut_off_s"], 0.0);
+    assert_eq!(gates(&world), 2);
+}
+
+#[test]
+fn train_repair_exports_work_and_wait_before_its_new_gate() {
+    use std::sync::{Arc, Mutex};
+
+    use crate::handles::Handles;
+    use crate::land::records::Records;
+    use ignite_core::traits::Clock as _;
+
+    let (mut world, _, pin) = super::train::repair();
+    std::fs::create_dir_all(&world.records).unwrap();
+    let open = || ignite_store::local::open(&world.records.join("daemon.db")).unwrap();
+    let handles = Handles::open(world.clock.clone(), Arc::new(Mutex::new(open()))).unwrap();
+    let cache = Arc::new(crate::cache::ResultCache::new(
+        open(),
+        world.hub.clone(),
+        world.ctx.machine.clone(),
+        world.clock.clone(),
+    ));
+    Arc::get_mut(&mut world.landing).unwrap().records =
+        Records::new(&world.records).with_retry_records(cache, "test-build".to_owned());
+
+    let session = "local_a".parse().unwrap();
+    let tree = "tree-01".parse().unwrap();
+    let start = |verb| handles.create(verb, Some(&session), Some(&tree));
+    world
+        .gate
+        .failing
+        .lock()
+        .unwrap()
+        .insert("rel:build".into());
+    let first = start("land");
+    let refused = run(&world, first.as_str());
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    handles.finish(&first, refused);
+    let ended = world.clock.now();
+
+    world.clock.advance(3.0);
+    let test = start("test");
+    world.clock.advance(2.0);
+    let check = start("check");
+    world.clock.advance(5.0);
+    handles.finish(&test, Reply::text(Exit::Success, "done"));
+    world.clock.advance(2.0);
+    handles.finish(&check, Reply::text(Exit::Success, "done"));
+    world.clock.advance(4.0);
+    world.gate.failing.lock().unwrap().clear();
+    super::train::compete(&world, &pin);
+    let next = start("land");
+    let landed = run(&world, next.as_str());
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
+    let timing = &landed.json.unwrap()["landing"];
+    assert_eq!(timing["train"], pin.train.0);
+    assert_eq!(timing["retry"]["breakdown"]["repair_s"], 9.0);
+    assert_eq!(timing["retry"]["breakdown"]["unattributed_s"], 7.0);
+    assert_eq!(timing["started_at"], timing["retry"]["resumed_at"]);
+
+    crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
+    let intervals: Vec<_> = world
+        .hub
+        .hub
+        .stored_records()
+        .into_iter()
+        .filter_map(|record| {
+            let kind = record.family?.strip_prefix("land:retry-")?.to_owned();
+            assert!(record.waiting_for.unwrap().contains("was refused"));
+            Some((kind, record.at.seconds_since(ended), record.wall_s))
+        })
+        .collect();
+    assert_eq!(
+        intervals,
+        [
+            ("repair".to_owned(), 12.0, 9.0),
+            ("wait".to_owned(), 3.0, 3.0),
+            ("wait".to_owned(), 16.0, 4.0),
+        ]
+    );
+}
