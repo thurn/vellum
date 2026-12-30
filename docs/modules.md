@@ -986,7 +986,8 @@ caller cannot establish what arbitrary library code does.
 Ignite runs `source:module-idle` when a manifest, the lockfile or one of the
 guarded game and frame declarations changes. It follows the locked dependency
 graph across dependency kinds and targets. Only the final app assemblies may
-reach the registry from outside it.
+depend on the module crates or registry from outside the module packages.
+The check includes test dependencies.
 
 The installed feed resolves the chosen mode at setup. The table receives
 contributions computed from the selected provider and the viewer's projection.

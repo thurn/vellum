@@ -63,8 +63,8 @@ class Incomplete(Exception):
     """A required source or locked graph could not be read."""
 
 
-def registry_paths(root: Path, metadata: graph.Row, lock: graph.Lock) -> list[str]:
-    """Walk backwards from registry package IDs through all locked edges."""
+def module_paths(root: Path, metadata: graph.Row, lock: graph.Lock) -> list[str]:
+    """Walk backwards from module and registry packages through all locked edges."""
     local = {
         graph.identity(row): graph.local_path(root, row)
         for row in metadata["packages"]
@@ -81,32 +81,31 @@ def registry_paths(root: Path, metadata: graph.Row, lock: graph.Lock) -> list[st
     if not registries:
         raise ValueError("missing module registry packages")
 
+    modules = {key for key, path in local.items() if path.startswith("modules/")}
     parents: dict[graph.Package, list[graph.Package]] = defaultdict(list)
     for owner, row in sorted(lock.items()):
         for dependency in row["dependencies"]:
             parents[dependency].append(owner)
-    towards_registry: dict[graph.Package, graph.Package | None] = dict.fromkeys(
-        registries
-    )
-    todo = deque(sorted(registries))
+    towards_module: dict[graph.Package, graph.Package | None] = dict.fromkeys(modules)
+    todo = deque(sorted(modules))
     while todo:
         child = todo.popleft()
         for owner in parents[child]:
-            if owner not in towards_registry:
-                towards_registry[owner] = child
+            if owner not in towards_module:
+                towards_module[owner] = child
                 todo.append(owner)
 
     assemblies = set(graph.Policy().assemblies)
     found = []
     for key, path in sorted(local.items(), key=lambda item: item[1]):
-        if key in registries or path in assemblies or key not in towards_registry:
+        if key in modules or path in assemblies or key not in towards_module:
             continue
-        chain = [key[0]]
-        child = towards_registry[key]
-        while child is not None:
-            chain.append(child[0])
-            child = towards_registry[child]
-        found.append(f"module-idle/registry-dependency: {' -> '.join(chain)}")
+        chain = [key]
+        while (child := towards_module[chain[-1]]) is not None:
+            chain.append(child)
+        rule = "registry-dependency" if chain[-1] in registries else "module-dependency"
+        names = " -> ".join(package[0] for package in chain)
+        found.append(f"module-idle/{rule}: {names}")
     return found
 
 
@@ -208,6 +207,6 @@ def check(root: Path) -> list[str]:
         found = check_source(root)
         metadata = graph.read_metadata(root)
         lock = graph.lock_packages(manifest.table(root / "Cargo.lock"))
-        return found + registry_paths(root, metadata, lock)
+        return found + module_paths(root, metadata, lock)
     except (OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
         raise Incomplete(f"module-idle: {error}") from error
